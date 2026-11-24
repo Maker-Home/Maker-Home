@@ -285,19 +285,19 @@ final class RegistrationsTest extends PortalTestCase
     {
         $this->signInAsMember();
         $id = A::id('coming');
-        $this->api->answer('POST', '/api/v1/eventRegistrations/'.$id.'/cancellation', 200, ['registration' => self::registration('coming', 'Coming class', 'canceled'), 'givenBack' => null, 'refundOrderId' => null]);
+        $this->api->answer('POST', '/api/v1/eventRegistrations/'.$id.'/cancel', 200, ['registration' => self::registration('coming', 'Coming class', 'canceled'), 'givenBack' => null, 'refundOrderId' => null]);
 
         $this->post('/portal/registrations/'.$id.'/cancellation', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'idempotencyKey' => str_repeat('ab', 16)])->assertStatus(303)->assertRedirect('http://localhost/portal/registrations')
             ->assertSessionHas('admin.done', Cancellations::DONE);
 
-        $this->assertSame(str_repeat('ab', 16), $this->api->callsTo('POST', '/api/v1/eventRegistrations/'.$id.'/cancellation')[0]['headers']['Idempotency-Key']);
+        $this->assertSame(str_repeat('ab', 16), $this->api->callsTo('POST', '/api/v1/eventRegistrations/'.$id.'/cancel')[0]['headers']['Idempotency-Key']);
     }
 
     public function test_a_cancel_acts_in_place_redrawing_what_is_coming_and_the_past_and_canceled_saying_so(): void
     {
         $this->signInAsMember();
         $id = A::id('coming');
-        $this->api->answer('POST', '/api/v1/eventRegistrations/'.$id.'/cancellation', 200, ['registration' => self::registration('coming', 'Coming class', 'canceled'), 'givenBack' => null, 'refundOrderId' => null]);
+        $this->api->answer('POST', '/api/v1/eventRegistrations/'.$id.'/cancel', 200, ['registration' => self::registration('coming', 'Coming class', 'canceled'), 'givenBack' => null, 'refundOrderId' => null]);
 
         $this->call('POST', '/portal/registrations/'.$id.'/cancellation', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'idempotencyKey' => str_repeat('ab', 16)], [], [], InPlace::pressed(ShowRegistrations::CANCELED, url('/portal/registrations')))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url('/portal/registrations'));
@@ -321,7 +321,7 @@ final class RegistrationsTest extends PortalTestCase
         $third = self::keyOf($first, 'cancel'.A::id('third'));
         $this->assertNotSame($coming, $third, 'Two boxes, two keys.');
 
-        $this->api->answer('POST', '/api/v1/eventRegistrations/'.A::id('coming').'/cancellation', 503, A::refusal('unavailable', 'The system cannot answer just now. Try again in a minute.'));
+        $this->api->answer('POST', '/api/v1/eventRegistrations/'.A::id('coming').'/cancel', 503, A::refusal('unavailable', 'The system cannot answer just now. Try again in a minute.'));
         $this->post('/portal/registrations/'.A::id('coming').'/cancellation', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'idempotencyKey' => $coming])->assertStatus(303);
         $this->scriptComing(third: true);
         $again = (string) $this->get('/portal/registrations')->assertOk()->getContent();
@@ -334,7 +334,7 @@ final class RegistrationsTest extends PortalTestCase
     {
         $this->signInAsMember();
         $id = A::id('coming');
-        $this->api->answer('POST', '/api/v1/eventRegistrations/'.$id.'/cancellation', 409, A::refusal('paymentUnderWay', 'Your payment is still going through. Cancel once it has.'));
+        $this->api->answer('POST', '/api/v1/eventRegistrations/'.$id.'/cancel', 409, A::refusal('paymentUnderWay', 'Your payment is still going through. Cancel once it has.'));
         $this->call('POST', '/portal/registrations/'.$id.'/cancellation', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'idempotencyKey' => str_repeat('cd', 16)], [], [], InPlace::pressed(ShowRegistrations::CANCELED, url('/portal/registrations')))->assertStatus(303);
         $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([]));
 
@@ -352,13 +352,13 @@ final class RegistrationsTest extends PortalTestCase
         $this->scriptComing(third: true);
         $this->api->fallback('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([]));
         $before = InPlace::part((string) $this->get('/portal/registrations')->assertOk()->getContent(), 'comingList');
-        $this->api->answer('POST', '/api/v1/eventRegistrations/'.$id.'/cancellation', 412, A::refusal('changedSinceRead', $changed));
+        $this->api->answer('POST', '/api/v1/eventRegistrations/'.$id.'/cancel', 412, A::refusal('changedSinceRead', $changed));
         $this->call('POST', '/portal/registrations/'.$id.'/cancellation', ['etag' => $drawn['etag'], 'idempotencyKey' => str_repeat('cd', 16)], [], [], InPlace::pressed(ShowRegistrations::CANCELED, url('/portal/registrations')))->assertStatus(303);
 
         $html = (string) $this->get('/portal/registrations', InPlace::read(ShowRegistrations::CANCELED))->assertOk()->getContent();
         $hidden = '<input type="hidden" name="etag" value="'.e($drawn['etag']).'">';
         $this->assertStringContainsString($hidden, $before);
-        $this->assertSame($drawn['etag'], $this->api->callsTo('POST', '/api/v1/eventRegistrations/'.$id.'/cancellation')[0]['headers']['If-Match'] ?? null);
+        $this->assertSame($drawn['etag'], $this->api->callsTo('POST', '/api/v1/eventRegistrations/'.$id.'/cancel')[0]['headers']['If-Match'] ?? null);
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/eventRegistrations/'.$id), 'No registration is read for its tag.');
         $coming = InPlace::part($html, 'comingList');
         $this->assertStringContainsString($changed, $coming, 'The refusal is drawn in place in the server\'s words.');
@@ -410,12 +410,12 @@ final class RegistrationsTest extends PortalTestCase
         $this->signInAsMember();
         $id = A::id('coming');
         $this->api->answer('GET', '/api/v1/eventRegistrations/'.$id, 200, ['etag' => '"r81fb5bfb11ae4c6f10dcf367f9fbf880"', ...self::registration('coming', 'Coming class', 'confirmed'), 'heldUp' => [self::later('router', 'Router Table', 10)]]);
-        $this->api->answer('POST', '/api/v1/eventRegistrations/'.$id.'/cancellation', 200, ['registration' => self::registration('coming', 'Coming class', 'canceled'), 'givenBack' => null, 'refundOrderId' => null]);
+        $this->api->answer('POST', '/api/v1/eventRegistrations/'.$id.'/cancel', 200, ['registration' => self::registration('coming', 'Coming class', 'canceled'), 'givenBack' => null, 'refundOrderId' => null]);
 
         $this->post('/portal/registrations/'.$id.'/cancellation', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'idempotencyKey' => str_repeat('ef', 16), 'cancelLater' => '1'])->assertStatus(303)
             ->assertSessionHas('admin.done', Cancellations::DONE.' Your registration for Router Table on '.self::shownDay(10).' is canceled too.');
 
-        $call = $this->api->callsTo('POST', '/api/v1/eventRegistrations/'.$id.'/cancellation')[0];
+        $call = $this->api->callsTo('POST', '/api/v1/eventRegistrations/'.$id.'/cancel')[0];
         $this->assertSame(['cancelLater' => true], $call['body']);
         $this->assertSame(str_repeat('ef', 16), $call['headers']['Idempotency-Key']);
     }
@@ -427,9 +427,9 @@ final class RegistrationsTest extends PortalTestCase
         $refusal = A::refusal('registrationsRestOnThis', 'Later registrations rest on this one.');
         // A refusal names a later registration as a summary, without the tag the registration's read gives it.
         $refusal['error']['heldUp'] = [array_diff_key(self::later('router', 'Router Table', 10), ['etag' => true])];
-        $this->api->answer('POST', '/api/v1/eventRegistrations/'.$id.'/cancellation', 409, $refusal);
+        $this->api->answer('POST', '/api/v1/eventRegistrations/'.$id.'/cancel', 409, $refusal);
         $this->post('/portal/registrations/'.$id.'/cancellation', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'idempotencyKey' => str_repeat('ab', 16)])->assertStatus(303)->assertRedirect('http://localhost/portal/registrations');
-        $this->assertArrayNotHasKey('cancelLater', (array) $this->api->callsTo('POST', '/api/v1/eventRegistrations/'.$id.'/cancellation')[0]['body']);
+        $this->assertArrayNotHasKey('cancelLater', (array) $this->api->callsTo('POST', '/api/v1/eventRegistrations/'.$id.'/cancel')[0]['body']);
         $this->scriptComing();
         $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([self::registration('coming', 'Coming class', 'confirmed')]));
 

@@ -119,11 +119,13 @@ final readonly class ShadowBillingReport implements ReportDefinition
 
     /**
      * The permission to read shadow billing.
+     *
+     * @return list<Permission>
      */
     #[\Override]
-    public function permission(): Permission
+    public function permissions(): array
     {
-        return Permission::MoneySwitchView;
+        return [Permission::MoneyBillerSwitchView];
     }
 
     /**

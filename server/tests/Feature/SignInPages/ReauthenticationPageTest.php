@@ -136,7 +136,7 @@ final class ReauthenticationPageTest extends SignInPagesTestCase
      */
     private function ask(array $caller, string $operationId, array $pathParameters): TestResponse
     {
-        $asked = $this->callOperation('POST', '/api/v1/reauthenticationRequests', [
+        $asked = $this->callOperation('POST', '/api/v1/tokens/current/requestReauthentication', [
             'operationId' => $operationId,
             'pathParameters' => (object) $pathParameters,
             'returnAddress' => $caller['client']->redirect_uris[0],

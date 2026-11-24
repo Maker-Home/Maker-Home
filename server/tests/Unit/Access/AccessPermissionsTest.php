@@ -24,7 +24,7 @@ use Tests\Unit\Api\Catalogue\AccessPermissions;
 final class AccessPermissionsTest extends TestCase
 {
     /** The keys, by their values. */
-    private const array KEYS = ['access.check.start', 'access.badgeEnrollment.enroll', 'access.badgeEnrollment.view', 'access.badgeEnrollment.revoke', 'access.accessCard.view', 'access.accessCard.assign', 'access.accessCard.unassign', 'access.hardware.view', 'access.hardware.manage', 'access.tool.view', 'access.tool.manage', 'access.area.view', 'access.area.manage', 'access.outOfService.mark', 'access.record.view', 'access.presence.view'];
+    private const array KEYS = ['access.access.check', 'access.toolSession.end', 'access.badgeEnrollment.mine.create', 'access.badgeEnrollment.view', 'access.badgeEnrollment.delete', 'access.accessCard.view', 'access.accessCard.create', 'access.accessCard.delete', 'access.hardware.view', 'access.hardwareRelease.view', 'access.hardware.create', 'access.hardware.delete', 'access.hardware.edit', 'access.hardware.endDemonstration', 'access.hardware.installRelease', 'access.hardware.startDemonstration', 'access.hardwareRelease.create', 'access.hardwareRelease.delete', 'access.tool.view', 'access.tool.create', 'access.tool.delete', 'access.tool.edit', 'access.area.view', 'access.area.create', 'access.area.delete', 'access.area.edit', 'access.area.returnToService', 'access.area.takeOutOfService', 'access.tool.returnToService', 'access.tool.takeOutOfService', 'access.accessRecord.view', 'access.toolSession.view', 'access.presence.view'];
 
     public function test_each_key_has_its_area_level_and_marks_and_its_row(): void
     {
@@ -71,7 +71,7 @@ final class AccessPermissionsTest extends TestCase
         $given = array_map(static fn (Permission $permission): string => $permission->value, $roles[0]->gives());
 
         foreach (self::KEYS as $key) {
-            if ($key === Permission::AccessBadgeEnrollmentEnroll->value) {
+            if ($key === Permission::AccessBadgeEnrollmentMineCreate->value) {
                 $this->assertNotContains($key, $given, 'Enrolling a phone is a person\'s own alone, which no role gives.');
 
                 continue;
@@ -82,15 +82,15 @@ final class AccessPermissionsTest extends TestCase
 
     public function test_assigning_and_unassigning_a_card_stand_apart_for_a_person_only_and_a_person_sees_and_unassigns_their_own(): void
     {
-        $this->assertSame([null, []], [Permission::AccessAccessCardAssign->level(), Permission::AccessAccessCardAssign->relationships()]);
-        $this->assertSame([null, [Relationship::Own]], [Permission::AccessAccessCardUnassign->level(), Permission::AccessAccessCardUnassign->relationships()]);
+        $this->assertSame([null, []], [Permission::AccessAccessCardCreate->level(), Permission::AccessAccessCardCreate->relationships()]);
+        $this->assertSame([null, [Relationship::Own]], [Permission::AccessAccessCardDelete->level(), Permission::AccessAccessCardDelete->relationships()]);
         $this->assertSame([Level::View, [Relationship::Own], true], [Permission::AccessAccessCardView->level(), Permission::AccessAccessCardView->relationships(), Permission::AccessAccessCardView->readsPersonalData()]);
     }
 
     public function test_enrolling_a_phone_is_ones_own_alone_and_listing_and_revoking_are_also_a_roles(): void
     {
-        $this->assertSame([Level::None, [Relationship::Own]], [Permission::AccessBadgeEnrollmentEnroll->level(), Permission::AccessBadgeEnrollmentEnroll->relationships()]);
+        $this->assertSame([Level::None, [Relationship::Own]], [Permission::AccessBadgeEnrollmentMineCreate->level(), Permission::AccessBadgeEnrollmentMineCreate->relationships()]);
         $this->assertSame([Level::View, [Relationship::Own], true], [Permission::AccessBadgeEnrollmentView->level(), Permission::AccessBadgeEnrollmentView->relationships(), Permission::AccessBadgeEnrollmentView->readsPersonalData()]);
-        $this->assertSame([null, [Relationship::Own]], [Permission::AccessBadgeEnrollmentRevoke->level(), Permission::AccessBadgeEnrollmentRevoke->relationships()]);
+        $this->assertSame([null, [Relationship::Own]], [Permission::AccessBadgeEnrollmentDelete->level(), Permission::AccessBadgeEnrollmentDelete->relationships()]);
     }
 }

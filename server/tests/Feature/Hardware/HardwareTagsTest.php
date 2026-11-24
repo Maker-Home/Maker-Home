@@ -8,9 +8,9 @@ use App\Enums\Catalogue\Permission;
 use App\Http\Requests\Hardware\AddHardwareRequest;
 use App\Http\Requests\Hardware\ChangeHardwareRequest;
 use App\Http\Requests\Hardware\SetHardwareCredentialTypesRequest;
-use App\Http\Requests\Hardware\SetHardwareDemonstrationRequest;
 use App\Http\Requests\Hardware\SetHardwareLocationRequest;
 use App\Http\Requests\Hardware\SetHardwareScreenRequest;
+use App\Http\Requests\Hardware\StartHardwareDemonstrationRequest;
 use App\Http\Requests\Tools\CreateToolRequest;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
@@ -36,7 +36,7 @@ final class HardwareTagsTest extends KeyActsTestCase
     use GuardedWrites;
 
     /** What an admin who reads and keeps hardware holds, with the tools it is located at. */
-    private const array KEEPER = [Permission::AccessHardwareView, Permission::AccessHardwareManage, Permission::AccessToolView, Permission::AccessToolManage];
+    private const array KEEPER = [Permission::AccessHardwareView, Permission::AccessHardwareReleaseView, Permission::AccessHardwareCreate, Permission::AccessHardwareDelete, Permission::AccessHardwareEdit, Permission::AccessHardwareEndDemonstration, Permission::AccessHardwareInstallRelease, Permission::AccessHardwareStartDemonstration, Permission::AccessHardwareReleaseCreate, Permission::AccessHardwareReleaseDelete, Permission::AccessToolView, Permission::AccessToolCreate, Permission::AccessToolDelete, Permission::AccessToolEdit];
 
     /** @var ?array<string, string> The headers of the admin who adds the hardware and changes it meanwhile. */
     private ?array $other = null;
@@ -48,7 +48,7 @@ final class HardwareTagsTest extends KeyActsTestCase
     protected function formRequests(): array
     {
         return [
-            AddHardwareRequest::class, ChangeHardwareRequest::class, SetHardwareCredentialTypesRequest::class, SetHardwareDemonstrationRequest::class,
+            AddHardwareRequest::class, ChangeHardwareRequest::class, SetHardwareCredentialTypesRequest::class, StartHardwareDemonstrationRequest::class,
             SetHardwareLocationRequest::class, SetHardwareScreenRequest::class, CreateToolRequest::class,
         ];
     }
@@ -110,8 +110,8 @@ final class HardwareTagsTest extends KeyActsTestCase
             'clearHardwareLocation' => $each($located, $write('DELETE', '/location')),
             'setHardwareCredentialTypes' => $each($reader, $write('PUT', '/credentialTypes', ['credentialTypes' => ['badge']])),
             'setHardwareScreen' => $each($reader, $write('PUT', '/screen', ['layout' => 'welcome', 'values' => ['heading' => 'Welcome']])),
-            'setHardwareDemonstration' => $each($reader, $write('PUT', '/demonstration', ['name' => 'frontDoor'])),
-            'clearHardwareDemonstration' => $each($reader, $write('DELETE', '/demonstration')),
+            'startHardwareDemonstration' => $each($reader, $write('POST', '/startDemonstration', ['name' => 'frontDoor'])),
+            'endHardwareDemonstration' => $each($reader, $write('POST', '/endDemonstration')),
         ];
     }
 

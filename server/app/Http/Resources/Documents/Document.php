@@ -72,7 +72,7 @@ final readonly class Document
         public ?DocumentSigning $signing,
         public ?\DateTimeInterface $retiredAt,
         public DocumentYours $yours,
-        #[ShownWith(Permission::MessagesDocumentViewAll, Permission::MessagesDocumentManage)] #[MayBeLeftOut] #[Derived] public ?bool $audienceInUse,
+        #[ShownWith(Permission::MessagesDocumentView, Permission::MessagesDocumentEdit)] #[MayBeLeftOut] #[Derived] public ?bool $audienceInUse,
         public ?string $linkAddress,
         /** @var string Its body, in its format, every line ended by a line feed. Given by the read alone. */
         #[ReadAlone] public ?string $body = null,

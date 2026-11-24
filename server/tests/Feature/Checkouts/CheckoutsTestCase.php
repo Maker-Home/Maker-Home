@@ -91,7 +91,7 @@ abstract class CheckoutsTestCase extends PaymentsTestCase
      */
     protected function complete(string $checkoutId, string $secret, string $outcome = 'succeeded', array $more = []): TestResponse
     {
-        return $this->callOperationFromRead('POST', '/api/v1/checkouts/'.$checkoutId.'/completions', ['secret' => $secret, 'entry' => $this->entryOf($checkoutId, $outcome, $more)]);
+        return $this->callOperationFromRead('POST', '/api/v1/checkouts/'.$checkoutId.'/complete', ['secret' => $secret, 'entry' => $this->entryOf($checkoutId, $outcome, $more)]);
     }
 
     /**

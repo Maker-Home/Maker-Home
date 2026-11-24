@@ -31,7 +31,7 @@ final class EventTimesEditTest extends EventsScreenTestCase
 
     public function test_edit_draws_date_and_time_then_location_after_the_facts_each_meeting_where_the_organization_is(): void
     {
-        $this->holding(PermissionKey::EventsEventManage, PermissionKey::EventsEventViewAll);
+        $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->scriptChoices();
         $event = self::managed();
         $meeting = $event['meetings'][0];
@@ -52,7 +52,7 @@ final class EventTimesEditTest extends EventsScreenTestCase
 
     public function test_a_published_event_asks_the_reason_shown_once_a_time_or_the_place_changes_and_one_that_is_over_shows_its_location_alone(): void
     {
-        $this->holding(PermissionKey::EventsEventManage, PermissionKey::EventsEventViewAll);
+        $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->scriptChoices();
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['state' => 'published', 'publishedAt' => self::at('-1 day')]));
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['state' => 'published', 'publishedAt' => self::at('-9 days')], ['over' => true, 'place' => null]));
@@ -68,7 +68,7 @@ final class EventTimesEditTest extends EventsScreenTestCase
 
     public function test_a_meeting_moved_and_one_added_are_sent_with_the_place_and_the_reason_keeping_the_moved_meetings_row(): void
     {
-        $this->holding(PermissionKey::EventsEventManage, PermissionKey::EventsEventViewAll);
+        $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $event = self::managed(['state' => 'published', 'publishedAt' => self::at('-1 day')]);
         $meeting = $event['meetings'][0];
         $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/meetings', 200, $event);
@@ -93,7 +93,7 @@ final class EventTimesEditTest extends EventsScreenTestCase
 
     public function test_a_meeting_whose_row_was_removed_is_sent_as_a_change_and_with_script_off_add_saves_nothing(): void
     {
-        $this->holding(PermissionKey::EventsEventManage, PermissionKey::EventsEventViewAll);
+        $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->scriptChoices();
         $event = self::managed();
         $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, $event);
@@ -118,7 +118,7 @@ final class EventTimesEditTest extends EventsScreenTestCase
 
     public function test_a_fact_changed_with_a_range_chosen_sends_no_times(): void
     {
-        $this->holding(PermissionKey::EventsEventManage, PermissionKey::EventsEventViewAll);
+        $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->scriptChoices();
         $event = self::managed([
             'firstOfRunId' => 'FirstFirstFirstFirst01', 'runEndsOn' => substr(self::at('+60 days'), 0, 10),
@@ -135,7 +135,7 @@ final class EventTimesEditTest extends EventsScreenTestCase
 
     public function test_a_meeting_in_the_hour_the_clocks_repeat_sent_back_as_drawn_is_no_change(): void
     {
-        $this->holding(PermissionKey::EventsEventManage, PermissionKey::EventsEventViewAll);
+        $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->scriptChoices();
         $now = new \DateTimeImmutable('now', new \DateTimeZone('UTC'));
         $back = null;
@@ -162,7 +162,7 @@ final class EventTimesEditTest extends EventsScreenTestCase
 
     public function test_times_and_place_as_drawn_are_not_sent_and_neither_is_a_reason_typed_beside_them(): void
     {
-        $this->holding(PermissionKey::EventsEventManage, PermissionKey::EventsEventViewAll);
+        $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $event = self::managed(['state' => 'published', 'publishedAt' => self::at('-1 day')]);
         $this->api->answer('PATCH', '/api/v1/events/'.self::EVENT, 200, $event);
 
@@ -176,12 +176,12 @@ final class EventTimesEditTest extends EventsScreenTestCase
 
     public function test_the_calls_go_tax_class_then_times_then_facts_then_repeat_each_with_the_tag_the_one_before_answered(): void
     {
-        $this->holding(PermissionKey::EventsEventManage, PermissionKey::MoneyTaxTableManage, PermissionKey::EventsEventViewAll);
+        $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::MoneyTaxClassEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $general = static fn (array $managed): array => self::managed($managed, ['type' => 'generalEvent', 'course' => null, 'title' => 'Open evening']);
         $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/lineTypes/classSeat/taxClass', 200, $general(['etag' => self::TAXED_TAG]));
         $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/meetings', 200, $general(['etag' => self::MOVED_TAG]));
         $this->api->answer('PATCH', '/api/v1/events/'.self::EVENT, 200, $general(['etag' => '"r1111111111111111111111111111111a"']));
-        $this->api->answer('POST', '/api/v1/events/'.self::EVENT.'/repeats', 201, ['items' => [self::managed(), self::managed()]]);
+        $this->api->answer('POST', '/api/v1/events/'.self::EVENT.'/repeat', 201, ['items' => [self::managed(), self::managed()]]);
         $drawn = ['title' => 'Open evening', 'description' => "A first line.\nA second line.", 'categoryIds' => self::CATEGORY, 'courseId' => 'none', 'private' => '0',
             'registration' => 'here', 'seats' => '6', 'guestLimit' => '0', 'prices' => ['member' => '20.00', 'nonmember' => '35.00', 'materialsFee' => ''], 'agreementsAsked' => '1', 'note' => '',
             'taxClasses' => ['classSeat' => '', 'materialsFee' => '']];
@@ -197,7 +197,7 @@ final class EventTimesEditTest extends EventsScreenTestCase
             'PUT /api/v1/events/'.self::EVENT.'/lineTypes/classSeat/taxClass',
             'PUT /api/v1/events/'.self::EVENT.'/meetings',
             'PATCH /api/v1/events/'.self::EVENT,
-            'POST /api/v1/events/'.self::EVENT.'/repeats',
+            'POST /api/v1/events/'.self::EVENT.'/repeat',
         ], array_map(static fn (array $call): string => $call['method'].' '.$call['path'], $changes));
         $this->assertSame([self::EVENT_TAG, self::TAXED_TAG, self::MOVED_TAG, null], array_map(static fn (array $call): ?string => $call['headers']['If-Match'] ?? null, $changes));
         $this->assertSame(['note' => 'Bring shoes.'], $changes[2]['body']);
@@ -206,7 +206,7 @@ final class EventTimesEditTest extends EventsScreenTestCase
 
     public function test_a_published_events_move_refused_for_its_reason_is_drawn_on_the_reason_with_what_was_typed(): void
     {
-        $this->holding(PermissionKey::EventsEventManage, PermissionKey::EventsEventViewAll);
+        $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->scriptChoices();
         $event = self::managed(['state' => 'published', 'publishedAt' => self::at('-1 day')]);
         $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, $event);
@@ -224,7 +224,7 @@ final class EventTimesEditTest extends EventsScreenTestCase
 
     public function test_for_an_event_of_a_run_the_range_chosen_moves_the_times_as_it_changes_the_facts_and_a_refusal_of_it_is_drawn_at_the_times(): void
     {
-        $this->holding(PermissionKey::EventsEventManage, PermissionKey::EventsEventViewAll);
+        $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->scriptChoices();
         $event = self::managed([
             'firstOfRunId' => 'FirstFirstFirstFirst01', 'runEndsOn' => substr(self::at('+60 days'), 0, 10),
@@ -254,7 +254,7 @@ final class EventTimesEditTest extends EventsScreenTestCase
 
     public function test_a_person_who_may_not_manage_events_is_drawn_the_times_and_location_disabled_and_sends_none_of_them(): void
     {
-        $this->holding(PermissionKey::MoneyPayArrangementSet, PermissionKey::EventsEventViewAll);
+        $this->holding(PermissionKey::MoneyPayArrangementDelete, PermissionKey::MoneyPayArrangementEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->scriptChoices();
         $event = self::managed();
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, $event);
@@ -269,12 +269,12 @@ final class EventTimesEditTest extends EventsScreenTestCase
         $this->assertStringContainsString('>Area one</option>', $html, 'The area it holds is drawn, from the event, and no list is read.');
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/eventAreas'));
         $this->assertSame([], $this->api->callsTo('PUT', '/api/v1/events/'.self::EVENT.'/meetings'));
-        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/events/'.self::EVENT.'/repeats'));
+        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/events/'.self::EVENT.'/repeat'));
     }
 
     public function test_a_later_call_refused_after_the_times_were_saved_draws_them_as_saved_and_the_refused_field_as_typed(): void
     {
-        $this->holding(PermissionKey::EventsEventManage, PermissionKey::EventsEventViewAll);
+        $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->scriptChoices();
         $event = self::managed();
         $moved = self::at('+3 days');
@@ -320,7 +320,7 @@ final class EventTimesEditTest extends EventsScreenTestCase
     #[DataProvider('refusalsThatKeepNothingTyped')]
     public function test_after_a_refusal_that_keeps_nothing_typed_the_location_is_drawn_from_the_event_and_a_second_press_moves_nothing(string $way): void
     {
-        $this->holding(PermissionKey::EventsEventManage, PermissionKey::MoneyTaxTableManage, PermissionKey::EventsEventViewAll);
+        $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::MoneyTaxClassEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->scriptChoices();
         $this->api->fallback('GET', '/api/v1/taxTable', 200, self::taxTable());
         $event = self::general();
@@ -353,7 +353,7 @@ final class EventTimesEditTest extends EventsScreenTestCase
 
     public function test_a_form_drawn_again_from_what_was_sent_keeps_the_place_and_meetings_it_was_drawn_with_so_a_second_press_sends_only_what_was_changed(): void
     {
-        $this->holding(PermissionKey::EventsEventManage, PermissionKey::EventsEventViewAll);
+        $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->scriptChoices();
         $event = self::managed();
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, $event);
@@ -387,7 +387,7 @@ final class EventTimesEditTest extends EventsScreenTestCase
 
     public function test_times_saved_then_the_picture_refused_says_the_people_registered_were_told_and_draws_the_times_and_place_as_saved(): void
     {
-        $this->holding(PermissionKey::EventsEventManage, PermissionKey::EventsEventViewAll);
+        $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->scriptChoices();
         $this->api->fallback('GET', '/api/v1/taxTable', 200, self::taxTable());
         $published = ['state' => 'published', 'publishedAt' => self::at('-1 day')];
@@ -416,7 +416,7 @@ final class EventTimesEditTest extends EventsScreenTestCase
 
     public function test_a_link_typed_under_online_with_an_area_chosen_again_is_no_change_of_place(): void
     {
-        $this->holding(PermissionKey::EventsEventManage, PermissionKey::EventsEventViewAll);
+        $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $event = self::managed(['state' => 'published', 'publishedAt' => self::at('-1 day')]);
         $this->api->answer('PATCH', '/api/v1/events/'.self::EVENT, 200, $event);
         $form = [...self::unchangedEdit($event), 'note' => 'Bring gloves.'];
@@ -430,7 +430,7 @@ final class EventTimesEditTest extends EventsScreenTestCase
 
     public function test_times_that_clash_after_a_tax_class_saved_come_back_warned_as_typed_and_save_anyway_sends_the_times_and_the_rest_once(): void
     {
-        $this->holding(PermissionKey::EventsEventManage, PermissionKey::MoneyTaxTableManage, PermissionKey::EventsEventViewAll);
+        $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::MoneyTaxClassEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->scriptChoices();
         $this->api->fallback('GET', '/api/v1/taxTable', 200, self::taxTable());
         $event = self::general();
@@ -476,7 +476,7 @@ final class EventTimesEditTest extends EventsScreenTestCase
 
     public function test_the_times_and_location_form_and_its_press_are_gone(): void
     {
-        $this->holding(PermissionKey::EventsEventManage, PermissionKey::EventsEventViewAll);
+        $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed([], ['meetings' => []]));
 
         $page = $this->get('/admin/events/'.self::EVENT)->assertOk();

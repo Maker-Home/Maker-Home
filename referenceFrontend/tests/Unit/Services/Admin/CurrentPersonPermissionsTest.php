@@ -23,11 +23,11 @@ final class CurrentPersonPermissionsTest extends TestCase
 
     public function test_the_keys_name_and_address_come_from_the_one_read_of_who_is_calling_once_a_request(): void
     {
-        $transport = new FakeApiTransport([[200, self::token(['system.job.view', 'system.log.view'])]]);
+        $transport = new FakeApiTransport([[200, self::token(['system.job.view', 'system.scheduledJob.view', 'system.logEntry.view'])]]);
         $permissions = $this->permissions($transport, signedIn: true);
 
         $this->assertTrue($permissions->holds(PermissionKey::SystemJobView));
-        $this->assertTrue($permissions->holds(PermissionKey::SystemLogView));
+        $this->assertTrue($permissions->holds(PermissionKey::SystemLogEntryView));
         $this->assertFalse($permissions->holds(PermissionKey::SystemSettingView));
         $this->assertSame('Sample Person', $permissions->name());
         $this->assertSame('sample.person@example.org', $permissions->signInAddress());
@@ -50,7 +50,7 @@ final class CurrentPersonPermissionsTest extends TestCase
         $permissions = $this->permissions($transport, signedIn: true, log: $log);
 
         $this->assertFalse($permissions->holds(PermissionKey::SystemJobView));
-        $this->assertFalse($permissions->holds(PermissionKey::SystemLogView));
+        $this->assertFalse($permissions->holds(PermissionKey::SystemLogEntryView));
         $this->assertNull($permissions->name());
         $this->assertStringContainsString('scopeExcludes', (string) json_encode($log->entries()));
         $this->assertCount(1, $transport->calls);

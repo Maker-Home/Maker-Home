@@ -673,9 +673,9 @@ final class TeachingTest extends PortalTestCase
             ->assertSeeTextInOrder(['Here (2)', 'Submit attendance', 'Submit attendance?', '2 checked in, 1 completed, 1 did not come.', 'Ask to move'])
             ->assertSee('action="'.self::card().'/attendanceSubmission"', false);
 
-        $this->api->answer('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/attendanceSubmission', 200, $this->tonight());
+        $this->api->answer('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/submitAttendance', 200, $this->tonight());
         $this->post(self::card().'/attendanceSubmission', ['etag' => '"r651ecfa386656a77dbb83b11590b8f72"', 'idempotencyKey' => str_repeat('b', 32)])->assertRedirect(self::card());
-        $this->assertSame(str_repeat('b', 32), $this->api->callsTo('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/attendanceSubmission')[0]['headers']['Idempotency-Key'] ?? null);
+        $this->assertSame(str_repeat('b', 32), $this->api->callsTo('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/submitAttendance')[0]['headers']['Idempotency-Key'] ?? null);
 
         $page = $this->get(self::card())->assertOk();
         $page->assertSee('data-testid="attendanceSubmitted"', false)->assertSeeTextInOrder(['Attendance submitted', '2 checked in, 1 completed, 1 did not come.', 'Here (2)', 'Amy Arrived', 'Completed', 'Bob Arrived', 'Did not come (1)', 'Cat Absent']);
@@ -692,7 +692,7 @@ final class TeachingTest extends PortalTestCase
         // The class's one meeting, this evening, has started, so its attendance can be submitted now.
         $this->travelTo($this->now->setTime(18, 30));
         $this->signInTeaching();
-        $this->api->answer('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/attendanceSubmission', 422, A::refusal('requirementsNotMet', 'Amy Arrived is marked completed and has no ID check on record.'));
+        $this->api->answer('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/submitAttendance', 422, A::refusal('requirementsNotMet', 'Amy Arrived is marked completed and has no ID check on record.'));
 
         $this->from(self::card())->post(self::card().'/attendanceSubmission', ['etag' => '"r651ecfa386656a77dbb83b11590b8f72"', 'idempotencyKey' => str_repeat('h', 32)])->assertRedirect(self::card());
 
@@ -919,7 +919,7 @@ final class TeachingTest extends PortalTestCase
         $meeting = A::id(self::CLASS_WORD.'m0');
         $people = [self::registrant('amy', 'Amy Arrived', ['attendance' => 'attended']), self::registrant('cat', 'Cat Absent')];
         $submitted = self::taught(self::CLASS_WORD, 'Woodshop basics', $this->now->setTime(18, 0), 1, true, ['attendanceSubmittedAt' => A::MOMENT]);
-        $this->api->answer('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/attendanceSubmission', 200, $submitted);
+        $this->api->answer('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/submitAttendance', 200, $submitted);
         $this->scriptRoster($submitted, $people, [self::checkIn('amy', 'Amy Arrived', $meeting)]);
 
         $this->call('POST', self::card().'/attendanceSubmission', ['etag' => '"r651ecfa386656a77dbb83b11590b8f72"', 'idempotencyKey' => str_repeat('b', 32)], [], [], InPlace::pressed(ShowTeachingCard::WHOLE, self::card()))

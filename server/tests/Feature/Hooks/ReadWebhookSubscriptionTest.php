@@ -15,7 +15,7 @@ final class ReadWebhookSubscriptionTest extends HooksTestCase
 {
     public function test_a_subscription_is_read_without_its_secret(): void
     {
-        [$adminId, $as] = $this->person([Permission::SystemWebhookSubscriptionManage, Permission::SystemWebhookSubscriptionView]);
+        [$adminId, $as] = $this->person([Permission::SystemWebhookSubscriptionCreate, Permission::SystemWebhookSubscriptionDelete, Permission::SystemWebhookSubscriptionEdit, Permission::SystemWebhookSubscriptionView]);
         [$id, $secret] = $this->subscribe($adminId, $as, [HookName::SignInNewDevice, HookName::PasswordChanged]);
 
         $response = $this->callOperation('GET', '/api/v1/webhookSubscriptions/'.$id, headers: $as);
@@ -27,7 +27,7 @@ final class ReadWebhookSubscriptionTest extends HooksTestCase
 
     public function test_a_subscription_the_caller_does_not_reach_or_that_was_removed_is_not_found(): void
     {
-        [$otherId, $other] = $this->person([Permission::SystemWebhookSubscriptionManage, Permission::SystemWebhookSubscriptionView]);
+        [$otherId, $other] = $this->person([Permission::SystemWebhookSubscriptionCreate, Permission::SystemWebhookSubscriptionDelete, Permission::SystemWebhookSubscriptionEdit, Permission::SystemWebhookSubscriptionView]);
         [$id] = $this->subscribe($otherId, $other, [HookName::RoleGranted]);
         [$removed] = $this->subscribe($otherId, $other, [HookName::RoleGranted]);
         $this->callOperationFromRead('DELETE', '/api/v1/webhookSubscriptions/'.$removed, headers: $other)->assertStatus(204);
@@ -42,7 +42,7 @@ final class ReadWebhookSubscriptionTest extends HooksTestCase
 
     public function test_an_undeclared_input_field_is_refused(): void
     {
-        [$adminId, $as] = $this->person([Permission::SystemWebhookSubscriptionManage, Permission::SystemWebhookSubscriptionView]);
+        [$adminId, $as] = $this->person([Permission::SystemWebhookSubscriptionCreate, Permission::SystemWebhookSubscriptionDelete, Permission::SystemWebhookSubscriptionEdit, Permission::SystemWebhookSubscriptionView]);
         [$id] = $this->subscribe($adminId, $as, [HookName::RoleGranted]);
 
         $this->callOperation('GET', '/api/v1/webhookSubscriptions/'.$id.'?withSecret=true', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['withSecret']]]);
@@ -50,7 +50,7 @@ final class ReadWebhookSubscriptionTest extends HooksTestCase
 
     public function test_the_operation_refuses_what_its_declarations_refuse(): void
     {
-        [$adminId, $as] = $this->person([Permission::SystemWebhookSubscriptionManage]);
+        [$adminId, $as] = $this->person([Permission::SystemWebhookSubscriptionCreate, Permission::SystemWebhookSubscriptionDelete, Permission::SystemWebhookSubscriptionEdit]);
         [$id] = $this->subscribe($adminId, $as, [HookName::RoleGranted]);
 
         $this->callOperation('GET', '/api/v1/webhookSubscriptions/'.$id)->assertStatus(401);

@@ -32,7 +32,7 @@ final class LinkDocumentsTest extends AttachedDocumentsTestCase
 
     public function test_a_link_is_made_and_published_as_a_title_and_an_address_kept_as_the_browser_writes_it(): void
     {
-        [, $as] = $this->signedIn([Permission::MessagesDocumentManage, Permission::MessagesDocumentViewAll]);
+        [, $as] = $this->signedIn([Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate, Permission::MessagesDocumentView]);
 
         $made = $this->createLink(['title' => self::TITLE, 'linkAddress' => 'HTTPS://Quarry.EXAMPLE/lathe manual.pdf', 'audience' => null], $as)->assertStatus(201)
             ->assertJsonPath('linkAddress', 'https://quarry.example/lathe%20manual.pdf')->assertJsonPath('bodyFormat', 'link')->assertJsonPath('body', '')->assertJsonPath('files', []);
@@ -51,7 +51,7 @@ final class LinkDocumentsTest extends AttachedDocumentsTestCase
 
     public function test_an_address_a_browser_reads_otherwise_than_it_looks_is_kept_as_the_browser_reads_it_and_one_that_is_not_http_is_refused(): void
     {
-        [, $as] = $this->signedIn([Permission::MessagesDocumentManage]);
+        [, $as] = $this->signedIn([Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate]);
 
         $this->createLink(['title' => self::TITLE, 'linkAddress' => 'https://quarry.example\\@other.example/', 'audience' => null], $as)->assertStatus(201)
             ->assertJsonPath('linkAddress', 'https://quarry.example/@other.example/');
@@ -77,7 +77,7 @@ final class LinkDocumentsTest extends AttachedDocumentsTestCase
 
     public function test_a_link_stays_a_link_and_no_other_document_takes_an_address(): void
     {
-        [, $as] = $this->signedIn([Permission::MessagesDocumentManage]);
+        [, $as] = $this->signedIn([Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate]);
         $link = $this->link();
         $text = $this->procedure();
 
@@ -90,7 +90,7 @@ final class LinkDocumentsTest extends AttachedDocumentsTestCase
 
     public function test_a_link_is_never_signed_and_holds_no_file(): void
     {
-        [, $as] = $this->signedIn([Permission::MessagesDocumentManage, Permission::MembersAgreementManage]);
+        [, $as] = $this->signedIn([Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate, Permission::MessagesDocumentSigningDelete, Permission::MessagesDocumentSigningEdit]);
         $link = $this->link();
 
         $this->setSigning($link, ['holdsMemberships' => false, 'signatureLifetimeDays' => null], $as)->assertStatus(409)
@@ -104,7 +104,7 @@ final class LinkDocumentsTest extends AttachedDocumentsTestCase
 
     public function test_a_link_named_as_a_requirement_of_a_certification_or_of_an_area_is_unknown(): void
     {
-        [, $as] = $this->signedIn([Permission::CertificationsCertificationManage, Permission::AccessAreaManage]);
+        [, $as] = $this->signedIn([Permission::CertificationsCertificationCreate, Permission::CertificationsCertificationDelete, Permission::CertificationsCertificationEdit, Permission::CertificationsCertificationDocumentCreate, Permission::AccessAreaCreate, Permission::AccessAreaDelete, Permission::AccessAreaEdit]);
         $link = $this->link();
         $area = $this->newArea();
 
@@ -119,8 +119,8 @@ final class LinkDocumentsTest extends AttachedDocumentsTestCase
         $course = $this->course();
         $link = $this->link(new PeopleSetChoice(PeopleSetKey::GoodStanding));
         $this->carriedByCourse($course, [$link]);
-        [, $manager] = $this->signedIn([Permission::EventsCourseManage, Permission::EventsCourseView]);
-        [, $reader] = $this->signedIn([Permission::EventsCourseView, Permission::MessagesDocumentViewAll]);
+        [, $manager] = $this->signedIn([Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete, Permission::EventsCourseView]);
+        [, $reader] = $this->signedIn([Permission::EventsCourseView, Permission::MessagesDocumentView]);
         $path = '/api/v1/courses/'.$course->public_id;
 
         $this->callOperation('GET', $path, headers: $manager)->assertStatus(200)
@@ -136,7 +136,7 @@ final class LinkDocumentsTest extends AttachedDocumentsTestCase
         $this->carriedByCourse($course, [$carried]);
         $instructor = $this->withFactor();
         $this->assertTrue($this->app->make(CourseInstructors::class)->add(null, $course, $instructor));
-        [, $admin] = $this->signedIn([Permission::EventsCourseManage, Permission::EventsCourseView]);
+        [, $admin] = $this->signedIn([Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete, Permission::EventsCourseView]);
         $path = '/api/v1/courses/'.$course->public_id;
         $tag = $this->withTagOf($path, $admin);
 

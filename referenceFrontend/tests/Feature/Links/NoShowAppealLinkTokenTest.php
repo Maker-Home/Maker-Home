@@ -40,7 +40,7 @@ final class NoShowAppealLinkTokenTest extends TestCase
             $ended = (new \DateTimeImmutable('-3 days'))->setTime(18, 0);
 
             return match (true) {
-                str_ends_with($path, '/linkExchanges') => Http::response(['token' => self::LINK_TOKEN, 'expiresAt' => gmdate('Y-m-d\TH:i:s\Z', time() + 900), 'type' => 'noShowAppeal', 'recordId' => $this->registrationId], 201),
+                str_ends_with($path, '/linkSessions') => Http::response(['token' => self::LINK_TOKEN, 'expiresAt' => gmdate('Y-m-d\TH:i:s\Z', time() + 900), 'type' => 'noShowAppeal', 'recordId' => $this->registrationId], 201),
                 str_ends_with($path, '/eventRegistrations/'.$this->registrationId) => Http::response([
                     'id' => $this->registrationId,
                     'etag' => '"rf635d72300520d6ce0df21aa32dbc1dd"', 'eventId' => $eventId, 'eventTitle' => 'Sample laser class', 'person' => A::personSummary('missing', 'Sample Missing'),
@@ -67,10 +67,10 @@ final class NoShowAppealLinkTokenTest extends TestCase
         $this->get('/noShowAppeals/'.$this->registrationId)->assertOk()->assertSee('Sample laser class');
         $this->post('/noShowAppeals/'.$this->registrationId, ['reason' => 'My car broke down.', 'idempotencyKey' => str_repeat('a', 32)])->assertRedirect('/noShowAppeals/'.$this->registrationId);
 
-        Http::assertSent(static fn (SentRequest $sent): bool => str_ends_with($sent->url(), '/linkExchanges') && ! $sent->hasHeader('Authorization'));
+        Http::assertSent(static fn (SentRequest $sent): bool => str_ends_with($sent->url(), '/linkSessions') && ! $sent->hasHeader('Authorization'));
         Http::assertSent(fn (SentRequest $sent): bool => str_ends_with($sent->url(), '/noShowAppeals') && $sent->method() === 'POST' && $sent->header('Authorization') === ['Bearer '.self::LINK_TOKEN]);
         Http::assertSent(fn (SentRequest $sent): bool => str_ends_with($sent->url(), '/eventRegistrations/'.$this->registrationId) && $sent->header('Authorization') === ['Bearer '.self::LINK_TOKEN]);
-        Http::assertNotSent(static fn (SentRequest $sent): bool => (str_contains($sent->url(), '/eventRegistrations/') || str_contains($sent->url(), '/linkExchanges') || str_contains($sent->url(), '/events/'))
+        Http::assertNotSent(static fn (SentRequest $sent): bool => (str_contains($sent->url(), '/eventRegistrations/') || str_contains($sent->url(), '/linkSessions') || str_contains($sent->url(), '/events/'))
             && $sent->header('Authorization') === ['Bearer '.self::MEMBER_TOKEN]);
         Http::assertSent(static fn (SentRequest $sent): bool => str_contains($sent->url(), '/events/') && ! $sent->hasHeader('Authorization'));
         $this->assertSame(self::MEMBER_TOKEN, $this->app->make(SessionSignInStore::class)->grant()?->accessToken, 'The member stays signed in, apart.');

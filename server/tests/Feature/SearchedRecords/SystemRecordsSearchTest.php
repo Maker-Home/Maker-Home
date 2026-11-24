@@ -32,14 +32,14 @@ use Tests\ApiTestCase;
 final class SystemRecordsSearchTest extends SearchedRecordsTestCase
 {
     /** What an admin who may view every one of these types holds. */
-    private const array VIEW = [Permission::MembersPlanView, Permission::SystemRoleView, Permission::SystemIntegrationKeyView, Permission::SystemClientView, Permission::SystemPluginView];
+    private const array VIEW = [Permission::MembersPlanView, Permission::SystemRoleView, Permission::SystemIntegrationKeyView, Permission::SystemClientView, Permission::SystemPluginFaultView, Permission::SystemPluginSettingView];
 
     public function test_each_type_is_found_by_name_by_a_caller_who_may_view_it_and_a_plugin_that_no_longer_works_is_past(): void
     {
         [, $admin] = $this->signedIn(self::VIEW);
         $word = $this->word('Corbel');
         $plan = $this->fixture->plan();
-        $this->callOperation('POST', '/api/v1/plans', $this->planBody('Family '.$word), $this->signedIn([Permission::MoneyPlanManage])[1])->assertStatus(201);
+        $this->callOperation('POST', '/api/v1/plans', $this->planBody('Family '.$word), $this->signedIn([Permission::MembersPlanCreate, Permission::MembersPlanEdit])[1])->assertStatus(201);
         $role = $this->role('Greeter '.$word);
         $client = $this->app->make(ClientService::class)->register('Kiosk '.$word, ['https://kiosk.example.org/back'])->client;
         foreach (self::GROUPS as $group) {
@@ -60,9 +60,9 @@ final class SystemRecordsSearchTest extends SearchedRecordsTestCase
     {
         [, $admin] = $this->signedIn(self::VIEW);
         [$memberPerson, $member] = $this->signedIn();
-        [$eventsAdminPerson, $eventsAdmin] = $this->signedIn([Permission::EventsEventViewAll]);
+        [$eventsAdminPerson, $eventsAdmin] = $this->signedIn([Permission::EventsEventView, Permission::EventsEventPublisherView]);
         $word = $this->word('Dormer');
-        $this->callOperation('POST', '/api/v1/plans', $this->planBody('Student '.$word), $this->signedIn([Permission::MoneyPlanManage])[1])->assertStatus(201);
+        $this->callOperation('POST', '/api/v1/plans', $this->planBody('Student '.$word), $this->signedIn([Permission::MembersPlanCreate, Permission::MembersPlanEdit])[1])->assertStatus(201);
         $role = $this->role('Steward '.$word);
         $retired = $this->role('Retired steward '.$word);
         $this->assertTrue($this->app->make(RoleService::class)->retire($retired, ActedBy::system()));
@@ -114,7 +114,7 @@ final class SystemRecordsSearchTest extends SearchedRecordsTestCase
 
     public function test_a_write_through_the_api_then_a_drained_queue_leaves_each_document_a_rebuild_would(): void
     {
-        [, $admin] = $this->signedIn([...self::VIEW, Permission::SystemGlobalAdmin, Permission::SystemClientManage, Permission::SystemPluginManage, Permission::MoneyPlanManage]);
+        [, $admin] = $this->signedIn([...self::VIEW, Permission::SystemGlobalAdmin, Permission::SystemClientCreate, Permission::SystemClientDelete, Permission::SystemClientEdit, Permission::SystemPluginDisable, Permission::SystemPluginEnable, Permission::SystemPluginTest, Permission::MembersPlanCreate, Permission::MembersPlanEdit]);
         $word = $this->word('Purlin');
         $role = $this->role('Role '.$this->word('before'));
         $client = $this->app->make(ClientService::class)->register('Client '.$this->word('before'), ['https://client.example.org/back'])->client;

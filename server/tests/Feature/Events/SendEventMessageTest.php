@@ -93,7 +93,7 @@ final class SendEventMessageTest extends InstructorClassActsTestCase
     {
         $event = $this->eventWithAgeLines([], $this->at(10));
         $this->registered($event);
-        [, $admin] = $this->signedIn([Permission::EventsEventManage, Permission::EventsEventViewAll]);
+        [, $admin] = $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView]);
         $sent = $this->message($event, $admin)->assertStatus(201);
         $this->assertNotInstanceOf(Refusal::class, $this->app->make(EventBook::class)->cancel($event, 'The room flooded.'));
         $before = $this->stored(Broadcast::class)->count();

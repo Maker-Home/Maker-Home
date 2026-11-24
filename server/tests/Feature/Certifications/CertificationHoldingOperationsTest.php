@@ -124,7 +124,7 @@ final class CertificationHoldingOperationsTest extends CertificationsTestCase
         $person = $this->people->person();
         $id = $this->certification($admin['headers'], ['validityDays' => 365]);
         $holdingId = (string) $this->grant($admin['headers'], $person, $id)->assertStatus(200)->json('id');
-        $path = '/api/v1/certificationHoldings/'.$holdingId.'/revocation';
+        $path = '/api/v1/certificationHoldings/'.$holdingId.'/revoke';
 
         $revoked = $this->callOperationFromRead('PUT', $path, ['reason' => 'Ran the saw without its guard.'], $admin['headers']);
 

@@ -71,7 +71,7 @@ final class RenamePagesToDocumentsMigrationTest extends TestCase
             $this->assertSame([
                 'pages' => 'documents', 'page_versions' => 'document_versions', 'page_files' => 'document_files', 'page_version_files' => 'document_version_files',
                 'page' => 'document', 'pageVersion' => 'documentVersion', 'pageFile' => 'documentFile', 'pageVersionFile' => 'documentVersionFile',
-                'messages.page.read' => 'messages.document.read', 'messages.page.viewAll' => 'messages.document.viewAll', 'messages.page.manage' => 'messages.document.manage',
+                'messages.page.read' => 'messages.document.mine.view', 'messages.page.viewAll' => 'messages.document.view', 'messages.page.manage' => 'messages.document.manage',
             ], ApiTestCase::withoutTags(array_slice($named, 0, 11, true)));
             $this->assertSame(['listPages' => 'listDocuments', 'createPage' => 'createDocument', 'removePageFile' => 'removeDocumentFile'], ApiTestCase::withoutTags(array_intersect_key($named, ['listPages' => true, 'createPage' => true, 'removePageFile' => true])));
             $this->assertCount(27, $named, 'Four tables, four types of record, three permissions and sixteen operations.');
@@ -93,8 +93,8 @@ final class RenamePagesToDocumentsMigrationTest extends TestCase
                 $this->assertSame($count, DB::table($table)->count(), "{$table} holds what it held.");
             }
 
-            $this->assertSame(['messages.document.manage', 'messages.document.read', 'messages.document.viewAll'], DB::table('role_permissions_apart')->where('role_id', $ids['role'])->orderBy('permission')->pluck('permission')->all());
-            $this->assertSame(['messages.document.read', 'members.person.view', 'messages.document.manage', 'messages.document.viewAll'], json_decode((string) DB::table('integration_keys')->where('id', $ids['key'])->value('permissions'), true), 'The key holds the new keys, and its other permission as it was.');
+            $this->assertSame(['messages.document.create', 'messages.document.delete', 'messages.document.edit', 'messages.documentVersion.create', 'messages.document.mine.view', 'messages.document.view'], DB::table('role_permissions_apart')->where('role_id', $ids['role'])->orderBy('permission')->pluck('permission')->all());
+            $this->assertSame(['messages.document.mine.view', 'members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view', 'messages.document.create', 'messages.document.delete', 'messages.document.edit', 'messages.documentVersion.create', 'messages.document.view'], json_decode((string) DB::table('integration_keys')->where('id', $ids['key'])->value('permissions'), true), 'The key holds the new keys, and its other permission as it was.');
             $this->assertSame(['readEvent'], DB::table('idempotency_keys')->whereIn('key', ['kept-create', 'kept-other'])->pluck('operation_id')->all(), 'The other operation\'s kept answer is still there.');
 
             DB::transaction(static function (): void {

@@ -153,13 +153,13 @@ final class DoorUnlockTest extends AreasTestCase
         $this->assertNotNull($this->untilAt($reader));
 
         foreach ([$door, $building] as $marked) {
-            $this->callOperationFromRead('PUT', '/api/v1/areas/'.$marked.'/outOfServiceMark', ['reason' => 'Sample repair'], $as)->assertStatus(200);
+            $this->callOperationFromRead('POST', '/api/v1/areas/'.$marked.'/takeOutOfService', ['reason' => 'Sample repair'], $as)->assertStatus(200);
             $this->assertNull($this->untilAt($reader), 'A mark keeps it locked.');
-            $this->callOperationFromRead('DELETE', '/api/v1/areas/'.$marked.'/outOfServiceMark', headers: $as)->assertStatus(200);
+            $this->callOperationFromRead('POST', '/api/v1/areas/'.$marked.'/returnToService', headers: $as)->assertStatus(200);
         }
         $this->assertNotNull($this->untilAt($reader));
 
-        $this->callOperationFromRead('PUT', '/api/v1/hardware/'.$reader['id'].'/demonstration', ['name' => 'frontDoor'], $as)->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/hardware/'.$reader['id'].'/startDemonstration', ['name' => 'frontDoor'], $as)->assertStatus(200);
         $this->assertNull($this->untilAt($reader), 'A demonstration keeps it locked.');
         $this->assertSame(1, $this->unlockEntries($this->keyOf($reader['id'])), 'Only the read that found it unlocked wrote.');
     }
@@ -345,7 +345,7 @@ final class DoorUnlockTest extends AreasTestCase
         $door = $this->area($as);
         $added = $this->addReader($as);
         $piece = $this->stored(Hardware::class)->where('public_id', $added['id'])->sole();
-        $given = [...array_values(array_filter($piece->typeOf()->preset()->permissions, static fn (Permission $permission): bool => $permission !== Permission::AccessCheckStart)), Permission::AccessHardwareView];
+        $given = [...array_values(array_filter($piece->typeOf()->preset()->permissions, static fn (Permission $permission): bool => $permission !== Permission::AccessCheckStart)), Permission::AccessHardwareView, Permission::AccessHardwareReleaseView];
         $text = DeviceKeys::make($this->app, $piece, $this->app->make(PersonFixture::class)->person()->publicId(), $given)->text->text();
         $this->locate($as, $added['id'], 'area', $door)->assertStatus(200);
         $opens = CarbonImmutable::now()->subMinutes(10);
@@ -466,13 +466,13 @@ final class DoorUnlockTest extends AreasTestCase
         $this->assertMoment($opens->addHour(), $this->itemOf($this->listed($as)['items'], $reader['id'])['unlockedUntil']);
 
         foreach ([$door, $building] as $marked) {
-            $this->callOperationFromRead('PUT', '/api/v1/areas/'.$marked.'/outOfServiceMark', ['reason' => 'Sample repair'], $as)->assertStatus(200);
+            $this->callOperationFromRead('POST', '/api/v1/areas/'.$marked.'/takeOutOfService', ['reason' => 'Sample repair'], $as)->assertStatus(200);
             $this->assertNull($this->itemOf($this->listed($as)['items'], $reader['id'])['unlockedUntil'], 'A mark keeps it locked.');
-            $this->callOperationFromRead('DELETE', '/api/v1/areas/'.$marked.'/outOfServiceMark', headers: $as)->assertStatus(200);
+            $this->callOperationFromRead('POST', '/api/v1/areas/'.$marked.'/returnToService', headers: $as)->assertStatus(200);
         }
         $this->assertMoment($opens->addHour(), $this->itemOf($this->listed($as)['items'], $reader['id'])['unlockedUntil']);
 
-        $this->callOperationFromRead('PUT', '/api/v1/hardware/'.$reader['id'].'/demonstration', ['name' => 'frontDoor'], $as)->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/hardware/'.$reader['id'].'/startDemonstration', ['name' => 'frontDoor'], $as)->assertStatus(200);
         $this->assertNull($this->itemOf($this->listed($as)['items'], $reader['id'])['unlockedUntil'], 'A demonstration keeps it locked.');
     }
 

@@ -29,9 +29,11 @@ interface PluginPageSource
     public function capability(): Capability;
 
     /**
-     * The permission that shows its lines and its section: its own part's.
+     * The permissions that show its lines and its section: its own part's, either one answering.
+     *
+     * @return list<Permission>
      */
-    public function permission(): Permission;
+    public function permissions(): array;
 
     /**
      * Its lines about a plugin, in the order to show them.

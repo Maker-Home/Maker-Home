@@ -68,7 +68,7 @@ final readonly class EventMetrics implements MetricSource
     public function metrics(): array
     {
         return [
-            new MetricDefinition(self::SEATS_FILLED, 'Seats filled', 'Of the seats offered by the published events that limit their seats and first meet this week, Monday to Sunday, how many are taken.', MetricUnit::Count, Permission::EventsEventViewAll),
+            new MetricDefinition(self::SEATS_FILLED, 'Seats filled', 'Of the seats offered by the published events that limit their seats and first meet this week, Monday to Sunday, how many are taken.', MetricUnit::Count, Permission::EventsEventView),
         ];
     }
 

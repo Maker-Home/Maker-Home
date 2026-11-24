@@ -64,7 +64,7 @@ final class CheckInTabletReachTest extends CheckInTabletTestCase
         $eventPath = '/api/v1/events/'.$at['event']->public_id;
 
         foreach ([
-            ['POST', $eventPath.'/attendanceSubmission', []],
+            ['POST', $eventPath.'/submitAttendance', []],
             ['PATCH', '/api/v1/eventCheckIns/'.$checkInId, ['late' => true]],
             ['DELETE', '/api/v1/eventCheckIns/'.$checkInId, null],
             ['GET', $eventPath.'/checkIns', null],

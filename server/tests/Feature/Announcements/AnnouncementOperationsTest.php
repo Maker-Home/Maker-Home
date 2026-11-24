@@ -146,7 +146,7 @@ final class AnnouncementOperationsTest extends AnnouncementsTestCase
         $this->assertSame($before, [$broadcast->send_at?->format('Uu'), $broadcast->name], 'The broadcast is as the announcement left it.');
         $this->callOperationFromRead('DELETE', '/api/v1/announcements/'.$id, headers: $as)->assertStatus(200);
         $this->callOperation('DELETE', $path, null, [...$as, 'If-Match' => $tag()])->assertStatus(409)->assertJsonPath('error.code', 'broadcastOfAnnouncement');
-        $this->callOperation('PUT', $path.'/send', ['sendAt' => null], [...$as, 'If-Match' => $tag()])->assertStatus(409)->assertJsonPath('error.code', 'broadcastOfAnnouncement');
+        $this->callOperation('POST', $path.'/send', ['sendAt' => null], [...$as, 'If-Match' => $tag()])->assertStatus(409)->assertJsonPath('error.code', 'broadcastOfAnnouncement');
         $this->assertNull($this->broadcastOf($id)->send_at, 'A retired announcement\'s broadcast stays a draft, sent by nobody.');
     }
 }

@@ -20,7 +20,7 @@ final class AdminRegistrationsTest extends RegistrationsTestCase
 {
     public function test_an_admin_registers_a_person_at_no_charge_and_it_is_confirmed_at_once(): void
     {
-        [, $as] = $this->signedIn([Permission::EventsRegistrationManage, Permission::MembersPersonView]);
+        [, $as] = $this->signedIn([Permission::EventsEventPurchaseDelete, Permission::EventsEventRegistrationCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $member = $this->member();
         $event = $this->membersClass(price: 2500);
         $headers = [...$as, 'Idempotency-Key' => 'admin-'.$this->unknownId()->value];
@@ -37,7 +37,7 @@ final class AdminRegistrationsTest extends RegistrationsTestCase
 
     public function test_an_admin_leaves_an_invoice_to_pay_and_charges_nobodys_saved_method(): void
     {
-        [$admin] = $this->signedIn([Permission::EventsRegistrationManage, Permission::MembersPersonView]);
+        [$admin] = $this->signedIn([Permission::EventsEventPurchaseDelete, Permission::EventsEventRegistrationCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $member = $this->member();
 
         $registration = $this->registrations->byAdmin($this->membersClass(price: 2500), $member, $admin, false);
@@ -50,8 +50,8 @@ final class AdminRegistrationsTest extends RegistrationsTestCase
 
     public function test_a_person_not_on_file_or_not_seen_is_unknown_and_a_caller_without_the_permission_is_refused(): void
     {
-        [, $as] = $this->signedIn([Permission::EventsRegistrationManage, Permission::MembersPersonView]);
-        [, $blind] = $this->signedIn([Permission::EventsRegistrationManage]);
+        [, $as] = $this->signedIn([Permission::EventsEventPurchaseDelete, Permission::EventsEventRegistrationCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $blind] = $this->signedIn([Permission::EventsEventPurchaseDelete, Permission::EventsEventRegistrationCreate]);
         [, $member] = $this->signedIn(person: $this->member());
         $person = $this->member();
         $event = $this->membersClass();
@@ -67,8 +67,8 @@ final class AdminRegistrationsTest extends RegistrationsTestCase
 
     public function test_the_list_of_who_is_registered_names_each_with_their_state_and_agreement_and_leaves_out_who_the_caller_may_not_see(): void
     {
-        [$admin, $as] = $this->signedIn([Permission::EventsRegistrationViewAll, Permission::EventsRegistrationManage, Permission::MembersPersonView]);
-        [, $blind] = $this->signedIn([Permission::EventsRegistrationViewAll]);
+        [$admin, $as] = $this->signedIn([Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView, Permission::EventsEventPurchaseDelete, Permission::EventsEventRegistrationCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $blind] = $this->signedIn([Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView]);
         $event = $this->membersClass(seats: 4, price: 0);
         $signed = $this->member();
         $this->registrations->registered($event, $signed);

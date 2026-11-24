@@ -27,8 +27,8 @@ final class EventsSearchSourceTest extends RealSourcesTestCase
     {
         [, $member] = $this->member();
         [, $nonmember] = $this->signedIn();
-        [, $narrowAdmin] = $this->signedIn([Permission::MembersPersonList]);
-        [, $eventsAdmin] = $this->signedIn([Permission::EventsEventViewAll]);
+        [, $narrowAdmin] = $this->signedIn([Permission::MembersPersonIdentify, Permission::MembersPersonListView]);
+        [, $eventsAdmin] = $this->signedIn([Permission::EventsEventView, Permission::EventsEventPublisherView]);
         $word = $this->word();
         $draft = $this->event("Tinkering {$word} draft", publish: false);
         $private = $this->event("Tinkering {$word} private", ['private' => true, 'registration' => EventRegistration::None], publish: false);
@@ -68,7 +68,7 @@ final class EventsSearchSourceTest extends RealSourcesTestCase
     public function test_an_admin_who_reads_every_event_is_shown_a_members_drafts_place_and_no_line_carries_a_fact_that_manages_an_event(): void
     {
         [, $member] = $this->member();
-        [, $eventsAdmin] = $this->signedIn([Permission::EventsEventViewAll]);
+        [, $eventsAdmin] = $this->signedIn([Permission::EventsEventView, Permission::EventsEventPublisherView]);
         $word = $this->word();
         $area = $this->ground->area('Paint booth');
         $draft = $this->event("Spray {$word} draft", ['audience' => EventAudience::Members], EventFixture::area($area), publish: false);
@@ -94,14 +94,14 @@ final class EventsSearchSourceTest extends RealSourcesTestCase
     public function test_an_event_over_is_left_out_for_a_member_and_past_for_an_admin_and_a_canceled_one_is_marked(): void
     {
         [, $member] = $this->member();
-        [, $admin] = $this->signedIn([Permission::EventsEventManage, Permission::EventsEventViewAll]);
+        [, $admin] = $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView]);
         $word = $this->word();
         $soon = $this->event("Lathe {$word} soon", start: $this->at(1));
         $later = $this->event("Lathe {$word} later", start: $this->at(5));
-        $this->callOperationFromRead('POST', '/api/v1/events/'.$later->public_id.'/cancellation', ['reason' => 'The lathe is away.'], $admin)->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/events/'.$later->public_id.'/cancel', ['reason' => 'The lathe is away.'], $admin)->assertStatus(200);
         $this->drain();
         $this->travelTo($this->at(2));
-        [, $admin] = $this->signedIn([Permission::EventsEventViewAll]);
+        [, $admin] = $this->signedIn([Permission::EventsEventView, Permission::EventsEventPublisherView]);
 
         $forMember = $this->lines(SearchGroup::Events, $word, $member)->assertStatus(200);
         $forAdmin = $this->lines(SearchGroup::Events, $word, $admin)->assertStatus(200);
@@ -120,7 +120,7 @@ final class EventsSearchSourceTest extends RealSourcesTestCase
 
     public function test_a_change_through_the_api_and_a_change_of_its_area_leave_the_document_a_rebuild_would(): void
     {
-        [, $admin] = $this->signedIn([Permission::EventsEventManage, Permission::EventsEventViewAll, Permission::AccessAreaManage]);
+        [, $admin] = $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::AccessAreaCreate, Permission::AccessAreaDelete, Permission::AccessAreaEdit]);
         $area = $this->ground->area();
         $category = $this->ground->category();
         $title = "Welding {$this->word()}";
@@ -158,7 +158,7 @@ final class EventsSearchSourceTest extends RealSourcesTestCase
         $this->assertCount(2, $fewLines);
         $this->assertCount(6, $manyLines);
         $this->assertSame($forFew, $forMany);
-        [, $admin] = $this->signedIn([Permission::EventsEventViewAll]);
+        [, $admin] = $this->signedIn([Permission::EventsEventView, Permission::EventsEventPublisherView]);
         $this->lines(SearchGroup::Events, $few, $admin)->assertStatus(200);
         [$adminFew, $adminFewLines] = $this->statements(fn (): array => (array) $this->lines(SearchGroup::Events, $few, $admin)->assertStatus(200)->json('items'));
         [$adminMany, $adminManyLines] = $this->statements(fn (): array => (array) $this->lines(SearchGroup::Events, $many, $admin)->assertStatus(200)->json('items'));

@@ -19,7 +19,7 @@ use Tests\Support\Admin\MoneyAnswers as M;
 final class TaxScreensTest extends AdminScreenTestCase
 {
     /** Everything the treasurer does with the tax table. */
-    private const array TREASURER = ['money.taxTable.view', 'money.taxTable.manage', 'money.item.manage'];
+    private const array TREASURER = ['money.taxTable.view', 'money.taxClass.edit', 'members.item.create', 'members.item.edit'];
 
     public function test_the_table_says_nothing_is_taxed_and_shows_each_class_its_rates_and_the_class_of_each_type_and_service(): void
     {

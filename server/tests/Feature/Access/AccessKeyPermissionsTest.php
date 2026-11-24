@@ -21,17 +21,17 @@ final class AccessKeyPermissionsTest extends IntegrationKeysTestCase
     {
         $admin = $this->admin([Area::System->value => Level::Manage, Area::Access->value => Level::Manage]);
 
-        $made = $this->makeKey($admin['headers'], [Permission::AccessCheckStart->value]);
+        $made = $this->makeKey($admin['headers'], [Permission::AccessAccessCheck, Permission::AccessToolSessionEnd->value]);
 
         $this->callOperation('GET', '/api/v1/integrationKeys/'.$made['id'], null, $admin['headers'])
-            ->assertOk()->assertJsonPath('permissions', [Permission::AccessCheckStart->value]);
+            ->assertOk()->assertJsonPath('permissions', [Permission::AccessAccessCheck, Permission::AccessToolSessionEnd->value]);
     }
 
     public function test_a_key_that_reads_the_access_record_needs_the_export_permission_and_an_end(): void
     {
         $plain = $this->admin([Area::System->value => Level::Manage, Area::Access->value => Level::Manage]);
-        $exporter = $this->admin([Area::System->value => Level::Manage, Area::Access->value => Level::Manage], [Permission::ReportsPersonalDataExport]);
-        $listing = ['name' => 'Reads the access record', 'permissions' => [Permission::AccessRecordView->value]];
+        $exporter = $this->admin([Area::System->value => Level::Manage, Area::Access->value => Level::Manage], [Permission::ReportsReportRunExportPersonalData]);
+        $listing = ['name' => 'Reads the access record', 'permissions' => [Permission::AccessAccessRecordView, Permission::AccessToolSessionView->value]];
 
         $this->callOperation('POST', '/api/v1/integrationKeys', $listing, $plain['headers'])
             ->assertStatus(422)->assertJsonPath('error.code', 'exportPermissionNeeded');

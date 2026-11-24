@@ -29,14 +29,14 @@ use Tests\Support\IntegrationKeys\KeysAlone;
 final class CourseFieldSettableTest extends CourseFieldsTestCase
 {
     /** What an admin holds who sets every field a course may list for every person, and sees them. */
-    private const array SETS_EVERY_FIELD = [Permission::MembersPersonView, Permission::MembersPersonViewAge, Permission::MembersPersonCorrect, Permission::MembersPersonUpdate, Permission::MembersPrivatePhotoSet, Permission::EventsCourseView];
+    private const array SETS_EVERY_FIELD = [Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersDateOfBirthView, Permission::MembersDateOfBirthEdit, Permission::MembersLegalNameEdit, Permission::MembersPersonEdit, Permission::MembersPersonSendEmailConfirmationLink, Permission::MembersPrivatePhotoEdit, Permission::EventsCourseView];
 
     public function test_a_guide_is_answered_exactly_the_listed_fields_for_their_student_and_none_for_another(): void
     {
         $field = $this->profileField(ProfileFieldVisibility::Admin);
         $items = [self::item(InstructorEditableField::EmergencyContact), self::item(InstructorEditableField::PrivatePhoto), new EditableFieldItem(InstructorEditableField::ProfileField, $field->key), self::item(InstructorEditableField::DateOfBirth)];
         [$course, , $guide, $student] = $this->guided($items);
-        $this->give($guide, [Permission::MembersPersonView]);
+        $this->give($guide, [Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $stranger = $this->member(null);
         $as = $this->live($guide);
 
@@ -80,8 +80,8 @@ final class CourseFieldSettableTest extends CourseFieldsTestCase
         $seen = $this->profileField(ProfileFieldVisibility::Profile);
         [$course, , , $student] = $this->guided([self::item(InstructorEditableField::PrivatePhoto), self::item(InstructorEditableField::DateOfBirth), self::item(InstructorEditableField::EmergencyContact), new EditableFieldItem(InstructorEditableField::ProfileField, $seen->key)]);
         [, $everything] = $this->signedIn(self::SETS_EVERY_FIELD);
-        [, $photoOnly] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPrivatePhotoSet, Permission::EventsCourseView]);
-        $noCourse = KeysAlone::headers(KeysAlone::make($this->app, $this->people, [Permission::MembersPersonView, Permission::MembersPersonUpdate]));
+        [, $photoOnly] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersPrivatePhotoEdit, Permission::EventsCourseView]);
+        $noCourse = KeysAlone::headers(KeysAlone::make($this->app, $this->people, [Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersPersonEdit, Permission::MembersPersonSendEmailConfirmationLink]));
 
         $this->assertSame([['field' => 'privatePhoto'], ['field' => 'dateOfBirth'], ['field' => 'emergencyContact'], ['field' => 'profileField', 'profileFieldKey' => $seen->key]], ApiTestCase::withoutTags($this->readPerson($student, $everything, 'course='.$course->public_id)->assertStatus(200)->json('courseFields.settable')), 'Every field, each by its own set.');
         $this->assertSame([['field' => 'privatePhoto']], ApiTestCase::withoutTags($this->readPerson($student, $photoOnly, 'course='.$course->public_id)->assertStatus(200)->json('courseFields.settable')), 'Only the field whose own set they hold.');
@@ -100,8 +100,8 @@ final class CourseFieldSettableTest extends CourseFieldsTestCase
     public function test_the_set_stamps_only_the_holding_of_each_field_it_takes_and_nothing_when_it_is_refused(): void
     {
         [$course, , , $student] = $this->guided([self::item(InstructorEditableField::PrivatePhoto), self::item(InstructorEditableField::DateOfBirth)]);
-        [$admin, $as] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonViewAge, Permission::MembersPersonCorrect, Permission::EventsCourseView]);
-        $this->give($admin, [Permission::MembersPrivatePhotoSet]);
+        [$admin, $as] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersDateOfBirthView, Permission::MembersDateOfBirthEdit, Permission::MembersLegalNameEdit, Permission::EventsCourseView]);
+        $this->give($admin, [Permission::MembersPrivatePhotoEdit]);
         $photo = (int) DB::table('role_grants')->where('person_id', $admin->id)->max('id');
         $unlisted = $this->profileField()->key;
         $stamped = static fn (): bool => DB::table('role_grant_uses')->where('role_grant_id', $photo)->exists();
@@ -128,7 +128,7 @@ final class CourseFieldSettableTest extends CourseFieldsTestCase
     public function test_a_caller_is_not_answered_a_field_whose_class_they_do_not_see(): void
     {
         [$course, , , $student] = $this->guided([self::item(InstructorEditableField::DateOfBirth), self::item(InstructorEditableField::EmergencyContact)]);
-        $as = KeysAlone::headers(KeysAlone::make($this->app, $this->people, [Permission::MembersPersonView, Permission::MembersPersonCorrect, Permission::EventsCourseView]));
+        $as = KeysAlone::headers(KeysAlone::make($this->app, $this->people, [Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersDateOfBirthEdit, Permission::MembersLegalNameEdit, Permission::EventsCourseView]));
 
         $this->assertSame([], $this->readPerson($student, $as, 'course='.$course->public_id)->assertStatus(200)->json('courseFields.settable'), 'Nobody is offered to write a value they cannot read back.');
         $this->setFields($student, $course, ['dateOfBirth' => '1990-04-05'], $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
@@ -138,8 +138,8 @@ final class CourseFieldSettableTest extends CourseFieldsTestCase
     public function test_a_personal_token_is_answered_as_its_person_and_a_key_as_its_permissions_allow(): void
     {
         [$course, , $guide, $student] = $this->guided([self::item(InstructorEditableField::DateOfBirth), self::item(InstructorEditableField::EmergencyContact)]);
-        $keyAsAdmin = KeysAlone::make($this->app, $this->people, [Permission::MembersPersonView, Permission::MembersPersonUpdate, Permission::EventsCourseView]);
-        $keyAsGuide = KeysAlone::make($this->app, $this->people, [Permission::MembersCourseFieldSet, Permission::MembersPersonView, Permission::EventsCourseView]);
+        $keyAsAdmin = KeysAlone::make($this->app, $this->people, [Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersPersonEdit, Permission::MembersPersonSendEmailConfirmationLink, Permission::EventsCourseView]);
+        $keyAsGuide = KeysAlone::make($this->app, $this->people, [Permission::MembersCourseFieldEdit, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::EventsCourseView]);
 
         $this->assertSame([['field' => 'dateOfBirth'], ['field' => 'emergencyContact']], ApiTestCase::withoutTags($this->readPerson($student, $this->personalToken($guide), 'course='.$course->public_id)->assertStatus(200)->json('courseFields.settable')));
         $this->assertSame([['field' => 'emergencyContact']], ApiTestCase::withoutTags($this->readPerson($student, KeysAlone::headers($keyAsAdmin), 'course='.$course->public_id)->assertStatus(200)->json('courseFields.settable')), 'A key sets what its permission sets for every person.');

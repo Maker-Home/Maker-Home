@@ -24,7 +24,7 @@ final class CourseOperationsTest extends CoursesTestCase
 {
     public function test_a_course_is_made_under_the_admin_audited_and_answered_with_a_line_for_every_band(): void
     {
-        [$admin, $as] = $this->signedIn([Permission::EventsCourseManage]);
+        [$admin, $as] = $this->signedIn([Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete]);
         $body = [
             'name' => 'Safety class one',
             'description' => "Bring closed shoes.\r\nAsk at the desk.",
@@ -56,7 +56,7 @@ final class CourseOperationsTest extends CoursesTestCase
 
     public function test_a_course_states_its_categories_who_can_come_and_the_agreement_and_a_change_replaces_them_whole(): void
     {
-        [, $as] = $this->signedIn([Permission::EventsCourseManage, Permission::EventsCourseView]);
+        [, $as] = $this->signedIn([Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete, Permission::EventsCourseView]);
         $categories = $this->app->make(EventCategoryFixture::class);
         $one = $categories->category('First');
         $two = $categories->category('Second');
@@ -78,7 +78,7 @@ final class CourseOperationsTest extends CoursesTestCase
 
     public function test_a_default_left_out_is_none_and_zero_is_free_in_the_record_and_the_answer(): void
     {
-        [, $as] = $this->signedIn([Permission::EventsCourseManage, Permission::EventsCourseView]);
+        [, $as] = $this->signedIn([Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete, Permission::EventsCourseView]);
 
         $response = $this->callOperationFromRead('POST', '/api/v1/courses', ['name' => 'Bare course', 'materialsFee' => self::money(0), 'seats' => null], $this->making($as))->assertStatus(201);
 
@@ -92,7 +92,7 @@ final class CourseOperationsTest extends CoursesTestCase
 
     public function test_a_course_is_made_once_under_one_idempotency_key_and_not_at_all_without_one(): void
     {
-        [, $as] = $this->signedIn([Permission::EventsCourseManage]);
+        [, $as] = $this->signedIn([Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete]);
         $body = ['name' => 'Once '.$this->unknownId()->value];
         $headers = $this->making($as);
 
@@ -106,7 +106,7 @@ final class CourseOperationsTest extends CoursesTestCase
 
     public function test_an_input_the_course_does_not_take_is_refused_and_changes_nothing(): void
     {
-        [, $as] = $this->signedIn([Permission::EventsCourseManage]);
+        [, $as] = $this->signedIn([Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete]);
         $course = $this->courses->forMembers();
         $before = DB::table('courses')->count();
         $refused = static fn (array $body): array => ['name' => 'Refused', ...$body];
@@ -138,7 +138,7 @@ final class CourseOperationsTest extends CoursesTestCase
 
     public function test_a_price_in_another_currency_is_refused_with_its_field_named_and_nothing_is_written(): void
     {
-        [, $as] = $this->signedIn([Permission::EventsCourseManage]);
+        [, $as] = $this->signedIn([Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete]);
         $course = $this->courses->forMembers(memberPrice: 500);
         $before = DB::table('courses')->count();
         $other = ['amount' => 500, 'currency' => 'EUR'];
@@ -155,7 +155,7 @@ final class CourseOperationsTest extends CoursesTestCase
 
     public function test_a_line_for_an_age_that_starts_no_band_is_refused_with_its_field_named_and_nothing_is_written(): void
     {
-        [, $as] = $this->signedIn([Permission::EventsCourseManage]);
+        [, $as] = $this->signedIn([Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete]);
         $course = $this->courses->forMembers();
         $before = DB::table('course_age_lines')->count();
 
@@ -177,7 +177,7 @@ final class CourseOperationsTest extends CoursesTestCase
 
     public function test_a_change_changes_only_what_is_sent_and_null_takes_a_default_away(): void
     {
-        [, $as] = $this->signedIn([Permission::EventsCourseManage]);
+        [, $as] = $this->signedIn([Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete]);
         $course = $this->courses->withTwoPrices(memberPrice: 2000, nonmemberPrice: 3500, materialsFee: 1500, seats: 12);
         $path = '/api/v1/courses/'.$course->public_id;
 
@@ -196,7 +196,7 @@ final class CourseOperationsTest extends CoursesTestCase
 
     public function test_a_change_may_empty_the_description_and_spaces_alone_are_no_description(): void
     {
-        [, $as] = $this->signedIn([Permission::EventsCourseManage]);
+        [, $as] = $this->signedIn([Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete]);
         $course = $this->courses->withTwoPrices(memberPrice: 2000, nonmemberPrice: 3500, materialsFee: 1500, seats: 12);
         $path = '/api/v1/courses/'.$course->public_id;
 
@@ -210,7 +210,7 @@ final class CourseOperationsTest extends CoursesTestCase
 
     public function test_the_lines_sent_replace_the_courses_whole_and_each_change_of_a_line_is_audited(): void
     {
-        [$admin, $as] = $this->signedIn([Permission::EventsCourseManage]);
+        [$admin, $as] = $this->signedIn([Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete]);
         $course = $this->courses->forMembers();
         $path = '/api/v1/courses/'.$course->public_id;
         $lineEntries = static fn (string $action): int => DB::table('audit_entries')->where('record_type', 'courseAgeLine')->where('operation_id', 'changeCourse')->where('actor_person_id', $admin->public_id)->where('action', $action)->count();
@@ -231,7 +231,7 @@ final class CourseOperationsTest extends CoursesTestCase
 
     public function test_the_lines_follow_the_bands_as_the_setting_sets_them_now(): void
     {
-        [, $as] = $this->signedIn([Permission::EventsCourseView, Permission::EventsCourseManage]);
+        [, $as] = $this->signedIn([Permission::EventsCourseView, Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete]);
         $course = $this->courses->course(new NewCourse('Banded '.$this->unknownId()->value, '', null, null, null, null, null, [['fromAge' => 16, 'line' => AgeLine::WithGuardian]]));
         $path = '/api/v1/courses/'.$course->public_id;
 
@@ -296,7 +296,7 @@ final class CourseOperationsTest extends CoursesTestCase
 
     public function test_a_retired_course_is_listed_no_more_is_still_read_and_a_second_retiring_answers_as_the_first(): void
     {
-        [, $as] = $this->signedIn([Permission::EventsCourseView, Permission::EventsCourseManage]);
+        [, $as] = $this->signedIn([Permission::EventsCourseView, Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete]);
         $course = $this->courses->forMembers();
         $path = '/api/v1/courses/'.$course->public_id;
 
@@ -318,7 +318,7 @@ final class CourseOperationsTest extends CoursesTestCase
         $path = '/api/v1/courses/'.$course->public_id;
         [, $nonmember] = $this->signedIn();
         [, $viewer] = $this->signedIn([Permission::EventsCourseView]);
-        [, $personal] = $this->signedInWithPersonalToken([Permission::EventsCourseView, Permission::EventsCourseManage]);
+        [, $personal] = $this->signedInWithPersonalToken([Permission::EventsCourseView, Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete]);
 
         $this->callOperation('GET', '/api/v1/courses')->assertStatus(401);
         $this->callOperation('GET', $path)->assertStatus(401);
@@ -337,7 +337,7 @@ final class CourseOperationsTest extends CoursesTestCase
 
     public function test_an_id_that_names_no_course_is_not_found(): void
     {
-        [, $as] = $this->signedIn([Permission::EventsCourseView, Permission::EventsCourseManage]);
+        [, $as] = $this->signedIn([Permission::EventsCourseView, Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete]);
         $unknown = '/api/v1/courses/'.$this->unknownId()->value;
 
         $this->callOperation('GET', $unknown, headers: $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');

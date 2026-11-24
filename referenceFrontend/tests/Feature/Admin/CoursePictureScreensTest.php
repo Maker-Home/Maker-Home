@@ -21,7 +21,7 @@ use Tests\Support\CourseAnswers as C;
  */
 final class CoursePictureScreensTest extends AdminScreenTestCase
 {
-    private const string VIEW = 'events.course.view';
+    private const string VIEW = 'events.course.view', 'events.course.mine.view';
 
     private const string MANAGE = 'events.course.manage';
 

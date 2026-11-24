@@ -111,13 +111,13 @@ final class NoCardDataTest extends PaymentsTestCase
         $newToken = 'fake-pm-succeeded-handed'.bin2hex(random_bytes(4));
         $this->company->handedOver[$newToken] = new PaymentSavedMethod($newToken, PaymentMethodType::Card, 'Other', $method->last_four, $method->expiry_month, $method->expiry_year);
         $strangers = ['fake-pm-nobody-'.bin2hex(random_bytes(4)), 'fake-pm-nobody-'.bin2hex(random_bytes(4))];
-        [, $as] = $this->signedIn([Permission::MoneySwitchManage]);
+        [, $as] = $this->signedIn([Permission::MoneyBillerSwitchRecordHandedOverMethods, Permission::MoneyBillerSwitchSwitchBiller]);
         $answers = [];
 
-        $answers[] = $this->callOperationFromRead('POST', '/api/v1/paymentPlugins/'.$receiving->id->value.'/handedOverMethods', ['pairs' => [['oldToken' => $oldToken, 'newToken' => $newToken], ['oldToken' => $strangers[0], 'newToken' => $strangers[1]]]], $as)
+        $answers[] = $this->callOperationFromRead('POST', '/api/v1/paymentPlugins/'.$receiving->id->value.'/recordHandedOverMethods', ['pairs' => [['oldToken' => $oldToken, 'newToken' => $newToken], ['oldToken' => $strangers[0], 'newToken' => $strangers[1]]]], $as)
             ->assertStatus(202)->assertJsonPath('ordered', 1);
-        $answers[] = $this->callOperationFromRead('POST', '/api/v1/paymentPlugins/'.$receiving->id->value.'/handedOverMethods', ['pairs' => [['oldToken' => $oldToken, 'newToken' => $newToken, 'note' => 'x']]], $as)->assertStatus(400);
-        $answers[] = $this->callOperationFromRead('POST', '/api/v1/paymentPlugins/'.$receiving->id->value.'/handedOverMethods', ['pairs' => [['oldToken' => $oldToken, 'newToken' => $newToken.str_repeat('x', PaymentSavedMethod::TOKEN_MAX_LENGTH)]]], $as)->assertStatus(400);
+        $answers[] = $this->callOperationFromRead('POST', '/api/v1/paymentPlugins/'.$receiving->id->value.'/recordHandedOverMethods', ['pairs' => [['oldToken' => $oldToken, 'newToken' => $newToken, 'note' => 'x']]], $as)->assertStatus(400);
+        $answers[] = $this->callOperationFromRead('POST', '/api/v1/paymentPlugins/'.$receiving->id->value.'/recordHandedOverMethods', ['pairs' => [['oldToken' => $oldToken, 'newToken' => $newToken.str_repeat('x', PaymentSavedMethod::TOKEN_MAX_LENGTH)]]], $as)->assertStatus(400);
         $payloads = $this->payloads();
         $this->work();
 

@@ -46,7 +46,7 @@ final class PresentedHoldingDocumentsTest extends AttachedDocumentsTestCase
         $forBoard = $this->procedure(new PeopleSetChoice(PeopleSetKey::RoleHolders, $this->role()->public_id));
         $this->carriedBy($certification, [$forHolders, $forBoard, $forEveryone]);
         $now = CarbonImmutable::now();
-        [, $viewer] = $this->signedIn([Permission::CertificationsHoldingView, Permission::MembersPersonView]);
+        [, $viewer] = $this->signedIn([Permission::CertificationsCertificationHoldingView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
 
         foreach (self::PRESENTS as $state => [$daysAgo, $presents]) {
             $person = $this->withFactor();

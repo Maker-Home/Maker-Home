@@ -692,17 +692,32 @@ final readonly class EventAnswers
      */
     private function rosterRights(Caller $asking, array $events, bool $takers): array
     {
-        $permissions = $takers ? [Permission::EventsAttendanceTake, Permission::EventsRosterView, Permission::EventsChangeRequestView, Permission::EventsChangeRequestMake, Permission::EventsRegistrantMessageSend, Permission::EventsEventTextEdit] : [Permission::EventsRosterView, Permission::EventsChangeRequestView];
+        $permissions = $takers
+            ? [Permission::EventsEventAttendanceEdit, Permission::EventsEventAttendanceMineEdit, Permission::EventsEventRosterView, Permission::EventsEventRosterMineView,
+                Permission::EventsEventChangeRequestView, Permission::EventsEventChangeRequestMineView, Permission::EventsEventChangeRequestMineCreate,
+                Permission::EventsEventMessage, Permission::EventsEventMineMessage, Permission::EventsEventTextEdit, Permission::EventsEventTextMineEdit]
+            : [Permission::EventsEventRosterView, Permission::EventsEventRosterMineView, Permission::EventsEventChangeRequestView, Permission::EventsEventChangeRequestMineView];
         $offered = $this->permissions->offeredEach($asking, $permissions, $events);
-        $keys = static fn (array $offered): array => array_values(array_map(static fn (Event $event): int => $event->id, $offered));
+        // The events offered by any one of the permissions named: an every-record key or its mine twin.
+        $keys = static function (Permission ...$either) use ($offered): array {
+            $ids = [];
+            foreach ($either as $permission) {
+                foreach ($offered[$permission->value] ?? [] as $event) {
+                    $ids[$event->id] = $event->id;
+                }
+            }
+            sort($ids);
+
+            return array_values($ids);
+        };
 
         return [
-            $takers ? $keys($offered[Permission::EventsAttendanceTake->value]) : [],
-            $keys($offered[Permission::EventsRosterView->value]),
-            $keys($offered[Permission::EventsChangeRequestView->value]),
-            $takers ? $keys($offered[Permission::EventsChangeRequestMake->value]) : [],
-            $takers ? $keys($offered[Permission::EventsRegistrantMessageSend->value]) : [],
-            $takers ? $keys($offered[Permission::EventsEventTextEdit->value]) : [],
+            $takers ? $keys(Permission::EventsEventAttendanceEdit, Permission::EventsEventAttendanceMineEdit) : [],
+            $keys(Permission::EventsEventRosterView, Permission::EventsEventRosterMineView),
+            $keys(Permission::EventsEventChangeRequestView, Permission::EventsEventChangeRequestMineView),
+            $takers ? $keys(Permission::EventsEventChangeRequestMineCreate) : [],
+            $takers ? $keys(Permission::EventsEventMessage, Permission::EventsEventMineMessage) : [],
+            $takers ? $keys(Permission::EventsEventTextEdit, Permission::EventsEventTextMineEdit) : [],
         ];
     }
 

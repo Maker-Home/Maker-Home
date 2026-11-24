@@ -212,7 +212,7 @@ final class HardwareReleaseOperationsTest extends HardwareTestCase
     public function test_an_integration_key_and_a_personal_token_given_the_permission_upload_and_order_and_the_key_is_recorded(): void
     {
         $admin = $this->admin([Area::Access->value => Level::Manage, Area::System->value => Level::Manage]);
-        $key = $this->makeKey($admin['headers'], ['access.hardware.manage']);
+        $key = $this->makeKey($admin['headers'], ['access.hardware.create', 'access.hardware.delete', 'access.hardware.edit', 'access.hardware.endDemonstration', 'access.hardware.installRelease', 'access.hardware.startDemonstration', 'access.hardwareRelease.create', 'access.hardwareRelease.delete']);
         $reader = $this->reader($admin['headers']);
         $token = $this->callers->withPersonalToken($admin['person']);
 
@@ -405,7 +405,7 @@ final class HardwareReleaseOperationsTest extends HardwareTestCase
             'another piece\'s program' => $this->programRead($another['key'], $release['version']),
             'a release on file not ordered' => $this->statement($ordered['key'], $later['version']),
             'the same version written otherwise' => $this->statement($ordered['key'], $release['version'].'.0'),
-            'a frontend\'s key' => $this->statement($this->makeKey($admin['headers'], ['access.hardware.view'])['key'], $release['version']),
+            'a frontend\'s key' => $this->statement($this->makeKey($admin['headers'], ['access.hardware.view', 'access.hardwareRelease.view'])['key'], $release['version']),
         ] as $case => $answer) {
             $this->assertSame(404, $answer->getStatusCode(), $case);
             $this->assertSame($notFound, $answer->json(), $case.' is answered as a version never ordered is.');
@@ -599,7 +599,7 @@ final class HardwareReleaseOperationsTest extends HardwareTestCase
      */
     private function order(array $as, string $hardwareId, string $releaseId, ?string $shown): TestResponse
     {
-        return $this->callOperationFromRead('PUT', '/api/v1/hardware/'.$hardwareId.'/release', ['releaseId' => $releaseId, 'softwareVersion' => $shown], $as);
+        return $this->callOperationFromRead('POST', '/api/v1/hardware/'.$hardwareId.'/installRelease', ['releaseId' => $releaseId, 'softwareVersion' => $shown], $as);
     }
 
     /**

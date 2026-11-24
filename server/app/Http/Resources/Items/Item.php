@@ -76,7 +76,7 @@ final readonly class Item
         #[Derived] public ?int $waitlistLength,
         public \DateTimeInterface $createdAt,
         public \DateTimeInterface $updatedAt,
-        #[ShownWith(Permission::MoneyItemManage)] public ?array $includedUnits = null,
+        #[ShownWith(Permission::MembersItemEdit)] public ?array $includedUnits = null,
     ) {}
 
     /**

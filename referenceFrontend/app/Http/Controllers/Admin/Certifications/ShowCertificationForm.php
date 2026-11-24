@@ -86,7 +86,7 @@ final readonly class ShowCertificationForm
             $areas = AreaTree::of($listed)->choicesFor(null)->rows;
         }
         $courses = null;
-        if ($this->access->holds(PermissionKey::EventsCourseView)) {
+        if ($this->access->holds(PermissionKey::EventsCourseView, PermissionKey::EventsCourseMineView)) {
             $listed = $this->api->listCourses(limit: self::COURSES_READ);
             if ($listed instanceof Refusal) {
                 return $this->pages->refusedPage($listed, 'listCourses', $title);

@@ -64,11 +64,13 @@ final readonly class ScanActivitySource implements SensitiveActivitySource
 
     /**
      * The permission that shows its lines: reading the access record.
+     *
+     * @return list<Permission>
      */
     #[\Override]
-    public function permission(): Permission
+    public function permissions(): array
     {
-        return Permission::AccessRecordView;
+        return [Permission::AccessAccessRecordView];
     }
 
     /**
@@ -94,7 +96,7 @@ final readonly class ScanActivitySource implements SensitiveActivitySource
     {
         $caller = ($this->caller)();
         $query = AccessRecord::query()->where('person_id', $person->id)->where('action', AccessAction::Start->value);
-        AccessRecords::keepToAreas($query, $this->records->reach($caller, Permission::AccessRecordView));
+        AccessRecords::keepToAreas($query, $this->records->reach($caller, Permission::AccessAccessRecordView));
         self::bounded($query, $bound);
         /** @var list<AccessRecord> $records */
         $records = $query->orderByDesc('checked_at')->orderByRaw('public_id COLLATE "C" DESC')->limit($limit)->get()->all();

@@ -20,8 +20,9 @@ use App\Enums\Catalogue\TokenScope;
 use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\Hardware\AddHardware;
 use App\Http\Controllers\Api\Hardware\ChangeHardware;
-use App\Http\Controllers\Api\Hardware\ClearHardwareDemonstration;
 use App\Http\Controllers\Api\Hardware\ClearHardwareLocation;
+use App\Http\Controllers\Api\Hardware\EndHardwareDemonstration;
+use App\Http\Controllers\Api\Hardware\InstallHardwareRelease;
 use App\Http\Controllers\Api\Hardware\ListHardware;
 use App\Http\Controllers\Api\Hardware\ListHardwareReleases;
 use App\Http\Controllers\Api\Hardware\ReadHardware;
@@ -31,10 +32,9 @@ use App\Http\Controllers\Api\Hardware\RemoveHardwareRelease;
 use App\Http\Controllers\Api\Hardware\ReportHardwareHealth;
 use App\Http\Controllers\Api\Hardware\RetireHardware;
 use App\Http\Controllers\Api\Hardware\SetHardwareCredentialTypes;
-use App\Http\Controllers\Api\Hardware\SetHardwareDemonstration;
 use App\Http\Controllers\Api\Hardware\SetHardwareLocation;
-use App\Http\Controllers\Api\Hardware\SetHardwareRelease;
 use App\Http\Controllers\Api\Hardware\SetHardwareScreen;
+use App\Http\Controllers\Api\Hardware\StartHardwareDemonstration;
 use App\Http\Controllers\Api\Hardware\UploadHardwareRelease;
 use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
@@ -47,13 +47,13 @@ use App\Http\Middleware\RequireIfMatch;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/hardware', [ListHardware::class, '__invoke'])->middleware([
-    CheckPermission::eachRecord(Permission::AccessHardwareView),
+    CheckPermission::byPath(eachRecord: true),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::post('/hardware', [AddHardware::class, '__invoke'])->middleware([
-    CheckPermission::eachRecord(Permission::AccessHardwareManage),
+    CheckPermission::byPath(eachRecord: true),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
@@ -63,27 +63,27 @@ Route::post('/hardware', [AddHardware::class, '__invoke'])->middleware([
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::get('/hardware/{hardwareId}', [ReadHardware::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::AccessHardwareView),
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::patch('/hardware/{hardwareId}', [ChangeHardware::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::AccessHardwareManage),
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     RequireIfMatch::of('hardwareId'),
 ]);
 Route::delete('/hardware/{hardwareId}', [RetireHardware::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::AccessHardwareManage),
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
     RequireIfMatch::of('hardwareId'),
 ]);
 Route::put('/hardware/{hardwareId}/location', [SetHardwareLocation::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::AccessHardwareManage),
+    CheckPermission::byPath(resource: 'hardware'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
@@ -91,7 +91,7 @@ Route::put('/hardware/{hardwareId}/location', [SetHardwareLocation::class, '__in
     RequireIfMatch::of('hardwareId'),
 ]);
 Route::put('/hardware/{hardwareId}/credentialTypes', [SetHardwareCredentialTypes::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::AccessHardwareManage),
+    CheckPermission::byPath(resource: 'hardware'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
@@ -99,28 +99,28 @@ Route::put('/hardware/{hardwareId}/credentialTypes', [SetHardwareCredentialTypes
     RequireIfMatch::of('hardwareId'),
 ]);
 Route::delete('/hardware/{hardwareId}/location', [ClearHardwareLocation::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::AccessHardwareManage),
+    CheckPermission::partOf('hardware'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
     RequireIfMatch::of('hardwareId'),
 ]);
 Route::put('/hardware/{hardwareId}/screen', [SetHardwareScreen::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::AccessHardwareManage),
+    CheckPermission::byPath(resource: 'hardware'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     RequireIfMatch::of('hardwareId'),
 ]);
-Route::put('/hardware/{hardwareId}/demonstration', [SetHardwareDemonstration::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::AccessHardwareManage),
+Route::post('/hardware/{hardwareId}/startDemonstration', [StartHardwareDemonstration::class, '__invoke'])->middleware([
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
     RequireIfMatch::of('hardwareId'),
 ]);
-Route::delete('/hardware/{hardwareId}/demonstration', [ClearHardwareDemonstration::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::AccessHardwareManage),
+Route::post('/hardware/{hardwareId}/endDemonstration', [EndHardwareDemonstration::class, '__invoke'])->middleware([
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -129,14 +129,14 @@ Route::delete('/hardware/{hardwareId}/demonstration', [ClearHardwareDemonstratio
 // The releases (HW-15). A release belongs to no area: any caller who may see hardware lists every one, and
 // only one who may manage all hardware uploads or deletes one.
 Route::get('/hardwareReleases', [ListHardwareReleases::class, '__invoke'])->middleware([
-    CheckPermission::eachRecord(Permission::AccessHardwareView),
+    CheckPermission::byPath(eachRecord: true),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 // A release is never changed, and the same version and program sent again is answered with the one on file.
-Route::put('/hardwareTypes/{hardwareType}/releases/{releaseVersion}', [UploadHardwareRelease::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::AccessHardwareManage),
+Route::post('/hardwareTypes/{hardwareType}/releases', [UploadHardwareRelease::class, '__invoke'])->middleware([
+    CheckPermission::byPath(resource: 'hardwareRelease'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
@@ -146,15 +146,15 @@ Route::put('/hardwareTypes/{hardwareType}/releases/{releaseVersion}', [UploadHar
 // A release is never changed, so it has no version to compare: it is taken from the type's set by its id.
 // One a piece states it runs is kept.
 Route::delete('/hardwareReleases/{hardwareReleaseId}', [RemoveHardwareRelease::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::AccessHardwareManage),
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::StillInUse),
     RequireIfMatch::none(NoIfMatch::SetMember),
 ]);
-Route::put('/hardware/{hardwareId}/release', [SetHardwareRelease::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::AccessHardwareManage),
+Route::post('/hardware/{hardwareId}/installRelease', [InstallHardwareRelease::class, '__invoke'])->middleware([
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),

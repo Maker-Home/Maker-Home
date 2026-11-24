@@ -37,7 +37,7 @@ final class EventWalkInColumnsPendingTest extends EventWalkInsTestCase
         $event = $this->events->twoPriceClass($this->ground->area(), $this->category, $facts, $this->at(10));
         $member = $this->member();
         [, $memberAs] = $this->signedIn(person: $member);
-        [, $reader] = $this->signedIn([Permission::EventsRosterView, Permission::EventsRegistrationViewAll, Permission::MembersPersonView]);
+        [, $reader] = $this->signedIn([Permission::EventsEventRosterView, Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         // Paid before, since a charge is carried out outside any transaction.
         $bought = $this->paid($this->answered($this->buyWith($event, null), 201, 'a visitor before'));
 

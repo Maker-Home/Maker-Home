@@ -98,7 +98,7 @@ abstract class IdentityChecksTestCase extends PeopleOperationsTestCase
     protected function staff(Level $members, array $apart = []): Person
     {
         $checks = match (true) {
-            $members->includes(Level::Edit) => [Permission::MembersIdentityCheckRecord, Permission::MembersIdentityCheckView],
+            $members->includes(Level::Edit) => [Permission::MembersIdentityCheckCreate, Permission::MembersIdentityCheckView],
             $members->includes(Level::View) => [Permission::MembersIdentityCheckView],
             default => [],
         };

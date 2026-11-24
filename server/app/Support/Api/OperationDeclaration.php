@@ -172,15 +172,36 @@ final readonly class OperationDeclaration
     }
 
     /**
-     * Whether a caller who holds the permission only through a relationship or a limited holding must be
-     * refused when the path names no record: the permission's catalogue row names a relationship, or a
-     * holding of it may be limited (PRM-5), and the operation neither acts on the caller's own records
-     * alone nor says that its own code asks each record.
+     * The mine key it is open to beside its every-record key, where it is built in as well (`alsoFor`); null
+     * where it is built in for nobody, or built in alone, when {@see $permission} is the key it asks.
+     */
+    public function minePermission(): ?Permission
+    {
+        $key = $this->builtInAlone ? null : $this->builtInKey();
+
+        return $key === null || $key === $this->permissionKey ? null : Permission::tryFrom($key);
+    }
+
+    /**
+     * The keys it asks, in the order the steps ask them: its permission, then the mine key it is open to beside it.
+     *
+     * @return list<Permission>
+     */
+    public function permissions(): array
+    {
+        return array_values(array_filter([$this->permission, $this->minePermission()], static fn (?Permission $permission): bool => $permission !== null));
+    }
+
+    /**
+     * Whether a caller who would be given the permission only through a relationship or a limited holding must be
+     * refused when the path names no record, and asked the every-record key alone: the operation is built in for
+     * someone, or a holding of its key may be limited (PRM-5), and it neither acts on the caller's own records alone
+     * nor says that its own code asks each record.
      */
     public function asksForEveryRecord(): bool
     {
         return $this->permission !== null
-            && ($this->permission->relationships() !== [] || $this->permission->mayBeLimitedTo() !== [])
+            && ($this->builtInHolders() !== [] || $this->permission->mayBeLimitedTo() !== [])
             && ! $this->ownRecordsOnly && ! $this->asksEachRecord;
     }
 

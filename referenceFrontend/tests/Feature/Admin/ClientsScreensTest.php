@@ -35,7 +35,7 @@ final class ClientsScreensTest extends AdminScreenTestCase
 
     public function test_the_list_and_the_form_to_register_an_app_say_that_an_app_acts_as_the_person(): void
     {
-        $this->signInHolding(['system.client.view', 'system.client.manage']);
+        $this->signInHolding(['system.client.view', 'system.client.create', 'system.client.delete', 'system.client.edit']);
         $this->api->answer('GET', '/api/v1/clients', 200, A::list([A::client('app', 'Sample app')]));
         $this->api->answer('GET', '/api/v1/clients/'.A::id('app'), 200, A::client('app', 'Sample app'));
 
@@ -67,7 +67,7 @@ final class ClientsScreensTest extends AdminScreenTestCase
 
     public function test_registering_a_client_asks_for_a_reauthentication_and_shows_its_secret_once_and_keeps_it_nowhere(): void
     {
-        $this->signInHolding(['system.client.view', 'system.client.manage']);
+        $this->signInHolding(['system.client.view', 'system.client.create', 'system.client.delete', 'system.client.edit']);
         $this->get('/admin/clients/new')->assertOk()->assertSee('name="returnAddresses"', false);
         $input = ['name' => 'Sample app', 'returnAddresses' => "https://app.example.org/signedIn\r\n\r\nhttps://app.example.org/reauthenticated\r\n"];
 
@@ -83,7 +83,7 @@ final class ClientsScreensTest extends AdminScreenTestCase
 
     public function test_an_address_the_api_refuses_comes_back_marked_on_the_form(): void
     {
-        $this->signInHolding(['system.client.view', 'system.client.manage']);
+        $this->signInHolding(['system.client.view', 'system.client.create', 'system.client.delete', 'system.client.edit']);
         $this->api->answer('POST', '/api/v1/clients', 400, A::refusal('malformed', 'The client could not be registered.', ['returnAddresses.0' => 'This is not an https address.']));
 
         $answer = $this->from('/admin/clients/new')->post('/admin/clients', ['name' => 'Sample app', 'returnAddresses' => 'http://app.example.org/signedIn']);
@@ -93,7 +93,7 @@ final class ClientsScreensTest extends AdminScreenTestCase
 
     public function test_a_client_shows_its_addresses_and_leads_with_changing_and_removing_it(): void
     {
-        $this->signInHolding(['system.client.view', 'system.client.manage']);
+        $this->signInHolding(['system.client.view', 'system.client.create', 'system.client.delete', 'system.client.edit']);
         $this->api->answer('GET', '/api/v1/clients/'.A::id('app'), 200, A::client('app', 'Sample app', ['https://app.example.org/a', 'https://app.example.org/b']));
         $this->api->answer('GET', '/api/v1/clients/'.A::id('app'), 200, A::client('app', 'Sample app', ['https://app.example.org/a', 'https://app.example.org/b']));
 
@@ -147,7 +147,7 @@ final class ClientsScreensTest extends AdminScreenTestCase
 
     public function test_changing_a_client_asks_for_a_reauthentication_for_that_client(): void
     {
-        $this->signInHolding(['system.client.view', 'system.client.manage']);
+        $this->signInHolding(['system.client.view', 'system.client.create', 'system.client.delete', 'system.client.edit']);
         $clientId = A::id('app');
 
         $answer = $this->sendThroughReauthentication('PATCH', '/api/v1/clients/'.$clientId, 200, A::client('app', 'Renamed app'), '/admin/clients/'.$clientId, 'PATCH', '/admin/clients/'.$clientId, ['name' => 'Renamed app', 'returnAddresses' => 'https://app.example.org/signedIn', 'etag' => self::SAMPLE_TAG], 'changeClient', ['clientId' => $clientId]);
@@ -158,7 +158,7 @@ final class ClientsScreensTest extends AdminScreenTestCase
 
     public function test_removing_a_client_asks_for_a_reauthentication_and_goes_on_to_the_clients(): void
     {
-        $this->signInHolding(['system.client.view', 'system.client.manage']);
+        $this->signInHolding(['system.client.view', 'system.client.create', 'system.client.delete', 'system.client.edit']);
         $clientId = A::id('app');
 
         $answer = $this->sendThroughReauthentication('DELETE', '/api/v1/clients/'.$clientId, 204, null, '/admin/clients/'.$clientId, 'DELETE', '/admin/clients/'.$clientId, ['etag' => self::SAMPLE_TAG], 'removeClient', ['clientId' => $clientId]);
@@ -168,7 +168,7 @@ final class ClientsScreensTest extends AdminScreenTestCase
 
     public function test_a_reauthentication_the_api_will_not_ask_for_is_shown_in_its_words(): void
     {
-        $this->signInHolding(['system.client.view', 'system.client.manage']);
+        $this->signInHolding(['system.client.view', 'system.client.create', 'system.client.delete', 'system.client.edit']);
         $clientId = A::id('app');
         $this->api->answer('DELETE', '/api/v1/clients/'.$clientId, 403, A::refusal('reauthenticationNeeded', 'Prove it is you first.'));
         $this->api->answer('POST', '/api/v1/frontendReauthentications', 422, A::refusal('noReauthenticationAsked', 'This action does not ask you to prove it is you.'));
@@ -179,7 +179,7 @@ final class ClientsScreensTest extends AdminScreenTestCase
 
     public function test_this_sites_own_client_says_so_on_the_page_and_in_the_remove_dialog(): void
     {
-        $this->signInHolding(['system.client.view', 'system.client.manage']);
+        $this->signInHolding(['system.client.view', 'system.client.create', 'system.client.delete', 'system.client.edit']);
         $this->api->answer('GET', '/api/v1/clients/'.A::id('frontendClient'), 200, A::client('frontendClient', 'Reference frontend', ['http://localhost/signIn/return', 'http://localhost/reauthentication/return']));
 
         $page = $this->get('/admin/clients/'.A::id('frontendClient'));
@@ -197,7 +197,7 @@ final class ClientsScreensTest extends AdminScreenTestCase
         /** @var array<string, mixed> $configuration */
         $configuration = config('frontend');
         $this->app->instance(FrontendWiring::class, FrontendWiring::fromConfiguration([...$configuration, 'frontend_addresses' => 'https://members.example.org,https://door.example.org:8443']));
-        $this->signInHolding(['system.client.view', 'system.client.manage']);
+        $this->signInHolding(['system.client.view', 'system.client.create', 'system.client.delete', 'system.client.edit']);
         $this->api->answer('GET', '/api/v1/clients/'.A::id('frontendClient'), 200, A::client('frontendClient', 'Reference frontend', ['https://members.example.org/signIn/return']));
 
         $page = $this->get('/admin/clients/'.A::id('frontendClient'));
@@ -209,7 +209,7 @@ final class ClientsScreensTest extends AdminScreenTestCase
 
     public function test_another_client_carries_no_warning_of_this_sites_own(): void
     {
-        $this->signInHolding(['system.client.view', 'system.client.manage']);
+        $this->signInHolding(['system.client.view', 'system.client.create', 'system.client.delete', 'system.client.edit']);
         $this->api->answer('GET', '/api/v1/clients/'.A::id('app'), 200, A::client('app', 'Sample app'));
 
         $page = $this->get('/admin/clients/'.A::id('app'));
@@ -220,7 +220,7 @@ final class ClientsScreensTest extends AdminScreenTestCase
 
     public function test_the_client_form_takes_a_name_as_long_as_the_contract_allows(): void
     {
-        $this->signInHolding(['system.client.view', 'system.client.manage']);
+        $this->signInHolding(['system.client.view', 'system.client.create', 'system.client.delete', 'system.client.edit']);
 
         $this->get('/admin/clients/new')->assertOk()->assertSee('maxlength="100"', false)->assertDontSee('maxlength="80"', false);
     }

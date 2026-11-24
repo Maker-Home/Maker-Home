@@ -54,7 +54,7 @@ final class PersonWholeFieldsTest extends LedgerTestCase
         $own = $this->fixture->inGoodStanding(holder: $adult);
         $this->values($adult, ['name' => 'they', 'profile' => 'Welding', 'admin' => 'An admin note']);
         $this->ledgerRows->invoice($adult, [1500]);
-        [, $as] = $this->signedIn([Permission::EventsEventRead], person: $adult);
+        [, $as] = $this->signedIn([Permission::EventsEventMineView], person: $adult);
 
         $read = $this->read($adult, $as)->assertStatus(200);
 
@@ -94,7 +94,7 @@ final class PersonWholeFieldsTest extends LedgerTestCase
             $this->values($person, ['name' => 'Name of '.$person->public_id, 'profile' => 'Profile of '.$person->public_id]);
             $this->ledgerRows->invoice($person, [700]);
         }
-        $this->give($adult, [Permission::EventsEventRead]);
+        $this->give($adult, [Permission::EventsEventMineView]);
         [, $asPayer] = $this->signedIn(person: $payer);
         [, $asAdult] = $this->signedIn(person: $adult);
         [, $asMinor] = $this->signedIn(person: $minor);
@@ -128,9 +128,9 @@ final class PersonWholeFieldsTest extends LedgerTestCase
         $this->values($person, ['name' => 'they', 'profile' => 'Welding', 'admin' => 'Prefers mornings']);
         $this->fixture->inGoodStanding(holder: $person);
         $this->ledgerRows->invoice($person, [900]);
-        $this->give($person, [Permission::EventsEventRead]);
-        [, $lookUp] = $this->signedIn([Permission::MembersPersonView]);
-        [, $everything] = $this->signedIn([Permission::MembersPersonView, Permission::MembersMembershipView, Permission::SystemRoleView, Permission::MoneyAccountView]);
+        $this->give($person, [Permission::EventsEventMineView]);
+        [, $lookUp] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $everything] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::SystemRoleView, Permission::MoneyAccountView]);
 
         $read = $this->read($person, $lookUp)->assertStatus(200);
         $this->assertSame(['nameFields', 'profileFields', 'adminFields', 'household', 'memberships'], $this->wholeFieldsOf($read), 'A role at the level of viewing members sees the memberships too, and only a key holds the permission to look a person up alone.');
@@ -144,7 +144,7 @@ final class PersonWholeFieldsTest extends LedgerTestCase
     public function test_a_personal_token_reads_its_own_persons_roles_and_money_and_nobody_elses_record(): void
     {
         $person = $this->people->withSignIn();
-        $this->give($person, [Permission::EventsEventRead]);
+        $this->give($person, [Permission::EventsEventMineView]);
         $this->ledgerRows->invoice($person, [400]);
         [, $token] = $this->signedInWithPersonalToken(person: $person);
 
@@ -157,7 +157,7 @@ final class PersonWholeFieldsTest extends LedgerTestCase
     public function test_a_personal_token_its_person_narrowed_reads_their_money_and_roles_only_with_those_areas_and_one_of_everything_reads_them_whole(): void
     {
         $person = $this->people->withSignIn();
-        $this->give($person, [Permission::EventsEventRead]);
+        $this->give($person, [Permission::EventsEventMineView]);
         $this->ledgerRows->invoice($person, [400]);
         [, $browser] = $this->signedIn(person: $person);
         $members = $this->callers->withPersonalToken($person, [TokenScope::MembersRead])['headers'];
@@ -177,9 +177,9 @@ final class PersonWholeFieldsTest extends LedgerTestCase
         $person = $this->people->person();
         $this->values($person, ['profile' => 'Welding']);
         $this->ledgerRows->invoice($person, [1100]);
-        $reads = $this->key([Permission::MembersPersonView]);
-        $invoices = $this->key([Permission::MembersPersonView, Permission::MoneyInvoiceView]);
-        $accounts = $this->key([Permission::MembersPersonView, Permission::MoneyAccountView]);
+        $reads = $this->key([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        $invoices = $this->key([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MoneyInvoiceView]);
+        $accounts = $this->key([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MoneyAccountView]);
 
         $this->assertSame(['nameFields', 'profileFields', 'adminFields'], $this->wholeFieldsOf($this->read($person, $reads)->assertStatus(200)));
         $this->assertNotContains('balance', $this->wholeFieldsOf($this->read($person, $invoices)->assertStatus(200)), 'The balance is of the class of a person\'s money, which the permission to see invoices does not show.');
@@ -190,8 +190,8 @@ final class PersonWholeFieldsTest extends LedgerTestCase
     {
         $person = $this->people->person();
         $this->ledgerRows->invoice($person, [600]);
-        [, $lookUp] = $this->signedIn([Permission::MembersPersonView]);
-        [, $money] = $this->signedIn([Permission::MembersPersonView, Permission::MoneyAccountView]);
+        [, $lookUp] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $money] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MoneyAccountView]);
 
         $this->assertSame(0, $this->statementsOn(['invoice'], fn (): TestResponse => $this->read($person, $lookUp)->assertStatus(200)), 'Nothing of the ledger is read for a caller who may not see it.');
         $this->assertGreaterThan(0, $this->statementsOn(['invoice'], fn (): TestResponse => $this->read($person, $money)->assertStatus(200)->assertJsonPath('balance.owed.amount', 600)));
@@ -209,7 +209,7 @@ final class PersonWholeFieldsTest extends LedgerTestCase
 
             return true;
         }));
-        [, $lookUp] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonList]);
+        [, $lookUp] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersPersonIdentify, Permission::MembersPersonListView]);
         $this->read($person, $lookUp)->assertStatus(200)->assertJsonPath('mayBeTexted', false);
 
         $book = $this->app->make(TextConsentBook::class);
@@ -222,7 +222,7 @@ final class PersonWholeFieldsTest extends LedgerTestCase
 
     public function test_a_row_of_the_list_of_people_carries_no_field_read_alone_and_reads_nothing_for_them(): void
     {
-        [, $as] = $this->signedIn([Permission::MembersPersonList, Permission::MembersPersonView, Permission::MembersMembershipView, Permission::SystemRoleView, Permission::MoneyAccountView]);
+        [, $as] = $this->signedIn([Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::SystemRoleView, Permission::MoneyAccountView]);
         $few = 'Few'.bin2hex(random_bytes(4));
         $many = 'Many'.bin2hex(random_bytes(4));
         foreach ([$few => 2, $many => 6] as $tag => $count) {
@@ -230,7 +230,7 @@ final class PersonWholeFieldsTest extends LedgerTestCase
                 $person = $this->people->person(name: "{$tag} Member {$n}");
                 $this->fixture->inGoodStanding(holder: $person);
                 $this->values($person, ['name' => 'they']);
-                $this->give($person, [Permission::EventsEventRead]);
+                $this->give($person, [Permission::EventsEventMineView]);
                 $this->ledgerRows->invoice($person, [300]);
             }
         }
@@ -257,7 +257,7 @@ final class PersonWholeFieldsTest extends LedgerTestCase
     public function test_the_three_reads_folded_into_the_record_are_gone(): void
     {
         $person = $this->people->person();
-        [, $as] = $this->signedIn([Permission::MembersPersonView, Permission::SystemRoleView, Permission::MoneyInvoiceView, Permission::MoneyAccountView]);
+        [, $as] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::SystemRoleView, Permission::MoneyInvoiceView, Permission::MoneyAccountView]);
 
         foreach (['balance', 'profileFields', 'givenRoles'] as $tail) {
             $this->assertContains($this->call('GET', '/api/v1/people/'.$person->public_id.'/'.$tail, [], [], [], $this->transformHeadersToServerVars($as))->getStatusCode(), [404, 405], $tail);
@@ -370,7 +370,7 @@ final class PersonWholeFieldsTest extends LedgerTestCase
      */
     private function key(array $permissions): array
     {
-        [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyManage, Permission::ReportsPersonalDataExport, ...$permissions]);
+        [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace, Permission::ReportsReportRunExportPersonalData, ...$permissions]);
         $made = $this->callOperation('POST', '/api/v1/integrationKeys', [
             'name' => 'Key '.$this->ids->next()->value,
             'permissions' => array_map(static fn (Permission $permission): string => $permission->value, $permissions),

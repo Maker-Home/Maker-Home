@@ -26,7 +26,7 @@ final class KeyCertificationGrantTest extends CertificationsTestCase
     use KeyActs;
 
     /** What granting and revoking ask, and reading what was done. */
-    private const array GRANTING = [Permission::CertificationsHoldingGrant, Permission::CertificationsHoldingRevoke, Permission::CertificationsHoldingView, Permission::CertificationsCertificationView, Permission::MembersPersonView];
+    private const array GRANTING = [Permission::CertificationsCertificationHoldingCreate, Permission::CertificationsCertificationHoldingRevoke, Permission::CertificationsCertificationHoldingView, Permission::CertificationsCertificationView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView];
 
     public function test_a_key_grants_once_and_revokes_in_its_own_name_and_shows_it_only_to_a_reader_who_may_see_keys(): void
     {
@@ -41,7 +41,7 @@ final class KeyCertificationGrantTest extends CertificationsTestCase
         $second = $this->grant($headers, $person, $id)->assertStatus(200);
         $this->assertSame($first->json(), $second->json(), 'The repeat answers the first.');
         $holdingId = (string) $first->json('id');
-        $this->callOperationFromRead('PUT', '/api/v1/certificationHoldings/'.$holdingId.'/revocation', ['reason' => 'Ran the saw without its guard.'], KeysAlone::headers($made))->assertStatus(200)->assertJsonPath('state', 'revoked');
+        $this->callOperationFromRead('POST', '/api/v1/certificationHoldings/'.$holdingId.'/revoke', ['reason' => 'Ran the saw without its guard.'], KeysAlone::headers($made))->assertStatus(200)->assertJsonPath('state', 'revoked');
 
         $holding = $this->stored(CertificationHolding::class)->where('public_id', $holdingId)->sole();
         $grant = $this->stored(CertificationGrant::class)->where('certification_holding_id', $holding->id)->sole();
@@ -76,7 +76,7 @@ final class KeyCertificationGrantTest extends CertificationsTestCase
         $keeper = $this->keeper();
         $id = $this->certification($keeper['headers']);
         $person = $this->people->person();
-        $unable = KeysAlone::make($this->app, $this->people, [Permission::CertificationsHoldingView, Permission::MembersPersonView]);
+        $unable = KeysAlone::make($this->app, $this->people, [Permission::CertificationsCertificationHoldingView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
 
         $this->grant(KeysAlone::headers($unable), $person, $id)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->assertSame(0, $this->stored(CertificationHolding::class)->where('person_id', $person->id)->count(), 'Nothing is granted.');

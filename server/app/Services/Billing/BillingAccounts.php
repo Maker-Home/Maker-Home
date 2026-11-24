@@ -115,7 +115,7 @@ final readonly class BillingAccounts
         $byInvoice = $this->byInvoice->byInvoiceOf(array_values($memberships));
         $balance = $this->ledger->balance($payer);
         $method = $this->methods->savedFor($payer);
-        $hints = $method === null || $this->permissions->forRecord($caller, Permission::MoneyPaymentMethodView, $payer) !== true
+        $hints = $method === null || $this->permissions->forRecord($caller, [Permission::MoneyPaymentMethodView, Permission::MoneyPaymentMethodMineView], $payer) !== true
             ? null
             : new BillingSavedMethodHints($method->type, $method->brand, $method->last_four, $method->expiry_month, $method->expiry_year);
 

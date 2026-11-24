@@ -50,7 +50,7 @@ final class ListPresencesTest extends AreasTestCase
         $holder = $this->holder();
         $building = $this->area($holder['headers']);
         $person = $this->inside($building, 'Ada Sample '.bin2hex(random_bytes(3)));
-        $maker = $this->admin([Area::System->value => Level::Manage, Area::Access->value => Level::Manage], [Permission::AccessPresenceView, Permission::ReportsPersonalDataExport]);
+        $maker = $this->admin([Area::System->value => Level::Manage, Area::Access->value => Level::Manage], [Permission::AccessPresenceView, Permission::ReportsReportRunExportPersonalData]);
         $key = $this->makeKey($maker['headers'], ['access.presence.view'], ['expiresAt' => now()->addDays(30)->utc()->format('Y-m-d\\TH:i:s\\Z')]);
         $screen = $this->screen($holder['headers']);
 
@@ -74,7 +74,7 @@ final class ListPresencesTest extends AreasTestCase
     {
         $member = $this->admin([Area::Members->value => Level::Manage, Area::Access->value => Level::Manage]);
         $maker = $this->admin([Area::System->value => Level::Manage, Area::Access->value => Level::Manage], [Permission::SystemCallerAddressState]);
-        $general = $this->makeKey($maker['headers'], ['access.check.start']);
+        $general = $this->makeKey($maker['headers'], ['access.access.check', 'access.toolSession.end']);
         $frontend = $this->makeKey($maker['headers'], ['system.callerAddress.state']);
         $reader = $this->reader($maker['headers']);
 

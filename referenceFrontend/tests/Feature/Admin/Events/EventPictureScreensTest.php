@@ -94,7 +94,7 @@ final class EventPictureScreensTest extends EventsScreenTestCase
 
     public function test_the_edit_form_sends_a_file_and_offers_the_tick_only_where_the_event_has_a_picture(): void
     {
-        $this->holding(PermissionKey::EventsEventManage, PermissionKey::EventsEventViewAll);
+        $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->scriptChoices();
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::general([], self::withPicture()));
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::general());
@@ -147,7 +147,7 @@ final class EventPictureScreensTest extends EventsScreenTestCase
 
     public function test_the_tick_is_kept_where_the_save_of_the_fields_is_refused(): void
     {
-        $this->holding(PermissionKey::EventsEventManage, PermissionKey::EventsEventViewAll);
+        $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->scriptChoices();
         $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, self::general([], self::withPicture()));
         $this->api->answer('PATCH', '/api/v1/events/'.self::EVENT, 422, self::refused('privateNotPublished', 'A published event is never made private.'));
@@ -162,7 +162,7 @@ final class EventPictureScreensTest extends EventsScreenTestCase
 
     public function test_a_file_chosen_with_the_tick_set_is_refused_before_anything_is_sent(): void
     {
-        $this->holding(PermissionKey::EventsEventManage, PermissionKey::EventsEventViewAll);
+        $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->scriptChoices();
         $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, self::general([], self::withPicture()));
 
@@ -176,7 +176,7 @@ final class EventPictureScreensTest extends EventsScreenTestCase
 
     public function test_a_picture_that_did_not_arrive_is_said_beside_the_field_in_the_readers_words_and_nothing_is_sent(): void
     {
-        $this->holding(PermissionKey::EventsEventManage, PermissionKey::EventsEventViewAll);
+        $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->scriptChoices();
         $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, self::general());
         $chosen = UploadedFile::fake()->createWithContent('picture.png', 'partial');
@@ -205,7 +205,7 @@ final class EventPictureScreensTest extends EventsScreenTestCase
 
     public function test_a_refused_save_of_the_fields_sends_no_picture_and_asks_for_it_again(): void
     {
-        $this->holding(PermissionKey::EventsEventManage, PermissionKey::EventsEventViewAll);
+        $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->scriptChoices();
         $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, self::general());
         $this->api->answer('PATCH', '/api/v1/events/'.self::EVENT, 422, self::refused('privateNotPublished', 'A published event is never made private.'));
@@ -219,7 +219,7 @@ final class EventPictureScreensTest extends EventsScreenTestCase
 
     public function test_a_picture_refused_on_edit_draws_the_form_again_from_the_event_as_it_stands_with_the_servers_words(): void
     {
-        $this->holding(PermissionKey::EventsEventManage, PermissionKey::EventsEventViewAll);
+        $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->scriptChoices();
         $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, self::general([], ['note' => 'Bring gloves.']));
         $this->api->answer('PATCH', '/api/v1/events/'.self::EVENT, 200, self::general());
@@ -234,7 +234,7 @@ final class EventPictureScreensTest extends EventsScreenTestCase
 
     public function test_a_picture_chosen_before_the_second_factor_dialog_is_asked_for_again_beside_its_field_once_the_rest_saved(): void
     {
-        $this->holding(PermissionKey::EventsEventManage, PermissionKey::EventsEventViewAll);
+        $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->scriptChoices();
         $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, self::general([], ['note' => 'Bring gloves.']));
         $this->api->answer('PATCH', '/api/v1/events/'.self::EVENT, 403, self::refused('secondFactorNeeded', 'Give your second factor again.'));
@@ -257,7 +257,7 @@ final class EventPictureScreensTest extends EventsScreenTestCase
 
     public function test_a_new_event_sends_its_picture_once_made_and_a_picture_refused_goes_on_to_the_event_with_a_notice_that_stays(): void
     {
-        $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsEventManage);
+        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
         $this->api->answer('POST', '/api/v1/events', 201, self::general());
         $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/picture', 422, self::refused('fileRefused', 'This file is not a picture that can be used.'));
         $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, self::general());
@@ -271,7 +271,7 @@ final class EventPictureScreensTest extends EventsScreenTestCase
 
     public function test_the_summary_draws_the_picture_or_says_there_is_none_and_is_redrawn_in_place(): void
     {
-        $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsEventManage);
+        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::general([], self::withPicture()));
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::general());
 
@@ -286,7 +286,7 @@ final class EventPictureScreensTest extends EventsScreenTestCase
 
     public function test_a_canceled_events_picture_is_removed_from_its_page_and_setting_one_is_drawn_disabled(): void
     {
-        $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsEventManage);
+        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
         $canceled = ['cancellation' => ['reason' => 'The room flooded.', 'canceledAt' => self::at('-1 hour')], ...self::withPicture()];
         $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, self::general(['state' => 'canceled'], $canceled));
         $this->api->answer('DELETE', '/api/v1/events/'.self::EVENT.'/picture', 200, self::general());

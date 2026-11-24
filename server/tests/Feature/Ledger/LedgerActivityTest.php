@@ -38,7 +38,7 @@ use Tests\Support\Ledger\WithholdingPermissionAnswer;
 final class LedgerActivityTest extends LedgerTestCase
 {
     /** What an admin who reads both types holds: the money area's permissions to view come together, by its level. */
-    private const array READER = [Permission::MembersActivityView, Permission::MembersPersonView, Permission::MoneyInvoiceView];
+    private const array READER = [Permission::MembersActivityView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MoneyInvoiceView];
 
     #[\Override]
     protected function setUp(): void
@@ -94,7 +94,7 @@ final class LedgerActivityTest extends LedgerTestCase
     {
         $payer = $this->people->person();
         $this->ledgerRows->pay($this->ledgerRows->invoice($payer));
-        [, $as] = $this->signedIn([Permission::MembersActivityView, Permission::MembersPersonView]);
+        [, $as] = $this->signedIn([Permission::MembersActivityView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
 
         $answer = $this->callOperation('GET', $this->activityOf($payer), headers: $as)->assertStatus(200);
 
@@ -104,7 +104,7 @@ final class LedgerActivityTest extends LedgerTestCase
 
     public function test_a_caller_without_the_permission_to_view_invoices_is_given_the_payments_alone(): void
     {
-        $answer = $this->activityWithheld(Permission::MoneyInvoiceView, null);
+        $answer = $this->activityWithheld(Permission::MoneyInvoiceView, Permission::MoneyInvoiceMineView, null);
 
         $this->assertSame(['payment'], array_values(array_unique((array) $answer->json('items.*.type'))));
         $this->assertNotContains('invoice', (array) $answer->json('offeredTypes'));

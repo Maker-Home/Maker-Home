@@ -41,7 +41,7 @@ final class SecondTakeWaitsTest extends RecurringItemsTestCase
     private const string BUY_AGAIN = "You can't buy this again until your first payment for it has gone through.";
 
     /** The permissions of an admin who assigns an item that is charged, or given without charge. */
-    private const array ASSIGNER = [Permission::MembersRecurringItemAssign, Permission::MoneyInvoicePay, Permission::MoneyInvoiceAdjust, Permission::MembersPersonView, Permission::MembersMembershipView, Permission::MoneyAccountView];
+    private const array ASSIGNER = [Permission::MembersRecurringItemCreate, Permission::MoneyInvoicePay, Permission::MoneyCheckoutCreate, Permission::MoneyInvoiceAdjust, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MoneyAccountView];
 
     public function test_each_pair_of_a_take_and_an_assignment_is_refused_while_the_first_charge_is_under_way(): void
     {
@@ -252,7 +252,7 @@ final class SecondTakeWaitsTest extends RecurringItemsTestCase
         [, $as] = $this->signedIn(person: $member);
         $term = $this->yearly($this->items->item(numbered: false));
         $headers = [...$as, 'Idempotency-Key' => 'take-'.$this->unknownId()->value];
-        $path = '/api/v1/people/'.$member->public_id.'/itemTakes';
+        $path = '/api/v1/people/'.$member->public_id.'/recurringItems/take';
         $body = $this->shownTake($member->public_id, ['itemPriceId' => $term->public_id], $headers);
         $first = $this->callOperation('POST', $path, $body, $headers)->assertStatus(202);
 
@@ -266,12 +266,12 @@ final class SecondTakeWaitsTest extends RecurringItemsTestCase
     {
         $member = $this->member();
         [, $as] = $this->signedIn(person: $member);
-        [, $without] = $this->signedIn([Permission::MoneyInvoicePay, Permission::MembersPersonView, Permission::MembersMembershipView, Permission::MoneyAccountView]);
+        [, $without] = $this->signedIn([Permission::MoneyInvoicePay, Permission::MoneyCheckoutCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MoneyAccountView]);
         $term = $this->yearly($this->items->item(numbered: false));
         $this->take($member, $term, $as)->assertStatus(202);
 
         $this->callOperation('POST', '/api/v1/recurringItems', ['personId' => $member->public_id, 'itemPriceId' => $term->public_id], $without)
-            ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'members.recurringItem.assign');
+            ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'members.recurringItem.create');
     }
 
     /**
@@ -301,6 +301,6 @@ final class SecondTakeWaitsTest extends RecurringItemsTestCase
      */
     private function take(Person $member, ItemPrice $term, array $as): TestResponse
     {
-        return $this->callOperation('POST', '/api/v1/people/'.$member->public_id.'/itemTakes', $this->shownTake($member->public_id, ['itemPriceId' => $term->public_id], $as), $as);
+        return $this->callOperation('POST', '/api/v1/people/'.$member->public_id.'/recurringItems/take', $this->shownTake($member->public_id, ['itemPriceId' => $term->public_id], $as), $as);
     }
 }

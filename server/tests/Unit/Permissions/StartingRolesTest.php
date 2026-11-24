@@ -53,17 +53,17 @@ final class StartingRolesTest extends TestCase
         }
 
         $this->assertSame(['System admin'], $holders[Permission::SystemGlobalAdmin->value] ?? []);
-        $this->assertSame(['System admin'], $holders[Permission::SystemPluginChangeKeys->value] ?? []);
-        $this->assertSame(['Board member'], $holders[Permission::MembersPersonSuspend->value] ?? []);
-        $this->assertSame(['System admin', 'Board member'], $holders[Permission::ReportsPersonalDataExport->value] ?? []);
+        $this->assertSame(['System admin'], $holders[Permission::SystemPluginSettingEdit->value] ?? []);
+        $this->assertSame(['Board member'], $holders[Permission::MembersPersonSuspend, Permission::MembersPersonReinstate->value] ?? []);
+        $this->assertSame(['System admin', 'Board member'], $holders[Permission::ReportsReportRunExportPersonalData->value] ?? []);
         $this->assertSame(['System admin'], $holders[Permission::MembersSecondFactorReset->value] ?? []);
-        $this->assertSame(['System admin'], $holders[Permission::MembersSignInRevoke->value] ?? []);
+        $this->assertSame(['System admin'], $holders[Permission::MembersPersonalTokenDelete, Permission::MembersPersonalTokenView, Permission::MembersSignInSessionDelete, Permission::MembersSignInSessionView->value] ?? []);
         $this->assertSame(['System admin'], $holders[Permission::MembersPersonMergeWithSignIn->value] ?? []);
-        $this->assertSame(['System admin', 'Membership', 'Employee'], $holders[Permission::MembersSignInAddressChangeForAnother->value] ?? []);
+        $this->assertSame(['System admin', 'Membership', 'Employee'], $holders[Permission::MembersPersonChangeSignInAddress->value] ?? []);
         $this->assertSame(['System admin'], $holders[Permission::SystemCallerAddressState->value] ?? [], 'So a system admin can make a frontend\'s key (PRM-12).');
         $this->assertSame(['System admin'], $holders[Permission::SystemSignInPass->value] ?? [], 'So a system admin can make a first-party frontend\'s key (PRM-12, API-13).');
-        $this->assertSame(['Treasurer', 'Events'], $holders[Permission::MoneyPayArrangementSet->value] ?? [], 'Setting how instructors are paid (INS-3).');
-        $this->assertSame(['Board member'], $holders[Permission::EventsRegistrationBlockDecide->value] ?? [], 'Deciding a block from registering (EVT-21, PRM-3).');
+        $this->assertSame(['Treasurer', 'Events'], $holders[Permission::MoneyPayArrangementDelete, Permission::MoneyPayArrangementEdit->value] ?? [], 'Setting how instructors are paid (INS-3).');
+        $this->assertSame(['Board member'], $holders[Permission::EventsEventRegistrationClearNoShowExcuse, Permission::EventsEventRegistrationExcuseNoShow, Permission::EventsNoShowAppealDecline, Permission::EventsRegistrationBlockApprove, Permission::EventsRegistrationBlockDecline, Permission::EventsRegistrationBlockEnd->value] ?? [], 'Deciding a block from registering (EVT-21, PRM-3).');
     }
 
     public function test_only_the_system_admin_and_the_treasurer_s_role_create_and_change_a_plan(): void
@@ -82,7 +82,7 @@ final class StartingRolesTest extends TestCase
     {
         $giving = [];
         foreach (StartingRoles::all() as $role) {
-            if (in_array(Permission::MoneyInvoiceRaise, $role->gives(), true)) {
+            if (in_array(Permission::MoneyInvoiceCreate, $role->gives(), true)) {
                 $giving[] = $role->name;
             }
         }
@@ -119,7 +119,7 @@ final class StartingRolesTest extends TestCase
     public function test_a_permission_at_a_level_is_never_carried_by_name(): void
     {
         $this->expectException(\InvalidArgumentException::class);
-        new RoleDefinition('Any', AreaLevels::everywhere(Level::None), [Permission::MembersPersonList]);
+        new RoleDefinition('Any', AreaLevels::everywhere(Level::None), [Permission::MembersPersonIdentify, Permission::MembersPersonListView]);
     }
 
     public function test_every_area_is_in_the_table(): void

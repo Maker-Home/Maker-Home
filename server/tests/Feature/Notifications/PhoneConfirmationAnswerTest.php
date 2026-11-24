@@ -142,9 +142,9 @@ final class PhoneConfirmationAnswerTest extends FirstPartyTestCase
         $stranger = $this->signedInWithPhone('+1 555 030 6405');
         $unknown = $this->app->make(PublicIdGenerator::class)->next()->value;
 
-        $missing = $this->callOperation('POST', "/api/v1/people/{$unknown}/phoneConfirmations/answers", ['code' => $code], $this->headers($stranger));
+        $missing = $this->callOperation('POST', "/api/v1/people/{$unknown}/phoneConfirmations/answer", ['code' => $code], $this->headers($stranger));
         $this->app->forgetInstance(AnswerPhoneConfirmationRequest::class);
-        $notTheirs = $this->callOperation('POST', "/api/v1/people/{$subject['person']->public_id}/phoneConfirmations/answers", ['code' => $code], $this->headers($stranger));
+        $notTheirs = $this->callOperation('POST', "/api/v1/people/{$subject['person']->public_id}/phoneConfirmations/answer", ['code' => $code], $this->headers($stranger));
         $this->app->forgetInstance(AnswerPhoneConfirmationRequest::class);
         $field = $this->answer($subject, ['code' => $code, 'phone' => '+1 555 030 0000']);
 
@@ -162,7 +162,7 @@ final class PhoneConfirmationAnswerTest extends FirstPartyTestCase
         $as = $this->signedInWithPhone('+1 555 030 6406');
         $code = $this->codeTexted($as);
 
-        $alone = $this->callOperation('POST', "/api/v1/people/{$as['person']->public_id}/phoneConfirmations/answers", ['code' => $code], $as['token']);
+        $alone = $this->callOperation('POST', "/api/v1/people/{$as['person']->public_id}/phoneConfirmations/answer", ['code' => $code], $as['token']);
 
         $this->assertContains($alone->status(), [400, 401, 403]);
         $this->assertNull($this->phonePoint($as['person'])->confirmed_at);
@@ -260,7 +260,7 @@ final class PhoneConfirmationAnswerTest extends FirstPartyTestCase
      */
     private function answer(array $as, array $body): TestResponse
     {
-        $answer = $this->callOperation('POST', "/api/v1/people/{$as['person']->public_id}/phoneConfirmations/answers", $body, $this->headers($as));
+        $answer = $this->callOperation('POST', "/api/v1/people/{$as['person']->public_id}/phoneConfirmations/answer", $body, $this->headers($as));
         $this->app->forgetInstance(AnswerPhoneConfirmationRequest::class);
 
         return $answer;

@@ -24,7 +24,7 @@ final class QueuesWaitingReportTest extends ReportsTestCase
         $this->minorWithoutGuardian();
         $this->travel(3)->days();
         $this->minorWithoutGuardian();
-        $admin = $this->key([Permission::ReportsReportRun, Permission::SystemQueueManage]);
+        $admin = $this->key([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::SystemQueueEdit, Permission::SystemQueueView]);
 
         $this->settings->set(ReportsSettings::QUEUE_WAIT_DAYS, 2);
         $older = $this->waitingIn('Guardian missing', $admin);

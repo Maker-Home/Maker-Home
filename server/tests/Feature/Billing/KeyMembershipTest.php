@@ -40,10 +40,10 @@ use Tests\Support\IntegrationKeys\KeysAlone;
 final class KeyMembershipTest extends CheckoutsTestCase
 {
     /** What a key, or an admin, who assigns and ends memberships is given. */
-    private const array ASSIGNS = [Permission::MembersMembershipAssign, Permission::MembersMembershipView, Permission::MembersPersonView];
+    private const array ASSIGNS = [Permission::MembersFreeMonthGrantCreate, Permission::MembersFreeMonthGrantDelete, Permission::MembersMembershipCreate, Permission::MembersMembershipEnd, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView];
 
     /** What a key, or an admin, who cancels memberships and takes cancellations back is given. */
-    private const array CHANGES = [Permission::MembersMembershipChange, Permission::MembersMembershipView, Permission::MembersPersonView];
+    private const array CHANGES = [Permission::MembersMembershipCancel, Permission::MembersMembershipReactivate, Permission::MembersMembershipPlanChangeCreate, Permission::MembersMembershipPlanChangeDelete, Permission::MembersMembershipPlanChangePreview, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView];
 
     /** The plan every membership a test assigns is on, made once. */
     private ?Plan $plan = null;
@@ -122,9 +122,9 @@ final class KeyMembershipTest extends CheckoutsTestCase
         $this->freezeTime();
         $holder = $this->people->person();
         $membership = $this->fixture->inGoodStanding();
-        $unable = KeysAlone::make($this->app, $this->people, [Permission::MembersMembershipView, Permission::MembersPersonView]);
+        $unable = KeysAlone::make($this->app, $this->people, [Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $headers = KeysAlone::headers($unable);
-        [$admin, $as] = $this->signedIn([...self::ASSIGNS, Permission::MembersMembershipChange]);
+        [$admin, $as] = $this->signedIn([...self::ASSIGNS, Permission::MembersMembershipCancel, Permission::MembersMembershipReactivate, Permission::MembersMembershipPlanChangeCreate, Permission::MembersMembershipPlanChangeDelete, Permission::MembersMembershipPlanChangePreview]);
 
         $this->assign($holder, true, $headers)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->assign($holder, false, KeysAlone::headers($unable))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
@@ -147,7 +147,7 @@ final class KeyMembershipTest extends CheckoutsTestCase
     public function test_a_personal_token_and_the_frontends_key_beside_a_persons_token_each_record_the_person(): void
     {
         $this->freezeTime();
-        $both = [...self::ASSIGNS, Permission::MembersMembershipChange];
+        $both = [...self::ASSIGNS, Permission::MembersMembershipCancel, Permission::MembersMembershipReactivate, Permission::MembersMembershipPlanChangeCreate, Permission::MembersMembershipPlanChangeDelete, Permission::MembersMembershipPlanChangePreview];
         [$owner, $token] = $this->signedInWithPersonalToken($both, KeyActorChecks::withFactor($this->app, $this->people));
         [$beside, $as] = $this->signedIn($both);
         $frontend = [...$as, ...KeyActorChecks::frontendKey($this->app)];
@@ -170,8 +170,8 @@ final class KeyMembershipTest extends CheckoutsTestCase
         $holder = $this->people->person();
         $other = $this->people->person();
         $membership = $this->fixture->inGoodStanding();
-        $made = KeysAlone::make($this->app, $this->people, [...self::ASSIGNS, Permission::MembersMembershipChange]);
-        [$admin, $as] = $this->signedIn([...self::ASSIGNS, Permission::MembersMembershipChange]);
+        $made = KeysAlone::make($this->app, $this->people, [...self::ASSIGNS, Permission::MembersMembershipCancel, Permission::MembersMembershipReactivate, Permission::MembersMembershipPlanChangeCreate, Permission::MembersMembershipPlanChangeDelete, Permission::MembersMembershipPlanChangePreview]);
+        [$admin, $as] = $this->signedIn([...self::ASSIGNS, Permission::MembersMembershipCancel, Permission::MembersMembershipReactivate, Permission::MembersMembershipPlanChangeCreate, Permission::MembersMembershipPlanChangeDelete, Permission::MembersMembershipPlanChangePreview]);
         DB::beginTransaction();
         try {
             $this->app->make(MigrationWindow::class)->during(static function (): void {
@@ -221,7 +221,7 @@ final class KeyMembershipTest extends CheckoutsTestCase
      */
     private function cancel(Membership $membership, array $headers): TestResponse
     {
-        return $this->callOperationFromRead('PUT', '/api/v1/memberships/'.$membership->public_id.'/cancellation', null, $headers);
+        return $this->callOperationFromRead('POST', '/api/v1/memberships/'.$membership->public_id.'/cancel', null, $headers);
     }
 
     /**
@@ -233,7 +233,7 @@ final class KeyMembershipTest extends CheckoutsTestCase
      */
     private function reactivate(Membership $membership, array $headers): TestResponse
     {
-        return $this->callOperationFromRead('DELETE', '/api/v1/memberships/'.$membership->public_id.'/cancellation', null, $headers);
+        return $this->callOperationFromRead('POST', '/api/v1/memberships/'.$membership->public_id.'/reactivate', null, $headers);
     }
 
     /**
@@ -245,7 +245,7 @@ final class KeyMembershipTest extends CheckoutsTestCase
      */
     private function end(Membership $membership, array $headers): TestResponse
     {
-        return $this->callOperationFromRead('PUT', '/api/v1/memberships/'.$membership->public_id.'/end', ['reason' => 'Asked to stop.'], $headers);
+        return $this->callOperationFromRead('POST', '/api/v1/memberships/'.$membership->public_id.'/end', ['reason' => 'Asked to stop.'], $headers);
     }
 
     /**

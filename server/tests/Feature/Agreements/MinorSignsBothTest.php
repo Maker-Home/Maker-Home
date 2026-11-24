@@ -174,7 +174,7 @@ final class MinorSignsBothTest extends AgreementsTestCase
         [, $asGuardian] = $this->signedIn(person: $guardian);
         [, $asMinor] = $this->signedIn(person: $minor);
         [, $asAdult] = $this->signedIn(person: $adult);
-        [, $admin] = $this->signedIn([Permission::MembersAgreementView, Permission::MembersPersonView]);
+        [, $admin] = $this->signedIn([Permission::MembersAgreementSignatureView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         [, $stranger] = $this->signedIn();
 
         $this->assertSame(['stillToSign' => ['person', 'guardian'], 'signers' => []], ApiTestCase::withoutTags($this->listed($minor, $agreement, $asGuardian)));

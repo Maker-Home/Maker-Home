@@ -240,7 +240,7 @@ final class PluginHandOutTest extends IntegrationsTestCase
      */
     private function admin(InstalledPlugin $plugin): array
     {
-        [$adminId, $as] = $this->person([Permission::SystemPluginManage]);
+        [$adminId, $as] = $this->person([Permission::SystemPluginDisable, Permission::SystemPluginEnable, Permission::SystemPluginTest]);
         $this->permissions->reach($adminId, $plugin->id);
 
         return $as;

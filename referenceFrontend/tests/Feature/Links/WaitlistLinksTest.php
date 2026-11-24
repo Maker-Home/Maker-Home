@@ -60,11 +60,11 @@ final class WaitlistLinksTest extends PortalTestCase
 
     public function test_the_landing_exchanges_the_secret_and_goes_on_to_the_places_page_and_changes_nothing(): void
     {
-        $this->api->answer('POST', '/api/v1/linkExchanges', 201, ['token' => self::LINK_TOKEN, 'expiresAt' => CarbonImmutable::now('UTC')->addMinutes(15)->format(C::MOMENT), 'type' => 'waitlistEntry', 'recordId' => $this->entryId]);
+        $this->api->answer('POST', '/api/v1/linkSessions', 201, ['token' => self::LINK_TOKEN, 'expiresAt' => CarbonImmutable::now('UTC')->addMinutes(15)->format(C::MOMENT), 'type' => 'waitlistEntry', 'recordId' => $this->entryId]);
 
         $this->get('/waitlist/open?secret='.self::LINK_SECRET)->assertStatus(303)->assertRedirect('/waitlist/'.$this->entryId)->assertHeader('Referrer-Policy', 'no-referrer');
 
-        $this->assertSame(['secret' => self::LINK_SECRET], $this->api->callsTo('POST', '/api/v1/linkExchanges')[0]['body']);
+        $this->assertSame(['secret' => self::LINK_SECRET], $this->api->callsTo('POST', '/api/v1/linkSessions')[0]['body']);
         $session = (string) json_encode($this->app->make(Session::class)->all());
         $this->assertStringContainsString(self::LINK_TOKEN, $session, 'The token is kept.');
         $this->assertStringNotContainsString(self::LINK_SECRET, $session, 'The secret is kept nowhere.');
@@ -73,7 +73,7 @@ final class WaitlistLinksTest extends PortalTestCase
 
     public function test_a_link_that_does_not_work_leads_to_the_page_that_says_so(): void
     {
-        $this->api->answer('POST', '/api/v1/linkExchanges', 401, A::refusal('linkRefused', 'This link does not work any more.'));
+        $this->api->answer('POST', '/api/v1/linkSessions', 401, A::refusal('linkRefused', 'This link does not work any more.'));
 
         $this->get('/waitlist/open?secret='.self::LINK_SECRET)->assertRedirect('/waitlist/notWorking');
 
@@ -137,14 +137,14 @@ final class WaitlistLinksTest extends PortalTestCase
     {
         $this->holdToken();
         $this->api->answer('POST', '/api/v1/eventWaitlistEntries/'.$this->entryId.'/purchases', 201, $this->started(0));
-        $this->api->answer('POST', '/api/v1/purchases/'.$this->purchaseId.'/completion', 200, $this->purchase(0, ['state' => 'completed', 'completedAt' => A::MOMENT]));
+        $this->api->answer('POST', '/api/v1/purchases/'.$this->purchaseId.'/complete', 200, $this->purchase(0, ['state' => 'completed', 'completedAt' => A::MOMENT]));
 
         $this->post('/waitlist/'.$this->entryId.'/purchases', ['idempotencyKey' => str_repeat('d', 32), 'name' => 'Sample Visitor'])->assertStatus(303)->assertRedirect('/events/'.$this->eventId);
 
         $accept = $this->api->callsTo('POST', '/api/v1/eventWaitlistEntries/'.$this->entryId.'/purchases')[0];
         $this->assertSame(['name' => 'Sample Visitor'], $accept['body']);
         $this->assertSame(str_repeat('d', 32), $accept['headers']['Idempotency-Key'] ?? null);
-        $completion = $this->api->callsTo('POST', '/api/v1/purchases/'.$this->purchaseId.'/completion')[0];
+        $completion = $this->api->callsTo('POST', '/api/v1/purchases/'.$this->purchaseId.'/complete')[0];
         $this->assertSame(['secret' => self::PURCHASE_SECRET], $completion['body']);
         $this->assertMatchesRegularExpression('#^[0-9a-f]{32}$#', $completion['headers']['Idempotency-Key'] ?? '');
         $this->assertNotSame(str_repeat('d', 32), $completion['headers']['Idempotency-Key'] ?? null, 'The completion has a key of its own, made from the form\'s.');
@@ -167,7 +167,7 @@ final class WaitlistLinksTest extends PortalTestCase
         $this->assertNotSame(str_repeat('e', 32), $call['headers']['Idempotency-Key'] ?? null, 'The checkout has a key of its own, made from the form\'s.');
         $kept = $this->app->make(Session::class)->get(CheckoutSessions::SESSION)[$checkoutId] ?? [];
         $this->assertSame(['/events/'.$this->eventId, PayForEventPurchase::BACK_LABEL], [$kept['backTo'] ?? null, $kept['backLabel'] ?? null], 'The checkout comes back to the event, whose page says how the purchase stands.');
-        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/purchases/'.$this->purchaseId.'/completion'), 'Nothing is completed before it is paid.');
+        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/purchases/'.$this->purchaseId.'/complete'), 'Nothing is completed before it is paid.');
     }
 
     public function test_while_a_check_is_asked_take_the_seat_draws_it_disabled_and_the_press_sends_its_answer_to_the_checkout(): void
@@ -203,7 +203,7 @@ final class WaitlistLinksTest extends PortalTestCase
         $this->post('/waitlist/'.$this->entryId.'/purchases', ['idempotencyKey' => str_repeat('f', 32), 'name' => 'Sample Visitor'])->assertStatus(303)->assertRedirect('/events/'.$this->eventId);
 
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/purchases/'.$this->purchaseId.'/checkouts'));
-        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/purchases/'.$this->purchaseId.'/completion'));
+        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/purchases/'.$this->purchaseId.'/complete'));
         $this->assertSame($this->purchaseId, $this->app->make(HeldPurchases::class)->find($this->eventId)['purchaseId'] ?? null, 'Kept, so the event\'s held step offers the agreement.');
     }
 
@@ -215,7 +215,7 @@ final class WaitlistLinksTest extends PortalTestCase
         $this->api->answer('POST', '/api/v1/eventWaitlistEntries/'.$this->entryId.'/purchases', 503, A::refusal('unavailable', 'The member system is busy. Try again in a moment.'))
             ->answer('POST', '/api/v1/eventWaitlistEntries/'.$this->entryId.'/purchases', 201, $this->started(0))
             ->answer('POST', '/api/v1/eventWaitlistEntries/'.$this->entryId.'/purchases', 201, $this->started(0));
-        $this->api->answer('POST', '/api/v1/purchases/'.$this->purchaseId.'/completion', 200, $this->purchase(0, ['state' => 'completed', 'completedAt' => A::MOMENT]));
+        $this->api->answer('POST', '/api/v1/purchases/'.$this->purchaseId.'/complete', 200, $this->purchase(0, ['state' => 'completed', 'completedAt' => A::MOMENT]));
         $key = str_repeat('a', 32);
 
         $this->post('/waitlist/'.$this->entryId.'/purchases', ['idempotencyKey' => $key, 'name' => 'Sample Visitor'])->assertRedirect('/waitlist/'.$this->entryId);
@@ -228,7 +228,7 @@ final class WaitlistLinksTest extends PortalTestCase
 
         $accepts = $this->api->callsTo('POST', '/api/v1/eventWaitlistEntries/'.$this->entryId.'/purchases');
         $this->assertSame([$key, $key, $key], array_map(static fn (array $call): ?string => $call['headers']['Idempotency-Key'] ?? null, $accepts));
-        $completions = $this->api->callsTo('POST', '/api/v1/purchases/'.$this->purchaseId.'/completion');
+        $completions = $this->api->callsTo('POST', '/api/v1/purchases/'.$this->purchaseId.'/complete');
         $this->assertCount(2, $completions);
         $this->assertSame($completions[0]['headers']['Idempotency-Key'] ?? null, $completions[1]['headers']['Idempotency-Key'] ?? null, 'The completion sent again is the same one.');
     }
@@ -245,7 +245,7 @@ final class WaitlistLinksTest extends PortalTestCase
         $page->assertSeeInOrder(['The seat offered to you is no longer held. You are back on the waiting list.', 'You\'re number 4 on the waiting list.'], false);
         $page->assertDontSee('>'.WaitlistWords::TAKE.'</button>', false);
         $this->assertNull($this->app->make(HeldPurchases::class)->find($this->eventId), 'No purchase is kept.');
-        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/purchases/'.$this->purchaseId.'/completion'));
+        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/purchases/'.$this->purchaseId.'/complete'));
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/paymentPlugins'));
     }
 

@@ -105,7 +105,7 @@ final class ClassTimeScreensTest extends EventsScreenTestCase
 
     public function test_the_card_lists_each_instructor_with_the_times_recorded_not_recorded_and_corrected(): void
     {
-        $this->holding(PermissionKey::EventsRosterView, PermissionKey::EventsAttendanceTake, PermissionKey::EventsTimeEntryView, PermissionKey::EventsEventViewAll);
+        $this->holding(PermissionKey::EventsEventRosterView, PermissionKey::EventsEventRosterMineView, PermissionKey::EventsEventSubmitAttendance, PermissionKey::EventsEventAttendanceEdit, PermissionKey::EventsEventCheckInDelete, PermissionKey::EventsEventCheckInEdit, PermissionKey::EventsTimeEntryView, PermissionKey::EventsTimeEntryMineView, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->scriptPage([
             self::entry('ann', 'Ann Started', ['startedAt' => self::after('+2 minutes')]),
             self::entry('nell', 'Nell Never'),
@@ -130,7 +130,7 @@ final class ClassTimeScreensTest extends EventsScreenTestCase
 
     public function test_the_card_drawn_without_the_permission_to_correct_leaves_out_no_control(): void
     {
-        $this->assertControlsDisabledNotLeftOut(self::roster(), [PermissionKey::EventsRosterView, PermissionKey::EventsTimeEntryView, PermissionKey::EventsEventViewAll], function (): void {
+        $this->assertControlsDisabledNotLeftOut(self::roster(), [PermissionKey::EventsEventRosterView, PermissionKey::EventsTimeEntryView, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView], function (): void {
             $this->scriptPage([self::corrected(), self::entry('nell', 'Nell Never')]);
             $this->api->fallback('GET', '/api/v1/events/'.self::EVENT.'/signatureRequests', 200, A::list([]));
         });
@@ -138,7 +138,7 @@ final class ClassTimeScreensTest extends EventsScreenTestCase
 
     public function test_no_card_is_drawn_where_the_list_gives_no_entry_and_submit_reads_submit_attendance(): void
     {
-        $this->holding(PermissionKey::EventsRosterView, PermissionKey::EventsAttendanceTake, PermissionKey::EventsTimeEntryView, PermissionKey::EventsEventViewAll);
+        $this->holding(PermissionKey::EventsEventRosterView, PermissionKey::EventsEventRosterMineView, PermissionKey::EventsEventSubmitAttendance, PermissionKey::EventsEventAttendanceEdit, PermissionKey::EventsEventCheckInDelete, PermissionKey::EventsEventCheckInEdit, PermissionKey::EventsTimeEntryView, PermissionKey::EventsTimeEntryMineView, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->scriptPage([]);
 
         $this->get(self::roster())->assertOk()->assertDontSee('data-testid="classTime"', false)
@@ -147,7 +147,7 @@ final class ClassTimeScreensTest extends EventsScreenTestCase
 
     public function test_no_submit_is_drawn_before_the_last_meeting_has_started(): void
     {
-        $this->holding(PermissionKey::EventsRosterView, PermissionKey::EventsAttendanceTake, PermissionKey::EventsTimeEntryView, PermissionKey::EventsEventViewAll);
+        $this->holding(PermissionKey::EventsEventRosterView, PermissionKey::EventsEventRosterMineView, PermissionKey::EventsEventSubmitAttendance, PermissionKey::EventsEventAttendanceEdit, PermissionKey::EventsEventCheckInDelete, PermissionKey::EventsEventCheckInEdit, PermissionKey::EventsTimeEntryView, PermissionKey::EventsTimeEntryMineView, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->scriptPage([self::entry('ann', 'Ann Started', ['startedAt' => self::after('+2 minutes')])], false);
 
         $this->get(self::roster())->assertOk()->assertSee('data-testid="classTime"', false)
@@ -156,7 +156,7 @@ final class ClassTimeScreensTest extends EventsScreenTestCase
 
     public function test_no_card_is_drawn_for_an_admin_who_may_not_read_the_times(): void
     {
-        $this->holding(PermissionKey::EventsRosterView, PermissionKey::EventsAttendanceTake, PermissionKey::MoneyTimeEntryCorrect, PermissionKey::EventsEventViewAll);
+        $this->holding(PermissionKey::EventsEventRosterView, PermissionKey::EventsEventRosterMineView, PermissionKey::EventsEventSubmitAttendance, PermissionKey::EventsEventAttendanceEdit, PermissionKey::EventsEventCheckInDelete, PermissionKey::EventsEventCheckInEdit, PermissionKey::MoneyTimeEntryCorrect, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->scriptPage(null);
 
         $this->get(self::roster())->assertOk()->assertDontSee('data-testid="classTime"', false);
@@ -165,7 +165,7 @@ final class ClassTimeScreensTest extends EventsScreenTestCase
 
     public function test_edit_is_drawn_for_an_admin_who_may_correct_and_opens_the_form_filled(): void
     {
-        $this->holding(PermissionKey::EventsRosterView, PermissionKey::EventsTimeEntryView, PermissionKey::MoneyTimeEntryCorrect, PermissionKey::EventsEventViewAll);
+        $this->holding(PermissionKey::EventsEventRosterView, PermissionKey::EventsEventRosterMineView, PermissionKey::EventsTimeEntryView, PermissionKey::EventsTimeEntryMineView, PermissionKey::MoneyTimeEntryCorrect, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->scriptPage([self::corrected(), self::entry('nell', 'Nell Never')]);
 
         $this->get(self::roster())->assertOk()
@@ -191,14 +191,14 @@ final class ClassTimeScreensTest extends EventsScreenTestCase
 
     public function test_save_goes_through_the_reauthentication_sends_an_emptied_time_as_null_and_says_so_once(): void
     {
-        $this->holding(PermissionKey::EventsRosterView, PermissionKey::EventsTimeEntryView, PermissionKey::MoneyTimeEntryCorrect, PermissionKey::EventsEventViewAll);
+        $this->holding(PermissionKey::EventsEventRosterView, PermissionKey::EventsEventRosterMineView, PermissionKey::EventsTimeEntryView, PermissionKey::EventsTimeEntryMineView, PermissionKey::MoneyTimeEntryCorrect, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $stopped = self::after('+2 hours +10 minutes +15 seconds');
         $input = [
             'startedAt' => '', 'startedAtShown' => (new \DateTimeImmutable(self::after('+4 minutes +30 seconds')))->format(DATE_ATOM),
             'stoppedAt' => self::typed($stopped), 'stoppedAtShown' => (new \DateTimeImmutable($stopped))->format(DATE_ATOM),
             'reason' => 'Start was pressed by mistake.', 'etag' => self::ROW_TAG,
         ];
-        $path = '/api/v1/eventMeetings/'.self::MEETING.'/timeEntries/'.A::id('cara').'/correction';
+        $path = '/api/v1/eventMeetings/'.self::MEETING.'/timeEntries/'.A::id('cara').'/correct';
 
         $form = parse_url(self::form('cara'), PHP_URL_PATH);
         $this->assertIsString($form);
@@ -214,9 +214,9 @@ final class ClassTimeScreensTest extends EventsScreenTestCase
 
     public function test_a_save_from_the_modal_redraws_the_card_in_place_and_says_so(): void
     {
-        $this->holding(PermissionKey::EventsRosterView, PermissionKey::EventsTimeEntryView, PermissionKey::MoneyTimeEntryCorrect, PermissionKey::EventsEventViewAll);
+        $this->holding(PermissionKey::EventsEventRosterView, PermissionKey::EventsEventRosterMineView, PermissionKey::EventsTimeEntryView, PermissionKey::EventsTimeEntryMineView, PermissionKey::MoneyTimeEntryCorrect, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $stopped = self::after('+2 hours +10 minutes +15 seconds');
-        $path = '/api/v1/eventMeetings/'.self::MEETING.'/timeEntries/'.A::id('cara').'/correction';
+        $path = '/api/v1/eventMeetings/'.self::MEETING.'/timeEntries/'.A::id('cara').'/correct';
         $this->api->answer('PUT', $path, 200, self::entry('cara', 'Cara Corrected', ['stoppedAt' => $stopped]));
 
         $this->call('PUT', self::form('cara'), ['etag' => self::ROW_TAG, 'stoppedAt' => self::typed($stopped), 'reason' => 'Pressed late.'], [], [], InPlace::fromModal(self::roster()))
@@ -230,8 +230,8 @@ final class ClassTimeScreensTest extends EventsScreenTestCase
 
     public function test_a_refusal_is_shown_on_the_form_by_its_field(): void
     {
-        $this->holding(PermissionKey::EventsRosterView, PermissionKey::EventsTimeEntryView, PermissionKey::MoneyTimeEntryCorrect);
-        $path = '/api/v1/eventMeetings/'.self::MEETING.'/timeEntries/'.A::id('cara').'/correction';
+        $this->holding(PermissionKey::EventsEventRosterView, PermissionKey::EventsEventRosterMineView, PermissionKey::EventsTimeEntryView, PermissionKey::EventsTimeEntryMineView, PermissionKey::MoneyTimeEntryCorrect);
+        $path = '/api/v1/eventMeetings/'.self::MEETING.'/timeEntries/'.A::id('cara').'/correct';
         $this->api->answer('PUT', $path, 400, self::refused('malformed', 'Nothing was changed: the end is before the start.', ['stoppedAt' => 'Give an end after the start.']));
 
         $answer = $this->from(self::form('cara'))->put(self::form('cara'), ['etag' => self::ROW_TAG, 'startedAt' => self::typed(self::after('+1 hour')), 'stoppedAt' => self::typed(self::after('+0 minutes')), 'reason' => 'Swapped.']);
@@ -242,8 +242,8 @@ final class ClassTimeScreensTest extends EventsScreenTestCase
 
     public function test_a_correction_sends_the_tag_of_the_entrys_row_and_a_change_made_since_is_drawn_on_its_form_with_the_entry_as_it_stands(): void
     {
-        $this->holding(PermissionKey::EventsRosterView, PermissionKey::EventsTimeEntryView, PermissionKey::MoneyTimeEntryCorrect);
-        $path = '/api/v1/eventMeetings/'.self::MEETING.'/timeEntries/'.A::id('cara').'/correction';
+        $this->holding(PermissionKey::EventsEventRosterView, PermissionKey::EventsEventRosterMineView, PermissionKey::EventsTimeEntryView, PermissionKey::EventsTimeEntryMineView, PermissionKey::MoneyTimeEntryCorrect);
+        $path = '/api/v1/eventMeetings/'.self::MEETING.'/timeEntries/'.A::id('cara').'/correct';
         $drawn = self::entry('cara', 'Cara Corrected');
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT.'/timeEntries', 200, A::list([$drawn]));
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT.'/timeEntries', 200, A::list([[...self::corrected(), 'etag' => '"r3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d"']]));

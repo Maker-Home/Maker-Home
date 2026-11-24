@@ -30,7 +30,7 @@ final class PluginTagsTest extends IntegrationsTestCase
     use GuardedWrites;
 
     /** What an admin who opens a plugin's page and keeps it holds. */
-    private const array KEEPER = [Permission::SystemPluginPageView, Permission::SystemPluginView, Permission::SystemPluginChangeKeys, Permission::SystemPluginManage];
+    private const array KEEPER = [Permission::SystemPluginView, Permission::SystemPluginFaultView, Permission::SystemPluginSettingView, Permission::SystemPluginSettingEdit, Permission::SystemPluginDisable, Permission::SystemPluginEnable, Permission::SystemPluginTest];
 
     public function test_each_write_of_a_plugin_is_refused_without_the_tag_and_from_a_stale_one_and_taken_from_the_current_one(): void
     {
@@ -60,7 +60,7 @@ final class PluginTagsTest extends IntegrationsTestCase
 
     public function test_a_plugin_that_says_what_it_is_and_an_import_source_each_save_twice_from_the_tag_their_last_save_answered(): void
     {
-        [$adminId, $as] = $this->person([...self::KEEPER, Permission::SystemImportView]);
+        [$adminId, $as] = $this->person([...self::KEEPER, Permission::SystemImportRunView]);
         $reporter = $this->enable($this->placePlugin(['abilities' => ['carriesEmail', 'reportsFacts']]));
         $source = $this->enable($this->placePlugin([
             'capability' => 'importSourceInterface',
@@ -97,7 +97,7 @@ final class PluginTagsTest extends IntegrationsTestCase
     public function test_a_caller_who_may_change_the_settings_and_not_open_the_page_is_asked_no_tag(): void
     {
         [$keeperId, $keeper] = $this->person(self::KEEPER);
-        [$blindId, $blind] = $this->person([Permission::SystemPluginChangeKeys]);
+        [$blindId, $blind] = $this->person([Permission::SystemPluginSettingEdit]);
         $write = [
             'record' => function () use ($keeperId, $blindId): string {
                 $plugin = $this->enable($this->placePlugin());

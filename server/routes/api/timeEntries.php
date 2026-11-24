@@ -9,10 +9,10 @@
 
 declare(strict_types=1);
 
-use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\TimeEntries\EndClass;
@@ -29,18 +29,18 @@ use Illuminate\Support\Facades\Route;
 // An instructor presses for themselves alone, through the relationship over the class, while their second
 // factor is live; no role gives it, and the moment is the server's own. The path's person is the caller.
 $pressing = [
-    CheckPermission::namingPerson(Permission::EventsTimeEntryRecord),
+    CheckPermission::byPath(onlyForEach: ['meetingId' => Relationship::Instructor, 'personId' => Relationship::Own]),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ];
 // Start class is warned of, or refused, earlier than the organization's minutes before the meeting (EVT-9).
-Route::put('/eventMeetings/{meetingId}/timeEntries/{personId}/start', [StartClass::class, '__invoke'])->middleware([
+Route::post('/eventMeetings/{meetingId}/timeEntries/{personId}/start', [StartClass::class, '__invoke'])->middleware([
     ...$pressing,
     DeclareRefusals::using(RefusalCode::EventCanceled, RefusalCode::AttendanceSubmitted, RefusalCode::NotTeachingTime, RefusalCode::TooEarly),
     RequireIfMatch::none(NoIfMatch::SafeToRepeat),
 ]);
-Route::put('/eventMeetings/{meetingId}/timeEntries/{personId}/end', [EndClass::class, '__invoke'])->middleware([
+Route::post('/eventMeetings/{meetingId}/timeEntries/{personId}/end', [EndClass::class, '__invoke'])->middleware([
     ...$pressing,
     DeclareRefusals::using(RefusalCode::EventCanceled, RefusalCode::AttendanceSubmitted, RefusalCode::NotTeachingTime),
     RequireIfMatch::none(NoIfMatch::SafeToRepeat),
@@ -48,7 +48,7 @@ Route::put('/eventMeetings/{meetingId}/timeEntries/{personId}/end', [EndClass::c
 // Read by the class's instructors on the teacher card, each their own entries alone, and whole by an admin
 // who sees events.
 Route::get('/events/{eventId}/timeEntries', [ListEventTimeEntries::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::EventsTimeEntryView),
+    CheckPermission::byPath(alsoFor: [Relationship::Instructor]),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),

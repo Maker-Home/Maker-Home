@@ -190,7 +190,7 @@ final class RetireAreaMovesTest extends AreasTestCase
         $maker = $this->admin([Area::System->value => Level::Manage, Area::Access->value => Level::Manage]);
         $made = $this->callOperation('POST', '/api/v1/integrationKeys', [
             'name' => 'Key '.$this->ids->next()->value,
-            'permissions' => ['access.area.manage', 'access.area.view'],
+            'permissions' => ['access.area.create', 'access.area.delete', 'access.area.edit', 'access.area.view'],
             'expiresAt' => CarbonImmutable::now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z'),
         ], $maker['headers'])->assertStatus(201);
         $key = $this->withKey((string) $made->json('key'));
@@ -251,7 +251,7 @@ final class RetireAreaMovesTest extends AreasTestCase
         $this->app->make(FrontendFixture::class)->registered($frontend->clientId, $frontend->clientSecret, $frontend->frontendKey, 'https://frontend-'.bin2hex(random_bytes(4)).'.example.org/signIn/return');
         $made = $this->callOperation('POST', '/api/v1/integrationKeys', [
             'name' => 'Key '.$this->ids->next()->value,
-            'permissions' => ['access.area.manage', 'access.area.view'],
+            'permissions' => ['access.area.create', 'access.area.delete', 'access.area.edit', 'access.area.view'],
             'expiresAt' => CarbonImmutable::now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z'),
         ], $this->admin([Area::System->value => Level::Manage, Area::Access->value => Level::Manage])['headers'])->assertStatus(201);
         $ours = [$first, $second, $outside];

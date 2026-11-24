@@ -83,7 +83,7 @@ final readonly class ListToolSessions
             return new ToolSessionList([], null);
         }
         $page = $this->sessions->page($request->page(), new ToolSessionFilters(
-            $this->records->reach($caller, Permission::AccessRecordView),
+            $this->records->reach($caller, Permission::AccessToolSessionView),
             $person,
             $tool,
             $request->open(),

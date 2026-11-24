@@ -24,7 +24,7 @@ final class AgreementIdempotencyTest extends AgreementsTestCase
 {
     public function test_a_version_published_again_with_the_same_key_is_published_audited_announced_and_told_once(): void
     {
-        [, $as] = $this->signedIn([Permission::MembersAgreementManage]);
+        [, $as] = $this->signedIn([Permission::MessagesDocumentSigningDelete, Permission::MessagesDocumentSigningEdit]);
         $agreement = $this->agreement();
         $signer = $this->people->person();
         $this->sign($agreement, $signer);
@@ -57,7 +57,7 @@ final class AgreementIdempotencyTest extends AgreementsTestCase
     public function test_a_caller_without_the_permission_is_refused_with_a_key_or_without_one(): void
     {
         $agreement = $this->agreement();
-        [, $viewer] = $this->signedIn([Permission::MembersAgreementView]);
+        [, $viewer] = $this->signedIn([Permission::MembersAgreementSignatureView]);
         $keyed = [...$viewer, 'Idempotency-Key' => 'viewer-'.$this->unknownId()->value];
 
         foreach ([$viewer, $keyed] as $headers) {

@@ -183,7 +183,7 @@ final class LegalNameLockTest extends IdentityChecksTestCase
     public function test_a_merge_never_chooses_between_two_legal_names_where_the_merged_one_is_locked(): void
     {
         $as = $this->signedIn($this->admin());
-        $merge = fn (Person $kept, Person $merged): TestResponse => $this->callOperation('POST', '/api/v1/people/'.$kept->public_id.'/merges', ['mergedPersonId' => $merged->public_id], $this->withTagOf('/api/v1/people/'.$kept->public_id, $as));
+        $merge = fn (Person $kept, Person $merged): TestResponse => $this->callOperation('POST', '/api/v1/people/'.$kept->public_id.'/merge', ['mergedPersonId' => $merged->public_id], $this->withTagOf('/api/v1/people/'.$kept->public_id, $as));
         [$kept, $merged] = [$this->person(), $this->person()];
         $this->checkOf($merged, $this->person());
 

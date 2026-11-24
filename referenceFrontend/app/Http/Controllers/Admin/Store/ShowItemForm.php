@@ -72,7 +72,7 @@ final readonly class ShowItemForm
         }
         $classes = null;
         $classesRefusal = null;
-        if ($this->access->holds(PermissionKey::MoneyTaxTableManage) || $this->access->holds(PermissionKey::MoneyTaxTableView)) {
+        if ($this->access->holds(PermissionKey::MoneyTaxClassEdit) || $this->access->holds(PermissionKey::MoneyTaxTableView)) {
             $table = $this->api->readTaxTable();
             if ($table instanceof Refusal) {
                 $classesRefusal = $this->refusals->forPerson($table, 'readTaxTable');
@@ -89,7 +89,7 @@ final readonly class ShowItemForm
             'item' => $item,
             'classes' => $classes,
             'classesRefusal' => $classesRefusal,
-            'mayTax' => $this->access->holds(PermissionKey::MoneyTaxTableManage),
+            'mayTax' => $this->access->holds(PermissionKey::MoneyTaxClassEdit),
             'included' => $included,
         ])->render());
     }
@@ -103,7 +103,7 @@ final readonly class ShowItemForm
     private function includedChoices(): array
     {
         $plans = $this->api->listPlans(null, self::MOST);
-        $roles = $this->access->holds(PermissionKey::SystemRoleView) ? $this->api->listRoles(null, self::MOST) : null;
+        $roles = $this->access->holds(PermissionKey::SystemRoleView, PermissionKey::SystemRoleMineView) ? $this->api->listRoles(null, self::MOST) : null;
         $certifications = $this->access->holds(PermissionKey::CertificationsCertificationView) ? $this->api->listCertifications(limit: self::MOST) : null;
 
         return [

@@ -29,16 +29,16 @@ final class MoneyReportsThroughEngineTest extends ReportsTestCase
         $today = $this->app->make(MembershipDays::class)->today();
         $period = ['from' => $today, 'to' => $today];
 
-        [, $without] = $this->signedIn([Permission::ReportsReportRun, Permission::ReportsPersonalDataExport, Permission::MembersPersonView, Permission::MoneyAccountView, Permission::MoneyPaymentList]);
+        [, $without] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::ReportsReportRunExportPersonalData, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MoneyAccountView, Permission::MoneyChargeView, Permission::MoneyPaymentView, Permission::MoneyRefundOrderView]);
         $this->callOperation('POST', '/api/v1/reports/accountingExport/runs', $period, $without)
-            ->assertStatus(403)->assertJsonPath('error.permission', Permission::MoneyAccountingExport->value);
+            ->assertStatus(403)->assertJsonPath('error.permission', Permission::MoneyAccountingExportView->value);
 
-        [, $sees] = $this->signedIn([Permission::ReportsReportRun, Permission::ReportsPersonalDataExport, Permission::MoneyAccountingExport, Permission::MembersPersonView, Permission::MoneyAccountView]);
+        [, $sees] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::ReportsReportRunExportPersonalData, Permission::MoneyAccountingExportView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MoneyAccountView]);
         $given = $this->callOperation('POST', '/api/v1/reports/accountingExport/runs', $period, $sees)->assertStatus(202);
         $this->assertAnswersAsDeclared($given);
         $this->assertCount(2, array_filter((array) $given->json('result.rows'), static fn (array $row): bool => $row['personId'] === $payer->public_id), 'The fee and the credit the payment left.');
 
-        [, $blind] = $this->signedIn([Permission::ReportsReportRun, Permission::ReportsPersonalDataExport, Permission::MoneyAccountingExport]);
+        [, $blind] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::ReportsReportRunExportPersonalData, Permission::MoneyAccountingExportView]);
         $refused = $this->callOperation('POST', '/api/v1/reports/accountingExport/runs', $period, $blind)->assertStatus(202);
         $this->assertAnswersAsDeclared($refused);
         $this->assertNotContains($payer->public_id, array_column((array) $refused->json('result.rows'), 'personId'));
@@ -46,7 +46,7 @@ final class MoneyReportsThroughEngineTest extends ReportsTestCase
         $this->assertStringNotContainsString($payer->display_name, (string) $refused->getContent());
 
         $runId = (string) $refused->json('id');
-        $csv = (string) $this->callOperation('POST', '/api/v1/reportRuns/'.$runId.'/personalExports', null, $blind)->assertStatus(200)->streamedContent();
+        $csv = (string) $this->callOperation('POST', '/api/v1/reportRuns/'.$runId.'/exportPersonalData', null, $blind)->assertStatus(200)->streamedContent();
         $this->assertStringNotContainsString($payer->display_name, $csv);
         $this->assertStringNotContainsString($payer->public_id, $csv);
         $this->assertSame(1, $this->stored(Export::class)->where('report_run', $runId)->where('path', ExportPath::PersonalDownload->value)->count(), 'The export is recorded.');

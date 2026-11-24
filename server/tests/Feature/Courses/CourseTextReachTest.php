@@ -53,7 +53,7 @@ final class CourseTextReachTest extends InstructorClassActsTestCase
         $this->assertTrue($this->app->make(EventInstructors::class)->set($class, [$teacher, $named]));
         $gone = $this->people->withSignIn();
         $this->assertTrue($this->app->make(CourseInstructors::class)->add(null, $course, $gone));
-        [, $admin] = $this->signedIn([Permission::EventsCourseManage, Permission::CertificationsHoldingRevoke, Permission::CertificationsCertificationView, Permission::MembersPersonView]);
+        [, $admin] = $this->signedIn([Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete, Permission::CertificationsCertificationHoldingRevoke, Permission::CertificationsCertificationView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         foreach ([$named, $gone] as $off) {
             $this->callOperationFromRead('DELETE', '/api/v1/courses/'.$course->public_id.'/instructors/'.$off->public_id, headers: $admin)->assertStatus(204);
         }
@@ -81,7 +81,7 @@ final class CourseTextReachTest extends InstructorClassActsTestCase
         [$class, $teacher] = $this->taughtClass(30);
         $course = $this->courseOf($class);
         $certification = $this->stored(Certification::class)->whereKey($course->instructor_certification_id)->sole();
-        [, $admin] = $this->signedIn([Permission::CertificationsCertificationManage, Permission::CertificationsCertificationView]);
+        [, $admin] = $this->signedIn([Permission::CertificationsCertificationCreate, Permission::CertificationsCertificationDelete, Permission::CertificationsCertificationEdit, Permission::CertificationsCertificationDocumentCreate, Permission::CertificationsCertificationView]);
         $this->callOperationFromRead('PATCH', '/api/v1/certifications/'.$certification->public_id, ['validityDays' => 10, 'renewalOpensDays' => 0], $admin)->assertStatus(200);
         $this->travelTo(now()->addDays(12));
         $this->assertNull($this->stored(CertificationHolding::class)->where('certification_id', $certification->id)->where('person_id', $teacher->id)->sole()->revoked_at, 'Never taken off the list.');
@@ -160,7 +160,7 @@ final class CourseTextReachTest extends InstructorClassActsTestCase
 
         $this->changeCourseText($course, ['description' => 'Bring closed-toe shoes.'], $as)->assertStatus(200)->assertJsonPath('id', $course->public_id)->assertJsonPath('description', 'Bring closed-toe shoes.');
         $this->setCoursePicture($course, $as)->assertStatus(200);
-        [, $admin] = $this->signedIn([Permission::EventsCourseManage, Permission::EventsCourseView]);
+        [, $admin] = $this->signedIn([Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete, Permission::EventsCourseView]);
         $this->callOperationFromRead('PATCH', '/api/v1/courses/'.$course->public_id, ['name' => 'Sewing two'], $admin)->assertStatus(200);
 
         $entry = DB::table('audit_entries')->where('record_public_id', $course->public_id)->where('actor_person_id', $teacher->public_id)->orderByDesc('sequence')->first();

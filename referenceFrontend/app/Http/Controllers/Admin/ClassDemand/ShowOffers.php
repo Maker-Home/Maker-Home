@@ -54,7 +54,7 @@ final readonly class ShowOffers
      */
     public function __invoke(Request $request): Response
     {
-        $unopened = $this->pages->unlessRoleGives(PermissionKey::EventsTeachingOfferView, ClassDemandTabs::TITLE);
+        $unopened = $this->pages->unlessRoleGives(PermissionKey::EventsTeachingOfferView, PermissionKey::EventsTeachingOfferMineView, ClassDemandTabs::TITLE);
         if ($unopened !== null) {
             return $unopened;
         }

@@ -169,7 +169,7 @@ final class EventWalkInKeptTest extends EventWalkInsTestCase
         $this->assertInstanceOf(EventMeeting::class, $first);
         $this->travelTo(CarbonImmutable::instance($first->starts_at)->addMinutes(5));
         $submitted = $this->code($started, $teacher);
-        $this->callOperationFromRead('POST', '/api/v1/events/'.$started->public_id.'/attendanceSubmission', headers: $this->signedIn(person: $teacher)[1])->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/events/'.$started->public_id.'/submitAttendance', headers: $this->signedIn(person: $teacher)[1])->assertStatus(200);
         $this->assertRefusedCode($this->registerWith($this->member(), $started, $submitted), 'a class whose attendance is submitted');
         $this->travelBack();
     }

@@ -16,8 +16,10 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Contract\NoIfMatch;
+use App\Enums\Permissions\BuiltInHolder;
 use App\Http\Controllers\Api\Courses\AddCourseInstructor;
 use App\Http\Controllers\Api\Courses\ChangeCourse;
 use App\Http\Controllers\Api\Courses\ChangeCourseInstructor;
@@ -32,6 +34,7 @@ use App\Http\Controllers\Api\Courses\RemoveCourseInstructor;
 use App\Http\Controllers\Api\Courses\RemoveCoursePicture;
 use App\Http\Controllers\Api\Courses\RetireCourse;
 use App\Http\Controllers\Api\Courses\SetCoursePicture;
+use App\Http\Middleware\AlsoAsks;
 use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
@@ -45,13 +48,13 @@ use Illuminate\Support\Facades\Route;
 
 // A person reads the courses they can come to, and an admin who holds the permission every course.
 Route::get('/courses', [ListCourses::class, '__invoke'])->middleware([
-    CheckPermission::ownRecords(Permission::EventsCourseView),
+    CheckPermission::byPath(alsoFor: [BuiltInHolder::SignedIn], ownRecords: true), AlsoAsks::using('events.courseInstructor.view', 'events.demand.view'),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::post('/courses', [CreateCourse::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::EventsCourseManage),
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -63,14 +66,14 @@ Route::post('/courses', [CreateCourse::class, '__invoke'])->middleware([
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::get('/courses/{courseId}', [ReadCourse::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::EventsCourseView),
+    CheckPermission::byPath(alsoFor: [Relationship::Audience]),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::AudienceExcludes),
 ]);
 Route::patch('/courses/{courseId}', [ChangeCourse::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::EventsCourseManage),
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -78,7 +81,7 @@ Route::patch('/courses/{courseId}', [ChangeCourse::class, '__invoke'])->middlewa
     RequireIfMatch::of('courseId'),
 ]);
 Route::delete('/courses/{courseId}', [RetireCourse::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::EventsCourseManage),
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -87,7 +90,7 @@ Route::delete('/courses/{courseId}', [RetireCourse::class, '__invoke'])->middlew
 // A course's description, and nothing else of it, by whoever manages courses and by a person on its list
 // of instructors through the relationship alone while their second factor is live (EVT-11).
 Route::patch('/courses/{courseId}/text', [ChangeCourseText::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::EventsCourseTextEdit),
+    CheckPermission::byPath(resource: 'courseText', alsoFor: [Relationship::CourseInstructor]),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -97,7 +100,7 @@ Route::patch('/courses/{courseId}/text', [ChangeCourseText::class, '__invoke'])-
 // had, or removed, by whoever changes its text. A PUT, so no idempotency key: the same picture sent twice
 // leaves one.
 Route::put('/courses/{courseId}/picture', [SetCoursePicture::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::EventsCourseTextEdit),
+    CheckPermission::byPath(resource: 'courseText', alsoFor: [Relationship::CourseInstructor]),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -105,7 +108,7 @@ Route::put('/courses/{courseId}/picture', [SetCoursePicture::class, '__invoke'])
     RequireIfMatch::of('courseId'),
 ]);
 Route::delete('/courses/{courseId}/picture', [RemoveCoursePicture::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::EventsCourseTextEdit),
+    CheckPermission::partOf('courseText', alsoFor: [Relationship::CourseInstructor]),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -113,7 +116,7 @@ Route::delete('/courses/{courseId}/picture', [RemoveCoursePicture::class, '__inv
 ]);
 // A course's picture, given to every caller who reads the course.
 Route::get('/courses/{courseId}/pictures/{coursePictureId}', [ReadCoursePicture::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::EventsCourseView),
+    CheckPermission::byPath(resource: 'course', alsoFor: [Relationship::Audience]),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -124,13 +127,13 @@ Route::get('/courses/{courseId}/pictures/{coursePictureId}', [ReadCoursePicture:
 // list is read through a role alone, so a person who reads the course as one who can come to it is
 // refused it as any permission is refused, and counted so.
 Route::get('/courses/{courseId}/instructors', [ListCourseInstructors::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::EventsCourseInstructorView),
+    CheckPermission::byPath(resource: 'courseInstructor'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
-Route::put('/courses/{courseId}/instructors/{personId}', [AddCourseInstructor::class, '__invoke'])->middleware([
-    CheckPermission::namingPerson(Permission::EventsCourseManage),
+Route::post('/courses/{courseId}/instructors', [AddCourseInstructor::class, '__invoke'])->middleware([
+    CheckPermission::byPath(resource: 'courseInstructor'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
@@ -141,14 +144,14 @@ Route::put('/courses/{courseId}/instructors/{personId}', [AddCourseInstructor::c
 // is live, and an admin who manages events marks anyone on the list (CERT-11): the relationship
 // courseInstructor reaches the course, and own the person, so an instructor reaches no one else's row.
 Route::patch('/courses/{courseId}/instructors/{personId}', [ChangeCourseInstructor::class, '__invoke'])->middleware([
-    CheckPermission::namingPerson(Permission::EventsCourseInstructorManage),
+    CheckPermission::byPath(resource: 'courseInstructor', alsoForEach: ['courseId' => Relationship::CourseInstructor, 'personId' => Relationship::Own], namingPerson: []),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     RequireIfMatch::of('courseInstructor'),
 ]);
 Route::delete('/courses/{courseId}/instructors/{personId}', [RemoveCourseInstructor::class, '__invoke'])->middleware([
-    CheckPermission::namingPerson(Permission::EventsCourseManage),
+    CheckPermission::byPath(resource: 'courseInstructor', namingPerson: []),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -158,7 +161,7 @@ Route::delete('/courses/{courseId}/instructors/{personId}', [RemoveCourseInstruc
 ]);
 // The roster types a course chooses among: which page its classes' instructors use for each class's people.
 Route::get('/rosterTypes', [ListRosterTypes::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::EventsCourseView),
+    CheckPermission::byPath(resource: 'course'),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),

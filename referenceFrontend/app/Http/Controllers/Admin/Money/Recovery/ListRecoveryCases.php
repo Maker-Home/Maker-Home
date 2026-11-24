@@ -100,7 +100,7 @@ final readonly class ListRecoveryCases
         $refusal = $cases instanceof Refusal ? $this->refusals->forPerson($cases, 'listRecoveryCases') : null;
         $keys = [];
         $caseLinks = [];
-        $mayView = $this->access->holds(PermissionKey::MoneyRecoveryView);
+        $mayView = $this->access->holds(PermissionKey::MoneyRecoveryCaseView, PermissionKey::MoneyRecoveryCaseMineView);
         foreach ($cases instanceof Refusal ? [] : $cases->items as $case) {
             if (BillingWords::caseIsOpen($case->standing) && $case->hold === null) {
                 $keys[$case->id] = $this->keys->forForm($request, self::reminderForm($case->id));

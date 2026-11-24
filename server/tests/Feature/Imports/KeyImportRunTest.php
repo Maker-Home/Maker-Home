@@ -43,8 +43,8 @@ final class KeyImportRunTest extends ImportsTestCase
     public function test_a_key_starts_a_run_and_the_run_names_the_key_and_no_person(): void
     {
         $source = $this->source();
-        $made = KeysAlone::make($this->app, $this->people, [Permission::SystemImportRun]);
-        $headers = $this->asKey($made, Permission::SystemImportRun, Permission::SystemIntegrationKeyView);
+        $made = KeysAlone::make($this->app, $this->people, [Permission::SystemImportLinkCreate, Permission::SystemImportLinkDelete, Permission::SystemImportRunCreate, Permission::SystemImportRunSettleGoneRecord]);
+        $headers = $this->asKey($made, Permission::SystemImportLinkCreate, Permission::SystemImportLinkDelete, Permission::SystemImportRunCreate, Permission::SystemImportRunSettleGoneRecord, Permission::SystemIntegrationKeyView);
 
         $started = $this->callOperation('POST', '/api/v1/importRuns', ['pluginId' => $source->id->value], $headers)->assertStatus(202)->assertHeader('Cache-Control', 'no-store')
             ->assertJsonPath('startedByPersonId', null)->assertJsonPath('startedByIntegrationKeyId', $made->key->public_id);
@@ -54,7 +54,7 @@ final class KeyImportRunTest extends ImportsTestCase
         $run = $this->runs()->find((string) $started->json('id'));
         $this->assertNotNull($run);
         $this->assertFalse($run->unattended(), 'A run a key started is not one on a schedule.');
-        [, $reader] = $this->signedIn([Permission::SystemImportView]);
+        [, $reader] = $this->signedIn([Permission::SystemImportRunView]);
         $this->callOperation('GET', '/api/v1/importRuns/'.$started->json('id'), headers: $reader)->assertStatus(200)
             ->assertJsonPath('startedByPersonId', null)->assertJsonMissingPath('startedByIntegrationKeyId');
         $this->callOperation('POST', '/api/v1/importRuns', ['pluginId' => $source->id->value], $headers)->assertStatus(409)->assertJsonPath('error.code', 'runInProgress');
@@ -63,7 +63,7 @@ final class KeyImportRunTest extends ImportsTestCase
     public function test_what_a_keys_run_writes_is_the_systems_act_caused_by_the_run(): void
     {
         $source = $this->source();
-        $made = KeysAlone::make($this->app, $this->people, [Permission::SystemImportRun]);
+        $made = KeysAlone::make($this->app, $this->people, [Permission::SystemImportLinkCreate, Permission::SystemImportLinkDelete, Permission::SystemImportRunCreate, Permission::SystemImportRunSettleGoneRecord]);
         $reference = 'k'.bin2hex(random_bytes(4));
         $this->held->hold($source->name(), self::personRecord($reference, 'Kelp Sample'));
 
@@ -81,7 +81,7 @@ final class KeyImportRunTest extends ImportsTestCase
     {
         $source = $this->source();
         $nova = $this->linked($source);
-        $made = KeysAlone::make($this->app, $this->people, [Permission::MembersPersonRefresh]);
+        $made = KeysAlone::make($this->app, $this->people, [Permission::MembersImportRefreshCreate, Permission::MembersImportRefreshView]);
         $headers = $this->asKey($made, Permission::MembersPersonRefresh);
         $this->permissions->reach($made->key->publicId(), $nova->public_id);
 
@@ -95,8 +95,8 @@ final class KeyImportRunTest extends ImportsTestCase
     {
         $source = $this->source();
         $nova = $this->linked($source);
-        $made = KeysAlone::make($this->app, $this->people, [Permission::SystemImportView]);
-        $headers = $this->asKey($made, Permission::SystemImportView);
+        $made = KeysAlone::make($this->app, $this->people, [Permission::SystemImportRunView]);
+        $headers = $this->asKey($made, Permission::SystemImportRunView);
         $this->permissions->reach($made->key->publicId(), $nova->public_id);
         $runs = $this->rows('import_runs');
 
@@ -108,7 +108,7 @@ final class KeyImportRunTest extends ImportsTestCase
 
     public function test_a_person_a_personal_token_and_the_frontends_key_beside_a_persons_token_each_name_the_person(): void
     {
-        $key = KeysAlone::make($this->app, $this->people, [Permission::SystemImportView]);
+        $key = KeysAlone::make($this->app, $this->people, [Permission::SystemImportRunView]);
         $callers = [
             'signed in' => fn (PublicId $person): Caller => new Caller(CredentialType::Token, $person, $this->ids->next(), [TokenScope::Everything]),
             'personal token' => fn (PublicId $person): Caller => new Caller(CredentialType::PersonalToken, $person, $this->ids->next(), [TokenScope::Everything]),
@@ -132,9 +132,9 @@ final class KeyImportRunTest extends ImportsTestCase
     {
         $source = $this->source();
         $other = $this->source();
-        $made = KeysAlone::make($this->app, $this->people, [Permission::SystemImportRun]);
+        $made = KeysAlone::make($this->app, $this->people, [Permission::SystemImportLinkCreate, Permission::SystemImportLinkDelete, Permission::SystemImportRunCreate, Permission::SystemImportRunSettleGoneRecord]);
         $headers = $this->asKey($made, Permission::SystemImportRun);
-        [$adminId, $as] = $this->signedIn([Permission::SystemImportRun]);
+        [$adminId, $as] = $this->signedIn([Permission::SystemImportLinkCreate, Permission::SystemImportLinkDelete, Permission::SystemImportRunCreate, Permission::SystemImportRunSettleGoneRecord]);
         DB::beginTransaction();
         try {
             $this->app->make(MigrationWindow::class)->during(static function (): void {
@@ -159,7 +159,7 @@ final class KeyImportRunTest extends ImportsTestCase
     public function test_the_check_holds_a_run_to_one_starter(): void
     {
         $source = $this->source();
-        $made = KeysAlone::make($this->app, $this->people, [Permission::SystemImportRun]);
+        $made = KeysAlone::make($this->app, $this->people, [Permission::SystemImportLinkCreate, Permission::SystemImportLinkDelete, Permission::SystemImportRunCreate, Permission::SystemImportRunSettleGoneRecord]);
         $started = $this->callOperation('POST', '/api/v1/importRuns', ['pluginId' => $source->id->value], $this->asKey($made, Permission::SystemImportRun))->assertStatus(202);
 
         $someone = $this->people->person()->public_id;

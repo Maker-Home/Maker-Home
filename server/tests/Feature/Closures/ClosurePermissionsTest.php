@@ -25,7 +25,7 @@ final class ClosurePermissionsTest extends ClosuresTestCase
     public function test_a_role_at_the_highest_level_of_events_declares_and_lifts_with_a_fresh_reauthentication(): void
     {
         $event = $this->aClass(3);
-        [$admin, $as] = $this->signedIn([Permission::EventsClosureDeclare, Permission::MessagesBroadcastSend]);
+        [$admin, $as] = $this->signedIn([Permission::EventsClosureCreate, Permission::EventsClosureLift, Permission::MessagesBroadcastSend, Permission::MessagesAnnouncementCreate, Permission::MessagesAnnouncementDelete, Permission::MessagesAnnouncementEdit, Permission::MessagesBroadcastCancelSend]);
         $this->assertSame('manage', Permission::EventsClosureDeclare->level()?->value);
 
         $declared = $this->answered($this->declareClosure($this->closureBody([[$event, 'cancel']]), $as), 201, 'declaring')
@@ -59,7 +59,7 @@ final class ClosurePermissionsTest extends ClosuresTestCase
         $event = $this->aClass(3);
         $id = (string) $this->declareClosure($this->closureBody(), $this->boardAdmin())->assertStatus(201)->json('id');
         [, $viewer] = $this->signedIn([Permission::EventsClosureView]);
-        [, $editor] = $this->signedIn([Permission::EventsAttendanceTake]);
+        [, $editor] = $this->signedIn([Permission::EventsEventSubmitAttendance, Permission::EventsEventAttendanceEdit, Permission::EventsEventCheckInDelete, Permission::EventsEventCheckInEdit]);
         $this->assertSame('edit', Permission::EventsAttendanceTake->level()?->value);
 
         foreach (['the view level' => $viewer, 'the edit level' => $editor] as $who => $as) {
@@ -86,8 +86,8 @@ final class ClosurePermissionsTest extends ClosuresTestCase
     {
         $event = $this->aClass(3);
         $id = (string) $this->declareClosure($this->closureBody(), $this->boardAdmin())->assertStatus(201)->json('id');
-        [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyManage, Permission::EventsClosureDeclare, Permission::EventsEventManage]);
-        $made = $this->answered($this->makeKey($admin, [Permission::EventsClosureView, Permission::EventsEventManage]), 201, 'a key given the reading');
+        [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace, Permission::EventsClosureCreate, Permission::EventsClosureLift, Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit]);
+        $made = $this->answered($this->makeKey($admin, [Permission::EventsClosureView, Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit]), 201, 'a key given the reading');
         $key = ['MH-Integration-Key' => (string) $made->json('key')];
 
         $this->answered($this->callOperation('GET', '/api/v1/closures/'.$id, headers: $key), 200, 'a key reading')->assertJsonPath('id', $id);

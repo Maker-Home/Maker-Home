@@ -7,7 +7,6 @@
 
 declare(strict_types=1);
 
-use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
@@ -37,13 +36,13 @@ use App\Http\Middleware\RequireIfMatch;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/taxTable', [ReadTaxTable::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MoneyTaxTableView),
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::put('/taxClasses/{taxClassKey}', [ChangeTaxClass::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MoneyTaxTableManage),
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
@@ -51,7 +50,7 @@ Route::put('/taxClasses/{taxClassKey}', [ChangeTaxClass::class, '__invoke'])->mi
     RequireIfMatch::of('taxClassKey'),
 ]);
 Route::put('/lineTypes/{lineType}/taxClass', [SetLineTypeTaxClass::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MoneyTaxTableManage),
+    CheckPermission::byPath(resource: 'taxClass'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
@@ -59,7 +58,7 @@ Route::put('/lineTypes/{lineType}/taxClass', [SetLineTypeTaxClass::class, '__inv
     RequireIfMatch::of('taxTable'),
 ]);
 Route::put('/items/{itemId}/taxClass', [SetItemTaxClass::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MoneyTaxTableManage),
+    CheckPermission::byPath(resource: 'taxClass'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
@@ -67,7 +66,7 @@ Route::put('/items/{itemId}/taxClass', [SetItemTaxClass::class, '__invoke'])->mi
     RequireIfMatch::of('itemId'),
 ]);
 Route::put('/events/{eventId}/lineTypes/{lineType}/taxClass', [SetEventTaxClass::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MoneyTaxTableManage),
+    CheckPermission::byPath(resource: 'taxClass'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
@@ -75,7 +74,7 @@ Route::put('/events/{eventId}/lineTypes/{lineType}/taxClass', [SetEventTaxClass:
     RequireIfMatch::of('eventId'),
 ]);
 Route::put('/courses/{courseId}/lineTypes/{lineType}/taxClass', [SetCourseTaxClass::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MoneyTaxTableManage),
+    CheckPermission::byPath(resource: 'taxClass'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
@@ -83,7 +82,7 @@ Route::put('/courses/{courseId}/lineTypes/{lineType}/taxClass', [SetCourseTaxCla
     RequireIfMatch::of('courseId'),
 ]);
 Route::post('/taxClasses/{taxClassKey}/taxes', [AddTaxRate::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MoneyTaxTableManage),
+    CheckPermission::partOf('taxClass'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
@@ -91,13 +90,13 @@ Route::post('/taxClasses/{taxClassKey}/taxes', [AddTaxRate::class, '__invoke'])-
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::get('/discountCodes', [ListDiscountCodes::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MoneyDiscountCodeView),
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::post('/discountCodes', [CreateDiscountCode::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MoneyDiscountCodeManage),
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -106,33 +105,33 @@ Route::post('/discountCodes', [CreateDiscountCode::class, '__invoke'])->middlewa
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::get('/discountCodes/{discountCodeId}', [ReadDiscountCode::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MoneyDiscountCodeView),
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::get('/discountCodes/{discountCodeId}/claims', [ListDiscountCodeClaims::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MoneyDiscountCodeView),
+    CheckPermission::byPath(resource: 'discountCodeClaim'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::patch('/discountCodes/{discountCodeId}', [ChangeDiscountCode::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MoneyDiscountCodeManage),
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::UnknownReference),
     RequireIfMatch::of('discountCodeId'),
 ]);
-Route::post('/discountCodeClaims/{discountCodeClaimId}/release', [ReleaseDiscountCodeClaim::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MoneyDiscountCodeManage),
+Route::delete('/discountCodeClaims/{discountCodeClaimId}', [ReleaseDiscountCodeClaim::class, '__invoke'])->middleware([
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
     RequireIfMatch::none(NoIfMatch::SetMember),
 ]);
-Route::post('/priceQuotes', [QuotePrice::class, '__invoke'])->middleware([
+Route::post('/quotePrice', [QuotePrice::class, '__invoke'])->middleware([
     CheckPermission::public(),
     RateLimit::using(RateLimitClass::PublicWriting),
     CheckReauthentication::using(Reauthentication::None),

@@ -38,8 +38,8 @@ final class ItemTagsTest extends IncludedUnitsTestCase
 
     /** What an admin who keeps items and their units, and reads who holds them, holds. */
     private const array KEEPER = [
-        Permission::MoneyItemManage, Permission::MembersItemUnitView, Permission::MembersItemUnitManage, Permission::MembersPersonView,
-        Permission::MembersMembershipView, Permission::MembersRecurringItemView,
+        Permission::MembersItemCreate, Permission::MembersItemEdit, Permission::MembersItemUnitView, Permission::MembersItemUnitConfirmEmpty, Permission::MembersItemUnitCreate, Permission::MembersItemUnitDelete, Permission::MembersItemUnitEdit, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView,
+        Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MembersRecurringItemView,
     ];
 
     /**
@@ -119,7 +119,7 @@ final class ItemTagsTest extends IncludedUnitsTestCase
         $given = $this->holdings->given($member, $this->yearly($ended), $this->people->person());
         $this->assertStaleRefusedAndCurrentTaken(['endRecurringItem' => [
             'record' => fn (): string => '/api/v1/recurringItems/'.$given->public_id,
-            'write' => fn (string $read, array $headers): TestResponse => $this->callOperation('PUT', $read.'/ending', null, $headers),
+            'write' => fn (string $read, array $headers): TestResponse => $this->callOperation('POST', $read.'/end', null, $headers),
             'meanwhile' => $renamed,
             'stored' => $stored,
         ]], $holder);
@@ -130,7 +130,7 @@ final class ItemTagsTest extends IncludedUnitsTestCase
         [, $other] = $this->signedIn(self::KEEPER);
         $this->assertStaleRefusedAndCurrentTaken(['renewRecurringItem' => [
             'record' => fn (): string => '/api/v1/recurringItems/'.$lapsed->public_id,
-            'write' => fn (string $read, array $headers): TestResponse => $this->callOperation('POST', $read.'/renewals', $this->shownRenewal(basename($read), $headers), $headers),
+            'write' => fn (string $read, array $headers): TestResponse => $this->callOperation('POST', $read.'/renew', $this->shownRenewal(basename($read), $headers), $headers),
             'meanwhile' => $renamed,
             'stored' => $stored,
         ]], $holder);

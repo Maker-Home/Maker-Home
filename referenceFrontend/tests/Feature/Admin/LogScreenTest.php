@@ -21,7 +21,7 @@ final class LogScreenTest extends SystemScreenTestCase
 {
     public function test_each_line_shows_its_level_message_context_and_request(): void
     {
-        $this->signInHolding(PermissionKey::SystemLogView);
+        $this->signInHolding(PermissionKey::SystemLogEntryView);
         $this->organizationIn();
         $this->answer('GET', '/api/v1/logEntries', 200, ['items' => [self::line()], 'nextCursor' => null]);
 
@@ -45,7 +45,7 @@ final class LogScreenTest extends SystemScreenTestCase
 
     public function test_when_level_request_and_person_are_on_the_bar_from_the_start_and_the_line_id_under_add_filter(): void
     {
-        $this->signInHolding(PermissionKey::SystemLogView);
+        $this->signInHolding(PermissionKey::SystemLogEntryView);
         $this->organizationIn();
         $this->answer('GET', '/api/v1/logEntries', 200, ['items' => [], 'nextCursor' => null]);
 
@@ -72,7 +72,7 @@ final class LogScreenTest extends SystemScreenTestCase
 
     public function test_the_filters_are_sent_by_apply_each_day_as_the_moment_it_begins_in_the_organizations_zone(): void
     {
-        $this->signInHolding(PermissionKey::SystemLogView);
+        $this->signInHolding(PermissionKey::SystemLogEntryView);
         $this->organizationIn('America/New_York');
         $this->answer('GET', '/api/v1/logEntries', 200, ['items' => [], 'nextCursor' => 'more']);
 
@@ -89,7 +89,7 @@ final class LogScreenTest extends SystemScreenTestCase
 
     public function test_each_link_into_the_log_opens_it_with_its_filter_drawn_as_a_pill(): void
     {
-        $this->signInHolding(PermissionKey::SystemLogView, PermissionKey::SystemJobView);
+        $this->signInHolding(PermissionKey::SystemLogEntryView, PermissionKey::SystemJobView, PermissionKey::SystemScheduledJobView);
         $this->organizationIn();
         $this->answer('GET', '/api/v1/logEntries', 200, ['items' => [self::line()], 'nextCursor' => null]);
         $this->answer('GET', '/api/v1/jobQueueItems', 200, ['items' => [[
@@ -114,7 +114,7 @@ final class LogScreenTest extends SystemScreenTestCase
 
     public function test_an_address_the_reader_mends_is_answered_with_a_redirect_before_anything_is_read(): void
     {
-        $this->signInHolding(PermissionKey::SystemLogView);
+        $this->signInHolding(PermissionKey::SystemLogEntryView);
         $this->organizationIn();
 
         $this->get('/admin/log?from=2030-01-01T08:00&level=everything&requestId=&bogus=1')->assertStatus(303)->assertRedirect('http://localhost/admin/log');
@@ -125,7 +125,7 @@ final class LogScreenTest extends SystemScreenTestCase
 
     public function test_a_refusal_of_the_log_is_shown_above_the_lines_under_the_bar(): void
     {
-        $this->signInHolding(PermissionKey::SystemLogView);
+        $this->signInHolding(PermissionKey::SystemLogEntryView);
         $this->organizationIn();
         $this->refuse('GET', '/api/v1/logEntries', 400, 'malformed', 'Check the search.', ['requestId' => 'This is not a request id.']);
 
@@ -139,7 +139,7 @@ final class LogScreenTest extends SystemScreenTestCase
 
     public function test_one_line_is_asked_for_by_its_own_id(): void
     {
-        $this->signInHolding(PermissionKey::SystemLogView);
+        $this->signInHolding(PermissionKey::SystemLogEntryView);
         $this->organizationIn();
         $this->answer('GET', '/api/v1/logEntries', 200, ['items' => [], 'nextCursor' => null]);
 
@@ -150,7 +150,7 @@ final class LogScreenTest extends SystemScreenTestCase
 
     public function test_reading_without_a_recent_reauthentication_draws_the_dialog_and_opens_the_same_search_again_once_it_is_given(): void
     {
-        $this->signInHolding(PermissionKey::SystemLogView);
+        $this->signInHolding(PermissionKey::SystemLogEntryView);
         $this->organizationIn();
         $this->reauthenticationNeededFor('GET', '/api/v1/logEntries');
 
@@ -167,7 +167,7 @@ final class LogScreenTest extends SystemScreenTestCase
 
     public function test_a_page_whose_reauthentication_cannot_be_begun_for_want_of_a_sign_in_ends_it_keeps_the_page_with_its_query_and_opens_it_again_after(): void
     {
-        $this->signInHolding(PermissionKey::SystemLogView);
+        $this->signInHolding(PermissionKey::SystemLogEntryView);
         $this->organizationIn();
         $this->refuse('GET', '/api/v1/logEntries', 403, 'reauthenticationNeeded', 'Please prove it is you again before doing this.');
         $this->refuse('POST', '/api/v1/frontendReauthentications', 401, 'signInNeeded', 'Sign in again to carry on.');
@@ -181,14 +181,14 @@ final class LogScreenTest extends SystemScreenTestCase
         $this->assertCount(1, $this->sent('POST', '/api/v1/frontendSignIns/signOuts'), 'The frontend\'s sign-in was ended.');
         $this->assertSame(['GET', '/admin/log', ['level' => 'error']], [session(Reauthentications::AFTER_SIGN_IN_KEY.'.method'), session(Reauthentications::AFTER_SIGN_IN_KEY.'.path'), session(Reauthentications::AFTER_SIGN_IN_KEY.'.input')]);
 
-        $this->signInHolding(PermissionKey::SystemLogView);
+        $this->signInHolding(PermissionKey::SystemLogEntryView);
         $this->get('/confirm/again')->assertRedirect('/admin/log?level=error');
         $this->assertNull(session(Reauthentications::AFTER_SIGN_IN_KEY));
     }
 
     public function test_a_person_the_api_refuses_sees_its_words_and_no_menu_entry(): void
     {
-        $this->signInHolding(PermissionKey::SystemAuditView);
+        $this->signInHolding(PermissionKey::SystemAuditEntryView);
         $this->organizationIn();
         $this->refuse('GET', '/api/v1/logEntries', 403, 'permissionMissing', 'You may not search the log.');
 
@@ -199,7 +199,7 @@ final class LogScreenTest extends SystemScreenTestCase
 
     public function test_the_menu_offers_the_log_to_a_person_who_may_search_it(): void
     {
-        $this->signInHolding(PermissionKey::SystemLogView);
+        $this->signInHolding(PermissionKey::SystemLogEntryView);
         $this->homeWithNoQueues();
         $this->get('/admin')->assertOk()->assertSee('<span class="nav-link-title">Log</span>', false);
     }

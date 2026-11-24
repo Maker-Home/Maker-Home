@@ -26,7 +26,7 @@ use Tests\Support\PageCells;
 final class PaymentsScreensTest extends AdminScreenTestCase
 {
     /** Everything the treasurer does on these pages. */
-    private const array TREASURER = ['money.payment.list', 'money.payment.view', 'money.payment.refund', 'money.credit.payOut', 'money.charge.settleByHand', 'money.dispute.view', 'money.invoice.view', 'money.account.view'];
+    private const array TREASURER = ['money.charge.view', 'money.refundOrder.view', 'money.payment.view', 'money.charge.view', 'money.refundOrder.view', 'money.payment.refund', 'money.payment.edit', 'money.payment.recordOutsideRefund', 'money.refundOrder.confirm', 'money.refundOrder.settle', 'money.account.payOutCredit', 'money.creditPayoutOrder.confirm', 'money.creditPayoutOrder.view', 'money.payment.releaseCredit', 'money.charge.settle', 'money.dispute.view', 'money.invoice.view', 'money.account.view'];
 
     public function test_the_list_draws_each_payment_as_money_leads_to_its_page_and_stands_in_the_money_group(): void
     {
@@ -67,7 +67,7 @@ final class PaymentsScreensTest extends AdminScreenTestCase
 
     public function test_the_list_kept_to_one_payer_asks_for_theirs_carries_them_and_offers_every_payment(): void
     {
-        $this->signInHolding([...self::TREASURER, 'reports.report.run']);
+        $this->signInHolding([...self::TREASURER, 'reports.report.view', 'reports.reportRun.create', 'reports.reportRun.view']);
         $this->api->answer('GET', '/api/v1/payments', 200, A::list([M::payment('first')], 'nextPayments'));
 
         $html = (string) $this->get('/admin/payments?personId='.A::id('payer'))->assertOk()->getContent();
@@ -81,7 +81,7 @@ final class PaymentsScreensTest extends AdminScreenTestCase
 
     public function test_the_bar_offers_views_and_no_export_and_the_chips_lead_to_the_two_pages(): void
     {
-        $this->signInHolding([...self::TREASURER, 'money.recovery.list']);
+        $this->signInHolding([...self::TREASURER, 'money.recoveryCase.view']);
         $this->api->answer('GET', '/api/v1/payments', 200, A::list([]));
 
         $html = (string) $this->get('/admin/payments')->assertOk()->getContent();
@@ -123,7 +123,7 @@ final class PaymentsScreensTest extends AdminScreenTestCase
 
     public function test_a_role_that_may_not_list_payments_is_shown_no_entry_and_the_apis_refusal(): void
     {
-        $this->signInHolding(['members.person.list']);
+        $this->signInHolding(['members.person.identify', 'members.personList.view']);
         $this->api->answer('GET', '/api/v1/payments', 403, A::refusal('permissionMissing', 'You may not see the payments. Ask for a role that holds the permission.', permission: 'money.payment.list'));
 
         $page = $this->get('/admin/payments');
@@ -184,7 +184,7 @@ final class PaymentsScreensTest extends AdminScreenTestCase
 
     public function test_a_payment_a_lost_dispute_refunded_offers_no_refund_even_where_disputes_cannot_be_listed(): void
     {
-        $this->signInHolding(['money.payment.view', 'money.payment.refund']);
+        $this->signInHolding(['money.payment.view', 'money.charge.view', 'money.refundOrder.view', 'money.payment.refund', 'money.payment.edit', 'money.payment.recordOutsideRefund', 'money.refundOrder.confirm', 'money.refundOrder.settle']);
         $this->api->answer('GET', '/api/v1/payments/'.A::id('payment'), 200, M::payment('payment', ['refunds' => [M::refund('lost', 2000, 'dispute')], 'refunded' => M::money(2000)]));
 
         $page = $this->get('/admin/payments/'.A::id('payment'));
@@ -209,7 +209,7 @@ final class PaymentsScreensTest extends AdminScreenTestCase
     public function test_keeping_the_credit_sends_the_reason_with_its_key_through_a_reauthentication(): void
     {
         $this->signInHolding(self::TREASURER);
-        $path = '/api/v1/payments/'.A::id('payment').'/creditReleases';
+        $path = '/api/v1/payments/'.A::id('payment').'/releaseCredit';
         $from = '/admin/payments/'.A::id('payment');
 
         $again = $this->sendThroughReauthentication('POST', $path, 200, M::payment('payment'), $from, 'POST', $from.'/creditRelease',
@@ -223,7 +223,7 @@ final class PaymentsScreensTest extends AdminScreenTestCase
 
     public function test_a_role_that_may_not_refund_is_drawn_both_refunds_disabled(): void
     {
-        $this->signInHolding(['money.payment.view']);
+        $this->signInHolding(['money.payment.view', 'money.charge.view', 'money.refundOrder.view']);
         $this->api->answer('GET', '/api/v1/payments/'.A::id('payment'), 200, M::payment('payment'));
 
         $page = $this->get('/admin/payments/'.A::id('payment'));
@@ -231,7 +231,7 @@ final class PaymentsScreensTest extends AdminScreenTestCase
         self::assertControlDisabled($page, 'refund');
         self::assertControlDisabled($page, 'recordOutsideRefund');
         $page->assertDontSee('href="http://localhost/admin/payments/'.A::id('payment').'/refund"', false);
-        $this->assertControlsDisabledNotLeftOut('/admin/payments/'.A::id('payment'), [PermissionKey::MoneyPaymentView], function (): void {
+        $this->assertControlsDisabledNotLeftOut('/admin/payments/'.A::id('payment'), [PermissionKey::MoneyPaymentView, PermissionKey::MoneyChargeView, PermissionKey::MoneyRefundOrderView], function (): void {
             $this->api->answer('GET', '/api/v1/payments/'.A::id('payment'), 200, M::payment('payment'));
         });
     }
@@ -262,28 +262,28 @@ final class PaymentsScreensTest extends AdminScreenTestCase
     public function test_ordering_a_refund_sends_it_in_minor_units_moves_nothing_and_goes_on_to_the_confirmation(): void
     {
         $this->signInHolding(self::TREASURER);
-        $this->api->answer('POST', '/api/v1/payments/'.A::id('payment').'/refundOrders', 201, M::refundOrder('order', ['movesPaidThroughBack' => true]));
+        $this->api->answer('POST', '/api/v1/payments/'.A::id('payment').'/refund', 201, M::refundOrder('order', ['movesPaidThroughBack' => true]));
 
         $this->post('/admin/payments/'.A::id('payment').'/refundOrders', [
             'amount' => '50', 'reason' => 'Moved away.', 'currency' => 'USD', 'movesPaidThroughBack' => 'yes',
             'lines' => [A::id('line') => '50.00', A::id('other') => ''], 'idempotencyKey' => str_repeat('b', 32),
         ])->assertRedirect('http://localhost/admin/refundOrders/'.A::id('order'));
 
-        $sent = $this->api->callsTo('POST', '/api/v1/payments/'.A::id('payment').'/refundOrders')[0];
+        $sent = $this->api->callsTo('POST', '/api/v1/payments/'.A::id('payment').'/refund')[0];
         $this->assertSame(['amount' => ['amount' => 5000, 'currency' => 'USD'], 'reason' => 'Moved away.', 'lines' => [['lineId' => A::id('line'), 'amount' => 5000]], 'movesPaidThroughBack' => true], $sent['body']);
         $this->assertSame(str_repeat('b', 32), $sent['headers']['Idempotency-Key']);
-        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/refundOrders/'.A::id('order').'/confirmations'), 'Ordering confirms nothing.');
+        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/refundOrders/'.A::id('order').'/confirm'), 'Ordering confirms nothing.');
         $this->assertSame('The refund is ordered. Nothing is refunded until you confirm it below.', session('admin.done'));
     }
 
     public function test_a_refund_with_no_lines_typed_and_no_yes_leaves_both_out(): void
     {
         $this->signInHolding(self::TREASURER);
-        $this->api->answer('POST', '/api/v1/payments/'.A::id('payment').'/refundOrders', 201, M::refundOrder('order'));
+        $this->api->answer('POST', '/api/v1/payments/'.A::id('payment').'/refund', 201, M::refundOrder('order'));
 
         $this->post('/admin/payments/'.A::id('payment').'/refundOrders', ['amount' => '12.5', 'reason' => 'Part.', 'currency' => 'USD', 'movesPaidThroughBack' => 'no', 'idempotencyKey' => str_repeat('c', 32)]);
 
-        $this->assertSame(['amount' => ['amount' => 1250, 'currency' => 'USD'], 'reason' => 'Part.'], $this->api->callsTo('POST', '/api/v1/payments/'.A::id('payment').'/refundOrders')[0]['body']);
+        $this->assertSame(['amount' => ['amount' => 1250, 'currency' => 'USD'], 'reason' => 'Part.'], $this->api->callsTo('POST', '/api/v1/payments/'.A::id('payment').'/refund')[0]['body']);
     }
 
     public function test_an_amount_that_cannot_be_read_is_marked_and_a_refused_refund_is_shown_in_the_apis_words(): void
@@ -294,9 +294,9 @@ final class PaymentsScreensTest extends AdminScreenTestCase
 
         $this->assertBackWithRefusal($this->post('/admin/payments/'.A::id('payment').'/refundOrders', ['amount' => 'fifty', 'reason' => 'x', 'currency' => 'USD']), $form,
             'Nothing was sent. Correct the fields marked.', 'refund-amount');
-        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/payments/'.A::id('payment').'/refundOrders'));
+        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/payments/'.A::id('payment').'/refund'));
 
-        $this->api->answer('POST', '/api/v1/payments/'.A::id('payment').'/refundOrders', 422, A::refusal('paidThroughStays', 'The paid-through day moves back only for the whole of a term\'s dues.'));
+        $this->api->answer('POST', '/api/v1/payments/'.A::id('payment').'/refund', 422, A::refusal('paidThroughStays', 'The paid-through day moves back only for the whole of a term\'s dues.'));
         $this->assertBackWithRefusal($this->post('/admin/payments/'.A::id('payment').'/refundOrders', ['amount' => '10', 'reason' => 'x', 'currency' => 'USD', 'movesPaidThroughBack' => 'yes']), $form,
             'The paid-through day moves back only for the whole of a term\'s dues.');
     }
@@ -315,13 +315,13 @@ final class PaymentsScreensTest extends AdminScreenTestCase
         $page->assertSee('Refund $50.00 to Sample Payer?')->assertSee('Refund $50.00');
         $page->assertSeeInOrder(['Lines refunded', 'Sample dues (I-INVOIC)', '$50.00']);
         $page->assertSee('Moves back once the money has gone back');
-        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/refundOrders/'.A::id('order').'/confirmations'));
+        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/refundOrders/'.A::id('order').'/confirm'));
     }
 
     public function test_a_confirmation_is_sent_only_once_the_reauthentication_is_given(): void
     {
         $this->signInHolding(self::TREASURER);
-        $path = '/api/v1/refundOrders/'.A::id('order').'/confirmations';
+        $path = '/api/v1/refundOrders/'.A::id('order').'/confirm';
         $from = '/admin/refundOrders/'.A::id('order');
 
         $again = $this->sendThroughReauthentication('POST', $path, 202, M::refundOrder('order', ['state' => 'ordered']), $from, 'POST', $from.'/confirmation',
@@ -334,7 +334,7 @@ final class PaymentsScreensTest extends AdminScreenTestCase
     public function test_a_confirmation_refused_without_its_reauthentication_moves_nothing_and_draws_the_dialog(): void
     {
         $this->signInHolding(self::TREASURER);
-        $path = '/api/v1/refundOrders/'.A::id('order').'/confirmations';
+        $path = '/api/v1/refundOrders/'.A::id('order').'/confirm';
         $this->api->answer('POST', $path, 403, A::refusal('reauthenticationNeeded', 'Confirm it is you first.'));
         $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
 
@@ -349,7 +349,7 @@ final class PaymentsScreensTest extends AdminScreenTestCase
     public function test_a_confirmation_of_a_disputed_payment_is_refused_in_the_apis_words(): void
     {
         $this->signInHolding(self::TREASURER);
-        $this->api->answer('POST', '/api/v1/refundOrders/'.A::id('order').'/confirmations', 409, A::refusal('paymentDisputed', 'This payment is disputed with the payer\'s bank, so it is not refunded here.'));
+        $this->api->answer('POST', '/api/v1/refundOrders/'.A::id('order').'/confirm', 409, A::refusal('paymentDisputed', 'This payment is disputed with the payer\'s bank, so it is not refunded here.'));
         $this->api->answer('GET', '/api/v1/refundOrders/'.A::id('order'), 200, M::refundOrder('order'));
         $this->api->answer('GET', '/api/v1/payments/'.A::id('payment'), 200, M::payment('payment'));
 
@@ -381,7 +381,7 @@ final class PaymentsScreensTest extends AdminScreenTestCase
         $form = $this->get('/admin/refundOrders/'.A::id('order').'/settle');
         $form->assertSee('Settle the refund of $50.00 to Sample Payer')->assertSeeInOrder(['The money was refunded', 'Nothing was refunded', 'The payment company\'s id for the refund', 'Refund date']);
 
-        $path = '/api/v1/refundOrders/'.A::id('order').'/handSettlements';
+        $path = '/api/v1/refundOrders/'.A::id('order').'/settle';
         $from = '/admin/refundOrders/'.A::id('order').'/settle';
         $this->sendThroughReauthentication('POST', $path, 200, M::refundOrder('order', ['state' => 'succeeded']), $from, 'POST', '/admin/refundOrders/'.A::id('order').'/handSettlement',
             ['etag' => '"rTestTag"', 'outcome' => 'givenBack', 'companyReference' => 're_123', 'givenBackOn' => '2030-01-14', 'idempotencyKey' => str_repeat('g', 32)], 'settleRefundByHand', ['refundOrderId' => A::id('order')]);
@@ -392,7 +392,7 @@ final class PaymentsScreensTest extends AdminScreenTestCase
     public function test_a_refund_not_given_back_sends_neither_its_reference_nor_its_day_and_no_choice_sends_nothing(): void
     {
         $this->signInHolding(self::TREASURER);
-        $path = '/api/v1/refundOrders/'.A::id('order').'/handSettlements';
+        $path = '/api/v1/refundOrders/'.A::id('order').'/settle';
         $this->api->answer('POST', $path, 200, M::refundOrder('order', ['state' => 'failed', 'failureReason' => 'companyFault']));
         $this->api->fallback('GET', '/api/v1/refundOrders/'.A::id('order'), 200, M::refundOrder('order', ['state' => 'pending']));
 
@@ -411,7 +411,7 @@ final class PaymentsScreensTest extends AdminScreenTestCase
         $form = $this->get('/admin/payments/'.A::id('payment').'/outsideRefund');
         $form->assertSeeInOrder(['Record a refund made outside', 'Amount refunded, in USD', 'At most $50.00', 'Refund date', 'Reason', 'The dispute it answers', 'None', 'The dispute of this payment']);
 
-        $path = '/api/v1/payments/'.A::id('payment').'/outsideRefunds';
+        $path = '/api/v1/payments/'.A::id('payment').'/recordOutsideRefund';
         $this->sendThroughReauthentication('POST', $path, 201, M::refund('refund', 5000, 'dispute'), '/admin/payments/'.A::id('payment').'/outsideRefund', 'POST', '/admin/payments/'.A::id('payment').'/outsideRefunds',
             ['amount' => '50.00', 'givenBackOn' => '2030-01-14', 'reason' => 'The bank took it back.', 'disputeId' => A::id('dispute'), 'currency' => 'USD', 'idempotencyKey' => str_repeat('h', 32)], 'recordOutsideRefund', ['paymentId' => A::id('payment')]);
 
@@ -435,7 +435,7 @@ final class PaymentsScreensTest extends AdminScreenTestCase
     public function test_settling_a_charge_by_hand_sends_what_the_company_shows_through_a_reauthentication(): void
     {
         $this->signInHolding(self::TREASURER);
-        $path = '/api/v1/charges/'.A::id('charge').'/handSettlements';
+        $path = '/api/v1/charges/'.A::id('charge').'/settle';
         $from = '/admin/charges/'.A::id('charge').'/settle';
 
         $this->sendThroughReauthentication('POST', $path, 200, M::charge('charge'), $from, 'POST', '/admin/charges/'.A::id('charge').'/handSettlement',
@@ -448,7 +448,7 @@ final class PaymentsScreensTest extends AdminScreenTestCase
     public function test_a_charge_not_taken_sends_its_outcome_alone_and_one_not_stuck_is_refused_in_the_apis_words(): void
     {
         $this->signInHolding(self::TREASURER);
-        $path = '/api/v1/charges/'.A::id('charge').'/handSettlements';
+        $path = '/api/v1/charges/'.A::id('charge').'/settle';
         $this->api->answer('POST', $path, 200, M::charge('charge', ['state' => 'failed', 'failureReason' => 'neverWorks', 'paymentId' => null]));
         $this->api->answer('POST', $path, 409, A::refusal('chargeNotStuck', 'This charge has not waited long enough to settle manually.'));
         $this->api->fallback('GET', '/api/v1/charges/'.A::id('charge'), 200, M::charge('charge', ['state' => 'sending', 'settledAt' => null, 'paymentId' => null]));
@@ -462,7 +462,7 @@ final class PaymentsScreensTest extends AdminScreenTestCase
 
     public function test_a_failed_or_contradicted_charge_says_so_and_a_role_that_may_not_settle_is_drawn_it_disabled(): void
     {
-        $this->signInHolding(['money.payment.view']);
+        $this->signInHolding(['money.payment.view', 'money.charge.view', 'money.refundOrder.view']);
         $this->api->answer('GET', '/api/v1/charges/'.A::id('charge'), 200, M::charge('charge', ['state' => 'failed', 'failureReason' => 'payerMustAct', 'paymentId' => null, 'reportedOutcome' => 'succeeded']));
 
         $page = $this->get('/admin/charges/'.A::id('charge'));
@@ -470,7 +470,7 @@ final class PaymentsScreensTest extends AdminScreenTestCase
         $page->assertSee('Nothing was charged. The payer must act first: confirm the payment with their bank, or update an expired card.');
         $page->assertSee('A later report from the payment company says this charge went through, which is not how it was settled here.');
         self::assertControlDisabled($page, 'settleCharge');
-        $this->assertControlsDisabledNotLeftOut('/admin/charges/'.A::id('charge'), [PermissionKey::MoneyPaymentView], function (): void {
+        $this->assertControlsDisabledNotLeftOut('/admin/charges/'.A::id('charge'), [PermissionKey::MoneyPaymentView, PermissionKey::MoneyChargeView, PermissionKey::MoneyRefundOrderView], function (): void {
             $this->api->answer('GET', '/api/v1/charges/'.A::id('charge'), 200, M::charge('charge', ['state' => 'failed', 'failureReason' => 'payerMustAct', 'paymentId' => null, 'reportedOutcome' => 'succeeded']));
         });
     }
@@ -562,7 +562,7 @@ final class PaymentsScreensTest extends AdminScreenTestCase
 
     public function test_a_role_that_may_not_list_payments_is_shown_the_apis_refusal_on_both_stuck_lists(): void
     {
-        $this->signInHolding(['money.payment.view']);
+        $this->signInHolding(['money.payment.view', 'money.charge.view', 'money.refundOrder.view']);
         $refusal = A::refusal('permissionMissing', 'You may not see every payer\'s money. Ask for a role that holds the permission.', permission: 'money.payment.list');
         $this->api->answer('GET', '/api/v1/charges', 403, $refusal);
         $this->api->answer('GET', '/api/v1/refundOrders', 403, $refusal);
@@ -573,7 +573,7 @@ final class PaymentsScreensTest extends AdminScreenTestCase
 
     public function test_the_queue_of_payments_with_no_member_leads_each_payment_to_its_page(): void
     {
-        $this->signInHolding([...self::TREASURER, 'members.person.view']);
+        $this->signInHolding([...self::TREASURER, 'members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view']);
         $this->api->answer('GET', '/api/v1/queues/paymentsWithNoMember/items', 200, A::list([[
             'id' => A::id('item'),
             'etag' => '"r02a14b729eda00de5eca29689255fa5b"', 'queueKey' => 'paymentsWithNoMember', 'record' => ['type' => 'payment', 'id' => A::id('payment'), 'etag' => '"ra1482a6269c30d8d78393c88af8ae7a9"'],
@@ -618,7 +618,7 @@ final class PaymentsScreensTest extends AdminScreenTestCase
         $page->assertSee('No one on record yet')->assertSee('data-testid="settleCharge"', false);
         $form->assertSee('Settle the charge of $18.00 for Intro to welding')->assertSeeInOrder(['It was charged', 'Nothing was charged']);
 
-        $path = '/api/v1/charges/'.A::id('charge').'/handSettlements';
+        $path = '/api/v1/charges/'.A::id('charge').'/settle';
         $this->sendThroughReauthentication('POST', $path, 200, ['etag' => '"rf43ed3e26d435a4361c9ddf98402b606"', ...$charge, 'state' => 'succeeded', 'payer' => A::personSummary('buyer', 'New Buyer'), 'paymentId' => A::id('payment'), 'settledAt' => A::MOMENT],
             '/admin/charges/'.A::id('charge').'/settle', 'POST', '/admin/charges/'.A::id('charge').'/handSettlement',
             ['etag' => '"rTestTag"', 'outcome' => 'taken', 'companyReference' => 'ch_777', 'takenOn' => '2030-01-14', 'idempotencyKey' => str_repeat('k', 32)], 'settleChargeByHand', ['chargeId' => A::id('charge')]);

@@ -45,7 +45,7 @@ final readonly class CourseList
      */
     public static function declaration(): ListDeclaration
     {
-        $demand = PermissionKey::EventsDemandView;
+        $demand = PermissionKey::EventsDemandView, PermissionKey::EventsDemandMineView;
 
         return new ListDeclaration(
             routeName: self::ROUTE,

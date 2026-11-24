@@ -24,7 +24,7 @@ final class RegistrantsScreensTest extends EventsScreenTestCase
 {
     public function test_an_admin_who_may_see_registrations_sees_each_with_its_state_and_what_is_left_to_sign_and_the_actions_disabled(): void
     {
-        $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsRegistrationViewAll);
+        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventPurchaseView, PermissionKey::EventsEventRegistrationView, PermissionKey::EventsEventWaitlistEntryView);
         $this->scriptPage();
 
         $page = $this->get('/admin/events/'.self::EVENT);
@@ -35,7 +35,7 @@ final class RegistrantsScreensTest extends EventsScreenTestCase
         self::assertControlDisabled($page, 'cancelRegistrant');
         $this->assertSame(2, substr_count((string) $page->getContent(), 'data-testid="cancelRegistrant"'), 'A canceled registration draws no cancel.');
         $page->assertDontSee('/registrations/people', false)->assertDontSee('/cancellation"', false);
-        $this->assertControlsDisabledNotLeftOut('/admin/events/'.self::EVENT, [PermissionKey::EventsEventViewAll, PermissionKey::EventsRegistrationViewAll], function (): void {
+        $this->assertControlsDisabledNotLeftOut('/admin/events/'.self::EVENT, [PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventPurchaseView, PermissionKey::EventsEventRegistrationView, PermissionKey::EventsEventWaitlistEntryView], function (): void {
             $this->scriptPage();
             $this->api->fallback('GET', '/api/v1/courses/'.self::COURSE.'/instructors', 200, A::list([['etag' => '"rb350c5b64119194441de0ba49c0900ca"', 'person' => A::personSummary('blake', 'Blake Example'), 'active' => true]]));
         });
@@ -44,7 +44,7 @@ final class RegistrantsScreensTest extends EventsScreenTestCase
 
     public function test_an_admin_who_may_manage_them_is_offered_add_a_person_and_cancel_on_each_not_canceled(): void
     {
-        $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsRegistrationViewAll, PermissionKey::EventsRegistrationManage);
+        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventPurchaseView, PermissionKey::EventsEventRegistrationView, PermissionKey::EventsEventWaitlistEntryView, PermissionKey::EventsEventPurchaseDelete, PermissionKey::EventsEventRegistrationCreate);
         $this->scriptPage();
 
         $html = (string) $this->get('/admin/events/'.self::EVENT)->assertOk()->getContent();
@@ -58,7 +58,7 @@ final class RegistrantsScreensTest extends EventsScreenTestCase
 
     public function test_a_row_says_what_its_registration_rests_on_and_what_depends_on_it_and_a_row_without_says_nothing(): void
     {
-        $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsRegistrationViewAll);
+        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventPurchaseView, PermissionKey::EventsEventRegistrationView, PermissionKey::EventsEventWaitlistEntryView);
         $earlierEnds = CarbonImmutable::now('UTC')->addDays(3);
         $laterStarts = CarbonImmutable::now('UTC')->addDays(14);
         $this->scriptPage([
@@ -78,7 +78,7 @@ final class RegistrantsScreensTest extends EventsScreenTestCase
 
     public function test_a_registration_made_with_an_event_walk_in_code_says_who_let_them_in_and_others_say_nothing(): void
     {
-        $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsRegistrationViewAll);
+        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventPurchaseView, PermissionKey::EventsEventRegistrationView, PermissionKey::EventsEventWaitlistEntryView);
         $this->scriptPage(['walkInBy' => A::personSummary('instructor', 'Sample Instructor')]);
 
         $html = (string) $this->get('/admin/events/'.self::EVENT)->assertOk()->getContent();
@@ -92,7 +92,7 @@ final class RegistrantsScreensTest extends EventsScreenTestCase
     public function test_a_canceled_registration_whose_money_is_not_refunded_yet_says_so_linked_to_its_payment_for_a_reader_of_payments(): void
     {
         $owed = ['state' => 'canceled', 'money' => ['refundOwed' => ['amount' => 2500, 'currency' => 'USD'], 'paymentId' => A::id('payment')]];
-        $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsRegistrationViewAll, PermissionKey::MoneyPaymentView);
+        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventPurchaseView, PermissionKey::EventsEventRegistrationView, PermissionKey::EventsEventWaitlistEntryView, PermissionKey::MoneyPaymentView, PermissionKey::MoneyChargeView, PermissionKey::MoneyRefundOrderView);
         $this->scriptPage($owed);
 
         $html = (string) $this->get('/admin/events/'.self::EVENT)->assertOk()->getContent();
@@ -103,7 +103,7 @@ final class RegistrantsScreensTest extends EventsScreenTestCase
 
     public function test_the_line_of_money_not_refunded_yet_leads_nowhere_for_an_admin_who_may_not_read_payments(): void
     {
-        $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsRegistrationViewAll);
+        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventPurchaseView, PermissionKey::EventsEventRegistrationView, PermissionKey::EventsEventWaitlistEntryView);
         $this->scriptPage(['state' => 'canceled', 'money' => ['refundOwed' => ['amount' => 2500, 'currency' => 'USD'], 'paymentId' => A::id('payment')]]);
 
         $plain = (string) $this->get('/admin/events/'.self::EVENT)->assertOk()->getContent();
@@ -146,7 +146,7 @@ final class RegistrantsScreensTest extends EventsScreenTestCase
 
     public function test_add_a_person_opens_its_search_in_a_modal_and_a_person_registered_there_redraws_who_is_registered(): void
     {
-        $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsRegistrationViewAll, PermissionKey::EventsRegistrationManage);
+        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventPurchaseView, PermissionKey::EventsEventRegistrationView, PermissionKey::EventsEventWaitlistEntryView, PermissionKey::EventsEventPurchaseDelete, PermissionKey::EventsEventRegistrationCreate);
         $page = 'http://localhost/admin/events/'.self::EVENT;
         $this->api->answer('GET', '/api/v1/people', 200, A::list([A::person('found', 'Found Person')]));
         $this->api->answer('POST', '/api/v1/events/'.self::EVENT.'/registrations', 201, ['registrations' => [], 'charge' => null]);
@@ -202,7 +202,7 @@ final class RegistrantsScreensTest extends EventsScreenTestCase
     {
         $this->holding(PermissionKey::EventsRegistrationManage);
         $id = A::id('first');
-        $this->api->answer('POST', '/api/v1/eventRegistrations/'.$id.'/cancellation', 200, ['registration' => [
+        $this->api->answer('POST', '/api/v1/eventRegistrations/'.$id.'/cancel', 200, ['registration' => [
             'id' => $id,
             'etag' => '"r074b58100354afb8845bc8f1e0ac8b73"', 'eventId' => self::EVENT, 'eventTitle' => 'Safety class one', 'person' => A::personSummary('member', 'Sample Member'), 'registeredBy' => null, 'registeredByIntegrationKeyId' => null,
             'state' => 'canceled', 'priceFor' => 'member', 'price' => ['amount' => 2000, 'currency' => 'USD'], 'invoiceId' => null, 'withoutCharge' => false,
@@ -213,7 +213,7 @@ final class RegistrantsScreensTest extends EventsScreenTestCase
             ->assertStatus(303)->assertRedirect('http://localhost/admin/events/'.self::EVENT)
             ->assertSessionHas('admin.done', 'The registration is canceled. $20.00 is refunded to the card it was paid with.');
 
-        $this->assertSame(['reason' => 'Asked by phone.'], $this->api->callsTo('POST', '/api/v1/eventRegistrations/'.$id.'/cancellation')[0]['body']);
+        $this->assertSame(['reason' => 'Asked by phone.'], $this->api->callsTo('POST', '/api/v1/eventRegistrations/'.$id.'/cancel')[0]['body']);
     }
 
     /**
@@ -241,10 +241,10 @@ final class RegistrantsScreensTest extends EventsScreenTestCase
      */
     private function formRequiring(array $limitedTo): void
     {
-        $this->holding(PermissionKey::EventsRegistrationManage, PermissionKey::CertificationsHoldingView);
+        $this->holding(PermissionKey::EventsEventPurchaseDelete, PermissionKey::EventsEventRegistrationCreate, PermissionKey::CertificationsCertificationHoldingView, PermissionKey::CertificationsCertificationHoldingMineView);
         $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/permissions', 200, A::list([
             A::personPermission(PermissionKey::EventsRegistrationManage->value),
-            ['etag' => '"r470353957d702539e4458c37f575072a"', ...A::personPermission(PermissionKey::CertificationsHoldingView->value), 'limitedTo' => $limitedTo],
+            ['etag' => '"r470353957d702539e4458c37f575072a"', ...A::personPermission(PermissionKey::CertificationsCertificationHoldingView, PermissionKey::CertificationsCertificationHoldingMineView->value), 'limitedTo' => $limitedTo],
         ]));
         $this->api->answer('GET', '/api/v1/people/'.A::id('found'), 200, A::person('found', 'Found Person'));
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, CalendarAnswers::given(CalendarAnswers::event('event', 'Laser class', new \DateTimeImmutable('+10 days'), [

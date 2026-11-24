@@ -112,7 +112,7 @@ abstract class MailingListsTestCase extends MembershipsTestCase
      */
     protected function exchanged(string $secret): array
     {
-        $response = $this->callOperation('POST', '/api/v1/linkExchanges', ['secret' => $secret])->assertStatus(201);
+        $response = $this->callOperation('POST', '/api/v1/linkSessions', ['secret' => $secret])->assertStatus(201);
 
         return ['Authorization' => 'Bearer '.$response->json('token')];
     }
@@ -127,7 +127,7 @@ abstract class MailingListsTestCase extends MembershipsTestCase
      */
     protected function askToJoin(string $listId, string $address, ?string $key = null): TestResponse
     {
-        return $this->callOperationFromRead('POST', "/api/v1/mailingLists/{$listId}/subscriptionRequests", ['address' => $address], ['Idempotency-Key' => $key ?? 'signUp-'.$this->unknownId()->value]);
+        return $this->callOperationFromRead('POST', "/api/v1/mailingLists/{$listId}/subscribe", ['address' => $address], ['Idempotency-Key' => $key ?? 'signUp-'.$this->unknownId()->value]);
     }
 
     /**

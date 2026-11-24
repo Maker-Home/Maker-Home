@@ -55,7 +55,7 @@ final class WebhookDeliveryTest extends HooksTestCase
         $this->freezeSecond();
         $this->calls = new FakeOutboundHttp;
         $this->app->instance(OutboundHttp::class, $this->calls);
-        [$this->adminId, $this->admin] = $this->person([Permission::SystemWebhookSubscriptionManage, Permission::SystemWebhookDeliveryView, Permission::SystemWebhookDeliveryReplay]);
+        [$this->adminId, $this->admin] = $this->person([Permission::SystemWebhookSubscriptionCreate, Permission::SystemWebhookSubscriptionDelete, Permission::SystemWebhookSubscriptionEdit, Permission::SystemWebhookDeliveryView, Permission::SystemWebhookDeliveryReplay]);
     }
 
     public function test_a_delivery_is_signed_over_the_time_and_the_body_and_verifies_with_its_secret_and_no_other(): void
@@ -184,7 +184,7 @@ final class WebhookDeliveryTest extends HooksTestCase
         $this->assertSame(1, count(array_unique(array_column($calls, 'body'))), 'Every try sends the same body.');
 
         $this->permissions->reach($this->adminId, $row->public_id);
-        $replayed = $this->callOperation('POST', '/api/v1/webhookDeliveries/'.$row->public_id.'/replays', headers: $this->admin);
+        $replayed = $this->callOperation('POST', '/api/v1/webhookDeliveries/'.$row->public_id.'/replay', headers: $this->admin);
         $replayed->assertStatus(202)->assertJsonPath('state', 'waiting')->assertJsonMissingPath('body');
         $this->workAll();
 
@@ -226,7 +226,7 @@ final class WebhookDeliveryTest extends HooksTestCase
         $this->assertNotNull($row);
         $this->assertSame(['failed', 0], [$row->state, (int) $row->attempts]);
         $this->permissions->reach($this->adminId, (string) $row->public_id);
-        $this->callOperation('POST', '/api/v1/webhookDeliveries/'.$row->public_id.'/replays', headers: $this->admin)->assertStatus(404);
+        $this->callOperation('POST', '/api/v1/webhookDeliveries/'.$row->public_id.'/replay', headers: $this->admin)->assertStatus(404);
     }
 
     public function test_a_subscription_unmarked_and_readdressed_is_sent_no_facts_on_a_retry_and_keeps_none(): void
@@ -237,7 +237,7 @@ final class WebhookDeliveryTest extends HooksTestCase
         $this->workAll();
         $first = json_decode($this->calls->callsTo($this->listener)[0]['body'] ?? '', true);
         $this->assertSame(['reason' => 'Unpaid dues'], is_array($first) ? $first['facts'] : null, 'Marked, the first try carries the facts.');
-        [$changerId, $changer] = $this->person([Permission::SystemWebhookSubscriptionManage]);
+        [$changerId, $changer] = $this->person([Permission::SystemWebhookSubscriptionCreate, Permission::SystemWebhookSubscriptionDelete, Permission::SystemWebhookSubscriptionEdit]);
         $this->permissions->reach($changerId, $subscriptionId);
 
         $this->callOperationFromRead('PATCH', '/api/v1/webhookSubscriptions/'.$subscriptionId, ['carriesPersonalData' => false, 'address' => $this->otherListener], $changer)->assertStatus(200);
@@ -253,7 +253,7 @@ final class WebhookDeliveryTest extends HooksTestCase
         $this->assertNotNull($row);
         $this->assertStringNotContainsString('Unpaid dues', (string) DB::table('hook_deliveries')->where('id', $row->id)->value('body'), 'The facts are no longer kept.');
         $this->permissions->reach($this->adminId, $row->public_id);
-        $this->callOperation('POST', '/api/v1/webhookDeliveries/'.$row->public_id.'/replays', headers: $this->admin)->assertStatus(202);
+        $this->callOperation('POST', '/api/v1/webhookDeliveries/'.$row->public_id.'/replay', headers: $this->admin)->assertStatus(202);
         $this->settle($subscriptionId);
         $replayed = json_decode($this->calls->callsTo($this->otherListener)[1]['body'] ?? '', true);
         $this->assertIsArray($replayed);
@@ -273,7 +273,7 @@ final class WebhookDeliveryTest extends HooksTestCase
         $this->assertSame(['failed', QueuePayloads::TRIES], [$row->state, (int) $row->attempts]);
         $this->calls->throwOn($this->listener, null);
         $this->permissions->reach($this->adminId, $row->public_id);
-        $this->callOperation('POST', '/api/v1/webhookDeliveries/'.$row->public_id.'/replays', headers: $this->admin)->assertStatus(202)->assertJsonPath('state', 'waiting');
+        $this->callOperation('POST', '/api/v1/webhookDeliveries/'.$row->public_id.'/replay', headers: $this->admin)->assertStatus(202)->assertJsonPath('state', 'waiting');
         $this->settle($subscriptionId);
         $after = $this->deliveryRow($subscriptionId);
         $this->assertNotNull($after);
@@ -295,7 +295,7 @@ final class WebhookDeliveryTest extends HooksTestCase
         $this->assertSame('failed', $row->state, 'Never left waiting with no job to send it.');
         $this->calls->throwOn($this->listener, null);
         $this->permissions->reach($this->adminId, $row->public_id);
-        $this->callOperation('POST', '/api/v1/webhookDeliveries/'.$row->public_id.'/replays', headers: $this->admin)->assertStatus(202);
+        $this->callOperation('POST', '/api/v1/webhookDeliveries/'.$row->public_id.'/replay', headers: $this->admin)->assertStatus(202);
         $this->settle($subscriptionId);
         $this->assertSame('delivered', $this->deliveryRow($subscriptionId)?->state);
     }
@@ -333,7 +333,7 @@ final class WebhookDeliveryTest extends HooksTestCase
         $this->calls->answer($this->listener, ...array_fill(0, QueuePayloads::TRIES, new OutboundAnswer(503)));
         $this->permissions->reach($this->adminId, $row->public_id);
 
-        $this->callOperation('POST', '/api/v1/webhookDeliveries/'.$row->public_id.'/replays', headers: $this->admin)->assertStatus(202);
+        $this->callOperation('POST', '/api/v1/webhookDeliveries/'.$row->public_id.'/replay', headers: $this->admin)->assertStatus(202);
         $this->settle($subscriptionId);
 
         $after = DB::table('hook_deliveries')->where('id', $row->id)->first();
@@ -376,7 +376,7 @@ final class WebhookDeliveryTest extends HooksTestCase
         $read = $this->callOperation('GET', '/api/v1/webhookDeliveries/'.$row->public_id, headers: $this->admin)->assertStatus(200)->assertJsonPath('state', 'failed');
         $this->assertArrayNotHasKey('body', (array) $read->json(), 'The log reads it without its body.');
 
-        $this->callOperation('POST', '/api/v1/webhookDeliveries/'.$row->public_id.'/replays', headers: $this->admin)->assertStatus(202);
+        $this->callOperation('POST', '/api/v1/webhookDeliveries/'.$row->public_id.'/replay', headers: $this->admin)->assertStatus(202);
         $this->settle($subscriptionId);
 
         $this->assertSame([], $this->calls->callsTo($this->listener), 'Nor is a replay of it posted.');

@@ -124,14 +124,14 @@ final class TeachingEarlyTest extends PortalTestCase
         $next = self::card(self::CLASS_WORD.'m1');
         $nextStart = '/api/v1/eventMeetings/'.A::id(self::CLASS_WORD.'m1').'/timeEntries/'.$this->personId.'/start';
         $this->api->answer('POST', $this->checkIns(), 201, self::checkInAnswer('amy', 'Amy Arrived'));
-        $this->api->answer('PUT', '/api/v1/eventMeetings/'.A::id(self::CLASS_WORD.'m0').'/timeEntries/'.$this->personId.'/start', 200, $this->entry('11:58'));
+        $this->api->answer('POST', '/api/v1/eventMeetings/'.A::id(self::CLASS_WORD.'m0').'/timeEntries/'.$this->personId.'/start', 200, $this->entry('11:58'));
         $this->api->answer('PUT', $nextStart, 409, A::refusal('tooEarly', 'This class starts Friday, December 11 at 6:00 pm. Start it anyway?'));
         $other = '/api/v1/events/'.A::id('otherClass').'/checkIns';
         $this->api->answer('POST', $other, 409, A::refusal('tooEarly', self::CHECK_IN_WORDS));
 
         $this->from(self::card())->post(self::person('amy').'/checkIn', ['allowEarly' => '1', 'idempotencyKey' => str_repeat('a', 32)])->assertRedirect(self::card());
         $this->from(self::card())->put(self::card().'/start')->assertRedirect(self::card());
-        $this->assertSame(['allowEarly' => true], $this->api->callsTo('PUT', '/api/v1/eventMeetings/'.A::id(self::CLASS_WORD.'m0').'/timeEntries/'.$this->personId.'/start')[0]['body'], 'Remembered at the meeting it was confirmed at.');
+        $this->assertSame(['allowEarly' => true], $this->api->callsTo('POST', '/api/v1/eventMeetings/'.A::id(self::CLASS_WORD.'m0').'/timeEntries/'.$this->personId.'/start')[0]['body'], 'Remembered at the meeting it was confirmed at.');
 
         $this->from($next)->post($next.'/registrations/'.A::id('bob').'/checkIn', ['idempotencyKey' => str_repeat('b', 32)])->assertRedirect($next);
         $this->from($next)->put($next.'/start')->assertRedirect($next);

@@ -28,7 +28,7 @@ use Tests\Support\PageCells;
 final class InvoicesScreensTest extends AdminScreenTestCase
 {
     /** Everything the treasurer does with invoices. */
-    private const array TREASURER = ['money.invoice.list', 'money.invoice.view', 'money.invoice.raise', 'money.invoice.adjust', 'money.invoice.pay', 'money.payment.recordOutside', 'money.payment.view', 'money.account.view'];
+    private const array TREASURER = ['money.invoice.view', 'money.invoice.view', 'money.invoice.create', 'money.invoice.adjust', 'money.invoice.pay', 'money.checkout.create', 'money.invoice.recordOutsidePayment', 'money.payment.view', 'money.charge.view', 'money.refundOrder.view', 'money.account.view'];
 
     /** The organization's time zone in the tests of days, so a day and the moment it begins differ. */
     private const string ZONE = 'America/New_York';
@@ -140,7 +140,7 @@ final class InvoicesScreensTest extends AdminScreenTestCase
 
     public function test_a_filter_on_a_field_the_caller_is_not_shown_is_dropped_from_the_address_and_drawn_disabled_on_the_bar(): void
     {
-        $this->signInHolding(['money.invoice.list']);
+        $this->signInHolding(['money.invoice.view']);
         $this->api->answer('GET', '/api/v1/invoices', 200, A::list([]));
 
         $this->get('/admin/invoices?state=open&personId='.A::id('payer'))->assertStatus(303)->assertRedirect('http://localhost/admin/invoices');
@@ -178,14 +178,14 @@ final class InvoicesScreensTest extends AdminScreenTestCase
 
         $this->assertStringNotContainsString('data-testid="exportForm"', $html, 'The invoices are not exported from their page.');
         $this->assertMatchesRegularExpression('#<a class="mh-bar__choice" href="[^"]+" data-mh-modal data-mh-page data-mh-bar-save data-testid="saveAsNewView">Save as new view…</a>#', $html, 'Every person who may open the list keeps views of it.');
-        $this->assertControlsDisabledNotLeftOut('/admin/invoices', [PermissionKey::MoneyInvoiceList, PermissionKey::MoneyAccountView], function (): void {
+        $this->assertControlsDisabledNotLeftOut('/admin/invoices', [PermissionKey::MoneyInvoiceView, PermissionKey::MoneyAccountView], function (): void {
             $this->api->answer('GET', '/api/v1/invoices', 200, A::list([M::invoice('invoice')]));
         });
     }
 
     public function test_the_money_group_of_the_menu_holds_the_invoices_the_payments_and_the_disputes_in_order(): void
     {
-        $this->signInHolding([...self::TREASURER, 'money.payment.list', 'money.dispute.view', 'members.person.list', 'members.plan.view', 'system.audit.view', 'system.log.view', 'members.agreement.manage']);
+        $this->signInHolding([...self::TREASURER, 'money.charge.view', 'money.payment.view', 'money.refundOrder.view', 'money.dispute.view', 'members.person.identify', 'members.personList.view', 'members.plan.view', 'system.auditEntry.view', 'system.logEntry.view', 'messages.documentSigning.delete', 'messages.documentSigning.edit']);
         $this->api->answer('GET', '/api/v1/invoices', 200, A::list([]));
 
         $page = $this->get('/admin/invoices');
@@ -434,7 +434,7 @@ final class InvoicesScreensTest extends AdminScreenTestCase
             'Nothing was sent. Correct the fields marked.', 'raiseInvoice-lines-0-words');
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/invoices'));
 
-        $this->api->answer('POST', '/api/v1/invoices', 403, A::refusal('permissionMissing', 'Your role raises invoices for events only. Ask the treasurer.', permission: 'money.invoice.raise'));
+        $this->api->answer('POST', '/api/v1/invoices', 403, A::refusal('permissionMissing', 'Your role raises invoices for events only. Ask the treasurer.', permission: 'money.invoice.create'));
         $this->assertBackWithRefusal($this->post('/admin/people/'.A::id('payer').'/invoices', ['lines' => [['type' => 'fee', 'words' => 'Dues', 'amount' => '50']], 'reason' => 'x', 'currency' => 'USD']), $form,
             'Your role raises invoices for events only. Ask the treasurer.');
     }
@@ -442,7 +442,7 @@ final class InvoicesScreensTest extends AdminScreenTestCase
     public function test_charging_the_saved_card_is_its_own_step_and_goes_on_to_the_charge_to_wait_for_it(): void
     {
         $this->signInHolding(self::TREASURER);
-        $path = '/api/v1/invoices/'.A::id('invoice').'/savedMethodCharges';
+        $path = '/api/v1/invoices/'.A::id('invoice').'/pay';
         $from = '/admin/invoices/'.A::id('invoice');
 
         $again = $this->sendThroughReauthentication('POST', $path, 202, ['charge' => M::charge('charge', ['state' => 'ordered', 'settledAt' => null, 'paymentId' => null]), 'creditApplied' => M::money(0)], $from, 'POST', $from.'/charge',
@@ -470,7 +470,7 @@ final class InvoicesScreensTest extends AdminScreenTestCase
         $this->signInHolding(self::TREASURER);
         $this->api->answer('GET', '/api/v1/invoices/'.A::id('invoice'), 200, M::invoice('invoice', ['creditApplied' => M::money(1500), 'amountDue' => M::money(0)]));
         $this->get('/admin/invoices/'.A::id('invoice'))->assertOk()->assertSee('Pay with their credit');
-        $path = '/api/v1/invoices/'.A::id('invoice').'/savedMethodCharges';
+        $path = '/api/v1/invoices/'.A::id('invoice').'/pay';
         $this->api->answer('POST', $path, 202, ['charge' => null, 'creditApplied' => M::money(1500)]);
 
         $this->post('/admin/invoices/'.A::id('invoice').'/charge', ['etag' => '"rTestTag"', 'idempotencyKey' => str_repeat('b', 32), ChargeInvoice::SHOWN => '0 USD'])
@@ -482,7 +482,7 @@ final class InvoicesScreensTest extends AdminScreenTestCase
     public function test_a_charge_a_role_may_not_make_is_refused_beside_its_box_in_the_apis_words(): void
     {
         $this->signInHolding(self::TREASURER);
-        $path = '/api/v1/invoices/'.A::id('invoice').'/savedMethodCharges';
+        $path = '/api/v1/invoices/'.A::id('invoice').'/pay';
         $this->api->answer('POST', $path, 403, A::refusal('permissionMissing', 'Your role charges saved cards for membership only.', permission: 'money.invoice.pay'));
         $this->api->answer('GET', '/api/v1/invoices/'.A::id('invoice'), 200, M::invoice('invoice'));
 
@@ -500,7 +500,7 @@ final class InvoicesScreensTest extends AdminScreenTestCase
         $form = $this->get('/admin/invoices/'.A::id('invoice').'/lines/'.A::id('line').'/adjust');
         $form->assertSee('Adjust A replaced saw blade')->assertSee('It charges $15.00, and $15.00 is still owed.')->assertSeeInOrder(['Waive it', 'Void it', 'Amount, in USD', 'Reason', 'Adjust the line']);
 
-        $path = '/api/v1/invoices/'.A::id('invoice').'/adjustments';
+        $path = '/api/v1/invoices/'.A::id('invoice').'/adjust';
         $this->sendThroughReauthentication('POST', $path, 201, M::invoice('invoice'), '/admin/invoices/'.A::id('invoice').'/lines/'.A::id('line').'/adjust', 'POST', '/admin/invoices/'.A::id('invoice').'/lines/'.A::id('line').'/adjustments',
             ['type' => 'void', 'amount' => '15', 'reason' => 'Charged twice.', 'currency' => 'USD', 'idempotencyKey' => str_repeat('d', 32)], 'adjustInvoice', ['invoiceId' => A::id('invoice')]);
 
@@ -514,7 +514,7 @@ final class InvoicesScreensTest extends AdminScreenTestCase
         $this->api->fallback('GET', '/api/v1/invoices/'.A::id('invoice'), 200, M::invoice('invoice'));
         $this->get('/admin/invoices/'.A::id('invoice').'/lines/'.A::id('nothing').'/adjust')->assertNotFound();
 
-        $this->api->answer('POST', '/api/v1/invoices/'.A::id('invoice').'/adjustments', 409, A::refusal('refundUnderWay', 'A refund of this line is under way. Adjust it once the refund is settled.'));
+        $this->api->answer('POST', '/api/v1/invoices/'.A::id('invoice').'/adjust', 409, A::refusal('refundUnderWay', 'A refund of this line is under way. Adjust it once the refund is settled.'));
         $this->assertBackWithRefusal($this->post('/admin/invoices/'.A::id('invoice').'/lines/'.A::id('line').'/adjustments', ['type' => 'void', 'amount' => '1', 'reason' => 'x', 'currency' => 'USD']),
             '/admin/invoices/'.A::id('invoice').'/lines/'.A::id('line').'/adjust', 'A refund of this line is under way. Adjust it once the refund is settled.');
     }
@@ -526,7 +526,7 @@ final class InvoicesScreensTest extends AdminScreenTestCase
         $form = $this->get('/admin/invoices/'.A::id('invoice').'/payment');
         $form->assertSeeInOrder(['Record a payment on invoice I-INVOIC', '$15.00 is owed', 'Cash', 'Check', 'Bank transfer', 'Amount, in USD', 'The day it was received', 'Note', 'Record the payment'])->assertSee('value="15.00"', false);
 
-        $path = '/api/v1/invoices/'.A::id('invoice').'/outsidePayments';
+        $path = '/api/v1/invoices/'.A::id('invoice').'/recordOutsidePayment';
         $this->sendThroughReauthentication('POST', $path, 201, M::payment('recorded', ['method' => 'check']), '/admin/invoices/'.A::id('invoice').'/payment', 'POST', '/admin/invoices/'.A::id('invoice').'/outsidePayments',
             ['method' => 'check', 'amount' => '15.00', 'receivedOn' => '2030-01-14', 'note' => 'Check 1042.', 'currency' => 'USD', 'idempotencyKey' => str_repeat('e', 32)], 'recordOutsidePayment', ['invoiceId' => A::id('invoice')]);
 
@@ -541,7 +541,7 @@ final class InvoicesScreensTest extends AdminScreenTestCase
 
         $this->assertBackWithRefusal($this->post('/admin/invoices/'.A::id('invoice').'/outsidePayments', ['amount' => '15', 'currency' => 'USD']), '/admin/invoices/'.A::id('invoice').'/payment',
             'Nothing was sent. Correct the fields marked.', 'outsidePayment-receivedOn');
-        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/invoices/'.A::id('invoice').'/outsidePayments'));
+        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/invoices/'.A::id('invoice').'/recordOutsidePayment'));
     }
 
     /**

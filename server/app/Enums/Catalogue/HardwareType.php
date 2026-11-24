@@ -50,9 +50,9 @@ enum HardwareType: string implements CatalogueEntryInPath
     public function permissions(): array
     {
         return match ($this) {
-            self::Reader => [Permission::AccessCheckStart],
+            self::Reader => [Permission::AccessAccessCheck, Permission::AccessToolSessionEnd],
             self::WallDisplay => [],
-            self::CheckInTablet => [Permission::EventsCheckInMake, Permission::EventsSignatureRequestMake],
+            self::CheckInTablet => [Permission::EventsEventCheckInCreate, Permission::EventsEventRegistrationSearchView, Permission::EventsCheckInSignatureRequestCreate, Permission::EventsSignatureRequestCreate],
         };
     }
 
@@ -210,6 +210,6 @@ enum HardwareType: string implements CatalogueEntryInPath
      */
     public function asksTheAccessCheck(): bool
     {
-        return in_array(Permission::AccessCheckStart, $this->permissions(), true);
+        return in_array(Permission::AccessAccessCheck, $this->permissions(), true);
     }
 }

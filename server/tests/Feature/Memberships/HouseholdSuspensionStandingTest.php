@@ -22,7 +22,7 @@ final class HouseholdSuspensionStandingTest extends MembershipsTestCase
     {
         $households = $this->app->make(Households::class);
         $suspensions = $this->app->make(Suspensions::class);
-        [$admin, $as] = $this->signedIn([Permission::MembersMembershipList, Permission::MembersMembershipView]);
+        [$admin, $as] = $this->signedIn([Permission::MembersReferralView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView]);
         $left = $this->fixture->family();
         $paying = $this->fixture->family();
         foreach ([$left, $paying] as $family) {

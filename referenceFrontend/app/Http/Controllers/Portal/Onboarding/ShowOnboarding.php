@@ -139,7 +139,7 @@ final readonly class ShowOnboarding
         if ($byCourse) {
             $sections = $this->sections($request, $name);
         } elseif ($permitted) {
-            $seesHoldings = $this->caller->holds(PermissionKey::CertificationsHoldingView);
+            $seesHoldings = $this->caller->holds(PermissionKey::CertificationsCertificationHoldingView, PermissionKey::CertificationsCertificationHoldingMineView);
             $noneRequired = $this->noneRequired();
             $results = $name !== '' ? $this->results($name, $seesHoldings && ! $noneRequired) : null;
             $waiting = $seesHoldings ? ($noneRequired ? ['rows' => [], 'more' => null, 'refusal' => null, 'empty' => self::NONE_REQUIRED] : $this->waiting($name, self::after($request))) : NoPermission::WORDS;

@@ -51,7 +51,7 @@ final class AdminMenuTest extends TestCase
         });
 
         $this->assertSame(['Home', 'Jobs'], array_map(static fn (AdminMenuEntry $entry): string => $entry->label, $offered));
-        $this->assertSame([PermissionKey::SystemSettingView, PermissionKey::SystemJobView], $asked, 'Only an entry that names a permission is asked about.');
+        $this->assertSame([PermissionKey::SystemSettingView, PermissionKey::SystemJobView, PermissionKey::SystemScheduledJobView], $asked, 'Only an entry that names a permission is asked about.');
     }
 
     public function test_a_person_is_offered_the_entries_that_ask_nothing_and_those_whose_permission_they_hold(): void
@@ -59,9 +59,9 @@ final class AdminMenuTest extends TestCase
         $menu = new AdminMenu;
         $menu->add(new AdminMenuEntry('Home', 'admin.home', 0));
         $menu->add(new AdminMenuEntry('Plugins', 'admin.plugins', 70, PermissionKey::SystemPluginView));
-        $menu->add(new AdminMenuEntry('Imports', 'admin.imports', 78, PermissionKey::SystemImportView));
+        $menu->add(new AdminMenuEntry('Imports', 'admin.imports', 78, PermissionKey::SystemImportRunView));
 
-        $offered = $menu->entriesFor(static fn (PermissionKey $permission): bool => $permission === PermissionKey::SystemImportView);
+        $offered = $menu->entriesFor(static fn (PermissionKey $permission): bool => $permission === PermissionKey::SystemImportRunView);
 
         $this->assertSame(['Home', 'Imports'], array_map(static fn (AdminMenuEntry $entry): string => $entry->label, $offered));
         $this->assertSame(['Home'], array_map(static fn (AdminMenuEntry $entry): string => $entry->label, $menu->entriesFor(static fn (PermissionKey $permission): bool => false)));

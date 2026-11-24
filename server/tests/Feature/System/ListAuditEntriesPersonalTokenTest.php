@@ -43,7 +43,7 @@ final class ListAuditEntriesPersonalTokenTest extends SystemTestCase
 
     public function test_an_entry_of_a_personal_tokens_call_names_the_token_and_every_other_credential_names_none(): void
     {
-        [, $as] = $this->person([Permission::SystemAuditView]);
+        [, $as] = $this->person([Permission::SystemAuditEntryView]);
         $token = $this->token('Backup script');
         $byToken = $this->write($this->tokenActor($token));
         $byBrowser = $this->write(FakeActorContext::person((string) $token->person?->public_id));
@@ -58,7 +58,7 @@ final class ListAuditEntriesPersonalTokenTest extends SystemTestCase
 
     public function test_the_filter_lists_one_tokens_entries_alone_and_an_id_that_names_none_lists_nothing(): void
     {
-        [, $as] = $this->person([Permission::SystemAuditView]);
+        [, $as] = $this->person([Permission::SystemAuditEntryView]);
         $token = $this->token('Door script');
         $other = $this->token('Report script');
         $first = $this->write($this->tokenActor($token));
@@ -74,7 +74,7 @@ final class ListAuditEntriesPersonalTokenTest extends SystemTestCase
 
     public function test_a_revoked_token_is_still_named_and_still_found(): void
     {
-        [, $as] = $this->person([Permission::SystemAuditView]);
+        [, $as] = $this->person([Permission::SystemAuditEntryView]);
         $token = $this->token('Old script');
         $thing = $this->write($this->tokenActor($token));
         $owner = (new Person)->newQuery()->whereKey($token->person_id)->sole();
@@ -94,7 +94,7 @@ final class ListAuditEntriesPersonalTokenTest extends SystemTestCase
 
     public function test_naming_the_tokens_costs_a_page_the_same_however_many_it_names(): void
     {
-        [, $as] = $this->person([Permission::SystemAuditView]);
+        [, $as] = $this->person([Permission::SystemAuditEntryView]);
         $one = 'changeThing'.$this->ids->next()->value;
         $many = 'changeThing'.$this->ids->next()->value;
         $this->write($this->tokenActor($this->token('Only script'), $one));

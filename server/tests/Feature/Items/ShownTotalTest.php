@@ -68,7 +68,7 @@ final class ShownTotalTest extends IncludedUnitsTestCase
         $shown = $this->shownRenewal($holding->public_id, $own);
         $this->assertSame(0, $shown['expectedTotal']['amount'], 'Free, with room on the row.');
 
-        $taken = $this->callOperation('POST', '/api/v1/people/'.$member->public_id.'/itemTakes', $this->shownTake($member->public_id, ['itemPriceId' => $this->yearly($item)->public_id], $own), $own)->assertStatus(202)->assertJsonPath('charge', null);
+        $taken = $this->callOperation('POST', '/api/v1/people/'.$member->public_id.'/recurringItems/take', $this->shownTake($member->public_id, ['itemPriceId' => $this->yearly($item)->public_id], $own), $own)->assertStatus(202)->assertJsonPath('charge', null);
         $this->assertNotNull($taken->json('recurringItem.includedWith'), 'The take used the room.');
 
         $this->assertPriceChanged(fn (): TestResponse => $this->renew($holding, $own, $shown), $member, $holding, $this->cost($holding));
@@ -102,7 +102,7 @@ final class ShownTotalTest extends IncludedUnitsTestCase
         $item = $this->including($plan, 1);
         [$member] = $this->onPlan($plan);
         [, $own] = $this->signedIn(person: $member);
-        $path = '/api/v1/people/'.$member->public_id.'/itemTakes';
+        $path = '/api/v1/people/'.$member->public_id.'/recurringItems/take';
         $body = $this->shownTake($member->public_id, ['itemPriceId' => $this->yearly($item)->public_id], $own);
         $this->assertSame(0, $body['expectedTotal']['amount'], 'The preview gives it free, included with the plan.');
 
@@ -126,7 +126,7 @@ final class ShownTotalTest extends IncludedUnitsTestCase
         $giver = $this->member();
         [, $as] = $this->signedIn(person: $giver);
         $once = $this->items->term($this->items->donation(once: null, monthly: 300), ItemPriceTerm::Once);
-        $path = '/api/v1/people/'.$giver->public_id.'/itemTakes';
+        $path = '/api/v1/people/'.$giver->public_id.'/recurringItems/take';
         $body = $this->shownTake($giver->public_id, ['itemPriceId' => $once->public_id, 'amount' => 1234], $as);
         $this->assertSame(['amount' => 1234, 'currency' => 'USD'], ApiTestCase::withoutTags($body['expectedTotal']));
 
@@ -141,7 +141,7 @@ final class ShownTotalTest extends IncludedUnitsTestCase
         $this->onDay(25);
         [, $token] = $this->signedInWithPersonalToken(person: $member);
         $cost = $this->cost($holding);
-        $path = '/api/v1/people/'.$member->public_id.'/itemTakes';
+        $path = '/api/v1/people/'.$member->public_id.'/recurringItems/take';
         $take = $this->shownTake($member->public_id, ['itemPriceId' => $this->yearly($item)->public_id], $token);
         $this->assertGreaterThan(0, $take['expectedTotal']['amount']);
 
@@ -276,7 +276,7 @@ final class ShownTotalTest extends IncludedUnitsTestCase
      */
     private function renew(RecurringItem $holding, array $headers, array $body): TestResponse
     {
-        return $this->callOperationFromRead('POST', '/api/v1/recurringItems/'.$holding->public_id.'/renewals', $body, $headers);
+        return $this->callOperationFromRead('POST', '/api/v1/recurringItems/'.$holding->public_id.'/renew', $body, $headers);
     }
 
     /**

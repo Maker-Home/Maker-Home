@@ -55,7 +55,7 @@ final class AreaStewardTest extends AreasTestCase
             $this->assertSame($nobody->json('error'), $this->callOperation('GET', $path, headers: $steward['headers'])->assertStatus(404)->json('error'), $path);
         }
         $this->callOperationFromRead('PATCH', '/api/v1/areas/'.$building, ['name' => 'Mine now'], $steward['headers'])->assertStatus(404);
-        $this->callOperationFromRead('PUT', '/api/v1/tools/'.$siblingTool.'/outOfServiceMark', ['reason' => 'Not mine'], $steward['headers'])->assertStatus(404);
+        $this->callOperationFromRead('POST', '/api/v1/tools/'.$siblingTool.'/takeOutOfService', ['reason' => 'Not mine'], $steward['headers'])->assertStatus(404);
     }
 
     public function test_the_steward_keeps_their_own_area_and_makes_only_inside_it(): void
@@ -80,8 +80,8 @@ final class AreaStewardTest extends AreasTestCase
         $this->callOperationFromRead('PATCH', '/api/v1/areas/'.$own, ['parentId' => null], $steward['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperationFromRead('PATCH', '/api/v1/areas/'.$deeper, ['parentId' => $own], $steward['headers'])->assertStatus(200)->assertJsonPath('parent.id', $own);
         $this->callOperationFromRead('PATCH', '/api/v1/areas/'.$own, ['name' => 'Wood shop '.$own], $steward['headers'])->assertStatus(200)->assertJsonPath('name', 'Wood shop '.$own);
-        $this->callOperationFromRead('PUT', '/api/v1/areas/'.$own.'/outOfServiceMark', ['reason' => 'Dust collector off'], $steward['headers'])->assertStatus(200)->assertJsonPath('inService', false);
-        $this->callOperationFromRead('DELETE', '/api/v1/areas/'.$own.'/outOfServiceMark', headers: $steward['headers'])->assertStatus(200)->assertJsonPath('inService', true);
+        $this->callOperationFromRead('POST', '/api/v1/areas/'.$own.'/takeOutOfService', ['reason' => 'Dust collector off'], $steward['headers'])->assertStatus(200)->assertJsonPath('inService', false);
+        $this->callOperationFromRead('POST', '/api/v1/areas/'.$own.'/returnToService', headers: $steward['headers'])->assertStatus(200)->assertJsonPath('inService', true);
 
         $added = $this->callOperation('POST', '/api/v1/hardware', ['name' => 'Reader here', 'type' => 'reader', 'location' => ['type' => 'tool', 'id' => $toolId]], $steward['headers'])->assertStatus(201);
         $this->assertSame([$toolId, $own], [$added->json('location.id'), $added->json('area.id')]);

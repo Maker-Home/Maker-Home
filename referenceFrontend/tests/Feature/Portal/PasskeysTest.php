@@ -133,7 +133,7 @@ final class PasskeysTest extends PortalTestCase
         $page->assertSee('data-testid="refusal"', false)->assertSee('That did not work. Begin again.')->assertSee('Give it a shorter name.');
         $this->assertMatchesRegularExpression('#data-testid="secondFactors".*That did not work\. Begin again\..*data-testid="recoveryCodeCount"#s', (string) $page->getContent(), 'The refusal is in the card of second factors.');
         $page->assertSee('<input type="hidden" name="name" value="Work key">', false);
-        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/reauthenticationRequests'));
+        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/tokens/current/requestReauthentication'));
         $this->assertStringNotContainsString(self::ANSWER, self::logText($log));
     }
 

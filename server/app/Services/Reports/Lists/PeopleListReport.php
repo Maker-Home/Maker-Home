@@ -129,11 +129,11 @@ final readonly class PeopleListReport implements ListReport, SortedReport
             new ReportParameter('suspended', 'Only the people who are suspended now, with true; only those who are not, with false.', $yesOrNo, filters: VisibilityClass::Account),
             new ReportParameter('hasSignIn', 'Only the people who have a sign-in, with true; only those who have none, with false.', $yesOrNo, filters: VisibilityClass::SignIn),
             new ReportParameter('savedMethod', 'Only the people whose saved payment method is so now.', array_map(static fn (SavedMethodFilter $filter): string => $filter->value, SavedMethodFilter::cases()), asks: Permission::MoneyPaymentMethodView),
-            new ReportParameter('holdsCertificationsToEnter', 'Only the people who hold every certification required to enter now, with true; only those who do not, with false.', $yesOrNo, asks: Permission::CertificationsHoldingView),
+            new ReportParameter('holdsCertificationsToEnter', 'Only the people who hold every certification required to enter now, with true; only those who do not, with false.', $yesOrNo, asks: Permission::CertificationsCertificationHoldingView),
             new ReportParameter(PersonCourseFilters::REGISTERED_FOR, 'Only the people registered for a class of this course, by its id.', filters: VisibilityClass::Name),
-            new ReportParameter(PersonCourseFilters::COMPLETED, 'Only the people who have completed this course now, by its id.', asks: Permission::CertificationsHoldingView),
-            new ReportParameter(PersonCourseFilters::NOT_COMPLETED, 'Only the people who have not completed this course now, by its id.', asks: Permission::CertificationsHoldingView),
-            new ReportParameter('hasComingRegistration', 'Only the people who have a coming registration, with true; only those who have none, with false.', $yesOrNo, asks: Permission::EventsRegistrationViewAll),
+            new ReportParameter(PersonCourseFilters::COMPLETED, 'Only the people who have completed this course now, by its id.', asks: Permission::CertificationsCertificationHoldingView),
+            new ReportParameter(PersonCourseFilters::NOT_COMPLETED, 'Only the people who have not completed this course now, by its id.', asks: Permission::CertificationsCertificationHoldingView),
+            new ReportParameter('hasComingRegistration', 'Only the people who have a coming registration, with true; only those who have none, with false.', $yesOrNo, asks: Permission::EventsEventRegistrationView),
             new ReportParameter('search', 'Words each found in the display name, the legal name or the email address, two characters or more.', filters: VisibilityClass::Name, asks: VisibilityClass::Profile->seenWith()),
         ];
     }
@@ -186,11 +186,13 @@ final readonly class PeopleListReport implements ListReport, SortedReport
 
     /**
      * The permission that lists people.
+     *
+     * @return list<Permission>
      */
     #[\Override]
-    public function permission(): Permission
+    public function permissions(): array
     {
-        return Permission::MembersPersonList;
+        return [Permission::MembersPersonListView];
     }
 
     /**

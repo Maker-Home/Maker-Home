@@ -85,7 +85,7 @@ final class CheckInGuestsTest extends AttendanceTestCase
         $path = '/api/v1/eventCheckIns/'.$this->checkIn($event, $registration, $meeting, $as)->assertStatus(201)->json('id');
         $this->travelTo($meeting->ends_at->modify('+1 minute'));
         $as = $this->taker();
-        $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/attendanceSubmission', headers: $as)->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/submitAttendance', headers: $as)->assertStatus(200);
 
         $this->callOperationFromRead('PATCH', $path, ['guestsPresent' => 1], $as)->assertStatus(409)->assertJsonPath('error.code', 'attendanceSubmitted');
         $this->callOperation('GET', '/api/v1/events/'.$event->public_id.'/checkIns', headers: $as)->assertStatus(200)->assertJsonPath('items.0.guestsPresent', 2);
@@ -205,7 +205,7 @@ final class CheckInGuestsTest extends AttendanceTestCase
      */
     private function taker(): array
     {
-        return $this->signedIn([Permission::EventsAttendanceTake, Permission::EventsRegistrationViewAll, Permission::MembersPersonView], person: $this->member(null))[1];
+        return $this->signedIn([Permission::EventsEventSubmitAttendance, Permission::EventsEventAttendanceEdit, Permission::EventsEventCheckInDelete, Permission::EventsEventCheckInEdit, Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView], person: $this->member(null))[1];
     }
 
     /**

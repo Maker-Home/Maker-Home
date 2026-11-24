@@ -60,7 +60,7 @@ final class StudentReadsTest extends StudentsTestCase
         $this->assertNotNull($read['privatePhoto'], 'The record of the private photo.');
         $this->assertSame((new RecordTag)->tag(array_diff_key($read, ['etag' => true, 'courseFields' => true]), false), $read['etag'], 'The tag is made from the fields the instructor is given and from no other but the course\'s fields, worked out at each read.');
 
-        $this->give($instructor, [Permission::MembersIdentityCheckRecord]);
+        $this->give($instructor, [Permission::MembersIdentityCheckCreate]);
         $withCheck = $this->readPerson($student, $this->live($instructor))->assertStatus(200);
 
         $withCheck->assertJsonPath('legalName', $student->legal_name);
@@ -86,9 +86,9 @@ final class StudentReadsTest extends StudentsTestCase
     public function test_a_personal_token_of_the_instructor_reads_the_student_and_a_key_they_made_reaches_none(): void
     {
         [$instructor, $student] = $this->taughtStudent();
-        $this->give($instructor, [Permission::SystemIntegrationKeyManage]);
-        $this->assertInstanceOf(Refusal::class, $this->app->make(KeyGrantRules::class)->typeForNamedMaker($instructor, [Permission::MembersPersonView, Permission::MembersPersonList], null), 'Teaching a student gives the instructor nothing to give a key.');
-        $made = DB::transaction(fn (): MadeKey => $this->app->make(IntegrationKeyService::class)->make('Key '.bin2hex(random_bytes(6)), [Permission::SystemIntegrationKeyManage], null, null, $instructor->publicId()));
+        $this->give($instructor, [Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace]);
+        $this->assertInstanceOf(Refusal::class, $this->app->make(KeyGrantRules::class)->typeForNamedMaker($instructor, [Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersPersonIdentify, Permission::MembersPersonListView], null), 'Teaching a student gives the instructor nothing to give a key.');
+        $made = DB::transaction(fn (): MadeKey => $this->app->make(IntegrationKeyService::class)->make('Key '.bin2hex(random_bytes(6)), [Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace], null, null, $instructor->publicId()));
 
         $this->readPerson($student, $this->personalToken($instructor))->assertStatus(200)->assertJsonPath('id', $student->public_id);
         $this->assertNotSame(200, $this->readPerson($student, KeysAlone::headers($made))->getStatusCode(), 'No relationship holds for a key.');

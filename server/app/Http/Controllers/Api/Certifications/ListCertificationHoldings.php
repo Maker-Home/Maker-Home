@@ -62,9 +62,9 @@ final readonly class ListCertificationHoldings
     public function __invoke(ListCertificationHoldingsRequest $request): Page|Refusal
     {
         $caller = Caller::of($request);
-        $reach = $this->limits->reach($caller, Permission::CertificationsHoldingView);
+        $reach = $this->limits->reach($caller, Permission::CertificationsCertificationHoldingView);
         if ($reach !== null && $reach->areaKeys === [] && $reach->courseKeys === []) {
-            $every = $this->permissions->holdsForEveryRecord($caller, Permission::CertificationsHoldingView);
+            $every = $this->permissions->holdsForEveryRecord($caller, Permission::CertificationsCertificationHoldingView);
             if ($every instanceof Refusal) {
                 return $every;
             }

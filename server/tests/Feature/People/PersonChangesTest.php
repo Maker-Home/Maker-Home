@@ -171,8 +171,8 @@ final class PersonChangesTest extends PeopleOperationsTestCase
         $updates = $this->ids->next();
         $corrects = $this->ids->next();
         $this->app->instance(KeyPermissions::class, new FixedKeyPermissions([
-            $updates->value => [Permission::MembersPersonView, Permission::MembersPersonUpdate],
-            $corrects->value => [Permission::MembersPersonView, Permission::MembersPersonUpdate, Permission::MembersPersonCorrect],
+            $updates->value => [Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersPersonEdit, Permission::MembersPersonSendEmailConfirmationLink],
+            $corrects->value => [Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersPersonEdit, Permission::MembersPersonSendEmailConfirmationLink, Permission::MembersDateOfBirthEdit, Permission::MembersLegalNameEdit],
         ]));
         $this->app->instance(IntegrationKeyVerifier::class, new RecordingKeyVerifier);
         $this->app->forgetInstance(PermissionFunction::class);
@@ -185,7 +185,7 @@ final class PersonChangesTest extends PeopleOperationsTestCase
         };
 
         $refused = $this->callOperation('PATCH', $path, ['legalName' => 'Not Allowed', 'displayName' => 'Not Either'], $this->withTagOf($path, $as($updates)))->assertStatus(403);
-        $this->assertSame(['permissionMissing', 'members.person.correct'], [$refused->json('error.code'), $refused->json('error.permission')]);
+        $this->assertSame(['permissionMissing', 'members.dateOfBirth.edit', 'members.legalName.edit'], [$refused->json('error.code'), $refused->json('error.permission')]);
         $this->assertSame([$subject->display_name, $subject->legal_name], [$this->fresh($subject)->display_name, $this->fresh($subject)->legal_name], 'Nothing sent beside it changed.');
         $this->callOperation('PATCH', $path, ['displayName' => 'Shown By Key'], $this->withTagOf($path, $as($updates)))->assertStatus(200)->assertJsonPath('displayName', 'Shown By Key');
         $this->callOperation('PATCH', $path, ['legalName' => 'Corrected Legal'], $this->withTagOf($path, $as($corrects)))->assertStatus(200)->assertJsonPath('legalName', 'Corrected Legal');

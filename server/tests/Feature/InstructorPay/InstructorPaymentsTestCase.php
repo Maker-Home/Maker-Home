@@ -77,7 +77,7 @@ abstract class InstructorPaymentsTestCase extends EarningsTestCase
     protected function approveLine(InstructorEarning $line): void
     {
         [, $as] = $this->treasurer();
-        $this->callOperationFromRead('PUT', '/api/v1/instructorEarnings/'.$line->public_id.'/approval', headers: $as)->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/instructorEarnings/'.$line->public_id.'/approve', headers: $as)->assertStatus(200);
     }
 
     /**

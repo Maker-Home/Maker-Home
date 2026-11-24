@@ -71,7 +71,7 @@ final class DisputeOperationsTest extends PaymentReportsTestCase
 
     public function test_a_list_is_refused_to_one_who_may_not_see_every_payer_and_a_hidden_payer_is_an_unknown_id(): void
     {
-        [, $noNames] = $this->signedIn([Permission::MoneyDisputeView, Permission::MoneyDisputeWork, Permission::MoneyAccountView]);
+        [, $noNames] = $this->signedIn([Permission::MoneyDisputeView, Permission::MoneyDisputeEdit, Permission::MoneyAccountView]);
         $this->callOperation('GET', '/api/v1/disputes', headers: $noNames)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
 
         [, $as] = $this->disputeAdmin();
@@ -115,6 +115,6 @@ final class DisputeOperationsTest extends PaymentReportsTestCase
      */
     private function disputeAdmin(): array
     {
-        return $this->signedIn([Permission::MoneyDisputeView, Permission::MoneyDisputeWork, Permission::MoneyAccountView, Permission::MembersPersonView]);
+        return $this->signedIn([Permission::MoneyDisputeView, Permission::MoneyDisputeEdit, Permission::MoneyAccountView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
     }
 }

@@ -150,11 +150,13 @@ final readonly class CertificationHoldingListReport implements ListReport, Whole
 
     /**
      * The permission that views holdings.
+     *
+     * @return list<Permission>
      */
     #[\Override]
-    public function permission(): Permission
+    public function permissions(): array
     {
-        return Permission::CertificationsHoldingView;
+        return [Permission::CertificationsCertificationHoldingView];
     }
 
     /**

@@ -15,12 +15,12 @@ final class VisibilityClasses
     public const array ROWS = [
         'name' => ['relationships' => ['own', 'payer', 'householdAdult', 'householdUnder18', 'guardian', 'child', 'student'], 'permission' => 'members.person.view'],
         'profile' => ['relationships' => ['own', 'guardian', 'child'], 'permission' => 'members.person.view'],
-        'age' => ['relationships' => ['own'], 'permission' => 'members.person.viewAge'],
+        'age' => ['relationships' => ['own'], 'permission' => 'members.dateOfBirth.view'],
         'account' => ['relationships' => ['own', 'payer', 'householdAdult'], 'permission' => 'members.membership.view'],
         'signIn' => ['relationships' => ['own'], 'permission' => 'members.person.view'],
-        'roles' => ['relationships' => ['own'], 'permission' => 'system.role.view'],
-        'messages' => ['relationships' => ['own'], 'permission' => 'messages.record.view'],
+        'roles' => ['relationships' => ['own'], 'permission' => 'system.role.view', 'system.role.mine.view'],
+        'messages' => ['relationships' => ['own'], 'permission' => 'messages.message.view', 'messages.message.mine.view'],
         'admin' => ['relationships' => [], 'permission' => 'members.person.view'],
-        'money' => ['relationships' => ['own', 'payer', 'householdAdult'], 'permission' => 'money.account.view'],
+        'money' => ['relationships' => ['own', 'payer', 'householdAdult'], 'permission' => 'money.account.view', 'money.account.mine.view'],
     ];
 }

@@ -151,11 +151,13 @@ final readonly class ToolHoursReport implements WholeReport
 
     /**
      * The permission that reads the access record, which a session is read through.
+     *
+     * @return list<Permission>
      */
     #[\Override]
-    public function permission(): Permission
+    public function permissions(): array
     {
-        return Permission::AccessRecordView;
+        return [Permission::AccessToolSessionView];
     }
 
     /**

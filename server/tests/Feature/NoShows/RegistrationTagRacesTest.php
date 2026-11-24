@@ -43,7 +43,7 @@ final class RegistrationTagRacesTest extends NoShowAppealsTestCase
     {
         $event = $this->membersClass(seats: 2, price: 2500);
         $person = $this->member(null);
-        [, $admin] = $this->signedIn([Permission::EventsRegistrationManage, Permission::MembersPersonView]);
+        [, $admin] = $this->signedIn([Permission::EventsEventPurchaseDelete, Permission::EventsEventRegistrationCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $this->callOperation('POST', '/api/v1/events/'.$event->public_id.'/registrations', ['personId' => $person->public_id, 'reason' => 'A sample reason.', 'withoutCharge' => false], [...$admin, 'Idempotency-Key' => 'admin-'.$this->unknownId()->value])->assertStatus(201);
         $registration = $this->stored(Registration::class)->where('event_id', $event->id)->where('person_id', $person->id)->sole();
         $lines = $this->app->make(RegistrationReader::class)->linesOf($registration);
@@ -51,7 +51,7 @@ final class RegistrationTagRacesTest extends NoShowAppealsTestCase
         $this->assertInstanceOf(Payment::class, $cash);
         [, $own] = $this->signedIn(person: $person);
         $tag = (string) $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $own)->assertStatus(200)->json('yours.registration.etag');
-        $path = '/api/v1/eventRegistrations/'.$registration->public_id.'/cancellation';
+        $path = '/api/v1/eventRegistrations/'.$registration->public_id.'/cancel';
         $live = static fn (): int => DB::table('event_registrations')->where('event_id', $event->id)->whereNull('canceled_at')->count();
         $seats = $live();
 
@@ -71,7 +71,7 @@ final class RegistrationTagRacesTest extends NoShowAppealsTestCase
     public function test_two_excuses_from_one_tag_at_once_write_one_excuse_and_one_audit_entry(): void
     {
         [$person, $registration] = $this->missedOne();
-        [, $as] = $this->signedIn([Permission::EventsRegistrationBlockDecide, Permission::EventsRegistrationBlockView, Permission::MembersPersonView]);
+        [, $as] = $this->signedIn([Permission::EventsEventRegistrationClearNoShowExcuse, Permission::EventsEventRegistrationExcuseNoShow, Permission::EventsNoShowAppealDecline, Permission::EventsRegistrationBlockApprove, Permission::EventsRegistrationBlockDecline, Permission::EventsRegistrationBlockEnd, Permission::EventsRegistrationBlockView, Permission::EventsNoShowAppealView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $rows = array_values(array_filter((array) $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/noShows?limit=200', headers: $as)->assertStatus(200)->json('items'), static fn (mixed $row): bool => is_array($row) && ($row['registration']['id'] ?? null) === $registration->public_id));
         $this->assertCount(1, $rows);
         $tag = (string) $rows[0]['etag'];
@@ -92,13 +92,13 @@ final class RegistrationTagRacesTest extends NoShowAppealsTestCase
         [$person, $registration] = $this->missedOne();
         $this->appeal($registration, $this->signedIn(person: $person)[1])->assertStatus(201);
         $appeal = $this->appealOf($registration);
-        [, $as] = $this->signedIn([Permission::EventsRegistrationBlockDecide, Permission::EventsRegistrationBlockView, Permission::MembersPersonView]);
+        [, $as] = $this->signedIn([Permission::EventsEventRegistrationClearNoShowExcuse, Permission::EventsEventRegistrationExcuseNoShow, Permission::EventsNoShowAppealDecline, Permission::EventsRegistrationBlockApprove, Permission::EventsRegistrationBlockDecline, Permission::EventsRegistrationBlockEnd, Permission::EventsRegistrationBlockView, Permission::EventsNoShowAppealView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $rows = array_values(array_filter((array) $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/noShows?limit=200', headers: $as)->assertStatus(200)->json('items'), static fn (mixed $row): bool => is_array($row) && ($row['registration']['id'] ?? null) === $registration->public_id));
         $this->assertCount(1, $rows);
         $appealTag = (string) $this->readAppeal($appeal, $as)->assertStatus(200)->json('etag');
 
         $answers = $this->together([
-            ['method' => 'PUT', 'path' => '/api/v1/eventRegistrations/'.$registration->public_id.'/noShowExcuse', 'body' => ['reason' => 'Was in hospital that day.'], 'headers' => [...$as, 'If-Match' => (string) $rows[0]['etag']]],
+            ['method' => 'POST', 'path' => '/api/v1/eventRegistrations/'.$registration->public_id.'/excuseNoShow', 'body' => ['reason' => 'Was in hospital that day.'], 'headers' => [...$as, 'If-Match' => (string) $rows[0]['etag']]],
             ['method' => 'POST', 'path' => '/api/v1/noShowAppeals/'.$appeal->public_id.'/decline', 'body' => ['reason' => 'Nothing on record backs it.'], 'headers' => [...$as, 'If-Match' => $appealTag, 'Idempotency-Key' => 'decline-'.$this->unknownId()->value]],
         ]);
 
@@ -119,7 +119,7 @@ final class RegistrationTagRacesTest extends NoShowAppealsTestCase
 
         try {
             $answers = $this->together([
-                ['method' => 'PUT', 'path' => '/api/v1/eventRegistrations/'.$missed[1]->public_id.'/noShowExcuse', 'body' => ['reason' => 'Was in hospital that day.'], 'headers' => [...$as, 'If-Match' => (string) $rows[0]['etag']]],
+                ['method' => 'POST', 'path' => '/api/v1/eventRegistrations/'.$missed[1]->public_id.'/excuseNoShow', 'body' => ['reason' => 'Was in hospital that day.'], 'headers' => [...$as, 'If-Match' => (string) $rows[0]['etag']]],
                 ['method' => 'POST', 'path' => '/api/v1/registrationBlocks/'.$block->public_id.'/decline', 'body' => ['reason' => 'Called ahead both times.'], 'headers' => [...$as, 'If-Match' => $blockTag, 'Idempotency-Key' => 'decline-'.$this->unknownId()->value]],
             ], $log, $block->id);
             $written = (string) file_get_contents($log);

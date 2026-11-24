@@ -215,19 +215,19 @@ final readonly class CourseCertifications
         $newlyNamed = [];
         $cleared = [];
         if ($grantedIds !== null) {
-            $may = $this->permissions->forOperation($caller, Permission::CertificationsCertificationManage);
+            $may = $this->permissions->forOperation($caller, Permission::CertificationsCertificationEdit);
             if ($may instanceof Refusal) {
                 return $may->code === RefusalCode::PermissionMissing ? new Refusal(
                     RefusalCode::PermissionMissing,
                     'You do not have permission to choose which certifications a course grants.',
-                    'Sending '.self::GRANTED.' requires the permission '.Permission::CertificationsCertificationManage->value.', which the caller does not hold.',
+                    'Sending '.self::GRANTED.' requires the permission '.Permission::CertificationsCertificationEdit->value.', which the caller does not hold.',
                     [self::GRANTED => 'Needs the permission to manage certifications.'],
-                    permission: Permission::CertificationsCertificationManage,
+                    permission: Permission::CertificationsCertificationEdit,
                 ) : $may;
             }
             $grantsNow = $course === null ? [] : $this->grantedKeys($course);
             // One the course grants today is kept as sent, asking nothing more: only a change asks to manage it.
-            $named = $this->named($caller, Permission::CertificationsCertificationManage, $grantedIds, self::GRANTED, $course === null ? [] : $this->grantedInUse($course));
+            $named = $this->named($caller, Permission::CertificationsCertificationEdit, $grantedIds, self::GRANTED, $course === null ? [] : $this->grantedInUse($course));
             if ($named instanceof Refusal) {
                 return $named;
             }
@@ -235,7 +235,7 @@ final readonly class CourseCertifications
             if ($teachers instanceof Refusal) {
                 return $teachers;
             }
-            $kept = $this->unreached($caller, Permission::CertificationsCertificationManage, $grantsNow, $named);
+            $kept = $this->unreached($caller, Permission::CertificationsCertificationEdit, $grantsNow, $named);
             $granted = array_values(array_unique([...$named, ...$kept]));
             $newlyNamed = array_values(array_diff($named, $grantsNow));
             $cleared = array_values(array_diff($grantsNow, $granted));
@@ -282,14 +282,14 @@ final readonly class CourseCertifications
         if ($scope !== RosterScope::NotCompleted) {
             return null;
         }
-        $everyone = $this->permissions->holdsForEveryRecord($caller, Permission::MembersPersonList);
+        $everyone = $this->permissions->holdsForEveryRecord($caller, Permission::MembersPersonListView);
         if ($everyone !== true) {
             return $everyone->code === RefusalCode::PermissionMissing ? new Refusal(
                 RefusalCode::PermissionMissing,
                 'You do not have permission to show a course\'s instructors the members who have not completed it.',
-                'Sending rosterScope notCompleted requires the permission '.Permission::MembersPersonList->value.' for every person, which the caller does not hold.',
+                'Sending rosterScope notCompleted requires the permission '.Permission::MembersPersonListView->value.' for every person, which the caller does not hold.',
                 ['rosterScope' => 'Needs the permission to list every person.'],
-                permission: Permission::MembersPersonList,
+                permission: Permission::MembersPersonListView,
             ) : $everyone;
         }
         $grants = $choice->granted ?? ($course === null ? [] : $this->grantedKeys($course));

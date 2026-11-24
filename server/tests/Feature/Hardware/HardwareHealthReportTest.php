@@ -47,7 +47,7 @@ final class HardwareHealthReportTest extends HardwareTestCase
 
         $this->callOperation('GET', '/api/v1/hardware/'.$reader['id'], headers: $admin['headers'])->assertJsonPath('faults', [])->assertJsonPath('faultsReportedAt', null);
         $this->callOperation('GET', '/api/v1/hardware/'.$another['id'], headers: $admin['headers'])->assertJsonPath('faults', [$fault]);
-        $notTied = $this->makeKey($admin['headers'], ['access.hardware.view'])['key'];
+        $notTied = $this->makeKey($admin['headers'], ['access.hardware.view', 'access.hardwareRelease.view'])['key'];
         $this->report($notTied, [$fault])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->callOperation('PUT', '/api/v1/hardware/current/health', ['version' => '0.3.0', 'faults' => [$fault]], $admin['headers'])->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
     }

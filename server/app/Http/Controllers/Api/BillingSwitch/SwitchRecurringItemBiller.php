@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Api\BillingSwitch;
 
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Items\RecurringItemState;
-use App\Http\Requests\BillingSwitch\SetRecurringItemBillerRequest;
+use App\Http\Requests\BillingSwitch\SwitchRecurringItemBillerRequest;
 use App\Http\Resources\RecurringItems\RecurringItem;
 use App\Models\Items\RecurringItem as RecurringItemRecord;
 use App\Services\IntegrationKeys\ActedByCaller;
@@ -37,7 +37,7 @@ use Carbon\CarbonImmutable;
  * hands a holding to this system ({@see RecurringItems::switchToHere()}). The answer is the holding, as reading it answers. An integration key given the
  * permission switches as an admin does, and the trail names the key.
  */
-final readonly class SetRecurringItemBiller
+final readonly class SwitchRecurringItemBiller
 {
     /** The words of the refusal of a holding that has ended. */
     private const string ENDED = 'You can\'t switch storage that has ended.';
@@ -69,14 +69,14 @@ final readonly class SetRecurringItemBiller
     /**
      * Switch it.
      *
-     * @param  SetRecurringItemBillerRequest  $request  Who bills it from its next due day.
+     * @param  SwitchRecurringItemBillerRequest  $request  Who bills it from its next due day.
      * @param  RecurringItemRecord  $recurringItemId  The holding the path named.
      * @return RecurringItem|Refusal A refusal: `malformed` naming `recurringItem` for a holding that has
      *                               ended or whose unit was found empty; `malformed` naming `paidThrough`
      *                               for a day before the one the count recorded, one whose grace has passed,
      *                               or one more than a term after today.
      */
-    public function __invoke(SetRecurringItemBillerRequest $request, RecurringItemRecord $recurringItemId): RecurringItem|Refusal
+    public function __invoke(SwitchRecurringItemBillerRequest $request, RecurringItemRecord $recurringItemId): RecurringItem|Refusal
     {
         $caller = Caller::of($request);
         if ($this->actors->of($caller) === null) {

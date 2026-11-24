@@ -26,7 +26,7 @@ final class RosterBadBodyTest extends AttendanceTestCase
         $this->travelTo($meeting->starts_at);
         $this->checkIn($event, $registration, $meeting, $this->signedIn(person: $teacher)[1])->assertStatus(201);
         $checkIn = $this->stored(EventCheckIn::class)->where('event_registration_id', $registration->id)->sole();
-        [, $blind] = $this->signedIn([Permission::EventsAttendanceTake, Permission::EventsRosterView]);
+        [, $blind] = $this->signedIn([Permission::EventsEventSubmitAttendance, Permission::EventsEventAttendanceEdit, Permission::EventsEventCheckInDelete, Permission::EventsEventCheckInEdit, Permission::EventsEventRosterView]);
         $meetingId = $meeting->public_id;
         $calls = [
             'markRegistrationNoShow' => [$registration->public_id, fn (string $id): TestResponse => $this->callOperation('PUT', '/api/v1/eventRegistrations/'.$id.'/noShows/'.$meetingId, ['nope' => true], $blind)],

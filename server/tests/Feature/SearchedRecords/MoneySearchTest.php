@@ -45,7 +45,7 @@ use Tests\Support\FakeActorContext;
 final class MoneySearchTest extends SearchedRecordsTestCase
 {
     /** What an admin who may list and read the ledger's records holds. */
-    private const array MONEY = [Permission::MoneyInvoiceList, Permission::MoneyPaymentList, Permission::MoneyAccountView, Permission::MembersPersonView];
+    private const array MONEY = [Permission::MoneyInvoiceView, Permission::MoneyChargeView, Permission::MoneyPaymentView, Permission::MoneyRefundOrderView, Permission::MoneyAccountView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView];
 
     public function test_an_invoice_is_found_by_its_whole_id_alone_and_its_line_says_what_is_owed_now(): void
     {
@@ -124,7 +124,7 @@ final class MoneySearchTest extends SearchedRecordsTestCase
 
     public function test_a_caller_who_may_not_list_invoices_or_payments_finds_none_whatever_the_copy_holds(): void
     {
-        [$peopleAdminPerson, $peopleAdmin] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonList]);
+        [$peopleAdminPerson, $peopleAdmin] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersPersonIdentify, Permission::MembersPersonListView]);
         [$memberPerson, $member] = $this->signedIn();
         [, $admin] = $this->signedIn(self::MONEY);
         $payer = $this->people->person();
@@ -147,7 +147,7 @@ final class MoneySearchTest extends SearchedRecordsTestCase
 
     public function test_an_admin_whom_the_lists_refuse_for_want_of_every_payers_name_finds_no_invoice_or_payment_and_the_engine_is_not_asked(): void
     {
-        [$self, $admin] = $this->signedIn([Permission::MoneyInvoiceList, Permission::MoneyPaymentList, Permission::MoneyAccountView]);
+        [$self, $admin] = $this->signedIn([Permission::MoneyInvoiceView, Permission::MoneyChargeView, Permission::MoneyPaymentView, Permission::MoneyRefundOrderView, Permission::MoneyAccountView]);
         $hidden = $this->people->person();
         $other = $this->raise($hidden, ['A fee' => 700]);
         $otherPaid = $this->rows()->pay($other, 700);
@@ -168,12 +168,12 @@ final class MoneySearchTest extends SearchedRecordsTestCase
 
     public function test_a_write_through_the_api_then_a_drained_queue_leaves_the_document_a_rebuild_would(): void
     {
-        [, $admin] = $this->signedIn([...self::MONEY, Permission::MoneyPaymentRecordOutside]);
+        [, $admin] = $this->signedIn([...self::MONEY, Permission::MoneyInvoiceRecordOutsidePayment]);
         $payer = $this->people->person();
         $invoice = $this->raise($payer, ['A fee' => 1200]);
         $before = $this->waiting();
 
-        $response = $this->callOperation('POST', '/api/v1/invoices/'.$invoice->public_id.'/outsidePayments', [
+        $response = $this->callOperation('POST', '/api/v1/invoices/'.$invoice->public_id.'/recordOutsidePayment', [
             'method' => 'check', 'amount' => ['amount' => 1200, 'currency' => $this->app->make(LedgerReader::class)->currency()], 'receivedOn' => $this->rows()->day(0), 'note' => 'Check number 1042.',
         ], [...$admin, 'Idempotency-Key' => 'check-'.$this->ids->next()->value])->assertStatus(201);
 

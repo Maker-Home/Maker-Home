@@ -93,7 +93,7 @@ final class PersonalTokenChoiceTest extends RegistrationsTestCase
 
     public function test_a_roles_operation_needs_the_admin_work_and_without_it_another_persons_record_is_not_found(): void
     {
-        $admin = $this->admin([Permission::MembersPersonList, Permission::MembersPersonView]);
+        $admin = $this->admin([Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $other = $this->people->withSignIn();
         $area = $this->tokenOf($admin, [TokenScope::MembersRead]);
         $roles = $this->tokenOf($admin, [TokenScope::MembersRead, TokenScope::RolePowers]);
@@ -118,10 +118,10 @@ final class PersonalTokenChoiceTest extends RegistrationsTestCase
     public function test_the_admin_work_still_asks_a_second_factor_set_up_and_the_ceiling_follows_the_role_ended_and_given_back(): void
     {
         $noFactor = $this->people->withSignIn();
-        $this->give($noFactor, [Permission::MembersPersonList]);
+        $this->give($noFactor, [Permission::MembersPersonIdentify, Permission::MembersPersonListView]);
         $this->callOperation('GET', '/api/v1/people', headers: $this->tokenOf($noFactor, [TokenScope::MembersRead, TokenScope::RolePowers]))->assertStatus(403)->assertJsonPath('error.code', 'secondFactorNeeded');
 
-        $admin = $this->admin([Permission::MembersPersonList]);
+        $admin = $this->admin([Permission::MembersPersonIdentify, Permission::MembersPersonListView]);
         $token = $this->tokenOf($admin, [TokenScope::MembersRead, TokenScope::RolePowers]);
         $this->callOperation('GET', '/api/v1/people', headers: $token)->assertStatus(200);
         $grant = $this->stored(RoleGrant::class)->where('person_id', $admin->id)->sole();
@@ -181,8 +181,8 @@ final class PersonalTokenChoiceTest extends RegistrationsTestCase
         $read = $this->tokenOf($member, [TokenScope::MembersRead]);
 
         $this->callOperation('GET', '/api/v1/websiteDirectoryListings?words=Sample', headers: $read)->assertStatus(200);
-        $this->assertContains(Permission::MembersWebsiteDirectorySearch->value, $this->callOperation('GET', '/api/v1/tokens/current', headers: $read)->assertStatus(200)->json('permissionsHeld'));
-        $this->assertNotContains(Permission::MembersWebsiteDirectorySearch->value, $this->callOperation('GET', '/api/v1/tokens/current', headers: $this->tokenOf($member, [TokenScope::EventsRead]))->json('permissionsHeld'));
+        $this->assertContains(Permission::MembersWebsiteDirectoryView->value, $this->callOperation('GET', '/api/v1/tokens/current', headers: $read)->assertStatus(200)->json('permissionsHeld'));
+        $this->assertNotContains(Permission::MembersWebsiteDirectoryView->value, $this->callOperation('GET', '/api/v1/tokens/current', headers: $this->tokenOf($member, [TokenScope::EventsRead]))->json('permissionsHeld'));
     }
 
     public function test_making_a_token_keeps_the_choice_in_the_catalogues_order_and_refuses_what_the_person_could_not_use_saying_which(): void
@@ -214,7 +214,7 @@ final class PersonalTokenChoiceTest extends RegistrationsTestCase
     {
         $member = $this->member();
         [, $browser] = $this->signedIn(person: $member);
-        $admin = $this->admin([Permission::CertificationsHoldingGrant]);
+        $admin = $this->admin([Permission::CertificationsCertificationHoldingCreate]);
         [, $asAdmin] = $this->signedIn(person: $admin);
 
         $list = $this->callOperation('GET', '/api/v1/people/'.$member->public_id.'/personalTokenScopes', headers: $browser)->assertStatus(200)->assertHeader('Cache-Control', 'no-store');

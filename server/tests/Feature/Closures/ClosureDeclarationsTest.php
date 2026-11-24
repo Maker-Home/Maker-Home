@@ -49,7 +49,7 @@ final class ClosureDeclarationsTest extends ClosuresTestCase
         [$asked, $teacher] = [$this->aClass(4), $this->people->withSignIn()];
         $this->teach($asked, [$teacher]);
         $kept = $this->aClass(6);
-        [$admin, $as] = $this->signedIn([Permission::EventsClosureDeclare, Permission::MessagesBroadcastSend]);
+        [$admin, $as] = $this->signedIn([Permission::EventsClosureCreate, Permission::EventsClosureLift, Permission::MessagesBroadcastSend, Permission::MessagesAnnouncementCreate, Permission::MessagesAnnouncementDelete, Permission::MessagesAnnouncementEdit, Permission::MessagesBroadcastCancelSend]);
 
         $response = $this->declareClosure($this->closureBody([[$canceled, 'cancel'], [$asked, 'askInstructor']]), $as)->assertStatus(201);
 
@@ -153,7 +153,7 @@ final class ClosureDeclarationsTest extends ClosuresTestCase
         $this->teach($asked, [$teacher]);
         $over = $this->aClass(1);
         $this->travelTo($this->meetings($over)[0]->ends_at->addHour());
-        [$admin] = $this->signedIn([Permission::EventsClosureDeclare, Permission::MessagesBroadcastSend]);
+        [$admin] = $this->signedIn([Permission::EventsClosureCreate, Permission::EventsClosureLift, Permission::MessagesBroadcastSend, Permission::MessagesAnnouncementCreate, Permission::MessagesAnnouncementDelete, Permission::MessagesAnnouncementEdit, Permission::MessagesBroadcastCancelSend]);
         $now = CarbonImmutable::now()->utc();
         $announcement = new AnnouncementWriting('Closed for the storm', "The space is closed.\n", null, $now->addDays(20), AnnouncementWebsiteVisibility::SignedIn, [], []);
         $new = new NewClosure($now->subDays(2)->toDateTimeImmutable(), $now->addDays(20)->toDateTimeImmutable(), 'A storm is coming.', $announcement, [
@@ -187,7 +187,7 @@ final class ClosureDeclarationsTest extends ClosuresTestCase
         $registration = $this->registrations->registered($event, $member)->registrations[0];
         $this->work();
         $this->assertSame('confirmed', $this->stored(Registration::class)->whereKey($registration->id)->sole()->state()->value);
-        [$admin, $as] = $this->signedIn([Permission::EventsClosureDeclare, Permission::MessagesBroadcastSend]);
+        [$admin, $as] = $this->signedIn([Permission::EventsClosureCreate, Permission::EventsClosureLift, Permission::MessagesBroadcastSend, Permission::MessagesAnnouncementCreate, Permission::MessagesAnnouncementDelete, Permission::MessagesAnnouncementEdit, Permission::MessagesBroadcastCancelSend]);
 
         $this->declareClosure($this->closureBody([[$event, 'cancel']]), $as)->assertStatus(201);
 

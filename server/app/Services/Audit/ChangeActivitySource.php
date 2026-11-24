@@ -63,11 +63,13 @@ final readonly class ChangeActivitySource implements ActivitySource
 
     /**
      * The permission that shows its lines: reading the audit trail.
+     *
+     * @return list<Permission>
      */
     #[\Override]
-    public function permission(): Permission
+    public function permissions(): array
     {
-        return Permission::SystemAuditView;
+        return [Permission::SystemAuditEntryView];
     }
 
     /**

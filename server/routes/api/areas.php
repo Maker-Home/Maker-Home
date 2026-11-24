@@ -11,7 +11,6 @@
 
 declare(strict_types=1);
 
-use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
@@ -28,6 +27,7 @@ use App\Http\Controllers\Api\Areas\SetAreaAgeLines;
 use App\Http\Controllers\Api\Areas\SetAreaHours;
 use App\Http\Controllers\Api\Areas\SetAreaRequirements;
 use App\Http\Controllers\Api\Areas\TakeAreaOutOfService;
+use App\Http\Middleware\AlsoAsks;
 use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
@@ -43,35 +43,35 @@ $rest = [
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ];
-$manage = [CheckPermission::using(Permission::AccessAreaManage), ...$rest];
-$mark = [CheckPermission::using(Permission::AccessOutOfServiceMark), ...$rest];
+$manage = static fn (string $permission): array => [$permission, ...$rest];
+$mark = [CheckPermission::byPath(), ...$rest];
 // Returning one to service asks a standing reauthentication; taking one out asks none (SEC-59).
 $return = [
-    CheckPermission::using(Permission::AccessOutOfServiceMark),
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
 ];
 
-Route::get('/areas', [ListAreas::class, '__invoke'])->middleware([CheckPermission::eachRecord(Permission::AccessAreaView), ...$rest]);
+Route::get('/areas', [ListAreas::class, '__invoke'])->middleware([CheckPermission::byPath(eachRecord: true), AlsoAsks::using('access.area.edit'), ...$rest]);
 Route::post('/areas', [CreateArea::class, '__invoke'])->middleware([
-    CheckPermission::eachRecord(Permission::AccessAreaManage),
+    CheckPermission::byPath(eachRecord: true),
     ...$rest,
     DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::ParentNotAllowed),
     KeepIdempotency::class,
     AnswerStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
-Route::get('/areas/{areaId}', [ReadArea::class, '__invoke'])->middleware([CheckPermission::using(Permission::AccessAreaView), ...$rest]);
-Route::patch('/areas/{areaId}', [ChangeArea::class, '__invoke'])->middleware([...$manage, DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::ParentNotAllowed), RequireIfMatch::of('areaId')]);
+Route::get('/areas/{areaId}', [ReadArea::class, '__invoke'])->middleware([CheckPermission::byPath(), ...$rest]);
+Route::patch('/areas/{areaId}', [ChangeArea::class, '__invoke'])->middleware([...$manage(CheckPermission::byPath()), DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::ParentNotAllowed), RequireIfMatch::of('areaId')]);
 // reauthenticationNeeded: a retiring that moves hardware or a certification asks what locating hardware or
 // changing a certification asks (HW-5); areaClash: a coming event moved to a time the area that takes it is held (EVT-25).
-Route::delete('/areas/{areaId}', [RetireArea::class, '__invoke'])->middleware([...$manage, DeclareRefusals::using(RefusalCode::StillInUse, RefusalCode::UnknownReference, RefusalCode::ParentNotAllowed, RefusalCode::LocationFull, RefusalCode::AreaClash, RefusalCode::ReauthenticationNeeded), RequireIfMatch::of('areaId')]);
-Route::get('/areas/{areaId}/retirementPreview', [PreviewAreaRetirement::class, '__invoke'])->middleware($manage);
-Route::put('/areas/{areaId}/outOfServiceMark', [TakeAreaOutOfService::class, '__invoke'])->middleware([...$mark, DeclareRefusals::using(RefusalCode::Unavailable), RequireIfMatch::of('areaId')]);
-Route::delete('/areas/{areaId}/outOfServiceMark', [ReturnAreaToService::class, '__invoke'])->middleware([...$return, RequireIfMatch::of('areaId')]);
+Route::delete('/areas/{areaId}', [RetireArea::class, '__invoke'])->middleware([...$manage(CheckPermission::byPath()), DeclareRefusals::using(RefusalCode::StillInUse, RefusalCode::UnknownReference, RefusalCode::ParentNotAllowed, RefusalCode::LocationFull, RefusalCode::AreaClash, RefusalCode::ReauthenticationNeeded), RequireIfMatch::of('areaId')]);
+Route::get('/areas/{areaId}/retirementPreview', [PreviewAreaRetirement::class, '__invoke'])->middleware($manage(CheckPermission::preview('retireArea')));
+Route::post('/areas/{areaId}/takeOutOfService', [TakeAreaOutOfService::class, '__invoke'])->middleware([...$mark, DeclareRefusals::using(RefusalCode::Unavailable), RequireIfMatch::of('areaId')]);
+Route::post('/areas/{areaId}/returnToService', [ReturnAreaToService::class, '__invoke'])->middleware([...$return, RequireIfMatch::of('areaId')]);
 Route::put('/areas/{areaId}/requirements', [SetAreaRequirements::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::AccessAreaManage),
+    CheckPermission::byPath(resource: 'area'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
@@ -79,7 +79,7 @@ Route::put('/areas/{areaId}/requirements', [SetAreaRequirements::class, '__invok
     RequireIfMatch::of('areaId'),
 ]);
 Route::put('/areas/{areaId}/ageLines', [SetAreaAgeLines::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::AccessAreaManage),
+    CheckPermission::byPath(resource: 'area'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
@@ -87,7 +87,7 @@ Route::put('/areas/{areaId}/ageLines', [SetAreaAgeLines::class, '__invoke'])->mi
     RequireIfMatch::of('areaId'),
 ]);
 Route::put('/areas/{areaId}/hours', [SetAreaHours::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::AccessAreaManage),
+    CheckPermission::byPath(resource: 'area'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),

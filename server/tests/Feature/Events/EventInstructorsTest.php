@@ -70,7 +70,7 @@ final class EventInstructorsTest extends EventsTestCase
         $this->callOperationFromRead('PUT', $path, ['personIds' => [$someone->public_id], 'note' => 'x'], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
         $this->assertSame(0, $this->stored(EventInstructor::class)->where('event_id', $event->id)->count());
 
-        $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/cancellation', ['reason' => 'The room flooded.'], $as)->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/cancel', ['reason' => 'The room flooded.'], $as)->assertStatus(200);
         $this->callOperationFromRead('PUT', $path, ['personIds' => [$someone->public_id]], $as)->assertStatus(409)->assertJsonPath('error.code', 'eventCanceled');
         $this->assertFalse($this->stored(EventInstructor::class)->where('event_id', $event->id)->exists());
     }
@@ -92,7 +92,7 @@ final class EventInstructorsTest extends EventsTestCase
             ->assertJsonPath('error.fields', ['personIds.1' => "Not an instructor of {$course->name}."]);
         $this->assertSame([$listed->id], $this->stored(EventInstructor::class)->where('event_id', $event->id)->pluck('person_id')->all());
 
-        [, $courseAdmin] = $this->signedIn([Permission::EventsCourseManage, Permission::CertificationsHoldingRevoke, Permission::MembersPersonView]);
+        [, $courseAdmin] = $this->signedIn([Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete, Permission::CertificationsCertificationHoldingRevoke, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $this->callOperationFromRead('DELETE', '/api/v1/courses/'.$course->public_id.'/instructors/'.$listed->public_id, headers: $courseAdmin)->assertStatus(204);
         $this->assertTrue($this->stored(EventInstructor::class)->where('event_id', $event->id)->where('person_id', $listed->id)->exists(), 'Taken off the course, they stay on its class.');
         $this->callOperationFromRead('PUT', $path, ['personIds' => [$listed->public_id, $other->public_id]], $as)->assertStatus(422)->assertJsonPath('error.fields', ['personIds.1' => "Not an instructor of {$course->name}."]);
@@ -134,7 +134,7 @@ final class EventInstructorsTest extends EventsTestCase
 
     public function test_a_caller_who_does_not_manage_events_is_refused(): void
     {
-        [, $viewer] = $this->signedIn([Permission::EventsEventViewAll]);
+        [, $viewer] = $this->signedIn([Permission::EventsEventView, Permission::EventsEventPublisherView]);
         $event = $this->aClass();
 
         $this->callOperationFromRead('PUT', '/api/v1/events/'.$event->public_id.'/instructors', ['personIds' => [$this->people->person()->public_id]], $viewer)
@@ -187,7 +187,7 @@ final class EventInstructorsTest extends EventsTestCase
         $this->teach($own, [$teacher]);
         [, $asTeacher] = $this->signedIn(person: $teacher);
         [, $asMember] = $this->signedIn();
-        [, $asAdmin] = $this->signedIn([Permission::EventsAttendanceTake]);
+        [, $asAdmin] = $this->signedIn([Permission::EventsEventSubmitAttendance, Permission::EventsEventAttendanceEdit, Permission::EventsEventCheckInDelete, Permission::EventsEventCheckInEdit]);
         $mine = fn (array $headers): array => array_map(static fn (array $item): bool => (bool) $item['yours']['mayTakeAttendance'], (array) $this->callOperation('GET', '/api/v1/events?'.$this->span($category->id), headers: $headers)->assertStatus(200)->json('items'));
 
         $this->callOperation('GET', '/api/v1/events/'.$own->public_id, headers: $asTeacher)->assertStatus(200)->assertJsonPath('yours.mayTakeAttendance', true);
@@ -235,7 +235,7 @@ final class EventInstructorsTest extends EventsTestCase
      */
     private function namingAdmin(): array
     {
-        return $this->signedIn([Permission::EventsEventManage, Permission::EventsEventViewAll, Permission::MembersPersonView]);
+        return $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
     }
 
     /**

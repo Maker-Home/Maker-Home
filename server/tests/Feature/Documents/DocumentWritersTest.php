@@ -81,7 +81,7 @@ final class DocumentWritersTest extends SignedDocumentsTestCase
     public function test_a_token_its_person_narrowed_writes_as_the_area_of_each_operations_permission_gives(): void
     {
         $person = $this->withFactor();
-        $this->give($person, [Permission::MembersAgreementManage, Permission::MessagesDocumentManage]);
+        $this->give($person, [Permission::MessagesDocumentSigningDelete, Permission::MessagesDocumentSigningEdit, Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate]);
         // Messages changed with the admin work: the five writes declare the permission to manage documents, and
         // setting signing declares the members area's, which the token was not given.
         $narrowed = $this->callers->withPersonalToken($person, [TokenScope::MessagesChange, TokenScope::RolePowers])['headers'];
@@ -102,10 +102,10 @@ final class DocumentWritersTest extends SignedDocumentsTestCase
     {
         $body = ['title' => 'Made by a key', 'body' => '', 'audience' => null];
 
-        $refused = $this->callOperation('POST', '/api/v1/documents', $body, [...$this->key([Permission::MembersAgreementManage]), 'Idempotency-Key' => 'key-'.$this->ids->next()->value]);
-        $this->callOperation('POST', '/api/v1/documents', $body, [...$this->key([Permission::MessagesDocumentManage]), 'Idempotency-Key' => 'key-'.$this->ids->next()->value])->assertStatus(201)->assertJsonPath('signing', null);
+        $refused = $this->callOperation('POST', '/api/v1/documents', $body, [...$this->key([Permission::MessagesDocumentSigningDelete, Permission::MessagesDocumentSigningEdit]), 'Idempotency-Key' => 'key-'.$this->ids->next()->value]);
+        $this->callOperation('POST', '/api/v1/documents', $body, [...$this->key([Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate]), 'Idempotency-Key' => 'key-'.$this->ids->next()->value])->assertStatus(201)->assertJsonPath('signing', null);
 
-        $this->assertSame([403, 'permissionMissing', 'messages.document.manage'], self::outcome($refused));
+        $this->assertSame([403, 'permissionMissing', 'messages.document.create', 'messages.document.delete', 'messages.document.edit', 'messages.documentVersion.create'], self::outcome($refused));
     }
 
     public function test_each_caller_is_told_they_may_change_the_documents_they_write_and_no_other(): void
@@ -143,7 +143,7 @@ final class DocumentWritersTest extends SignedDocumentsTestCase
 
     public function test_an_agreement_manager_who_manages_no_documents_reads_as_a_member_does_and_makes_none(): void
     {
-        [, $asManager] = $this->signedIn([Permission::MembersAgreementManage]);
+        [, $asManager] = $this->signedIn([Permission::MessagesDocumentSigningDelete, Permission::MessagesDocumentSigningEdit]);
         [, $asMember] = $this->signedIn();
         $agreement = $this->documents->agreement();
         $forRole = $this->documents->document(new PeopleSetChoice(PeopleSetKey::RoleHolders, $this->role()->public_id));
@@ -158,7 +158,7 @@ final class DocumentWritersTest extends SignedDocumentsTestCase
             $this->callOperation('GET', self::pathOf($this->documents->document()), headers: $headers)->assertStatus(200)->assertJsonPath('yours.mayChange', false);
         }
         $made = $this->callOperation('POST', '/api/v1/documents', ['title' => 'Refused', 'body' => '', 'audience' => null], [...$asManager, 'Idempotency-Key' => 'document-'.$this->ids->next()->value]);
-        $this->assertSame([403, 'permissionMissing', 'messages.document.manage'], self::outcome($made));
+        $this->assertSame([403, 'permissionMissing', 'messages.document.create', 'messages.document.delete', 'messages.document.edit', 'messages.documentVersion.create'], self::outcome($made));
     }
 
     /**
@@ -169,7 +169,7 @@ final class DocumentWritersTest extends SignedDocumentsTestCase
      */
     private function callers(): array
     {
-        $both = [Permission::MembersAgreementManage, Permission::MessagesDocumentManage];
+        $both = [Permission::MessagesDocumentSigningDelete, Permission::MessagesDocumentSigningEdit, Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate];
         $membership = $this->startingRoleHolder(StartingRoles::MEMBERSHIP);
         $communications = $this->startingRoleHolder('Communications');
         $holdsBoth = $this->withFactor();
@@ -180,16 +180,16 @@ final class DocumentWritersTest extends SignedDocumentsTestCase
         $lapsed = $this->callers->signedIn(null, null, false);
         $this->give($lapsed['person'], $both);
         $lapsedAgreements = $this->callers->signedIn(null, null, false);
-        $this->give($lapsedAgreements['person'], [Permission::MembersAgreementManage]);
+        $this->give($lapsedAgreements['person'], [Permission::MessagesDocumentSigningDelete, Permission::MessagesDocumentSigningEdit]);
 
-        $people = ['membership' => [$membership, [Permission::MembersAgreementManage]], 'communications' => [$communications, [Permission::MessagesDocumentManage]], 'both' => [$holdsBoth, $both], 'globalAdmin' => [$admin, $both], 'member' => [$member, []]];
+        $people = ['membership' => [$membership, [Permission::MessagesDocumentSigningDelete, Permission::MessagesDocumentSigningEdit]], 'communications' => [$communications, [Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate]], 'both' => [$holdsBoth, $both], 'globalAdmin' => [$admin, $both], 'member' => [$member, []]];
         $callers = ['lapsed' => [$lapsed['headers'], 'lapsed'], 'lapsedAgreements' => [$lapsedAgreements['headers'], 'lapsed']];
         foreach ($people as $name => [$person, $holds]) {
             $callers[$name] = [$this->signedIn(person: $person)[1], $holds];
             $callers[$name.'PersonalToken'] = [$this->signedInWithPersonalToken(person: $person)[1], $holds];
         }
-        $callers['keyAgreements'] = [$this->key([Permission::MembersAgreementManage]), [Permission::MembersAgreementManage]];
-        $callers['keyDocuments'] = [$this->key([Permission::MessagesDocumentManage]), [Permission::MessagesDocumentManage]];
+        $callers['keyAgreements'] = [$this->key([Permission::MessagesDocumentSigningDelete, Permission::MessagesDocumentSigningEdit]), [Permission::MessagesDocumentSigningDelete, Permission::MessagesDocumentSigningEdit]];
+        $callers['keyDocuments'] = [$this->key([Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate]), [Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate]];
         $callers['keyBoth'] = [$this->key($both), $both];
 
         return $callers;

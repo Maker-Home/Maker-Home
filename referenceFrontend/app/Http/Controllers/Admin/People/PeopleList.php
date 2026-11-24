@@ -74,10 +74,10 @@ final readonly class PeopleList implements NeighborsRead
                     SavedMethodFilter::None->value => 'None that can be charged',
                     SavedMethodFilter::Chargeable->value => 'Can be charged',
                     SavedMethodFilter::NotOfferedAtCheckout->value => 'At a company not offered at checkout',
-                ], PermissionKey::MoneyPaymentMethodView),
+                ], PermissionKey::MoneyPaymentMethodView, PermissionKey::MoneyPaymentMethodMineView),
                 ListFilter::record('registeredForCourseId', 'Registered for course', CourseChoices::class, $person),
-                ListFilter::record('completedCourseId', 'Completed course', CourseChoices::class, PermissionKey::CertificationsHoldingView),
-                ListFilter::record('notCompletedCourseId', 'Did not complete course', CourseChoices::class, PermissionKey::CertificationsHoldingView),
+                ListFilter::record('completedCourseId', 'Completed course', CourseChoices::class, PermissionKey::CertificationsCertificationHoldingView, PermissionKey::CertificationsCertificationHoldingMineView),
+                ListFilter::record('notCompletedCourseId', 'Did not complete course', CourseChoices::class, PermissionKey::CertificationsCertificationHoldingView, PermissionKey::CertificationsCertificationHoldingMineView),
                 ListFilter::yesOrNo('hasComingRegistration', 'Registered for a coming class', PermissionKey::EventsRegistrationViewAll),
             ],
             orders: [

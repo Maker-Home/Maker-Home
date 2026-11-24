@@ -39,9 +39,9 @@ final class EventActivityDemandTest extends ClassDemandTestCase
         $this->travel(30)->hours();
         $today = $this->app->make(MembershipDays::class)->today();
         $period = ['from' => CarbonImmutable::parse($today)->subDays(2)->format('Y-m-d'), 'to' => $today];
-        [, $sees] = $this->signedIn([Permission::ReportsReportRun, Permission::EventsEventViewAll, Permission::EventsDemandView]);
+        [, $sees] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::EventsDemandView]);
         // A role's level of an area gives its lists together; a key is given each permission apart.
-        $doesNot = $this->key([Permission::ReportsReportRun, Permission::EventsEventViewAll]);
+        $doesNot = $this->key([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::EventsEventView, Permission::EventsEventPublisherView]);
 
         $shown = $this->flags($period, $sees);
         $withheld = $this->flags($period, $doesNot);
@@ -60,7 +60,7 @@ final class EventActivityDemandTest extends ClassDemandTestCase
      */
     private function key(array $permissions): array
     {
-        [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyManage, Permission::ReportsPersonalDataExport, ...$permissions]);
+        [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace, Permission::ReportsReportRunExportPersonalData, ...$permissions]);
         $key = $this->callOperation('POST', '/api/v1/integrationKeys', [
             'name' => 'Key '.$this->ids->next()->value,
             'expiresAt' => now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z'),

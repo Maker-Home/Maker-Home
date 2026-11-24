@@ -72,7 +72,7 @@ final class PaymentSettingsTest extends PaymentsTestCase
     {
         $plugin = $this->fakePlugin();
         $off = $this->fakePlugin([], PluginState::Off);
-        [, $as] = $this->signedIn([Permission::SystemSettingView, Permission::SystemSettingManage]);
+        [, $as] = $this->signedIn([Permission::SystemSettingView, Permission::SystemSettingDelete, Permission::SystemSettingEdit]);
         $uri = '/api/v1/settings/'.PaymentsSettings::PLUGIN_USES;
 
         $this->callOperationFromRead('PUT', $uri, ['value' => ['recurringCharges' => [$off->id->value], 'singlePayments' => [], 'adminCharges' => []]], $as)->assertStatus(400)
@@ -136,7 +136,7 @@ final class PaymentSettingsTest extends PaymentsTestCase
         $this->assertSame('No import source named Elsewhere is installed.', $checks->problem(PaymentReportsSettings::IMPORTED_PAYMENTS_PLUGIN, ['Elsewhere' => $refunds->id->value]));
         $this->assertSame(PluginAdministration::STATE_LOCK, $checks->firstLockOf(PaymentReportsSettings::IMPORTED_PAYMENTS_PLUGIN));
 
-        [, $as] = $this->signedIn([Permission::SystemSettingView, Permission::SystemSettingManage]);
+        [, $as] = $this->signedIn([Permission::SystemSettingView, Permission::SystemSettingDelete, Permission::SystemSettingEdit]);
         $uri = '/api/v1/settings/'.PaymentReportsSettings::IMPORTED_PAYMENTS_PLUGIN;
         $this->callOperationFromRead('PATCH', $uri, ['patch' => [$source->name() => $refunds->id->value]], $as)->assertStatus(200)->assertJsonPath('value.'.$source->name(), $refunds->id->value);
         $this->callOperationFromRead('PATCH', $uri, ['patch' => [$source->name() => $cannot->id->value]], $as)->assertStatus(400)->assertJsonPath('error.fields.patch', ImportedPaymentsPlugins::CANNOT_REFUND);
@@ -164,7 +164,7 @@ final class PaymentSettingsTest extends PaymentsTestCase
         $cannot = $this->fakePlugin(['abilities' => array_map(static fn (PaymentAbility $ability): string => $ability->value, $abilities)]);
         $off = $this->fakePlugin([], PluginState::Off);
         $source = $this->importSource();
-        [, $as] = $this->signedIn([Permission::SystemSettingView, Permission::SystemSettingManage]);
+        [, $as] = $this->signedIn([Permission::SystemSettingView, Permission::SystemSettingDelete, Permission::SystemSettingEdit]);
         $chosen = ['recurringCharges' => [$named->id->value], 'singlePayments' => [], 'adminCharges' => [$adminOnly->id->value]];
         $this->callOperationFromRead('PUT', '/api/v1/settings/'.PaymentsSettings::PLUGIN_USES, ['value' => $chosen], $as)->assertStatus(200);
         $this->callOperationFromRead('PATCH', '/api/v1/settings/'.PaymentReportsSettings::IMPORTED_PAYMENTS_PLUGIN, ['patch' => [$source->name() => $named->id->value]], $as)->assertStatus(200);

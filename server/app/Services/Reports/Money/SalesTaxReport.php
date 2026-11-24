@@ -146,11 +146,13 @@ final readonly class SalesTaxReport implements ReportDefinition, RowPermissionRe
 
     /**
      * The permission that reads the tax table.
+     *
+     * @return list<Permission>
      */
     #[\Override]
-    public function permission(): Permission
+    public function permissions(): array
     {
-        return Permission::MoneyTaxTableView;
+        return [Permission::MoneyTaxTableView];
     }
 
     /**

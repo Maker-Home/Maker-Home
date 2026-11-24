@@ -44,7 +44,7 @@ use Tests\Support\Ledger\RecordingPaidLineHandler;
 final class KeyCreditPayoutTest extends PaymentReportsTestCase
 {
     /** What a key, or an admin, who pays credit out is given. */
-    private const array PAYS_OUT = [Permission::MoneyCreditPayOut, Permission::MoneyInvoiceView, Permission::MoneyPaymentView, Permission::MoneyAccountView, Permission::MembersPersonView];
+    private const array PAYS_OUT = [Permission::MoneyAccountPayOutCredit, Permission::MoneyCreditPayoutOrderConfirm, Permission::MoneyCreditPayoutOrderView, Permission::MoneyPaymentReleaseCredit, Permission::MoneyInvoiceView, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MoneyAccountView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView];
 
     /** The handler of a class's seat, made to throw so a payment is kept as credit awaiting a decision. */
     private ?RecordingPaidLineHandler $seats = null;
@@ -107,7 +107,7 @@ final class KeyCreditPayoutTest extends PaymentReportsTestCase
         $this->freezeTime();
         $payer = $this->inCredit(400);
         $awaiting = $this->awaiting();
-        $unable = KeysAlone::make($this->app, $this->people, [Permission::MoneyInvoiceView, Permission::MoneyPaymentView, Permission::MembersPersonView]);
+        $unable = KeysAlone::make($this->app, $this->people, [Permission::MoneyInvoiceView, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         [$admin, $as] = $this->signedIn(self::PAYS_OUT);
         $waiting = (string) $this->order($payer, [...$as, ...$this->key()])->assertStatus(201)->assertJsonPath('orderedByPersonId', $admin->public_id)->json('id');
 
@@ -191,7 +191,7 @@ final class KeyCreditPayoutTest extends PaymentReportsTestCase
      */
     private function order(Person $payer, array $headers): TestResponse
     {
-        return $this->callOperationFromRead('POST', '/api/v1/people/'.$payer->public_id.'/creditPayoutOrders', ['amount' => ['amount' => 300, 'currency' => self::CURRENCY], 'method' => 'transfer', 'note' => 'To the account on file.'], $headers);
+        return $this->callOperationFromRead('POST', '/api/v1/people/'.$payer->public_id.'/account/payOutCredit', ['amount' => ['amount' => 300, 'currency' => self::CURRENCY], 'method' => 'transfer', 'note' => 'To the account on file.'], $headers);
     }
 
     /**
@@ -203,7 +203,7 @@ final class KeyCreditPayoutTest extends PaymentReportsTestCase
      */
     private function confirm(string $orderId, array $headers): TestResponse
     {
-        return $this->callOperationFromRead('POST', '/api/v1/creditPayoutOrders/'.$orderId.'/confirmations', null, $headers);
+        return $this->callOperationFromRead('POST', '/api/v1/creditPayoutOrders/'.$orderId.'/confirm', null, $headers);
     }
 
     /**
@@ -215,7 +215,7 @@ final class KeyCreditPayoutTest extends PaymentReportsTestCase
      */
     private function release(Payment $payment, array $headers): TestResponse
     {
-        return $this->callOperationFromRead('POST', '/api/v1/payments/'.$payment->public_id.'/creditReleases', ['reason' => 'Kept for the next term, as the payer asked.'], $headers);
+        return $this->callOperationFromRead('POST', '/api/v1/payments/'.$payment->public_id.'/releaseCredit', ['reason' => 'Kept for the next term, as the payer asked.'], $headers);
     }
 
     /**

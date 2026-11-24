@@ -37,7 +37,7 @@ final class ListFilterSchemasTest extends TestCase
         $expected = [
             'search' => null,
             'priceFrom' => ['money.account.view'],
-            'noted' => ['members.person.view', 'system.role.view'],
+            'noted' => ['members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view', 'system.role.view'],
             'listNoted' => null,
             'paid' => ['money.paymentMethod.view'],
             'shared' => null,
@@ -158,15 +158,15 @@ final class ListFilterSchemasTest extends TestCase
             $asked[$field] = [$permission->value];
         }
         // Asked of each certification the course grants, a holding limited to the course counting.
-        $asked['completedCourseId'] = ['certifications.holding.view'];
-        $asked['notCompletedCourseId'] = ['certifications.holding.view'];
+        $asked['completedCourseId'] = ['certifications.certificationHolding.view'];
+        $asked['notCompletedCourseId'] = ['certifications.certificationHolding.view'];
         $sort = $named['sort'];
         unset($named['sort']);
         ksort($named);
         ksort($asked);
 
         $this->assertSame($asked, $named);
-        $this->assertSame(['displayName' => ['members.person.view'], '-displayName' => ['members.person.view'], 'legalName' => ['members.person.view'], '-legalName' => ['members.person.view'], 'createdAt' => ['members.person.view'], '-createdAt' => ['members.person.view']], $sort);
+        $this->assertSame(['displayName' => ['members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view'], '-displayName' => ['members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view'], 'legalName' => ['members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view'], '-legalName' => ['members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view'], 'createdAt' => ['members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view'], '-createdAt' => ['members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view']], $sort);
     }
 
     /**

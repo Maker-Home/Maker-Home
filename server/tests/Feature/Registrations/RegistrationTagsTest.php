@@ -30,8 +30,8 @@ final class RegistrationTagsTest extends AttendanceTestCase
 
     /** What the admin who makes each write holds. */
     private const array ADMIN = [
-        Permission::EventsAttendanceTake, Permission::EventsCheckInMake, Permission::EventsRosterView, Permission::EventsRegistrationView, Permission::EventsRegistrationViewAll,
-        Permission::EventsRegistrationCancel, Permission::EventsWaitlistLeave, Permission::EventsWaitlistView, Permission::MembersPersonView,
+        Permission::EventsEventSubmitAttendance, Permission::EventsEventAttendanceEdit, Permission::EventsEventCheckInDelete, Permission::EventsEventCheckInEdit, Permission::EventsCheckInSignatureRequestCreate, Permission::EventsCheckInTabletCreate, Permission::EventsCheckInTabletDelete, Permission::EventsCheckInTabletView, Permission::EventsEventCheckInCreate, Permission::EventsEventRegistrationSearchView, Permission::EventsEventRosterView, Permission::EventsEventRegistrationView, Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView,
+        Permission::EventsEventRegistrationCancel, Permission::EventsEventWaitlistEntryDelete, Permission::EventsEventWaitlistEntryView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView,
     ];
 
     public function test_each_write_of_a_registration_a_check_in_and_a_place_is_refused_from_a_stale_tag_and_taken_from_the_current_one(): void

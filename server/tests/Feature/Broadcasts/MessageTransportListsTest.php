@@ -32,7 +32,7 @@ final class MessageTransportListsTest extends BroadcastsTestCase
 {
     public function test_each_transport_on_and_fitting_is_listed_by_name_with_the_channels_it_carries_now_and_one_off_is_not(): void
     {
-        [, $as] = $this->signedIn([Permission::MessagesBroadcastWrite]);
+        [, $as] = $this->signedIn([Permission::MessagesBroadcastCreate, Permission::MessagesBroadcastDelete, Permission::MessagesBroadcastEdit, Permission::MessagesBroadcastPreview, Permission::MessagesBroadcastSendTest, Permission::MessagesMessageTransportView]);
         $emailOnly = $this->placeTransport(['carriesEmail']);
         $off = $this->placeOff(['carriesChat', 'toSharedPlace']);
         $this->settings->set(NotificationSettings::EMAIL_TRANSPORT, $emailOnly->id->value);
@@ -54,7 +54,7 @@ final class MessageTransportListsTest extends BroadcastsTestCase
 
     public function test_the_list_of_transports_asks_no_transport_its_places_and_costs_the_same_statements_however_many_it_has(): void
     {
-        [, $as] = $this->signedIn([Permission::MessagesBroadcastWrite]);
+        [, $as] = $this->signedIn([Permission::MessagesBroadcastCreate, Permission::MessagesBroadcastDelete, Permission::MessagesBroadcastEdit, Permission::MessagesBroadcastPreview, Permission::MessagesBroadcastSendTest, Permission::MessagesMessageTransportView]);
         $this->callOperation('GET', '/api/v1/messageTransports', headers: $as)->assertStatus(200);
         $few = $this->statementsOf(fn (): mixed => $this->callOperation('GET', '/api/v1/messageTransports', headers: $as)->assertStatus(200));
         $this->outbox->postPlaces[$this->transport->name()] = array_map(static fn (int $at): MessagePlace => new MessagePlace("placeholder-place-{$at}", "Placeholder place {$at}", false), range(1, 20));
@@ -67,7 +67,7 @@ final class MessageTransportListsTest extends BroadcastsTestCase
 
     public function test_the_places_of_a_transport_are_listed_as_it_names_them_a_page_at_a_time(): void
     {
-        [, $as] = $this->signedIn([Permission::MessagesBroadcastWrite]);
+        [, $as] = $this->signedIn([Permission::MessagesBroadcastCreate, Permission::MessagesBroadcastDelete, Permission::MessagesBroadcastEdit, Permission::MessagesBroadcastPreview, Permission::MessagesBroadcastSendTest, Permission::MessagesMessageTransportView]);
         $this->outbox->postPlaces[$this->transport->name()] = [new MessagePlace('placeholder-one', 'First placeholder', false), new MessagePlace('placeholder-two', 'Second placeholder', true)];
         $path = '/api/v1/messageTransports/'.$this->transport->id->value.'/sharedPlaces';
 
@@ -82,7 +82,7 @@ final class MessageTransportListsTest extends BroadcastsTestCase
 
     public function test_a_place_of_a_transport_that_keeps_persistent_places_is_listed_with_its_most(): void
     {
-        [, $as] = $this->signedIn([Permission::MessagesBroadcastWrite]);
+        [, $as] = $this->signedIn([Permission::MessagesBroadcastCreate, Permission::MessagesBroadcastDelete, Permission::MessagesBroadcastEdit, Permission::MessagesBroadcastPreview, Permission::MessagesBroadcastSendTest, Permission::MessagesMessageTransportView]);
         $kept = new KeptPlaces;
         $kept->fake = new FakeMessageTransportPlugin($this->app->make(ClockInterface::class));
         $kept->fake->places = ['C0PERSISTENT' => ['name' => 'notices', 'private' => false, 'members' => []], 'C0POSTED' => ['name' => 'shop-news', 'private' => false, 'members' => []]];
@@ -102,7 +102,7 @@ final class MessageTransportListsTest extends BroadcastsTestCase
 
     public function test_a_transport_that_fails_is_answered_unavailable_one_off_is_not_found_and_one_with_no_places_lists_none(): void
     {
-        [, $as] = $this->signedIn([Permission::MessagesBroadcastWrite]);
+        [, $as] = $this->signedIn([Permission::MessagesBroadcastCreate, Permission::MessagesBroadcastDelete, Permission::MessagesBroadcastEdit, Permission::MessagesBroadcastPreview, Permission::MessagesBroadcastSendTest, Permission::MessagesMessageTransportView]);
         $emailOnly = $this->placeTransport(['carriesEmail']);
         $off = $this->placeOff(['carriesChat', 'toSharedPlace']);
         $this->outbox->postPlacesThrow = true;
@@ -119,7 +119,7 @@ final class MessageTransportListsTest extends BroadcastsTestCase
     #[DataProvider('answersThatDoNotFit')]
     public function test_an_answer_of_places_that_does_not_fit_is_the_transport_s_fault_answered_unavailable(array $answer): void
     {
-        [, $as] = $this->signedIn([Permission::MessagesBroadcastWrite]);
+        [, $as] = $this->signedIn([Permission::MessagesBroadcastCreate, Permission::MessagesBroadcastDelete, Permission::MessagesBroadcastEdit, Permission::MessagesBroadcastPreview, Permission::MessagesBroadcastSendTest, Permission::MessagesMessageTransportView]);
         $faults = static fn (InstalledPlugin $plugin): int => DB::table('plugin_faults')->where('plugin_id', $plugin->recordId)->where('action', 'messageTransportInterface.listPostPlaces')->where('type', 'nonsense')->count();
         $before = $faults($this->transport);
         $this->outbox->postPlacesAnswer = $answer;

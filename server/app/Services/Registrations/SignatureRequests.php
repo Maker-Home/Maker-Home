@@ -921,7 +921,7 @@ final readonly class SignatureRequests
             if (isset($suspended[$makerKey])) {
                 continue;
             }
-            $everywhere = $this->holdings->of($makerKey)->gives(Permission::EventsCheckInMake);
+            $everywhere = $this->holdings->of($makerKey)->gives(Permission::EventsCheckInSignatureRequestCreate);
             foreach ($everywhere ? $eventKeys : $this->teaching->taughtOf($makerKey, $eventKeys) as $eventKey) {
                 $may[$eventKey.':'.$makerKey] = true;
             }
@@ -943,7 +943,7 @@ final readonly class SignatureRequests
     {
         $suspended = array_fill_keys($this->suspensions->suspendedAt($makerKeys, $now), true);
         $everywhere = [];
-        foreach ($this->holdings->holders(Permission::MembersAgreementRecordPaper) as $holding) {
+        foreach ($this->holdings->holders(Permission::MembersSignatureRequestCreate) as $holding) {
             if ($holding->limitedTo === []) {
                 $everywhere[$holding->person->id] = true;
             }
@@ -969,7 +969,7 @@ final readonly class SignatureRequests
     {
         $may = [];
         foreach ($keyKeys === [] ? [] : IntegrationKey::query()->whereKey($keyKeys)->get() as $key) {
-            if ($this->permissions->forOperation(new Caller(CredentialType::IntegrationKey, integrationKeyId: $key->publicId()), Permission::MembersAgreementRecordPaper) === true) {
+            if ($this->permissions->forOperation(new Caller(CredentialType::IntegrationKey, integrationKeyId: $key->publicId()), Permission::MembersSignatureRequestCreate) === true) {
                 $may[$key->id] = true;
             }
         }
@@ -989,7 +989,7 @@ final readonly class SignatureRequests
     {
         $may = [];
         foreach ($keyKeys === [] ? [] : IntegrationKey::query()->whereKey($keyKeys)->get() as $key) {
-            if ($this->permissions->forOperation(new Caller(CredentialType::IntegrationKey, integrationKeyId: $key->publicId()), Permission::EventsSignatureRequestMake) === true) {
+            if ($this->permissions->forOperation(new Caller(CredentialType::IntegrationKey, integrationKeyId: $key->publicId()), Permission::EventsSignatureRequestCreate) === true) {
                 $may[$key->id] = true;
             }
         }
@@ -1014,7 +1014,7 @@ final readonly class SignatureRequests
         foreach ($pairs as [$keyKey, $eventKey]) {
             $key = $keys[$keyKey] ?? null;
             $event = $events[$eventKey] ?? null;
-            if ($key !== null && $event !== null && $this->permissions->forRecord(new Caller(CredentialType::IntegrationKey, integrationKeyId: $key->publicId()), Permission::EventsCheckInMake, $event) === true) {
+            if ($key !== null && $event !== null && $this->permissions->forRecord(new Caller(CredentialType::IntegrationKey, integrationKeyId: $key->publicId()), Permission::EventsCheckInSignatureRequestCreate, $event) === true) {
                 $may[$eventKey.':'.$keyKey] = true;
             }
         }

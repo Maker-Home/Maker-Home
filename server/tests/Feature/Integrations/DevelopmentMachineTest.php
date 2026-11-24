@@ -30,7 +30,7 @@ final class DevelopmentMachineTest extends IntegrationsTestCase
         $outside = $this->placePlugin(['services' => [ClockInterface::class, OutboundHttp::class]]);
         $inside = $this->placePlugin(['local' => true]);
         $this->onMachine(EnvironmentName::Local);
-        [$adminId, $as] = $this->person([Permission::SystemPluginManage]);
+        [$adminId, $as] = $this->person([Permission::SystemPluginDisable, Permission::SystemPluginEnable, Permission::SystemPluginTest]);
         $this->permissions->reach($adminId, $this->plugin($outside)->id);
         $this->permissions->reach($adminId, $this->plugin($inside)->id);
 
@@ -45,7 +45,7 @@ final class DevelopmentMachineTest extends IntegrationsTestCase
     {
         $outside = $this->placePlugin(['services' => [ClockInterface::class, OutboundHttp::class]]);
         $this->onMachine(EnvironmentName::Local);
-        [$adminId, $as] = $this->person([Permission::SystemPluginPageView, Permission::SystemPluginView, Permission::SystemPluginManage]);
+        [$adminId, $as] = $this->person([Permission::SystemPluginView, Permission::SystemPluginFaultView, Permission::SystemPluginSettingView, Permission::SystemPluginDisable, Permission::SystemPluginEnable, Permission::SystemPluginTest]);
         $this->permissions->reach($adminId, $this->plugin($outside)->id);
         $words = 'No dev mode available. This plugin\'s developer did not give it a mode for development sites, so it is not used on this one. On a real server it is used as its state says.';
 

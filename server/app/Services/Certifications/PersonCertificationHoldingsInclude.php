@@ -51,8 +51,8 @@ final readonly class PersonCertificationHoldingsInclude implements RecordInclude
      */
     public function page(Person $person, PageRequest $page, Caller $caller): Page|Refusal
     {
-        $whole = $this->permissions->forRecord($caller, Permission::CertificationsHoldingView, $person);
-        $reach = $whole === true ? null : $this->limits->reach($caller, Permission::CertificationsHoldingView);
+        $whole = $this->permissions->forRecord($caller, [Permission::CertificationsCertificationHoldingView, Permission::CertificationsCertificationHoldingMineView], $person);
+        $reach = $whole === true ? null : $this->limits->reach($caller, Permission::CertificationsCertificationHoldingView);
         if ($whole instanceof Refusal && ($reach === null || ($reach->areaKeys === [] && $reach->courseKeys === []))) {
             return $whole;
         }
@@ -75,11 +75,13 @@ final readonly class PersonCertificationHoldingsInclude implements RecordInclude
 
     /**
      * The list's own permission.
+     *
+     * @return list<Permission>
      */
     #[\Override]
-    public function permission(): Permission
+    public function permissions(): array
     {
-        return Permission::CertificationsHoldingView;
+        return [Permission::CertificationsCertificationHoldingView, Permission::CertificationsCertificationHoldingMineView];
     }
 
     /**

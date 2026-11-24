@@ -62,7 +62,7 @@ abstract class EarningsTestCase extends InstructorPayTestCase
      */
     protected function treasurer(?Person $person = null): array
     {
-        return $this->signedIn([Permission::MoneyInstructorPayView, Permission::MoneyInstructorPayManage, Permission::MoneyPayArrangementSet, Permission::EventsCourseView, Permission::EventsEventViewAll, Permission::MembersPersonView], person: $person);
+        return $this->signedIn([Permission::MoneyInstructorEarningView, Permission::MoneyInstructorPaymentView, Permission::MoneyInstructorEarningApprove, Permission::MoneyInstructorEarningCorrect, Permission::MoneyInstructorPaymentCreate, Permission::MoneyInstructorPaymentVoid, Permission::MoneyPayArrangementDelete, Permission::MoneyPayArrangementEdit, Permission::EventsCourseView, Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView], person: $person);
     }
 
     /**
@@ -101,7 +101,7 @@ abstract class EarningsTestCase extends InstructorPayTestCase
      */
     protected function eventsAdmin(): array
     {
-        return $this->signedIn([Permission::EventsAttendanceTake, Permission::EventsEventManage, Permission::EventsEventViewAll, Permission::EventsRosterView, Permission::EventsRegistrationViewAll, Permission::MembersPersonView], person: $this->member(null))[1];
+        return $this->signedIn([Permission::EventsEventSubmitAttendance, Permission::EventsEventAttendanceEdit, Permission::EventsEventCheckInDelete, Permission::EventsEventCheckInEdit, Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::EventsEventRosterView, Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView], person: $this->member(null))[1];
     }
 
     /**
@@ -115,7 +115,7 @@ abstract class EarningsTestCase extends InstructorPayTestCase
         $meetings = $this->meetings($event);
         $this->travelTo($meetings[count($meetings) - 1]->starts_at->addMinutes(30));
         [, $as] = $this->signedIn(person: $teacher);
-        $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/attendanceSubmission', headers: $as)->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/submitAttendance', headers: $as)->assertStatus(200);
         $this->travelBack();
     }
 
@@ -234,7 +234,7 @@ abstract class EarningsTestCase extends InstructorPayTestCase
      */
     protected function setTo(InstructorEarning $line, int $figure, array $as, ?string $key = null): TestResponse
     {
-        return $this->callOperationFromRead('POST', '/api/v1/instructorEarnings/'.$line->public_id.'/corrections', ['amount' => $this->amount($figure), 'reason' => 'The second hour was cut short.'], [...$as, 'Idempotency-Key' => $key ?? 'change-'.$this->unknownId()->value]);
+        return $this->callOperationFromRead('POST', '/api/v1/instructorEarnings/'.$line->public_id.'/correct', ['amount' => $this->amount($figure), 'reason' => 'The second hour was cut short.'], [...$as, 'Idempotency-Key' => $key ?? 'change-'.$this->unknownId()->value]);
     }
 
     /**

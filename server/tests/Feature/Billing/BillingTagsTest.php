@@ -42,7 +42,7 @@ final class BillingTagsTest extends BillingTestCase
     use GuardedWrites;
 
     /** What an admin of billing holds, with the classes that read the answer whole. */
-    private const array ADMIN = [Permission::MoneyBillingRun, Permission::MembersPersonView, Permission::MembersMembershipView];
+    private const array ADMIN = [Permission::MoneyAccountChargeDue, Permission::MoneyMembershipRenewalDelete, Permission::MoneyMembershipRenewalEdit, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView];
 
     /** The billing day the memberships start on, a month before the day the test runs on. */
     private string $start;

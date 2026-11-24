@@ -26,7 +26,7 @@ use Tests\Support\InPlace;
 final class DocumentSigningScreensTest extends AdminScreenTestCase
 {
     /** The permissions of a person who looks after documents and agreements. */
-    private const array MANAGER = ['messages.document.viewAll', 'messages.document.manage', 'members.agreement.manage'];
+    private const array MANAGER = ['messages.document.view', 'messages.document.create', 'messages.document.delete', 'messages.document.edit', 'messages.documentVersion.create', 'messages.documentSigning.delete', 'messages.documentSigning.edit'];
 
     /** The version tag of the agreement as the API answers it. */
     private const string TAG = '"r0816ef06efab0c34788a2cb5c38ef3b8"';
@@ -82,7 +82,7 @@ final class DocumentSigningScreensTest extends AdminScreenTestCase
 
     public function test_the_menu_has_documents_and_no_agreements_for_a_person_who_manages_agreements_alone(): void
     {
-        $this->signInHolding(['members.agreement.manage']);
+        $this->signInHolding(['messages.documentSigning.delete', 'messages.documentSigning.edit']);
         $this->api->answer('GET', '/api/v1/documents', 200, A::list([self::heading('releasexxxxxxxxxxxxxxx', 'Sample liability waiver', ['holdsMembershipsFrom' => null, 'signatureLifetimeDays' => null])]));
 
         $page = $this->get('/admin/documents');
@@ -194,7 +194,7 @@ final class DocumentSigningScreensTest extends AdminScreenTestCase
 
     public function test_a_person_who_may_not_manage_agreements_is_shown_each_signing_press_disabled(): void
     {
-        $this->signInHolding(['messages.document.viewAll', 'messages.document.manage']);
+        $this->signInHolding(['messages.document.view', 'messages.document.create', 'messages.document.delete', 'messages.document.edit', 'messages.documentVersion.create']);
         $this->api->answer('GET', '/api/v1/documents/'.A::id('releasexxxxxxxxxxxxxxx'), 200, self::document(['yours' => ['mayChange' => false]]));
 
         $html = (string) $this->get(self::page())->assertOk()->getContent();
@@ -203,17 +203,17 @@ final class DocumentSigningScreensTest extends AdminScreenTestCase
         InPlace::assertDisabledIn($card, 'changeSigning');
         InPlace::assertDisabledIn($card, 'clearSigning');
         InPlace::assertDisabledIn(InPlace::part($html, 'documentText'), 'editPage');
-        $this->assertControlsDisabledNotLeftOut(self::page(), [PermissionKey::MessagesDocumentViewAll], function (): void {
+        $this->assertControlsDisabledNotLeftOut(self::page(), [PermissionKey::MessagesDocumentView], function (): void {
             $this->api->answer('GET', '/api/v1/documents/'.A::id('releasexxxxxxxxxxxxxxx'), 200, self::document());
         });
-        $this->assertControlsDisabledNotLeftOut(self::page(), [PermissionKey::MessagesDocumentViewAll], function (): void {
+        $this->assertControlsDisabledNotLeftOut(self::page(), [PermissionKey::MessagesDocumentView], function (): void {
             $this->api->answer('GET', '/api/v1/documents/'.A::id('releasexxxxxxxxxxxxxxx'), 200, self::document(['signing' => null]));
         });
     }
 
     public function test_an_admin_who_manages_agreements_and_not_documents_is_shown_create_document_disabled_and_why(): void
     {
-        $this->signInHolding(['members.agreement.manage']);
+        $this->signInHolding(['messages.documentSigning.delete', 'messages.documentSigning.edit']);
         $this->api->answer('GET', '/api/v1/documents', 200, A::list([]));
 
         $page = $this->get('/admin/documents');

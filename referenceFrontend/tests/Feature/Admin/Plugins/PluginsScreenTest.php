@@ -53,7 +53,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
 
     public function test_a_person_who_may_see_only_an_imports_runs_is_offered_plugins_and_listed_the_one_plugin_without_its_status(): void
     {
-        $this->holding(PermissionKey::SystemImportView);
+        $this->holding(PermissionKey::SystemImportRunView);
         $this->api->answer('GET', '/api/v1/plugins', 200, ['items' => [PluginAnswers::without('PluginId00000000000009', 'Sample source', 'importSourceInterface', [
             PluginAnswers::section('importRuns', ['pluginId' => 'PluginId00000000000009', 'mayStartRuns' => false, 'mayPlaceRecords' => false, 'mayRefreshPeople' => false, 'waitingForAPerson' => 0]),
         ])], 'nextCursor' => null]);
@@ -110,7 +110,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
 
     public function test_one_plugin_shows_its_manifest_its_settings_without_a_secret_and_its_faults(): void
     {
-        $this->holding(PermissionKey::SystemPluginView, PermissionKey::SystemPluginChangeKeys, PermissionKey::SystemPluginManage);
+        $this->holding(PermissionKey::SystemPluginFaultView, PermissionKey::SystemPluginSettingView, PermissionKey::SystemPluginSettingEdit, PermissionKey::SystemPluginDisable, PermissionKey::SystemPluginEnable, PermissionKey::SystemPluginTest);
         $this->api->answer('GET', self::PLUGIN_PATH, 200, self::plugin());
         $this->api->answer('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [[
             'id' => 'FaultId000000000000001',
@@ -191,7 +191,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
 
     public function test_a_plugin_in_its_dev_mode_says_so_and_its_form_does_not_offer_the_setting_the_site_decides(): void
     {
-        $this->holding(PermissionKey::SystemPluginView, PermissionKey::SystemPluginChangeKeys, PermissionKey::SystemPluginManage);
+        $this->holding(PermissionKey::SystemPluginFaultView, PermissionKey::SystemPluginSettingView, PermissionKey::SystemPluginSettingEdit, PermissionKey::SystemPluginDisable, PermissionKey::SystemPluginEnable, PermissionKey::SystemPluginTest);
         $settings = self::flat()['settings'];
         $settings[3] = [...$settings[3], 'description' => 'Every call goes to the company\'s sandbox.', 'changeable' => false];
         $plugin = self::plugin(['devMode' => true, 'settings' => $settings]);
@@ -225,7 +225,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
 
     public function test_a_plugin_kept_by_the_credentials_given_shows_its_manifests_words_above_the_form(): void
     {
-        $this->holding(PermissionKey::SystemPluginView, PermissionKey::SystemPluginChangeKeys, PermissionKey::SystemPluginManage);
+        $this->holding(PermissionKey::SystemPluginFaultView, PermissionKey::SystemPluginSettingView, PermissionKey::SystemPluginSettingEdit, PermissionKey::SystemPluginDisable, PermissionKey::SystemPluginEnable, PermissionKey::SystemPluginTest);
         $words = 'Give this plugin only the bot token and the signing secret of a workspace kept for testing.';
         $plugin = self::plugin(['devMode' => true, 'devModeCredentials' => $words]);
         $this->api->answer('GET', self::PLUGIN_PATH, 200, $plugin);
@@ -288,7 +288,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
 
     public function test_the_pages_of_the_plugins_drawn_with_the_view_permission_alone_leave_out_no_control(): void
     {
-        $this->assertControlsDisabledNotLeftOut('/admin/plugins/'.self::PLUGIN_ID, [PermissionKey::SystemPluginView], function (): void {
+        $this->assertControlsDisabledNotLeftOut('/admin/plugins/'.self::PLUGIN_ID, [PermissionKey::SystemPluginFaultView, PermissionKey::SystemPluginSettingView], function (): void {
             $this->api->answer('GET', self::PLUGIN_PATH, 200, self::plugin());
             $this->api->answer('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [], 'nextCursor' => null]);
         });
@@ -304,7 +304,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
 
     public function test_saving_sends_only_what_changed_and_a_secret_only_when_typed(): void
     {
-        $this->holding(PermissionKey::SystemPluginView, PermissionKey::SystemPluginChangeKeys);
+        $this->holding(PermissionKey::SystemPluginFaultView, PermissionKey::SystemPluginSettingView, PermissionKey::SystemPluginSettingEdit);
         $this->api->answer('GET', self::PLUGIN_PATH, 200, self::plugin());
         $this->api->answer('PATCH', self::PLUGIN_PATH.'/settings', 200, self::plugin());
 
@@ -316,7 +316,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
 
     public function test_a_setting_with_no_value_yet_is_drawn_and_sent_in_its_type_with_its_description(): void
     {
-        $this->holding(PermissionKey::SystemPluginView, PermissionKey::SystemPluginChangeKeys);
+        $this->holding(PermissionKey::SystemPluginFaultView, PermissionKey::SystemPluginSettingView, PermissionKey::SystemPluginSettingEdit);
         $unset = self::plugin(['settings' => [
             ['key' => 'accountId', 'etag' => '"rbda7f572a20a69e0dc496c6ab0e4fd46"', 'type' => 'integer', 'description' => 'The number of the account at the outside system.', 'secret' => false, 'isSet' => false, 'value' => null, 'changeable' => true],
             ['key' => 'sandbox', 'etag' => '"rf9bc6c038f2b852ecdc81bf6cdf987d9"', 'type' => 'boolean', 'description' => 'Whether calls go to the test sandbox.', 'secret' => false, 'isSet' => false, 'value' => null, 'changeable' => true],
@@ -336,7 +336,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
 
     public function test_each_field_is_drawn_by_its_declared_type_with_its_description_and_a_secret_stays_out_of_the_password_store(): void
     {
-        $this->holding(PermissionKey::SystemPluginView, PermissionKey::SystemPluginChangeKeys);
+        $this->holding(PermissionKey::SystemPluginFaultView, PermissionKey::SystemPluginSettingView, PermissionKey::SystemPluginSettingEdit);
         $this->api->answer('GET', self::PLUGIN_PATH, 200, self::plugin(['settings' => self::unsetSettings()]));
         $this->api->answer('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [], 'nextCursor' => null]);
 
@@ -360,7 +360,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
 
     public function test_an_integer_and_a_boolean_with_no_value_yet_are_given_their_first_as_their_declared_types(): void
     {
-        $this->holding(PermissionKey::SystemPluginView, PermissionKey::SystemPluginChangeKeys);
+        $this->holding(PermissionKey::SystemPluginFaultView, PermissionKey::SystemPluginSettingView, PermissionKey::SystemPluginSettingEdit);
         $this->api->answer('GET', self::PLUGIN_PATH, 200, self::plugin(['settings' => self::unsetSettings()]));
         $this->api->answer('PATCH', self::PLUGIN_PATH.'/settings', 200, self::plugin());
 
@@ -375,7 +375,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
 
     public function test_a_value_changed_by_someone_else_since_the_page_was_drawn_is_not_put_back(): void
     {
-        $this->holding(PermissionKey::SystemPluginView, PermissionKey::SystemPluginChangeKeys);
+        $this->holding(PermissionKey::SystemPluginFaultView, PermissionKey::SystemPluginSettingView, PermissionKey::SystemPluginSettingEdit);
         $changedMeanwhile = self::plugin(['settings' => [
             ['key' => 'senderAddress', 'etag' => '"rdf8e4aaf1c853fcf6e635e328cc6fb8b"', 'type' => 'text', 'description' => 'The address mail is sent from.', 'secret' => false, 'isSet' => true, 'value' => 'another@example.org', 'changeable' => true],
             ['key' => 'apiKey', 'etag' => '"r67cdd8d17de8fb60d18b904e4d5741e7"', 'type' => 'text', 'description' => 'The key the outside system gave.', 'secret' => true, 'isSet' => true, 'value' => null, 'changeable' => true],
@@ -392,7 +392,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
 
     public function test_a_yes_or_no_never_set_can_be_given_no_and_one_set_can_be_put_back_to_not_set(): void
     {
-        $this->holding(PermissionKey::SystemPluginView, PermissionKey::SystemPluginChangeKeys);
+        $this->holding(PermissionKey::SystemPluginFaultView, PermissionKey::SystemPluginSettingView, PermissionKey::SystemPluginSettingEdit);
         $this->api->answer('GET', self::PLUGIN_PATH, 200, self::plugin(['settings' => self::unsetSettings()]));
         $this->api->answer('PATCH', self::PLUGIN_PATH.'/settings', 200, self::plugin());
         $this->api->answer('GET', self::PLUGIN_PATH, 200, self::plugin());
@@ -407,7 +407,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
 
     public function test_a_secret_is_sent_as_its_declared_type_and_a_whole_number_too_long_to_hold_as_typed(): void
     {
-        $this->holding(PermissionKey::SystemPluginView, PermissionKey::SystemPluginChangeKeys);
+        $this->holding(PermissionKey::SystemPluginFaultView, PermissionKey::SystemPluginSettingView, PermissionKey::SystemPluginSettingEdit);
         $settings = [
             ['key' => 'pin', 'etag' => '"r3648233ac41e7b147350314bf8b7da34"', 'type' => 'integer', 'description' => 'The account\'s number, kept secret.', 'secret' => true, 'isSet' => false, 'value' => null, 'changeable' => true],
             ['key' => 'batchSize', 'etag' => '"rd4edd2d0d9b2b8e68bf230c7cd9308b5"', 'type' => 'integer', 'description' => 'How many messages go in one call.', 'secret' => false, 'isSet' => true, 'value' => 10, 'changeable' => true],
@@ -427,7 +427,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
 
     public function test_a_secret_is_cleared_only_by_its_tick_and_an_emptied_field_leaves_it_as_it_is(): void
     {
-        $this->holding(PermissionKey::SystemPluginView, PermissionKey::SystemPluginChangeKeys);
+        $this->holding(PermissionKey::SystemPluginFaultView, PermissionKey::SystemPluginSettingView, PermissionKey::SystemPluginSettingEdit);
         $this->api->answer('GET', self::PLUGIN_PATH, 200, self::plugin());
         $this->api->answer('PATCH', self::PLUGIN_PATH.'/settings', 200, self::plugin());
 
@@ -438,7 +438,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
 
     public function test_an_empty_secret_is_left_as_it_is_and_nothing_changed_sends_nothing(): void
     {
-        $this->holding(PermissionKey::SystemPluginView, PermissionKey::SystemPluginChangeKeys);
+        $this->holding(PermissionKey::SystemPluginFaultView, PermissionKey::SystemPluginSettingView, PermissionKey::SystemPluginSettingEdit);
         $this->api->answer('GET', self::PLUGIN_PATH, 200, self::plugin());
 
         $this->patch('/admin/plugins/'.self::PLUGIN_ID.'/settings', ['etag' => self::TAG, 'settings' => ['senderAddress' => 'sender@example.org', 'apiKey' => '', 'batchSize' => '10', 'sandbox' => '1'], 'drawn' => self::DRAWN])
@@ -449,7 +449,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
 
     public function test_a_refused_setting_is_marked_on_its_field_and_the_secret_is_not_kept(): void
     {
-        $this->holding(PermissionKey::SystemPluginView, PermissionKey::SystemPluginChangeKeys);
+        $this->holding(PermissionKey::SystemPluginFaultView, PermissionKey::SystemPluginSettingView, PermissionKey::SystemPluginSettingEdit);
         $this->api->answer('GET', self::PLUGIN_PATH, 200, self::plugin());
         $this->api->answer('PATCH', self::PLUGIN_PATH.'/settings', 400, self::refusal('malformed', 'Some settings need another look.', ['settings.senderAddress' => 'This is not an email address.']));
 
@@ -468,7 +468,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
 
     public function test_saving_that_asks_for_a_reauthentication_draws_the_dialog_and_sends_the_kept_settings_once_it_is_given(): void
     {
-        $this->holding(PermissionKey::SystemPluginView, PermissionKey::SystemPluginChangeKeys);
+        $this->holding(PermissionKey::SystemPluginFaultView, PermissionKey::SystemPluginSettingView, PermissionKey::SystemPluginSettingEdit);
         $this->api->answer('GET', self::PLUGIN_PATH, 200, self::plugin());
         $this->api->answer('PATCH', self::PLUGIN_PATH.'/settings', 403, self::reauthenticationNeeded());
         $this->reauthenticationAddressAnswered();
@@ -508,7 +508,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
 
     public function test_changing_the_state_asks_for_a_reauthentication_and_finishes_with_the_kept_state(): void
     {
-        $this->holding(PermissionKey::SystemPluginView, PermissionKey::SystemPluginManage);
+        $this->holding(PermissionKey::SystemPluginFaultView, PermissionKey::SystemPluginSettingView, PermissionKey::SystemPluginDisable, PermissionKey::SystemPluginEnable, PermissionKey::SystemPluginTest);
         $this->api->answer('PUT', self::PLUGIN_PATH.'/state', 403, self::reauthenticationNeeded());
         $this->reauthenticationAddressAnswered();
 
@@ -523,7 +523,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
 
     public function test_a_state_the_api_refuses_is_shown_in_its_words(): void
     {
-        $this->holding(PermissionKey::SystemPluginView, PermissionKey::SystemPluginManage);
+        $this->holding(PermissionKey::SystemPluginFaultView, PermissionKey::SystemPluginSettingView, PermissionKey::SystemPluginDisable, PermissionKey::SystemPluginEnable, PermissionKey::SystemPluginTest);
         $this->api->answer('PUT', self::PLUGIN_PATH.'/state', 409, self::refusal('stillDependedOn', 'Something still depends on this plugin.'));
 
         $this->put('/admin/plugins/'.self::PLUGIN_ID.'/state', ['etag' => self::TAG, 'state' => 'off'])
@@ -533,7 +533,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
 
     public function test_the_self_test_sends_the_pages_idempotency_key_and_says_what_it_found(): void
     {
-        $this->holding(PermissionKey::SystemPluginView, PermissionKey::SystemPluginManage);
+        $this->holding(PermissionKey::SystemPluginFaultView, PermissionKey::SystemPluginSettingView, PermissionKey::SystemPluginDisable, PermissionKey::SystemPluginEnable, PermissionKey::SystemPluginTest);
         $this->api->answer('POST', self::PLUGIN_PATH.'/tests', 200, ['passed' => false, 'detail' => 'The outside system refused the key.']);
 
         $this->post('/admin/plugins/'.self::PLUGIN_ID.'/tests', ['idempotencyKey' => 'pageDrawnKey'])
@@ -547,7 +547,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
 
     public function test_after_a_self_test_whose_outcome_is_not_known_the_page_draws_the_key_that_was_sent(): void
     {
-        $this->holding(PermissionKey::SystemPluginView, PermissionKey::SystemPluginManage);
+        $this->holding(PermissionKey::SystemPluginFaultView, PermissionKey::SystemPluginSettingView, PermissionKey::SystemPluginDisable, PermissionKey::SystemPluginEnable, PermissionKey::SystemPluginTest);
         $this->api->always('GET', self::PLUGIN_PATH, 200, self::plugin());
         $this->api->always('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [], 'nextCursor' => null]);
         $this->api->cutOff('POST', self::PLUGIN_PATH.'/tests');
@@ -569,7 +569,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
 
     public function test_the_actions_lead_the_page_with_one_plain_switch_that_asks_first_and_nothing_between_on_and_off(): void
     {
-        $this->holding(PermissionKey::SystemPluginView, PermissionKey::SystemPluginChangeKeys, PermissionKey::SystemPluginManage);
+        $this->holding(PermissionKey::SystemPluginFaultView, PermissionKey::SystemPluginSettingView, PermissionKey::SystemPluginSettingEdit, PermissionKey::SystemPluginDisable, PermissionKey::SystemPluginEnable, PermissionKey::SystemPluginTest);
         $this->api->answer('GET', self::PLUGIN_PATH, 200, self::plugin());
         $this->api->answer('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [], 'nextCursor' => null]);
 
@@ -586,7 +586,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
 
     public function test_a_plugin_that_is_off_is_offered_switch_on_and_one_that_cannot_run_is_not_offered_the_test(): void
     {
-        $this->holding(PermissionKey::SystemPluginView, PermissionKey::SystemPluginManage);
+        $this->holding(PermissionKey::SystemPluginFaultView, PermissionKey::SystemPluginSettingView, PermissionKey::SystemPluginDisable, PermissionKey::SystemPluginEnable, PermissionKey::SystemPluginTest);
         $this->api->answer('GET', self::PLUGIN_PATH, 200, self::plugin(['state' => 'off', 'fits' => false, 'unfitReason' => null, 'incomingWebhookAddress' => null]));
         $this->api->answer('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [], 'nextCursor' => null]);
 
@@ -633,7 +633,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
 
     public function test_switching_off_sends_off_and_says_so_in_words(): void
     {
-        $this->holding(PermissionKey::SystemPluginView, PermissionKey::SystemPluginManage);
+        $this->holding(PermissionKey::SystemPluginFaultView, PermissionKey::SystemPluginSettingView, PermissionKey::SystemPluginDisable, PermissionKey::SystemPluginEnable, PermissionKey::SystemPluginTest);
         $this->api->answer('PUT', self::PLUGIN_PATH.'/state', 200, self::plugin(['state' => 'off']));
 
         $this->put('/admin/plugins/'.self::PLUGIN_ID.'/state', ['etag' => self::TAG, 'state' => 'off'])
@@ -646,7 +646,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
 
     public function test_disable_goes_with_the_tag_the_page_was_drawn_with_and_redraws_the_settings_with_the_plugins_new_tag(): void
     {
-        $this->holding(PermissionKey::SystemPluginView, PermissionKey::SystemPluginManage, PermissionKey::SystemPluginChangeKeys);
+        $this->holding(PermissionKey::SystemPluginFaultView, PermissionKey::SystemPluginSettingView, PermissionKey::SystemPluginDisable, PermissionKey::SystemPluginEnable, PermissionKey::SystemPluginTest, PermissionKey::SystemPluginSettingEdit);
         $page = 'http://localhost/admin/plugins/'.self::PLUGIN_ID;
         $drawn = '"r00000000000000000000000000000001"';
         $after = '"r00000000000000000000000000000002"';
@@ -669,7 +669,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
 
     public function test_a_change_of_state_made_since_the_page_was_drawn_is_drawn_in_place_in_the_servers_words(): void
     {
-        $this->holding(PermissionKey::SystemPluginView, PermissionKey::SystemPluginManage);
+        $this->holding(PermissionKey::SystemPluginFaultView, PermissionKey::SystemPluginSettingView, PermissionKey::SystemPluginDisable, PermissionKey::SystemPluginEnable, PermissionKey::SystemPluginTest);
         $page = 'http://localhost/admin/plugins/'.self::PLUGIN_ID;
         $drawn = '"r00000000000000000000000000000001"';
         $this->api->answer('PUT', self::PLUGIN_PATH.'/state', 412, self::refusal('changedSinceRead', 'Someone changed this since you opened it. Open it again and make your change there.'));
@@ -687,7 +687,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
 
     public function test_disable_in_place_redraws_the_head_with_enable_and_what_it_is_off(): void
     {
-        $this->holding(PermissionKey::SystemPluginView, PermissionKey::SystemPluginManage);
+        $this->holding(PermissionKey::SystemPluginFaultView, PermissionKey::SystemPluginSettingView, PermissionKey::SystemPluginDisable, PermissionKey::SystemPluginEnable, PermissionKey::SystemPluginTest);
         $page = 'http://localhost/admin/plugins/'.self::PLUGIN_ID;
         $this->api->answer('PUT', self::PLUGIN_PATH.'/state', 200, self::plugin(['state' => 'off']));
 
@@ -708,7 +708,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
 
     public function test_a_test_in_place_redraws_the_head_with_a_new_key_and_says_what_it_found_as_a_notice(): void
     {
-        $this->holding(PermissionKey::SystemPluginView, PermissionKey::SystemPluginManage);
+        $this->holding(PermissionKey::SystemPluginFaultView, PermissionKey::SystemPluginSettingView, PermissionKey::SystemPluginDisable, PermissionKey::SystemPluginEnable, PermissionKey::SystemPluginTest);
         $page = 'http://localhost/admin/plugins/'.self::PLUGIN_ID;
         $this->api->always('GET', self::PLUGIN_PATH, 200, self::plugin());
         $this->api->always('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [], 'nextCursor' => null]);
@@ -754,7 +754,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
 
     public function test_a_refused_disable_is_shown_in_place_in_the_servers_words(): void
     {
-        $this->holding(PermissionKey::SystemPluginView, PermissionKey::SystemPluginManage);
+        $this->holding(PermissionKey::SystemPluginFaultView, PermissionKey::SystemPluginSettingView, PermissionKey::SystemPluginDisable, PermissionKey::SystemPluginEnable, PermissionKey::SystemPluginTest);
         $page = 'http://localhost/admin/plugins/'.self::PLUGIN_ID;
         $words = 'The Sample mail plugin cannot be disabled yet: It keeps 2 stored files, which are opened there.';
         $this->api->answer('PUT', self::PLUGIN_PATH.'/state', 409, self::refusal('stillDependedOn', $words));

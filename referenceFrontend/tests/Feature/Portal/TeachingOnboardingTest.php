@@ -27,7 +27,7 @@ final class TeachingOnboardingTest extends PortalTestCase
     private const string CLASS_WORD = 'tourClass';
 
     /** What the person who teaches the tour holds, where they may onboard. */
-    private const array ONBOARDS = ['members.identityCheck.record'];
+    private const array ONBOARDS = ['members.identityCheck.create'];
 
     /** Now, for every test: noon of today, where the organization is. */
     private CarbonImmutable $now;
@@ -313,7 +313,7 @@ final class TeachingOnboardingTest extends PortalTestCase
 
     public function test_onboard_is_open_to_a_person_who_holds_any_permission_a_step_acts_with(): void
     {
-        $this->signInTeaching(['members.courseField.set']);
+        $this->signInTeaching(['members.courseField.edit']);
         [$registrants, $checkIns] = $this->people();
         $this->scriptRoster($this->tour(), $registrants, $checkIns);
 

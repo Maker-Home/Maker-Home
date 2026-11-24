@@ -89,7 +89,7 @@ final readonly class CancelEventRegistration
             return $pending;
         }
         // A key reaches no registration as its person or guardian, so it cancels as an admin.
-        $asAdmin = $by->isKey() || $this->reach->reachedThrough($caller, Permission::EventsRegistrationCancel, $eventRegistrationId) === [];
+        $asAdmin = $by->isKey() || $this->reach->reachedThrough($caller, [Permission::EventsEventRegistrationCancel, Permission::EventsEventRegistrationMineCancel], $eventRegistrationId) === [];
         $reason = $request->reason() ?? ($asAdmin ? 'Canceled by an admin.' : 'Canceled at the request of the person registered.');
         $byLink = in_array(TokenScope::ManageRegistrationLink, $caller->scopes, true);
         $canceled = $this->registrations->cancel($eventRegistrationId, $by, $asAdmin, $reason, $request->cancelLater(), $byLink);

@@ -31,9 +31,9 @@ final class BillingSwitchTagsTest extends StorageSwitchTestCase
         $today = $this->billingToday();
         [, $as] = $this->signedIn([...self::SWITCHES, Permission::MembersRecurringItemView]);
         $writes = [
-            'setMembershipBiller' => function () use ($today): array {
+            'switchMembershipBiller' => function () use ($today): array {
                 $membership = $this->fromSource($this->payer(), MembershipTermDays::after($today, -26), MembershipTermDays::after($today, 4));
-                $uri = '/api/v1/memberships/'.$membership->public_id.'/biller';
+                $uri = '/api/v1/memberships/'.$membership->public_id.'/switchBiller';
 
                 return [
                     'method' => 'PUT',
@@ -51,9 +51,9 @@ final class BillingSwitchTagsTest extends StorageSwitchTestCase
                     'stored' => fn (): array => $this->reread($membership)->getAttributes(),
                 ];
             },
-            'setRecurringItemBiller' => function () use ($today): array {
+            'switchRecurringItemBiller' => function () use ($today): array {
                 $tote = $this->broughtTote($this->payer(), MembershipFacts::addDays($today, 4));
-                $uri = '/api/v1/recurringItems/'.$tote->public_id.'/biller';
+                $uri = '/api/v1/recurringItems/'.$tote->public_id.'/switchBiller';
                 $body = ['billedBy' => 'here', 'paidThrough' => MembershipFacts::addDays($today, 4)];
 
                 return [

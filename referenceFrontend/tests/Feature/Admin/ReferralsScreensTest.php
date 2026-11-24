@@ -85,7 +85,7 @@ final class ReferralsScreensTest extends AdminScreenTestCase
 
     public function test_the_entry_is_drawn_disabled_for_a_person_who_may_not_list_every_membership(): void
     {
-        $this->signInHolding(['members.person.list']);
+        $this->signInHolding(['members.person.identify', 'members.personList.view']);
         $this->api->answer('GET', '/api/v1/referrals', 403, A::refusal('permissionMissing', 'You may not list memberships.', [], self::LIST));
 
         $page = $this->get('/admin/referrals');

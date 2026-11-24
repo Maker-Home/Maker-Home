@@ -9,7 +9,6 @@
 
 declare(strict_types=1);
 
-use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
@@ -32,13 +31,13 @@ use App\Http\Middleware\RequireIfMatch;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/importRuns', [ListImportRuns::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::SystemImportView),
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::post('/importRuns', [StartImportRun::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::SystemImportRun),
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -47,19 +46,19 @@ Route::post('/importRuns', [StartImportRun::class, '__invoke'])->middleware([
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::get('/importRuns/{importRunId}', [ReadImportRun::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::SystemImportView),
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::get('/importRuns/{importRunId}/unplacedRecords', [ListUnplacedRecords::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::SystemImportView),
+    CheckPermission::byPath(resource: 'importRun'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::post('/people/{personId}/importLinks', [LinkImportedRecord::class, '__invoke'])->middleware([
-    CheckPermission::namingPerson(Permission::SystemImportRun),
+    CheckPermission::byPath(namingPerson: []),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
@@ -68,15 +67,15 @@ Route::post('/people/{personId}/importLinks', [LinkImportedRecord::class, '__inv
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::delete('/people/{personId}/importLinks/{pluginId}', [UnlinkImportedRecord::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::SystemImportRun),
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::RunInProgress, RefusalCode::Unavailable),
     RequireIfMatch::none(NoIfMatch::SetMember),
 ]);
-Route::post('/importSettlements', [SettleGoneImportRecord::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::SystemImportRun),
+Route::post('/importRuns/settleGoneRecord', [SettleGoneImportRecord::class, '__invoke'])->middleware([
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),

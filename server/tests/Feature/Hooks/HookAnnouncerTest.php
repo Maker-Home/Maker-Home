@@ -183,7 +183,7 @@ final class HookAnnouncerTest extends HooksTestCase
     public function test_a_hook_fanned_out_twice_gives_each_listener_and_subscription_one_job(): void
     {
         $this->app->make(HookListeners::class)->listen(HookName::RoleGranted, RecordingHookListener::class);
-        [$adminId, $as] = $this->person([Permission::SystemWebhookSubscriptionManage]);
+        [$adminId, $as] = $this->person([Permission::SystemWebhookSubscriptionCreate, Permission::SystemWebhookSubscriptionDelete, Permission::SystemWebhookSubscriptionEdit]);
         [$subscriptionId] = $this->subscribe($adminId, $as, [HookName::RoleGranted]);
 
         $hookId = $this->announce(HookName::RoleGranted, ['personId' => $this->ids->next()->value]);

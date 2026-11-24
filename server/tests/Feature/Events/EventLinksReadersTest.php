@@ -35,7 +35,7 @@ final class EventLinksReadersTest extends InstructorClassActsTestCase
     public function test_the_people_registered_their_guardian_its_instructors_and_whoever_reads_every_event_are_given_the_links_and_nobody_else(): void
     {
         [$event, $teacher] = $this->taughtEvent();
-        [, $admin] = $this->signedIn([Permission::EventsEventManage, Permission::EventsEventViewAll]);
+        [, $admin] = $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView]);
         $this->setLinks($event, self::LINKS, $admin)->assertStatus(200);
         $registrant = $this->member(null);
         $this->registered($event, $registrant);
@@ -52,7 +52,7 @@ final class EventLinksReadersTest extends InstructorClassActsTestCase
             'the guardian of a registrant under 18' => $this->signedIn(person: $guardian)[1],
             'its instructor' => $this->signedIn(person: $teacher)[1],
             'whoever reads every event' => $admin,
-            'a key that reads every event' => KeysAlone::headers(KeysAlone::make($this->app, $this->people, [Permission::EventsEventViewAll])),
+            'a key that reads every event' => KeysAlone::headers(KeysAlone::make($this->app, $this->people, [Permission::EventsEventView, Permission::EventsEventPublisherView])),
         ];
         foreach ($given as $who => $as) {
             $this->read($event, $as)->assertJsonPath('links', self::LINKS);
@@ -79,7 +79,7 @@ final class EventLinksReadersTest extends InstructorClassActsTestCase
     public function test_once_the_event_is_canceled_only_whoever_reads_every_event_is_given_its_links(): void
     {
         [$event, $teacher] = $this->taughtEvent();
-        [, $admin] = $this->signedIn([Permission::EventsEventManage, Permission::EventsEventViewAll]);
+        [, $admin] = $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView]);
         $this->setLinks($event, self::LINKS, $admin)->assertStatus(200);
         $registrant = $this->member(null);
         $this->registered($event, $registrant);
@@ -95,7 +95,7 @@ final class EventLinksReadersTest extends InstructorClassActsTestCase
 
     public function test_a_page_of_events_reads_the_links_in_one_statement(): void
     {
-        [, $admin] = $this->signedIn([Permission::EventsEventManage, Permission::EventsEventViewAll]);
+        [, $admin] = $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView]);
         for ($made = 0; $made < 3; $made++) {
             [$event] = $this->taughtEvent(10 + $made);
             $this->setLinks($event, self::LINKS, $admin)->assertStatus(200);

@@ -66,7 +66,7 @@ final class BroadcastOperationsTest extends BroadcastsTestCase
     {
         [, $as] = $this->signedIn(self::ADMIN);
         $retired = $this->lists->subscribed();
-        $this->callOperationFromRead('PATCH', '/api/v1/mailingLists/'.$retired->public_id, ['retired' => true], $this->signedIn([Permission::MessagesListManage])[1])->assertStatus(200);
+        $this->callOperationFromRead('PATCH', '/api/v1/mailingLists/'.$retired->public_id, ['retired' => true], $this->signedIn([Permission::MessagesMailingListCreate, Permission::MessagesMailingListEdit])[1])->assertStatus(200);
         $before = DB::table('broadcasts')->count();
 
         $this->createBroadcast($as, ['name' => 'A', 'lists' => [$retired->public_id]])->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['lists.0']]]);
@@ -135,8 +135,8 @@ final class BroadcastOperationsTest extends BroadcastsTestCase
         $this->callOperation('GET', $path)->assertStatus(401);
         $this->callOperationFromRead('PATCH', $path, ['name' => 'B'], $viewer)->assertStatus(403)->assertJsonPath('error.permission', 'messages.broadcast.write');
         $this->callOperationFromRead('POST', $path.'/previews', [], $viewer)->assertStatus(403);
-        $this->callOperationFromRead('PUT', $path.'/send', ['sendAt' => null], $viewer)->assertStatus(403)->assertJsonPath('error.permission', 'messages.broadcast.send');
-        $this->callOperationFromRead('DELETE', $path.'/send', headers: $viewer)->assertStatus(403);
+        $this->callOperationFromRead('POST', $path.'/send', ['sendAt' => null], $viewer)->assertStatus(403)->assertJsonPath('error.permission', 'messages.broadcast.send');
+        $this->callOperationFromRead('POST', $path.'/cancelSend', headers: $viewer)->assertStatus(403);
         $this->callOperationFromRead('DELETE', $path, headers: $viewer)->assertStatus(403);
         $this->assertSame('draft', $this->callOperation('GET', $path, headers: $viewer)->json('status'));
     }
@@ -171,7 +171,7 @@ final class BroadcastOperationsTest extends BroadcastsTestCase
         $this->callOperationFromRead('DELETE', '/api/v1/broadcasts/'.$removable->public_id, headers: $as)->assertStatus(204);
         $this->callOperation('GET', '/api/v1/broadcasts/'.$removable->public_id, headers: $as)->assertStatus(404);
         $this->assertSame(0, DB::table('broadcast_lists')->where('broadcast_id', $removable->id)->count());
-        $this->callOperation('POST', '/api/v1/broadcasts/'.$tested->public_id.'/tests', ['version' => 'long'], $as)->assertStatus(202);
+        $this->callOperation('POST', '/api/v1/broadcasts/'.$tested->public_id.'/sendTest', ['version' => 'long'], $as)->assertStatus(202);
         $this->callOperationFromRead('DELETE', '/api/v1/broadcasts/'.$tested->public_id, headers: $as)->assertStatus(409)->assertJsonPath('error.code', 'alreadySent');
     }
 
@@ -182,7 +182,7 @@ final class BroadcastOperationsTest extends BroadcastsTestCase
         $this->lists->subscribedTo($list);
         $this->lists->subscribedTo($list);
         $broadcast = $this->broadcasts->draft([$list], [BroadcastChannel::Email, BroadcastChannel::Text, BroadcastChannel::ChatChannel], [$this->place()]);
-        $path = '/api/v1/broadcasts/'.$broadcast->public_id.'/previews';
+        $path = '/api/v1/broadcasts/'.$broadcast->public_id.'/preview';
 
         $saved = $this->callOperationFromRead('POST', $path, [], $as)->assertStatus(200)->json('messages');
         $unsaved = $this->callOperationFromRead('POST', $path, ['longVersion' => ['subject' => 'Not saved', 'body' => 'New words.']], $as)->assertStatus(200)->json('messages');
@@ -207,8 +207,8 @@ final class BroadcastOperationsTest extends BroadcastsTestCase
         $broadcast = $this->broadcasts->draft([$list]);
         $headers = [...$as, 'Idempotency-Key' => 'test-'.$this->unknownId()->value];
 
-        $this->callOperation('POST', '/api/v1/broadcasts/'.$broadcast->public_id.'/tests', ['version' => 'long'], $headers)->assertStatus(202);
-        $this->callOperation('POST', '/api/v1/broadcasts/'.$broadcast->public_id.'/tests', ['version' => 'long'], $headers)->assertStatus(202);
+        $this->callOperation('POST', '/api/v1/broadcasts/'.$broadcast->public_id.'/sendTest', ['version' => 'long'], $headers)->assertStatus(202);
+        $this->callOperation('POST', '/api/v1/broadcasts/'.$broadcast->public_id.'/sendTest', ['version' => 'long'], $headers)->assertStatus(202);
 
         $this->assertSame([['email', $address]], $this->carried(), 'Only the caller is sent it, and once.');
         $this->assertStringEndsWith("\n".self::POSTAL, $this->outbox->carried[0]['message']->text);
@@ -227,8 +227,8 @@ final class BroadcastOperationsTest extends BroadcastsTestCase
         $list = $this->lists->subscribed();
         $this->lists->subscribedTo($list);
         $broadcast = $this->broadcasts->draft([$list]);
-        $path = '/api/v1/broadcasts/'.$broadcast->public_id.'/tests';
-        $made = KeysAlone::make($this->app, $this->people, [...self::ADMIN, Permission::MembersPersonView]);
+        $path = '/api/v1/broadcasts/'.$broadcast->public_id.'/sendTest';
+        $made = KeysAlone::make($this->app, $this->people, [...self::ADMIN, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $blind = KeysAlone::make($this->app, $this->people, self::ADMIN);
         $headers = KeysAlone::headers($made);
 
@@ -236,7 +236,7 @@ final class BroadcastOperationsTest extends BroadcastsTestCase
             ->assertJsonPath('error.message', 'Name the person the test goes to.')->assertJsonStructure(['error' => ['fields' => ['toPersonId']]]);
         $nobody = $this->callOperationFromRead('POST', $path, ['version' => 'long', 'toPersonId' => $this->unknownId()->value], KeysAlone::headers($made))->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
         $this->callOperationFromRead('POST', $path, ['version' => 'long', 'toPersonId' => $admin->public_id], KeysAlone::headers($blind))->assertStatus(422)->assertJsonPath('error', $nobody->json('error'));
-        $unsending = KeysAlone::make($this->app, $this->people, [Permission::MessagesBroadcastView, Permission::MessagesBroadcastWrite, Permission::MembersPersonView]);
+        $unsending = KeysAlone::make($this->app, $this->people, [Permission::MessagesBroadcastView, Permission::MessagesBroadcastCreate, Permission::MessagesBroadcastDelete, Permission::MessagesBroadcastEdit, Permission::MessagesBroadcastPreview, Permission::MessagesBroadcastSendTest, Permission::MessagesMessageTransportView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $this->callOperationFromRead('POST', $path, ['version' => 'long', 'toPersonId' => $admin->public_id], KeysAlone::headers($unsending))->assertStatus(403)
             ->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'messages.broadcast.send');
         $this->assertSame([], $this->carried(), 'Nothing refused is sent.');
@@ -256,20 +256,20 @@ final class BroadcastOperationsTest extends BroadcastsTestCase
         [, $unreachable] = $this->signedIn(self::ADMIN);
         $broadcast = $this->broadcasts->draft([$this->lists->subscribed()], [BroadcastChannel::Text]);
 
-        $this->callOperation('POST', '/api/v1/broadcasts/'.$broadcast->public_id.'/tests', ['version' => 'short'], $unreachable)->assertStatus(422)->assertJsonPath('error.code', 'noWorkingChannel');
+        $this->callOperation('POST', '/api/v1/broadcasts/'.$broadcast->public_id.'/sendTest', ['version' => 'short'], $unreachable)->assertStatus(422)->assertJsonPath('error.code', 'noWorkingChannel');
         $number = $this->textable($admin);
-        $this->callOperation('POST', '/api/v1/broadcasts/'.$broadcast->public_id.'/tests', ['version' => 'short'], $as)->assertStatus(202);
+        $this->callOperation('POST', '/api/v1/broadcasts/'.$broadcast->public_id.'/sendTest', ['version' => 'short'], $as)->assertStatus(202);
 
         $this->assertSame([['text', $number]], $this->carried());
         $this->assertSame(BroadcastFixture::SHORT."\n\n".BroadcastWords::STOP_LINE, $this->outbox->carried[0]['message']->text);
-        $this->callOperation('POST', '/api/v1/broadcasts/'.$broadcast->public_id.'/tests', ['version' => 'middle'], $as)->assertStatus(400);
+        $this->callOperation('POST', '/api/v1/broadcasts/'.$broadcast->public_id.'/sendTest', ['version' => 'middle'], $as)->assertStatus(400);
     }
 
     public function test_a_send_is_set_only_where_the_broadcast_can_be_sent(): void
     {
         [, $as] = $this->signedIn(self::ADMIN);
         $list = $this->lists->subscribed();
-        $send = fn (string $broadcastId, ?string $sendAt = null): TestResponse => $this->callOperationFromRead('PUT', '/api/v1/broadcasts/'.$broadcastId.'/send', ['sendAt' => $sendAt], $as);
+        $send = fn (string $broadcastId, ?string $sendAt = null): TestResponse => $this->callOperationFromRead('POST', '/api/v1/broadcasts/'.$broadcastId.'/send', ['sendAt' => $sendAt], $as);
         $ordered = DB::table('broadcasts')->whereNotNull('send_at')->count();
 
         $send($this->broadcasts->draft([])->public_id)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['lists']]]);
@@ -280,8 +280,8 @@ final class BroadcastOperationsTest extends BroadcastsTestCase
         $this->callOperationFromRead('PATCH', '/api/v1/broadcasts/'.$unwritten->public_id, ['longVersion' => null], $as)->assertStatus(200);
         $send($unwritten->public_id)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['longVersion']]]);
         $send($this->broadcasts->draft([$list, $this->lists->inSourceCharge()])->public_id)->assertStatus(422)->assertJsonPath('error.code', 'inChargeElsewhere');
-        $this->callOperationFromRead('PUT', '/api/v1/broadcasts/'.$unwritten->public_id.'/send', ['sendAt' => null, 'later' => true], $as)->assertStatus(400);
-        $this->callOperationFromRead('PUT', '/api/v1/broadcasts/'.$unwritten->public_id.'/send', [], $as)->assertStatus(400);
+        $this->callOperationFromRead('POST', '/api/v1/broadcasts/'.$unwritten->public_id.'/send', ['sendAt' => null, 'later' => true], $as)->assertStatus(400);
+        $this->callOperationFromRead('POST', '/api/v1/broadcasts/'.$unwritten->public_id.'/send', [], $as)->assertStatus(400);
 
         $this->settings->set(SystemSettings::ORGANIZATION_POSTAL_ADDRESS, '');
         $send($this->broadcasts->draft([$list])->public_id)->assertStatus(422)->assertJsonPath('error.code', 'settingsNeeded')->assertJsonStructure(['error' => ['fields' => ['organizationPostalAddress']]]);
@@ -297,7 +297,7 @@ final class BroadcastOperationsTest extends BroadcastsTestCase
         [, $as] = $this->signedIn(self::ADMIN);
         $broadcast = $this->broadcasts->draft([$this->lists->subscribed()], [BroadcastChannel::Email, BroadcastChannel::Text]);
 
-        $this->callOperationFromRead('PUT', '/api/v1/broadcasts/'.$broadcast->public_id.'/send', ['sendAt' => null], $as)->assertStatus(422)->assertJsonPath('error.code', 'noWorkingChannel');
+        $this->callOperationFromRead('POST', '/api/v1/broadcasts/'.$broadcast->public_id.'/send', ['sendAt' => null], $as)->assertStatus(422)->assertJsonPath('error.code', 'noWorkingChannel');
         $this->assertNull(DB::table('broadcasts')->where('id', $broadcast->id)->value('send_at'));
     }
 
@@ -331,8 +331,8 @@ final class BroadcastOperationsTest extends BroadcastsTestCase
         $within = $this->broadcasts->draft([$mine]);
         $beyond = $this->broadcasts->draft([$mine, $theirs]);
 
-        $this->callOperationFromRead('PUT', '/api/v1/broadcasts/'.$beyond->public_id.'/send', ['sendAt' => null], $as)->assertStatus(403)->assertJsonPath('error.permission', 'messages.broadcast.send');
-        $this->callOperationFromRead('PUT', '/api/v1/broadcasts/'.$within->public_id.'/send', ['sendAt' => null], $as)->assertStatus(202);
+        $this->callOperationFromRead('POST', '/api/v1/broadcasts/'.$beyond->public_id.'/send', ['sendAt' => null], $as)->assertStatus(403)->assertJsonPath('error.permission', 'messages.broadcast.send');
+        $this->callOperationFromRead('POST', '/api/v1/broadcasts/'.$within->public_id.'/send', ['sendAt' => null], $as)->assertStatus(202);
         $this->assertNull(DB::table('broadcasts')->where('id', $beyond->id)->value('send_at'));
     }
 

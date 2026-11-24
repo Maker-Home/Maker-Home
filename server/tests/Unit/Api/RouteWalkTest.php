@@ -141,8 +141,8 @@ final class RouteWalkTest extends TestCase
         $includes = new RecordIncludes;
         $give = static fn (object $record, Caller $caller): object => new \stdClass;
         $includes->add(SampleInclude::First, static fn (): RecordInclude => new SampleRecordInclude(SampleInclude::First, Permission::MembersPersonList, $give, continuedBy: 'listPersonMessages'));
-        $includes->add(PersonInclude::Messages, static fn (): RecordInclude => new SampleRecordInclude(PersonInclude::Messages, Permission::MessagesRecordView, $give, continuedBy: 'listPersonMemberships'));
-        $includes->add(PersonInclude::Agreements, static fn (): RecordInclude => new SampleRecordInclude(PersonInclude::Agreements, Permission::MembersAgreementView, $give, continuedBy: 'readHousehold'));
+        $includes->add(PersonInclude::Messages, static fn (): RecordInclude => new SampleRecordInclude(PersonInclude::Messages, Permission::MessagesMessageView, Permission::MessagesMessageMineView, $give, continuedBy: 'listPersonMemberships'));
+        $includes->add(PersonInclude::Agreements, static fn (): RecordInclude => new SampleRecordInclude(PersonInclude::Agreements, Permission::MembersAgreementSignatureView, Permission::MembersAgreementSignatureMineView, $give, continuedBy: 'readHousehold'));
         $includes->add(RecoveryCaseInclude::Messages, fn (): RecordInclude => $this->app->make(RecoveryCaseMessagesInclude::class));
         $includes->add(RecoveryCaseInclude::Notes, fn (): RecordInclude => $this->app->make(RecoveryCaseNotesInclude::class));
         $this->app->instance(RecordIncludes::class, $includes);

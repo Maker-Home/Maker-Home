@@ -101,7 +101,7 @@ final class AgreementReportsTest extends AgreementReportsTestCase
         $version = $this->app->make(TestAgreements::class)->currentVersions([$agreement])[$agreement->id];
         $atTablet = DB::transaction(fn (): AgreementSignature|Refusal => $this->app->make(AgreementSignatures::class)->record(new SignatureToRecord($version, $person, 'Tablet Signer', AgreementSigningPlace::CheckInTablet, credentialType: AccessCredentialType::Badge, pointedByPersonKey: $instructor->id)));
         $this->assertInstanceOf(AgreementSignature::class, $atTablet);
-        [, $asOwn] = $this->signedIn([Permission::ReportsReportRun], person: $person);
+        [, $asOwn] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView], person: $person);
         $body = ['from' => $this->day(), 'to' => $this->day(), 'parameters' => ['documentId' => $agreement->public_id]];
 
         $rows = $this->rowsOf($this->runReport('agreementSignatures', $body, $this->viewer()), [$person]);
@@ -236,7 +236,7 @@ final class AgreementReportsTest extends AgreementReportsTestCase
      */
     private function viewer(): array
     {
-        [, $headers] = $this->signedIn([Permission::ReportsReportRun, Permission::MembersAgreementView, Permission::MembersPersonView, Permission::MembersMembershipView]);
+        [, $headers] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersAgreementSignatureView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView]);
 
         return $headers;
     }

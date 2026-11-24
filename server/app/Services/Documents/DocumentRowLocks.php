@@ -41,10 +41,11 @@ final readonly class DocumentRowLocks implements DocumentLocks
      *
      * @param  Document  $document  The document.
      * @param  ?Caller  $caller  Who is calling; null for the system's own act.
-     * @param  Permission  $permission  The permission the operation declares.
+     * @param  Permission|list<Permission>  $permission  The permission the operation declares, or its every-record key and
+     *                                                  its mine twin, either one answering.
      */
     #[\Override]
-    public function lockToWrite(Document $document, ?Caller $caller, Permission $permission): Document|Refusal
+    public function lockToWrite(Document $document, ?Caller $caller, Permission|array $permission): Document|Refusal
     {
         $locked = $this->attached->readLater(Document::query()->whereKey($document->id)->lockForUpdate()->firstOrFail());
         if ($caller === null) {

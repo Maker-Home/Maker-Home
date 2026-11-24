@@ -35,7 +35,7 @@ final class LegacySubscriptionTagsTest extends LegacySubscriptionsTestCase
     use GuardedWrites;
 
     /** What the admin who makes each write holds. */
-    private const array ADMIN = [Permission::MoneyLegacySubscriptionManage, Permission::MoneyLegacySubscriptionView, Permission::MoneyHeldPaymentView, Permission::MoneyHeldPaymentAssign, Permission::MembersPersonView];
+    private const array ADMIN = [Permission::MoneyLegacySubscriptionCreate, Permission::MoneyLegacySubscriptionEdit, Permission::MoneyLegacySubscriptionEnd, Permission::MoneyLegacySubscriptionView, Permission::MoneyHeldPaymentView, Permission::MoneyHeldPaymentAssign, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView];
 
     /** @var array<string, list<array{read: string, membershipId: string}>> The records made ahead, by write, each taken once. */
     private array $made = [];
@@ -104,7 +104,7 @@ final class LegacySubscriptionTagsTest extends LegacySubscriptionsTestCase
             'assignHeldPayment' => [
                 'record' => fn (): string => $take('assignHeldPayment'),
                 'write' => function (string $read, array $headers) use (&$taken): TestResponse {
-                    return $this->callOperation('POST', $read.'/assignments', ['membershipId' => $taken[$read]], [...$headers, 'Idempotency-Key' => 'assign-'.$this->unknownId()->value]);
+                    return $this->callOperation('POST', $read.'/assign', ['membershipId' => $taken[$read]], [...$headers, 'Idempotency-Key' => 'assign-'.$this->unknownId()->value]);
                 },
                 // What the payment company said of the payer, as a later report of it brings.
                 'meanwhile' => function (string $read): void {

@@ -38,8 +38,8 @@ final class PayerLegalNameTest extends LedgerTestCase
         $payer = $this->payer('Bea Legal Keyed', 'Bea Shown');
         $invoice = $this->ledgerRows->invoice($payer, [700]);
         $payment = $this->ledgerRows->pay($invoice);
-        $money = [Permission::MoneyInvoiceList, Permission::MoneyPaymentList, Permission::MoneyInvoiceView, Permission::MoneyPaymentView, Permission::MoneyAccountView];
-        $people = $this->key([...$money, Permission::MembersPersonView]);
+        $money = [Permission::MoneyInvoiceView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MoneyInvoiceView, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MoneyAccountView];
+        $people = $this->key([...$money, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $alone = $this->key($money);
 
         foreach (['/api/v1/invoices/'.$invoice->public_id => 'raisedFor.legalName', '/api/v1/payments/'.$payment->public_id => 'payerLegalName'] as $read => $field) {
@@ -95,7 +95,7 @@ final class PayerLegalNameTest extends LedgerTestCase
      */
     private function key(array $permissions): array
     {
-        [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyManage, Permission::ReportsPersonalDataExport, ...$permissions]);
+        [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace, Permission::ReportsReportRunExportPersonalData, ...$permissions]);
         $key = $this->callOperationFromRead('POST', '/api/v1/integrationKeys', [
             'name' => 'Key '.$this->ids->next()->value,
             'expiresAt' => now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z'),

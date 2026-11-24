@@ -62,7 +62,7 @@ final class PayoutReauthenticationPageTest extends SignInPagesTestCase
      */
     private function pageFor(array $signedIn, string $orderId): TestResponse
     {
-        $asked = $this->callOperationFromRead('POST', '/api/v1/reauthenticationRequests', [
+        $asked = $this->callOperationFromRead('POST', '/api/v1/tokens/current/requestReauthentication', [
             'operationId' => 'confirmCreditPayout',
             'pathParameters' => ['creditPayoutOrderId' => $orderId],
             'returnAddress' => $signedIn['client']->redirect_uris[0],

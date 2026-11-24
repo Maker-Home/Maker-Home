@@ -48,7 +48,7 @@ final class ClassPictureScreensTest extends EventsScreenTestCase
 
     public function test_a_classs_edit_form_asks_no_description_or_picture_and_draws_the_courses_with_a_link_to_edit_the_course(): void
     {
-        $this->holding(PermissionKey::EventsEventManage, PermissionKey::EventsCourseManage, PermissionKey::EventsEventViewAll);
+        $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::EventsCourseCreate, PermissionKey::EventsCourseDelete, PermissionKey::EventsCourseEdit, PermissionKey::EventsCourseInstructorCreate, PermissionKey::EventsCourseInstructorDelete, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->scriptChoices();
         $this->api->answer('GET', '/api/v1/courses/'.self::COURSE, 200, self::pictured());
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed([], ['picture' => ['id' => self::PICTURE, 'type' => 'png', 'sizeBytes' => 1200, 'width' => 640, 'height' => 360]]));
@@ -72,7 +72,7 @@ final class ClassPictureScreensTest extends EventsScreenTestCase
 
     public function test_edit_the_course_is_drawn_disabled_for_a_person_who_may_not_change_courses(): void
     {
-        $this->holding(PermissionKey::EventsEventManage, PermissionKey::EventsEventViewAll);
+        $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->scriptChoices();
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed());
 
@@ -81,7 +81,7 @@ final class ClassPictureScreensTest extends EventsScreenTestCase
 
     public function test_schedule_a_class_asks_no_description_or_picture_and_draws_the_courses(): void
     {
-        $this->holding(PermissionKey::EventsEventManage, PermissionKey::EventsCourseManage);
+        $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::EventsCourseCreate, PermissionKey::EventsCourseDelete, PermissionKey::EventsCourseEdit, PermissionKey::EventsCourseInstructorCreate, PermissionKey::EventsCourseInstructorDelete);
         $this->scriptChoices();
         $this->api->answer('GET', '/api/v1/courses/'.self::COURSE, 200, self::pictured());
 
@@ -90,7 +90,7 @@ final class ClassPictureScreensTest extends EventsScreenTestCase
 
     public function test_the_new_event_form_shows_the_picture_field_for_a_general_event_and_the_line_for_each_course_chosen(): void
     {
-        $this->holding(PermissionKey::EventsEventManage, PermissionKey::EventsCourseManage);
+        $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::EventsCourseCreate, PermissionKey::EventsCourseDelete, PermissionKey::EventsCourseEdit, PermissionKey::EventsCourseInstructorCreate, PermissionKey::EventsCourseInstructorDelete);
         $this->scriptChoices();
 
         $html = (string) $this->get('/admin/events/new')->assertOk()->getContent();

@@ -50,7 +50,7 @@ final class ShownWithTest extends TestCase
             /**
              * @param  string  $review  Shown to a holder of either permission.
              */
-            public function __construct(#[ShownWith(Permission::EventsCourseView, Permission::EventsCourseManage)] public string $review) {}
+            public function __construct(#[ShownWith(Permission::EventsCourseView, Permission::EventsCourseMineView, Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete)] public string $review) {}
         };
         $permissions = new ScriptedPermissionAnswer;
 

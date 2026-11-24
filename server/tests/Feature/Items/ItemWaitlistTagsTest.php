@@ -51,7 +51,7 @@ final class ItemWaitlistTagsTest extends ItemWaitlistsTestCase
     {
         $member = $this->member();
         [, $as] = $this->signedIn(person: $member);
-        [, $admin] = $this->signedIn([Permission::MoneyItemManage]);
+        [, $admin] = $this->signedIn([Permission::MembersItemCreate, Permission::MembersItemEdit]);
 
         $this->assertStaleRefusedAndCurrentTaken(['leaveItemWaitlist' => [
             'record' => fn (): string => '/api/v1/itemWaitlistEntries/'.$this->joined($this->fullItem(), $member)->public_id,

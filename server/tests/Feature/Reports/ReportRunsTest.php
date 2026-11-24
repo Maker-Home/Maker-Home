@@ -36,8 +36,8 @@ final class ReportRunsTest extends ReportsTestCase
 {
     public function test_the_catalogue_lists_only_the_reports_the_caller_may_run_each_with_its_definitions(): void
     {
-        [, $reports] = $this->signedIn([Permission::ReportsReportRun]);
-        [, $admin] = $this->signedIn([Permission::ReportsReportRun, Permission::MembersPersonList]);
+        [, $reports] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView]);
+        [, $admin] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView]);
 
         $this->assertNotContains('peopleList', array_column((array) $this->callOperation('GET', '/api/v1/reports', null, $reports)->assertStatus(200)->json('items'), 'key'));
         $this->callOperation('GET', '/api/v1/reports/peopleList', null, $reports)->assertStatus(403)->assertJsonPath('error.permission', 'members.person.list');
@@ -58,7 +58,7 @@ final class ReportRunsTest extends ReportsTestCase
         $this->travel(3)->days();
         $after = $this->people->person(name: 'Late Person '.$this->ids->next()->value);
         // A run for a past day tells the day each person came on file, which is for those who see the admin class.
-        [, $admin] = $this->signedIn([Permission::ReportsReportRun, Permission::MembersPersonList, Permission::MembersPersonView]);
+        [, $admin] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $yesterday = now()->subDay()->format('Y-m-d');
 
         $response = $this->callOperation('POST', '/api/v1/reports/peopleList/runs', ['on' => $yesterday], $admin)->assertStatus(202);
@@ -74,7 +74,7 @@ final class ReportRunsTest extends ReportsTestCase
 
     public function test_a_caller_without_the_reports_own_permission_cannot_run_it(): void
     {
-        [, $caller] = $this->signedIn([Permission::ReportsReportRun]);
+        [, $caller] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView]);
 
         $this->callOperation('POST', '/api/v1/reports/peopleList/runs', [], $caller)
             ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'members.person.list');
@@ -82,7 +82,7 @@ final class ReportRunsTest extends ReportsTestCase
 
     public function test_a_field_the_run_does_not_declare_and_a_day_after_today_are_refused(): void
     {
-        [, $admin] = $this->signedIn([Permission::ReportsReportRun, Permission::MembersPersonList]);
+        [, $admin] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView]);
 
         $this->callOperation('POST', '/api/v1/reports/peopleList/runs', ['colour' => 'red'], $admin)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
         $this->callOperation('POST', '/api/v1/reports/peopleList/runs', ['on' => now()->addDays(2)->format('Y-m-d')], $admin)
@@ -94,8 +94,8 @@ final class ReportRunsTest extends ReportsTestCase
     #[Group('slow')]
     public function test_a_run_is_read_only_by_its_caller_and_another_callers_run_is_not_found(): void
     {
-        [, $admin] = $this->signedIn([Permission::ReportsReportRun, Permission::MembersPersonList]);
-        [, $other] = $this->signedIn([Permission::ReportsReportRun, Permission::MembersPersonList]);
+        [, $admin] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView]);
+        [, $other] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView]);
         $runId = (string) $this->callOperation('POST', '/api/v1/reports/peopleList/runs', [], $admin)->assertStatus(202)->json('id');
 
         $read = $this->callOperation('GET', '/api/v1/reportRuns/'.$runId, null, $admin)->assertStatus(200);
@@ -106,13 +106,13 @@ final class ReportRunsTest extends ReportsTestCase
 
     public function test_a_person_the_caller_may_not_be_given_is_in_no_row_and_no_total(): void
     {
-        [$member, $caller] = $this->signedIn([Permission::ReportsReportRun]);
+        [$member, $caller] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView]);
         $stranger = $this->people->person();
         $sample = $this->sample(static fn (ReportQuery $query): array => [
             new ReportRowValues($member->publicId(), ['name' => $member->display_name, 'group' => 'a', 'count' => 2, 'dateOfBirth' => '1990-01-01']),
             new ReportRowValues($stranger->publicId(), ['name' => $stranger->display_name, 'group' => 'a', 'count' => 5, 'dateOfBirth' => '1980-01-01']),
             new ReportRowValues(null, ['name' => null, 'group' => 'b', 'count' => 1]),
-        ], Permission::MoneyAccountView);
+        ], Permission::MoneyAccountView, Permission::MoneyAccountMineView);
 
         $response = $this->callOperation('POST', '/api/v1/reports/'.$sample->key().'/runs', [], $caller)->assertStatus(202);
         $this->assertAnswersAsDeclared($response);
@@ -125,7 +125,7 @@ final class ReportRunsTest extends ReportsTestCase
     public function test_a_cell_of_a_class_the_caller_does_not_see_is_empty_and_the_reading_is_recorded(): void
     {
         $person = $this->people->person();
-        [, $admin] = $this->signedIn([Permission::ReportsReportRun, Permission::MembersPersonList]);
+        [, $admin] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView]);
         $sample = $this->sample(static fn (ReportQuery $query): array => [
             new ReportRowValues($person->publicId(), ['name' => $person->display_name, 'group' => 'a', 'count' => 1, 'dateOfBirth' => '1990-01-01']),
         ]);
@@ -142,12 +142,12 @@ final class ReportRunsTest extends ReportsTestCase
 
     public function test_a_period_is_set_beside_the_one_before_and_rows_are_grouped(): void
     {
-        [$member, $caller] = $this->signedIn([Permission::ReportsReportRun]);
+        [$member, $caller] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView]);
         $sample = $this->sample(static fn (ReportQuery $query): array => [
             new ReportRowValues($member->publicId(), ['name' => $member->display_name, 'group' => 'a', 'count' => $query->to === now()->subDay()->format('Y-m-d') ? 4 : 7]),
             new ReportRowValues(null, ['group' => 'a', 'count' => 1]),
             new ReportRowValues(null, ['group' => 'b', 'count' => 2]),
-        ], Permission::MoneyAccountView, ReportPeriodType::Period);
+        ], Permission::MoneyAccountView, Permission::MoneyAccountMineView, ReportPeriodType::Period);
         $from = now()->subDays(7)->format('Y-m-d');
         $to = now()->subDay()->format('Y-m-d');
 
@@ -159,16 +159,16 @@ final class ReportRunsTest extends ReportsTestCase
         $this->assertSame([now()->subDays(14)->format('Y-m-d'), now()->subDays(8)->format('Y-m-d')], [$sample->asked[1]->from, $sample->asked[1]->to]);
         $groups = array_map(static fn (array $row): array => array_column($row['cells'], 'value', 'column'), (array) $response->json('result.rows'));
         $this->assertSame([['a', 5], ['b', 2]], array_map(static fn (array $cells): array => [$cells['group'], $cells['count']], $groups));
-        $this->callOperation('POST', '/api/v1/reports/peopleList/runs', ['comparePrevious' => true], $this->signedIn([Permission::ReportsReportRun, Permission::MembersPersonList])[1])
+        $this->callOperation('POST', '/api/v1/reports/peopleList/runs', ['comparePrevious' => true], $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView])[1])
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['comparePrevious']]]);
     }
 
     public function test_a_heavy_report_is_worked_by_the_worker_and_its_person_is_told(): void
     {
-        [$member, $caller] = $this->signedIn([Permission::ReportsReportRun]);
+        [$member, $caller] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView]);
         $sample = $this->sample(static fn (ReportQuery $query): array => [
             new ReportRowValues($member->publicId(), ['name' => $member->display_name, 'group' => 'a', 'count' => 3]),
-        ], Permission::MoneyAccountView, heavy: true);
+        ], Permission::MoneyAccountView, Permission::MoneyAccountMineView, heavy: true);
 
         $started = $this->callOperation('POST', '/api/v1/reports/'.$sample->key().'/runs', [], $caller)->assertStatus(202);
         $this->assertAnswersAsDeclared($started);
@@ -194,8 +194,8 @@ final class ReportRunsTest extends ReportsTestCase
     public function test_a_heavy_runs_person_a_transport_could_not_reach_at_first_is_told_by_the_next_try_and_once(): void
     {
         $this->realNotifier();
-        [$member, $caller] = $this->signedIn([Permission::ReportsReportRun]);
-        $sample = $this->sample(static fn (ReportQuery $query): array => [], Permission::MoneyAccountView, heavy: true);
+        [$member, $caller] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView]);
+        $sample = $this->sample(static fn (ReportQuery $query): array => [], Permission::MoneyAccountView, Permission::MoneyAccountMineView, heavy: true);
         $runId = (string) $this->callOperation('POST', '/api/v1/reports/'.$sample->key().'/runs', [], $caller)->assertStatus(202)->json('id');
         $this->app->call([new RunHeavyReport($runId, 100), 'handle']);
         $this->outbox->unavailable[$this->emailOf($member)] = 1;
@@ -213,9 +213,9 @@ final class ReportRunsTest extends ReportsTestCase
 
     public function test_a_heavy_run_whose_report_throws_or_whose_job_failed_for_good_is_failed_and_its_person_told(): void
     {
-        [, $caller] = $this->signedIn([Permission::ReportsReportRun]);
-        $throws = $this->sample(static fn (ReportQuery $query): array => throw new \RuntimeException('The report could not be read.'), Permission::MoneyAccountView, heavy: true);
-        $killed = $this->sample(static fn (ReportQuery $query): array => [], Permission::MoneyAccountView, heavy: true);
+        [, $caller] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView]);
+        $throws = $this->sample(static fn (ReportQuery $query): array => throw new \RuntimeException('The report could not be read.'), Permission::MoneyAccountView, Permission::MoneyAccountMineView, heavy: true);
+        $killed = $this->sample(static fn (ReportQuery $query): array => [], Permission::MoneyAccountView, Permission::MoneyAccountMineView, heavy: true);
         $thrownId = (string) $this->callOperation('POST', '/api/v1/reports/'.$throws->key().'/runs', [], $caller)->assertStatus(202)->json('id');
         $killedId = (string) $this->callOperation('POST', '/api/v1/reports/'.$killed->key().'/runs', [], $caller)->assertStatus(202)->json('id');
 
@@ -240,7 +240,7 @@ final class ReportRunsTest extends ReportsTestCase
     public function test_a_run_past_its_hours_is_not_found_to_read_before_the_purge_collects_it(): void
     {
         $this->settings->set(ReportsSettings::RUN_KEEP_HOURS, 1);
-        $permissions = [Permission::ReportsReportRun, Permission::MembersPersonList];
+        $permissions = [Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView];
         [$person, $caller] = $this->signedIn($permissions);
         $runId = (string) $this->callOperation('POST', '/api/v1/reports/peopleList/runs', [], $caller)->assertStatus(202)->json('id');
         $this->callOperation('GET', '/api/v1/reportRuns/'.$runId, null, $caller)->assertStatus(200);
@@ -276,8 +276,8 @@ final class ReportRunsTest extends ReportsTestCase
     public function test_a_key_without_the_export_permission_is_refused_a_personal_report_and_one_with_it_leaves_an_export(): void
     {
         $person = $this->people->person();
-        $without = $this->key([Permission::ReportsReportRun, Permission::MembersPersonList]);
-        $with = $this->key([Permission::ReportsReportRun, Permission::MembersPersonList, VisibilityClass::Name->seenWith(), Permission::ReportsPersonalDataExport]);
+        $without = $this->key([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView]);
+        $with = $this->key([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView, VisibilityClass::Name->seenWith(), Permission::ReportsReportRunExportPersonalData]);
 
         $this->callOperation('POST', '/api/v1/reports/peopleList/runs', [], $without)->assertStatus(422)->assertJsonPath('error.code', 'exportPermissionNeeded');
         $this->assertNotContains('peopleList', array_column((array) $this->callOperation('GET', '/api/v1/reports', null, $without)->json('items'), 'key'));

@@ -101,10 +101,10 @@ final class CheckInTabletOwnReadTest extends CheckInTabletTestCase
         $tablet = $this->hardwareOf();
         $reader = $this->hardwareOf(HardwareType::Reader);
         $this->point($at['event'], $tablet['hardware']->public_id, $at['teacher'])->assertStatus(200);
-        [, $admin] = $this->signedIn([Permission::AccessHardwareView]);
+        [, $admin] = $this->signedIn([Permission::AccessHardwareView, Permission::AccessHardwareReleaseView]);
         $maker = $this->people->person();
-        $this->give($maker, [Permission::SystemIntegrationKeyManage, Permission::AccessHardwareView]);
-        $made = DB::transaction(fn (): MadeKey => $this->app->make(IntegrationKeyService::class)->make('Hardware key '.$this->unknownId()->value, [Permission::AccessHardwareView], null, null, $maker->publicId()));
+        $this->give($maker, [Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace, Permission::AccessHardwareView, Permission::AccessHardwareReleaseView]);
+        $made = DB::transaction(fn (): MadeKey => $this->app->make(IntegrationKeyService::class)->make('Hardware key '.$this->unknownId()->value, [Permission::AccessHardwareView, Permission::AccessHardwareReleaseView], null, null, $maker->publicId()));
         $named = ['eventId' => $at['event']->public_id, 'title' => $at['event']->title];
 
         $this->callOperation('GET', '/api/v1/hardware/'.$tablet['hardware']->public_id, headers: $admin)->assertStatus(200)->assertJsonPath('pointedAt', $named);

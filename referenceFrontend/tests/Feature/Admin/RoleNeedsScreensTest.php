@@ -95,8 +95,8 @@ final class RoleNeedsScreensTest extends AdminScreenTestCase
         $this->api->fallback('GET', '/api/v1/certifications', 200, A::list([self::certification('laser', 'Laser cutter'), self::certification('wood', 'Wood shop')]));
         $levels = array_fill_keys(['members', 'money', 'events', 'certifications', 'access', 'messages', 'reports', 'system'], 'none');
         $sent = ['name' => 'Shop steward', 'levels' => $levels, 'needsDrawn' => '1', 'needsCertifications' => [A::id('laser'), A::id('wood')]];
-        $this->api->answer('POST', '/api/v1/roles/'.$roleId.'/needsPreviews', 200, ['stopping' => [A::personSummary('sam', 'Sample Holder'), A::personSummary('alex', 'Another Holder')]]);
-        $this->api->answer('POST', '/api/v1/roles/'.$roleId.'/needsPreviews', 200, ['stopping' => []]);
+        $this->api->answer('POST', '/api/v1/roles/'.$roleId.'/previewNeeds', 200, ['stopping' => [A::personSummary('sam', 'Sample Holder'), A::personSummary('alex', 'Another Holder')]]);
+        $this->api->answer('POST', '/api/v1/roles/'.$roleId.'/previewNeeds', 200, ['stopping' => []]);
 
         $review = $this->post('/admin/roles/'.$roleId.'/review', $sent);
 
@@ -105,7 +105,7 @@ final class RoleNeedsScreensTest extends AdminScreenTestCase
         $html = (string) preg_replace('/\s+/', ' ', (string) $review->getContent());
         $this->assertStringContainsString('<th scope="row">Needs</th> <td>Laser cutter</td> <td>Laser cutter, Wood shop <span class="badge bg-warning-lt">Changed</span></td>', $html);
         $this->assertStringContainsString('<input type="hidden" name="needsCertifications[]" value="'.A::id('wood').'">', $html);
-        $this->assertSame(['needsCertifications' => [A::id('laser'), A::id('wood')]], $this->api->callsTo('POST', '/api/v1/roles/'.$roleId.'/needsPreviews')[0]['body']);
+        $this->assertSame(['needsCertifications' => [A::id('laser'), A::id('wood')]], $this->api->callsTo('POST', '/api/v1/roles/'.$roleId.'/previewNeeds')[0]['body']);
 
         $this->post('/admin/roles/'.$roleId.'/review', $sent)->assertOk()->assertDontSee('would stop now');
 
@@ -125,7 +125,7 @@ final class RoleNeedsScreensTest extends AdminScreenTestCase
         $this->api->fallback('GET', '/api/v1/roles/'.$roleId, 200, self::role('steward', 'Shop steward'));
         $this->api->fallback('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
         $this->api->fallback('GET', '/api/v1/givenRoles', 200, A::list([]));
-        $this->api->answer('POST', '/api/v1/roles/'.$roleId.'/needsPreviews', 422, A::refusal('unknownReference', 'There is no such certification.'));
+        $this->api->answer('POST', '/api/v1/roles/'.$roleId.'/previewNeeds', 422, A::refusal('unknownReference', 'There is no such certification.'));
         $levels = array_fill_keys(['members', 'money', 'events', 'certifications', 'access', 'messages', 'reports', 'system'], 'none');
 
         $answer = $this->from('/admin/roles/'.$roleId)->post('/admin/roles/'.$roleId.'/review', ['name' => 'Shop steward', 'levels' => $levels, 'needsDrawn' => '1', 'needsCertifications' => [A::id('gone')]]);
@@ -216,7 +216,7 @@ final class RoleNeedsScreensTest extends AdminScreenTestCase
 
     public function test_deleting_a_certification_a_role_needs_is_refused_beside_delete_in_the_servers_words(): void
     {
-        $this->signInHolding(['certifications.certification.view', 'certifications.certification.manage']);
+        $this->signInHolding(['certifications.certification.view', 'certifications.certification.create', 'certifications.certification.delete', 'certifications.certification.edit', 'certifications.certificationDocument.create']);
         $id = A::id('laser');
         $words = 'Laser cutter is needed by the role Shop steward. Remove it there first.';
         $this->api->answer('DELETE', '/api/v1/certifications/'.$id, 422, A::refusal('certificationInUse', $words));

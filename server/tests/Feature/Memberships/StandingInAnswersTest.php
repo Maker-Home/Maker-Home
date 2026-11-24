@@ -57,7 +57,7 @@ final class StandingInAnswersTest extends MembershipsTestCase
         [, $asNobody] = $this->signedIn(person: $nobody);
         [, $asMinor] = $this->signedIn(person: $minor);
         [, $asGuardian] = $this->signedIn(person: $guardian);
-        [, $accounts] = $this->signedIn([Permission::MembersPersonView, Permission::MembersMembershipView]);
+        [, $accounts] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView]);
 
         $this->callOperation('GET', '/api/v1/people/'.$nobody->public_id, headers: $asNobody)->assertStatus(200)->assertJsonPath('standing', null);
         $byGuardian = (array) $this->callOperation('GET', '/api/v1/people/'.$child->public_id, headers: $asGuardian)->assertStatus(200)->json();
@@ -71,7 +71,7 @@ final class StandingInAnswersTest extends MembershipsTestCase
     public function test_the_people_list_carries_each_person_s_standing(): void
     {
         ['adult' => $adult] = $this->fixture->family();
-        [, $as] = $this->signedIn([Permission::MembersPersonList, Permission::MembersPersonView, Permission::MembersMembershipView]);
+        [, $as] = $this->signedIn([Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView]);
 
         $page = $this->callOperation('GET', '/api/v1/people?search='.urlencode($adult->display_name), headers: $as)->assertStatus(200);
 
@@ -80,7 +80,7 @@ final class StandingInAnswersTest extends MembershipsTestCase
 
     public function test_the_people_list_derives_everyone_s_standing_as_each_is_read_alone_in_reads_that_do_not_grow_with_the_page(): void
     {
-        [$admin, $as] = $this->signedIn([Permission::MembersPersonList, Permission::MembersPersonView, Permission::MembersMembershipView]);
+        [$admin, $as] = $this->signedIn([Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView]);
         $tag = 'Batch'.bin2hex(random_bytes(4));
         $good = $this->people->person(name: "{$tag} Good");
         $this->fixture->inGoodStanding(holder: $good);
@@ -123,7 +123,7 @@ final class StandingInAnswersTest extends MembershipsTestCase
         $own = $this->fixture->inGoodStanding(holder: $member);
         ['adult' => $adult, 'membership' => $family] = $this->fixture->family();
         $none = $this->people->person(name: "{$tag} None");
-        [, $as] = $this->signedIn([Permission::MembersPersonList, Permission::MembersPersonView, Permission::MembersMembershipView]);
+        [, $as] = $this->signedIn([Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView]);
         $plan = function (Membership $membership): array {
             $plan = $this->stored(Plan::class)->whereKey($membership->plan_id)->firstOrFail();
 
@@ -147,7 +147,7 @@ final class StandingInAnswersTest extends MembershipsTestCase
     {
         $member = $this->people->person(name: 'Shortened '.bin2hex(random_bytes(4)));
         $membership = $this->fixture->inGoodStanding(holder: $member);
-        [, $as] = $this->signedIn([Permission::MembersPersonList, Permission::MembersPersonView, Permission::MembersMembershipView]);
+        [, $as] = $this->signedIn([Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView]);
         $period = $this->stored(MembershipPeriod::class)->where('membership_id', $membership->id)->sole();
 
         $this->assertInstanceOf(MembershipPeriodCorrection::class, $this->app->make(Memberships::class)->correctPeriod($period, $this->fixture->day(5), MembershipWriter::Payment));
@@ -161,7 +161,7 @@ final class StandingInAnswersTest extends MembershipsTestCase
         $tag = 'Unseen'.bin2hex(random_bytes(4));
         $member = $this->people->person(name: "{$tag} Member");
         $this->fixture->inGoodStanding(holder: $member);
-        $key = $this->key([Permission::MembersPersonList, Permission::MembersPersonView]);
+        $key = $this->key([Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
 
         $listed = (array) $this->callOperation('GET', '/api/v1/people?search='.$tag, headers: $key)->assertStatus(200)->json('items.0');
         $read = (array) $this->callOperation('GET', '/api/v1/people/'.$member->public_id, headers: $key)->assertStatus(200)->json();
@@ -212,7 +212,7 @@ final class StandingInAnswersTest extends MembershipsTestCase
     public function test_a_key_that_may_read_a_person_and_not_their_memberships_sees_no_standing_and_no_household(): void
     {
         ['adult' => $adult] = $this->fixture->family();
-        $key = $this->key([Permission::MembersPersonView]);
+        $key = $this->key([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
 
         $read = (array) $this->callOperation('GET', '/api/v1/people/'.$adult->public_id, headers: $key)->assertStatus(200)->json();
 
@@ -225,7 +225,7 @@ final class StandingInAnswersTest extends MembershipsTestCase
     {
         ['membership' => $membership, 'household' => $household] = $this->fixture->family();
         $plan = $this->stored(Plan::class)->whereKey($membership->plan_id)->firstOrFail();
-        $key = $this->key([Permission::MembersMembershipList]);
+        $key = $this->key([Permission::MembersMembershipView, Permission::MembersReferralView]);
         $countedBefore = (int) DB::table('security_events')->where('type', 'permissionRefused')->sum('count');
 
         foreach (['', 'standing=good', 'planId='.$plan->public_id, 'householdId='.$household->public_id, 'sort=paidThrough'] as $asked) {
@@ -233,7 +233,7 @@ final class StandingInAnswersTest extends MembershipsTestCase
                 ->assertJsonPath('error.devMessage', fn (string $message): bool => str_contains($message, 'members.membership.view'));
         }
         $this->assertSame($countedBefore + 5, (int) DB::table('security_events')->where('type', 'permissionRefused')->sum('count'), 'Each refusal, with no filter as with one, is counted as a security event.');
-        [, $accounts] = $this->signedIn([Permission::MembersMembershipList, Permission::MembersMembershipView]);
+        [, $accounts] = $this->signedIn([Permission::MembersReferralView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView]);
         $this->callOperation('GET', '/api/v1/memberships?householdId='.$household->public_id, headers: $accounts)->assertStatus(200)->assertJsonPath('items.0.id', $membership->public_id);
     }
 
@@ -245,7 +245,7 @@ final class StandingInAnswersTest extends MembershipsTestCase
      */
     private function key(array $permissions): array
     {
-        [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyManage, Permission::ReportsPersonalDataExport, ...$permissions]);
+        [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace, Permission::ReportsReportRunExportPersonalData, ...$permissions]);
         $made = $this->callOperationFromRead('POST', '/api/v1/integrationKeys', [
             'name' => 'Key '.$this->ids->next()->value,
             'permissions' => array_map(static fn (Permission $permission): string => $permission->value, $permissions),

@@ -231,9 +231,9 @@ final class PersonRequirementsTest extends CertificationsTestCase
         $admin = $this->keeper();
         $id = $this->certification($admin['headers']);
         $member = $this->callers->signedIn();
-        $viewer = KeysAlone::make($this->app, $this->people, [Permission::CertificationsHoldingView, Permission::MembersPersonView]);
+        $viewer = KeysAlone::make($this->app, $this->people, [Permission::CertificationsCertificationHoldingView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
 
-        $this->read($member['headers'], $member['person'], [$id])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'certifications.holding.grant');
+        $this->read($member['headers'], $member['person'], [$id])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'certifications.certificationHolding.create');
         $this->read(KeysAlone::headers($viewer), $this->people->person(), [$id])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
     }
 
@@ -242,7 +242,7 @@ final class PersonRequirementsTest extends CertificationsTestCase
         $keeper = $this->keeper($this->personWithFactor());
         $id = $this->certification($keeper['headers'], ['requirements' => [['type' => 'identityCheck']]]);
         $person = $this->people->person();
-        $key = KeysAlone::make($this->app, $this->people, [Permission::CertificationsHoldingGrant, Permission::MembersPersonView]);
+        $key = KeysAlone::make($this->app, $this->people, [Permission::CertificationsCertificationHoldingCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $token = $this->callers->withPersonalToken($keeper['person'])['headers'];
 
         foreach (['a key' => KeysAlone::headers($key), 'a personal token' => $token] as $who => $headers) {
@@ -261,7 +261,7 @@ final class PersonRequirementsTest extends CertificationsTestCase
         $other = $this->certification($admin['headers'], ['requirements' => [['type' => 'credential', 'accepts' => 'accessCard']]]);
         $this->callOperationFromRead('PUT', '/api/v1/areas/'.$top.'/requirements', ['certifications' => [['certificationId' => $entering, 'required' => true]]], $admin['headers'])->assertStatus(200);
         $person = $this->people->person();
-        $onboards = KeysAlone::make($this->app, $this->people, [Permission::AccessAccessCardAssign, Permission::MembersPersonView]);
+        $onboards = KeysAlone::make($this->app, $this->people, [Permission::AccessAccessCardCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $exports = fn (): int => DB::table('audit_entries')->where('type', 'sensitiveRead')->where('action', 'exported')->where('record_type', 'integrationKey')->where('record_public_id', $onboards->key->public_id)->count();
         $before = $exports();
 
@@ -272,8 +272,8 @@ final class PersonRequirementsTest extends CertificationsTestCase
         $ours = array_values(array_filter((array) $tool->json('items'), static fn (array $item): bool => in_array($entering, array_column($item['certifications'], 'id'), true)));
         $this->assertSame([['identityCheck', false]], array_map(static fn (array $item): array => [$item['type'], $item['met']], $ours), 'A key that holds a step for everyone is shown whether each is met.');
         $this->assertSame($before + 1, $exports(), 'A step-only key\'s read is recorded as a key\'s read of personal data.');
-        $this->read(KeysAlone::headers($onboards), $person, [$other])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'certifications.holding.grant');
-        $this->read(KeysAlone::headers($onboards), $person, [$entering])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'certifications.holding.grant');
+        $this->read(KeysAlone::headers($onboards), $person, [$other])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'certifications.certificationHolding.create');
+        $this->read(KeysAlone::headers($onboards), $person, [$entering])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'certifications.certificationHolding.create');
         $course = $this->callOperation('GET', $this->requirementsOf($person).'?courseId='.$this->ids->next()->value, headers: KeysAlone::headers($onboards))->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
         $this->assertSame(['courseId'], array_keys((array) $course->json('error.fields')));
         $this->grant(KeysAlone::headers($onboards), $person, $entering)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
@@ -295,7 +295,7 @@ final class PersonRequirementsTest extends CertificationsTestCase
         $this->read($withoutAdminWork, $person, [$id])->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
         $this->callOperation('GET', $this->requirementsOf($person), headers: $certifications)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
         $this->read($members, $person, [$id])->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
-        $this->callOperation('GET', $this->requirementsOf($person), headers: $members)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'members.identityCheck.record');
+        $this->callOperation('GET', $this->requirementsOf($person), headers: $members)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'members.identityCheck.create');
     }
 
     public function test_a_person_with_the_starting_role_employee_reads_the_tools_read_shown_whether_each_is_met(): void
@@ -315,7 +315,7 @@ final class PersonRequirementsTest extends CertificationsTestCase
 
         $ours = array_values(array_filter((array) $tool->json('items'), static fn (array $item): bool => in_array($entering, array_column($item['certifications'], 'id'), true)));
         $this->assertSame([['identityCheck', false], ['credential', false]], array_map(static fn (array $item): array => [$item['type'], $item['met']], $ours), 'A role that holds a step for everyone is shown each, the card among them.');
-        $this->read($employee['headers'], $person, [$entering])->assertStatus(403)->assertJsonPath('error.permission', 'certifications.holding.grant');
+        $this->read($employee['headers'], $person, [$entering])->assertStatus(403)->assertJsonPath('error.permission', 'certifications.certificationHolding.create');
     }
 
     public function test_a_narrowed_token_opens_the_tools_read_only_by_a_step_its_choice_gives(): void
@@ -325,7 +325,7 @@ final class PersonRequirementsTest extends CertificationsTestCase
         foreach (Area::cases() as $area) {
             $levels[$area->value] = $area === Area::Members ? Level::View : Level::None;
         }
-        $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Card desk '.$this->ids->next()->value, new AreaLevels($levels), [Permission::AccessAccessCardAssign]));
+        $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Card desk '.$this->ids->next()->value, new AreaLevels($levels), [Permission::AccessAccessCardCreate]));
         $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($assigner['person'], $role, null, ActedBy::system()));
         $person = $this->people->person();
         $membersOnly = $this->callers->withPersonalToken($assigner['person'], [TokenScope::MembersRead, TokenScope::RolePowers])['headers'];

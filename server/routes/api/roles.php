@@ -8,10 +8,10 @@
 
 declare(strict_types=1);
 
-use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\Roles\ChangeGivenRole;
@@ -37,25 +37,25 @@ use App\Http\Middleware\RequireIfMatch;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/permissions', [ListPermissions::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::SystemRoleView),
+    CheckPermission::byPath(resource: 'role'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::get('/permissions/{permissionKey}/holders', [ListPermissionHolders::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::SystemRoleView),
+    CheckPermission::byPath(resource: 'role'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::get('/roles', [ListRoles::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::SystemRoleView),
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::post('/roles', [CreateRole::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::SystemGlobalAdmin),
+    CheckPermission::allPermissions(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
@@ -64,21 +64,21 @@ Route::post('/roles', [CreateRole::class, '__invoke'])->middleware([
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::get('/roles/{roleId}', [ReadRole::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::SystemRoleView),
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::patch('/roles/{roleId}', [ChangeRole::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::SystemGlobalAdmin),
+    CheckPermission::allPermissions(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::LastSystemAdmin, RefusalCode::OwnRoles, RefusalCode::RoleHasAllPermissions, RefusalCode::UnknownReference),
     RequireIfMatch::of('roleId'),
 ]);
-Route::post('/roles/{roleId}/needsPreviews', [PreviewRoleNeeds::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::SystemGlobalAdmin),
+Route::post('/roles/{roleId}/previewNeeds', [PreviewRoleNeeds::class, '__invoke'])->middleware([
+    CheckPermission::allPermissions(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -86,7 +86,7 @@ Route::post('/roles/{roleId}/needsPreviews', [PreviewRoleNeeds::class, '__invoke
     RequireIfMatch::none(NoIfMatch::SafeToRepeat),
 ]);
 Route::delete('/roles/{roleId}', [RetireRole::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::SystemGlobalAdmin),
+    CheckPermission::allPermissions(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
@@ -94,13 +94,13 @@ Route::delete('/roles/{roleId}', [RetireRole::class, '__invoke'])->middleware([
     RequireIfMatch::of('roleId'),
 ]);
 Route::get('/givenRoles', [ListGivenRoles::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::SystemRoleView),
+    CheckPermission::byPath(resource: 'role'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::post('/people/{personId}/givenRoles', [GiveRole::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::SystemGlobalAdmin),
+    CheckPermission::allPermissions(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
@@ -109,7 +109,7 @@ Route::post('/people/{personId}/givenRoles', [GiveRole::class, '__invoke'])->mid
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::patch('/people/{personId}/givenRoles/{givenRoleId}', [ChangeGivenRole::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::SystemGlobalAdmin),
+    CheckPermission::allPermissions(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
@@ -117,7 +117,7 @@ Route::patch('/people/{personId}/givenRoles/{givenRoleId}', [ChangeGivenRole::cl
     RequireIfMatch::of('personId'),
 ]);
 Route::delete('/people/{personId}/givenRoles/{givenRoleId}', [EndGivenRole::class, '__invoke'])->middleware([
-    CheckPermission::namingPerson(Permission::SystemGlobalAdmin),
+    CheckPermission::allPermissions(namingPerson: []),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
@@ -125,7 +125,7 @@ Route::delete('/people/{personId}/givenRoles/{givenRoleId}', [EndGivenRole::clas
     RequireIfMatch::none(NoIfMatch::SetMember),
 ]);
 Route::get('/people/{personId}/permissions', [ListPersonPermissions::class, '__invoke'])->middleware([
-    CheckPermission::namingPerson(Permission::SystemRoleView),
+    CheckPermission::byPath(resource: 'role', alsoFor: [Relationship::Own], namingPerson: []),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),

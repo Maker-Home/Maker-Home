@@ -27,7 +27,7 @@ final class AddWebhookSubscriptionTest extends HooksTestCase
         $log = new MemoryLogger;
         $this->app->instance(LoggerInterface::class, $log);
         $calls = new FakeOutboundHttp;
-        [$adminId, $as] = $this->person([Permission::SystemWebhookSubscriptionManage, Permission::SystemWebhookSubscriptionView, Permission::SystemWebhookDeliveryView]);
+        [$adminId, $as] = $this->person([Permission::SystemWebhookSubscriptionCreate, Permission::SystemWebhookSubscriptionDelete, Permission::SystemWebhookSubscriptionEdit, Permission::SystemWebhookSubscriptionView, Permission::SystemWebhookDeliveryView]);
 
         $response = $this->callOperation('POST', '/api/v1/webhookSubscriptions', ['address' => $this->listener, 'hooks' => ['person.created', 'role.granted', 'person.created']], $as);
 
@@ -72,7 +72,7 @@ final class AddWebhookSubscriptionTest extends HooksTestCase
         foreach ($this->app->make(ReencryptableStores::class)->all() as $store) {
             $stores[$store->name()] = $store;
         }
-        [$adminId, $as] = $this->person([Permission::SystemWebhookSubscriptionManage]);
+        [$adminId, $as] = $this->person([Permission::SystemWebhookSubscriptionCreate, Permission::SystemWebhookSubscriptionDelete, Permission::SystemWebhookSubscriptionEdit]);
         $this->subscribe($adminId, $as, [HookName::RoleGranted]);
 
         $this->assertArrayHasKey('Outgoing webhook signing secrets', $stores);
@@ -82,7 +82,7 @@ final class AddWebhookSubscriptionTest extends HooksTestCase
 
     public function test_an_address_the_server_may_not_call_is_refused_and_nothing_is_made(): void
     {
-        [, $as] = $this->person([Permission::SystemWebhookSubscriptionManage]);
+        [, $as] = $this->person([Permission::SystemWebhookSubscriptionCreate, Permission::SystemWebhookSubscriptionDelete, Permission::SystemWebhookSubscriptionEdit]);
         $this->resolver->point('inside.example.org', ['192.0.2.1']);
         $this->resolver->point('mixed.example.org', ['93.184.215.14', 'fe80::1']);
         $before = DB::table('webhook_subscriptions')->count();
@@ -97,17 +97,17 @@ final class AddWebhookSubscriptionTest extends HooksTestCase
 
     public function test_carrying_personal_data_needs_the_permission_to_export_it(): void
     {
-        [$adminId, $as] = $this->person([Permission::SystemWebhookSubscriptionManage]);
+        [$adminId, $as] = $this->person([Permission::SystemWebhookSubscriptionCreate, Permission::SystemWebhookSubscriptionDelete, Permission::SystemWebhookSubscriptionEdit]);
         $body = ['address' => $this->listener, 'hooks' => ['membership.lapsed'], 'carriesPersonalData' => true];
 
         $this->callOperation('POST', '/api/v1/webhookSubscriptions', $body, $as)->assertStatus(422)->assertJsonPath('error.code', 'exportPermissionNeeded');
-        $this->permissions->hold($adminId, Permission::ReportsPersonalDataExport);
+        $this->permissions->hold($adminId, Permission::ReportsReportRunExportPersonalData);
         $this->callOperation('POST', '/api/v1/webhookSubscriptions', $body, $as)->assertStatus(201)->assertJsonPath('webhookSubscription.carriesPersonalData', true);
     }
 
     public function test_an_undeclared_input_field_and_an_unknown_hook_are_refused(): void
     {
-        [, $as] = $this->person([Permission::SystemWebhookSubscriptionManage]);
+        [, $as] = $this->person([Permission::SystemWebhookSubscriptionCreate, Permission::SystemWebhookSubscriptionDelete, Permission::SystemWebhookSubscriptionEdit]);
 
         $this->callOperation('POST', '/api/v1/webhookSubscriptions', ['address' => $this->listener, 'hooks' => ['person.created'], 'secret' => 'mine'], $as)
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['secret']]]);
@@ -120,7 +120,7 @@ final class AddWebhookSubscriptionTest extends HooksTestCase
     {
         $body = ['address' => $this->listener, 'hooks' => ['person.created']];
         [, $plain] = $this->person();
-        [, $as] = $this->person([Permission::SystemWebhookSubscriptionManage]);
+        [, $as] = $this->person([Permission::SystemWebhookSubscriptionCreate, Permission::SystemWebhookSubscriptionDelete, Permission::SystemWebhookSubscriptionEdit]);
         $keyId = $this->ids->next();
         $this->callers->accept('key-'.$keyId->value, new Caller(CredentialType::IntegrationKey, integrationKeyId: $keyId));
         $this->permissions->hold($keyId, Permission::SystemWebhookSubscriptionManage);

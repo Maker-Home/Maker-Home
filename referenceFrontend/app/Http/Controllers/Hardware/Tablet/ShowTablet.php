@@ -99,7 +99,7 @@ final readonly class ShowTablet
         return new Response($this->views->make('hardware.tablet.sign', [
             'refusal' => $current instanceof Refusal ? $this->refusals->forPerson($current, 'readCurrentIntegrationKey') : null,
             'readAgain' => ShowTabletClass::readAgain($current instanceof Refusal ? $this->state->pace() : $current->heartbeatIntervalSeconds),
-            'takesSignatures' => $current instanceof Refusal || in_array(PermissionKey::EventsSignatureRequestMake->value, $current->permissionsHeld, true),
+            'takesSignatures' => $current instanceof Refusal || in_array(PermissionKey::EventsSignatureRequestCreate->value, $current->permissionsHeld, true),
             'answer' => $this->answers->shown(),
             'scanAction' => $eventId === null
                 ? $this->urls->route('hardware.tablet.signScan')

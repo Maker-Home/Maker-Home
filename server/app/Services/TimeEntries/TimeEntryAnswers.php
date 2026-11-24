@@ -66,7 +66,7 @@ final readonly class TimeEntryAnswers
      */
     public function onlyPersonOf(Caller $caller, Event $event): ?string
     {
-        if (! in_array(Relationship::Instructor, $this->reach->reachedThrough($caller, Permission::EventsTimeEntryView, $event), true)) {
+        if (! in_array(Relationship::Instructor, $this->reach->reachedThrough($caller, [Permission::EventsTimeEntryView, Permission::EventsTimeEntryMineView], $event), true)) {
             return null;
         }
         if ($this->permissions->holdsForEveryRecord($caller, Permission::EventsTimeEntryView) === true) {

@@ -28,8 +28,10 @@ use Symfony\Component\HttpFoundation\Response;
  * named, asked of the one permission function. A record that is not the caller's is answered exactly as
  * one that does not exist, so nobody can count records by the answers. A public operation asks nothing.
  *
- * A path that names no record gives a relationship nothing to reach, so where the operation's permission
- * is one a relationship could give, the caller must hold it for every record, and is otherwise refused as
+ * Each record is asked by the operation's every-record key and, where it is built in as well, by its mine
+ * twin, either one answering, in the order of the permission function. A path that names no record gives a
+ * relationship nothing to reach, so where the operation is built in for someone, the caller must hold its
+ * every-record key, and is otherwise refused as
  * not permitted, as the step for the operation refuses. Where the caller's roles would give it and their
  * powers are not live, the answer, for a list and for a record alike, is that the second factor is needed
  * (SEC-21). An entry of a fixed catalogue that a path names ({@see CatalogueEntryInPath}) is no record and is
@@ -102,7 +104,7 @@ final readonly class CheckRecordPermission
             }
             foreach ($records as $record) {
                 // A person named beside an operation whose own code asks each record is asked only for their name.
-                $answer = $declared->asksEachRecord && $record instanceof Person ? true : $this->permissions->forRecord($caller, $permission, $record);
+                $answer = $declared->asksEachRecord && $record instanceof Person ? true : $this->permissions->forRecord($caller, $declared->permissions(), $record);
                 if ($declared->namesPathPerson) {
                     $answer = $this->asAboutPerson($declared, $caller, $record, $answer);
                 }

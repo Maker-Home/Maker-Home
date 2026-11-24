@@ -71,7 +71,7 @@ abstract class NoShowsTestCase extends AttendanceTestCase
     {
         $meetings = $this->meetings($class);
         $this->travelTo($meetings[count($meetings) - 1]->starts_at);
-        $this->callOperationFromRead('POST', '/api/v1/events/'.$class->public_id.'/attendanceSubmission', headers: $this->admin())->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/events/'.$class->public_id.'/submitAttendance', headers: $this->admin())->assertStatus(200);
         $this->workNoShows();
     }
 
@@ -82,7 +82,7 @@ abstract class NoShowsTestCase extends AttendanceTestCase
      */
     protected function admin(): array
     {
-        return $this->signedIn([Permission::EventsAttendanceTake, Permission::EventsEventManage, Permission::EventsEventViewAll, Permission::EventsRosterView, Permission::EventsRegistrationViewAll, Permission::MembersPersonView], person: $this->member(null))[1];
+        return $this->signedIn([Permission::EventsEventSubmitAttendance, Permission::EventsEventAttendanceEdit, Permission::EventsEventCheckInDelete, Permission::EventsEventCheckInEdit, Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::EventsEventRosterView, Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView], person: $this->member(null))[1];
     }
 
     /**

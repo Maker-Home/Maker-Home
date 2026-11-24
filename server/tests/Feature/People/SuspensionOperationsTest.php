@@ -28,11 +28,11 @@ final class SuspensionOperationsTest extends PeopleOperationsTestCase
 {
     public function test_a_suspension_takes_effect_at_once_and_ends_the_person_s_sign_in_sessions_through_the_sign_in_part_s_hook(): void
     {
-        $admin = $this->staff(Level::Manage, [Permission::MembersPersonSuspend]);
+        $admin = $this->staff(Level::Manage, [Permission::MembersPersonSuspend, Permission::MembersPersonReinstate]);
         $person = $this->asSomeone(fn (): Person => $this->fixture->withSignIn());
         $session = $this->asSomeone(fn (): SignInSession => $this->app->make(SignInSessions::class)->start($person, SignInFactor::Password, 'Sample browser', '192.0.2.10'));
 
-        $response = $this->callOperation('PUT', '/api/v1/people/'.$person->public_id.'/suspension', ['reason' => 'Left the door propped open.'], $this->withTagOf('/api/v1/people/'.$person->public_id, $this->signedIn($admin)))->assertStatus(200);
+        $response = $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/suspend', ['reason' => 'Left the door propped open.'], $this->withTagOf('/api/v1/people/'.$person->public_id, $this->signedIn($admin)))->assertStatus(200);
 
         $response->assertJsonPath('suspended', true)->assertJsonPath('suspension.reason', 'Left the door propped open.')->assertJsonPath('suspension.suspendedBy', ['id' => $admin->public_id, 'name' => $admin->display_name])->assertJsonMissingPath('suspension.suspendedByPersonId');
         $this->assertTrue($this->app->make(Suspensions::class)->isSuspended($person));
@@ -49,7 +49,7 @@ final class SuspensionOperationsTest extends PeopleOperationsTestCase
 
     public function test_suspending_a_person_who_is_suspended_is_refused_and_keeps_the_first_reason(): void
     {
-        $as = $this->signedIn($this->staff(Level::Manage, [Permission::MembersPersonSuspend]));
+        $as = $this->signedIn($this->staff(Level::Manage, [Permission::MembersPersonSuspend, Permission::MembersPersonReinstate]));
         $person = $this->person();
         $path = '/api/v1/people/'.$person->public_id.'/suspension';
         $this->callOperation('PUT', $path, ['reason' => 'The first reason.'], $this->withTagOf('/api/v1/people/'.$person->public_id, $as))->assertStatus(200);
@@ -63,12 +63,12 @@ final class SuspensionOperationsTest extends PeopleOperationsTestCase
 
     public function test_reinstating_lifts_the_suspension_and_answers_the_person(): void
     {
-        $admin = $this->staff(Level::Manage, [Permission::MembersPersonSuspend]);
+        $admin = $this->staff(Level::Manage, [Permission::MembersPersonSuspend, Permission::MembersPersonReinstate]);
         $person = $this->asSomeone(fn (): Person => $this->fixture->suspended());
         $as = $this->signedIn($admin);
 
-        $lifted = $this->callOperation('DELETE', '/api/v1/people/'.$person->public_id.'/suspension', headers: $this->withTagOf('/api/v1/people/'.$person->public_id, $as))->assertStatus(200)->assertJsonPath('id', $person->public_id);
-        $this->callOperation('DELETE', '/api/v1/people/'.$person->public_id.'/suspension', headers: [...$as, 'If-Match' => (string) $lifted->json('etag')])->assertStatus(200);
+        $lifted = $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/reinstate', headers: $this->withTagOf('/api/v1/people/'.$person->public_id, $as))->assertStatus(200)->assertJsonPath('id', $person->public_id);
+        $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/reinstate', headers: [...$as, 'If-Match' => (string) $lifted->json('etag')])->assertStatus(200);
 
         $this->assertFalse($this->app->make(Suspensions::class)->isSuspended($person));
         $this->assertSame($admin->id, $this->stored(Suspension::class)->where('person_id', $person->id)->value('lifted_by_person_id'));
@@ -79,7 +79,7 @@ final class SuspensionOperationsTest extends PeopleOperationsTestCase
     {
         $person = $this->person();
         $path = '/api/v1/people/'.$person->public_id.'/suspension';
-        $admin = $this->signedIn($this->staff(Level::Manage, [Permission::MembersPersonSuspend]));
+        $admin = $this->signedIn($this->staff(Level::Manage, [Permission::MembersPersonSuspend, Permission::MembersPersonReinstate]));
 
         $this->callOperation('PUT', $path, ['reason' => 'No.'], $this->withTagOf('/api/v1/people/'.$person->public_id, $this->signedIn($this->staff(Level::Manage))))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('PUT', $path, [], $this->withTagOf('/api/v1/people/'.$person->public_id, $admin))->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['reason']]]);

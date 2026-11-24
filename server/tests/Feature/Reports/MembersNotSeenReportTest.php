@@ -54,7 +54,7 @@ final class MembersNotSeenReportTest extends ReportsTestCase
         $this->entered($gone, $area, 100);
         $this->entered($gone, $area, 2, AccessAction::Ask);
         $this->entered($never, $area, 2, AccessAction::Ask);
-        [, $reader] = $this->signedIn([Permission::ReportsReportRun, Permission::AccessRecordView, Permission::MembersMembershipList]);
+        [, $reader] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::AccessAccessRecordView, Permission::AccessToolSessionView, Permission::MembersMembershipView, Permission::MembersReferralView]);
         $plan = $this->planOf($gone);
 
         $rows = $this->runHeavy(['on' => $this->days()->today()], $reader);
@@ -69,7 +69,7 @@ final class MembersNotSeenReportTest extends ReportsTestCase
 
     public function test_a_steward_of_some_areas_is_refused(): void
     {
-        [$person, $headers] = $this->signedIn([Permission::ReportsReportRun, Permission::MembersMembershipList]);
+        [$person, $headers] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersMembershipView, Permission::MembersReferralView]);
         $levels = [];
         foreach (CatalogueArea::cases() as $area) {
             $levels[$area->value] = $area === CatalogueArea::Access ? Level::View : Level::None;

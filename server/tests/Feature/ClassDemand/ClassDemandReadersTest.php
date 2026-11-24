@@ -61,7 +61,7 @@ final class ClassDemandReadersTest extends ClassDemandTestCase
         [$person, $teacher] = $this->teacherOf($course);
         $this->assertArrayHasKey('demand', $this->read($course, $teacher));
         $this->assertArrayHasKey('demand', $this->listed($course, $teacher));
-        [, $courseAdmin] = $this->signedIn([Permission::EventsCourseManage, Permission::CertificationsHoldingRevoke, Permission::MembersPersonView]);
+        [, $courseAdmin] = $this->signedIn([Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete, Permission::CertificationsCertificationHoldingRevoke, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
 
         $this->callOperation('DELETE', '/api/v1/courses/'.$course->public_id.'/instructors/'.$person->public_id, headers: $courseAdmin)->assertStatus(204);
 
@@ -139,7 +139,7 @@ final class ClassDemandReadersTest extends ClassDemandTestCase
             foreach (['needsTeacher=true', 'notMeetingDemand=false'] as $filter) {
                 $before = $this->refusalsCounted();
                 $refused = $this->callOperation('GET', '/api/v1/courses?'.$filter, headers: $as)->assertStatus(403)
-                    ->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', Permission::EventsDemandView->value);
+                    ->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', Permission::EventsDemandView, Permission::EventsDemandMineView->value);
                 $this->assertAnswersAsDeclared($refused);
                 $this->assertSame($before + 1, $this->refusalsCounted());
             }
@@ -240,7 +240,7 @@ final class ClassDemandReadersTest extends ClassDemandTestCase
      */
     private function key(array $permissions): array
     {
-        [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyManage, ...$permissions]);
+        [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace, ...$permissions]);
         $key = $this->callOperation('POST', '/api/v1/integrationKeys', [
             'name' => 'Key '.$this->ids->next()->value,
             'expiresAt' => CarbonImmutable::now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z'),

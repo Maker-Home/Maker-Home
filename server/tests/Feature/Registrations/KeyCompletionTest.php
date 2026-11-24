@@ -32,7 +32,7 @@ final class KeyCompletionTest extends AttendanceTestCase
     use KeyActs;
 
     /** What taking a class's attendance asks. */
-    private const array TAKING = [Permission::EventsAttendanceTake, Permission::EventsRegistrationViewAll, Permission::EventsRosterView, Permission::MembersPersonView];
+    private const array TAKING = [Permission::EventsEventSubmitAttendance, Permission::EventsEventAttendanceEdit, Permission::EventsEventCheckInDelete, Permission::EventsEventCheckInEdit, Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView, Permission::EventsEventRosterView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView];
 
     public function test_a_keys_submission_grants_each_certification_once_in_its_own_name(): void
     {
@@ -57,7 +57,7 @@ final class KeyCompletionTest extends AttendanceTestCase
         $this->freezeTime();
         [$event, $certification, $registration, $person, $as, , $later] = $this->checkedInClass(withSecond: true);
         $this->submit($event, $as)->assertStatus(200);
-        $made = KeysAlone::make($this->app, $this->people, [...self::TAKING, Permission::EventsEventManage]);
+        $made = KeysAlone::make($this->app, $this->people, [...self::TAKING, Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit]);
 
         $this->mark($registration, KeysAlone::headers($made))->assertStatus(200);
         $this->callOperationFromRead('DELETE', '/api/v1/eventRegistrations/'.($later ?? throw new \LogicException('A second one is registered.'))->public_id.'/completion', headers: KeysAlone::headers($made))->assertStatus(200);
@@ -75,7 +75,7 @@ final class KeyCompletionTest extends AttendanceTestCase
         $this->fixture->inGoodStanding(holder: $maker);
         $this->signAgreement($maker);
         [, , $registration] = $this->checkedInClass($maker);
-        $managing = KeysAlone::make($this->app, $this->people, [...self::TAKING, Permission::EventsEventManage]);
+        $managing = KeysAlone::make($this->app, $this->people, [...self::TAKING, Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit]);
 
         $this->mark($registration, KeysAlone::headers($made))->assertJsonPath('error.code', 'ownRegistration');
         $this->callOperationFromRead('DELETE', '/api/v1/eventRegistrations/'.$registration->public_id.'/completion', headers: KeysAlone::headers($made))->assertJsonPath('error.code', 'ownRegistration');
@@ -87,7 +87,7 @@ final class KeyCompletionTest extends AttendanceTestCase
     {
         $this->freezeTime();
         [$event, $certification, $registration, $person, $as, $admin] = $this->checkedInClass();
-        $unable = KeysAlone::make($this->app, $this->people, [Permission::MembersPersonView]);
+        $unable = KeysAlone::make($this->app, $this->people, [Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
 
         $this->mark($registration, KeysAlone::headers($unable))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->submit($event, KeysAlone::headers($unable))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
@@ -176,7 +176,7 @@ final class KeyCompletionTest extends AttendanceTestCase
      */
     private function submit(Event $event, array $as): TestResponse
     {
-        return $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/attendanceSubmission', headers: $as);
+        return $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/submitAttendance', headers: $as);
     }
 
     /**

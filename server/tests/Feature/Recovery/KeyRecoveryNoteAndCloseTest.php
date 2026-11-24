@@ -31,7 +31,7 @@ use Tests\Support\IntegrationKeys\KeysAlone;
 final class KeyRecoveryNoteAndCloseTest extends RecoveryTestCase
 {
     /** What an admin, or a key, who works recovery cases is given. */
-    private const array ADMIN = [Permission::MoneyRecoveryList, Permission::MoneyRecoveryView, Permission::MoneyRecoveryWork, Permission::MembersPersonView, Permission::MoneyAccountView, Permission::MessagesRecordView];
+    private const array ADMIN = [Permission::MoneyRecoveryCaseView, Permission::MoneyRecoveryCaseView, Permission::MoneyGraceExtensionDelete, Permission::MoneyGraceExtensionEdit, Permission::MoneyRecoveryCaseClose, Permission::MoneyRecoveryCaseEdit, Permission::MoneyRecoveryCaseHold, Permission::MoneyRecoveryCaseRelease, Permission::MoneyRecoveryCaseSendReminder, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MoneyAccountView, Permission::MessagesMessageView];
 
     public function test_a_key_writes_a_note_once_and_the_note_names_the_key(): void
     {
@@ -77,7 +77,7 @@ final class KeyRecoveryNoteAndCloseTest extends RecoveryTestCase
     {
         $this->freezeTime();
         $case = $this->donationCase();
-        $unable = KeysAlone::make($this->app, $this->people, [Permission::MoneyRecoveryView, Permission::MembersPersonView]);
+        $unable = KeysAlone::make($this->app, $this->people, [Permission::MoneyRecoveryCaseView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         [$admin, $as] = $this->signedIn(self::ADMIN);
 
         $this->note($case, KeysAlone::headers($unable))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
@@ -162,7 +162,7 @@ final class KeyRecoveryNoteAndCloseTest extends RecoveryTestCase
      */
     private function close(RecoveryCase $case, array $headers): TestResponse
     {
-        return $this->callOperationFromRead('PUT', '/api/v1/recoveryCases/'.$case->public_id.'/closure', ['reason' => 'Paid in person.'], $headers);
+        return $this->callOperationFromRead('POST', '/api/v1/recoveryCases/'.$case->public_id.'/close', ['reason' => 'Paid in person.'], $headers);
     }
 
     /**

@@ -46,8 +46,8 @@ final readonly class ReadableDocuments
      */
     public function readsEvery(Caller $caller): bool
     {
-        return $this->permissions->holdsForEveryRecord($caller, Permission::MessagesDocumentViewAll) === true
-            || $this->permissions->holdsForEveryRecord($caller, Permission::MessagesDocumentManage) === true;
+        return $this->permissions->holdsForEveryRecord($caller, Permission::MessagesDocumentView) === true
+            || $this->permissions->holdsForEveryRecord($caller, Permission::MessagesDocumentEdit) === true;
     }
 
     /**
@@ -66,7 +66,7 @@ final readonly class ReadableDocuments
         if ($documents === [] || $this->readsEvery($caller)) {
             return $documents;
         }
-        $scoped = ! TokenChoice::admits($caller, Permission::MessagesDocumentRead, false);
+        $scoped = ! TokenChoice::admits($caller, Permission::MessagesDocumentMineView, false);
         $reached = [];
         $keys = $scoped ? [] : $this->askKeys($caller, $documents, $current);
 
@@ -79,7 +79,7 @@ final readonly class ReadableDocuments
                 return true;
             }
 
-            return ! $scoped && ($reached[$keys[$document->id]] ??= $this->permissions->forRecord($caller, Permission::MessagesDocumentRead, new DocumentForAudience($document, $current[$document->id], $audience)) === true);
+            return ! $scoped && ($reached[$keys[$document->id]] ??= $this->permissions->forRecord($caller, Permission::MessagesDocumentMineView, new DocumentForAudience($document, $current[$document->id], $audience)) === true);
         }));
     }
 

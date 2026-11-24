@@ -443,7 +443,7 @@ final class KeyVolumeAlertTest extends IntegrationKeysTestCase
      */
     private function key(): IntegrationKey
     {
-        return $this->app->make(IntegrationKeyService::class)->make('Key '.$this->ids->next()->value, [Permission::SystemJobView], null, null, $this->ids->next())->key;
+        return $this->app->make(IntegrationKeyService::class)->make('Key '.$this->ids->next()->value, [Permission::SystemJobView, Permission::SystemScheduledJobView], null, null, $this->ids->next())->key;
     }
 
     /**

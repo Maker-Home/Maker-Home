@@ -24,7 +24,7 @@ final class TextConsentOperationsTest extends NotificationChoicesTestCase
 
     public function test_a_person_reads_the_wording_agrees_at_their_confirmed_number_and_withdraws(): void
     {
-        [$person, $own] = $this->signedIn([Permission::MessagesPreferenceView, Permission::MessagesTextConsentGive, Permission::MessagesTextConsentWithdraw]);
+        [$person, $own] = $this->signedIn([Permission::MessagesNotificationPreferenceView, Permission::MessagesTextConsentView, Permission::MessagesTextConsentGive, Permission::MessagesTextConsentDelete]);
         $number = $this->phone($person, '+1 555 010 4490');
         $path = "/api/v1/people/{$person->public_id}/textConsent";
 
@@ -103,7 +103,7 @@ final class TextConsentOperationsTest extends NotificationChoicesTestCase
         $subject = $this->people->person();
         $number = $this->phone($subject);
         $this->consent($subject, $number);
-        $all = [Permission::MessagesPreferenceView, Permission::MessagesTextConsentGive, Permission::MessagesTextConsentWithdraw];
+        $all = [Permission::MessagesNotificationPreferenceView, Permission::MessagesTextConsentView, Permission::MessagesTextConsentGive, Permission::MessagesTextConsentDelete];
         [, $asStranger] = $this->signedIn($all);
         [$admin, $asAdmin] = $this->signedIn($all);
         $this->permissions->reach($admin->publicId(), $subject->public_id);

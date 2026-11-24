@@ -165,11 +165,13 @@ final readonly class ManagedEventListReport implements ListReport, WholeReport
 
     /**
      * The permission that reads every event as admins see it.
+     *
+     * @return list<Permission>
      */
     #[\Override]
-    public function permission(): Permission
+    public function permissions(): array
     {
-        return Permission::EventsEventViewAll;
+        return [Permission::EventsEventView];
     }
 
     /**

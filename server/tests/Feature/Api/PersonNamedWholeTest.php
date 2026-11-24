@@ -26,7 +26,7 @@ final class PersonNamedWholeTest extends IntegrationKeysTestCase
     public function test_a_key_that_may_read_memberships_and_not_names_is_given_no_membership_and_no_export_is_recorded(): void
     {
         $membership = $this->app->make(MembershipFixture::class)->inGoodStanding();
-        $key = $this->key(['members.membership.list', 'members.membership.view']);
+        $key = $this->key(['members.referral.view', 'members.membership.view', 'members.freeMonthGrant.view']);
 
         $this->app->make(MembershipFixture::class)->inGoodStanding();
         $list = $this->callOperation('GET', '/api/v1/memberships?limit=1', headers: $this->withKey($key['key']))->assertStatus(200);
@@ -42,7 +42,7 @@ final class PersonNamedWholeTest extends IntegrationKeysTestCase
     public function test_a_key_that_may_not_name_holders_is_answered_an_empty_page_without_reading_who_holds_them(): void
     {
         $this->app->make(MembershipFixture::class)->inGoodStanding();
-        $key = $this->key(['members.membership.list', 'members.membership.view']);
+        $key = $this->key(['members.referral.view', 'members.membership.view', 'members.freeMonthGrant.view']);
         $read = [];
         DB::listen(static function (QueryExecuted $query) use (&$read): void {
             $read[] = $query->sql;
@@ -57,8 +57,8 @@ final class PersonNamedWholeTest extends IntegrationKeysTestCase
     public function test_a_key_that_may_read_households_and_not_names_finds_none(): void
     {
         ['household' => $household] = $this->app->make(MembershipFixture::class)->family();
-        $key = $this->key(['members.membership.view']);
-        $named = $this->key(['members.membership.view', 'members.person.view']);
+        $key = $this->key(['members.membership.view', 'members.freeMonthGrant.view']);
+        $named = $this->key(['members.membership.view', 'members.freeMonthGrant.view', 'members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view']);
 
         $hidden = $this->callOperation('GET', '/api/v1/households/'.$household->public_id, headers: $this->withKey($key['key']))->assertStatus(404);
         $missing = $this->callOperation('GET', '/api/v1/households/'.$this->ids->next()->value, headers: $this->withKey($key['key']))->assertStatus(404);
@@ -84,7 +84,7 @@ final class PersonNamedWholeTest extends IntegrationKeysTestCase
 
     public function test_a_key_that_may_create_people_and_see_names_is_answered_the_person_and_their_possible_duplicates(): void
     {
-        $key = $this->key(['members.person.create', 'members.person.view']);
+        $key = $this->key(['members.person.create', 'members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view']);
         $name = 'Made '.$this->ids->next()->value;
         $email = 'made-'.strtolower($this->ids->next()->value).'@example.org';
         $first = $this->callOperation('POST', '/api/v1/people', ['legalName' => $name, 'email' => $email], $this->withKey($key['key']))->assertStatus(201);
@@ -102,7 +102,7 @@ final class PersonNamedWholeTest extends IntegrationKeysTestCase
      */
     private function key(array $permissions): array
     {
-        $admin = $this->admin([Area::System->value => Level::Manage, Area::Members->value => Level::Manage], [Permission::ReportsPersonalDataExport]);
+        $admin = $this->admin([Area::System->value => Level::Manage, Area::Members->value => Level::Manage], [Permission::ReportsReportRunExportPersonalData]);
 
         return $this->makeKey($admin['headers'], $permissions, ['expiresAt' => now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z')]);
     }

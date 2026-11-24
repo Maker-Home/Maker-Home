@@ -66,7 +66,7 @@ final class SigningSecretTest extends SigningTestCase
 
     public function test_a_links_secret_is_kept_nowhere(): void
     {
-        $this->api->answer('POST', '/api/v1/linkExchanges', 201, $this->exchanged());
+        $this->api->answer('POST', '/api/v1/linkSessions', 201, $this->exchanged());
         $this->scriptRequest('open');
 
         $landed = $this->get('/sign/open?secret='.self::LINK_SECRET)->assertStatus(303)->assertHeader('Referrer-Policy', 'no-referrer');

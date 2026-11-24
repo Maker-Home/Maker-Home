@@ -14,7 +14,7 @@ use App\Enums\Integrations\PluginState;
 use App\Enums\Memberships\MembershipBiller;
 use App\Enums\Memberships\MembershipWriter;
 use App\Http\Requests\BillingSwitch\ListBillerSwitchesRequest;
-use App\Http\Requests\BillingSwitch\SetMembershipBillerRequest;
+use App\Http\Requests\BillingSwitch\SwitchMembershipBillerRequest;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\MembershipPeriod;
 use App\Models\Memberships\Plan;
@@ -57,7 +57,7 @@ use Tests\Support\Imports\HeldRecords;
 abstract class BillingSwitchTestCase extends BillingTestCase
 {
     /** What an admin who reads the list and switches memberships is given. */
-    protected const array SWITCHES = [Permission::MoneySwitchView, Permission::MoneySwitchManage, Permission::MembersPersonView, Permission::MoneyAccountView];
+    protected const array SWITCHES = [Permission::MoneyBillerSwitchView, Permission::MoneyBillerSwitchRecordHandedOverMethods, Permission::MoneyBillerSwitchSwitchBiller, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MoneyAccountView];
 
     /** The services of the part, made afresh after the plugins are read. */
     private const array PART = [SourceStandings::class, BillerSwitchReadiness::class, BillerSwitchList::class, BillerSwitches::class, ImportRuns::class];
@@ -98,7 +98,7 @@ abstract class BillingSwitchTestCase extends BillingTestCase
     protected function callOperation(string $method, string $uri, ?array $body = null, array $headers = []): TestResponse
     {
         $response = parent::callOperation($method, $uri, $body, $headers);
-        foreach ([ListBillerSwitchesRequest::class, SetMembershipBillerRequest::class] as $formRequest) {
+        foreach ([ListBillerSwitchesRequest::class, SwitchMembershipBillerRequest::class] as $formRequest) {
             $this->app->forgetInstance($formRequest);
         }
 
@@ -217,7 +217,7 @@ abstract class BillingSwitchTestCase extends BillingTestCase
             $body['reason'] = $reason;
         }
 
-        return $this->callOperationFromRead('PUT', '/api/v1/memberships/'.$membership->public_id.'/biller', $body, ['Idempotency-Key' => 'switch-'.$this->ids->next()->value, ...$headers]);
+        return $this->callOperationFromRead('POST', '/api/v1/memberships/'.$membership->public_id.'/switchBiller', $body, ['Idempotency-Key' => 'switch-'.$this->ids->next()->value, ...$headers]);
     }
 
     /**

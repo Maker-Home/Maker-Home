@@ -35,7 +35,7 @@ final class RepeatsAtOnceTest extends EventsTestCase
         $gatekeeper->prepare('SELECT pg_advisory_lock(hashtextextended(?, 0))')->execute([$gate]);
         $started = [];
         foreach ([2, 3] as $index => $count) {
-            $call = ['path' => "/api/v1/events/{$event->public_id}/repeats", 'method' => 'POST', 'body' => ['recurrence' => ['frequency' => 'weekly', 'count' => $count]], 'headers' => [...$as, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value], 'address' => '2001:db8:52:ff::'.dechex($index + 1), 'gate' => $gate];
+            $call = ['path' => "/api/v1/events/{$event->public_id}/repeat", 'method' => 'POST', 'body' => ['recurrence' => ['frequency' => 'weekly', 'count' => $count]], 'headers' => [...$as, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value], 'address' => '2001:db8:52:ff::'.dechex($index + 1), 'gate' => $gate];
             $process = proc_open([PHP_BINARY, '-r', TestClock::carriedInto(ConcurrentMeetings::command($call))], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, dirname(__DIR__, 3));
             $this->assertIsResource($process);
             $started[] = [$process, $pipes];

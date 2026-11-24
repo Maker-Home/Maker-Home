@@ -195,7 +195,7 @@ abstract class SignInPagesTestCase extends SignInTestCase
      */
     protected function reauthenticationAskedFor(array $caller): string
     {
-        $asked = $this->callOperation('POST', '/api/v1/reauthenticationRequests', [
+        $asked = $this->callOperation('POST', '/api/v1/tokens/current/requestReauthentication', [
             'operationId' => 'registerClient',
             'pathParameters' => (object) [],
             'returnAddress' => $caller['client']->redirect_uris[0],

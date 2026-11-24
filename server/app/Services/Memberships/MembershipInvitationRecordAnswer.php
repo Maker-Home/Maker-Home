@@ -97,6 +97,6 @@ final readonly class MembershipInvitationRecordAnswer implements PathRecordAnswe
     {
         return ! $caller->isNobody()
             && $this->reads->holdsFor($caller, ReadMembership::class, $membership)
-            && $this->permissions->forRecord($caller, Permission::MembersHouseholdManage, $membership) === true;
+            && $this->permissions->forRecord($caller, [Permission::MembersMembershipPersonCreate, Permission::MembersMembershipPersonMineCreate], $membership) === true;
     }
 }

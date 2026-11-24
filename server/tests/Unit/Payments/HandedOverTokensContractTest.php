@@ -18,7 +18,7 @@ final class HandedOverTokensContractTest extends TestCase
     public function test_both_tokens_of_a_handed_over_pair_are_marked_secret_on_an_operation_any_client_may_call(): void
     {
         $contract = ContractFiles::read(dirname(__DIR__, 4).'/api/openapi.json');
-        $operation = $contract['paths']['/api/v1/paymentPlugins/{pluginId}/handedOverMethods']['post'] ?? null;
+        $operation = $contract['paths']['/api/v1/paymentPlugins/{pluginId}/recordHandedOverMethods']['post'] ?? null;
         $this->assertIsArray($operation);
         $this->assertArrayNotHasKey('x-firstParty', $operation, 'An admin records a hand-over from any client.');
         $schema = $contract['components']['schemas']['recordHandedOverMethodsRequest'] ?? null;

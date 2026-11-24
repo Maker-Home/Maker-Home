@@ -51,7 +51,7 @@ final readonly class ConfirmListSubscription
     {
         $caller = Caller::of($request);
         $subject = $this->subjects->subjectOf($caller);
-        if (! $subject instanceof ListSubscriptionRequest || $this->permissions->forRecord($caller, Permission::MessagesSubscriptionOwn, $subject) !== true) {
+        if (! $subject instanceof ListSubscriptionRequest || $this->permissions->forRecord($caller, Permission::MessagesAddressSubscriptionMineConfirm, $subject) !== true) {
             return StandardRefusals::notFound();
         }
         $subscription = $this->subscriptions->confirm($subject);

@@ -47,7 +47,7 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
     /** The moment the tests stop the clock on as Starts is filled with it. */
     private const string NOW_TYPED = '2030-01-15T09:30';
 
-    private const array ALL = ['messages.broadcast.view', 'messages.broadcast.write', 'messages.broadcast.send'];
+    private const array ALL = ['messages.broadcast.view', 'messages.broadcast.create', 'messages.broadcast.delete', 'messages.broadcast.edit', 'messages.broadcast.preview', 'messages.broadcast.sendTest', 'messages.messageTransport.view', 'messages.broadcast.send', 'messages.announcement.create', 'messages.announcement.delete', 'messages.announcement.edit', 'messages.broadcast.cancelSend'];
 
     public function test_the_menu_offers_announcements_after_broadcasts_to_a_person_who_may_read_broadcasts(): void
     {
@@ -63,7 +63,7 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
 
     public function test_the_menu_draws_announcements_disabled_for_a_person_who_may_not_read_broadcasts(): void
     {
-        $this->signInHolding(['messages.list.view']);
+        $this->signInHolding(['messages.mailingList.view']);
         $this->api->answer('GET', '/api/v1/announcements', 200, A::list([]));
 
         self::assertMenuDisables($this->get('/admin/announcements')->assertOk(), 'Announcements');
@@ -141,7 +141,7 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
 
     public function test_where_the_transports_cannot_be_read_the_form_says_so_and_still_asks_the_rest(): void
     {
-        $this->signInHolding(['messages.broadcast.view', 'messages.broadcast.send']);
+        $this->signInHolding(['messages.broadcast.view', 'messages.broadcast.send', 'messages.announcement.create', 'messages.announcement.delete', 'messages.announcement.edit', 'messages.broadcast.cancelSend']);
         $this->api->answer('GET', '/api/v1/messageTransports', 403, A::refusal('permissionMissing', 'You can\'t see the message transports.', permission: 'messages.broadcast.write'));
 
         $page = $this->get('/admin/announcements/new')->assertOk();

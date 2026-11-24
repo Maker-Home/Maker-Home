@@ -55,8 +55,8 @@ final class OnboardingCredentialTest extends PortalTestCase
     private const string BADGE = 'MHB1.Tq8Lr2TzKc6Nv4Yb9Jd3Hs5Fx7Gm1Pa0Ue.k3Vt9Rz2Qw6Ly8Nc4Bd1Hf5Xs7Jm0Gp';
 
     /** What a person who onboards and gives cards holds. */
-    private const array ONBOARDS = ['members.person.list', 'members.person.view', 'members.agreement.view', 'members.identityCheck.view', 'members.identityCheck.record',
-        'members.privatePhoto.set', 'access.accessCard.view', 'access.accessCard.assign'];
+    private const array ONBOARDS = ['members.person.identify', 'members.personList.view', 'members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view', 'members.agreementSignature.view', 'members.identityCheck.view', 'members.identityCheck.create',
+        'members.privatePhoto.edit', 'access.accessCard.view', 'access.accessCard.create'];
 
     /** Now: noon of today, where the organization is. */
     private CarbonImmutable $now;
@@ -217,7 +217,7 @@ final class OnboardingCredentialTest extends PortalTestCase
 
     public function test_assign_card_is_drawn_disabled_without_the_permission_to_assign_one(): void
     {
-        $this->scriptPage([], permissions: array_values(array_diff(self::ONBOARDS, ['access.accessCard.assign'])));
+        $this->scriptPage([], permissions: array_values(array_diff(self::ONBOARDS, ['access.accessCard.create'])));
 
         $page = $this->get(self::PAGE)->assertOk();
 
@@ -250,7 +250,7 @@ final class OnboardingCredentialTest extends PortalTestCase
 
     public function test_the_scan_panel_goes_to_the_first_badge_step_shown_and_enabled(): void
     {
-        $this->scriptPage([], permissions: ['members.person.list', 'members.person.view', 'members.courseField.set'], requirements: [R::credential('either', null), R::credential('badge', false)]);
+        $this->scriptPage([], permissions: ['members.person.identify', 'members.personList.view', 'members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view', 'members.courseField.edit'], requirements: [R::credential('either', null), R::credential('badge', false)]);
 
         $page = $this->get(self::PAGE)->assertOk();
         $steps = InPlace::part((string) $page->getContent(), ShowOnboardingPerson::STEPS);
@@ -262,7 +262,7 @@ final class OnboardingCredentialTest extends PortalTestCase
 
     public function test_a_caller_who_may_neither_see_nor_assign_cards_is_drawn_the_step_done_or_not_as_the_server_says(): void
     {
-        $permissions = array_values(array_diff(self::ONBOARDS, ['access.accessCard.view', 'access.accessCard.assign']));
+        $permissions = array_values(array_diff(self::ONBOARDS, ['access.accessCard.view', 'access.accessCard.create']));
         $this->scriptPage(null, permissions: $permissions, met: true);
         $done = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ShowOnboardingPerson::STEPS);
         $this->scriptPage(null, permissions: $permissions, met: false);
@@ -286,14 +286,14 @@ final class OnboardingCredentialTest extends PortalTestCase
         $answers = ['theirs' => '', 'another' => '', 'refused' => ''];
         foreach (['theirs' => [200, self::row(self::NEW_MEMBER, 'Sam')], 'another' => [200, self::row(A::id('other'), 'Someone Else')],
             'refused' => [422, ['error' => A::refusal('credentialNotAccepted', 'This code is not known.')['error'] + ['reason' => 'credentialUnknown']]]] as $case => [$status, $body]) {
-            $this->api->answer('POST', '/api/v1/people/identifications', $status, $body);
+            $this->api->answer('POST', '/api/v1/people/identify', $status, $body);
             $this->call('POST', self::PAGE.'/badgeScans', ['credential' => self::BADGE], [], [], InPlace::pressed(ShowOnboardingPerson::STEPS, self::PAGE_ADDRESS))
                 ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::PAGE_ADDRESS);
             $this->scriptPage([], accepts: 'badge');
             $answers[$case] = InPlace::part((string) $this->get(self::PAGE, InPlace::read(ShowOnboardingPerson::STEPS))->assertOk()->getContent(), ShowOnboardingPerson::STEPS);
         }
 
-        $this->assertSame(['code' => self::BADGE], $this->api->callsTo('POST', '/api/v1/people/identifications')[0]['body']);
+        $this->assertSame(['code' => self::BADGE], $this->api->callsTo('POST', '/api/v1/people/identify')[0]['body']);
         $this->assertMatchesRegularExpression('#mh-scan__answer--accepted.*?The badge is Sam(?:&\#039;|\')s\.#s', $answers['theirs']);
         $this->assertMatchesRegularExpression('#mh-scan__answer--refused.*?That badge is someone else(?:&\#039;|\')s\.#s', $answers['another']);
         $this->assertMatchesRegularExpression('#mh-scan__answer--refused.*?This code is not known\.#s', $answers['refused']);
@@ -306,7 +306,7 @@ final class OnboardingCredentialTest extends PortalTestCase
 
     public function test_scan_badge_is_drawn_disabled_without_the_permission_to_list_people_and_is_gone_once_met(): void
     {
-        $this->scriptPage([], accepts: 'badge', permissions: array_values(array_diff(self::ONBOARDS, ['members.person.list'])));
+        $this->scriptPage([], accepts: 'badge', permissions: array_values(array_diff(self::ONBOARDS, ['members.person.identify', 'members.personList.view'])));
         $page = $this->get(self::PAGE)->assertOk();
         self::assertControlDisabled($page, 'scanPanelButton');
         $page->assertDontSee('id="scanForm"', false);

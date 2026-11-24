@@ -14,7 +14,7 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The operations setHardwareDemonstration and clearHardwareDemonstration (docs/design.md R576, D240,
+ * The operations startHardwareDemonstration and endHardwareDemonstration (docs/design.md R576, D240,
  * SEC-59, AUD-1): a reader is put in a demonstration by an admin who may manage hardware, with a
  * reauthentication, and taken out with none; the end given is kept, and two hours ahead where none is; an end
  * past a day ahead, or not later than now, and a name of the wrong shape are refused and change nothing;
@@ -206,7 +206,7 @@ final class DemonstrationOperationsTest extends HardwareTestCase
      */
     private function demonstrate(string $id, array $body, array $as): TestResponse
     {
-        return $this->callOperationFromRead('PUT', '/api/v1/hardware/'.$id.'/demonstration', $body, $as);
+        return $this->callOperationFromRead('POST', '/api/v1/hardware/'.$id.'/startDemonstration', $body, $as);
     }
 
     /**
@@ -218,7 +218,7 @@ final class DemonstrationOperationsTest extends HardwareTestCase
      */
     private function clear(string $id, array $as): TestResponse
     {
-        return $this->callOperationFromRead('DELETE', '/api/v1/hardware/'.$id.'/demonstration', headers: $as);
+        return $this->callOperationFromRead('POST', '/api/v1/hardware/'.$id.'/endDemonstration', headers: $as);
     }
 
     /**

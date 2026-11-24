@@ -23,7 +23,7 @@ final class PlanOperationsTest extends MembershipsTestCase
 {
     public function test_a_plan_is_made_audited_and_answered_as_declared(): void
     {
-        [$treasurer, $as] = $this->signedIn([Permission::MoneyPlanManage]);
+        [$treasurer, $as] = $this->signedIn([Permission::MembersPlanCreate, Permission::MembersPlanEdit]);
 
         $response = $this->callOperationFromRead('POST', '/api/v1/plans', $this->planBody('Plan made'), $as);
 
@@ -40,7 +40,7 @@ final class PlanOperationsTest extends MembershipsTestCase
 
     public function test_a_repeat_of_create_plan_with_the_same_idempotency_key_makes_one_plan_and_answers_the_first(): void
     {
-        [, $as] = $this->signedIn([Permission::MoneyPlanManage]);
+        [, $as] = $this->signedIn([Permission::MembersPlanCreate, Permission::MembersPlanEdit]);
         $headers = [...$as, 'Idempotency-Key' => 'createPlan-'.$this->unknownId()->value];
         $name = 'Plan once '.$this->unknownId()->value;
 
@@ -63,7 +63,7 @@ final class PlanOperationsTest extends MembershipsTestCase
 
     public function test_an_undeclared_field_a_missing_field_and_a_number_sent_as_text_are_refused(): void
     {
-        [, $as] = $this->signedIn([Permission::MoneyPlanManage]);
+        [, $as] = $this->signedIn([Permission::MembersPlanCreate, Permission::MembersPlanEdit]);
         $before = DB::table('plans')->count();
 
         $this->callOperationFromRead('POST', '/api/v1/plans', [...$this->planBody('Extra'), 'grants' => 'door'], $as)
@@ -98,7 +98,7 @@ final class PlanOperationsTest extends MembershipsTestCase
     public function test_a_change_changes_only_what_it_sends_and_is_audited(): void
     {
         $plan = $this->fixture->plan();
-        [$treasurer, $as] = $this->signedIn([Permission::MoneyPlanManage]);
+        [$treasurer, $as] = $this->signedIn([Permission::MembersPlanCreate, Permission::MembersPlanEdit]);
 
         $response = $this->callOperationFromRead('PATCH', '/api/v1/plans/'.$plan->public_id, ['price' => ['amount' => 3000, 'currency' => 'USD'], 'publicCanBuy' => false], $as);
 
@@ -113,7 +113,7 @@ final class PlanOperationsTest extends MembershipsTestCase
     public function test_a_price_below_nothing_is_refused_when_a_plan_is_made_and_when_it_is_changed(): void
     {
         $plan = $this->fixture->plan();
-        [, $as] = $this->signedIn([Permission::MoneyPlanManage]);
+        [, $as] = $this->signedIn([Permission::MembersPlanCreate, Permission::MembersPlanEdit]);
         $before = DB::table('plans')->count();
 
         $this->callOperationFromRead('POST', '/api/v1/plans', [...$this->planBody('Negative'), 'price' => ['amount' => -2500, 'currency' => 'USD']], $as)
@@ -132,7 +132,7 @@ final class PlanOperationsTest extends MembershipsTestCase
     public function test_whether_a_plan_needs_approval_is_changed_by_itself(): void
     {
         $plan = $this->fixture->plan();
-        [, $as] = $this->signedIn([Permission::MoneyPlanManage]);
+        [, $as] = $this->signedIn([Permission::MembersPlanCreate, Permission::MembersPlanEdit]);
 
         $this->callOperationFromRead('PATCH', '/api/v1/plans/'.$plan->public_id, ['needsApproval' => true], $as)->assertStatus(200)
             ->assertJsonPath('needsApproval', true)->assertJsonPath('price.amount', $plan->price_amount);
@@ -142,7 +142,7 @@ final class PlanOperationsTest extends MembershipsTestCase
 
     public function test_a_description_is_kept_with_its_line_breaks_changed_by_itself_and_cleared(): void
     {
-        [, $as] = $this->signedIn([Permission::MoneyPlanManage]);
+        [, $as] = $this->signedIn([Permission::MembersPlanCreate, Permission::MembersPlanEdit]);
         $text = "One adult.\nEvery day the space is open.";
 
         $made = $this->callOperationFromRead('POST', '/api/v1/plans', [...$this->planBody('Described'), 'description' => $text], $as)->assertStatus(201)->assertJsonPath('description', $text);
@@ -160,7 +160,7 @@ final class PlanOperationsTest extends MembershipsTestCase
     public function test_a_description_too_long_blank_or_with_a_control_character_is_refused(): void
     {
         $plan = $this->fixture->plan();
-        [, $as] = $this->signedIn([Permission::MoneyPlanManage]);
+        [, $as] = $this->signedIn([Permission::MembersPlanCreate, Permission::MembersPlanEdit]);
         $before = DB::table('plans')->count();
 
         $this->callOperationFromRead('POST', '/api/v1/plans', [...$this->planBody('Too long'), 'description' => str_repeat('a', 2001)], $as)
@@ -181,7 +181,7 @@ final class PlanOperationsTest extends MembershipsTestCase
     {
         ['membership' => $family] = $this->fixture->family();
         $plan = $this->stored(Plan::class)->whereKey($family->plan_id)->firstOrFail();
-        [, $as] = $this->signedIn([Permission::MoneyPlanManage]);
+        [, $as] = $this->signedIn([Permission::MembersPlanCreate, Permission::MembersPlanEdit]);
 
         $this->callOperationFromRead('PATCH', '/api/v1/plans/'.$plan->public_id, ['peopleCovered' => 2], $as)
             ->assertStatus(409)->assertJsonPath('error.code', 'stillDependedOn')->assertJsonStructure(['error' => ['fields' => ['peopleCovered']]]);
@@ -200,7 +200,7 @@ final class PlanOperationsTest extends MembershipsTestCase
         $this->assertInstanceOf(Membership::class, $assigned);
         $this->assertInstanceOf(Membership::class, DB::transaction(fn (): mixed => $this->app->make(Memberships::class)->end($assigned, null, 'Ended.', ActedBy::person($admin))));
         $this->assertNotInstanceOf(Refusal::class, $this->app->make(Suspensions::class)->suspend($payer, 'For the test.', ActedBy::person($admin)));
-        [, $as] = $this->signedIn([Permission::MoneyPlanManage]);
+        [, $as] = $this->signedIn([Permission::MembersPlanCreate, Permission::MembersPlanEdit]);
 
         $this->callOperationFromRead('PATCH', '/api/v1/plans/'.$plan->public_id, ['peopleCovered' => 2], $as)->assertStatus(200)->assertJsonPath('peopleCovered', 2);
     }
@@ -208,7 +208,7 @@ final class PlanOperationsTest extends MembershipsTestCase
     public function test_a_change_that_sends_nothing_or_half_a_price_or_an_unknown_field_is_refused_and_an_unknown_plan_is_not_found(): void
     {
         $plan = $this->fixture->plan();
-        [, $as] = $this->signedIn([Permission::MoneyPlanManage]);
+        [, $as] = $this->signedIn([Permission::MembersPlanCreate, Permission::MembersPlanEdit]);
         [, $viewer] = $this->signedIn([Permission::MembersPlanView]);
 
         $this->callOperationFromRead('PATCH', '/api/v1/plans/'.$plan->public_id, [], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');

@@ -30,7 +30,7 @@ final class LinkSampleOperations
     {
         Route::prefix('api/v1')->middleware(OperationDeclarations::GROUP)->group(static function (): void {
             Route::get('/linkSubjects/{personId}', ReadLinkSubject::class)->middleware([
-                CheckPermission::using(Permission::MoneyInvoiceView),
+                CheckPermission::using(Permission::MoneyInvoiceView, Permission::MoneyInvoiceMineView),
                 RateLimit::using(RateLimitClass::SignedInMember),
                 CheckReauthentication::using(Reauthentication::None),
                 CheckScope::using(TokenScope::PayLink, TokenScope::SubscriptionsLink),

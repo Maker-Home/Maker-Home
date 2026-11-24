@@ -25,7 +25,7 @@ use Tests\Support\InPlace;
 final class DocumentPdfFormTest extends AdminScreenTestCase
 {
     /** The permissions of a person who looks after documents and agreements. */
-    private const array MANAGER = ['messages.document.viewAll', 'messages.document.manage', 'members.agreement.manage'];
+    private const array MANAGER = ['messages.document.view', 'messages.document.create', 'messages.document.delete', 'messages.document.edit', 'messages.documentVersion.create', 'messages.documentSigning.delete', 'messages.documentSigning.edit'];
 
     /** The version tag of the agreement as the API answers it. */
     private const string TAG = '"r5d0c1e2f3a4b5c6d7e8f9a0b1c2d3e4f"';

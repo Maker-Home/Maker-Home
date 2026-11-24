@@ -127,7 +127,7 @@ final class HoldingLimitsTest extends PermissionsTestCase
         $this->assertSame([], $this->app->make(PeopleSets::class)->people(new PeopleSetChoice(PeopleSetKey::RoleHolders, $role->public_id)), 'The holders of the role are those who hold it with no limit.');
 
         $items = (array) $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/permissions?limit=200', headers: $this->signedIn($person))->assertStatus(200)->json('items');
-        $this->assertSame([Permission::MessagesBroadcastSend->value], array_column($items, 'permission'), 'A screen that reads the list lights nothing beyond the limited permissions.');
+        $this->assertSame([Permission::MessagesBroadcastSend, Permission::MessagesAnnouncementCreate, Permission::MessagesAnnouncementDelete, Permission::MessagesAnnouncementEdit, Permission::MessagesBroadcastCancelSend->value], array_column($items, 'permission'), 'A screen that reads the list lights nothing beyond the limited permissions.');
 
         $other = $this->person();
         $this->give($other, $role);
@@ -262,8 +262,8 @@ final class HoldingLimitsTest extends PermissionsTestCase
 
         $items = (array) $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/permissions?limit=200', headers: $this->signedIn($person))->assertStatus(200)->json('items');
         $byKey = array_column($items, null, 'permission');
-        $this->assertSame([$limit, ['type' => 'mailingList', 'recordId' => $this->lists[1]]], ApiTestCase::withoutTags($byKey[Permission::MessagesBroadcastSend->value]['limitedTo'] ?? null));
-        $this->assertSame([['id' => $role->public_id, 'name' => $role->name]], ApiTestCase::withoutTags($byKey[Permission::MessagesBroadcastSend->value]['roles']));
+        $this->assertSame([$limit, ['type' => 'mailingList', 'recordId' => $this->lists[1]]], ApiTestCase::withoutTags($byKey[Permission::MessagesBroadcastSend, Permission::MessagesAnnouncementCreate, Permission::MessagesAnnouncementDelete, Permission::MessagesAnnouncementEdit, Permission::MessagesBroadcastCancelSend->value]['limitedTo'] ?? null));
+        $this->assertSame([['id' => $role->public_id, 'name' => $role->name]], ApiTestCase::withoutTags($byKey[Permission::MessagesBroadcastSend, Permission::MessagesAnnouncementCreate, Permission::MessagesAnnouncementDelete, Permission::MessagesAnnouncementEdit, Permission::MessagesBroadcastCancelSend->value]['roles']));
         $this->assertArrayNotHasKey(Permission::MessagesBroadcastView->value, $byKey, 'A permission never limited is not given by a limited holding.');
         $this->assertSame(2, DB::table('role_grants')->where('person_id', $person->id)->whereNotNull('limit_type')->count());
         $entry = DB::table('audit_entries')->where('record_type', 'roleGrant')->where('record_public_id', $given->json('id'))->first();

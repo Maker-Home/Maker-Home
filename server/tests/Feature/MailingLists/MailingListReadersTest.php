@@ -103,7 +103,7 @@ final class MailingListReadersTest extends MailingListsTestCase
     {
         $lists = $this->world();
         $ids = array_map(static fn (MailingList $list): string => $list->public_id, $lists);
-        [, $holder] = $this->signedIn([Permission::MessagesListView]);
+        [, $holder] = $this->signedIn([Permission::MessagesMailingListView]);
         $mine = static fn (array $given): array => array_keys(array_intersect($ids, array_keys($given)));
 
         $this->assertSame(['open'], $mine($this->given($holder, 'takesSignUps=true')));
@@ -119,7 +119,7 @@ final class MailingListReadersTest extends MailingListsTestCase
         foreach (range(1, 3) as $count) {
             $made[] = $this->lists->subscribed()->public_id;
         }
-        [, $holder] = $this->signedIn([Permission::MessagesListView]);
+        [, $holder] = $this->signedIn([Permission::MessagesMailingListView]);
 
         foreach (['holder' => $holder, 'nobody' => []] as $who => $as) {
             $first = $this->callOperation('GET', '/api/v1/mailingLists?limit=2&cursor='.$after, headers: $as)->assertStatus(200);
@@ -132,7 +132,7 @@ final class MailingListReadersTest extends MailingListsTestCase
 
     public function test_the_list_costs_the_same_however_many_lists_it_holds(): void
     {
-        [, $holder] = $this->signedIn([Permission::MessagesListView]);
+        [, $holder] = $this->signedIn([Permission::MessagesMailingListView]);
         $after = $this->after($this->lists->subscribed());
         $make = function (int $count): void {
             foreach (range(1, $count) as $made) {
@@ -162,16 +162,16 @@ final class MailingListReadersTest extends MailingListsTestCase
         $list = $this->lists->subscribed();
         $key = ['Idempotency-Key' => 'signUp-'.$this->unknownId()->value];
 
-        $this->callOperationFromRead('POST', "/api/v1/mailingLists/{$list->public_id}/subscriptionRequests", ['address' => $this->lists->newAddress()], $key)
+        $this->callOperationFromRead('POST', "/api/v1/mailingLists/{$list->public_id}/subscribe", ['address' => $this->lists->newAddress()], $key)
             ->assertStatus(202)->assertJsonPath('mailingListId', $list->public_id);
         $this->callOperation('GET', '/api/v1/publicMailingLists')->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        $this->callOperationFromRead('POST', "/api/v1/publicMailingLists/{$list->public_id}/subscriptionRequests", ['address' => $this->lists->newAddress()], $key)
+        $this->callOperationFromRead('POST', "/api/v1/publicMailingLists/{$list->public_id}/subscribe", ['address' => $this->lists->newAddress()], $key)
             ->assertStatus(404)->assertJsonPath('error.code', 'notFound');
     }
 
     public function test_a_signed_in_caller_s_list_is_not_stored_along_the_way(): void
     {
-        [, $holder] = $this->signedIn([Permission::MessagesListView]);
+        [, $holder] = $this->signedIn([Permission::MessagesMailingListView]);
 
         $response = $this->callOperation('GET', '/api/v1/mailingLists', headers: $holder)->assertStatus(200);
 
@@ -205,24 +205,24 @@ final class MailingListReadersTest extends MailingListsTestCase
      */
     private function callers(): array
     {
-        [$holder, $asHolder] = $this->signedIn([Permission::MessagesListView]);
+        [$holder, $asHolder] = $this->signedIn([Permission::MessagesMailingListView]);
         [$member] = $this->knownMember();
         $lapsed = $this->callers->signedIn(null, null, false);
-        $this->give($lapsed['person'], [Permission::MessagesListView]);
+        $this->give($lapsed['person'], [Permission::MessagesMailingListView]);
 
         return [
             'nobody' => [],
             'member' => $this->signedIn(person: $member)[1],
             'holder' => $asHolder,
-            'manager' => $this->signedIn([Permission::MessagesListManage])[1],
+            'manager' => $this->signedIn([Permission::MessagesMailingListCreate, Permission::MessagesMailingListEdit])[1],
             'lapsedHolder' => $lapsed['headers'],
             'personalToken' => $this->signedInWithPersonalToken(person: $holder)[1],
             'narrowedTokenWithMessages' => $this->callers->withPersonalToken($holder, [TokenScope::MessagesRead, TokenScope::RolePowers])['headers'],
             'narrowedTokenWithoutMessages' => $this->callers->withPersonalToken($holder, [TokenScope::MembersRead, TokenScope::RolePowers])['headers'],
             'linkToken' => $this->exchanged($this->lists->manageSecret($this->lists->address())),
-            'keyView' => $this->keyHeaders([Permission::MessagesListView]),
-            'keyManage' => $this->keyHeaders([Permission::MessagesListManage]),
-            'keyWithout' => $this->keyHeaders([Permission::MessagesListViewMembers]),
+            'keyView' => $this->keyHeaders([Permission::MessagesMailingListView]),
+            'keyManage' => $this->keyHeaders([Permission::MessagesMailingListCreate, Permission::MessagesMailingListEdit]),
+            'keyWithout' => $this->keyHeaders([Permission::MessagesMailingListMemberView]),
         ];
     }
 

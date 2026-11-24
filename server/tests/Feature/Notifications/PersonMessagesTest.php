@@ -21,7 +21,7 @@ final class PersonMessagesTest extends NotificationsTestCase
     public function test_a_person_reads_their_own_messages_newest_first_and_paged(): void
     {
         $this->transport();
-        [$person, $own] = $this->signedInWithPersonalToken([Permission::MessagesRecordView]);
+        [$person, $own] = $this->signedInWithPersonalToken([Permission::MessagesMessageView]);
         $this->listen($this->hook(HookName::PasswordChanged, ['personId' => $person->public_id]));
         $this->listen($this->hook(HookName::RoleGranted, ['personId' => $person->public_id]));
         [$older, $newer] = $this->messagesOf($person);
@@ -44,8 +44,8 @@ final class PersonMessagesTest extends NotificationsTestCase
         $this->transport();
         $subject = $this->people->person();
         $this->listen($this->hook(HookName::PasswordChanged, ['personId' => $subject->public_id]));
-        [$stranger, $asStranger] = $this->signedIn([Permission::MessagesRecordView]);
-        [$admin, $asAdmin] = $this->signedIn([Permission::MessagesRecordView]);
+        [$stranger, $asStranger] = $this->signedIn([Permission::MessagesMessageView]);
+        [$admin, $asAdmin] = $this->signedIn([Permission::MessagesMessageView]);
         $this->permissions->reach($admin->publicId(), $subject->public_id);
 
         $notTheirs = $this->callOperation('GET', '/api/v1/people/'.$subject->public_id.'/messages', headers: $asStranger);
@@ -61,7 +61,7 @@ final class PersonMessagesTest extends NotificationsTestCase
     public function test_listing_refuses_what_its_declarations_refuse(): void
     {
         [$person, $plain] = $this->signedIn();
-        [, $as] = $this->signedIn([Permission::MessagesRecordView], person: $person);
+        [, $as] = $this->signedIn([Permission::MessagesMessageView], person: $person);
         $path = '/api/v1/people/'.$person->public_id.'/messages';
 
         $this->callOperation('GET', $path)->assertStatus(401);

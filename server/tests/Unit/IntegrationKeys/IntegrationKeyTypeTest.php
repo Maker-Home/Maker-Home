@@ -22,14 +22,14 @@ final class IntegrationKeyTypeTest extends TestCase
 
     public function test_a_key_without_it_is_general(): void
     {
-        $this->assertSame(IntegrationKeyType::General, IntegrationKeyType::of([Permission::SystemJobView]));
-        $this->assertSame(IntegrationKeyType::General, IntegrationKeyType::of([Permission::SystemJobView, Permission::MembersPersonList]));
+        $this->assertSame(IntegrationKeyType::General, IntegrationKeyType::of([Permission::SystemJobView, Permission::SystemScheduledJobView]));
+        $this->assertSame(IntegrationKeyType::General, IntegrationKeyType::of([Permission::SystemJobView, Permission::SystemScheduledJobView, Permission::MembersPersonIdentify, Permission::MembersPersonListView]));
     }
 
     public function test_the_frontends_permission_beside_another_fits_no_type(): void
     {
-        $this->assertNull(IntegrationKeyType::of([Permission::SystemCallerAddressState, Permission::SystemJobView]));
-        $this->assertNull(IntegrationKeyType::of([Permission::SystemJobView, Permission::SystemCallerAddressState]));
+        $this->assertNull(IntegrationKeyType::of([Permission::SystemCallerAddressState, Permission::SystemJobView, Permission::SystemScheduledJobView]));
+        $this->assertNull(IntegrationKeyType::of([Permission::SystemJobView, Permission::SystemScheduledJobView, Permission::SystemCallerAddressState]));
     }
 
     public function test_the_frontends_permission_with_the_mark_is_a_marked_frontends_key_in_either_order(): void
@@ -43,7 +43,7 @@ final class IntegrationKeyTypeTest extends TestCase
     public function test_the_mark_fits_no_type_alone_or_beside_any_other_permission(): void
     {
         $this->assertNull(IntegrationKeyType::of([Permission::SystemSignInPass]));
-        $this->assertNull(IntegrationKeyType::of([Permission::SystemSignInPass, Permission::SystemJobView]));
-        $this->assertNull(IntegrationKeyType::of([Permission::SystemCallerAddressState, Permission::SystemSignInPass, Permission::SystemJobView]));
+        $this->assertNull(IntegrationKeyType::of([Permission::SystemSignInPass, Permission::SystemJobView, Permission::SystemScheduledJobView]));
+        $this->assertNull(IntegrationKeyType::of([Permission::SystemCallerAddressState, Permission::SystemSignInPass, Permission::SystemJobView, Permission::SystemScheduledJobView]));
     }
 }

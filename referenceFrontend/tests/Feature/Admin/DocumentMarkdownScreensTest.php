@@ -17,7 +17,7 @@ use Tests\Support\Admin\ContractAnswers as A;
 final class DocumentMarkdownScreensTest extends AdminScreenTestCase
 {
     /** The permissions of a person who looks after documents. */
-    private const array MANAGER = ['messages.document.viewAll', 'messages.document.manage'];
+    private const array MANAGER = ['messages.document.view', 'messages.document.create', 'messages.document.delete', 'messages.document.edit', 'messages.documentVersion.create'];
 
     /** The version tag of the document as the API answers it. */
     private const string TAG = '"rfc7b2ede966456b3d0dbb0385a735411"';

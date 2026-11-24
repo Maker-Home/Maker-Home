@@ -86,8 +86,8 @@ final class ReauthenticationTest extends SignInTestCase
         $signedIn = $this->callers->signedIn();
         $body = ['operationId' => 'registerClient', 'pathParameters' => (object) [], 'returnAddress' => $signedIn['client']->redirect_uris[0], 'state' => 'state-of-the-sample-client'];
 
-        $this->callOperation('POST', '/api/v1/reauthenticationRequests', [...$body, 'factor' => 'password'], $signedIn['headers'])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['factor']]]);
-        $this->callOperation('POST', '/api/v1/reauthenticationRequests', $body)->assertStatus(401);
+        $this->callOperation('POST', '/api/v1/tokens/current/requestReauthentication', [...$body, 'factor' => 'password'], $signedIn['headers'])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['factor']]]);
+        $this->callOperation('POST', '/api/v1/tokens/current/requestReauthentication', $body)->assertStatus(401);
     }
 
     public function test_a_reauthentication_given_counts_once_for_its_operation_and_records_and_nothing_else(): void
@@ -346,7 +346,7 @@ final class ReauthenticationTest extends SignInTestCase
      */
     private function ask(array $caller, string $operationId, array $pathParameters, ?string $returnAddress = null): TestResponse
     {
-        return $this->callOperation('POST', '/api/v1/reauthenticationRequests', [
+        return $this->callOperation('POST', '/api/v1/tokens/current/requestReauthentication', [
             'operationId' => $operationId,
             'pathParameters' => (object) $pathParameters,
             'returnAddress' => $returnAddress ?? $caller['client']->redirect_uris[0],

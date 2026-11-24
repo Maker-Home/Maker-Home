@@ -344,7 +344,7 @@ final class EventChangeMadeAtOnceTest extends EventChangeRequestsTestCase
         $this->assertStringContainsString(' is held then by another event, from ', $hidden);
         $this->assertStringNotContainsString('Board meeting', $hidden);
 
-        [$admin, $asAdmin] = $this->signedIn([Permission::EventsEventViewAll]);
+        [$admin, $asAdmin] = $this->signedIn([Permission::EventsEventView, Permission::EventsEventPublisherView]);
         $this->teach($event, [$teacher, $admin]);
         $this->assertStringContainsString('Board meeting about a member', (string) $this->ask($event, $body, $asAdmin)->assertStatus(409)->json('error.message'));
     }

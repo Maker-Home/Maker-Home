@@ -34,9 +34,9 @@ final class KeyCanceledEventTest extends RegistrationsTestCase
         $people = [$this->member(), $this->member()];
         $registrations = array_map(fn (Person $person): Registration => $this->registrations->registered($event, $person)->registrations[0], $people);
         $this->work();
-        $made = KeysAlone::make($this->app, $this->people, [Permission::EventsEventManage, Permission::EventsEventViewAll]);
+        $made = KeysAlone::make($this->app, $this->people, [Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView]);
 
-        $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/cancellation', ['reason' => 'The room is flooded.'], KeysAlone::headers($made))->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/cancel', ['reason' => 'The room is flooded.'], KeysAlone::headers($made))->assertStatus(200);
         DB::transaction(function () use ($made): void {
             $this->app->make(IntegrationKeyService::class)->revoke($made->key);
         });

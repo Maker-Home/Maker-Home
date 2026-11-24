@@ -17,7 +17,7 @@ final class CoursesSearchSourceTest extends RealSourcesTestCase
     public function test_only_an_admin_who_may_see_the_courses_finds_them_whatever_the_engine_holds(): void
     {
         [, $member] = $this->signedIn();
-        [, $narrowAdmin] = $this->signedIn([Permission::MembersPersonList]);
+        [, $narrowAdmin] = $this->signedIn([Permission::MembersPersonIdentify, Permission::MembersPersonListView]);
         [, $admin] = $this->signedIn([Permission::EventsCourseView]);
         $word = $this->word();
         $course = $this->ground->membersCourse($this->eventFixture->money(0));
@@ -33,7 +33,7 @@ final class CoursesSearchSourceTest extends RealSourcesTestCase
 
     public function test_a_course_retired_is_past_and_a_course_is_found_by_its_description(): void
     {
-        [, $admin] = $this->signedIn([Permission::EventsCourseView, Permission::EventsCourseManage]);
+        [, $admin] = $this->signedIn([Permission::EventsCourseView, Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete]);
         $word = $this->word();
         $offered = $this->callOperationFromRead('POST', '/api/v1/courses', ['name' => "Lathe {$word} one"], [...$admin, 'Idempotency-Key' => 'course-'.$this->unknownId()->value])->assertStatus(201)->json('id');
         $retired = $this->callOperationFromRead('POST', '/api/v1/courses', ['name' => "Lathe {$word} {$word} two"], [...$admin, 'Idempotency-Key' => 'course-'.$this->unknownId()->value])->assertStatus(201)->json('id');
@@ -57,7 +57,7 @@ final class CoursesSearchSourceTest extends RealSourcesTestCase
 
     public function test_a_page_of_lines_costs_the_same_statements_however_many_lines_it_holds(): void
     {
-        [, $admin] = $this->signedIn([Permission::EventsCourseView, Permission::EventsCourseManage]);
+        [, $admin] = $this->signedIn([Permission::EventsCourseView, Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete]);
         $few = $this->word();
         $many = $this->word();
         foreach (['Few '.$few => 2, 'Many '.$many => 6] as $stem => $count) {

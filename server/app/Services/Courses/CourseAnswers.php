@@ -121,15 +121,15 @@ final readonly class CourseAnswers
         $taught = $this->demandShownFor($caller);
         $demand = $this->demand->of($taught === null ? $courses : array_values(array_filter($courses, static fn (Course $course): bool => in_array($course->id, $taught, true))));
         // What an instructor is paid is money's: a personal token its person narrowed shows it only where it was given money (API-18).
-        $paysShown = TokenChoice::givesAreaOf($caller, Permission::MoneyInstructorPayView) && ($this->permissions->holdsForEveryRecord($caller, Permission::MoneyInstructorPayView) === true
-            || $this->permissions->holdsForEveryRecord($caller, Permission::MoneyPayArrangementSet) === true);
+        $paysShown = TokenChoice::givesAreaOf($caller, Permission::MoneyInstructorEarningView) && ($this->permissions->holdsForEveryRecord($caller, Permission::MoneyInstructorEarningView) === true
+            || $this->permissions->holdsForEveryRecord($caller, Permission::MoneyPayArrangementEdit) === true);
         $pay = $paysShown ? $this->pay->ofCourses($courses) : [];
         // Which lines are set apart is the tax table's, shown to a caller who reads or keeps it (PAY-67).
         $taxShown = $this->permissions->holdsForEveryRecord($caller, Permission::MoneyTaxTableView) === true
-            || $this->permissions->holdsForEveryRecord($caller, Permission::MoneyTaxTableManage) === true;
+            || $this->permissions->holdsForEveryRecord($caller, Permission::MoneyTaxClassEdit) === true;
         $pictures = $this->pictures->of($keys);
         // A course's documents are those the caller may read; whoever manages courses sets the list, and is given it whole.
-        $documents = $this->documents->ofCourses($keys, $caller, $this->permissions->holdsForEveryRecord($caller, Permission::EventsCourseManage) === true ? $keys : []);
+        $documents = $this->documents->ofCourses($keys, $caller, $this->permissions->holdsForEveryRecord($caller, Permission::EventsCourseEdit) === true ? $keys : []);
         $answers = [];
         foreach ($courses as $index => $course) {
             $everyBand = [];
@@ -203,7 +203,7 @@ final readonly class CourseAnswers
     private function readsEveryCourse(Caller $caller): bool
     {
         return $this->permissions->holdsForEveryRecord($caller, Permission::EventsCourseView) === true
-            || $this->permissions->holdsForEveryRecord($caller, Permission::EventsCourseManage) === true;
+            || $this->permissions->holdsForEveryRecord($caller, Permission::EventsCourseEdit) === true;
     }
 
     /**

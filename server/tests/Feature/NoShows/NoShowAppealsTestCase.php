@@ -180,7 +180,7 @@ abstract class NoShowAppealsTestCase extends RegistrationBlocksTestCase
      */
     protected function exchanged(string $secret): array
     {
-        $response = $this->callOperationFromRead('POST', '/api/v1/linkExchanges', ['secret' => $secret])->assertStatus(201);
+        $response = $this->callOperationFromRead('POST', '/api/v1/linkSessions', ['secret' => $secret])->assertStatus(201);
 
         return ['Authorization' => 'Bearer '.$response->json('token')];
     }

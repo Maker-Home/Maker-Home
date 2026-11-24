@@ -29,7 +29,7 @@ final class MailingListOperationsTest extends MailingListsTestCase
 {
     public function test_a_list_is_made_once_under_one_key_and_answered_as_declared(): void
     {
-        [, $as] = $this->signedIn([Permission::MessagesListManage, Permission::MessagesListView]);
+        [, $as] = $this->signedIn([Permission::MessagesMailingListCreate, Permission::MessagesMailingListEdit, Permission::MessagesMailingListView]);
         $body = ['name' => 'Newsletter '.$this->unknownId()->value, 'type' => 'subscribed', 'openToPublic' => true];
         $headers = [...$as, 'Idempotency-Key' => 'list-'.$this->unknownId()->value];
 
@@ -46,7 +46,7 @@ final class MailingListOperationsTest extends MailingListsTestCase
 
     public function test_a_computed_list_names_a_set_on_record_and_only_its_own_fields(): void
     {
-        [, $as] = $this->signedIn([Permission::MessagesListManage]);
+        [, $as] = $this->signedIn([Permission::MessagesMailingListCreate, Permission::MessagesMailingListEdit]);
         $plan = $this->fixture->plan();
         $made = fn (array $body): TestResponse => $this->callOperation('POST', '/api/v1/mailingLists', $body, [...$as, 'Idempotency-Key' => 'list-'.$this->unknownId()->value]);
         $before = DB::table('mailing_lists')->count();
@@ -69,7 +69,7 @@ final class MailingListOperationsTest extends MailingListsTestCase
     #[Group('slow')]
     public function test_a_list_shows_its_size_now_and_its_read_needs_its_permission(): void
     {
-        [, $as] = $this->signedIn([Permission::MessagesListView]);
+        [, $as] = $this->signedIn([Permission::MessagesMailingListView]);
         [, $nobody] = $this->signedIn();
         $list = $this->lists->subscribed();
         $this->lists->subscribedTo($list);
@@ -84,7 +84,7 @@ final class MailingListOperationsTest extends MailingListsTestCase
 
     public function test_a_list_taken_into_this_system_s_charge_is_not_handed_back(): void
     {
-        [, $as] = $this->signedIn([Permission::MessagesListManage]);
+        [, $as] = $this->signedIn([Permission::MessagesMailingListCreate, Permission::MessagesMailingListEdit]);
         $imported = $this->lists->inSourceCharge();
         $path = '/api/v1/mailingLists/'.$imported->public_id;
 
@@ -99,7 +99,7 @@ final class MailingListOperationsTest extends MailingListsTestCase
 
     public function test_a_retired_list_is_changed_no_more_and_not_brought_back(): void
     {
-        [, $as] = $this->signedIn([Permission::MessagesListManage]);
+        [, $as] = $this->signedIn([Permission::MessagesMailingListCreate, Permission::MessagesMailingListEdit]);
         $list = $this->lists->subscribed();
         $path = '/api/v1/mailingLists/'.$list->public_id;
 
@@ -118,21 +118,21 @@ final class MailingListOperationsTest extends MailingListsTestCase
         $list = $this->lists->computed(new PeopleSetChoice(PeopleSetKey::GoodStanding));
         $subscribedList = $this->lists->subscribed();
         $subscribed = $this->lists->subscribedTo($subscribedList);
-        [, $seesPeople] = $this->signedIn([Permission::MessagesListViewMembers, Permission::MembersPersonView]);
-        [, $seesNobody] = $this->signedIn([Permission::MessagesListViewMembers]);
+        [, $seesPeople] = $this->signedIn([Permission::MessagesMailingListMemberView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $seesNobody] = $this->signedIn([Permission::MessagesMailingListMemberView]);
 
         $all = $this->members($list->public_id, $seesPeople);
         $this->assertSame($member->public_id, $all[$address] ?? null);
         $this->assertContains(['address' => $address, 'person' => ['id' => $member->public_id, 'name' => $member->display_name]], ApiTestCase::withoutTags($this->items($list->public_id, $seesPeople)), 'A member names their person by id and name.');
         $this->assertArrayNotHasKey($address, $this->members($list->public_id, $seesNobody), 'A person the caller may not be given is left out.');
         $this->assertSame([$subscribed->address => null], $this->members($subscribedList->public_id, $seesNobody), 'A subscription names no person.');
-        [, $viewer] = $this->signedIn([Permission::MessagesListView]);
+        [, $viewer] = $this->signedIn([Permission::MessagesMailingListView]);
         $this->callOperation('GET', '/api/v1/mailingLists/'.$list->public_id.'/members', headers: $viewer)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
     }
 
     public function test_the_members_are_paged_by_address(): void
     {
-        [, $as] = $this->signedIn([Permission::MessagesListViewMembers]);
+        [, $as] = $this->signedIn([Permission::MessagesMailingListMemberView]);
         $list = $this->lists->subscribed();
         $addresses = [];
         foreach (range(1, 3) as $count) {
@@ -150,7 +150,7 @@ final class MailingListOperationsTest extends MailingListsTestCase
 
     public function test_the_sets_a_computed_list_may_be_are_listed(): void
     {
-        [, $as] = $this->signedIn([Permission::MessagesListView]);
+        [, $as] = $this->signedIn([Permission::MessagesMailingListView]);
 
         $sets = $this->callOperation('GET', '/api/v1/peopleSets', headers: $as)->assertStatus(200)->json('items');
 

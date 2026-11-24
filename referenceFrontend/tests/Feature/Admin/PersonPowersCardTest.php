@@ -22,7 +22,7 @@ final class PersonPowersCardTest extends AdminTestCase
 
     public function test_each_role_and_each_certification_that_carries_permissions_is_a_line_with_its_powers_and_its_last_use(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::SystemRoleView, PermissionKey::CertificationsHoldingView);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::SystemRoleView, PermissionKey::SystemRoleMineView, PermissionKey::CertificationsCertificationHoldingView, PermissionKey::CertificationsCertificationHoldingMineView);
         $until = CarbonImmutable::now('UTC')->modify('+30 days')->format('Y-m-d');
         $guide = CertificationPermissionsScreensTest::holding('guideHolding', 'other', 'Sample Person', 'guide', 'Orientation instructor', $until, null);
         $nothing = ['carries' => []] + CertificationPermissionsScreensTest::holding('laserHolding', 'other', 'Sample Person', 'laser', 'Laser cutter', null, null);
@@ -53,7 +53,7 @@ final class PersonPowersCardTest extends AdminTestCase
 
     public function test_a_roles_line_names_who_gave_it_where_the_record_says_and_only_the_role_where_it_does_not(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::SystemRoleView);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::SystemRoleView, PermissionKey::SystemRoleMineView);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, [
             'roles' => [
                 ['givenBy' => A::personSummary('giver', 'Sample Giver')] + A::givenRole('membershipRole', 'other', 'Sample Person', 'membership', 'Membership'),
@@ -71,9 +71,9 @@ final class PersonPowersCardTest extends AdminTestCase
 
     public function test_where_a_certification_cannot_be_read_its_line_says_its_powers_in_the_holdings_own_words(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::SystemRoleView, PermissionKey::CertificationsHoldingView);
-        $guide = ['carries' => ['members.person.list', 'system.role.view'], 'carriedPermissions' => [
-            ['permission' => 'members.person.list', 'summary' => 'List people'], ['permission' => 'system.role.view', 'summary' => 'See the roles'],
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::SystemRoleView, PermissionKey::SystemRoleMineView, PermissionKey::CertificationsCertificationHoldingView, PermissionKey::CertificationsCertificationHoldingMineView);
+        $guide = ['carries' => ['members.person.identify', 'members.personList.view', 'system.role.view'], 'carriedPermissions' => [
+            ['permission' => 'members.person.list', 'summary' => 'List people'], ['permission' => 'system.role.view', 'system.role.mine.view', 'summary' => 'See the roles'],
         ]] + CertificationPermissionsScreensTest::holding('guideHolding', 'other', 'Sample Person', 'guide', 'Orientation instructor', null, null);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, [
             'roles' => [], 'memberships' => [],

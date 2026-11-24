@@ -167,7 +167,7 @@ trait OwnMembershipToEnd
             $this->fail('The link was refused: '.$secret->devMessage);
         }
 
-        return ['Authorization' => 'Bearer '.$this->callOperationFromRead('POST', '/api/v1/linkExchanges', ['secret' => $secret])->assertStatus(201)->json('token')];
+        return ['Authorization' => 'Bearer '.$this->callOperationFromRead('POST', '/api/v1/linkSessions', ['secret' => $secret])->assertStatus(201)->json('token')];
     }
 
     /**

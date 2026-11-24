@@ -105,7 +105,7 @@ final class FoldShopsIntoAreasMigrationTest extends AreasTestCase
             $this->assertTrue($this->stored(Area::class)->whereKey($made['room'])->sole()->isUnderLimits([$limit]), 'The holder still reaches the shop\'s area.');
             $this->assertTrue($this->stored(Tool::class)->whereKey($made['loose'])->sole()->isUnderLimits([$limit]), 'And its tools.');
             $this->assertFalse($this->stored(Tool::class)->whereKey($made['atDoor'])->sole()->isUnderLimits([$limit]), 'Not the tool that stood outside it.');
-            $this->assertSame(['access.area.manage'], DB::table('role_permissions_apart')->where('role_id', $role->id)->pluck('permission')->all());
+            $this->assertSame(['access.area.create', 'access.area.delete', 'access.area.edit'], DB::table('role_permissions_apart')->where('role_id', $role->id)->pluck('permission')->all());
             $this->assertSame(['access.tool.view', 'access.area.view'], json_decode((string) DB::table('integration_keys')->where('public_id', $key['id'])->value('permissions'), true));
             $this->assertSame(['createPerson'], DB::table('idempotency_keys')->where('key', $marker)->pluck('operation_id')->all());
             $this->assertFalse(Schema::hasTable('shops'));

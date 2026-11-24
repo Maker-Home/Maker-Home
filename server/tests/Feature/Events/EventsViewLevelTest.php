@@ -16,7 +16,7 @@ final class EventsViewLevelTest extends EventsTestCase
 {
     public function test_a_role_at_view_in_events_calls_every_read_and_is_refused_every_write(): void
     {
-        [, $as] = $this->signedIn([Permission::EventsCourseView, Permission::EventsEventViewAll]);
+        [, $as] = $this->signedIn([Permission::EventsCourseView, Permission::EventsEventView, Permission::EventsEventPublisherView]);
         $area = $this->ground->area();
         $category = $this->ground->category();
         $course = $this->ground->twoPriceCourse($this->money(1000), $this->money(2000), $this->money(0));
@@ -49,9 +49,9 @@ final class EventsViewLevelTest extends EventsTestCase
             ['POST', '/api/v1/events', ['title' => 'Refused', 'categoryIds' => [$category->id]]],
             ['PATCH', "/api/v1/events/{$event->public_id}", ['title' => 'Refused']],
             ['PUT', "/api/v1/events/{$event->public_id}/meetings", ['meetings' => [['startsAt' => self::iso($this->at(3))]], 'place' => ['type' => 'area', 'areaId' => $area->id], 'reason' => 'Moved.']],
-            ['POST', "/api/v1/events/{$event->public_id}/publication", null],
-            ['POST', "/api/v1/events/{$event->public_id}/cancellation", ['reason' => 'Gone.']],
-            ['POST', "/api/v1/events/{$event->public_id}/repeats", ['recurrence' => ['frequency' => 'weekly', 'count' => 3]]],
+            ['POST', "/api/v1/events/{$event->public_id}/publish", null],
+            ['POST', "/api/v1/events/{$event->public_id}/cancel", ['reason' => 'Gone.']],
+            ['POST', "/api/v1/events/{$event->public_id}/repeat", ['recurrence' => ['frequency' => 'weekly', 'count' => 3]]],
         ] as [$method, $path, $body]) {
             $this->callOperation($method, $path, $body, $key())->assertStatus(403);
         }

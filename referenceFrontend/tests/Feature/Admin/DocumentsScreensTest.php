@@ -32,7 +32,7 @@ use Tests\Support\MemoryLogger;
 final class DocumentsScreensTest extends AdminScreenTestCase
 {
     /** The permissions of a person who looks after documents. */
-    private const array MANAGER = ['messages.document.viewAll', 'messages.document.manage'];
+    private const array MANAGER = ['messages.document.view', 'messages.document.create', 'messages.document.delete', 'messages.document.edit', 'messages.documentVersion.create'];
 
     /** The version tag of the document as the API answers it. */
     private const string TAG = '"rfc7b2ede966456b3d0dbb0385a735411"';
@@ -200,7 +200,7 @@ final class DocumentsScreensTest extends AdminScreenTestCase
 
     public function test_a_person_who_may_only_read_documents_is_shown_each_change_disabled(): void
     {
-        $this->signInHolding(['messages.document.viewAll']);
+        $this->signInHolding(['messages.document.view']);
         $this->api->answer('GET', '/api/v1/documents', 200, A::list([]));
         $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::document(['yours' => ['mayChange' => false]]));
 
@@ -217,17 +217,17 @@ final class DocumentsScreensTest extends AdminScreenTestCase
         $html = (string) $page->getContent();
         InPlace::assertDisabledIn(InPlace::part($html, 'documentText'), 'editPage');
         $page->assertSee('href="'.url('/admin/documents/'.A::id('page').'/versions').'" data-mh-target="tabHead tabStrip tabPanel" data-mh-tab', false);
-        $this->assertControlsDisabledNotLeftOut('/admin/documents', [PermissionKey::MessagesDocumentViewAll], function (): void {
+        $this->assertControlsDisabledNotLeftOut('/admin/documents', [PermissionKey::MessagesDocumentView], function (): void {
             $this->api->answer('GET', '/api/v1/documents', 200, A::list([]));
         });
-        $this->assertControlsDisabledNotLeftOut('/admin/documents/'.A::id('page'), [PermissionKey::MessagesDocumentViewAll], function (): void {
+        $this->assertControlsDisabledNotLeftOut('/admin/documents/'.A::id('page'), [PermissionKey::MessagesDocumentView], function (): void {
             $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::document());
         });
     }
 
     public function test_a_person_who_may_not_read_every_document_is_not_offered_them_and_is_refused_in_the_right_words(): void
     {
-        $this->signInHolding(['members.person.list']);
+        $this->signInHolding(['members.person.identify', 'members.personList.view']);
         $this->api->fallback('GET', '/api/v1/documents', 200, A::list([self::heading('rules', 'Sample shop rules', null)]));
         $this->api->fallback('GET', '/api/v1/documents/'.A::id('page'), 200, self::document());
 

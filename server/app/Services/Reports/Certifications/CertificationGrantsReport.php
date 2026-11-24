@@ -166,11 +166,13 @@ final readonly class CertificationGrantsReport implements WholeReport
 
     /**
      * The permission that views holdings, held for every record.
+     *
+     * @return list<Permission>
      */
     #[\Override]
-    public function permission(): Permission
+    public function permissions(): array
     {
-        return Permission::CertificationsHoldingView;
+        return [Permission::CertificationsCertificationHoldingView, Permission::CertificationsCertificationHoldingMineView];
     }
 
     /**

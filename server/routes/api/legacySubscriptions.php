@@ -12,10 +12,10 @@
 
 declare(strict_types=1);
 
-use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\LegacySubscriptions\AssignHeldPayment;
@@ -39,14 +39,14 @@ use Illuminate\Support\Facades\Route;
 
 // Every row names its person whole with their money, so the list is refused to a caller who may not see everyone's (R129).
 Route::get('/legacySubscriptions', [ListLegacySubscriptions::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MoneyLegacySubscriptionView),
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 // A second press under the same key makes one subscription.
 Route::post('/legacySubscriptions', [CreateLegacySubscription::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MoneyLegacySubscriptionManage),
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
@@ -57,19 +57,19 @@ Route::post('/legacySubscriptions', [CreateLegacySubscription::class, '__invoke'
 ]);
 // The member reads their own, and the payer and the adults on their account read it too (PRM-15).
 Route::get('/legacySubscriptions/{legacySubscriptionId}', [ReadLegacySubscription::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MoneyLegacySubscriptionView),
+    CheckPermission::byPath(alsoFor: [Relationship::Own, Relationship::Payer]),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::get('/legacySubscriptions/{legacySubscriptionId}/reports', [ListLegacySubscriptionReports::class, '__invoke'])->middleware([
-    CheckPermission::namingPerson(Permission::MoneyLegacySubscriptionView),
+    CheckPermission::byPath(resource: 'legacySubscription', alsoFor: [Relationship::Own, Relationship::Payer]),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::put('/legacySubscriptions/{legacySubscriptionId}/membership', [SetLegacySubscriptionMembership::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MoneyLegacySubscriptionManage),
+    CheckPermission::byPath(resource: 'legacySubscription'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
@@ -77,8 +77,8 @@ Route::put('/legacySubscriptions/{legacySubscriptionId}/membership', [SetLegacyS
     RequireIfMatch::of('legacySubscriptionId'),
 ]);
 // An end no report gave, acted on as a report of it is; one ended already is answered as it stands.
-Route::put('/legacySubscriptions/{legacySubscriptionId}/end', [EndLegacySubscription::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MoneyLegacySubscriptionManage),
+Route::post('/legacySubscriptions/{legacySubscriptionId}/end', [EndLegacySubscription::class, '__invoke'])->middleware([
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
@@ -88,20 +88,20 @@ Route::put('/legacySubscriptions/{legacySubscriptionId}/end', [EndLegacySubscrip
 // The subscriptions on record set beside the payment companies' own (MIG-35): the lines count everyone, so it is
 // refused to a caller who may not see everyone's, and a difference about a person is given only where the caller sees them.
 Route::get('/legacySubscriptionComparison', [ReadLegacySubscriptionComparison::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MoneyLegacySubscriptionView),
+    CheckPermission::byPath(resource: 'legacySubscription'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::get('/heldPayments/{heldPaymentId}', [ReadHeldPayment::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MoneyHeldPaymentView),
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 // Assigning records the payment once and links its subscription; a second press under the same key assigns it once.
-Route::post('/heldPayments/{heldPaymentId}/assignments', [AssignHeldPayment::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MoneyHeldPaymentAssign),
+Route::post('/heldPayments/{heldPaymentId}/assign', [AssignHeldPayment::class, '__invoke'])->middleware([
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),

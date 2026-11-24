@@ -63,7 +63,7 @@ final readonly class ChangeAnnouncement
             return StandardRefusals::noCredential();
         }
         $changed = $this->announcements->change($announcementId, $request->change(), $changer, function (Broadcast $broadcast) use ($caller): ?Refusal {
-            $allowed = $this->permissions->holdsForEveryRecord($caller, Permission::MessagesBroadcastSend);
+            $allowed = $this->permissions->holdsForEveryRecord($caller, Permission::MessagesAnnouncementEdit);
 
             return $allowed instanceof Refusal ? $allowed : null;
         });

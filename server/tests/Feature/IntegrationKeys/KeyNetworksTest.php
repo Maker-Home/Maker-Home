@@ -83,7 +83,7 @@ final class KeyNetworksTest extends IntegrationKeysTestCase
     public function test_a_key_with_ranges_is_taken_inside_them_and_refused_outside_for_ipv4_and_ipv6_counted_against_the_key_and_address(): void
     {
         $admin = $this->admin();
-        $made = $this->makeKey($admin['headers'], ['system.job.view'], ['allowedNetworks' => ['buildingNetwork' => false, 'ranges' => ['203.0.113.7', '2001:db8:77::/48', '198.51.100.77/24']]]);
+        $made = $this->makeKey($admin['headers'], ['system.job.view', 'system.scheduledJob.view'], ['allowedNetworks' => ['buildingNetwork' => false, 'ranges' => ['203.0.113.7', '2001:db8:77::/48', '198.51.100.77/24']]]);
 
         $this->assertSame(['buildingNetwork' => false, 'ranges' => ['203.0.113.7', '2001:db8:77::/48', '198.51.100.0/24']], self::withoutTags($this->callOperation('GET', '/api/v1/integrationKeys/'.$made['id'], headers: $admin['headers'])->json('allowedNetworks')));
         foreach (['203.0.113.7' => 200, '203.0.113.8' => 403, '2001:db8:77:5::9' => 200, '2001:db8:78::1' => 403, '198.51.100.200' => 200, '198.51.101.1' => 403] as $address => $status) {
@@ -99,8 +99,8 @@ final class KeyNetworksTest extends IntegrationKeysTestCase
     public function test_an_ipv4_address_written_as_ipv6_is_matched_as_the_ipv4_address_it_is(): void
     {
         $admin = $this->admin();
-        $inside = $this->makeKey($admin['headers'], ['system.job.view'], ['allowedNetworks' => ['buildingNetwork' => false, 'ranges' => ['192.0.2.1/8']]]);
-        $outside = $this->makeKey($admin['headers'], ['system.job.view'], ['allowedNetworks' => ['buildingNetwork' => false, 'ranges' => ['192.0.2.1/16']]]);
+        $inside = $this->makeKey($admin['headers'], ['system.job.view', 'system.scheduledJob.view'], ['allowedNetworks' => ['buildingNetwork' => false, 'ranges' => ['192.0.2.1/8']]]);
+        $outside = $this->makeKey($admin['headers'], ['system.job.view', 'system.scheduledJob.view'], ['allowedNetworks' => ['buildingNetwork' => false, 'ranges' => ['192.0.2.1/16']]]);
 
         $this->fromAddress('::ffff:192.0.2.1', $inside['key'])->assertStatus(200);
         $this->fromAddress('::ffff:192.0.2.1', $outside['key'])->assertStatus(403)->assertJsonPath('error.code', 'addressNotAllowed');
@@ -109,8 +109,8 @@ final class KeyNetworksTest extends IntegrationKeysTestCase
     public function test_a_key_with_none_set_is_not_held_and_nor_is_one_cleared(): void
     {
         $admin = $this->admin();
-        $open = $this->makeKey($admin['headers'], ['system.job.view']);
-        $cleared = $this->makeKey($admin['headers'], ['system.job.view'], ['allowedNetworks' => ['buildingNetwork' => false, 'ranges' => ['203.0.113.0/24']]]);
+        $open = $this->makeKey($admin['headers'], ['system.job.view', 'system.scheduledJob.view']);
+        $cleared = $this->makeKey($admin['headers'], ['system.job.view', 'system.scheduledJob.view'], ['allowedNetworks' => ['buildingNetwork' => false, 'ranges' => ['203.0.113.0/24']]]);
         $this->fromAddress('198.51.100.9', $cleared['key'])->assertStatus(403);
 
         $this->callOperationFromRead('DELETE', '/api/v1/integrationKeys/'.$cleared['id'].'/allowedNetworks', headers: $admin['headers'])->assertStatus(200)->assertJsonPath('allowedNetworks', null);
@@ -123,7 +123,7 @@ final class KeyNetworksTest extends IntegrationKeysTestCase
     public function test_a_key_naming_the_building_network_follows_the_setting_and_is_refused_through_the_connector_and_while_it_is_empty(): void
     {
         $admin = $this->admin();
-        $made = $this->makeKey($admin['headers'], ['system.job.view'], ['allowedNetworks' => ['buildingNetwork' => true, 'ranges' => []]]);
+        $made = $this->makeKey($admin['headers'], ['system.job.view', 'system.scheduledJob.view'], ['allowedNetworks' => ['buildingNetwork' => true, 'ranges' => []]]);
         BuildingNetwork::set(['192.0.2.0/24']);
 
         $this->fromAddress('192.0.2.10', $made['key'])->assertStatus(200);
@@ -141,7 +141,7 @@ final class KeyNetworksTest extends IntegrationKeysTestCase
     public function test_through_the_connector_a_keys_own_ranges_hold_the_address_the_front_states(): void
     {
         $admin = $this->admin();
-        $made = $this->makeKey($admin['headers'], ['system.job.view'], ['allowedNetworks' => ['buildingNetwork' => false, 'ranges' => ['203.0.113.0/24']]]);
+        $made = $this->makeKey($admin['headers'], ['system.job.view', 'system.scheduledJob.view'], ['allowedNetworks' => ['buildingNetwork' => false, 'ranges' => ['203.0.113.0/24']]]);
         $this->app->make(SettingFixture::class)->set(RateLimitSettings::FRONT_ADDRESS_HEADER, self::FRONT_HEADER);
         $this->app->make(StoredSettings::class)->refresh();
 
@@ -160,7 +160,7 @@ final class KeyNetworksTest extends IntegrationKeysTestCase
     public function test_a_stated_address_is_believed_only_from_a_frontends_key_which_is_held_to_its_own_connection(): void
     {
         $admin = $this->admin([Area::System->value => Level::Manage], apart: [Permission::SystemCallerAddressState]);
-        $general = $this->makeKey($admin['headers'], ['system.job.view'], ['allowedNetworks' => ['buildingNetwork' => false, 'ranges' => ['203.0.113.0/24']]]);
+        $general = $this->makeKey($admin['headers'], ['system.job.view', 'system.scheduledJob.view'], ['allowedNetworks' => ['buildingNetwork' => false, 'ranges' => ['203.0.113.0/24']]]);
         $ownConnection = $this->makeKey($admin['headers'], ['system.callerAddress.state'], ['allowedNetworks' => ['buildingNetwork' => false, 'ranges' => [$this->address]]]);
         $statedOnly = $this->makeKey($admin['headers'], ['system.callerAddress.state'], ['allowedNetworks' => ['buildingNetwork' => false, 'ranges' => ['198.51.100.0/24']]]);
         $stating = static fn (array $key, string $address): array => ['MH-Integration-Key' => $key['key'], 'MH-Caller-Address' => $address];
@@ -176,12 +176,12 @@ final class KeyNetworksTest extends IntegrationKeysTestCase
     public function test_setting_and_clearing_answer_the_key_with_a_new_tag_and_replacing_keeps_the_networks(): void
     {
         $admin = $this->admin();
-        $made = $this->makeKey($admin['headers'], ['system.job.view']);
+        $made = $this->makeKey($admin['headers'], ['system.job.view', 'system.scheduledJob.view']);
         $path = '/api/v1/integrationKeys/'.$made['id'];
         $before = $this->callOperation('GET', $path, headers: $admin['headers'])->json('etag');
 
         $set = $this->callOperationFromRead('PUT', $path.'/allowedNetworks', ['buildingNetwork' => true, 'ranges' => ['192.0.2.1/16']], $admin['headers'])->assertStatus(200);
-        $replaced = $this->callOperation('POST', $path.'/replacements', headers: $admin['headers'])->assertStatus(201);
+        $replaced = $this->callOperation('POST', $path.'/replace', headers: $admin['headers'])->assertStatus(201);
         $cleared = $this->callOperationFromRead('DELETE', $path.'/allowedNetworks', headers: $admin['headers'])->assertStatus(200);
 
         $this->assertSame(['buildingNetwork' => true, 'ranges' => ['192.0.2.1/16']], self::withoutTags($set->json('allowedNetworks')));
@@ -196,7 +196,7 @@ final class KeyNetworksTest extends IntegrationKeysTestCase
     public function test_what_is_sent_is_refused_as_malformed_naming_the_entry_and_nothing_is_written(): void
     {
         $admin = $this->admin();
-        $made = $this->makeKey($admin['headers'], ['system.job.view']);
+        $made = $this->makeKey($admin['headers'], ['system.job.view', 'system.scheduledJob.view']);
         $path = '/api/v1/integrationKeys/'.$made['id'].'/allowedNetworks';
         $cases = [
             'ranges.0' => ['buildingNetwork' => false, 'ranges' => ['nonsense']],
@@ -210,7 +210,7 @@ final class KeyNetworksTest extends IntegrationKeysTestCase
         }
         $this->callOperationFromRead('PUT', $path, ['buildingNetwork' => false, 'ranges' => array_map(static fn (int $n): string => '10.0.0.'.$n, range(1, 33))], $admin['headers'])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['ranges']]]);
         $this->callOperationFromRead('PUT', $path, ['buildingNetwork' => true, 'ranges' => [], 'scope' => 'all'], $admin['headers'])->assertStatus(400);
-        $this->callOperation('POST', '/api/v1/integrationKeys', ['name' => 'Key '.$this->ids->next()->value, 'permissions' => ['system.job.view'], 'allowedNetworks' => ['buildingNetwork' => false, 'ranges' => []]], $admin['headers'])
+        $this->callOperation('POST', '/api/v1/integrationKeys', ['name' => 'Key '.$this->ids->next()->value, 'permissions' => ['system.job.view', 'system.scheduledJob.view'], 'allowedNetworks' => ['buildingNetwork' => false, 'ranges' => []]], $admin['headers'])
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['allowedNetworks.ranges']]]);
 
         $this->assertNull(DB::table('integration_keys')->where('public_id', $made['id'])->value('allowed_networks'));
@@ -220,7 +220,7 @@ final class KeyNetworksTest extends IntegrationKeysTestCase
     public function test_the_operations_ask_the_permission_and_a_reauthentication_refuse_a_revoked_key_and_another_persons_id_and_are_open_to_a_key(): void
     {
         $admin = $this->admin();
-        $made = $this->makeKey($admin['headers'], ['system.job.view']);
+        $made = $this->makeKey($admin['headers'], ['system.job.view', 'system.scheduledJob.view']);
         $path = '/api/v1/integrationKeys/'.$made['id'].'/allowedNetworks';
         $body = ['buildingNetwork' => true, 'ranges' => []];
         $member = $this->callers->signedIn();
@@ -241,7 +241,7 @@ final class KeyNetworksTest extends IntegrationKeysTestCase
         $this->assertNull(DB::table('integration_keys')->where('public_id', $made['id'])->value('allowed_networks'));
         $this->reauthentications->given = true;
 
-        $manager = $this->makeKey($admin['headers'], ['system.integrationKey.manage', 'system.integrationKey.view']);
+        $manager = $this->makeKey($admin['headers'], ['system.integrationKey.create', 'system.integrationKey.delete', 'system.integrationKey.edit', 'system.integrationKey.replace', 'system.integrationKey.view']);
         $this->callOperationFromRead('PUT', $path, $body, $this->withKey($manager['key']))->assertStatus(200)->assertJsonPath('allowedNetworks.buildingNetwork', true);
 
         $this->callOperationFromRead('DELETE', '/api/v1/integrationKeys/'.$made['id'], headers: $admin['headers'])->assertStatus(200);
@@ -252,7 +252,7 @@ final class KeyNetworksTest extends IntegrationKeysTestCase
     public function test_the_building_list_is_not_emptied_while_a_working_key_names_it(): void
     {
         $admin = $this->admin();
-        $this->makeKey($admin['headers'], ['system.job.view'], ['allowedNetworks' => ['buildingNetwork' => true, 'ranges' => []]]);
+        $this->makeKey($admin['headers'], ['system.job.view', 'system.scheduledJob.view'], ['allowedNetworks' => ['buildingNetwork' => true, 'ranges' => []]]);
         BuildingNetwork::set(['192.0.2.0/24']);
         $store = $this->app->make(SettingsStore::class);
         $declaration = $store->declared(IntegrationKeySettings::BUILDING_NETWORK_RANGES);

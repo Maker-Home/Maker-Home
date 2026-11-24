@@ -25,7 +25,7 @@ final class DirectorySyncOperationsTest extends DirectorySyncsTestCase
 {
     public function test_an_existing_channel_is_made_a_directory_sync_once_under_one_key_and_the_app_joins_it(): void
     {
-        [, $as] = $this->signedIn([Permission::MessagesDirectorySyncManage, Permission::MessagesDirectorySyncView]);
+        [, $as] = $this->signedIn([Permission::MessagesChatChannelView, Permission::MessagesDirectorySyncCreate, Permission::MessagesDirectorySyncDelete, Permission::MessagesDirectorySyncView]);
         $chat = $this->keeper();
         $role = $this->role();
         $place = $this->place([]);
@@ -51,7 +51,7 @@ final class DirectorySyncOperationsTest extends DirectorySyncsTestCase
 
     public function test_a_channel_follows_the_instructors_a_set_chosen_with_no_record(): void
     {
-        [, $as] = $this->signedIn([Permission::MessagesDirectorySyncManage]);
+        [, $as] = $this->signedIn([Permission::MessagesChatChannelView, Permission::MessagesDirectorySyncCreate, Permission::MessagesDirectorySyncDelete]);
         $chat = $this->keeper();
 
         $this->made($as, ['pluginId' => $chat->id->value, 'peopleSet' => ['set' => 'instructors'], 'place' => $this->place([])])->assertStatus(201)
@@ -62,7 +62,7 @@ final class DirectorySyncOperationsTest extends DirectorySyncsTestCase
 
     public function test_a_channel_the_app_makes_is_made_private_and_a_name_taken_or_not_allowed_is_refused(): void
     {
-        [, $as] = $this->signedIn([Permission::MessagesDirectorySyncManage]);
+        [, $as] = $this->signedIn([Permission::MessagesChatChannelView, Permission::MessagesDirectorySyncCreate, Permission::MessagesDirectorySyncDelete]);
         $chat = $this->keeper();
         $name = 'members-'.strtolower($this->unknownId()->value);
         $body = ['pluginId' => $chat->id->value, 'peopleSet' => ['set' => 'goodStandingOrGrace'], 'channelName' => $name, 'channelPrivate' => true];
@@ -82,7 +82,7 @@ final class DirectorySyncOperationsTest extends DirectorySyncsTestCase
     public function test_making_one_asks_the_permission_a_recent_reauthentication_and_a_full_token(): void
     {
         [, $viewer] = $this->signedIn([Permission::MessagesDirectorySyncView]);
-        [, $as] = $this->signedIn([Permission::MessagesDirectorySyncManage]);
+        [, $as] = $this->signedIn([Permission::MessagesChatChannelView, Permission::MessagesDirectorySyncCreate, Permission::MessagesDirectorySyncDelete]);
         $chat = $this->keeper();
         $body = ['pluginId' => $chat->id->value, 'peopleSet' => ['set' => 'goodStandingOrGrace'], 'place' => $this->place()];
 
@@ -95,7 +95,7 @@ final class DirectorySyncOperationsTest extends DirectorySyncsTestCase
 
     public function test_what_cannot_be_made_a_directory_sync_is_refused_plainly_and_nothing_is_made(): void
     {
-        [, $as] = $this->signedIn([Permission::MessagesDirectorySyncManage]);
+        [, $as] = $this->signedIn([Permission::MessagesChatChannelView, Permission::MessagesDirectorySyncCreate, Permission::MessagesDirectorySyncDelete]);
         $chat = $this->keeper();
         $poster = $this->keeper(['carriesChat', 'toSharedPlace']);
         $off = $this->keeper(state: PluginState::Off);
@@ -164,7 +164,7 @@ final class DirectorySyncOperationsTest extends DirectorySyncsTestCase
 
     public function test_deleting_one_leaves_the_channel_and_its_people_and_nobody_is_added_or_removed_any_more(): void
     {
-        [, $as] = $this->signedIn([Permission::MessagesDirectorySyncManage]);
+        [, $as] = $this->signedIn([Permission::MessagesChatChannelView, Permission::MessagesDirectorySyncCreate, Permission::MessagesDirectorySyncDelete]);
         [, $viewer] = $this->signedIn([Permission::MessagesDirectorySyncView]);
         $chat = $this->keeper();
         $role = $this->role();
@@ -189,7 +189,7 @@ final class DirectorySyncOperationsTest extends DirectorySyncsTestCase
 
     public function test_the_channels_a_chat_plugin_can_keep_are_listed_page_by_page_with_whether_each_is_synced(): void
     {
-        [, $as] = $this->signedIn([Permission::MessagesDirectorySyncManage]);
+        [, $as] = $this->signedIn([Permission::MessagesChatChannelView, Permission::MessagesDirectorySyncCreate, Permission::MessagesDirectorySyncDelete]);
         [, $viewer] = $this->signedIn([Permission::MessagesDirectorySyncView]);
         $chat = $this->keeper();
         $places = [$this->place(), $this->place(), $this->place()];

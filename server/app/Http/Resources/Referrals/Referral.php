@@ -39,13 +39,13 @@ final readonly class Referral
     public function __construct(
         public PublicId $id,
         public ?PersonSummary $referrer,
-        #[ShownWith(Permission::MembersMembershipList, countsAsUse: false)] public ?PersonSummary $referred,
+        #[ShownWith(Permission::MembersReferralView, countsAsUse: false)] public ?PersonSummary $referred,
         public string $code,
         #[Format(StringFormat::Date)] public string $joinedOn,
         #[Derived] public ReferralStatus $status,
-        #[ShownWith(Permission::MembersMembershipList, countsAsUse: false)] #[Derived] public ?ReferralDetail $detail,
-        #[ShownWith(Permission::MembersMembershipList, countsAsUse: false)] #[Format(StringFormat::Date)] #[Derived] public ?string $qualifiesOn,
-        #[ShownWith(Permission::MembersMembershipList, countsAsUse: false)] public ?\DateTimeInterface $settledAt,
-        #[ShownWith(Permission::MembersMembershipList, countsAsUse: false)] #[Derived] public ?ReferralReward $reward,
+        #[ShownWith(Permission::MembersReferralView, countsAsUse: false)] #[Derived] public ?ReferralDetail $detail,
+        #[ShownWith(Permission::MembersReferralView, countsAsUse: false)] #[Format(StringFormat::Date)] #[Derived] public ?string $qualifiesOn,
+        #[ShownWith(Permission::MembersReferralView, countsAsUse: false)] public ?\DateTimeInterface $settledAt,
+        #[ShownWith(Permission::MembersReferralView, countsAsUse: false)] #[Derived] public ?ReferralReward $reward,
     ) {}
 }

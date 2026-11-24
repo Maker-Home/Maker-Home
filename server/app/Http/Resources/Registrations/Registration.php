@@ -102,7 +102,7 @@ final readonly class Registration implements PersonRecordAnswer, ShownForRecord
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] #[Derived] public array $restsOn,
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] #[Derived] public array $heldUp,
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public ?RegistrationNoShow $noShow,
-        #[Visibility(VisibilityClass::Name)] #[ShownWith(Permission::EventsRegistrationBlockView, Permission::EventsRegistrationRegister)] public ?NoShowExcuse $noShowExcuse,
+        #[Visibility(VisibilityClass::Name)] #[ShownWith(Permission::EventsRegistrationBlockView, Permission::EventsEventRegistrationMineAcknowledgeNoShow)] public ?NoShowExcuse $noShowExcuse,
         #[Visibility(VisibilityClass::Money)] #[Derived] public ?Money $refundOwed,
         private PublicId $personId,
         private ?RegistrationRecord $record = null,

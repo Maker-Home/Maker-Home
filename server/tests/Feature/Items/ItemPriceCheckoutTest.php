@@ -87,7 +87,7 @@ final class ItemPriceCheckoutTest extends ItemPurchasesTestCase
             $monthly->offered = false;
             $monthly->save();
         });
-        [, $admin] = $this->signedIn([Permission::MoneyItemManage]);
+        [, $admin] = $this->signedIn([Permission::MembersItemCreate, Permission::MembersItemEdit]);
 
         $read = $this->readItem($donation, $admin);
         $this->assertSame([null, null], $this->priceCheckoutOf($read, $monthly->public_id), 'A price not offered says nothing of a checkout.');

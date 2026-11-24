@@ -11,10 +11,10 @@
 
 declare(strict_types=1);
 
-use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\Messages\AnswerPhoneConfirmation;
@@ -49,35 +49,35 @@ use App\Http\Middleware\RequireIfMatch;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/notifications', [ListNotifications::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MessagesNotificationView),
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::get('/notifications/{notificationKey}', [ReadNotification::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MessagesNotificationView),
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::patch('/notifications/{notificationKey}', [ChangeNotification::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MessagesNotificationManage),
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::WordingDropsParameter),
     RequireIfMatch::of('notificationKey'),
 ]);
-Route::post('/notifications/{notificationKey}/previews', [PreviewNotification::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MessagesNotificationManage),
+Route::post('/notifications/{notificationKey}/preview', [PreviewNotification::class, '__invoke'])->middleware([
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::WordingDropsParameter),
     RequireIfMatch::none(NoIfMatch::SafeToRepeat),
 ]);
-Route::post('/notifications/{notificationKey}/tests', [SendNotificationTest::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MessagesNotificationManage),
+Route::post('/notifications/{notificationKey}/sendTest', [SendNotificationTest::class, '__invoke'])->middleware([
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -87,13 +87,13 @@ Route::post('/notifications/{notificationKey}/tests', [SendNotificationTest::cla
     RequireIfMatch::none(NoIfMatch::SafeToRepeat),
 ]);
 Route::get('/people/{personId}/messages', [ListPersonMessages::class, '__invoke'])->middleware([
-    CheckPermission::namingPerson(Permission::MessagesRecordView),
+    CheckPermission::byPath(alsoFor: [Relationship::Own], namingPerson: []),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::get('/chatTransports', [ListChatTransports::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MessagesChatAccountTie),
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -101,20 +101,20 @@ Route::get('/chatTransports', [ListChatTransports::class, '__invoke'])->middlewa
 // The transports a broadcast or an announcement can go by, and the places a post may go to at one. The first
 // asks nothing of any outside system; the second asks the transport now, through the plugin guard.
 Route::get('/messageTransports', [ListMessageTransports::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MessagesBroadcastWrite),
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::get('/messageTransports/{pluginId}/sharedPlaces', [ListSharedPlaces::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MessagesBroadcastWrite),
+    CheckPermission::byPath(resource: 'messageTransport'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::Unavailable),
 ]);
-Route::put('/people/{personId}/chatAccounts/{pluginId}', [TieChatAccount::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MessagesChatAccountTie),
+Route::post('/people/{personId}/chatAccounts', [TieChatAccount::class, '__invoke'])->middleware([
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -123,7 +123,7 @@ Route::put('/people/{personId}/chatAccounts/{pluginId}', [TieChatAccount::class,
     RequireIfMatch::of('personId'),
 ]);
 Route::delete('/people/{personId}/chatAccounts/{pluginId}', [UntieChatAccount::class, '__invoke'])->middleware([
-    CheckPermission::namingPerson(Permission::MessagesChatAccountTie),
+    CheckPermission::byPath(namingPerson: []),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -132,13 +132,13 @@ Route::delete('/people/{personId}/chatAccounts/{pluginId}', [UntieChatAccount::c
 // What a person chose for each notification, and their consent to texts. A person whose details the
 // caller may not see is answered not found, as an id that names nobody (R129).
 Route::get('/people/{personId}/notificationPreferences', [ListPersonNotificationPreferences::class, '__invoke'])->middleware([
-    CheckPermission::namingPerson(Permission::MessagesPreferenceView),
+    CheckPermission::byPath(alsoFor: [Relationship::Own], namingPerson: []),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::put('/people/{personId}/notificationPreferences/{notificationKey}', [ChangePersonNotificationPreference::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MessagesPreferenceChange),
+    CheckPermission::byPath(onlyFor: [Relationship::Own]),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -147,13 +147,13 @@ Route::put('/people/{personId}/notificationPreferences/{notificationKey}', [Chan
     RequireIfMatch::of('notificationPreference'),
 ]);
 Route::get('/people/{personId}/textConsent', [ReadPersonTextConsent::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MessagesPreferenceView),
+    CheckPermission::byPath(alsoFor: [Relationship::Own]),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::put('/people/{personId}/textConsent', [GiveTextConsent::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MessagesTextConsentGive),
+    CheckPermission::byPath(onlyFor: [Relationship::Own, Relationship::ScopeSubject]),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     // A hand-over gives no consent to texts: consent is not one of the forms of ADM-10 (SEC-33).
@@ -162,7 +162,7 @@ Route::put('/people/{personId}/textConsent', [GiveTextConsent::class, '__invoke'
     RequireIfMatch::of('textConsent'),
 ]);
 Route::delete('/people/{personId}/textConsent', [WithdrawTextConsent::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MessagesTextConsentWithdraw),
+    CheckPermission::byPath(alsoFor: [Relationship::Own]),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -172,7 +172,7 @@ Route::delete('/people/{personId}/textConsent', [WithdrawTextConsent::class, '__
 // themself (SEC-14). The answer carries the code, a secret, so only a first-party frontend calls it, and it
 // counts the answer before it checks it, outside any transaction.
 Route::post('/people/{personId}/phoneConfirmations', [BeginPhoneConfirmation::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MessagesTextConsentGive),
+    CheckPermission::byPath(onlyFor: [Relationship::Own, Relationship::ScopeSubject]),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything, TokenScope::HandOver),
@@ -182,8 +182,8 @@ Route::post('/people/{personId}/phoneConfirmations', [BeginPhoneConfirmation::cl
     AnswerStatus::using(202),
     RequireIfMatch::none(NoIfMatch::SafeToRepeat),
 ]);
-Route::post('/people/{personId}/phoneConfirmations/answers', [AnswerPhoneConfirmation::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MessagesTextConsentGive),
+Route::post('/people/{personId}/phoneConfirmations/answer', [AnswerPhoneConfirmation::class, '__invoke'])->middleware([
+    CheckPermission::byPath(onlyFor: [Relationship::Own, Relationship::ScopeSubject]),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything, TokenScope::HandOver),

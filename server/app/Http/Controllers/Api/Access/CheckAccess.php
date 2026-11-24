@@ -161,7 +161,7 @@ final readonly class CheckAccess
             return null;
         }
         $place = $toolId !== null ? $this->tools->record($toolId) : $this->areas->record((string) $areaId);
-        if ($place === null || $place->retired_at !== null || $this->permissions->forRecord($caller, Permission::AccessCheckStart, $place) !== true) {
+        if ($place === null || $place->retired_at !== null || $this->permissions->forRecord($caller, Permission::AccessAccessCheck, $place) !== true) {
             return $toolId !== null
                 ? new Refusal(RefusalCode::UnknownReference, 'That tool could not be found.', 'toolId names no tool in use that the caller reaches.', ['toolId' => 'No tool with this id could be found.'])
                 : new Refusal(RefusalCode::UnknownReference, 'That area could not be found.', 'areaId names no area in use that the caller reaches.', ['areaId' => 'No area with this id could be found.']);

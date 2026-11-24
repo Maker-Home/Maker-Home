@@ -42,11 +42,11 @@ final class KeyStandingTest extends IntegrationKeysTestCase
     public function test_a_key_is_working_then_ended_and_a_revoked_one_is_revoked_and_neither_holds_anything(): void
     {
         $admin = $this->admin();
-        $ending = $this->makeKey($admin['headers'], ['system.job.view'], ['expiresAt' => now()->addMinutes(2)->utc()->format('Y-m-d\TH:i:s\Z')]);
-        $revoked = $this->makeKey($admin['headers'], ['system.job.view']);
+        $ending = $this->makeKey($admin['headers'], ['system.job.view', 'system.scheduledJob.view'], ['expiresAt' => now()->addMinutes(2)->utc()->format('Y-m-d\TH:i:s\Z')]);
+        $revoked = $this->makeKey($admin['headers'], ['system.job.view', 'system.scheduledJob.view']);
         $this->callOperation('DELETE', '/api/v1/integrationKeys/'.$revoked['id'], headers: $this->withTagOf('/api/v1/integrationKeys/'.$revoked['id'], $admin['headers']))->assertStatus(200);
 
-        $this->read($admin['headers'], $ending['id'])->assertJsonPath('state', 'working')->assertJsonPath('permissionsHeld', ['system.job.view'])
+        $this->read($admin['headers'], $ending['id'])->assertJsonPath('state', 'working')->assertJsonPath('permissionsHeld', ['system.job.view', 'system.scheduledJob.view'])
             ->assertJsonPath('outlivesMaker', false)->assertJsonPath('readsPersonalData', false);
         $this->read($admin['headers'], $revoked['id'])->assertJsonPath('state', 'revoked')->assertJsonPath('permissionsHeld', []);
         $this->callOperation('GET', '/api/v1/integrationKeys/current', headers: $this->withKey($revoked['key']))->assertStatus(401);
@@ -58,14 +58,14 @@ final class KeyStandingTest extends IntegrationKeysTestCase
 
     public function test_a_general_key_whose_maker_lost_one_permission_keeps_it_and_has_outlived_its_maker(): void
     {
-        $maker = $this->admin(apart: [Permission::ReportsPersonalDataExport]);
+        $maker = $this->admin(apart: [Permission::ReportsReportRunExportPersonalData]);
         $members = $this->secondRole($maker['person'], [Area::Members->value => Level::View]);
-        $made = $this->makeKey($maker['headers'], ['system.job.view', 'members.person.list', 'members.person.view'], ['expiresAt' => now()->addDays(10)->utc()->format('Y-m-d\TH:i:s\Z')]);
+        $made = $this->makeKey($maker['headers'], ['system.job.view', 'system.scheduledJob.view', 'members.person.identify', 'members.personList.view', 'members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view'], ['expiresAt' => now()->addDays(10)->utc()->format('Y-m-d\TH:i:s\Z')]);
         $this->read($maker['headers'], $made['id'])->assertJsonPath('outlivesMaker', false)->assertJsonPath('readsPersonalData', true);
 
         $this->assertTrue($this->app->make(RoleGrantService::class)->end($members, ActedBy::system()));
 
-        $this->read($maker['headers'], $made['id'])->assertJsonPath('state', 'working')->assertJsonPath('permissionsHeld', ['system.job.view', 'members.person.list', 'members.person.view'])
+        $this->read($maker['headers'], $made['id'])->assertJsonPath('state', 'working')->assertJsonPath('permissionsHeld', ['system.job.view', 'system.scheduledJob.view', 'members.person.identify', 'members.personList.view', 'members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view'])
             ->assertJsonPath('outlivesMaker', true)->assertJsonPath('readsPersonalData', true);
         $this->callOperation('GET', '/api/v1/people?limit=1', headers: $this->withKey($made['key']))->assertStatus(200);
         $this->assertMarked($made['id'], true);
@@ -137,11 +137,11 @@ final class KeyStandingTest extends IntegrationKeysTestCase
     #[Group('slow')]
     public function test_the_list_is_filtered_by_reading_personal_data_and_by_having_outlived_the_maker(): void
     {
-        $maker = $this->admin([Area::System->value => Level::Manage, Area::Members->value => Level::View], [Permission::ReportsPersonalDataExport]);
-        $personal = $this->makeKey($maker['headers'], ['members.person.list'], ['expiresAt' => now()->addDays(10)->utc()->format('Y-m-d\TH:i:s\Z')]);
-        $plain = $this->makeKey($maker['headers'], ['system.job.view']);
+        $maker = $this->admin([Area::System->value => Level::Manage, Area::Members->value => Level::View], [Permission::ReportsReportRunExportPersonalData]);
+        $personal = $this->makeKey($maker['headers'], ['members.person.identify', 'members.personList.view'], ['expiresAt' => now()->addDays(10)->utc()->format('Y-m-d\TH:i:s\Z')]);
+        $plain = $this->makeKey($maker['headers'], ['system.job.view', 'system.scheduledJob.view']);
         $leaving = $this->admin();
-        $orphan = $this->makeKey($leaving['headers'], ['system.job.view']);
+        $orphan = $this->makeKey($leaving['headers'], ['system.job.view', 'system.scheduledJob.view']);
         $this->assertTrue($this->app->make(RoleGrantService::class)->end($leaving['grant'], ActedBy::system()));
 
         $reads = $this->ids($maker['headers'], ['readsPersonalData' => 'true']);

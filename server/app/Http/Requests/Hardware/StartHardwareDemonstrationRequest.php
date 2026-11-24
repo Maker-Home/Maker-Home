@@ -23,7 +23,7 @@ use Psr\Clock\ClockInterface;
 #[Describes('The name of the demonstration, which the hardware knows and plays by itself: a letter followed by letters and digits, at most 32 of them. The server keeps any name of that shape and does not know what it stands for.', field: 'name', checkedBeyondRules: true)]
 #[Describes('When the demonstration ends by itself: later than now and at most a day ahead. Where it is not sent, it ends as many minutes ahead as the setting keyDemonstrationMinutes says, two hours until it is changed.', field: 'endsAt', checkedBeyondRules: true)]
 #[Example(['name' => 'frontDoor'])]
-final class SetHardwareDemonstrationRequest extends ApiRequest
+final class StartHardwareDemonstrationRequest extends ApiRequest
 {
     /**
      * The fields.

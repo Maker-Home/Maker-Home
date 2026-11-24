@@ -59,8 +59,8 @@ final class KeyScheduleJobTest extends KeyActsTestCase
     {
         $made = $this->jobKey();
         $id = (string) $this->schedule(KeysAlone::headers($made))->assertStatus(201)->json('id');
-        [, $seeing] = $this->signedIn([Permission::SystemJobView, Permission::SystemIntegrationKeyView]);
-        $unseeing = KeysAlone::headers($this->key([Permission::SystemJobView]));
+        [, $seeing] = $this->signedIn([Permission::SystemJobView, Permission::SystemScheduledJobView, Permission::SystemIntegrationKeyView]);
+        $unseeing = KeysAlone::headers($this->key([Permission::SystemJobView, Permission::SystemScheduledJobView]));
 
         $this->assertSame($made->key->public_id, $this->listed($id, $seeing)['scheduledByIntegrationKeyId'] ?? null);
         $this->assertArrayNotHasKey('scheduledByIntegrationKeyId', $this->listed($id, $unseeing));
@@ -68,7 +68,7 @@ final class KeyScheduleJobTest extends KeyActsTestCase
 
     public function test_a_key_without_the_permission_is_refused_and_nothing_is_scheduled(): void
     {
-        $made = $this->key([Permission::SystemJobView]);
+        $made = $this->key([Permission::SystemJobView, Permission::SystemScheduledJobView]);
 
         $this->schedule(KeysAlone::headers($made))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
 
@@ -77,9 +77,9 @@ final class KeyScheduleJobTest extends KeyActsTestCase
 
     public function test_a_person_a_personal_token_and_the_frontends_key_beside_a_persons_token_each_name_the_person(): void
     {
-        [$admin, $as] = $this->signedIn([Permission::SystemJobSchedule]);
-        [$owner, $token] = $this->withPersonalToken([Permission::SystemJobSchedule]);
-        [$beside, $besideHeaders] = $this->besideFrontendKey([Permission::SystemJobSchedule]);
+        [$admin, $as] = $this->signedIn([Permission::SystemScheduledJobCreate, Permission::SystemScheduledJobDelete]);
+        [$owner, $token] = $this->withPersonalToken([Permission::SystemScheduledJobCreate, Permission::SystemScheduledJobDelete]);
+        [$beside, $besideHeaders] = $this->besideFrontendKey([Permission::SystemScheduledJobCreate, Permission::SystemScheduledJobDelete]);
 
         $byPerson = (string) $this->schedule($as)->assertStatus(201)->assertJsonPath('scheduledByPersonId', $admin->public_id)->json('id');
         $byToken = (string) $this->schedule($token)->assertStatus(201)->json('id');
@@ -93,7 +93,7 @@ final class KeyScheduleJobTest extends KeyActsTestCase
     public function test_while_the_column_is_pending_a_key_is_refused_and_a_persons_row_is_taken(): void
     {
         $made = $this->jobKey();
-        [$admin, $as] = $this->signedIn([Permission::SystemJobSchedule]);
+        [$admin, $as] = $this->signedIn([Permission::SystemScheduledJobCreate, Permission::SystemScheduledJobDelete]);
 
         $this->whileColumnIsPending('scheduled_jobs', 'scheduled_by_integration_key_id', [ScheduledJobs::class], function () use ($made, $as, $admin): void {
             $this->assertUnavailable($this->schedule(KeysAlone::headers($made)));
@@ -127,7 +127,7 @@ final class KeyScheduleJobTest extends KeyActsTestCase
      */
     private function jobKey(): MadeKey
     {
-        return $this->key([Permission::SystemJobSchedule]);
+        return $this->key([Permission::SystemScheduledJobCreate, Permission::SystemScheduledJobDelete]);
     }
 
     /**

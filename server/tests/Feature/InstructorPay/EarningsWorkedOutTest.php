@@ -173,7 +173,7 @@ final class EarningsWorkedOutTest extends EarningsTestCase
         $starter = $teaching[0];
         $this->travelTo($meeting->starts_at->addMinutes(10));
         [, $as] = $this->signedIn(person: $starter);
-        $this->callOperationFromRead('PUT', '/api/v1/eventMeetings/'.$meeting->public_id.'/timeEntries/'.$starter->public_id.'/start', headers: $as)->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/eventMeetings/'.$meeting->public_id.'/timeEntries/'.$starter->public_id.'/start', headers: $as)->assertStatus(200);
         $this->travelBack();
 
         $this->submitLast($event, $starter);
@@ -193,7 +193,7 @@ final class EarningsWorkedOutTest extends EarningsTestCase
         $first = $this->meetings($event)[0];
         $this->travelTo($first->starts_at->addMinutes(30));
         [, $as] = $this->signedIn(person: $teacher);
-        $this->callOperationFromRead('PUT', '/api/v1/eventMeetings/'.$first->public_id.'/timeEntries/'.$teacher->public_id.'/start', headers: $as)->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/eventMeetings/'.$first->public_id.'/timeEntries/'.$teacher->public_id.'/start', headers: $as)->assertStatus(200);
         $this->travelBack();
 
         $this->submitLast($event, $teacher);
@@ -311,7 +311,7 @@ final class EarningsWorkedOutTest extends EarningsTestCase
                 $this->app->forgetInstance($holder);
             }
 
-            $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/attendanceSubmission', headers: $teacherAs)->assertStatus(200);
+            $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/submitAttendance', headers: $teacherAs)->assertStatus(200);
 
             $this->assertNotNull($this->fresh($event)->attendance_submitted_at);
             $this->assertTrue($this->stored(SubmittedPayArrangement::class)->where('event_id', $event->id)->exists());
@@ -342,7 +342,7 @@ final class EarningsWorkedOutTest extends EarningsTestCase
             foreach ($holders as $holder) {
                 $this->app->forgetInstance($holder);
             }
-            $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/attendanceSubmission', headers: $teacherAs)->assertStatus(200);
+            $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/submitAttendance', headers: $teacherAs)->assertStatus(200);
             $this->travelBack();
 
             $added = require database_path('migrations/'.self::EARNINGS_MIGRATION);

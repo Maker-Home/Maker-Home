@@ -50,7 +50,7 @@ final readonly class PersonTabs
 
     /** The permissions of what the Access tab shows: the caller may open it holding any one. */
     private const array ACCESS_PERMISSIONS = [
-        PermissionKey::CertificationsHoldingView,
+        PermissionKey::CertificationsCertificationHoldingView,
         PermissionKey::AccessAccessCardView,
         PermissionKey::AccessBadgeEnrollmentView,
         PermissionKey::AccessRecordView,
@@ -58,14 +58,14 @@ final readonly class PersonTabs
 
     /** The permissions of what the Registrations tab shows: the caller may open it holding either. */
     private const array REGISTRATIONS_PERMISSIONS = [
-        PermissionKey::EventsRegistrationView,
+        PermissionKey::EventsEventRegistrationView,
         PermissionKey::EventsRegistrationBlockView,
     ];
 
     /** The permissions of what the Activity tab shows, the activity and the ways to the audit trail: the caller may open it holding either. */
     private const array ACTIVITY_PERMISSIONS = [
         PermissionKey::MembersActivityView,
-        PermissionKey::SystemAuditView,
+        PermissionKey::SystemAuditEntryView,
     ];
 
     /**
@@ -102,7 +102,7 @@ final readonly class PersonTabs
             $flags[self::BILLING] = self::OVERDUE;
         }
         $disabled = [];
-        if (! $caller->holds(PermissionKey::MoneyAccountView)) {
+        if (! $caller->holds(PermissionKey::MoneyAccountView, PermissionKey::MoneyAccountMineView)) {
             $disabled[self::BILLING] = NoPermission::WORDS;
         }
         if (array_filter(self::ACCESS_PERMISSIONS, $caller->holds(...)) === []) {

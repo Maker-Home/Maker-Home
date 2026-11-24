@@ -107,7 +107,7 @@ final class ChangeSignInAddressForPersonTest extends PeopleOperationsTestCase
         $this->assertSame(0, $this->stored(SignInAddressCheck::class)->where('person_id', $person->id)->count());
 
         $admin = $this->admin();
-        $this->give($admin, $this->role([], [Permission::MembersSignInAddressChangeForAnother]));
+        $this->give($admin, $this->role([], [Permission::MembersPersonChangeSignInAddress]));
         $this->callOperation('POST', $this->path($person), $body, $this->signedIn($admin))->assertStatus(202);
         $this->assertSame(1, $this->stored(SignInAddressCheck::class)->where('person_id', $person->id)->count());
     }
@@ -115,7 +115,7 @@ final class ChangeSignInAddressForPersonTest extends PeopleOperationsTestCase
     public function test_a_system_admin_naming_their_own_record_is_refused_and_no_check_is_kept(): void
     {
         $admin = $this->admin();
-        $this->give($admin, $this->role([], [Permission::MembersSignInAddressChangeForAnother]));
+        $this->give($admin, $this->role([], [Permission::MembersPersonChangeSignInAddress]));
         $this->asSomeone(fn (): mixed => $this->app->make(SignInAddresses::class)->changeOwn($admin, 'own-'.$this->unknownId().'@example.org'));
         $body = ['newAddress' => 'mine-'.$this->unknownId().'@example.org', 'idTypeSeen' => 'Passport'];
 
@@ -135,9 +135,9 @@ final class ChangeSignInAddressForPersonTest extends PeopleOperationsTestCase
         $checker = $this->signedIn($this->addressAdmin());
 
         $child = $this->callOperation('POST', $this->path($minor), $body, $this->signedIn($guardian))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $missing = $this->callOperation('POST', '/api/v1/people/'.$this->unknownId().'/signInAddressChanges', $body, $this->signedIn($guardian))->assertStatus(403);
+        $missing = $this->callOperation('POST', '/api/v1/people/'.$this->unknownId().'/changeSignInAddress', $body, $this->signedIn($guardian))->assertStatus(403);
         $this->assertSame($missing->json(), $child->json());
-        $this->callOperation('POST', '/api/v1/people/'.$this->unknownId().'/signInAddressChanges', $body, $checker)->assertStatus(404);
+        $this->callOperation('POST', '/api/v1/people/'.$this->unknownId().'/changeSignInAddress', $body, $checker)->assertStatus(404);
         $this->reauthentications->given = false;
         $this->callOperation('POST', $this->path($minor), $body, $checker)->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
 
@@ -159,7 +159,7 @@ final class ChangeSignInAddressForPersonTest extends PeopleOperationsTestCase
         $this->assertSame($old, $this->app->make(SignInAddresses::class)->of($person)?->value);
 
         $admin = $this->admin();
-        $this->give($admin, $this->role([], [Permission::MembersSignInAddressChangeForAnother]));
+        $this->give($admin, $this->role([], [Permission::MembersPersonChangeSignInAddress]));
         $this->callOperation('POST', $this->path($person), ['newAddress' => $address, 'idTypeSeen' => 'Passport'], $this->signedIn($admin))->assertStatus(202);
         $byAdmin = $this->asSomeone(fn (): SignInAddressOutcome|Refusal => $this->app->make(SignInAddresses::class)->changeForAnother($person, $address, $this->confirmations->asked[1]['check']));
         $this->assertSame(SignInAddressOutcome::Changed, $byAdmin);
@@ -185,7 +185,7 @@ final class ChangeSignInAddressForPersonTest extends PeopleOperationsTestCase
     public function test_the_contract_lists_the_conflicts_its_key_can_answer_and_the_unavailable_its_own_code_can(): void
     {
         $contract = ContractFiles::decode(ContractFiles::encode($this->app->make(ContractGenerator::class)->generate($this->app->make(Router::class)->getRoutes()->getRoutes(), new ContractFrame)));
-        $responses = $contract['paths']['/api/v1/people/{personId}/signInAddressChanges']['post']['responses'];
+        $responses = $contract['paths']['/api/v1/people/{personId}/changeSignInAddress']['post']['responses'];
 
         $this->assertSame(['idempotencyKeyReused', 'idempotencyKeyInFlight'], $responses['409']['x-refusalCodes'] ?? null);
         $this->assertSame(['$ref' => '#/components/responses/unavailable'], ApiTestCase::withoutTags($responses['503'] ?? null), 'Its 503 is the shared answer whose one code is unavailable.');
@@ -210,7 +210,7 @@ final class ChangeSignInAddressForPersonTest extends PeopleOperationsTestCase
      */
     private function addressAdmin(): Person
     {
-        return $this->staff(Level::View, [Permission::MembersSignInAddressChangeForAnother]);
+        return $this->staff(Level::View, [Permission::MembersPersonChangeSignInAddress]);
     }
 
     /**
@@ -220,6 +220,6 @@ final class ChangeSignInAddressForPersonTest extends PeopleOperationsTestCase
      */
     private function path(Person $person): string
     {
-        return '/api/v1/people/'.$person->public_id.'/signInAddressChanges';
+        return '/api/v1/people/'.$person->public_id.'/changeSignInAddress';
     }
 }

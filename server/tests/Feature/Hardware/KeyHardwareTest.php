@@ -46,8 +46,8 @@ final class KeyHardwareTest extends KeyActsTestCase
     {
         $made = $this->hardwareKey();
         $pieceId = (string) $this->add(KeysAlone::headers($made))->assertStatus(201)->json('id');
-        [, $seeing] = $this->signedIn([Permission::AccessHardwareView, Permission::SystemIntegrationKeyView]);
-        [, $unseeing] = $this->signedIn([Permission::AccessHardwareView]);
+        [, $seeing] = $this->signedIn([Permission::AccessHardwareView, Permission::AccessHardwareReleaseView, Permission::SystemIntegrationKeyView]);
+        [, $unseeing] = $this->signedIn([Permission::AccessHardwareView, Permission::AccessHardwareReleaseView]);
 
         $this->callOperation('GET', '/api/v1/hardware/'.$pieceId, headers: $seeing)->assertStatus(200)
             ->assertJsonPath('addedBy', null)->assertJsonPath('addedByIntegrationKeyId', $made->key->public_id);
@@ -57,7 +57,7 @@ final class KeyHardwareTest extends KeyActsTestCase
 
     public function test_a_key_without_the_permission_is_refused_and_nothing_is_added(): void
     {
-        $made = $this->key([Permission::AccessHardwareView]);
+        $made = $this->key([Permission::AccessHardwareView, Permission::AccessHardwareReleaseView]);
         $before = $this->stored(Hardware::class)->count();
 
         $this->add(KeysAlone::headers($made))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
@@ -67,9 +67,9 @@ final class KeyHardwareTest extends KeyActsTestCase
 
     public function test_a_person_a_personal_token_and_the_frontends_key_beside_a_persons_token_each_name_the_person(): void
     {
-        [$admin, $as] = $this->signedIn([Permission::AccessHardwareManage]);
-        [$owner, $token] = $this->withPersonalToken([Permission::AccessHardwareManage]);
-        [$beside, $besideHeaders] = $this->besideFrontendKey([Permission::AccessHardwareManage]);
+        [$admin, $as] = $this->signedIn([Permission::AccessHardwareCreate, Permission::AccessHardwareDelete, Permission::AccessHardwareEdit, Permission::AccessHardwareEndDemonstration, Permission::AccessHardwareInstallRelease, Permission::AccessHardwareStartDemonstration, Permission::AccessHardwareReleaseCreate, Permission::AccessHardwareReleaseDelete]);
+        [$owner, $token] = $this->withPersonalToken([Permission::AccessHardwareCreate, Permission::AccessHardwareDelete, Permission::AccessHardwareEdit, Permission::AccessHardwareEndDemonstration, Permission::AccessHardwareInstallRelease, Permission::AccessHardwareStartDemonstration, Permission::AccessHardwareReleaseCreate, Permission::AccessHardwareReleaseDelete]);
+        [$beside, $besideHeaders] = $this->besideFrontendKey([Permission::AccessHardwareCreate, Permission::AccessHardwareDelete, Permission::AccessHardwareEdit, Permission::AccessHardwareEndDemonstration, Permission::AccessHardwareInstallRelease, Permission::AccessHardwareStartDemonstration, Permission::AccessHardwareReleaseCreate, Permission::AccessHardwareReleaseDelete]);
 
         $byPerson = (string) $this->add($as)->assertStatus(201)->assertJsonPath('addedBy.id', $admin->public_id)->json('id');
         $byToken = (string) $this->add($token)->assertStatus(201)->json('id');
@@ -83,7 +83,7 @@ final class KeyHardwareTest extends KeyActsTestCase
     public function test_while_the_column_is_pending_a_key_is_refused_and_a_persons_piece_is_taken(): void
     {
         $made = $this->hardwareKey();
-        [$admin, $as] = $this->signedIn([Permission::AccessHardwareManage]);
+        [$admin, $as] = $this->signedIn([Permission::AccessHardwareCreate, Permission::AccessHardwareDelete, Permission::AccessHardwareEdit, Permission::AccessHardwareEndDemonstration, Permission::AccessHardwareInstallRelease, Permission::AccessHardwareStartDemonstration, Permission::AccessHardwareReleaseCreate, Permission::AccessHardwareReleaseDelete]);
 
         $this->whileColumnIsPending('hardware', 'added_by_integration_key_id', [HardwareService::class, HardwareAnswers::class], function () use ($made, $as, $admin): void {
             $this->assertUnavailable($this->add(KeysAlone::headers($made)));
@@ -98,7 +98,7 @@ final class KeyHardwareTest extends KeyActsTestCase
      */
     private function hardwareKey(): MadeKey
     {
-        return $this->key([Permission::AccessHardwareManage]);
+        return $this->key([Permission::AccessHardwareCreate, Permission::AccessHardwareDelete, Permission::AccessHardwareEdit, Permission::AccessHardwareEndDemonstration, Permission::AccessHardwareInstallRelease, Permission::AccessHardwareStartDemonstration, Permission::AccessHardwareReleaseCreate, Permission::AccessHardwareReleaseDelete]);
     }
 
     /**

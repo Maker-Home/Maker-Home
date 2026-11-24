@@ -29,7 +29,7 @@ use Tests\Support\IntegrationKeys\KeysAlone;
 final class InvoiceCreditTest extends PaymentsTestCase
 {
     /** What a key that charges an invoice of a general fee for its payer is given. */
-    private const array PAYS = [Permission::MoneyInvoicePay, Permission::MoneyBillingRun, Permission::MoneyPaymentView, Permission::MoneyAccountView, Permission::MembersPersonView];
+    private const array PAYS = [Permission::MoneyInvoicePay, Permission::MoneyCheckoutCreate, Permission::MoneyAccountChargeDue, Permission::MoneyMembershipRenewalDelete, Permission::MoneyMembershipRenewalEdit, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MoneyAccountView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView];
 
     #[\Override]
     protected function setUp(): void
@@ -151,12 +151,12 @@ final class InvoiceCreditTest extends PaymentsTestCase
         $this->pay($other, [...$as, 'Idempotency-Key' => 'pay-'.$this->unknownId()->value])->assertStatus(202)->assertJsonPath('charge', null);
         $this->assertSame($tagged['If-Match'], $this->withTagOf($read, $as)['If-Match']);
 
-        $this->callOperation('POST', $read.'/savedMethodCharges', $body(1400), [...$tagged, 'Idempotency-Key' => 'pay-'.$this->unknownId()->value])->assertStatus(409)
+        $this->callOperation('POST', $read.'/pay', $body(1400), [...$tagged, 'Idempotency-Key' => 'pay-'.$this->unknownId()->value])->assertStatus(409)
             ->assertJsonPath('error.code', 'priceChanged')->assertJsonPath('error.total.amount', 2000);
         $this->assertSame(0, $this->stored(Charge::class)->where('person_id', $payer->id)->count(), 'Nothing is charged.');
-        $this->callOperation('POST', $read.'/savedMethodCharges', null, [...$tagged, 'Idempotency-Key' => 'pay-'.$this->unknownId()->value])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperation('POST', $read.'/pay', null, [...$tagged, 'Idempotency-Key' => 'pay-'.$this->unknownId()->value])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
 
-        $this->callOperation('POST', $read.'/savedMethodCharges', $body(2000), [...$tagged, 'Idempotency-Key' => 'pay-'.$this->unknownId()->value])->assertStatus(202)
+        $this->callOperation('POST', $read.'/pay', $body(2000), [...$tagged, 'Idempotency-Key' => 'pay-'.$this->unknownId()->value])->assertStatus(202)
             ->assertJsonPath('charge.amount.amount', 2000)->assertJsonPath('creditApplied.amount', 0);
     }
 
@@ -201,7 +201,7 @@ final class InvoiceCreditTest extends PaymentsTestCase
     {
         $body = $shown === null ? $this->shownToPay($invoice->public_id, $headers) : ['expectedTotal' => ['amount' => $shown, 'currency' => $this->reader()->currency()]];
 
-        return $this->callOperationFromRead('POST', '/api/v1/invoices/'.$invoice->public_id.'/savedMethodCharges', $body, $headers);
+        return $this->callOperationFromRead('POST', '/api/v1/invoices/'.$invoice->public_id.'/pay', $body, $headers);
     }
 
     /**

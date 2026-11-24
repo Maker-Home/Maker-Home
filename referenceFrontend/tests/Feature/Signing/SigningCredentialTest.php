@@ -48,7 +48,7 @@ final class SigningCredentialTest extends TestCase
             $path = (string) parse_url($sent->url(), PHP_URL_PATH);
 
             return match (true) {
-                str_ends_with($path, '/linkExchanges') => Http::response(['token' => self::LINK_TOKEN, 'expiresAt' => gmdate('Y-m-d\TH:i:s\Z', time() + 900), 'type' => 'signatureRequest', 'recordId' => $this->requestId], 201),
+                str_ends_with($path, '/linkSessions') => Http::response(['token' => self::LINK_TOKEN, 'expiresAt' => gmdate('Y-m-d\TH:i:s\Z', time() + 900), 'type' => 'signatureRequest', 'recordId' => $this->requestId], 201),
                 str_ends_with($path, '/signatureRequests/'.$this->requestId) => Http::response($request),
                 str_ends_with($path, '/signatureRequests/'.$this->requestId.'/agreementSignatures') => Http::response(['status' => 'signed'] + $request),
                 str_ends_with($path, '/tokens/current') => Http::response(A::currentToken($personId, A::id('thisBrowser'), [], 'Sample Member')),
@@ -85,7 +85,7 @@ final class SigningCredentialTest extends TestCase
         $this->post('/sign/'.$this->requestId.'/signature', ['idempotencyKey' => str_repeat('c', 32), 'documentId' => 'agreementxxxxxxxxxxxxx', 'versionNumber' => '2', 'agreed' => '1', 'nameAsSigned' => 'Sample Person'])
             ->assertRedirect('/sign/'.$this->requestId);
 
-        $this->assertFalse($this->sentTo('POST', '/linkExchanges')[0]->hasHeader('Authorization'), 'The exchange carries no token.');
+        $this->assertFalse($this->sentTo('POST', '/linkSessions')[0]->hasHeader('Authorization'), 'The exchange carries no token.');
         $read = $this->sentTo('GET', '/signatureRequests/'.$this->requestId);
         $this->assertCount(1, $read);
         $this->assertSame(['Bearer '.self::LINK_TOKEN], $read[0]->header('Authorization'));
@@ -104,7 +104,7 @@ final class SigningCredentialTest extends TestCase
     private function assertTextAndNoMemberToken(): void
     {
         Http::assertNotSent(static fn (SentRequest $sent): bool => str_contains($sent->url(), '/documents/'));
-        Http::assertNotSent(static fn (SentRequest $sent): bool => (str_contains($sent->url(), '/signatureRequests/') || str_contains($sent->url(), '/linkExchanges'))
+        Http::assertNotSent(static fn (SentRequest $sent): bool => (str_contains($sent->url(), '/signatureRequests/') || str_contains($sent->url(), '/linkSessions'))
             && $sent->header('Authorization') === ['Bearer '.self::MEMBER_TOKEN]);
         $this->assertSame(self::MEMBER_TOKEN, $this->app->make(SessionSignInStore::class)->grant()?->accessToken);
     }

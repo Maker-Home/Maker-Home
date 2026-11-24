@@ -136,11 +136,13 @@ final readonly class SecurityEventsReport implements WholeReport
 
     /**
      * The permission that views the limits and what they caught.
+     *
+     * @return list<Permission>
      */
     #[\Override]
-    public function permission(): Permission
+    public function permissions(): array
     {
-        return Permission::SystemRateLimitView;
+        return [Permission::SystemSecurityEventView];
     }
 
     /**

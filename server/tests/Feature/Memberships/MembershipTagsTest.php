@@ -52,8 +52,8 @@ final class MembershipTagsTest extends BillingTestCase
 
     /** What the admin who makes each write holds, with the classes that read the answer whole. */
     private const array ADMIN = [
-        Permission::MembersMembershipChange, Permission::MembersMembershipAssign, Permission::MoneyRecoveryWork,
-        Permission::MoneyPlanManage, Permission::MembersPlanView, Permission::MembersMembershipView, Permission::MembersPersonView,
+        Permission::MembersMembershipCancel, Permission::MembersMembershipReactivate, Permission::MembersMembershipPlanChangeCreate, Permission::MembersMembershipPlanChangeDelete, Permission::MembersMembershipPlanChangePreview, Permission::MembersFreeMonthGrantCreate, Permission::MembersFreeMonthGrantDelete, Permission::MembersMembershipCreate, Permission::MembersMembershipEnd, Permission::MoneyGraceExtensionDelete, Permission::MoneyGraceExtensionEdit, Permission::MoneyRecoveryCaseClose, Permission::MoneyRecoveryCaseEdit, Permission::MoneyRecoveryCaseHold, Permission::MoneyRecoveryCaseRelease, Permission::MoneyRecoveryCaseSendReminder,
+        Permission::MembersPlanCreate, Permission::MembersPlanEdit, Permission::MembersPlanView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView,
     ];
 
     /** The reason an admin gives. */
@@ -166,7 +166,7 @@ final class MembershipTagsTest extends BillingTestCase
         ];
 
         return [
-            'cancelMembership' => ['record' => $paid, 'write' => fn (string $read, array $headers): TestResponse => $this->callOperation('PUT', $read.'/cancellation', null, $headers), 'meanwhile' => $renamed, 'stored' => $stored],
+            'cancelMembership' => ['record' => $paid, 'write' => fn (string $read, array $headers): TestResponse => $this->callOperation('POST', $read.'/cancel', null, $headers), 'meanwhile' => $renamed, 'stored' => $stored],
             'reactivateMembership' => [
                 'record' => function () use ($paid, $memberships, $admin): string {
                     $read = $paid();
@@ -174,7 +174,7 @@ final class MembershipTagsTest extends BillingTestCase
 
                     return $read;
                 },
-                'write' => fn (string $read, array $headers): TestResponse => $this->callOperation('DELETE', $read.'/cancellation', null, $headers),
+                'write' => fn (string $read, array $headers): TestResponse => $this->callOperation('POST', $read.'/reactivate', null, $headers),
                 'meanwhile' => $renamed,
                 'stored' => $stored,
             ],

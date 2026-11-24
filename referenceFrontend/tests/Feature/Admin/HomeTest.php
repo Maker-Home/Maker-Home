@@ -37,7 +37,7 @@ final class HomeTest extends AdminTestCase
 
     public function test_without_the_permission_to_see_metrics_the_home_makes_three_calls_and_draws_no_numbers(): void
     {
-        $this->holding(PermissionKey::MembersMembershipList, PermissionKey::MembersPersonList);
+        $this->holding(PermissionKey::MembersMembershipView, PermissionKey::MembersReferralView, PermissionKey::MembersPersonIdentify, PermissionKey::MembersPersonListView);
         $this->api->answer('GET', '/api/v1/queues', 200, self::page([]));
 
         $response = $this->get('/admin')->assertOk();
@@ -78,7 +78,7 @@ final class HomeTest extends AdminTestCase
 
     public function test_add_a_person_and_add_an_event_open_their_forms_in_a_modal_as_their_lists_do(): void
     {
-        $this->holding(PermissionKey::MembersPersonCreate, PermissionKey::EventsEventManage);
+        $this->holding(PermissionKey::MembersPersonCreate, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
         $this->api->answer('GET', '/api/v1/queues', 200, self::page([]));
 
         $document = HTMLDocument::createFromString((string) $this->get('/admin')->assertOk()->getContent(), LIBXML_NOERROR);
@@ -97,7 +97,7 @@ final class HomeTest extends AdminTestCase
     {
         // Late in the evening in the organization's zone, when it is already tomorrow in UTC.
         $this->travelTo(CarbonImmutable::parse('today 23:30', self::ZONE));
-        $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsEventManage);
+        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
         $this->api->answer('GET', '/api/v1/queues', 200, self::page([]));
         $today = CarbonImmutable::now(self::ZONE)->format('Y-m-d');
 
@@ -202,7 +202,7 @@ final class HomeTest extends AdminTestCase
 
     public function test_each_number_given_is_a_tile_with_its_second_line_and_what_it_means(): void
     {
-        $this->holding(PermissionKey::ReportsMetricView, PermissionKey::MembersMembershipList);
+        $this->holding(PermissionKey::ReportsMetricView, PermissionKey::MembersMembershipView, PermissionKey::MembersReferralView);
         $this->api->answer('GET', '/api/v1/queues', 200, self::page([]));
         $this->api->answer('GET', '/api/v1/metrics', 200, self::page([
             self::metric('membersInGoodStanding', 'Members in good standing', 'People whose standing is good now.', 1412),
@@ -219,7 +219,7 @@ final class HomeTest extends AdminTestCase
 
     public function test_a_number_that_stopped_at_its_ceiling_reads_more_than_and_a_tile_whose_metric_is_not_given_is_not_drawn(): void
     {
-        $this->holding(PermissionKey::ReportsMetricView, PermissionKey::MembersMembershipList);
+        $this->holding(PermissionKey::ReportsMetricView, PermissionKey::MembersMembershipView, PermissionKey::MembersReferralView);
         $this->api->answer('GET', '/api/v1/queues', 200, self::page([]));
         $this->api->answer('GET', '/api/v1/metrics', 200, self::page([
             self::metric('membersInGoodStanding', 'Members in good standing', 'People whose standing is good now.', 10000, true),
@@ -233,7 +233,7 @@ final class HomeTest extends AdminTestCase
 
     public function test_the_payments_collected_tile_shows_the_amount_and_this_month(): void
     {
-        $this->holding(PermissionKey::ReportsMetricView, PermissionKey::MoneyPaymentList);
+        $this->holding(PermissionKey::ReportsMetricView, PermissionKey::MoneyChargeView, PermissionKey::MoneyPaymentView, PermissionKey::MoneyRefundOrderView);
         $this->api->answer('GET', '/api/v1/queues', 200, self::page([]));
         $this->api->answer('GET', '/api/v1/metrics', 200, self::page([self::collected(1234567)]));
 
@@ -246,7 +246,7 @@ final class HomeTest extends AdminTestCase
 
     public function test_without_the_permission_to_list_payments_the_payments_collected_tile_is_not_drawn_nor_its_key_asked(): void
     {
-        $this->holding(PermissionKey::ReportsMetricView, PermissionKey::MembersMembershipList);
+        $this->holding(PermissionKey::ReportsMetricView, PermissionKey::MembersMembershipView, PermissionKey::MembersReferralView);
         $this->api->answer('GET', '/api/v1/queues', 200, self::page([]));
         $this->api->answer('GET', '/api/v1/metrics', 200, self::page([self::collected(500)]));
 
@@ -257,7 +257,7 @@ final class HomeTest extends AdminTestCase
 
     public function test_the_seats_filled_tile_shows_its_percent_its_line_its_progress_and_leads_to_the_week_counted(): void
     {
-        $this->holding(PermissionKey::ReportsMetricView, PermissionKey::EventsEventViewAll);
+        $this->holding(PermissionKey::ReportsMetricView, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->api->answer('GET', '/api/v1/queues', 200, self::page([]));
         $this->api->answer('GET', '/api/v1/metrics', 200, self::page([self::seats(1230, 1500)]));
 
@@ -275,7 +275,7 @@ final class HomeTest extends AdminTestCase
 
     public function test_with_no_seats_offered_the_seats_filled_tile_says_so_and_draws_no_progress(): void
     {
-        $this->holding(PermissionKey::ReportsMetricView, PermissionKey::EventsEventViewAll);
+        $this->holding(PermissionKey::ReportsMetricView, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->api->answer('GET', '/api/v1/queues', 200, self::page([]));
         $this->api->answer('GET', '/api/v1/metrics', 200, self::page([self::seats(0, 0)]));
 
@@ -288,7 +288,7 @@ final class HomeTest extends AdminTestCase
 
     public function test_the_tiles_stand_in_the_order_of_their_positions_and_each_number_is_explained_in_the_api_s_words(): void
     {
-        $this->holding(PermissionKey::ReportsMetricView, PermissionKey::MembersMembershipList, PermissionKey::MoneyPaymentList, PermissionKey::EventsEventViewAll);
+        $this->holding(PermissionKey::ReportsMetricView, PermissionKey::MembersMembershipView, PermissionKey::MembersReferralView, PermissionKey::MoneyChargeView, PermissionKey::MoneyPaymentView, PermissionKey::MoneyRefundOrderView, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->api->answer('GET', '/api/v1/queues', 200, self::page([]));
         $this->api->answer('GET', '/api/v1/metrics', 200, self::page([
             self::seats(3, 4),
@@ -304,7 +304,7 @@ final class HomeTest extends AdminTestCase
 
     public function test_a_refusal_of_the_metrics_is_shown_in_its_band(): void
     {
-        $this->holding(PermissionKey::ReportsMetricView, PermissionKey::MembersMembershipList);
+        $this->holding(PermissionKey::ReportsMetricView, PermissionKey::MembersMembershipView, PermissionKey::MembersReferralView);
         $this->api->answer('GET', '/api/v1/queues', 200, self::page([]));
         $this->api->answer('GET', '/api/v1/metrics', 503, self::refusal('unavailable', 'The member system is busy. Try again soon.'));
 
@@ -313,7 +313,7 @@ final class HomeTest extends AdminTestCase
 
     public function test_the_bands_stand_in_their_order(): void
     {
-        $this->holding(PermissionKey::ReportsMetricView, PermissionKey::MembersMembershipList, PermissionKey::MembersPersonList);
+        $this->holding(PermissionKey::ReportsMetricView, PermissionKey::MembersMembershipView, PermissionKey::MembersReferralView, PermissionKey::MembersPersonIdentify, PermissionKey::MembersPersonListView);
         $this->api->answer('GET', '/api/v1/queues', 200, self::page([['key' => 'systemFaults', 'etag' => '"r5b60f1ab8abe354ddeb61a6c3825049f"', 'count' => 2, 'oldestSince' => self::at('-1 day')]]));
         $this->api->answer('GET', '/api/v1/metrics', 200, self::page([self::metric('membersInGoodStanding', 'Members in good standing', 'People whose standing is good now.', 3)]));
 
@@ -322,7 +322,7 @@ final class HomeTest extends AdminTestCase
 
     public function test_the_menu_offers_each_section_to_a_person_the_api_says_may_use_it_and_draws_the_rest_disabled(): void
     {
-        $this->holding(PermissionKey::MembersPersonList, PermissionKey::MembersPlanView);
+        $this->holding(PermissionKey::MembersPersonIdentify, PermissionKey::MembersPersonListView, PermissionKey::MembersPlanView);
         $this->api->answer('GET', '/api/v1/queues', 200, self::page([]));
 
         $html = (string) $this->get('/admin')->getContent();
@@ -355,7 +355,7 @@ final class HomeTest extends AdminTestCase
 
     public function test_a_member_who_holds_only_what_their_standing_gives_is_shown_no_switch(): void
     {
-        $this->holding(PermissionKey::MembersWebsiteDirectorySearch);
+        $this->holding(PermissionKey::MembersWebsiteDirectoryView);
         $this->api->answer('GET', '/api/v1/queues', 200, self::page([]));
 
         $html = (string) $this->get('/admin')->getContent();
@@ -366,9 +366,9 @@ final class HomeTest extends AdminTestCase
     public function test_the_menu_of_a_person_offered_many_screens_is_in_groups_with_the_homes_group_open(): void
     {
         $this->holding(
-            PermissionKey::MembersPersonList, PermissionKey::MembersMembershipList, PermissionKey::MembersPlanView,
-            PermissionKey::SystemRoleView, PermissionKey::SystemQueueManage, PermissionKey::SystemClientView, PermissionKey::SystemJobView,
-            PermissionKey::SystemLogView, PermissionKey::SystemAuditView, PermissionKey::SystemPluginView,
+            PermissionKey::MembersPersonIdentify, PermissionKey::MembersPersonListView, PermissionKey::MembersMembershipView, PermissionKey::MembersReferralView, PermissionKey::MembersPlanView,
+            PermissionKey::SystemRoleView, PermissionKey::SystemRoleMineView, PermissionKey::SystemQueueEdit, PermissionKey::SystemQueueView, PermissionKey::SystemClientView, PermissionKey::SystemJobView, PermissionKey::SystemScheduledJobView,
+            PermissionKey::SystemLogEntryView, PermissionKey::SystemAuditEntryView, PermissionKey::SystemPluginFaultView, PermissionKey::SystemPluginSettingView,
         );
         $this->api->answer('GET', '/api/v1/queues', 200, self::page([]));
         // The home's cards for the plugins and the failed jobs, which two of these permissions draw.

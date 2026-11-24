@@ -39,7 +39,7 @@ Route::prefix('portal')->middleware(RequireSignIn::ALIAS)->name('portal.')->grou
     Route::post('/memberships/{membershipId}/planChanges/{planChangeId}/remove', CancelPlanChange::class)->where([...$id, 'planChangeId' => '[A-Za-z0-9]{22}'])->name('membership.cancelPlanChange');
     Route::get('/membership/charges/{chargeId}', ShowPlanChangeCharge::class)->where('chargeId', '[A-Za-z0-9]{22}')->name('membership.planCharge');
     Route::post('/memberships/{membershipId}/people', AddMembershipPerson::class)->where($id)->name('membership.people.add');
-    Route::post('/memberships/{membershipId}/people/{personId}/setUpLinks', SendMembershipPersonSetUpLink::class)->where($person)->name('membership.people.sendAgain');
+    Route::post('/memberships/{membershipId}/people/{personId}/sendSetUpLink', SendMembershipPersonSetUpLink::class)->where($person)->name('membership.people.sendAgain');
     Route::post('/memberships/{membershipId}/people/{personId}/remove', RemoveMembershipPerson::class)->where($person)->name('membership.people.remove');
     Route::post('/memberships/{membershipId}/invitations/{membershipInvitationId}/remove', CancelMembershipInvitation::class)->where($invitation)->name('membership.invitations.cancel');
 });

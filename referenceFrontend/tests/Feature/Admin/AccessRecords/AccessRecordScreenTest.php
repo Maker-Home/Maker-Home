@@ -78,7 +78,7 @@ final class AccessRecordScreenTest extends IntegrationScreenTestCase
 
     public function test_when_allowed_and_reason_are_on_the_bar_from_the_start_not_set_and_the_rest_under_add_filter(): void
     {
-        $this->holding(PermissionKey::AccessRecordView, PermissionKey::AccessToolView, PermissionKey::AccessAreaView, PermissionKey::AccessHardwareView);
+        $this->holding(PermissionKey::AccessAccessRecordView, PermissionKey::AccessToolSessionView, PermissionKey::AccessToolView, PermissionKey::AccessAreaView, PermissionKey::AccessHardwareView, PermissionKey::AccessHardwareReleaseView);
         $this->api->answer('GET', self::PATH, 200, ['items' => [], 'nextCursor' => null]);
 
         $html = (string) $this->get('/admin/accessRecords')->assertOk()->getContent();
@@ -153,7 +153,7 @@ final class AccessRecordScreenTest extends IntegrationScreenTestCase
 
     public function test_each_link_of_a_row_opens_the_list_with_its_filter_drawn_as_a_pill(): void
     {
-        $this->holding(PermissionKey::AccessRecordView, PermissionKey::AccessToolView, PermissionKey::AccessAreaView, PermissionKey::AccessHardwareView);
+        $this->holding(PermissionKey::AccessAccessRecordView, PermissionKey::AccessToolSessionView, PermissionKey::AccessToolView, PermissionKey::AccessAreaView, PermissionKey::AccessHardwareView, PermissionKey::AccessHardwareReleaseView);
         $this->api->always('GET', self::PATH, 200, ['items' => [], 'nextCursor' => null]);
         $links = ['personId' => ['Person', self::PERSON], 'toolId' => ['Tool', self::TOOL], 'areaId' => ['Area', self::AREA], 'hardwareId' => ['Hardware', self::HARDWARE]];
 

@@ -61,7 +61,7 @@ final class RenameItemsPermissionsOfKeysMigrationTest extends RecurringItemsTest
 
             $this->migrate([database_path('migrations/'.self::MIGRATION)]);
 
-            $this->assertSame(['members.recurringItem.view', 'members.person.view', 'money.item.manage'], $this->permissionsOf($ids['old']), 'The key holds the new names, and its other permission as it was.');
+            $this->assertSame(['members.recurringItem.view', 'members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view', 'members.item.create', 'members.item.edit'], $this->permissionsOf($ids['old']), 'The key holds the new names, and its other permission as it was.');
             $this->assertEquals($untouched, DB::table('integration_keys')->whereIn('id', [$ids['longer'], $ids['none']])->orderBy('id')->get()->all(), 'A longer name and a key holding no old name are not written.');
 
             $new = DB::select('SELECT * FROM audit_entries WHERE id > ? ORDER BY id', [$last]);
@@ -73,7 +73,7 @@ final class RenameItemsPermissionsOfKeysMigrationTest extends RecurringItemsTest
                 $named[$change['before']] = $change['after'];
             }
             $this->assertCount(10, $named, 'The ten keys of the items.');
-            $this->assertSame(['members.serviceHolding.view' => 'members.recurringItem.view', 'money.service.manage' => 'money.item.manage'], ApiTestCase::withoutTags(array_intersect_key($named, ['members.serviceHolding.view' => true, 'money.service.manage' => true])));
+            $this->assertSame(['members.serviceHolding.view' => 'members.recurringItem.view', 'members.recurringItem.mine.view', 'money.service.manage' => 'money.item.manage'], ApiTestCase::withoutTags(array_intersect_key($named, ['members.serviceHolding.view' => true, 'money.service.manage' => true])));
             $this->assertEquals($entries, DB::select('SELECT * FROM audit_entries WHERE id <= ? ORDER BY id', [$last]), 'No entry written before differs.');
 
             $keys = DB::table('integration_keys')->orderBy('id')->get()->all();
@@ -95,12 +95,12 @@ final class RenameItemsPermissionsOfKeysMigrationTest extends RecurringItemsTest
     {
         $member = $this->member();
         $holding = $this->holdings->given($member, $this->yearly($this->items->item(numbered: false)), $this->people->person());
-        [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyManage, Permission::MembersRecurringItemView, Permission::MembersPersonView, Permission::MembersMembershipView, Permission::ReportsPersonalDataExport]);
-        $made = $this->callOperation('POST', '/api/v1/integrationKeys', ['name' => 'Key '.$this->ids->next()->value, 'expiresAt' => now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z'), 'permissions' => [Permission::MembersRecurringItemView->value, Permission::MembersPersonView->value, Permission::MembersMembershipView->value, Permission::ReportsPersonalDataExport->value]], $admin)
+        [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace, Permission::MembersRecurringItemView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::ReportsReportRunExportPersonalData]);
+        $made = $this->callOperation('POST', '/api/v1/integrationKeys', ['name' => 'Key '.$this->ids->next()->value, 'expiresAt' => now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z'), 'permissions' => [Permission::MembersRecurringItemView->value, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView->value, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView->value, Permission::ReportsReportRunExportPersonalData->value]], $admin)
             ->assertStatus(201);
         $headers = ['MH-Integration-Key' => (string) $made->json('key')];
         $this->app->make(MigrationWindow::class)->during(static function () use ($made): void {
-            DB::table('integration_keys')->where('public_id', (string) $made->json('integrationKey.id'))->update(['permissions' => '["members.serviceHolding.view", "members.person.view", "members.membership.view", "reports.personalData.export"]']);
+            DB::table('integration_keys')->where('public_id', (string) $made->json('integrationKey.id'))->update(['permissions' => '["members.serviceHolding.view", "members.person.view", "members.membership.view", "reports.reportRun.exportPersonalData"]']);
         });
         $this->callOperation('GET', '/api/v1/recurringItems/'.$holding->public_id, headers: $headers)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
 

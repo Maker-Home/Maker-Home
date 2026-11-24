@@ -52,11 +52,11 @@ final class NewPassTest extends PortalTestCase
     {
         $this->signInAsMember();
         $id = A::id('coming');
-        $this->api->answer('POST', '/api/v1/eventRegistrations/'.$id.'/passes', 202, self::registration('coming', 'Coming class', 'confirmed', true));
+        $this->api->answer('POST', '/api/v1/eventRegistrations/'.$id.'/reissuePass', 202, self::registration('coming', 'Coming class', 'confirmed', true));
 
         $this->call('POST', '/portal/registrations/'.$id.'/passes', ['idempotencyKey' => str_repeat('ab', 16)], [], [], InPlace::pressed(ShowRegistrations::CANCELED, url('/portal/registrations')))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url('/portal/registrations'));
-        $this->assertSame(str_repeat('ab', 16), $this->api->callsTo('POST', '/api/v1/eventRegistrations/'.$id.'/passes')[0]['headers']['Idempotency-Key']);
+        $this->assertSame(str_repeat('ab', 16), $this->api->callsTo('POST', '/api/v1/eventRegistrations/'.$id.'/reissuePass')[0]['headers']['Idempotency-Key']);
 
         $this->scriptPage();
         $html = (string) $this->get('/portal/registrations', InPlace::read(ShowRegistrations::CANCELED))->assertOk()->getContent();
@@ -83,7 +83,7 @@ final class NewPassTest extends PortalTestCase
     {
         $this->signInAsMember();
         $id = A::id('coming');
-        $this->api->answer('POST', '/api/v1/eventRegistrations/'.$id.'/passes', $status, A::refusal($code, $words));
+        $this->api->answer('POST', '/api/v1/eventRegistrations/'.$id.'/reissuePass', $status, A::refusal($code, $words));
         $this->call('POST', '/portal/registrations/'.$id.'/passes', ['idempotencyKey' => str_repeat('cd', 16)], [], [], InPlace::pressed(ShowRegistrations::CANCELED, url('/portal/registrations')))->assertStatus(303);
 
         $this->scriptPage();
@@ -97,7 +97,7 @@ final class NewPassTest extends PortalTestCase
     {
         $this->signInAsMember();
         $id = A::id('coming');
-        $this->api->answer('POST', '/api/v1/eventRegistrations/'.$id.'/passes', 503, A::refusal('unavailable', 'The system cannot answer just now. Try again in a minute.'));
+        $this->api->answer('POST', '/api/v1/eventRegistrations/'.$id.'/reissuePass', 503, A::refusal('unavailable', 'The system cannot answer just now. Try again in a minute.'));
         $key = str_repeat('ef', 16);
         $this->post('/portal/registrations/'.$id.'/passes', ['idempotencyKey' => $key])->assertStatus(303);
 

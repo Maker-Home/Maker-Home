@@ -39,7 +39,7 @@ final class NoShowAppealLinkTest extends PortalTestCase
 
     public function test_the_landing_exchanges_the_secret_and_goes_on_to_an_address_without_it(): void
     {
-        $this->api->answer('POST', '/api/v1/linkExchanges', 201, $this->exchanged());
+        $this->api->answer('POST', '/api/v1/linkSessions', 201, $this->exchanged());
 
         $this->get('/noShowAppeals/open?secret='.self::LINK_SECRET)->assertStatus(303)->assertRedirect('/noShowAppeals/'.$this->registrationId)->assertHeader('Referrer-Policy', 'no-referrer');
 
@@ -51,8 +51,8 @@ final class NoShowAppealLinkTest extends PortalTestCase
 
     public function test_a_server_that_is_down_at_the_landing_is_drawn_in_its_words_and_one_that_ends_the_link_says_it_cannot_be_used(): void
     {
-        $this->api->answer('POST', '/api/v1/linkExchanges', 503, A::refusal('unavailable', 'This is not working just now. Try again in a minute.'));
-        $this->api->answer('POST', '/api/v1/linkExchanges', 401, A::refusal('linkRefused', 'This link does not work. It may have expired or already been used.'));
+        $this->api->answer('POST', '/api/v1/linkSessions', 503, A::refusal('unavailable', 'This is not working just now. Try again in a minute.'));
+        $this->api->answer('POST', '/api/v1/linkSessions', 401, A::refusal('linkRefused', 'This link does not work. It may have expired or already been used.'));
 
         $this->get('/noShowAppeals/open?secret='.self::LINK_SECRET)->assertOk()->assertSeeText('This is not working just now. Try again in a minute.')->assertDontSeeText('can\'t be used');
         $this->get('/noShowAppeals/open?secret='.self::LINK_SECRET)->assertRedirect('/noShowAppeals/notWorking');
@@ -70,7 +70,7 @@ final class NoShowAppealLinkTest extends PortalTestCase
 
     public function test_a_link_of_another_type_leads_to_the_page_that_says_it_cannot_be_used(): void
     {
-        $this->api->answer('POST', '/api/v1/linkExchanges', 201, $this->exchanged('manageRegistration'));
+        $this->api->answer('POST', '/api/v1/linkSessions', 201, $this->exchanged('manageRegistration'));
 
         $this->get('/noShowAppeals/open?secret='.self::LINK_SECRET)->assertRedirect('/noShowAppeals/notWorking');
         $this->get('/noShowAppeals/open')->assertRedirect('/noShowAppeals/notWorking');

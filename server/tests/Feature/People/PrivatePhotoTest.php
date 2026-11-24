@@ -34,7 +34,7 @@ final class PrivatePhotoTest extends PersonProfileTestCase
     public function test_an_admin_who_holds_the_permission_keeps_and_replaces_it_and_the_person_and_an_admin_read_it_back(): void
     {
         $person = $this->people->withSignIn();
-        [, $admin] = $this->signedIn([Permission::MembersPrivatePhotoSet, Permission::MembersPersonView]);
+        [, $admin] = $this->signedIn([Permission::MembersPrivatePhotoEdit, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $path = $this->personPath($person, 'privatePhoto');
         $this->callOperationWithBody('PUT', $path, self::png(4, 4).random_bytes(700), 'image/png', $this->withTagOf('/api/v1/people/'.$person->public_id, $admin))->assertStatus(200);
         $picture = self::jpeg(640, 480).random_bytes(900);
@@ -71,7 +71,7 @@ final class PrivatePhotoTest extends PersonProfileTestCase
 
     public function test_nobody_sets_their_own_whatever_they_hold(): void
     {
-        [$admin, $as] = $this->signedIn([Permission::MembersPrivatePhotoSet, Permission::MembersPersonView]);
+        [$admin, $as] = $this->signedIn([Permission::MembersPrivatePhotoEdit, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
 
         $this->callOperationWithBody('PUT', $this->personPath($admin, 'privatePhoto'), self::png(2, 2), 'image/png', $this->withTagOf('/api/v1/people/'.$admin->public_id, $as))->assertStatus(422)->assertJsonPath('error.code', 'ownRecord');
 
@@ -82,8 +82,8 @@ final class PrivatePhotoTest extends PersonProfileTestCase
     {
         $person = $this->people->person();
         $admin = $this->people->withSignIn();
-        $this->give($admin, [Permission::MembersPrivatePhotoSet, Permission::MembersPersonView]);
-        [, $nameless] = $this->signedIn([Permission::MembersPrivatePhotoSet]);
+        $this->give($admin, [Permission::MembersPrivatePhotoEdit, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $nameless] = $this->signedIn([Permission::MembersPrivatePhotoEdit]);
         $path = $this->personPath($person, 'privatePhoto');
 
         $this->callOperationWithBody('PUT', $path, self::png(2, 2), 'image/png', $this->withTagOf('/api/v1/people/'.$person->public_id, $this->callers->signedIn($admin, secondFactor: false)['headers']))->assertStatus(403)->assertJsonPath('error.code', 'secondFactorNeeded');
@@ -98,11 +98,11 @@ final class PrivatePhotoTest extends PersonProfileTestCase
         $person = $this->people->person();
         $picture = $this->privatePhoto($person);
         $maker = $this->people->person();
-        $this->give($maker, [Permission::SystemIntegrationKeyManage, Permission::MembersPersonView]);
-        $made = DB::transaction(fn (): MadeKey => $this->app->make(IntegrationKeyService::class)->make('Photo key '.$this->unknownId()->value, [Permission::MembersPersonView], null, null, $maker->publicId()));
+        $this->give($maker, [Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        $made = DB::transaction(fn (): MadeKey => $this->app->make(IntegrationKeyService::class)->make('Photo key '.$this->unknownId()->value, [Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView], null, null, $maker->publicId()));
         $exports = fn (): int => DB::table('audit_entries')->where('type', 'sensitiveRead')->where('action', 'exported')->where('record_type', 'integrationKey')->where('record_public_id', $made->key->public_id)->count();
         $before = $exports();
-        [, $personal] = $this->signedInWithPersonalToken([Permission::MembersPersonView]);
+        [, $personal] = $this->signedInWithPersonalToken([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
 
         $this->assertSame($picture, $this->callOperation('GET', $this->personPath($person, 'privatePhoto'), headers: ['MH-Integration-Key' => $made->text->text()])->assertStatus(200)->streamedContent());
 
@@ -114,10 +114,10 @@ final class PrivatePhotoTest extends PersonProfileTestCase
     {
         $person = $this->people->person();
         $maker = $this->people->person();
-        $this->give($maker, [Permission::SystemIntegrationKeyManage, Permission::MembersPersonView]);
-        $made = DB::transaction(fn (): MadeKey => $this->app->make(IntegrationKeyService::class)->make('Photo key '.$this->unknownId()->value, [Permission::MembersPersonView], null, null, $maker->publicId()));
-        $this->assertInstanceOf(Refusal::class, $this->app->make(KeyGrantRules::class)->typeForNamedMaker($maker, [Permission::MembersPrivatePhotoSet, Permission::MembersPersonView], null), 'A maker gives a key only what the maker holds.');
-        [, $personal] = $this->signedInWithPersonalToken([Permission::MembersPrivatePhotoSet, Permission::MembersPersonView]);
+        $this->give($maker, [Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        $made = DB::transaction(fn (): MadeKey => $this->app->make(IntegrationKeyService::class)->make('Photo key '.$this->unknownId()->value, [Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView], null, null, $maker->publicId()));
+        $this->assertInstanceOf(Refusal::class, $this->app->make(KeyGrantRules::class)->typeForNamedMaker($maker, [Permission::MembersPrivatePhotoEdit, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView], null), 'A maker gives a key only what the maker holds.');
+        [, $personal] = $this->signedInWithPersonalToken([Permission::MembersPrivatePhotoEdit, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $path = $this->personPath($person, 'privatePhoto');
 
         $this->assertSame(403, $this->callOperationWithBody('PUT', $path, self::png(2, 2), 'image/png', $this->withTagOf('/api/v1/people/'.$person->public_id, ['MH-Integration-Key' => $made->text->text()]))->status(), 'A key that was not given the permission sets none.');

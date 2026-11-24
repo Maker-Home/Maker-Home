@@ -270,10 +270,10 @@ final class ScanActivityTest extends AreasTestCase
 
     public function test_an_integration_key_that_holds_the_permissions_reads_the_scans_and_its_reading_is_recorded(): void
     {
-        $maker = $this->admin([Area::Access->value => Level::Manage, Area::Members->value => Level::Manage, Area::System->value => Level::Manage], [Permission::ReportsPersonalDataExport]);
+        $maker = $this->admin([Area::Access->value => Level::Manage, Area::Members->value => Level::Manage, Area::System->value => Level::Manage], [Permission::ReportsReportRunExportPersonalData]);
         $person = $this->member();
         $this->scan($this->badgeOf($person), $this->reader($maker['headers'])['key']);
-        $key = $this->makeKey($maker['headers'], ['members.activity.view', 'members.person.view', 'access.record.view', 'system.integrationKey.view'], ['expiresAt' => now()->addDays(30)->utc()->format('Y-m-d\\TH:i:s\\Z')]);
+        $key = $this->makeKey($maker['headers'], ['members.activity.view', 'members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view', 'access.accessRecord.view', 'access.toolSession.view', 'system.integrationKey.view'], ['expiresAt' => now()->addDays(30)->utc()->format('Y-m-d\\TH:i:s\\Z')]);
         $before = $this->readsOf($person);
         $this->reauthentications->given = false;
 
@@ -290,7 +290,7 @@ final class ScanActivityTest extends AreasTestCase
 
         $this->assertInstanceOf(ScanActivitySource::class, $source);
         $this->assertInstanceOf(ActivitySource::class, $source);
-        $this->assertSame([Permission::AccessRecordView, true], [$source->permission(), $source->asksReauthentication()]);
+        $this->assertSame([Permission::AccessAccessRecordView, Permission::AccessToolSessionView, true], [$source->permission(), $source->asksReauthentication()]);
     }
 
     /**

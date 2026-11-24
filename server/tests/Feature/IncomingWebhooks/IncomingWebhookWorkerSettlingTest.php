@@ -114,18 +114,18 @@ final class IncomingWebhookWorkerSettlingTest extends IncomingWebhooksTestCase
         $call = (string) json_encode(['record' => 'r3', 'id' => 'unreadable']);
         $stored = $rows->store((int) $plugin->recordId, $this->recordKey('r3'), new IncomingCall($call, 'application/json', [], CarbonImmutable::now()->toDateTimeImmutable()), $call, true, [], 'test');
         $this->signed($plugin, ['record' => 'r3', 'id' => 'held'])->assertStatus(204);
-        [$adminId, $as] = $this->person([Permission::SystemIncomingWebhookView, Permission::SystemIncomingWebhookReplay]);
+        [$adminId, $as] = $this->person([Permission::SystemIncomingWebhookView, Permission::SystemIncomingWebhookReplay, Permission::SystemIncomingWebhookRefuse]);
         $this->permissions->reach($adminId, $stored->publicId);
 
         $this->callOperation('GET', '/api/v1/incomingWebhooks/'.$stored->publicId->value, headers: $as)->assertStatus(200)
             ->assertJsonPath('body', null)->assertJsonPath('keptUnreadable', true);
         $this->callOperation('GET', '/api/v1/incomingWebhooks?pluginId='.$plugin->id->value, headers: $as)->assertStatus(200)->assertJsonCount(2, 'items');
-        $this->callOperation('POST', '/api/v1/incomingWebhooks/'.$stored->publicId->value.'/replays', headers: $as)->assertStatus(409)->assertJsonPath('error.code', 'callNotKept');
+        $this->callOperation('POST', '/api/v1/incomingWebhooks/'.$stored->publicId->value.'/replay', headers: $as)->assertStatus(409)->assertJsonPath('error.code', 'callNotKept');
         $this->workCalls($plugin->id);
 
         $this->assertSame(['failed', 'waiting'], array_column($this->rows($plugin), 'state'), 'The job fails that call alone, and it holds its record as a failed call does.');
         $this->assertSame([], $this->script->processed[$plugin->name()] ?? []);
-        $this->callOperation('POST', '/api/v1/incomingWebhooks/'.$stored->publicId->value.'/refusals', headers: $as)->assertStatus(200)->assertJsonPath('state', 'refused');
+        $this->callOperation('POST', '/api/v1/incomingWebhooks/'.$stored->publicId->value.'/refuse', headers: $as)->assertStatus(200)->assertJsonPath('state', 'refused');
         $this->assertNull($this->rows($plugin)[0]->kept_body, 'Giving it up clears what no key reads.');
         $this->workCalls($plugin->id);
         $this->assertSame(['held'], $this->script->processed[$plugin->name()], 'The calls it held go on.');

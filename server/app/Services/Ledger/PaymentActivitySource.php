@@ -56,11 +56,13 @@ final readonly class PaymentActivitySource implements ActivitySource
 
     /**
      * The permission that shows its lines: seeing the person's payments.
+     *
+     * @return list<Permission>
      */
     #[\Override]
-    public function permission(): Permission
+    public function permissions(): array
     {
-        return Permission::MoneyPaymentView;
+        return [Permission::MoneyPaymentView, Permission::MoneyPaymentMineView];
     }
 
     /**

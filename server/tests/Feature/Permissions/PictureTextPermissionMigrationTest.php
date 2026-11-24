@@ -33,7 +33,7 @@ final class PictureTextPermissionMigrationTest extends InstructorClassActsTestCa
         $course = $this->courseOf($this->aClass());
         DB::beginTransaction();
         try {
-            $key = KeysAlone::make($this->app, $this->people, [Permission::EventsEventManage]);
+            $key = KeysAlone::make($this->app, $this->people, [Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit]);
             $this->migrate(1);
 
             $this->setPicture($event, KeysAlone::headers($key))->assertStatus(200);
@@ -47,7 +47,7 @@ final class PictureTextPermissionMigrationTest extends InstructorClassActsTestCa
     {
         DB::beginTransaction();
         try {
-            $key = KeysAlone::make($this->app, $this->people, [Permission::EventsRosterView, Permission::EventsEventManage]);
+            $key = KeysAlone::make($this->app, $this->people, [Permission::EventsEventRosterView, Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit]);
             $levels = [];
             foreach (Area::cases() as $area) {
                 $levels[$area->value] = Level::None;
@@ -58,8 +58,8 @@ final class PictureTextPermissionMigrationTest extends InstructorClassActsTestCa
 
             $this->migrate(2);
 
-            $this->assertSame(['events.roster.view', 'events.event.manage', 'events.eventText.edit', 'events.courseText.edit'], (new IntegrationKey)->newQuery()->whereKey($key->key->id)->sole()->permissions);
-            $this->assertSame(['events.event.manage', 'events.eventText.edit', 'events.courseText.edit'], (new RolePermissionApart)->newQuery()->where('role_id', $role->id)->orderBy('id')->pluck('permission')->all());
+            $this->assertSame(['events.eventRoster.view', 'events.event.cancel', 'events.event.create', 'events.event.edit', 'events.event.markPosted', 'events.event.publish', 'events.event.repeat', 'events.eventArea.view', 'events.eventChangeRequestList.view', 'events.eventPublisher.edit', 'events.eventText.edit', 'events.courseText.edit'], (new IntegrationKey)->newQuery()->whereKey($key->key->id)->sole()->permissions);
+            $this->assertSame(['events.event.cancel', 'events.event.create', 'events.event.edit', 'events.event.markPosted', 'events.event.publish', 'events.event.repeat', 'events.eventArea.view', 'events.eventChangeRequestList.view', 'events.eventPublisher.edit', 'events.eventText.edit', 'events.courseText.edit'], (new RolePermissionApart)->newQuery()->where('role_id', $role->id)->orderBy('id')->pluck('permission')->all());
         } finally {
             DB::rollBack();
         }

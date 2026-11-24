@@ -124,15 +124,15 @@ final readonly class ListPersonRequirements
      */
     private function named(Caller $caller, Person $person, array $ids): PersonRequirementList|Refusal
     {
-        $grants = $this->permissions->forOperation($caller, Permission::CertificationsHoldingGrant);
+        $grants = $this->permissions->forOperation($caller, Permission::CertificationsCertificationHoldingCreate);
         if ($grants instanceof Refusal) {
             return $grants;
         }
-        $scope = $this->onboarding->tokenRefusal($caller, Permission::CertificationsHoldingGrant);
+        $scope = $this->onboarding->tokenRefusal($caller, Permission::CertificationsCertificationHoldingCreate);
         if ($scope !== null) {
             return $scope;
         }
-        $certifications = $this->references->certificationsToRead($caller, Permission::CertificationsHoldingGrant, $ids, ListPersonRequirementsRequest::FIELD);
+        $certifications = $this->references->certificationsToRead($caller, Permission::CertificationsCertificationHoldingCreate, $ids, ListPersonRequirementsRequest::FIELD);
         if ($certifications instanceof Refusal) {
             return $certifications;
         }

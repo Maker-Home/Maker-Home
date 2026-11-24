@@ -31,7 +31,7 @@ final class AdminMailingListsServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('Mailing lists', 'admin.mailingLists.index', self::POSITION, PermissionKey::MessagesListView))->in(AdminMenuGroup::Communications));
+            $menu->add((new AdminMenuEntry('Mailing lists', 'admin.mailingLists.index', self::POSITION, PermissionKey::MessagesMailingListView))->in(AdminMenuGroup::Communications));
         });
     }
 

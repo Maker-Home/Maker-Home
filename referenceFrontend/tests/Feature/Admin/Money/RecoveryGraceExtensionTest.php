@@ -20,7 +20,7 @@ use Tests\Support\Admin\ContractAnswers as A;
 final class RecoveryGraceExtensionTest extends AdminScreenTestCase
 {
     /** Everything an admin who works cases holds. */
-    private const array WORKS = ['money.recovery.list', 'money.recovery.view', 'money.recovery.work', 'members.person.view', 'money.account.view'];
+    private const array WORKS = ['money.recoveryCase.view', 'money.recoveryCase.view', 'money.graceExtension.delete', 'money.graceExtension.edit', 'money.recoveryCase.close', 'money.recoveryCase.edit', 'money.recoveryCase.hold', 'money.recoveryCase.release', 'money.recoveryCase.sendReminder', 'members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view', 'money.account.view'];
 
     /** The membership's grace extension as the API gives it. */
     private const string EXTENSION_PATH = '/api/v1/memberships/%s/graceExtension';
@@ -94,7 +94,7 @@ final class RecoveryGraceExtensionTest extends AdminScreenTestCase
 
     public function test_extend_grace_and_remove_extension_are_drawn_disabled_for_a_person_who_may_not_work_cases(): void
     {
-        $this->signInHolding(['money.recovery.view']);
+        $this->signInHolding(['money.recoveryCase.view']);
         $this->api->answer('GET', '/api/v1/recoveryCases/'.A::id('case'), 200, self::graceCase(['graceExtension' => self::extension()]));
 
         $page = $this->get('/admin/recoveryCases/'.A::id('case'));

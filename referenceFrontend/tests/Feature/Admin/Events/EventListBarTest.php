@@ -27,7 +27,7 @@ final class EventListBarTest extends EventsScreenTestCase
     private const string LIST = 'http://localhost/admin/events';
 
     /** Every permission the list's record choices ask. */
-    private const array SEES_ALL = [PermissionKey::EventsEventViewAll, PermissionKey::EventsCourseView, PermissionKey::AccessAreaView];
+    private const array SEES_ALL = [PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsCourseView, PermissionKey::AccessAreaView];
 
     public function test_the_events_screen_registers_its_lists_declaration_with_its_report_its_search_and_no_order(): void
     {
@@ -42,7 +42,7 @@ final class EventListBarTest extends EventsScreenTestCase
         $this->assertSame(['from', 'until', 'datePreset', 'audience', 'courseId', 'areaId', 'needsTeacher', 'firstOfRunId'], array_slice($list->filterFields(), 2));
         $this->assertSame('search', $list->fields()[0] ?? null, 'The search is the first field of the address.');
         foreach ($list->filters as $filter) {
-            $this->assertSame($filter->field === EventList::RUN ? [PermissionKey::EventsEventViewAll] : [], $filter->shownWith, 'The contract names a permission on the run alone.');
+            $this->assertSame($filter->field === EventList::RUN ? [PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView] : [], $filter->shownWith, 'The contract names a permission on the run alone.');
         }
     }
 
@@ -81,9 +81,9 @@ final class EventListBarTest extends EventsScreenTestCase
 
     public function test_a_record_filter_offers_the_apis_records_and_one_whose_read_is_refused_offers_only_any(): void
     {
-        $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsCourseView);
+        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsCourseView, PermissionKey::EventsCourseMineView);
         $this->api->fallback('GET', '/api/v1/eventCategories', 200, A::list([['id' => self::CATEGORY, 'etag' => '"rf66b37894f84a8049fef3ed799bdec0e"', 'name' => 'Sample category']]));
-        $this->api->fallback('GET', '/api/v1/courses', 403, A::refusal('permissionMissing', 'You may not see courses.', [], 'events.course.view'));
+        $this->api->fallback('GET', '/api/v1/courses', 403, A::refusal('permissionMissing', 'You may not see courses.', [], 'events.course.view', 'events.course.mine.view'));
         $this->api->answer('GET', '/api/v1/events', 200, A::list([]));
 
         $html = (string) $this->get('/admin/events?categoryId='.self::CATEGORY)->assertOk()->getContent();

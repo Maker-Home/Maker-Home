@@ -31,7 +31,7 @@ final class StewardReachTest extends AttachedDocumentsTestCase
     private const array WRITES = ['publish' => 201, 'addFile' => 200, 'removeFile' => 204, 'changeAudience' => 200];
 
     /** What a write of a document the caller does not write is answered. */
-    private const array NOT_THEIRS = [403, 'permissionMissing', 'messages.document.manage'];
+    private const array NOT_THEIRS = [403, 'permissionMissing', 'messages.document.create', 'messages.document.delete', 'messages.document.edit', 'messages.documentVersion.create'];
 
     public function test_a_document_a_course_carries_as_well_is_written_by_no_steward_and_read_as_their_audience_may(): void
     {
@@ -60,7 +60,7 @@ final class StewardReachTest extends AttachedDocumentsTestCase
         $certification = $this->certificationIn($from);
         [, $old] = $this->stewardOf(HoldingLimitType::Area, $from->public_id);
         [, $new] = $this->stewardOf(HoldingLimitType::Area, $to->public_id);
-        [, $admin] = $this->signedIn([Permission::CertificationsCertificationManage]);
+        [, $admin] = $this->signedIn([Permission::CertificationsCertificationCreate, Permission::CertificationsCertificationDelete, Permission::CertificationsCertificationEdit, Permission::CertificationsCertificationDocumentCreate]);
         $document = $this->procedure();
         $this->carriedBy($certification, [$document]);
         $path = self::pathOf($document);

@@ -240,8 +240,8 @@ final class SourceOutOfStepQueueTest extends BillingSwitchTestCase
         $email = (string) (new ContactPoint)->newQuery()->where('person_id', $payer->id)->where('for_messages', true)->where('type', 'email')->value('value');
         $this->assertTrue(DB::transaction(fn (): bool => $this->app->make(DoNotSendList::class)->add($email, NotWorkingReason::Bounced, null)));
         $this->onDay(MembershipTermDays::after($today, 7));
-        [$worker, $as] = $this->signedIn([Permission::MembersPersonView, Permission::MembersMembershipView]);
-        [, $manager] = $this->signedIn([Permission::SystemQueueManage]);
+        [$worker, $as] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView]);
+        [, $manager] = $this->signedIn([Permission::SystemQueueEdit, Permission::SystemQueueView]);
         $role = $this->stored(Role::class)->whereKey($this->stored(RoleGrant::class)->where('person_id', $worker->id)->sole()->role_id)->sole();
         foreach ([QueueKey::SourceOutOfStep, QueueKey::Unreachable] as $queue) {
             $this->callOperationFromRead('PATCH', '/api/v1/queues/'.$queue->value, ['roleIds' => [$role->public_id]], $manager)->assertStatus(200);

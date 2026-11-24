@@ -23,7 +23,7 @@ use Tests\Support\Admin\ContractAnswers as A;
 final class InstructorPayApprovedPaidTest extends AdminScreenTestCase
 {
     /** The treasurer's permissions for instructor pay. */
-    private const array TREASURER = ['money.instructorPay.view', 'money.instructorPay.manage'];
+    private const array TREASURER = ['money.instructorEarning.view', 'money.instructorPayment.view', 'money.instructorEarning.approve', 'money.instructorEarning.correct', 'money.instructorPayment.create', 'money.instructorPayment.void'];
 
     /** What is owed, on the API. */
     private const string DUE = '/api/v1/instructorPaymentsDue';
@@ -267,7 +267,7 @@ final class InstructorPayApprovedPaidTest extends AdminScreenTestCase
 
     public function test_record_payment_opens_only_for_a_person_who_may_manage_instructor_pay(): void
     {
-        $this->signInHolding(['money.instructorPay.view']);
+        $this->signInHolding(['money.instructorEarning.view', 'money.instructorPayment.view']);
         $this->api->fallback('GET', self::DUE, 200, ['items' => [self::due('instructor', 'Sample Instructor', 5000, [self::line('pay')])]]);
 
         $this->get(self::form(['pay']))->assertSee('You do not have permission to do that.')->assertDontSee('data-testid="recordInstructorPaymentForm"', false);
@@ -384,7 +384,7 @@ final class InstructorPayApprovedPaidTest extends AdminScreenTestCase
 
     public function test_record_payment_and_void_are_drawn_disabled_with_their_words_without_the_permission(): void
     {
-        $this->signInHolding(['money.instructorPay.view']);
+        $this->signInHolding(['money.instructorEarning.view', 'money.instructorPayment.view']);
         $this->api->answer('GET', self::DUE, 200, ['items' => [self::due('instructor', 'Sample Instructor', 5000, [self::line('pay')])]]);
         $this->api->answer('GET', self::PAYMENTS, 200, A::list([self::payment('paid')]));
 
@@ -396,10 +396,10 @@ final class InstructorPayApprovedPaidTest extends AdminScreenTestCase
         $this->assertMatchesRegularExpression('#value="'.A::id('pay').'" checked(="")?\s+form="pay-'.A::id('instructor').'-USD"\s+disabled#', $approved);
         $this->assertMatchesRegularExpression('#<button type="button" class="btn btn-outline-secondary btn-sm" disabled(="")? title="'.preg_quote(NoPermission::WORDS, '#').'" data-testid="void">#', $paid);
         $this->assertStringNotContainsString('/void"', $paid);
-        $this->assertControlsDisabledNotLeftOut('/admin/instructorPay/approved', [PermissionKey::MoneyInstructorPayView], function (): void {
+        $this->assertControlsDisabledNotLeftOut('/admin/instructorPay/approved', [PermissionKey::MoneyInstructorEarningView, PermissionKey::MoneyInstructorPaymentView], function (): void {
             $this->api->answer('GET', self::DUE, 200, ['items' => [self::due('instructor', 'Sample Instructor', 5000, [self::line('pay')])]]);
         });
-        $this->assertControlsDisabledNotLeftOut('/admin/instructorPay/paid', [PermissionKey::MoneyInstructorPayView], function (): void {
+        $this->assertControlsDisabledNotLeftOut('/admin/instructorPay/paid', [PermissionKey::MoneyInstructorEarningView, PermissionKey::MoneyInstructorPaymentView], function (): void {
             $this->api->answer('GET', self::PAYMENTS, 200, A::list([self::payment('paid')]));
         });
     }

@@ -11,10 +11,10 @@
 
 declare(strict_types=1);
 
-use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\NoShows\AppealNoShow;
@@ -40,20 +40,20 @@ use Illuminate\Support\Facades\Route;
 
 // A block whose person the caller may not name is left out of every page.
 Route::get('/registrationBlocks', [ListRegistrationBlocks::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::EventsRegistrationBlockView),
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::get('/registrationBlocks/{registrationBlockId}', [ReadRegistrationBlock::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::EventsRegistrationBlockView),
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 // Decided by a person or a key: a repeat answers the first approval, and approves nothing twice.
-Route::post('/registrationBlocks/{registrationBlockId}/approval', [ApproveRegistrationBlock::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::EventsRegistrationBlockDecide),
+Route::post('/registrationBlocks/{registrationBlockId}/approve', [ApproveRegistrationBlock::class, '__invoke'])->middleware([
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -62,7 +62,7 @@ Route::post('/registrationBlocks/{registrationBlockId}/approval', [ApproveRegist
     RequireIfMatch::of('registrationBlockId'),
 ]);
 Route::post('/registrationBlocks/{registrationBlockId}/decline', [DeclineRegistrationBlock::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::EventsRegistrationBlockDecide),
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -71,8 +71,8 @@ Route::post('/registrationBlocks/{registrationBlockId}/decline', [DeclineRegistr
     RequireIfMatch::of('registrationBlockId'),
 ]);
 // Only a block that holds now is ended.
-Route::put('/registrationBlocks/{registrationBlockId}/end', [EndRegistrationBlock::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::EventsRegistrationBlockDecide),
+Route::post('/registrationBlocks/{registrationBlockId}/end', [EndRegistrationBlock::class, '__invoke'])->middleware([
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -80,16 +80,16 @@ Route::put('/registrationBlocks/{registrationBlockId}/end', [EndRegistrationBloc
     RequireIfMatch::of('registrationBlockId'),
 ]);
 // A registration whose person the caller may not name is answered as one that does not exist.
-Route::put('/eventRegistrations/{eventRegistrationId}/noShowExcuse', [ExcuseNoShow::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::EventsRegistrationBlockDecide),
+Route::post('/eventRegistrations/{eventRegistrationId}/excuseNoShow', [ExcuseNoShow::class, '__invoke'])->middleware([
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::NotANoShow, RefusalCode::Unavailable),
     RequireIfMatch::of('eventRegistrationId'),
 ]);
-Route::delete('/eventRegistrations/{eventRegistrationId}/noShowExcuse', [ClearNoShowExcuse::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::EventsRegistrationBlockDecide),
+Route::post('/eventRegistrations/{eventRegistrationId}/clearNoShowExcuse', [ClearNoShowExcuse::class, '__invoke'])->middleware([
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -97,7 +97,7 @@ Route::delete('/eventRegistrations/{eventRegistrationId}/noShowExcuse', [ClearNo
 ]);
 // A person whose name the caller may not see is answered as one that does not exist.
 Route::get('/people/{personId}/noShows', [ListPersonNoShows::class, '__invoke'])->middleware([
-    CheckPermission::namingPerson(Permission::EventsRegistrationBlockView),
+    CheckPermission::byPath(resource: 'registrationBlock', namingPerson: []),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -105,7 +105,7 @@ Route::get('/people/{personId}/noShows', [ListPersonNoShows::class, '__invoke'])
 // The person, their guardian, or the link the no-show's notice carries, which the appeal spends (SEC-32). A
 // repeat answers the first appeal, and appeals nothing twice.
 Route::post('/eventRegistrations/{eventRegistrationId}/noShowAppeals', [AppealNoShow::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::EventsRegistrationAppealNoShow),
+    CheckPermission::byPath(onlyFor: [Relationship::Guardian, Relationship::Own, Relationship::ScopeSubject]),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything, TokenScope::NoShowAppealLink),
@@ -117,14 +117,14 @@ Route::post('/eventRegistrations/{eventRegistrationId}/noShowAppeals', [AppealNo
 ]);
 // An appeal whose person the caller may not name is answered as one that does not exist.
 Route::get('/noShowAppeals/{noShowAppealId}', [ReadNoShowAppeal::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::EventsRegistrationBlockView),
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 // Decided by a person or a key: a repeat answers the first decline, and tells nobody twice.
 Route::post('/noShowAppeals/{noShowAppealId}/decline', [DeclineNoShowAppeal::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::EventsRegistrationBlockDecide),
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),

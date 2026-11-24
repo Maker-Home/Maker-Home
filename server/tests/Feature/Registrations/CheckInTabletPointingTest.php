@@ -64,7 +64,7 @@ final class CheckInTabletPointingTest extends CheckInTabletTestCase
     {
         [$at, $other] = $this->classesAtTheirStart(2);
         $tablet = $this->hardwareOf();
-        [$admin, $asAdmin] = $this->signedIn([Permission::EventsCheckInMake]);
+        [$admin, $asAdmin] = $this->signedIn([Permission::EventsCheckInSignatureRequestCreate, Permission::EventsCheckInTabletCreate, Permission::EventsCheckInTabletDelete, Permission::EventsCheckInTabletView, Permission::EventsEventCheckInCreate, Permission::EventsEventRegistrationSearchView]);
 
         $this->point($at['event'], $tablet['hardware']->public_id, $other['teacher'])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->callOperation('GET', '/api/v1/events/'.$at['event']->public_id.'/checkInTablets', headers: $other['teacher'])->assertStatus(404);
@@ -82,8 +82,8 @@ final class CheckInTabletPointingTest extends CheckInTabletTestCase
     {
         $at = $this->classAtItsStart();
         $tablet = $this->hardwareOf();
-        $made = KeysAlone::make($this->app, $this->people, [Permission::EventsCheckInMake]);
-        $unable = KeysAlone::make($this->app, $this->people, [Permission::EventsRosterView]);
+        $made = KeysAlone::make($this->app, $this->people, [Permission::EventsCheckInSignatureRequestCreate, Permission::EventsCheckInTabletCreate, Permission::EventsCheckInTabletDelete, Permission::EventsCheckInTabletView, Permission::EventsEventCheckInCreate, Permission::EventsEventRegistrationSearchView]);
+        $unable = KeysAlone::make($this->app, $this->people, [Permission::EventsEventRosterView]);
 
         $this->point($at['event'], $tablet['hardware']->public_id, KeysAlone::headers($unable))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->point($at['event'], $tablet['hardware']->public_id, KeysAlone::headers($made))->assertStatus(200)->assertJsonPath('pointedHere', true);
@@ -110,7 +110,7 @@ final class CheckInTabletPointingTest extends CheckInTabletTestCase
         $this->release($at['event'], $tablet['hardware']->public_id, $at['teacher'])->assertStatus(204);
         $this->assertSame($other['event']->id, $this->stored(Hardware::class)->whereKey($tablet['hardware']->id)->value('pointed_event_id'), 'A release at another class leaves it pointed.');
         $idle = $this->hardwareOf();
-        [, $admin] = $this->signedIn([Permission::EventsCheckInMake]);
+        [, $admin] = $this->signedIn([Permission::EventsCheckInSignatureRequestCreate, Permission::EventsCheckInTabletCreate, Permission::EventsCheckInTabletDelete, Permission::EventsCheckInTabletView, Permission::EventsEventCheckInCreate, Permission::EventsEventRegistrationSearchView]);
         $this->cancelClass($at['event']);
         $this->point($at['event'], $idle['hardware']->public_id, $at['teacher'])->assertStatus(404);
         $this->point($at['event'], $idle['hardware']->public_id, $admin)->assertStatus(409)->assertJsonPath('error.code', 'eventCanceled');
@@ -152,7 +152,7 @@ final class CheckInTabletPointingTest extends CheckInTabletTestCase
     {
         $at = $this->classAtItsStart();
         $tablet = $this->hardwareOf();
-        [, $admin] = $this->signedIn([Permission::EventsCheckInMake, Permission::AccessHardwareView]);
+        [, $admin] = $this->signedIn([Permission::EventsCheckInSignatureRequestCreate, Permission::EventsCheckInTabletCreate, Permission::EventsCheckInTabletDelete, Permission::EventsCheckInTabletView, Permission::EventsEventCheckInCreate, Permission::EventsEventRegistrationSearchView, Permission::AccessHardwareView, Permission::AccessHardwareReleaseView]);
         $path = '/api/v1/events/'.$at['event']->public_id.'/checkInTablets';
 
         $seen = array_column((array) $this->callOperation('GET', $path, headers: $admin)->assertStatus(200)->json('items'), null, 'hardwareId');

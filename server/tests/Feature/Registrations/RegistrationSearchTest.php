@@ -84,8 +84,8 @@ final class RegistrationSearchTest extends CheckInTabletTestCase
         $tablet = $this->hardwareOf();
         $this->point($at['event'], $tablet['hardware']->public_id, $at['teacher'])->assertStatus(200);
         $name = $this->tailOf($at['people'][0]);
-        $key = KeysAlone::make($this->app, $this->people, [Permission::EventsCheckInMake]);
-        [, $holder] = $this->signedIn([Permission::EventsCheckInMake]);
+        $key = KeysAlone::make($this->app, $this->people, [Permission::EventsCheckInSignatureRequestCreate, Permission::EventsCheckInTabletCreate, Permission::EventsCheckInTabletDelete, Permission::EventsCheckInTabletView, Permission::EventsEventCheckInCreate, Permission::EventsEventRegistrationSearchView]);
+        [, $holder] = $this->signedIn([Permission::EventsCheckInSignatureRequestCreate, Permission::EventsCheckInTabletCreate, Permission::EventsCheckInTabletDelete, Permission::EventsCheckInTabletView, Permission::EventsEventCheckInCreate, Permission::EventsEventRegistrationSearchView]);
 
         $this->assertCount(1, (array) $this->search($at['event'], $name, $at['teacher'])->assertStatus(200)->json('items'), 'The instructor finds them.');
         $this->assertCount(1, (array) $this->search($at['event'], $name, $this->asHardware($tablet))->assertStatus(200)->json('items'), 'The tablet pointed at the class finds them.');

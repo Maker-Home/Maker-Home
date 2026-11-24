@@ -238,7 +238,7 @@ final class DevelopmentSignInTest extends SecondFactorPagesTestCase
      */
     private function askForReauthentication(string $returnAddress, array $headers): string
     {
-        $asked = $this->callOperation('POST', '/api/v1/reauthenticationRequests', [
+        $asked = $this->callOperation('POST', '/api/v1/tokens/current/requestReauthentication', [
             'operationId' => 'registerClient',
             'pathParameters' => (object) [],
             'returnAddress' => $returnAddress,

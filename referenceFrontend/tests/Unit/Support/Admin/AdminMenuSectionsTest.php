@@ -79,7 +79,7 @@ final class AdminMenuSectionsTest extends TestCase
 
     public function test_a_person_with_one_narrow_permission_is_drawn_every_entry_in_its_group_and_those_not_theirs_disabled(): void
     {
-        $holding = static fn (PermissionKey $permission): bool => $permission === PermissionKey::SystemLogView;
+        $holding = static fn (PermissionKey $permission): bool => $permission === PermissionKey::SystemLogEntryView;
 
         $sections = self::longMenu()->sectionsFor($holding, 'admin.log');
 
@@ -104,7 +104,7 @@ final class AdminMenuSectionsTest extends TestCase
         $this->assertNull($entry->group);
         $this->assertSame(AdminMenuGroup::More, $entry->shownIn());
         $this->assertSame(AdminMenuGroup::System, $grouped->shownIn());
-        $this->assertSame([PermissionKey::SystemJobView], $grouped->permissions);
+        $this->assertSame([PermissionKey::SystemJobView, PermissionKey::SystemScheduledJobView], $grouped->permissions);
         $this->assertSame(['Jobs', 'admin.jobs', 1], [$grouped->label, $grouped->routeName, $grouped->position]);
     }
 
@@ -139,13 +139,13 @@ final class AdminMenuSectionsTest extends TestCase
     {
         $menu = new AdminMenu;
         $menu->add((new AdminMenuEntry('Home', 'admin.home', 0))->in(AdminMenuGroup::Alone));
-        $menu->add((new AdminMenuEntry('Log', 'admin.log', 81, PermissionKey::SystemLogView))->in(AdminMenuGroup::System));
+        $menu->add((new AdminMenuEntry('Log', 'admin.log', 81, PermissionKey::SystemLogEntryView))->in(AdminMenuGroup::System));
         $menu->add((new AdminMenuEntry('Jobs', 'admin.jobs', 80, PermissionKey::SystemJobView))->in(AdminMenuGroup::System));
         $menu->add((new AdminMenuEntry('Memberships', 'admin.memberships.index', 30, PermissionKey::MembersMembershipList))->in(AdminMenuGroup::People));
         $menu->add((new AdminMenuEntry('People', 'admin.people.index', 20, PermissionKey::MembersPersonList))->in(AdminMenuGroup::People));
         $menu->add((new AdminMenuEntry('Notifications', 'admin.notifications', 50, PermissionKey::MessagesNotificationView))->in(AdminMenuGroup::ReportsAndRecords));
         $menu->add((new AdminMenuEntry('Plans', 'admin.plans.index', 31, PermissionKey::MembersPlanView))->in(AdminMenuGroup::SetUp));
-        $menu->add((new AdminMenuEntry('Roles', 'admin.roles.index', 60, PermissionKey::SystemRoleView))->in(AdminMenuGroup::SetUp));
+        $menu->add((new AdminMenuEntry('Roles', 'admin.roles.index', 60, PermissionKey::SystemRoleView, PermissionKey::SystemRoleMineView))->in(AdminMenuGroup::SetUp));
         $menu->add((new AdminMenuEntry('Settings', 'admin.settings', 70, PermissionKey::SystemSettingView))->in(AdminMenuGroup::SetUp));
         $menu->add(new AdminMenuEntry('Later screen', 'admin.later', 1, PermissionKey::SystemPluginView));
         $menu->add(new AdminMenuEntry('Other later screen', 'admin.otherLater', 2, PermissionKey::SystemPluginView));

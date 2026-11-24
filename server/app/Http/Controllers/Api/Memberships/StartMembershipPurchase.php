@@ -108,7 +108,7 @@ final readonly class StartMembershipPurchase
             if ($sent !== []) {
                 return StandardRefusals::malformed(array_fill_keys($sent, 'A person on record joins as themselves and sends nothing.'), 'A caller who names a person joins as that person, with an empty body.');
             }
-            $allowed = $this->permissions->forRecord(Caller::of($request), Permission::MembersJoiningOwn, $person);
+            $allowed = $this->permissions->forRecord(Caller::of($request), Permission::MembersJoiningMineCreate, $person);
             if ($allowed instanceof Refusal) {
                 return $allowed;
             }

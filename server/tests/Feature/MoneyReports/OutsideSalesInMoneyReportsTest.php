@@ -104,7 +104,7 @@ final class OutsideSalesInMoneyReportsTest extends PaymentReportsTestCase
 
         $board = $this->boardIncome($first, $first);
         $this->assertSame(['Donation' => 500, 'Fee' => 5000, 'Sales at a register' => 1360, 'Tax collected at a register' => 140, 'Total' => 7000], array_map(static fn (array $line): int => $line[0], $board));
-        $this->assertSame([Permission::MoneyOutsideSaleView, Permission::MoneyPaymentList, Permission::MoneyOutsideSaleView, Permission::MoneyOutsideSaleView, Permission::MoneyOutsideSaleView], array_values(array_map(static fn (array $line): ?Permission => $line[1], $board)), 'The total over the register\'s lines asks their permission too.');
+        $this->assertSame([Permission::MoneyOutsideSaleView, Permission::MoneyChargeView, Permission::MoneyPaymentView, Permission::MoneyRefundOrderView, Permission::MoneyOutsideSaleView, Permission::MoneyOutsideSaleView, Permission::MoneyOutsideSaleView], array_values(array_map(static fn (array $line): ?Permission => $line[1], $board)), 'The total over the register\'s lines asks their permission too.');
 
         // In the next month, 800 of it is given back: 56 of its tax and the whole of its donation.
         $this->travelTo(CarbonImmutable::now()->addMonthsNoOverflow(1)->setDay(15));
@@ -215,13 +215,13 @@ final class OutsideSalesInMoneyReportsTest extends PaymentReportsTestCase
         $period = ['from' => $first, 'to' => $first];
 
         // A role holds every permission of its level of an area, so only a key can hold the one without the other.
-        $without = $this->keyWith([Permission::ReportsReportRun, Permission::MoneyPaymentList]);
+        $without = $this->keyWith([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MoneyChargeView, Permission::MoneyPaymentView, Permission::MoneyRefundOrderView]);
         $told = $this->callOperation('POST', '/api/v1/reports/incomeByType/runs', $period, $without)->assertStatus(202);
         $this->assertAnswersAsDeclared($told);
         $this->assertSame(['Fee'], $this->accountsOf((array) $told->json('result.rows')));
         $this->assertSame([], array_values(array_filter((array) $told->json('result.totals'), static fn (array $total): bool => in_array($total['column'], ['received', 'refunded', 'net'], true))), 'A total over a row the reader is not given is withheld.');
 
-        $with = $this->keyWith([Permission::ReportsReportRun, Permission::MoneyPaymentList, Permission::MoneyOutsideSaleView]);
+        $with = $this->keyWith([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MoneyChargeView, Permission::MoneyPaymentView, Permission::MoneyRefundOrderView, Permission::MoneyOutsideSaleView]);
         $shown = $this->callOperation('POST', '/api/v1/reports/incomeByType/runs', $period, $with)->assertStatus(202);
         $this->assertSame(['Fee', 'Sales at a register', 'Tax collected at a register'], $this->accountsOf((array) $shown->json('result.rows')));
         $this->assertNotSame([], array_values(array_filter((array) $shown->json('result.totals'), static fn (array $total): bool => $total['column'] === 'net')));
@@ -237,7 +237,7 @@ final class OutsideSalesInMoneyReportsTest extends PaymentReportsTestCase
         // On a day the ledger's rows come before the register's, so the two rows kept are both the ledger's.
         $this->settings->set(ReportsSettings::ROW_LIMIT, 2);
         $period = ['from' => $first, 'to' => $first];
-        $held = [Permission::ReportsReportRun, Permission::ReportsPersonalDataExport, Permission::MoneyAccountingExport, Permission::MembersPersonView, Permission::MoneyAccountView];
+        $held = [Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::ReportsReportRunExportPersonalData, Permission::MoneyAccountingExportView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MoneyAccountView];
 
         $without = $this->callOperation('POST', '/api/v1/reports/accountingExport/runs', $period, $this->keyWith($held))->assertStatus(202);
         $this->assertAnswersAsDeclared($without);
@@ -435,7 +435,7 @@ final class OutsideSalesInMoneyReportsTest extends PaymentReportsTestCase
     private function keyWith(array $permissions): array
     {
         $held = [];
-        foreach ([Permission::SystemIntegrationKeyManage, Permission::ReportsPersonalDataExport, ...$permissions] as $permission) {
+        foreach ([Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace, Permission::ReportsReportRunExportPersonalData, ...$permissions] as $permission) {
             $held[$permission->value] = $permission;
         }
         [, $admin] = $this->signedIn(array_values($held));

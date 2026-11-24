@@ -99,8 +99,8 @@ final class CourseDemandReportTest extends ClassDemandTestCase
         $days = $this->app->make(MembershipDays::class);
         $period = ['from' => $days->dayOf($start), 'to' => $days->today()];
         // A role's level of the events part gives both; a key is given each permission apart.
-        $events = $this->key([Permission::ReportsReportRun, Permission::EventsEventViewAll]);
-        [, $demand] = $this->signedIn([Permission::ReportsReportRun, Permission::EventsEventViewAll, Permission::EventsDemandView]);
+        $events = $this->key([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::EventsEventView, Permission::EventsEventPublisherView]);
+        [, $demand] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::EventsDemandView]);
 
         $withheld = $this->runRowOf($course, $period, $events);
         $shown = $this->runRowOf($course, $period, $demand);
@@ -111,7 +111,7 @@ final class CourseDemandReportTest extends ClassDemandTestCase
 
     public function test_it_is_in_the_catalogue_for_a_caller_who_reads_every_event(): void
     {
-        [, $admin] = $this->signedIn([Permission::ReportsReportRun, Permission::EventsEventViewAll]);
+        [, $admin] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::EventsEventView, Permission::EventsEventPublisherView]);
 
         $this->assertContains('courseDemand', array_column((array) $this->callOperation('GET', '/api/v1/reports', null, $admin)->assertStatus(200)->json('items'), 'key'));
     }
@@ -147,7 +147,7 @@ final class CourseDemandReportTest extends ClassDemandTestCase
      */
     private function key(array $permissions): array
     {
-        [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyManage, Permission::ReportsPersonalDataExport, ...$permissions]);
+        [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace, Permission::ReportsReportRunExportPersonalData, ...$permissions]);
         $key = $this->callOperation('POST', '/api/v1/integrationKeys', [
             'name' => 'Key '.$this->unknownId()->value,
             'expiresAt' => CarbonImmutable::now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z'),

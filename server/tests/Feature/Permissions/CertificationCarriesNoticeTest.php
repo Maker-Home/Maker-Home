@@ -32,7 +32,7 @@ final class CertificationCarriesNoticeTest extends CertificationSourcesTestCase
         $start = now()->toImmutable();
         $holder = $this->people->person();
         // Four that stand apart from the levels, so the certification carries these four and nothing else.
-        $carrying = $this->carrying([Permission::AccessPresenceView, Permission::MembersPersonSuspend, Permission::AccessBadgeEnrollmentRevoke, Permission::MoneyPayArrangementSet], validityDays: self::VALIDITY_DAYS);
+        $carrying = $this->carrying([Permission::AccessPresenceView, Permission::MembersPersonSuspend, Permission::MembersPersonReinstate, Permission::AccessBadgeEnrollmentDelete, Permission::MoneyPayArrangementDelete, Permission::MoneyPayArrangementEdit], validityDays: self::VALIDITY_DAYS);
         $nothing = $this->carrying([], validityDays: self::VALIDITY_DAYS);
         $carried = $this->grantTo($holder, $carrying);
         $plain = $this->grantTo($holder, $nothing);

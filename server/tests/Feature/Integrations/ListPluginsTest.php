@@ -21,7 +21,7 @@ final class ListPluginsTest extends IntegrationsTestCase
     {
         $name = $this->placePlugin(['abilities' => ['carriesEmail', 'reportsFacts']]);
         $this->enable($name, PluginState::InUse, ['signingSecret' => 'listed-secret-value', 'fromName' => 'The front desk']);
-        [, $as] = $this->person([Permission::SystemPluginPageView, Permission::SystemPluginView]);
+        [, $as] = $this->person([Permission::SystemPluginView, Permission::SystemPluginFaultView, Permission::SystemPluginSettingView]);
 
         $response = $this->callOperation('GET', '/api/v1/plugins?limit=200', headers: $as);
 
@@ -57,7 +57,7 @@ final class ListPluginsTest extends IntegrationsTestCase
         $second = $this->placePlugin();
         $this->enable($first);
         $this->enable($second, PluginState::Off);
-        [, $as] = $this->person([Permission::SystemPluginPageView, Permission::SystemPluginView]);
+        [, $as] = $this->person([Permission::SystemPluginView, Permission::SystemPluginFaultView, Permission::SystemPluginSettingView]);
 
         $on = array_column((array) $this->callOperation('GET', '/api/v1/plugins?state=inUse&limit=200', headers: $as)->assertStatus(200)->json('items'), 'name');
         $off = array_column((array) $this->callOperation('GET', '/api/v1/plugins?state=off&limit=200', headers: $as)->assertStatus(200)->json('items'), 'name');
@@ -78,8 +78,8 @@ final class ListPluginsTest extends IntegrationsTestCase
     public function test_a_caller_who_may_be_shown_nothing_of_a_plugin_is_listed_none(): void
     {
         $this->enable($this->placePlugin(), PluginState::InUse);
-        [, $neither] = $this->person([Permission::SystemPluginPageView]);
-        [, $imports] = $this->person([Permission::SystemPluginPageView, Permission::SystemImportView]);
+        [, $neither] = $this->person([Permission::SystemPluginView]);
+        [, $imports] = $this->person([Permission::SystemPluginView, Permission::SystemImportRunView]);
 
         $this->callOperation('GET', '/api/v1/plugins?limit=200', headers: $neither)->assertStatus(200)->assertJsonPath('items', [])->assertJsonPath('nextCursor', null);
         $this->callOperation('GET', '/api/v1/plugins?limit=200', headers: $imports)->assertStatus(200)->assertJsonPath('items', []);
@@ -88,7 +88,7 @@ final class ListPluginsTest extends IntegrationsTestCase
 
     public function test_a_cursor_the_list_did_not_give_and_an_undeclared_field_are_refused(): void
     {
-        [, $as] = $this->person([Permission::SystemPluginPageView, Permission::SystemPluginView]);
+        [, $as] = $this->person([Permission::SystemPluginView, Permission::SystemPluginFaultView, Permission::SystemPluginSettingView]);
 
         $this->callOperation('GET', '/api/v1/plugins?cursor=made-up', headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
         $this->callOperation('GET', '/api/v1/plugins?colour=blue', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['colour']]]);
@@ -97,7 +97,7 @@ final class ListPluginsTest extends IntegrationsTestCase
 
     public function test_the_operation_refuses_what_its_declarations_refuse(): void
     {
-        [, $plain] = $this->person([Permission::SystemPluginView]);
+        [, $plain] = $this->person([Permission::SystemPluginFaultView, Permission::SystemPluginSettingView]);
 
         $this->callOperation('GET', '/api/v1/plugins')->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
         $this->callOperation('GET', '/api/v1/plugins', headers: $plain)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');

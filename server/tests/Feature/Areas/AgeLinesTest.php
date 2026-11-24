@@ -165,7 +165,7 @@ final class AgeLinesTest extends AreasTestCase
         $admin = $this->admin([CatalogueArea::System->value => Level::Manage, CatalogueArea::Access->value => Level::Manage]);
         $area = $this->area($admin['headers']);
         $tool = $this->tool($admin['headers'], $area);
-        $with = $this->withKey($this->makeKey($admin['headers'], ['access.tool.manage', 'access.area.manage'])['key']);
+        $with = $this->withKey($this->makeKey($admin['headers'], ['access.tool.create', 'access.tool.delete', 'access.tool.edit', 'access.area.create', 'access.area.delete', 'access.area.edit'])['key']);
         $without = $this->withKey($this->makeKey($admin['headers'], ['access.tool.view', 'access.area.view'])['key']);
         // The real records of reauthentications, by which a key alone stands for one.
         $this->app->instance(ReauthenticationVerifier::class, $this->app->make(ReauthenticationService::class));
@@ -182,8 +182,8 @@ final class AgeLinesTest extends AreasTestCase
         $admin = $this->admin([CatalogueArea::System->value => Level::Manage, CatalogueArea::Access->value => Level::Manage]);
         $area = $this->area($admin['headers']);
         $tool = $this->tool($admin['headers'], $area);
-        $blind = $this->withKey($this->makeKey($admin['headers'], ['access.tool.manage', 'access.area.manage'])['key']);
-        $reader = $this->withKey($this->makeKey($admin['headers'], ['access.tool.manage', 'access.area.manage', 'access.tool.view', 'access.area.view'])['key']);
+        $blind = $this->withKey($this->makeKey($admin['headers'], ['access.tool.create', 'access.tool.delete', 'access.tool.edit', 'access.area.create', 'access.area.delete', 'access.area.edit'])['key']);
+        $reader = $this->withKey($this->makeKey($admin['headers'], ['access.tool.create', 'access.tool.delete', 'access.tool.edit', 'access.area.create', 'access.area.delete', 'access.area.edit', 'access.tool.view', 'access.area.view'])['key']);
         $this->app->instance(ReauthenticationVerifier::class, $this->app->make(ReauthenticationService::class));
         $otherTag = (string) $this->withTagOf('/api/v1/areas/'.$this->area($admin['headers']), $admin['headers'])['If-Match'];
 
@@ -236,7 +236,7 @@ final class AgeLinesTest extends AreasTestCase
         $piece = $this->addReader($admin['headers']);
         $this->locate($admin['headers'], $piece['id'], 'tool', $tool)->assertStatus(200);
         // A key that manages tools and sees no hardware.
-        $key = $this->withKey($this->makeKey($admin['headers'], ['access.tool.manage', 'access.tool.view'])['key']);
+        $key = $this->withKey($this->makeKey($admin['headers'], ['access.tool.create', 'access.tool.delete', 'access.tool.edit', 'access.tool.view'])['key']);
         $this->app->instance(ReauthenticationVerifier::class, $this->app->make(ReauthenticationService::class));
         $keyRead = $this->withTagOf('/api/v1/tools/'.$tool, $key);
         $adminRead = $this->withTagOf('/api/v1/tools/'.$tool, $admin['headers']);

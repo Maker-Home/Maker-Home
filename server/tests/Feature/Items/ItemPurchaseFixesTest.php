@@ -54,13 +54,13 @@ final class ItemPurchaseFixesTest extends ItemPurchasesTestCase
         $this->savedFake($donor, $this->plugin);
         [, $as] = $this->signedIn(person: $donor);
         $monthly = $this->items->term($donation, ItemPriceTerm::Monthly);
-        $taken = $this->callOperation('POST', '/api/v1/people/'.$donor->public_id.'/itemTakes', $this->shownTake($donor->public_id, ['itemPriceId' => $monthly->public_id], [...$as, 'Idempotency-Key' => 'take-'.$this->unknownId()->value]), [...$as, 'Idempotency-Key' => 'take-'.$this->unknownId()->value])->assertStatus(202);
+        $taken = $this->callOperation('POST', '/api/v1/people/'.$donor->public_id.'/recurringItems/take', $this->shownTake($donor->public_id, ['itemPriceId' => $monthly->public_id], [...$as, 'Idempotency-Key' => 'take-'.$this->unknownId()->value]), [...$as, 'Idempotency-Key' => 'take-'.$this->unknownId()->value])->assertStatus(202);
         $this->work();
         $holdingId = (string) $taken->json('recurringItem.id');
         $body = $this->visitor(['itemPriceId' => $this->priceId($donation, ItemPriceTerm::Monthly)]);
         [$purchaseId, $secret] = $this->bought($donation, $body);
 
-        [, $admin] = $this->signedIn([Permission::MoneyItemManage]);
+        [, $admin] = $this->signedIn([Permission::MembersItemCreate, Permission::MembersItemEdit]);
         $this->callOperationFromRead('PATCH', '/api/v1/items/'.$donation->public_id, ['prices' => [['term' => 'once', 'price' => null], ['term' => 'monthly', 'price' => null]]], $admin)->assertStatus(200)
             ->assertJsonPath('prices.1.price.amount', 500)->assertJsonPath('prices.1.offered', false)->assertJsonPath('prices.2.price', null)->assertJsonPath('prices.2.offered', true);
         $this->callOperation('POST', '/api/v1/purchases/'.$purchaseId.'/checkouts', ['secret' => $secret, 'pluginId' => $this->plugin->id->value, 'expectedTotal' => ShownPurchaseTotal::of($this->app, $purchaseId)], ['Idempotency-Key' => 'pay-'.$this->unknownId()->value])
@@ -81,13 +81,13 @@ final class ItemPurchaseFixesTest extends ItemPurchasesTestCase
 
         // A month on, the token signed in at the start has lapsed: the donor signs in again to stop it.
         [, $as] = $this->signedIn(person: $donor);
-        $this->callOperationFromRead('PUT', '/api/v1/recurringItems/'.$holdingId.'/ending', [], $as)->assertStatus(200)->assertJsonPath('state', 'ended');
+        $this->callOperationFromRead('POST', '/api/v1/recurringItems/'.$holdingId.'/end', [], $as)->assertStatus(200)->assertJsonPath('state', 'ended');
     }
 
     public function test_an_item_with_three_one_time_amounts_is_bought_at_each_and_a_price_taken_off_is_refused(): void
     {
         $donation = $this->items->donation(once: 100);
-        [, $admin] = $this->signedIn([Permission::MoneyItemManage]);
+        [, $admin] = $this->signedIn([Permission::MembersItemCreate, Permission::MembersItemEdit]);
         $set = $this->callOperationFromRead('PATCH', '/api/v1/items/'.$donation->public_id, ['prices' => [['term' => 'once', 'price' => 100], ['term' => 'once', 'price' => 150], ['term' => 'once', 'price' => 200], ['term' => 'monthly', 'price' => null]]], $admin)->assertStatus(200);
         $once = [];
         foreach ((array) $set->json('prices') as $price) {
@@ -189,7 +189,7 @@ final class ItemPurchaseFixesTest extends ItemPurchasesTestCase
         $stop = $receipts[0]->secrets[DonationReceipts::STOP];
         $this->assertStringStartsWith(DonationReceipts::STOP_WORDS['yearly'].' '.self::FRONTEND.DonationStopLinks::PATH.'?secret=', $stop);
         $token = $this->exchanged(rawurldecode(substr($stop, strpos($stop, 'secret=') + 7)));
-        $this->callOperationFromRead('PUT', '/api/v1/recurringItems/'.$holding->public_id.'/ending', headers: $token)->assertStatus(200)->assertJsonPath('state', 'ended');
+        $this->callOperationFromRead('POST', '/api/v1/recurringItems/'.$holding->public_id.'/end', headers: $token)->assertStatus(200)->assertJsonPath('state', 'ended');
         $this->assertFalse($this->app->make(DonationStopLinks::class)->stands($holding->public_id));
     }
 
@@ -224,7 +224,7 @@ final class ItemPurchaseFixesTest extends ItemPurchasesTestCase
 
         $this->callOperation('GET', '/api/v1/recurringItems/'.$first->public_id, headers: $token)->assertStatus(200);
         $this->callOperation('GET', '/api/v1/recurringItems/'.$second->public_id, headers: $token)->assertStatus(404);
-        $this->callOperationFromRead('PUT', '/api/v1/recurringItems/'.$second->public_id.'/ending', headers: $token)->assertStatus(404);
+        $this->callOperationFromRead('POST', '/api/v1/recurringItems/'.$second->public_id.'/end', headers: $token)->assertStatus(404);
         $this->assertNull($second->fresh()?->ending_asked_at, 'The donor\'s other donation runs on.');
     }
 

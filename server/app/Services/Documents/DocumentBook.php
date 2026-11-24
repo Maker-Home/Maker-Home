@@ -265,7 +265,7 @@ final readonly class DocumentBook
     private function published(Document $document, ?string $signAgainBy, ?Caller $caller, string $given, Closure $write): DocumentVersion|Refusal
     {
         return $this->connections->connection()->transaction(function () use ($document, $signAgainBy, $caller, $given, $write): DocumentVersion|Refusal {
-            $locked = $this->locks->lockToWrite($document, $caller, Permission::MessagesDocumentManage);
+            $locked = $this->locks->lockToWrite($document, $caller, [Permission::MessagesDocumentVersionCreate, Permission::MessagesDocumentVersionMineCreate]);
             if ($locked instanceof Refusal) {
                 return $locked;
             }
@@ -353,7 +353,7 @@ final readonly class DocumentBook
         }
 
         return $this->connections->connection()->transaction(function () use ($document, $change, $caller): Document|Refusal {
-            $locked = $this->locks->lockToWrite($document, $caller, Permission::MessagesDocumentManage);
+            $locked = $this->locks->lockToWrite($document, $caller, [Permission::MessagesDocumentEdit, Permission::MessagesDocumentMineEdit]);
             if ($locked instanceof Refusal) {
                 return $locked;
             }
@@ -401,7 +401,7 @@ final readonly class DocumentBook
     public function retire(Document $document, ActedBy $by, ?Caller $caller): Document|Refusal
     {
         return $this->connections->connection()->transaction(function () use ($document, $by, $caller): Document|Refusal {
-            $locked = $this->locks->lockToWrite($document, $caller, Permission::MessagesDocumentManage);
+            $locked = $this->locks->lockToWrite($document, $caller, [Permission::MessagesDocumentDelete, Permission::MessagesDocumentMineDelete]);
             if ($locked instanceof Refusal) {
                 return $locked;
             }
@@ -451,7 +451,7 @@ final readonly class DocumentBook
         }
 
         return $this->connections->connection()->transaction(function () use ($document, $holdsMemberships, $signatureLifetimeDays, $caller): Document|Refusal {
-            $locked = $this->locks->lockToWrite($document, $caller, Permission::MembersAgreementManage);
+            $locked = $this->locks->lockToWrite($document, $caller, Permission::MessagesDocumentSigningEdit);
             if ($locked instanceof Refusal) {
                 return $locked;
             }
@@ -505,7 +505,7 @@ final readonly class DocumentBook
     public function clearSigning(Document $document, ?Caller $caller): Document|Refusal
     {
         return $this->connections->connection()->transaction(function () use ($document, $caller): Document|Refusal {
-            $locked = $this->locks->lockToWrite($document, $caller, Permission::MembersAgreementManage);
+            $locked = $this->locks->lockToWrite($document, $caller, Permission::MessagesDocumentSigningDelete);
             if ($locked instanceof Refusal) {
                 return $locked;
             }
@@ -544,7 +544,7 @@ final readonly class DocumentBook
      */
     public function mayChange(Caller $caller, Document $document): bool
     {
-        return $document->retired_at === null && $this->permissions->forRecord($caller, Permission::MessagesDocumentManage, $this->attached->readLater($document)) === true;
+        return $document->retired_at === null && $this->permissions->forRecord($caller, [Permission::MessagesDocumentEdit, Permission::MessagesDocumentMineEdit, Permission::MessagesDocumentVersionCreate, Permission::MessagesDocumentVersionMineCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentMineDelete], $this->attached->readLater($document)) === true;
     }
 
     /**
@@ -664,7 +664,7 @@ final readonly class DocumentBook
             });
         }
 
-        return StandardRefusals::permissionMissing(Permission::MessagesDocumentViewAll);
+        return StandardRefusals::permissionMissing(Permission::MessagesDocumentView);
     }
 
     /**
@@ -690,7 +690,7 @@ final readonly class DocumentBook
      */
     public function changesAny(Caller $caller): bool
     {
-        return $this->permissions->holdsForEveryRecord($caller, Permission::MessagesDocumentManage) === true;
+        return $this->permissions->holdsForEveryRecord($caller, Permission::MessagesDocumentEdit, Permission::MessagesDocumentDelete) === true;
     }
 
     /**
@@ -724,10 +724,10 @@ final readonly class DocumentBook
         if ($audience === null || $this->readsEvery($caller)) {
             return null;
         }
-        if (! TokenChoice::admits($caller, Permission::MessagesDocumentRead, false)) {
+        if (! TokenChoice::admits($caller, Permission::MessagesDocumentMineView, false)) {
             return StandardRefusals::scopeExcludes();
         }
-        $answer = $this->permissions->forRecord($caller, Permission::MessagesDocumentRead, new DocumentForAudience($document, $current, $audience));
+        $answer = $this->permissions->forRecord($caller, Permission::MessagesDocumentMineView, new DocumentForAudience($document, $current, $audience));
         // Nobody writes what they may not read: a steward who writes it reads it, whoever it is for (CNT-2, CNT-7).
         if ($answer === true || $this->mayChange($caller, $document)) {
             return null;
@@ -762,7 +762,7 @@ final readonly class DocumentBook
         }
         $query = $this->listed($inMenu, $signing, $courseId, $certificationId);
         $query->whereNull('documents.retired_at');
-        if (! TokenChoice::admits($caller, Permission::MessagesDocumentRead, false)) {
+        if (! TokenChoice::admits($caller, Permission::MessagesDocumentMineView, false)) {
             $query->whereNull($this->versions->keptOnDocument() ? 'documents.audience_set' : 'document_versions.audience_set');
 
             /** @var ListPage<Document>|Refusal */
@@ -784,7 +784,7 @@ final readonly class DocumentBook
             }
             $key = $audience->key->readsWithDocument() ? $keys[$document->id] : PeopleSets::askKey($audience);
 
-            return $reached[$key] ??= $this->permissions->forRecord($caller, Permission::MessagesDocumentRead, new DocumentForAudience($document, $current, $audience)) === true;
+            return $reached[$key] ??= $this->permissions->forRecord($caller, Permission::MessagesDocumentMineView, new DocumentForAudience($document, $current, $audience)) === true;
         });
     }
 
@@ -919,7 +919,7 @@ final readonly class DocumentBook
     {
         $this->refused->refusedPermission($caller->logName());
 
-        return StandardRefusals::permissionMissing(Permission::MessagesDocumentManage);
+        return StandardRefusals::permissionMissing(Permission::MessagesDocumentEdit, Permission::MessagesDocumentDelete);
     }
 
     /**

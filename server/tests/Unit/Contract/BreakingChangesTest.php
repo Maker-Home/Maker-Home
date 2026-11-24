@@ -182,7 +182,7 @@ final class BreakingChangesTest extends TestCase
                 return $contract;
             }, ['enumValueRemoved  x-catalogues  x-catalogues.refusalCodes.takenByAnother  released "takenByAnother"  generated (none)']],
             'a permission key gone from its catalogue' => [static function (array $contract): array {
-                unset($contract['x-catalogues']['permissions']['members.person.view']);
+                unset($contract['x-catalogues']['permissions']['members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view']);
                 $contract['x-catalogues']['areas'] = [];
 
                 return $contract;
@@ -266,11 +266,11 @@ final class BreakingChangesTest extends TestCase
                 return $contract;
             }, ['removed  components  components.schemas.noteType  released "noteType"  generated (none)']],
             'a permission asking more of whoever holds it' => [static function (array $contract): array {
-                $contract['x-catalogues']['permissions']['members.person.view'] = ['area' => 'money', 'level' => 'manage', 'relationships' => ['own'], 'readsPersonalData' => true];
+                $contract['x-catalogues']['permissions']['members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view'] = ['area' => 'money', 'level' => 'manage', 'relationships' => ['own'], 'readsPersonalData' => true];
                 $contract['x-catalogues']['permissions']['members.person.create']['level'] = 'apart';
-                $contract['x-catalogues']['permissions']['members.person.list']['level'] = 'sometimes';
-                unset($contract['x-catalogues']['permissions']['members.person.list']['heldInGoodStanding']);
-                $contract['x-catalogues']['permissions']['members.person.list']['mayBeLimitedTo'][] = 'course';
+                $contract['x-catalogues']['permissions']['members.person.identify', 'members.personList.view']['level'] = 'sometimes';
+                unset($contract['x-catalogues']['permissions']['members.person.identify', 'members.personList.view']['heldInGoodStanding']);
+                $contract['x-catalogues']['permissions']['members.person.identify', 'members.personList.view']['mayBeLimitedTo'][] = 'course';
 
                 return $contract;
             }, [
@@ -284,7 +284,7 @@ final class BreakingChangesTest extends TestCase
                 'stricter  x-catalogues  x-catalogues.permissions.members.person.list.mayBeLimitedTo  released ["mailingList"]  generated ["mailingList","course"]',
             ]],
             'a visibility class seen by fewer, a scope giving less, a limit counted by more, a refusal under another status' => [static function (array $contract): array {
-                $contract['x-catalogues']['visibilityClasses']['profile']['seenBy'] = ['relationships' => ['own'], 'permission' => 'members.person.viewAge'];
+                $contract['x-catalogues']['visibilityClasses']['profile']['seenBy'] = ['relationships' => ['own'], 'permission' => 'members.dateOfBirth.view'];
                 $contract['x-catalogues']['scopes']['everything'] = ['carriesRoles' => false, 'canReauthenticate' => false];
                 $contract['x-catalogues']['rateLimitClasses']['admin']['countedBy'] = ['caller', 'target'];
                 $contract['x-catalogues']['refusalCodes']['takenByAnother']['status'] = 422;
@@ -292,7 +292,7 @@ final class BreakingChangesTest extends TestCase
                 return $contract;
             }, [
                 'stricter  x-catalogues  x-catalogues.visibilityClasses.profile.seenBy.relationships  released ["own","guardian"]  generated ["own"]',
-                'stricter  x-catalogues  x-catalogues.visibilityClasses.profile.seenBy.permission  released "members.person.view"  generated "members.person.viewAge"',
+                'stricter  x-catalogues  x-catalogues.visibilityClasses.profile.seenBy.permission  released "members.person.view"  generated "members.dateOfBirth.view"',
                 'stricter  x-catalogues  x-catalogues.scopes.everything.carriesRoles  released true  generated false',
                 'stricter  x-catalogues  x-catalogues.scopes.everything.canReauthenticate  released true  generated false',
                 'stricter  x-catalogues  x-catalogues.rateLimitClasses.admin.countedBy  released ["caller"]  generated ["caller","target"]',
@@ -403,15 +403,15 @@ final class BreakingChangesTest extends TestCase
     public function test_a_filter_or_an_order_made_to_ask_a_permission_is_stricter_and_one_asking_less_is_looser(): void
     {
         $released = self::released();
-        $released['paths']['/api/v1/notes']['get']['parameters'][0]['x-shownWith'] = ['members.person.view'];
+        $released['paths']['/api/v1/notes']['get']['parameters'][0]['x-shownWith'] = ['members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view'];
         $released['paths']['/api/v1/notes']['get']['parameters'][] = ['name' => 'sort', 'in' => 'query', 'required' => false, 'schema' => ['type' => 'string', 'enum' => ['name', '-name']]];
         $more = $released;
         $more['paths']['/api/v1/notes']['get']['parameters'][0]['x-shownWith'] = ['system.role.view'];
-        $more['paths']['/api/v1/notes']['get']['parameters'][2]['x-shownWith'] = ['-name' => ['members.person.view']];
+        $more['paths']['/api/v1/notes']['get']['parameters'][2]['x-shownWith'] = ['-name' => ['members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view']];
         $less = $released;
         unset($less['paths']['/api/v1/notes']['get']['parameters'][0]['x-shownWith']);
         $wider = $released;
-        $wider['paths']['/api/v1/notes']['get']['parameters'][0]['x-shownWith'] = ['members.person.view', 'system.role.view'];
+        $wider['paths']['/api/v1/notes']['get']['parameters'][0]['x-shownWith'] = ['members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view', 'system.role.view'];
 
         $this->assertSame([
             'stricter  listNotes (GET /api/v1/notes)  parameters.query:search.x-shownWith  released ["members.person.view"]  generated ["system.role.view"]',
@@ -561,12 +561,12 @@ final class BreakingChangesTest extends TestCase
         $grown['components']['schemas']['noteDelivery']['properties']['by'] = ['type' => 'string'];
         $grown['components']['schemas']['noteDelivery']['required'][] = 'by';
         $grown['components']['schemas']['noteCount'] = ['type' => 'integer'];
-        $grown['x-catalogues']['permissions']['members.person.view']['level'] = 'none';
-        $grown['x-catalogues']['permissions']['members.person.view']['relationships'][] = 'guardian';
+        $grown['x-catalogues']['permissions']['members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view']['level'] = 'none';
+        $grown['x-catalogues']['permissions']['members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view']['relationships'][] = 'guardian';
         $grown['x-catalogues']['permissions']['members.audit.view'] = ['area' => 'members', 'level' => 'view'];
         $grown['x-catalogues']['permissions']['system.globalAdmin']['level'] = 'manage';
         $grown['x-catalogues']['permissions']['members.person.create']['heldInGoodStanding'] = true;
-        $grown['x-catalogues']['permissions']['members.person.list']['mayBeLimitedTo'] = [];
+        $grown['x-catalogues']['permissions']['members.person.identify', 'members.personList.view']['mayBeLimitedTo'] = [];
         $grown['x-catalogues']['visibilityClasses']['profile']['seenBy']['relationships'][] = 'child';
         $grown['x-catalogues']['rateLimitClasses']['admin']['countedBy'] = [];
         $grown['x-signInPages']['signIn']['query']['scope'] = 'everything';

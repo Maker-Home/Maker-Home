@@ -61,7 +61,7 @@ final class MemberRegisterTest extends PortalTestCase
         $this->assertStringNotContainsString('type="checkbox"', $side);
         $this->assertStringNotContainsString('releasexxxxxxxxxxxxxxx', $side, 'An event that asks no agreement says nothing of it.');
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people/'.$this->personId.'/paymentMethods'));
-        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/priceQuotes'));
+        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/quotePrice'));
     }
 
     public function test_a_priced_class_draws_the_saved_card_as_the_chosen_row_and_the_amount_the_server_quotes_on_the_button(): void
@@ -70,12 +70,12 @@ final class MemberRegisterTest extends PortalTestCase
         $this->scriptEvent(['priceFor' => 'member', 'prices' => ['member' => C::money(16000), 'nonmember' => C::money(22000), 'materialsFee' => null],
             'terms' => ['cancelHoursBefore' => 48, 'refundPercentAfter' => 0, 'fullRefundUntil' => null, 'registrationClosesAt' => null]]);
         $this->scriptCard();
-        $this->api->answer('POST', '/api/v1/priceQuotes', 200, self::quote('classSeat', 16000));
+        $this->api->answer('POST', '/api/v1/quotePrice', 200, self::quote('classSeat', 16000));
 
         $side = $this->side();
 
         $this->assertInOrder($side, ['Register', '$160.00', 'member price', 'mh-choices--stacked', 'value="saved" checked', 'Visa ending 4242', 'Register and pay $160.00', 'Cancel up to two days before for a full refund.']);
-        $this->assertSame(['type' => 'classSeat', 'thingId' => $this->eventId], $this->api->callsTo('POST', '/api/v1/priceQuotes')[0]['body']);
+        $this->assertSame(['type' => 'classSeat', 'thingId' => $this->eventId], $this->api->callsTo('POST', '/api/v1/quotePrice')[0]['body']);
         $this->assertInOrder($side, ['value="saved" checked', 'Visa ending 4242', 'value="another"', 'Another card', 'Register and pay $160.00']);
         $this->assertStringNotContainsString('next page', $side, 'Nothing under the button about another card.');
     }
@@ -88,7 +88,7 @@ final class MemberRegisterTest extends PortalTestCase
         $this->scriptCard();
         $seat = C::money(2100);
         $fee = C::money(1500);
-        $this->api->answer('POST', '/api/v1/priceQuotes', 200, CreditAnswers::off(C::money(3600), [
+        $this->api->answer('POST', '/api/v1/quotePrice', 200, CreditAnswers::off(C::money(3600), [
             'lines' => [
                 ['type' => 'classSeat', 'forId' => $this->eventId, 'words' => 'A seat', 'listPrice' => $seat, 'adjustments' => [], 'beforeTax' => $seat, 'taxes' => [], 'total' => $seat],
                 ['type' => 'materialsFee', 'forId' => $this->eventId, 'words' => 'Materials', 'listPrice' => $fee, 'adjustments' => [], 'beforeTax' => $fee, 'taxes' => [], 'total' => $fee],
@@ -100,7 +100,7 @@ final class MemberRegisterTest extends PortalTestCase
 
         $this->assertStringContainsString('Register and pay $36.00', $side);
         $this->assertStringContainsString('Cancel up to a day before for a full refund. After that, half is refunded.', $side);
-        $calls = $this->api->callsTo('POST', '/api/v1/priceQuotes');
+        $calls = $this->api->callsTo('POST', '/api/v1/quotePrice');
         $this->assertCount(1, $calls, 'The seat and the fee are priced together, as one invoice holds them.');
         $this->assertSame([['type' => 'classSeat', 'thingId' => $this->eventId], ['type' => 'materialsFee', 'thingId' => $this->eventId]], $calls[0]['body']['items'] ?? null);
     }
@@ -262,7 +262,7 @@ final class MemberRegisterTest extends PortalTestCase
         $this->signInAsMember();
         $this->scriptEvent(['priceFor' => 'member', 'prices' => ['member' => C::money(16000), 'nonmember' => C::money(22000), 'materialsFee' => null]]);
         $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/paymentMethods', 200, A::list([]));
-        $this->api->answer('POST', '/api/v1/priceQuotes', 200, self::quote('classSeat', 16000));
+        $this->api->answer('POST', '/api/v1/quotePrice', 200, self::quote('classSeat', 16000));
 
         $side = $this->side();
 
@@ -299,11 +299,11 @@ final class MemberRegisterTest extends PortalTestCase
         $purchaseId = A::id('purchase');
         $covered = ['creditApplied' => C::money(16000), 'amountDue' => C::money(0)];
         $this->api->answer('POST', '/api/v1/events/'.$this->eventId.'/purchases', 201, ['purchase' => self::purchase($purchaseId, $this->eventId, $covered), 'secret' => self::PURCHASE_SECRET]);
-        $this->api->answer('POST', '/api/v1/purchases/'.$purchaseId.'/completion', 200, self::purchase($purchaseId, $this->eventId, ['state' => 'completed', ...$covered]));
+        $this->api->answer('POST', '/api/v1/purchases/'.$purchaseId.'/complete', 200, self::purchase($purchaseId, $this->eventId, ['state' => 'completed', ...$covered]));
 
         $this->post($this->path().'/registrations', ['idempotencyKey' => str_repeat('e', 32), 'method' => 'another'])->assertStatus(303)->assertRedirect($this->path());
 
-        $this->assertSame(['secret' => self::PURCHASE_SECRET], $this->api->callsTo('POST', '/api/v1/purchases/'.$purchaseId.'/completion')[0]['body']);
+        $this->assertSame(['secret' => self::PURCHASE_SECRET], $this->api->callsTo('POST', '/api/v1/purchases/'.$purchaseId.'/complete')[0]['body']);
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/purchases/'.$purchaseId.'/checkouts'), 'No checkout is started.');
     }
 
@@ -416,7 +416,7 @@ final class MemberRegisterTest extends PortalTestCase
         $this->scriptEvent(['priceFor' => 'member', 'prices' => ['member' => C::money(16000), 'nonmember' => C::money(22000), 'materialsFee' => null]]);
         $this->api->answer('GET', '/api/v1/purchases/'.$purchaseId, 200, self::purchase($purchaseId, $this->eventId, ['state' => 'unfulfilled', ...$fields]));
         $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/paymentMethods', 200, A::list([]));
-        $this->api->answer('POST', '/api/v1/priceQuotes', 200, self::quote('classSeat', 16000));
+        $this->api->answer('POST', '/api/v1/quotePrice', 200, self::quote('classSeat', 16000));
 
         return $this->side();
     }
@@ -636,7 +636,7 @@ final class MemberRegisterTest extends PortalTestCase
         $this->scriptEvent(['priceFor' => 'member', 'prices' => ['member' => C::money(16000), 'nonmember' => C::money(22000), 'materialsFee' => null]]);
         $this->scriptCard();
         $quote = self::quote('classSeat', 16000);
-        $this->api->answer('POST', '/api/v1/priceQuotes', 200, [...$quote, 'creditApplied' => C::money(6000), 'amountDue' => C::money(10000)]);
+        $this->api->answer('POST', '/api/v1/quotePrice', 200, [...$quote, 'creditApplied' => C::money(6000), 'amountDue' => C::money(10000)]);
 
         $side = $this->side();
 
@@ -756,8 +756,8 @@ final class MemberRegisterTest extends PortalTestCase
         $this->signInAsMember(['guardianOf' => [$child]]);
         $this->scriptEvent(['priceFor' => 'member', 'prices' => ['member' => C::money(16000), 'nonmember' => C::money(22000), 'materialsFee' => null], 'guestLimit' => 2]);
         $this->scriptCard();
-        $this->api->answer('POST', '/api/v1/priceQuotes', 200, self::quote('classSeat', 16000));
-        $this->api->answer('POST', '/api/v1/priceQuotes', 200, [...self::quote('classSeat', 32000), 'creditApplied' => C::money(2000), 'amountDue' => C::money(30000)]);
+        $this->api->answer('POST', '/api/v1/quotePrice', 200, self::quote('classSeat', 16000));
+        $this->api->answer('POST', '/api/v1/quotePrice', 200, [...self::quote('classSeat', 32000), 'creditApplied' => C::money(2000), 'amountDue' => C::money(30000)]);
         $this->assertStringContainsString('name="'.MemberSide::SHOWN_FOR_FIELD.'" value=""', $this->side());
         $form = ['idempotencyKey' => str_repeat('67', 16), 'method' => MemberSide::SAVED, 'whoAsked' => '1', 'who' => [$this->personId, $child['id']], 'guestCount' => '1', MemberSide::SHOWN_FIELD => '16000 USD', MemberSide::SHOWN_FOR_FIELD => ''];
 
@@ -765,7 +765,7 @@ final class MemberRegisterTest extends PortalTestCase
 
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/people/'.$this->personId.'/eventRegistrations'), 'An amount for one person is never sent for two.');
         $side = $this->side();
-        $this->assertSame([['type' => 'classSeat', 'thingId' => $this->eventId], ['type' => 'classSeat', 'thingId' => $this->eventId, 'personId' => $child['id']]], $this->api->callsTo('POST', '/api/v1/priceQuotes')[1]['body']['items'] ?? null, 'The whole party is quoted, each seat for its person.');
+        $this->assertSame([['type' => 'classSeat', 'thingId' => $this->eventId], ['type' => 'classSeat', 'thingId' => $this->eventId, 'personId' => $child['id']]], $this->api->callsTo('POST', '/api/v1/quotePrice')[1]['body']['items'] ?? null, 'The whole party is quoted, each seat for its person.');
         $this->assertInOrder($side, [RegisterForEvent::PARTY_PRICED, 'Credit', '−$20.00', 'You pay', '$300.00', 'name="'.MemberSide::SHOWN_FIELD.'" value="30000 USD"', 'name="'.MemberSide::SHOWN_FOR_FIELD.'" value="'.$this->personId.','.$child['id'].'"', 'value="'.$child['id'].'" checked', 'Register and pay $300.00']);
 
         $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/eventRegistrations', 201, self::made('confirmed'));
@@ -804,14 +804,14 @@ final class MemberRegisterTest extends PortalTestCase
         $this->signInAsMember();
         $this->eventId = A::id('event');
         $this->registrationId = A::id('registration');
-        $this->api->answer('POST', '/api/v1/eventRegistrations/'.$this->registrationId.'/cancellation', 200, [
+        $this->api->answer('POST', '/api/v1/eventRegistrations/'.$this->registrationId.'/cancel', 200, [
             'registration' => self::registration('canceled'), 'givenBack' => C::money(16000), 'refundOrderId' => A::id('refund'),
         ]);
 
         $this->post($this->path().'/registrations/'.$this->registrationId.'/cancellation', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'idempotencyKey' => str_repeat('67', 16)])
             ->assertStatus(303)->assertRedirect('http://localhost'.$this->path());
 
-        $this->assertSame(str_repeat('67', 16), $this->api->callsTo('POST', '/api/v1/eventRegistrations/'.$this->registrationId.'/cancellation')[0]['headers']['Idempotency-Key']);
+        $this->assertSame(str_repeat('67', 16), $this->api->callsTo('POST', '/api/v1/eventRegistrations/'.$this->registrationId.'/cancel')[0]['headers']['Idempotency-Key']);
         $this->scriptEvent();
         $this->assertStringContainsString(Cancellations::DONE.' $160.00 is being refunded to the payment method you used.', $this->side());
     }
@@ -824,13 +824,13 @@ final class MemberRegisterTest extends PortalTestCase
         $tag = C::yoursRegistration(A::id('registration'))['etag'];
 
         $side = $this->side();
-        $this->api->answer('POST', '/api/v1/eventRegistrations/'.$this->registrationId.'/cancellation', 200, [
+        $this->api->answer('POST', '/api/v1/eventRegistrations/'.$this->registrationId.'/cancel', 200, [
             'registration' => self::registration('canceled'), 'givenBack' => C::money(16000), 'refundOrderId' => A::id('refund'),
         ]);
         $this->post($this->path().'/registrations/'.$this->registrationId.'/cancellation', ['etag' => $tag, 'idempotencyKey' => str_repeat('68', 16)])->assertStatus(303);
 
         $this->assertStringContainsString('<input type="hidden" name="etag" value="'.e($tag).'">', $side, 'Cancel carries the tag `yours` gives with the registration.');
-        $this->assertSame($tag, $this->api->callsTo('POST', '/api/v1/eventRegistrations/'.$this->registrationId.'/cancellation')[0]['headers']['If-Match'] ?? null);
+        $this->assertSame($tag, $this->api->callsTo('POST', '/api/v1/eventRegistrations/'.$this->registrationId.'/cancel')[0]['headers']['If-Match'] ?? null);
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/eventRegistrations/'.$this->registrationId), 'No registration is read for its tag.');
     }
 

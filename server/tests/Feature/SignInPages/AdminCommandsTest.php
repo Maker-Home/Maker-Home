@@ -136,7 +136,7 @@ final class AdminCommandsTest extends SignInPagesTestCase
             $this->assertInstanceOf(BadgeEnrollment::class, $phone);
             $phones[] = $phone;
         }
-        $key = $this->app->make(IntegrationKeyService::class)->make('Sample key '.Str::random(6), [Permission::MembersPersonList], null, null, $for->publicId());
+        $key = $this->app->make(IntegrationKeyService::class)->make('Sample key '.Str::random(6), [Permission::MembersPersonIdentify, Permission::MembersPersonListView], null, null, $for->publicId());
         $this->callOperation('GET', '/api/v1/tokens/current', headers: $personal['headers'])->assertStatus(200);
 
         [$withoutFor] = $this->runCommand('mh:admin:sign-everyone-out');

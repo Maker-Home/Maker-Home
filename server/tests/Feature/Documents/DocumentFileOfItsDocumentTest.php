@@ -40,7 +40,7 @@ final class DocumentFileOfItsDocumentTest extends DocumentsTestCase
 
     public function test_removing_another_documents_file_through_a_document_is_not_found_and_the_file_stays(): void
     {
-        [, $as] = $this->signedIn([Permission::MessagesDocumentManage, Permission::MessagesDocumentViewAll]);
+        [, $as] = $this->signedIn([Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate, Permission::MessagesDocumentView]);
         $first = $this->documents->document();
         $second = $this->documents->document();
         [$file] = $this->documents->file($second);

@@ -32,7 +32,7 @@ final class SystemScreensFixtureTest extends TestCase
         $person = $this->app->make(PersonRecords::class)->find($personId);
         $this->assertNotNull($person);
         $given = $this->app->make(RoleHoldings::class)->of($person->id)->given;
-        foreach ([Permission::SystemGlobalAdmin, Permission::SystemSettingManage, Permission::SystemJobSchedule, Permission::SystemAuditView, Permission::SystemLogView, Permission::SystemBackupView] as $permission) {
+        foreach ([Permission::SystemGlobalAdmin, Permission::SystemSettingDelete, Permission::SystemSettingEdit, Permission::SystemScheduledJobCreate, Permission::SystemScheduledJobDelete, Permission::SystemAuditEntryView, Permission::SystemLogEntryView, Permission::SystemBackupView] as $permission) {
             $this->assertArrayHasKey($permission->value, $given);
         }
         $this->assertTrue($this->app->make(Passwords::class)->has($person));

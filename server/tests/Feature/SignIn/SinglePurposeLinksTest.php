@@ -383,9 +383,9 @@ final class SinglePurposeLinksTest extends SignInTestCase
     {
         $secret = $this->issue(SinglePurposeLinkType::PayOverdue, $this->people->person());
 
-        $this->callOperation('POST', '/api/v1/linkExchanges', ['secret' => $secret, 'personId' => $this->people->person()->public_id])
+        $this->callOperation('POST', '/api/v1/linkSessions', ['secret' => $secret, 'personId' => $this->people->person()->public_id])
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['personId']]]);
-        $this->callOperation('POST', '/api/v1/linkExchanges', [])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['secret']]]);
+        $this->callOperation('POST', '/api/v1/linkSessions', [])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['secret']]]);
         $this->assertSame(0, $this->exchangesOf($secret));
     }
 
@@ -585,7 +585,7 @@ final class SinglePurposeLinksTest extends SignInTestCase
      */
     private function exchange(string $secret): TestResponse
     {
-        return $this->callOperation('POST', '/api/v1/linkExchanges', ['secret' => $secret]);
+        return $this->callOperation('POST', '/api/v1/linkSessions', ['secret' => $secret]);
     }
 
     /**

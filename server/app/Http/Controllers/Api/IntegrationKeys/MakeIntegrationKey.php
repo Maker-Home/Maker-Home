@@ -79,7 +79,7 @@ final readonly class MakeIntegrationKey
             return IntegrationKeyService::unknownHardware();
         }
         if ($hardware !== null) {
-            $manages = $this->permissions->forRecord($maker, Permission::AccessHardwareManage, $hardware);
+            $manages = $this->permissions->forRecord($maker, Permission::AccessHardwareEdit, $hardware);
             if ($manages instanceof Refusal) {
                 // A piece out of the maker's reach is answered exactly as one that is not on record.
                 return $manages->code === RefusalCode::NotFound ? IntegrationKeyService::unknownHardware() : $manages;

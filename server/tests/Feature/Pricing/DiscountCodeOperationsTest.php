@@ -35,7 +35,7 @@ final class DiscountCodeOperationsTest extends PricingTestCase
 {
     public function test_a_code_is_made_in_capitals_audited_and_answered_as_declared(): void
     {
-        [$admin, $as] = $this->signedIn([Permission::MoneyDiscountCodeManage]);
+        [$admin, $as] = $this->signedIn([Permission::MoneyDiscountCodeCreate, Permission::MoneyDiscountCodeEdit, Permission::MoneyDiscountCodeClaimDelete]);
         $member = $this->people->person();
         $typed = 'spring-'.strtolower(bin2hex(random_bytes(4)));
 
@@ -55,7 +55,7 @@ final class DiscountCodeOperationsTest extends PricingTestCase
 
     public function test_a_code_is_six_characters_at_least(): void
     {
-        [, $as] = $this->signedIn([Permission::MoneyDiscountCodeManage]);
+        [, $as] = $this->signedIn([Permission::MoneyDiscountCodeCreate, Permission::MoneyDiscountCodeEdit, Permission::MoneyDiscountCodeClaimDelete]);
         $six = strtoupper(bin2hex(random_bytes(3)));
 
         $this->callOperationFromRead('POST', '/api/v1/discountCodes', ['code' => substr($six, 0, 5), 'words' => 'Off', 'shareOffMillionths' => 1], $as)
@@ -65,7 +65,7 @@ final class DiscountCodeOperationsTest extends PricingTestCase
 
     public function test_no_code_is_made_for_a_donation_or_a_line_that_gives_money_back(): void
     {
-        [, $as] = $this->signedIn([Permission::MoneyDiscountCodeManage]);
+        [, $as] = $this->signedIn([Permission::MoneyDiscountCodeCreate, Permission::MoneyDiscountCodeEdit, Permission::MoneyDiscountCodeClaimDelete]);
         $before = DB::table('discount_codes')->count();
 
         foreach (['donation', 'planChangeCredit'] as $type) {
@@ -78,7 +78,7 @@ final class DiscountCodeOperationsTest extends PricingTestCase
 
     public function test_a_code_is_never_made_or_changed_for_a_person_merged_into_another(): void
     {
-        [, $as] = $this->signedIn([Permission::MoneyDiscountCodeManage]);
+        [, $as] = $this->signedIn([Permission::MoneyDiscountCodeCreate, Permission::MoneyDiscountCodeEdit, Permission::MoneyDiscountCodeClaimDelete]);
         $kept = $this->people->person();
         $merged = $this->people->person();
         $this->assertInstanceOf(Person::class, $this->app->make(PersonMerger::class)->merge($kept, $merged));
@@ -99,7 +99,7 @@ final class DiscountCodeOperationsTest extends PricingTestCase
     {
         [$payer] = $this->signedIn();
         $code = $this->pricing->shareCode();
-        [, $as] = $this->signedIn([Permission::MoneyDiscountCodeManage]);
+        [, $as] = $this->signedIn([Permission::MoneyDiscountCodeCreate, Permission::MoneyDiscountCodeEdit, Permission::MoneyDiscountCodeClaimDelete]);
         $path = '/api/v1/discountCodes/'.$code->public_id;
         $this->assertIsArray($this->quote($code->code));
 
@@ -130,7 +130,7 @@ final class DiscountCodeOperationsTest extends PricingTestCase
         foreach ([$first, $this->order()] as $order) {
             $this->assertNotInstanceOf(Refusal::class, DB::transaction(fn (): object => $redemptions->claim($code->code, $this->people->person(), $order, $this->fixture->day(0))));
         }
-        [, $as] = $this->signedIn([Permission::MoneyDiscountCodeView, Permission::MoneyDiscountCodeManage]);
+        [, $as] = $this->signedIn([Permission::MoneyDiscountCodeView, Permission::MoneyDiscountCodeClaimView, Permission::MoneyDiscountCodeCreate, Permission::MoneyDiscountCodeEdit, Permission::MoneyDiscountCodeClaimDelete]);
         $path = '/api/v1/discountCodes/'.$code->public_id;
 
         $this->callOperationFromRead('PATCH', $path, ['usesAllowed' => 1], $as)->assertStatus(200)->assertJsonPath('uses', 2)->assertJsonPath('usesAllowed', 1);
@@ -153,7 +153,7 @@ final class DiscountCodeOperationsTest extends PricingTestCase
         foreach ([$first, $second] as $order) {
             $this->assertInstanceOf(DiscountRedemption::class, DB::transaction(fn (): object => $redemptions->claim($code->code, $payer, $order, $this->fixture->day(0))));
         }
-        [, $as] = $this->signedIn([Permission::MoneyDiscountCodeManage]);
+        [, $as] = $this->signedIn([Permission::MoneyDiscountCodeCreate, Permission::MoneyDiscountCodeEdit, Permission::MoneyDiscountCodeClaimDelete]);
         $path = '/api/v1/discountCodes/'.$code->public_id;
         $agree = function (ClaimingOrder $order, bool $owed, string $after) use ($code, $redemptions, $payer): void {
             $quoted = $this->quote($code->code, $payer, $order);
@@ -173,7 +173,7 @@ final class DiscountCodeOperationsTest extends PricingTestCase
         $agree($first, true, 'after the code is ended');
 
         $claim = $this->stored(DiscountRedemption::class)->where('order_reference', $second->reference)->sole();
-        $this->callOperationFromRead('POST', '/api/v1/discountCodeClaims/'.$claim->public_id.'/release', null, $as)->assertStatus(200);
+        $this->callOperationFromRead('DELETE', '/api/v1/discountCodeClaims/'.$claim->public_id, null, $as)->assertStatus(200);
         $agree($second, false, 'after a release');
     }
 
@@ -188,7 +188,7 @@ final class DiscountCodeOperationsTest extends PricingTestCase
             $this->assertNotInstanceOf(Refusal::class, DB::transaction(fn (): object => $redemptions->claim($code->code, $payer, $order, $this->fixture->day(0))));
         }
         $this->app->make(ClaimingOrders::class)->register(ClaimingOrderType::EventRegistration, static fn (array $references): array => array_values(array_diff($references, [$dead->reference])));
-        [, $as] = $this->signedIn([Permission::MoneyDiscountCodeView]);
+        [, $as] = $this->signedIn([Permission::MoneyDiscountCodeView, Permission::MoneyDiscountCodeClaimView]);
 
         $read = $this->callOperation('GET', '/api/v1/discountCodes/'.$code->public_id, headers: $as)->assertStatus(200);
 
@@ -212,7 +212,7 @@ final class DiscountCodeOperationsTest extends PricingTestCase
         }
         $this->assertSame(1, DB::transaction(fn (): int => $redemptions->release($orders[1])));
         $this->app->make(ClaimingOrders::class)->register(ClaimingOrderType::EventRegistration, static fn (array $references): array => array_values(array_diff($references, [$orders[0]->reference])));
-        [, $as] = $this->signedIn([Permission::MoneyDiscountCodeView]);
+        [, $as] = $this->signedIn([Permission::MoneyDiscountCodeView, Permission::MoneyDiscountCodeClaimView]);
         $path = '/api/v1/discountCodes/'.$code->public_id.'/claims';
 
         $first = $this->callOperation('GET', "{$path}?limit=2", headers: $as)->assertStatus(200);
@@ -233,7 +233,7 @@ final class DiscountCodeOperationsTest extends PricingTestCase
     public function test_the_claims_list_is_refused_an_unknown_code_an_undeclared_field_a_made_up_cursor_and_a_caller_without_the_permission(): void
     {
         $code = $this->pricing->shareCode();
-        [, $as] = $this->signedIn([Permission::MoneyDiscountCodeView]);
+        [, $as] = $this->signedIn([Permission::MoneyDiscountCodeView, Permission::MoneyDiscountCodeClaimView]);
         [, $other] = $this->signedIn();
         $path = '/api/v1/discountCodes/'.$code->public_id.'/claims';
 
@@ -251,15 +251,15 @@ final class DiscountCodeOperationsTest extends PricingTestCase
         $redemptions = $this->app->make(DiscountRedemptions::class);
         $claim = DB::transaction(fn (): object => $redemptions->claim($code->code, $payer, $this->order(), $this->fixture->day(0)));
         $this->assertInstanceOf(DiscountRedemption::class, $claim);
-        [$admin, $as] = $this->signedIn([Permission::MoneyDiscountCodeView, Permission::MoneyDiscountCodeManage]);
-        [, $viewer] = $this->signedIn([Permission::MoneyDiscountCodeView]);
-        $path = '/api/v1/discountCodeClaims/'.$claim->public_id.'/release';
+        [$admin, $as] = $this->signedIn([Permission::MoneyDiscountCodeView, Permission::MoneyDiscountCodeClaimView, Permission::MoneyDiscountCodeCreate, Permission::MoneyDiscountCodeEdit, Permission::MoneyDiscountCodeClaimDelete]);
+        [, $viewer] = $this->signedIn([Permission::MoneyDiscountCodeView, Permission::MoneyDiscountCodeClaimView]);
+        $path = '/api/v1/discountCodeClaims/'.$claim->public_id;
 
         $this->callOperationFromRead('POST', $path, headers: $viewer)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->reauthentications->given = false;
         $this->callOperationFromRead('POST', $path, headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
         $this->reauthentications->given = true;
-        $this->callOperationFromRead('POST', '/api/v1/discountCodeClaims/'.$this->unknownId()->value.'/release', headers: $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->callOperationFromRead('DELETE', '/api/v1/discountCodeClaims/'.$this->unknownId()->value, headers: $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->callOperationFromRead('POST', $path, ['reason' => 'Stuck'], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['reason']]]);
         $this->assertNull($this->stored(DiscountRedemption::class)->whereKey($claim->id)->firstOrFail()->released_at);
 
@@ -276,7 +276,7 @@ final class DiscountCodeOperationsTest extends PricingTestCase
 
     public function test_a_code_takes_off_one_way_in_the_organizations_currency_for_a_person_on_file(): void
     {
-        [, $as] = $this->signedIn([Permission::MoneyDiscountCodeManage]);
+        [, $as] = $this->signedIn([Permission::MoneyDiscountCodeCreate, Permission::MoneyDiscountCodeEdit, Permission::MoneyDiscountCodeClaimDelete]);
         $base = ['words' => 'Off'];
         $before = DB::table('discount_codes')->count();
 
@@ -302,7 +302,7 @@ final class DiscountCodeOperationsTest extends PricingTestCase
     public function test_codes_are_seen_and_made_only_under_their_permissions_with_a_full_token(): void
     {
         $code = $this->pricing->shareCode();
-        [, $viewer] = $this->signedIn([Permission::MoneyDiscountCodeView]);
+        [, $viewer] = $this->signedIn([Permission::MoneyDiscountCodeView, Permission::MoneyDiscountCodeClaimView]);
         [, $nobody] = $this->signedIn();
 
         $this->callOperation('GET', '/api/v1/discountCodes/'.$code->public_id, headers: $viewer)->assertStatus(200)->assertJsonPath('code', $code->code);
@@ -315,7 +315,7 @@ final class DiscountCodeOperationsTest extends PricingTestCase
 
     public function test_an_unknown_code_is_not_found_and_a_read_takes_no_field(): void
     {
-        [, $as] = $this->signedIn([Permission::MoneyDiscountCodeView, Permission::MoneyDiscountCodeManage]);
+        [, $as] = $this->signedIn([Permission::MoneyDiscountCodeView, Permission::MoneyDiscountCodeClaimView, Permission::MoneyDiscountCodeCreate, Permission::MoneyDiscountCodeEdit, Permission::MoneyDiscountCodeClaimDelete]);
         $code = $this->pricing->shareCode();
 
         $unknown = $this->callOperation('GET', '/api/v1/discountCodes/'.$this->unknownId()->value, headers: $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
@@ -327,7 +327,7 @@ final class DiscountCodeOperationsTest extends PricingTestCase
     public function test_a_change_sets_the_limits_sent_lifts_one_sent_as_null_and_never_touches_what_it_takes_off(): void
     {
         $code = $this->pricing->shareCode(usesAllowed: 5);
-        [, $as] = $this->signedIn([Permission::MoneyDiscountCodeManage]);
+        [, $as] = $this->signedIn([Permission::MoneyDiscountCodeCreate, Permission::MoneyDiscountCodeEdit, Permission::MoneyDiscountCodeClaimDelete]);
         $path = '/api/v1/discountCodes/'.$code->public_id;
 
         $this->callOperationFromRead('PATCH', $path, ['usesAllowed' => null, 'usesPerPerson' => 2, 'endsOn' => $this->fixture->day(0)], $as)->assertStatus(200)
@@ -349,7 +349,7 @@ final class DiscountCodeOperationsTest extends PricingTestCase
         $newer = $this->pricing->shareCode(usesAllowed: 4);
         $claimed = DB::transaction(fn (): object => $this->app->make(DiscountRedemptions::class)->claim($newer->code, $this->people->person(), new ClaimingOrder(ClaimingOrderType::EventRegistration, 'sampleOrder'.$this->ids->next()->value), $this->fixture->day(0)));
         $this->assertNotInstanceOf(Refusal::class, $claimed);
-        [, $as] = $this->signedIn([Permission::MoneyDiscountCodeView]);
+        [, $as] = $this->signedIn([Permission::MoneyDiscountCodeView, Permission::MoneyDiscountCodeClaimView]);
 
         $page = $this->callOperation('GET', '/api/v1/discountCodes?limit=200', headers: $as)->assertStatus(200);
 

@@ -25,7 +25,7 @@ final class GrantWhileSettingTest extends CertificationSourcesTestCase
     public function test_a_grant_sent_while_a_set_is_open_waits_for_it_and_is_judged_by_it(): void
     {
         $certification = $this->carrying([]);
-        [$granter] = $this->signedIn([Permission::CertificationsHoldingGrant, Permission::MembersPersonView]);
+        [$granter] = $this->signedIn([Permission::CertificationsCertificationHoldingCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $person = $this->people->person();
         $gate = 'test.gate:grantWhileSetting-'.bin2hex(random_bytes(4));
         $gatekeeper = self::connection();

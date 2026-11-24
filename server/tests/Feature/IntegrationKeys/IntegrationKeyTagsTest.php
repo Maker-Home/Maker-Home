@@ -31,7 +31,7 @@ final class IntegrationKeyTagsTest extends KeyActsTestCase
     use GuardedWrites;
 
     /** What the caller who reads and writes keys holds. */
-    private const array WRITER = [Permission::SystemIntegrationKeyView, Permission::SystemIntegrationKeyManage];
+    private const array WRITER = [Permission::SystemIntegrationKeyView, Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace];
 
     /** @var ?array<string, string> The headers of the other admin, who changes a key meanwhile. */
     private ?array $other = null;
@@ -71,7 +71,7 @@ final class IntegrationKeyTagsTest extends KeyActsTestCase
 
     public function test_a_key_that_may_manage_keys_and_not_see_them_changes_one_with_no_tag_and_with_a_stale_one(): void
     {
-        $blind = ['MH-Integration-Key' => $this->key([Permission::SystemIntegrationKeyManage])->text->text()];
+        $blind = ['MH-Integration-Key' => $this->key([Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace])->text->text()];
         [, $reader] = $this->signedIn(self::WRITER);
 
         $this->assertTakenWithoutReading($this->writes()['changeIntegrationKey'], $blind, $reader);

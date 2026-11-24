@@ -63,12 +63,12 @@ final class PayerCheckoutUseTest extends RecoveryTestCase
         $this->assertInstanceOf(PaymentPluginUse::class, $checkout->plugin_use);
         $this->assertTrue($checkout->plugin_use->isCustomers(), 'The payer began it as a customer.');
         $entry = ['checkout' => FakePaymentPlugin::checkoutId($checkout->charge_reference), 'testOutcome' => 'payerMustAct'];
-        $this->callOperationFromRead('POST', '/api/v1/checkouts/'.$checkoutId.'/completions', ['secret' => (string) $started->json('secret'), 'entry' => $entry])->assertStatus(202);
+        $this->callOperationFromRead('POST', '/api/v1/checkouts/'.$checkoutId.'/complete', ['secret' => (string) $started->json('secret'), 'entry' => $entry])->assertStatus(202);
         $this->work();
 
         $this->assertTrue($this->app->make(Households::class)->changePayer($family['household'], $family['adult']));
 
-        $this->callOperationFromRead('POST', '/api/v1/checkouts/'.$checkoutId.'/retries', ['secret' => (string) $started->json('secret')], $as)->assertStatus(200)->assertJsonPath('state', 'open');
+        $this->callOperationFromRead('POST', '/api/v1/checkouts/'.$checkoutId.'/retry', ['secret' => (string) $started->json('secret')], $as)->assertStatus(200)->assertJsonPath('state', 'open');
     }
 
     /**
@@ -122,7 +122,7 @@ final class PayerCheckoutUseTest extends RecoveryTestCase
      */
     private function exchanged(string $secret): array
     {
-        $response = $this->callOperation('POST', '/api/v1/linkExchanges', ['secret' => $secret])->assertStatus(201);
+        $response = $this->callOperation('POST', '/api/v1/linkSessions', ['secret' => $secret])->assertStatus(201);
 
         return ['Authorization' => 'Bearer '.$response->json('token')];
     }

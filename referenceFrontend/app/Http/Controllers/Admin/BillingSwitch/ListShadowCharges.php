@@ -83,7 +83,7 @@ final readonly class ListShadowCharges
         $refusal = $rows instanceof Refusal ? $this->refusals->forPerson($rows, 'listShadowCharges') : null;
 
         $invoiceLinks = [];
-        if (! $rows instanceof Refusal && $this->person->holds(PermissionKey::MoneyInvoiceView)) {
+        if (! $rows instanceof Refusal && $this->person->holds(PermissionKey::MoneyInvoiceView, PermissionKey::MoneyInvoiceMineView)) {
             foreach ($rows->items as $row) {
                 if ($row->charged !== null) {
                     $invoiceLinks[$row->charged->invoiceId] = $this->urls->route('admin.invoices.show', ['invoiceId' => $row->charged->invoiceId]);

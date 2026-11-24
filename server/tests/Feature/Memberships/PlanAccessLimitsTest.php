@@ -292,8 +292,8 @@ final class PlanAccessLimitsTest extends MembershipsTestCase
     {
         $plan = $this->fixture->plan();
         $area = $this->area('Print room');
-        [, $viewer] = $this->signedIn([Permission::MembersPlanView, Permission::AccessAreaView, Permission::AccessAreaManage]);
-        [, $planOnly] = $this->signedIn([Permission::MoneyPlanManage]);
+        [, $viewer] = $this->signedIn([Permission::MembersPlanView, Permission::AccessAreaView, Permission::AccessAreaCreate, Permission::AccessAreaDelete, Permission::AccessAreaEdit]);
+        [, $planOnly] = $this->signedIn([Permission::MembersPlanCreate, Permission::MembersPlanEdit]);
         $path = '/api/v1/plans/'.$plan->public_id;
 
         $this->callOperationFromRead('PATCH', $path, ['areaIds' => []], $viewer)->assertStatus(403)->assertJsonPath('error.permission', 'money.plan.manage');
@@ -310,7 +310,7 @@ final class PlanAccessLimitsTest extends MembershipsTestCase
     {
         $plan = $this->fixture->plan();
         $area = $this->area('Bike shop');
-        $key = KeysAlone::headers(KeysAlone::make($this->app, $this->people, [Permission::MoneyPlanManage, Permission::AccessAreaManage, Permission::MembersPlanView, Permission::AccessAreaView]));
+        $key = KeysAlone::headers(KeysAlone::make($this->app, $this->people, [Permission::MembersPlanCreate, Permission::MembersPlanEdit, Permission::AccessAreaCreate, Permission::AccessAreaDelete, Permission::AccessAreaEdit, Permission::MembersPlanView, Permission::AccessAreaView]));
         // The real records of reauthentications, by which a key alone stands for one.
         $this->app->instance(ReauthenticationVerifier::class, $this->app->make(ReauthenticationService::class));
 
@@ -351,7 +351,7 @@ final class PlanAccessLimitsTest extends MembershipsTestCase
      */
     private function admin(): array
     {
-        return $this->signedIn([Permission::MoneyPlanManage, Permission::MembersPlanView, Permission::AccessAreaManage, Permission::AccessAreaView]);
+        return $this->signedIn([Permission::MembersPlanCreate, Permission::MembersPlanEdit, Permission::MembersPlanView, Permission::AccessAreaCreate, Permission::AccessAreaDelete, Permission::AccessAreaEdit, Permission::AccessAreaView]);
     }
 
     /**

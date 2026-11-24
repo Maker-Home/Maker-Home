@@ -139,8 +139,8 @@ final class EventPictureTest extends EventsTestCase
         $bytes = self::jpeg(64, 48);
         $id = $this->idOf($this->set($draft, $bytes)->assertStatus(200));
         $replaced = $this->idOf($this->set($draft, self::png(2, 2))->assertStatus(200));
-        [, $reader] = $this->signedIn([Permission::EventsEventViewAll]);
-        [, $other] = $this->signedIn([Permission::MoneyItemManage]);
+        [, $reader] = $this->signedIn([Permission::EventsEventView, Permission::EventsEventPublisherView]);
+        [, $other] = $this->signedIn([Permission::MembersItemCreate, Permission::MembersItemEdit]);
 
         $this->assertSame(self::png(2, 2), $this->managed($draft, $replaced, $reader)->assertStatus(200)->streamedContent());
         $this->managed($draft, $id, $reader)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
@@ -154,8 +154,8 @@ final class EventPictureTest extends EventsTestCase
         $this->freezeTime();
         $draft = $this->event('Draft night', publish: false);
         $id = $this->idOf($this->set($draft, self::png(2, 2))->assertStatus(200));
-        [, $reader] = $this->signedIn([Permission::EventsEventViewAll]);
-        $key = KeysAlone::headers(KeysAlone::make($this->app, $this->people, [Permission::EventsEventViewAll]));
+        [, $reader] = $this->signedIn([Permission::EventsEventView, Permission::EventsEventPublisherView]);
+        $key = KeysAlone::headers(KeysAlone::make($this->app, $this->people, [Permission::EventsEventView, Permission::EventsEventPublisherView]));
         [, $member] = $this->signedIn(person: $this->member());
 
         foreach (['an admin' => $reader, 'a key' => $key] as $who => $headers) {
@@ -170,9 +170,9 @@ final class EventPictureTest extends EventsTestCase
         $this->freezeTime();
         $event = $this->event('Open night');
         $id = $this->idOf($this->set($event, self::png(2, 2))->assertStatus(200));
-        [, $reader] = $this->signedIn([Permission::EventsEventViewAll]);
-        $unable = KeysAlone::make($this->app, $this->people, [Permission::EventsEventViewAll]);
-        [, $token] = $this->signedInWithPersonalToken([Permission::EventsEventViewAll]);
+        [, $reader] = $this->signedIn([Permission::EventsEventView, Permission::EventsEventPublisherView]);
+        $unable = KeysAlone::make($this->app, $this->people, [Permission::EventsEventView, Permission::EventsEventPublisherView]);
+        [, $token] = $this->signedInWithPersonalToken([Permission::EventsEventView, Permission::EventsEventPublisherView]);
 
         // A person who neither teaches the event nor holds the permission is answered as for an event that
         // does not exist, since teaching it would give it; a key, which teaches nothing, is told it is missing.
@@ -323,7 +323,7 @@ final class EventPictureTest extends EventsTestCase
         $bytes = self::png(12, 9).random_bytes(500);
         $id = $this->idOf($this->set($event, $bytes)->assertStatus(200));
 
-        $repeats = (array) $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/repeats', ['recurrence' => ['frequency' => 'weekly', 'count' => 3]], [...$this->admin, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])->assertStatus(201)->json('items');
+        $repeats = (array) $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/repeat', ['recurrence' => ['frequency' => 'weekly', 'count' => 3]], [...$this->admin, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])->assertStatus(201)->json('items');
         $started = $this->callOperationFromRead('POST', '/api/v1/events', ['fromEventId' => $event->public_id, 'meetings' => [['startsAt' => self::iso($this->at(30)), 'endsAt' => self::iso($this->at(30, 20))]]], [...$this->admin, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])->assertStatus(201);
 
         $copies = [...array_map(static fn (array $repeat): array => [$repeat['id'], $repeat['picture']['id']], $repeats), [$started->json('id'), $started->json('picture.id')]];
@@ -352,7 +352,7 @@ final class EventPictureTest extends EventsTestCase
 
             $this->callOperation('GET', '/api/v1/events/'.$event->public_id)->assertStatus(200)->assertJsonMissingPath('picture');
             $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $this->admin)->assertStatus(200)->assertJsonMissingPath('picture');
-            $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/repeats', ['recurrence' => ['frequency' => 'weekly', 'count' => 2]], [...$this->admin, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])->assertStatus(201);
+            $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/repeat', ['recurrence' => ['frequency' => 'weekly', 'count' => 2]], [...$this->admin, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])->assertStatus(201);
             $this->assertFalse(Schema::hasTable('event_pictures'), 'Nothing asked of a table that is not there.');
         } finally {
             DB::rollBack();

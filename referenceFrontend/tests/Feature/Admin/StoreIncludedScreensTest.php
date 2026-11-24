@@ -58,7 +58,7 @@ final class StoreIncludedScreensTest extends AdminScreenTestCase
 
     public function test_the_form_of_an_item_with_numbered_units_draws_its_rows_and_sends_them_whole(): void
     {
-        $this->signInHolding(['money.item.manage']);
+        $this->signInHolding(['members.item.create', 'members.item.edit']);
         $toteId = A::id('tote');
         $this->api->answer('GET', '/api/v1/items/'.$toteId, 200, self::tote());
         $this->api->answer('GET', '/api/v1/plans', 200, A::list([S::plan('supporting', 'Supporting'), S::plan('family', 'Family')]));
@@ -84,7 +84,7 @@ final class StoreIncludedScreensTest extends AdminScreenTestCase
 
     public function test_the_form_offers_plans_roles_and_certifications_and_sends_each_row_in_its_own_types_field(): void
     {
-        $this->signInHolding(['money.item.manage', 'system.role.view', 'certifications.certification.view']);
+        $this->signInHolding(['members.item.create', 'members.item.edit', 'system.role.view', 'certifications.certification.view']);
         $toteId = A::id('tote');
         $this->api->answer('GET', '/api/v1/items/'.$toteId, 200, self::tote());
         $this->api->answer('GET', '/api/v1/plans', 200, A::list([S::plan('supporting', 'Supporting')]));
@@ -113,7 +113,7 @@ final class StoreIncludedScreensTest extends AdminScreenTestCase
 
     public function test_a_type_the_person_may_not_list_is_drawn_disabled_and_its_row_is_kept(): void
     {
-        $this->signInHolding(['money.item.manage', 'certifications.certification.view']);
+        $this->signInHolding(['members.item.create', 'members.item.edit', 'certifications.certification.view']);
         $toteId = A::id('tote');
         $this->api->answer('GET', '/api/v1/items/'.$toteId, 200, self::tote());
         $this->api->answer('GET', '/api/v1/plans', 200, A::list([S::plan('supporting', 'Supporting')]));
@@ -130,7 +130,7 @@ final class StoreIncludedScreensTest extends AdminScreenTestCase
 
     public function test_every_row_removed_sends_an_empty_list_and_a_new_item_sends_its_rows_while_it_has_numbered_units(): void
     {
-        $this->signInHolding(['money.item.manage']);
+        $this->signInHolding(['members.item.create', 'members.item.edit']);
         $toteId = A::id('tote');
         $this->api->answer('PATCH', '/api/v1/items/'.$toteId, 200, self::tote());
         $this->patch('/admin/store/'.$toteId, self::toteForm([['type' => 'plan', 'planId' => '', 'units' => '']]));
@@ -154,7 +154,7 @@ final class StoreIncludedScreensTest extends AdminScreenTestCase
 
     public function test_where_no_type_can_be_listed_add_is_drawn_disabled_with_the_reason_and_a_row_kept_is_sent_as_it_is(): void
     {
-        $this->signInHolding(['money.item.manage']);
+        $this->signInHolding(['members.item.create', 'members.item.edit']);
         $toteId = A::id('tote');
         $this->api->answer('GET', '/api/v1/items/'.$toteId, 200, self::tote());
         $this->api->answer('GET', '/api/v1/plans', 503, A::refusal('unavailable', 'Not now.'));
@@ -168,7 +168,7 @@ final class StoreIncludedScreensTest extends AdminScreenTestCase
 
     public function test_with_script_off_add_and_remove_send_the_form_back_with_the_rows_as_typed_and_save_nothing(): void
     {
-        $this->signInHolding(['money.item.manage']);
+        $this->signInHolding(['members.item.create', 'members.item.edit']);
         $toteId = A::id('tote');
         $this->api->answer('GET', '/api/v1/items/'.$toteId, 200, self::tote());
         $this->api->answer('GET', '/api/v1/plans', 200, A::list([S::plan('supporting', 'Supporting'), S::plan('family', 'Family')]));
@@ -185,7 +185,7 @@ final class StoreIncludedScreensTest extends AdminScreenTestCase
 
     public function test_the_form_of_an_item_with_no_numbered_units_draws_included_with_disabled_with_no_rows_and_reads_no_plans(): void
     {
-        $this->signInHolding(['money.item.manage']);
+        $this->signInHolding(['members.item.create', 'members.item.edit']);
         $kitId = A::id('kit');
         $this->api->answer('GET', '/api/v1/items/'.$kitId, 200, S::item('kit', 'Starter kit', ['numbered' => false, 'units' => null, 'freeUnits' => null, 'includedUnits' => []]));
 
@@ -199,7 +199,7 @@ final class StoreIncludedScreensTest extends AdminScreenTestCase
 
     public function test_the_rows_refusals_are_drawn_in_the_fieldset_in_the_servers_words_and_the_forms_own(): void
     {
-        $this->signInHolding(['money.item.manage']);
+        $this->signInHolding(['members.item.create', 'members.item.edit']);
         $toteId = A::id('tote');
         $this->api->answer('PATCH', '/api/v1/items/'.$toteId, 422, A::refusal('unknownReference', 'There is no such plan.', ['includedUnits.0.planId' => 'There is no such plan.']));
 
@@ -220,7 +220,7 @@ final class StoreIncludedScreensTest extends AdminScreenTestCase
 
     public function test_the_items_page_says_what_includes_its_units_or_that_no_plan_does_and_edit_redraws_it(): void
     {
-        $this->signInHolding(['money.item.manage']);
+        $this->signInHolding(['members.item.create', 'members.item.edit']);
         $toteId = A::id('tote');
         $certificationRow = ['id' => A::id('rowFour'), 'etag' => '"r4059eec918a338a9c6eb75e0d33b051f"', 'type' => 'certification', 'units' => 1, 'certification' => ['id' => A::id('laser'), 'etag' => '"rc31f6d7a5417ec8a4e7008ed3e507227"', 'name' => 'Laser cutter']];
         $this->api->answer('GET', '/api/v1/items/'.$toteId, 200, self::tote(['includedUnits' => [...self::tote()['includedUnits'], $certificationRow]]));
@@ -248,7 +248,7 @@ final class StoreIncludedScreensTest extends AdminScreenTestCase
 
     public function test_a_recurring_item_included_with_a_role_or_a_certification_says_which(): void
     {
-        $this->signInHolding(['members.recurringItem.view', 'members.person.view']);
+        $this->signInHolding(['members.recurringItem.view', 'members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view']);
         $id = A::id('holding');
         $this->api->answer('GET', '/api/v1/recurringItems/'.$id, 200, S::holding('holding', 'member', 'Sample Member',
             ['includedWith' => S::includedWith('role', 'steward', 'Shop steward'), 'yours' => ['mayEnd' => true, 'renewal' => null]]));
@@ -268,7 +268,7 @@ final class StoreIncludedScreensTest extends AdminScreenTestCase
 
     public function test_a_persons_card_says_under_each_item_what_it_is_included_with(): void
     {
-        $this->signInHolding(['members.person.view', 'members.recurringItem.view']);
+        $this->signInHolding(['members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view', 'members.recurringItem.view']);
         $personId = A::id('member');
         $noPhoto = A::refusal('notFound', 'There is no such photo.');
         $this->api->answer('GET', '/api/v1/people/'.$personId.'/privatePhoto', 404, $noPhoto);

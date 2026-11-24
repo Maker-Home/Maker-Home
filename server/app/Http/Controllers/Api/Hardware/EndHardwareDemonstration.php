@@ -17,7 +17,7 @@ use Illuminate\Http\Request;
  * once. An admin presses End the demonstration on the Hardware page. A piece in none is answered as it
  * stands, so a second call is the same as one. A piece that is retired is answered as not found.
  */
-final readonly class ClearHardwareDemonstration
+final readonly class EndHardwareDemonstration
 {
     /**
      * @param  HardwareService  $hardware  Clears it.

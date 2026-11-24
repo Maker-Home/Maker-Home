@@ -81,7 +81,7 @@ final readonly class ShowQueueSettings
      */
     private function roles(): array|ShownRefusal|null
     {
-        if (! $this->access->holds(PermissionKey::SystemRoleView)) {
+        if (! $this->access->holds(PermissionKey::SystemRoleView, PermissionKey::SystemRoleMineView)) {
             return null;
         }
         $roles = $this->api->listRoles(null, self::MOST);

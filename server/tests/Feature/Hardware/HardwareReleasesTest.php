@@ -185,7 +185,7 @@ final class HardwareReleasesTest extends TestCase
 
     public function test_a_release_uploaded_by_an_integration_key_records_the_key(): void
     {
-        $made = DB::transaction(fn (): MadeKey => $this->app->make(IntegrationKeyService::class)->make('Key '.$this->ids->next()->value, [Permission::SystemIntegrationKeyManage], null, null, $this->person->publicId()));
+        $made = DB::transaction(fn (): MadeKey => $this->app->make(IntegrationKeyService::class)->make('Key '.$this->ids->next()->value, [Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace], null, null, $this->person->publicId()));
 
         $kept = $this->app->make(HardwareReleases::class)->add(HardwareType::Reader, '0.4.0', $this->program(ReleaseFixture::program()), ActedBy::key($made->key));
 
@@ -397,7 +397,7 @@ final class HardwareReleasesTest extends TestCase
      */
     private function keyOfPerson(): int
     {
-        return DB::transaction(fn (): MadeKey => $this->app->make(IntegrationKeyService::class)->make('Key '.$this->ids->next()->value, [Permission::SystemIntegrationKeyManage], null, null, $this->person->publicId()))->key->id;
+        return DB::transaction(fn (): MadeKey => $this->app->make(IntegrationKeyService::class)->make('Key '.$this->ids->next()->value, [Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace], null, null, $this->person->publicId()))->key->id;
     }
 
     /**

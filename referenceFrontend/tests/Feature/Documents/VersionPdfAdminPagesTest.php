@@ -17,7 +17,7 @@ use Tests\Support\VersionPdfs;
 final class VersionPdfAdminPagesTest extends AdminScreenTestCase
 {
     /** The permissions of a person who looks after documents and agreements. */
-    private const array MANAGER = ['messages.document.viewAll', 'messages.document.manage', 'members.agreement.manage'];
+    private const array MANAGER = ['messages.document.view', 'messages.document.create', 'messages.document.delete', 'messages.document.edit', 'messages.documentVersion.create', 'messages.documentSigning.delete', 'messages.documentSigning.edit'];
 
     public function test_the_document_page_of_an_agreement_given_as_a_pdf_draws_its_title_size_and_link(): void
     {

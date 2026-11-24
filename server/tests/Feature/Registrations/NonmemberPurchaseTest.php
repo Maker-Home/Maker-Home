@@ -120,7 +120,7 @@ final class NonmemberPurchaseTest extends EventPurchasesTestCase
         $this->assertSame(0, $this->stored(Registration::class)->where('event_id', $event->id)->count(), 'A decline makes no registration.');
         $this->assertNull($this->purchase($id)->invoice_id, 'A decline makes no invoice.');
 
-        $this->callOperation('POST', '/api/v1/checkouts/'.$checkoutId.'/retries', ['secret' => $checkoutSecret])->assertStatus(200);
+        $this->callOperation('POST', '/api/v1/checkouts/'.$checkoutId.'/retry', ['secret' => $checkoutSecret])->assertStatus(200);
         $this->completeCheckout($checkoutId, $checkoutSecret)->assertStatus(202);
         $this->work();
 
@@ -199,7 +199,7 @@ final class NonmemberPurchaseTest extends EventPurchasesTestCase
         $started = $this->buy($event, $this->nonmember())->assertStatus(201)->assertJsonPath('purchase.price.total.amount', 0);
         $id = (string) $started->json('purchase.id');
 
-        $this->callOperationFromRead('POST', '/api/v1/purchases/'.$id.'/completion', ['secret' => (string) $started->json('secret')], ['Idempotency-Key' => 'complete-'.$this->unknownId()->value])
+        $this->callOperationFromRead('POST', '/api/v1/purchases/'.$id.'/complete', ['secret' => (string) $started->json('secret')], ['Idempotency-Key' => 'complete-'.$this->unknownId()->value])
             ->assertStatus(200)->assertJsonPath('state', 'completed');
 
         $registration = $this->stored(Registration::class)->where('event_id', $event->id)->sole();

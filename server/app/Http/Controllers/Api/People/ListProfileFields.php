@@ -44,7 +44,7 @@ final readonly class ListProfileFields
     {
         $caller = Caller::of($request);
         $withAdminFields = $this->permissions->holdsForEveryRecord($caller, VisibilityClass::Admin->seenWith()) === true
-            || $this->permissions->forOperation($caller, Permission::MembersProfileFieldManage) === true;
+            || $this->permissions->forOperation($caller, Permission::MembersProfileFieldEdit) === true;
         $page = $this->fields->page($request->page(), $withAdminFields);
         if ($page instanceof Refusal) {
             return $page;

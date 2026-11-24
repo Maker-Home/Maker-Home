@@ -36,12 +36,12 @@ final class RosterTypesTest extends CoursesTestCase
         $this->assertContains(['key' => 'standard', 'name' => 'Standard roster'], ApiTestCase::withoutTags($declared));
         $this->assertContains(['key' => 'onboarding', 'name' => 'Onboarding'], ApiTestCase::withoutTags($declared));
         $this->callOperation('GET', '/api/v1/rosterTypes', headers: $member)->assertStatus(403)
-            ->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', Permission::EventsCourseView->value);
+            ->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', Permission::EventsCourseView, Permission::EventsCourseMineView->value);
     }
 
     public function test_each_declared_key_is_saved_and_answered_and_left_out_a_course_takes_the_standard_roster(): void
     {
-        [, $as] = $this->signedIn([Permission::EventsCourseManage, Permission::EventsCourseView]);
+        [, $as] = $this->signedIn([Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete, Permission::EventsCourseView]);
 
         $plain = $this->callOperationFromRead('POST', '/api/v1/courses', ['name' => 'Plain course'], $this->making($as))->assertStatus(201);
         $plain->assertJsonPath('rosterType', 'standard')->assertJsonPath('rosterTypeDeclared', true);
@@ -59,7 +59,7 @@ final class RosterTypesTest extends CoursesTestCase
 
     public function test_a_key_no_part_declares_is_refused_with_its_words_and_nothing_is_changed(): void
     {
-        [, $as] = $this->signedIn([Permission::EventsCourseManage]);
+        [, $as] = $this->signedIn([Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete]);
         $course = $this->courses->forMembers();
         $before = DB::table('courses')->count();
 
@@ -75,7 +75,7 @@ final class RosterTypesTest extends CoursesTestCase
 
     public function test_a_key_kept_that_is_no_longer_declared_stays_as_stored_and_is_answered_so(): void
     {
-        [, $as] = $this->signedIn([Permission::EventsCourseManage, Permission::EventsCourseView]);
+        [, $as] = $this->signedIn([Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete, Permission::EventsCourseView]);
         $course = $this->courses->forMembers();
         $this->app->make(MigrationWindow::class)->during(static function () use ($course): void {
             DB::table('courses')->where('id', $course->id)->update(['roster_type' => 'goneAway']);
@@ -91,7 +91,7 @@ final class RosterTypesTest extends CoursesTestCase
 
     public function test_while_the_migration_is_pending_a_course_is_made_and_changed_and_reads_as_the_standard_roster(): void
     {
-        [, $as] = $this->signedIn([Permission::EventsCourseManage, Permission::EventsCourseView]);
+        [, $as] = $this->signedIn([Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete, Permission::EventsCourseView]);
         DB::beginTransaction();
         try {
             $this->app->make(MigrationWindow::class)->during(static function (): void {

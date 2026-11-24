@@ -109,12 +109,12 @@ final class PayLinkTest extends CheckoutTestCase
 
     public function test_the_landing_exchanges_the_secret_and_goes_on_to_an_address_without_it(): void
     {
-        $this->api->answer('POST', '/api/v1/linkExchanges', 201, $this->exchanged());
+        $this->api->answer('POST', '/api/v1/linkSessions', 201, $this->exchanged());
 
         $landed = $this->get('/pay?link='.self::LINK_SECRET);
 
         $landed->assertStatus(303)->assertRedirect('/pay/'.$this->caseId)->assertHeader('Referrer-Policy', 'no-referrer');
-        $this->assertSame(['secret' => self::LINK_SECRET], $this->api->callsTo('POST', '/api/v1/linkExchanges')[0]['body']);
+        $this->assertSame(['secret' => self::LINK_SECRET], $this->api->callsTo('POST', '/api/v1/linkSessions')[0]['body']);
         $session = (string) json_encode($this->app->make(Session::class)->all());
         $this->assertStringContainsString(self::LINK_TOKEN, $session, 'The token is kept.');
         $this->assertStringNotContainsString(self::LINK_SECRET, $session, 'The secret is kept nowhere.');
@@ -123,7 +123,7 @@ final class PayLinkTest extends CheckoutTestCase
 
     public function test_a_link_that_does_not_work_says_so_and_offers_to_sign_in(): void
     {
-        $this->api->answer('POST', '/api/v1/linkExchanges', 401, A::refusal('linkRefused', 'This link does not work any more.'));
+        $this->api->answer('POST', '/api/v1/linkSessions', 401, A::refusal('linkRefused', 'This link does not work any more.'));
 
         $this->get('/pay?link='.self::LINK_SECRET)->assertRedirect('/pay/notWorking');
 
@@ -133,12 +133,12 @@ final class PayLinkTest extends CheckoutTestCase
 
     public function test_a_link_of_another_type_and_a_landing_with_no_secret_lead_to_the_same_page(): void
     {
-        $this->api->answer('POST', '/api/v1/linkExchanges', 201, $this->exchanged('stopDonation'));
+        $this->api->answer('POST', '/api/v1/linkSessions', 201, $this->exchanged('stopDonation'));
 
         $this->get('/pay?link='.self::LINK_SECRET)->assertRedirect('/pay/notWorking');
         $this->get('/pay')->assertRedirect('/pay/notWorking');
 
-        $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/linkExchanges'));
+        $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/linkSessions'));
         $this->assertNull(session(LinkTokens::SESSION));
     }
 

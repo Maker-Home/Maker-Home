@@ -129,14 +129,14 @@ final class PurchaseDonationLineTest extends EventPurchasesTestCase
         $fixed = $this->items->donation(once: 500);
         $forMembers = $this->items->donation(once: 500, takenBy: ItemTakenBy::MembersInGoodStanding);
 
-        $this->callOperationFromRead('POST', '/api/v1/priceQuotes', ['type' => 'donation', 'thingId' => $this->oncePrice($chosen), 'amount' => ['amount' => 1200, 'currency' => self::CURRENCY]])->assertStatus(200)
+        $this->callOperationFromRead('POST', '/api/v1/quotePrice', ['type' => 'donation', 'thingId' => $this->oncePrice($chosen), 'amount' => ['amount' => 1200, 'currency' => self::CURRENCY]])->assertStatus(200)
             ->assertJsonPath('total.amount', 1200)->assertJsonPath('lines.0.type', 'donation');
-        $this->callOperationFromRead('POST', '/api/v1/priceQuotes', ['type' => 'donation', 'thingId' => $this->items->term($chosen, ItemPriceTerm::Monthly)->public_id, 'amount' => ['amount' => 2500, 'currency' => self::CURRENCY]])->assertStatus(200)
+        $this->callOperationFromRead('POST', '/api/v1/quotePrice', ['type' => 'donation', 'thingId' => $this->items->term($chosen, ItemPriceTerm::Monthly)->public_id, 'amount' => ['amount' => 2500, 'currency' => self::CURRENCY]])->assertStatus(200)
             ->assertJsonPath('total.amount', 2500);
-        $this->callOperationFromRead('POST', '/api/v1/priceQuotes', ['type' => 'donation', 'thingId' => $this->oncePrice($fixed)])->assertStatus(200)->assertJsonPath('total.amount', 500);
-        $this->callOperationFromRead('POST', '/api/v1/priceQuotes', ['type' => 'donation', 'thingId' => $this->oncePrice($fixed), 'amount' => ['amount' => 900, 'currency' => self::CURRENCY]])->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
-        $this->callOperationFromRead('POST', '/api/v1/priceQuotes', ['type' => 'donation', 'thingId' => $this->oncePrice($chosen)])->assertStatus(422);
-        $this->callOperationFromRead('POST', '/api/v1/priceQuotes', ['type' => 'donation', 'thingId' => $this->oncePrice($forMembers)])->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
+        $this->callOperationFromRead('POST', '/api/v1/quotePrice', ['type' => 'donation', 'thingId' => $this->oncePrice($fixed)])->assertStatus(200)->assertJsonPath('total.amount', 500);
+        $this->callOperationFromRead('POST', '/api/v1/quotePrice', ['type' => 'donation', 'thingId' => $this->oncePrice($fixed), 'amount' => ['amount' => 900, 'currency' => self::CURRENCY]])->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
+        $this->callOperationFromRead('POST', '/api/v1/quotePrice', ['type' => 'donation', 'thingId' => $this->oncePrice($chosen)])->assertStatus(422);
+        $this->callOperationFromRead('POST', '/api/v1/quotePrice', ['type' => 'donation', 'thingId' => $this->oncePrice($forMembers)])->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
     }
 
     /**

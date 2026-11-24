@@ -92,9 +92,9 @@ final class EarningsWorkedOutAgainTest extends EarningsTestCase
         $this->submitLast($event, $teacher);
         $this->assertSame([$teacher->id => 7200], $this->totalsOf($event), 'Nothing recorded: two scheduled hours.');
         $meeting = $this->meetings($event)[0];
-        [, $as] = $this->signedIn([Permission::MoneyTimeEntryCorrect, Permission::MembersPersonView]);
+        [, $as] = $this->signedIn([Permission::MoneyTimeEntryCorrect, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
 
-        $this->callOperationFromRead('PUT', '/api/v1/eventMeetings/'.$meeting->public_id.'/timeEntries/'.$teacher->public_id.'/correction', [
+        $this->callOperationFromRead('POST', '/api/v1/eventMeetings/'.$meeting->public_id.'/timeEntries/'.$teacher->public_id.'/correct', [
             'startedAt' => $meeting->starts_at->utc()->format('Y-m-d\TH:i:s\Z'),
             'stoppedAt' => $meeting->starts_at->addMinutes(90)->utc()->format('Y-m-d\TH:i:s\Z'),
             'reason' => 'Ended early.',

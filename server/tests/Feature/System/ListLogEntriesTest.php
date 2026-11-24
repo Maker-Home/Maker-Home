@@ -21,7 +21,7 @@ final class ListLogEntriesTest extends SystemTestCase
 {
     public function test_a_requests_lines_are_found_by_its_request_id_and_by_the_person_who_called(): void
     {
-        [$adminId, $as] = $this->person([Permission::SystemLogView]);
+        [$adminId, $as] = $this->person([Permission::SystemLogEntryView]);
         $called = $this->callOperation('GET', '/api/v1/health', headers: $as);
         $requestId = (string) $called->headers->get('MH-Request-Id');
 
@@ -42,7 +42,7 @@ final class ListLogEntriesTest extends SystemTestCase
 
     public function test_a_level_finds_the_lines_at_it_and_above_newest_first(): void
     {
-        [, $as] = $this->person([Permission::SystemLogView]);
+        [, $as] = $this->person([Permission::SystemLogEntryView]);
         $tag = $this->ids->next()->value;
         $log = $this->app->make(LoggerInterface::class);
         $log->info('Sample line, information', ['tag' => $tag]);
@@ -58,7 +58,7 @@ final class ListLogEntriesTest extends SystemTestCase
 
     public function test_lines_are_found_by_time_with_z_or_an_offset(): void
     {
-        [$adminId, $as] = $this->person([Permission::SystemLogView]);
+        [$adminId, $as] = $this->person([Permission::SystemLogEntryView]);
         $tag = $this->ids->next()->value;
         $personId = $this->ids->next()->value;
         $now = CarbonImmutable::now()->startOfSecond();
@@ -83,7 +83,7 @@ final class ListLogEntriesTest extends SystemTestCase
 
     public function test_a_preset_lists_the_lines_its_two_moments_list(): void
     {
-        [, $as] = $this->person([Permission::SystemLogView]);
+        [, $as] = $this->person([Permission::SystemLogEntryView]);
         $tag = $this->ids->next()->value;
         $personId = $this->ids->next()->value;
         $now = CarbonImmutable::now()->startOfSecond();
@@ -102,7 +102,7 @@ final class ListLogEntriesTest extends SystemTestCase
 
     public function test_a_cursor_this_list_did_not_give_and_an_undeclared_field_are_refused(): void
     {
-        [, $as] = $this->person([Permission::SystemLogView]);
+        [, $as] = $this->person([Permission::SystemLogEntryView]);
 
         $this->callOperation('GET', '/api/v1/logEntries?cursor=notOne', headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
         [, $settingsReader] = $this->person([Permission::SystemSettingView]);
@@ -115,7 +115,7 @@ final class ListLogEntriesTest extends SystemTestCase
 
     public function test_another_persons_id_finds_only_their_lines(): void
     {
-        [, $as] = $this->person([Permission::SystemLogView]);
+        [, $as] = $this->person([Permission::SystemLogEntryView]);
 
         $this->callOperation('GET', '/api/v1/logEntries?personId='.$this->ids->next()->value, headers: $as)
             ->assertStatus(200)->assertExactJson(['items' => [], 'nextCursor' => null]);
@@ -123,8 +123,8 @@ final class ListLogEntriesTest extends SystemTestCase
 
     public function test_the_operation_refuses_what_its_declarations_refuse(): void
     {
-        [, $as] = $this->person([Permission::SystemLogView]);
-        [, $plain] = $this->person([Permission::SystemAuditView]);
+        [, $as] = $this->person([Permission::SystemLogEntryView]);
+        [, $plain] = $this->person([Permission::SystemAuditEntryView]);
 
         $this->callOperation('GET', '/api/v1/logEntries')->assertStatus(401);
         $this->callOperation('GET', '/api/v1/logEntries', headers: $plain)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');

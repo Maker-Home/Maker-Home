@@ -44,8 +44,8 @@ final class CheckInPermissionMigrationTest extends TestCase
         DB::beginTransaction();
         try {
             $people = $this->app->make(PersonFixture::class);
-            $taking = KeysAlone::make($this->app, $people, [Permission::EventsRosterView, Permission::EventsAttendanceTake]);
-            $other = KeysAlone::make($this->app, $people, [Permission::EventsRosterView]);
+            $taking = KeysAlone::make($this->app, $people, [Permission::EventsEventRosterView, Permission::EventsEventSubmitAttendance, Permission::EventsEventAttendanceEdit, Permission::EventsEventCheckInDelete, Permission::EventsEventCheckInEdit]);
+            $other = KeysAlone::make($this->app, $people, [Permission::EventsEventRosterView]);
             $roles = $this->app->make(RoleService::class);
             $levels = [];
             foreach (Area::cases() as $area) {
@@ -61,9 +61,9 @@ final class CheckInPermissionMigrationTest extends TestCase
             $window->during(static fn (): mixed => $migration->up());
             $window->during(static fn (): mixed => $migration->up());
 
-            $this->assertSame(['events.roster.view', 'events.attendance.take', 'events.checkIn.make'], (new IntegrationKey)->newQuery()->whereKey($taking->key->id)->sole()->permissions);
-            $this->assertSame(['events.roster.view'], (new IntegrationKey)->newQuery()->whereKey($other->key->id)->sole()->permissions);
-            $this->assertSame(['events.attendance.take', 'events.checkIn.make'], (new RolePermissionApart)->newQuery()->where('role_id', $carrying->id)->orderBy('id')->pluck('permission')->all());
+            $this->assertSame(['events.eventRoster.view', 'events.event.submitAttendance', 'events.eventAttendance.edit', 'events.eventCheckIn.delete', 'events.eventCheckIn.edit', 'events.checkInSignatureRequest.create', 'events.checkInTablet.create', 'events.checkInTablet.delete', 'events.checkInTablet.view', 'events.eventCheckIn.create', 'events.eventRegistrationSearch.view'], (new IntegrationKey)->newQuery()->whereKey($taking->key->id)->sole()->permissions);
+            $this->assertSame(['events.eventRoster.view'], (new IntegrationKey)->newQuery()->whereKey($other->key->id)->sole()->permissions);
+            $this->assertSame(['events.event.submitAttendance', 'events.eventAttendance.edit', 'events.eventCheckIn.delete', 'events.eventCheckIn.edit', 'events.checkInSignatureRequest.create', 'events.checkInTablet.create', 'events.checkInTablet.delete', 'events.checkInTablet.view', 'events.eventCheckIn.create', 'events.eventRegistrationSearch.view'], (new RolePermissionApart)->newQuery()->where('role_id', $carrying->id)->orderBy('id')->pluck('permission')->all());
             $this->assertSame([], (new RolePermissionApart)->newQuery()->where('role_id', $plain->id)->pluck('permission')->all());
         } finally {
             DB::rollBack();

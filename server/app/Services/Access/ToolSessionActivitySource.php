@@ -61,11 +61,13 @@ final readonly class ToolSessionActivitySource implements SensitiveActivitySourc
 
     /**
      * The permission that shows its lines: reading the access record.
+     *
+     * @return list<Permission>
      */
     #[\Override]
-    public function permission(): Permission
+    public function permissions(): array
     {
-        return Permission::AccessRecordView;
+        return [Permission::AccessToolSessionView];
     }
 
     /**
@@ -93,7 +95,7 @@ final readonly class ToolSessionActivitySource implements SensitiveActivitySourc
         }
         $caller = ($this->caller)();
         $query = ToolSession::query()->where('person_id', $person->id);
-        AccessRecords::keepToAreasBy($query, $this->records->reach($caller, Permission::AccessRecordView), ToolSessions::AREA_SQL);
+        AccessRecords::keepToAreasBy($query, $this->records->reach($caller, Permission::AccessToolSessionView), ToolSessions::AREA_SQL);
         self::bounded($query, $bound);
         /** @var list<ToolSession> $sessions */
         $sessions = $query->orderByDesc('started_at')->orderByRaw('public_id COLLATE "C" DESC')->limit($limit)->get()->all();

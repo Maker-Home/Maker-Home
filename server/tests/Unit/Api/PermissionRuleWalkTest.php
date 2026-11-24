@@ -85,7 +85,7 @@ final class PermissionRuleWalkTest extends TestCase
             FormSamples::add($this->router, 'POST', '/tools/{toolId}/check', 'Tools\\CheckTool', [CheckPermission::allPermissions()]),
             FormSamples::add($this->router, 'PUT', '/tools/{toolId}/hours', 'Tools\\SetToolHours', [CheckPermission::partOf('tool')]),
             $this->router->addRoute(['GET'], 'api/v1/tools/{toolId}/hours', ['uses' => ReadToolHours::class.'@__invoke'])->middleware([
-                OperationDeclarations::GROUP, CheckPermission::byPath(resource: 'toolHours'), AlsoAsks::using('access.tool.manage', 'access.area.view'),
+                OperationDeclarations::GROUP, CheckPermission::byPath(resource: 'toolHours'), AlsoAsks::using('access.tool.create', 'access.tool.delete', 'access.tool.edit', 'access.area.view'),
                 ...array_slice(FormSamples::add(FormSamples::router(), 'GET', '/x', 'Tools\\X', [CheckPermission::byPath()])->middleware(), 2),
             ]),
         ];

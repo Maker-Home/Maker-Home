@@ -108,7 +108,7 @@ abstract class PaymentReportsTestCase extends PaymentsTestCase
      */
     protected function admin(): array
     {
-        return $this->signedIn([Permission::MoneyPaymentRefund, Permission::MoneyPaymentView, Permission::MembersPersonView]);
+        return $this->signedIn([Permission::MoneyPaymentRefund, Permission::MoneyPaymentEdit, Permission::MoneyPaymentRecordOutsideRefund, Permission::MoneyRefundOrderConfirm, Permission::MoneyRefundOrderSettle, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
     }
 
     /**

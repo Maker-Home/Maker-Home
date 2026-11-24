@@ -111,9 +111,9 @@ final class TimeEntryMeetingRemovalTest extends TimeEntriesTestCase
             ['id' => $second->public_id, 'startsAt' => self::iso($second->starts_at), 'endsAt' => self::iso($second->ends_at)],
         ]], $asTeacher)->assertStatus(201)->assertJsonPath('automatic', false)->json('id');
         $this->assertSame(1, $this->stored(EventTimeEntry::class)->where('meeting_id', $first->id)->count(), 'A request waiting changes nothing.');
-        [, $admin] = $this->signedIn([Permission::EventsEventManage, Permission::EventsEventViewAll, Permission::MembersPersonView]);
+        [, $admin] = $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
 
-        $this->callOperationFromRead('POST', '/api/v1/eventChangeRequests/'.$id.'/approval', [], $admin)->assertStatus(200)->assertJsonPath('state', 'approved');
+        $this->callOperationFromRead('POST', '/api/v1/eventChangeRequests/'.$id.'/approve', [], $admin)->assertStatus(200)->assertJsonPath('state', 'approved');
 
         $this->assertSame(0, $this->stored(EventTimeEntry::class)->where('meeting_id', $first->id)->count());
         $this->travelBack();
@@ -181,7 +181,7 @@ final class TimeEntryMeetingRemovalTest extends TimeEntriesTestCase
      */
     private function setMeetings(Event $event, array $meetings): TestResponse
     {
-        [, $admin] = $this->signedIn([Permission::EventsEventManage]);
+        [, $admin] = $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit]);
 
         return $this->callOperationFromRead('PUT', '/api/v1/events/'.$event->public_id.'/meetings', ['meetings' => $meetings, 'place' => ['type' => 'area', 'areaId' => $this->stored(Area::class)->whereKey($event->area_id)->sole()->public_id], 'reason' => 'The schedule changed.'], $admin);
     }

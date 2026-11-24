@@ -32,13 +32,13 @@ final class RefuseIncomingWebhookTest extends IncomingWebhooksTestCase
         $this->workCalls($plugin->id);
         $this->assertSame(['failed', 'waiting'], array_map(static fn (\stdClass $row): string => $row->state, $this->rows($plugin)));
         $failed = $this->idOf($this->rows($plugin)[0]);
-        [$adminId, $as] = $this->person([Permission::SystemIncomingWebhookReplay, Permission::SystemPluginManage]);
+        [$adminId, $as] = $this->person([Permission::SystemIncomingWebhookReplay, Permission::SystemIncomingWebhookRefuse, Permission::SystemPluginDisable, Permission::SystemPluginEnable, Permission::SystemPluginTest]);
         $this->permissions->reach($adminId, $failed);
         $this->permissions->reach($adminId, $plugin->id);
         $this->callOperationFromRead('PUT', '/api/v1/plugins/'.$plugin->id->value.'/state', ['state' => 'off'], $as)
             ->assertStatus(409)->assertJsonPath('error.code', 'stillDependedOn');
 
-        $response = $this->callOperation('POST', '/api/v1/incomingWebhooks/'.$failed->value.'/refusals', headers: $as);
+        $response = $this->callOperation('POST', '/api/v1/incomingWebhooks/'.$failed->value.'/refuse', headers: $as);
 
         $response->assertStatus(200)->assertJsonPath('id', $failed->value)->assertJsonPath('state', 'refused')
             ->assertJsonPath('lastError', fn (string $error): bool => str_starts_with($error, "Given up by the admin {$adminId->value}."));
@@ -58,13 +58,13 @@ final class RefuseIncomingWebhookTest extends IncomingWebhooksTestCase
         $this->signed($plugin, $data)->assertStatus(204);
         $this->workCalls($plugin->id);
         $id = $this->idOf($this->rows($plugin)[0]);
-        [$adminId, $as] = $this->person([Permission::SystemIncomingWebhookReplay, Permission::SystemIncomingWebhookView]);
+        [$adminId, $as] = $this->person([Permission::SystemIncomingWebhookReplay, Permission::SystemIncomingWebhookRefuse, Permission::SystemIncomingWebhookView]);
         $this->permissions->reach($adminId, $id);
 
-        $this->callOperation('POST', '/api/v1/incomingWebhooks/'.$id->value.'/refusals', headers: $as)->assertStatus(200)->assertJsonPath('state', 'refused');
+        $this->callOperation('POST', '/api/v1/incomingWebhooks/'.$id->value.'/refuse', headers: $as)->assertStatus(200)->assertJsonPath('state', 'refused');
         $read = $this->callOperation('GET', '/api/v1/incomingWebhooks/'.$id->value, headers: $as);
         $this->script->failProcessing($plugin->name(), 'large', false);
-        $this->callOperation('POST', '/api/v1/incomingWebhooks/'.$id->value.'/replays', headers: $as)->assertStatus(202);
+        $this->callOperation('POST', '/api/v1/incomingWebhooks/'.$id->value.'/replay', headers: $as)->assertStatus(202);
         $this->workCalls($plugin->id);
 
         $read->assertStatus(200)->assertJsonPath('body', (string) json_encode($data))->assertJsonPath('proven', true)->assertJsonPath('mayBeGivenUp', false);
@@ -82,9 +82,9 @@ final class RefuseIncomingWebhookTest extends IncomingWebhooksTestCase
         $this->workCalls($plugin->id);
         $this->travelBack();
         $id = $this->idOf($this->rows($plugin)[0]);
-        [$adminId, $as] = $this->person([Permission::SystemIncomingWebhookReplay]);
+        [$adminId, $as] = $this->person([Permission::SystemIncomingWebhookReplay, Permission::SystemIncomingWebhookRefuse]);
         $this->permissions->reach($adminId, $id);
-        $this->callOperation('POST', '/api/v1/incomingWebhooks/'.$id->value.'/refusals', headers: $as)->assertStatus(200);
+        $this->callOperation('POST', '/api/v1/incomingWebhooks/'.$id->value.'/refuse', headers: $as)->assertStatus(200);
         $rows = $this->app->make(IncomingWebhookRows::class);
 
         $rows->purge($keepDays, $keepDays);
@@ -109,10 +109,10 @@ final class RefuseIncomingWebhookTest extends IncomingWebhooksTestCase
         $this->placePlugin();
         $this->enable($plugin->name(), PluginState::Off);
         $id = $this->idOf($this->rows($plugin)[0]);
-        [$adminId, $as] = $this->person([Permission::SystemIncomingWebhookReplay]);
+        [$adminId, $as] = $this->person([Permission::SystemIncomingWebhookReplay, Permission::SystemIncomingWebhookRefuse]);
         $this->permissions->reach($adminId, $id);
 
-        $response = $this->callOperation('POST', '/api/v1/incomingWebhooks/'.$id->value.'/refusals', headers: $as);
+        $response = $this->callOperation('POST', '/api/v1/incomingWebhooks/'.$id->value.'/refuse', headers: $as);
 
         $response->assertStatus(200)->assertJsonPath('state', 'refused');
         $this->assertSame(['refused'], array_map(static fn (\stdClass $row): string => $row->state, $this->rows($plugin)), 'Nothing would ever work it, so it is given up and purged by age.');
@@ -123,13 +123,13 @@ final class RefuseIncomingWebhookTest extends IncomingWebhooksTestCase
         $plugin = $this->receiver();
         $this->signed($plugin, ['record' => 'r2', 'id' => 'waiting'])->assertStatus(204);
         $waiting = $this->idOf($this->rows($plugin)[0]);
-        [$adminId, $as] = $this->person([Permission::SystemIncomingWebhookReplay]);
+        [$adminId, $as] = $this->person([Permission::SystemIncomingWebhookReplay, Permission::SystemIncomingWebhookRefuse]);
         $this->permissions->reach($adminId, $waiting);
 
-        $this->callOperation('POST', '/api/v1/incomingWebhooks/'.$waiting->value.'/refusals', headers: $as)
+        $this->callOperation('POST', '/api/v1/incomingWebhooks/'.$waiting->value.'/refuse', headers: $as)
             ->assertStatus(409)->assertJsonPath('error.code', 'notFailed');
         $this->workCalls($plugin->id);
-        $this->callOperation('POST', '/api/v1/incomingWebhooks/'.$waiting->value.'/refusals', headers: $as)
+        $this->callOperation('POST', '/api/v1/incomingWebhooks/'.$waiting->value.'/refuse', headers: $as)
             ->assertStatus(409)->assertJsonPath('error.code', 'notFailed');
 
         $this->assertSame('processed', $this->rows($plugin)[0]->state);
@@ -142,16 +142,16 @@ final class RefuseIncomingWebhookTest extends IncomingWebhooksTestCase
         $this->signed($plugin, ['record' => 'r3', 'id' => 'mine'])->assertStatus(204);
         $this->workCalls($plugin->id);
         $id = $this->idOf($this->rows($plugin)[0]);
-        [$adminId, $as] = $this->person([Permission::SystemIncomingWebhookReplay]);
-        [, $other] = $this->person([Permission::SystemIncomingWebhookReplay]);
+        [$adminId, $as] = $this->person([Permission::SystemIncomingWebhookReplay, Permission::SystemIncomingWebhookRefuse]);
+        [, $other] = $this->person([Permission::SystemIncomingWebhookReplay, Permission::SystemIncomingWebhookRefuse]);
         [, $viewer] = $this->person([Permission::SystemIncomingWebhookView]);
         $this->permissions->reach($adminId, $id);
 
-        $this->callOperation('POST', '/api/v1/incomingWebhooks/'.$id->value.'/refusals')->assertStatus(401);
-        $this->callOperation('POST', '/api/v1/incomingWebhooks/'.$id->value.'/refusals', headers: $viewer)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('POST', '/api/v1/incomingWebhooks/'.$id->value.'/refusals', headers: $other)->assertStatus(404);
-        $this->callOperation('POST', '/api/v1/incomingWebhooks/'.$this->ids->next()->value.'/refusals', headers: $as)->assertStatus(404);
-        $this->callOperation('POST', '/api/v1/incomingWebhooks/'.$id->value.'/refusals', ['why' => 'broken'], $as)
+        $this->callOperation('POST', '/api/v1/incomingWebhooks/'.$id->value.'/refuse')->assertStatus(401);
+        $this->callOperation('POST', '/api/v1/incomingWebhooks/'.$id->value.'/refuse', headers: $viewer)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperation('POST', '/api/v1/incomingWebhooks/'.$id->value.'/refuse', headers: $other)->assertStatus(404);
+        $this->callOperation('POST', '/api/v1/incomingWebhooks/'.$this->ids->next()->value.'/refuse', headers: $as)->assertStatus(404);
+        $this->callOperation('POST', '/api/v1/incomingWebhooks/'.$id->value.'/refuse', ['why' => 'broken'], $as)
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['why']]]);
 
         $this->assertSame('failed', $this->rows($plugin)[0]->state);

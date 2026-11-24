@@ -143,7 +143,7 @@ final class CertificationRequiredTest extends WaitlistTestCase
 
     public function test_an_admin_registers_a_person_who_lacks_the_certification(): void
     {
-        [, $asAdmin] = $this->signedIn([Permission::EventsRegistrationManage, Permission::MembersPersonView]);
+        [, $asAdmin] = $this->signedIn([Permission::EventsEventPurchaseDelete, Permission::EventsEventRegistrationCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $member = $this->member();
         $event = $this->requiring($this->ground->membersCourse($this->money(2500)), [$this->certificationNamed('Laser cutter safety')], members: true);
 
@@ -202,7 +202,7 @@ final class CertificationRequiredTest extends WaitlistTestCase
 
         $this->app->make(CourseCertifications::class)->setRequired($course, [$safety]);
 
-        $this->callOperationFromRead('POST', '/api/v1/purchases/'.$held->json('purchase.id').'/completion', ['secret' => (string) $held->json('secret')], [...$as, 'Idempotency-Key' => 'complete-'.$this->unknownId()->value])
+        $this->callOperationFromRead('POST', '/api/v1/purchases/'.$held->json('purchase.id').'/complete', ['secret' => (string) $held->json('secret')], [...$as, 'Idempotency-Key' => 'complete-'.$this->unknownId()->value])
             ->assertStatus(422)->assertJsonPath('error.code', 'guestsNotAllowed');
         $this->assertSame(0, $this->stored(Registration::class)->where('event_id', $class->id)->count(), 'Nobody is seated.');
     }
@@ -285,7 +285,7 @@ final class CertificationRequiredTest extends WaitlistTestCase
 
         $held = $this->buy($free, [], $as)->assertStatus(201);
         $this->app->make(CertificationHoldings::class)->revoke($holding, ActedBy::system(), 'Ran the saw without the guard.');
-        $this->callOperationFromRead('POST', '/api/v1/purchases/'.$held->json('purchase.id').'/completion', ['secret' => (string) $held->json('secret')], [...$as, 'Idempotency-Key' => 'complete-'.$this->unknownId()->value])
+        $this->callOperationFromRead('POST', '/api/v1/purchases/'.$held->json('purchase.id').'/complete', ['secret' => (string) $held->json('secret')], [...$as, 'Idempotency-Key' => 'complete-'.$this->unknownId()->value])
             ->assertStatus(422)->assertJsonPath('error.code', 'certificationRequired');
         $this->assertSame(0, $this->stored(Registration::class)->where('event_id', $free->id)->count());
     }

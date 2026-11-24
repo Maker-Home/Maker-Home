@@ -30,7 +30,7 @@ final class TimeEntryPermissionsTest extends TimeEntriesTestCase
         $meeting = $this->meetings($event)[0];
         $this->travelTo($meeting->starts_at->subMinutes(5));
         [, $asFirst] = $this->signedIn(person: $first);
-        [, $admin] = $this->signedIn([Permission::EventsEventManage, Permission::MoneyTimeEntryCorrect, Permission::MembersPersonView]);
+        [, $admin] = $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::MoneyTimeEntryCorrect, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $before = $this->stored(EventTimeEntry::class)->count();
 
         foreach (['an instructor of the same class' => $asFirst, 'an admin' => $admin] as $who => $as) {
@@ -69,7 +69,7 @@ final class TimeEntryPermissionsTest extends TimeEntriesTestCase
         [$event, $teacher] = $this->taughtClass();
         $meeting = $this->meetings($event)[0];
         $body = ['startedAt' => self::iso($meeting->starts_at), 'stoppedAt' => self::iso($meeting->ends_at), 'reason' => 'The buttons were not pressed.'];
-        [, $eventsAdmin] = $this->signedIn([Permission::EventsEventManage, Permission::MembersPersonView]);
+        [, $eventsAdmin] = $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         [, $asTeacher] = $this->signedIn(person: $teacher);
         [, $treasurer] = $this->treasurer();
 

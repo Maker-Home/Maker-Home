@@ -229,7 +229,7 @@ final class HomeTest extends PortalTestCase
     public function test_acknowledge_acts_in_place_redrawing_to_finish_without_the_warning_and_saying_so(): void
     {
         $this->signInAsMember([], [self::membershipAnswer('good')]);
-        $path = '/api/v1/eventRegistrations/'.A::id('missed').'/noShowAcknowledgment';
+        $path = '/api/v1/eventRegistrations/'.A::id('missed').'/acknowledgeNoShow';
         $this->api->answer('PUT', $path, 200, self::missedRegistration());
 
         $this->put('/portal/noShows/'.A::id('missed').'/acknowledgment', ['etag' => '"rTestTag"'])->assertStatus(303)->assertRedirect('/portal');
@@ -247,7 +247,7 @@ final class HomeTest extends PortalTestCase
     {
         $missed = CarbonImmutable::now('UTC')->startOfDay()->subDays(3);
         $this->signInAsMember(['noShowWarning' => self::warning($missed->format('Y-m-d'))], [self::membershipAnswer('good')]);
-        $this->api->answer('PUT', '/api/v1/eventRegistrations/'.A::id('missed').'/noShowAcknowledgment', 404, A::refusal('notFound', 'There is no such registration.'));
+        $this->api->answer('POST', '/api/v1/eventRegistrations/'.A::id('missed').'/acknowledgeNoShow', 404, A::refusal('notFound', 'There is no such registration.'));
         $this->api->answer('GET', '/api/v1/eventRegistrations/'.A::id('missed'), 404, A::refusal('notFound', 'There is no such registration.'));
 
         $this->call('PUT', '/portal/noShows/'.A::id('missed').'/acknowledgment', ['etag' => '"rTestTag"'], [], [], InPlace::pressed(ShowHome::TO_FINISH, url('/portal')))->assertStatus(303)->assertRedirect('/portal');
@@ -309,7 +309,7 @@ final class HomeTest extends PortalTestCase
 
     public function test_a_member_who_may_search_the_directory_finds_no_directory_page_and_no_entry_in_the_menu(): void
     {
-        $this->signInAsMember([], [], [PermissionKey::MembersWebsiteDirectorySearch->value]);
+        $this->signInAsMember([], [], [PermissionKey::MembersWebsiteDirectoryView->value]);
 
         $home = $this->get('/portal');
 
@@ -390,7 +390,7 @@ final class HomeTest extends PortalTestCase
 
     public function test_a_person_with_a_role_is_shown_the_switch_in_the_header_and_first_in_the_menu(): void
     {
-        $this->signInAsMember([], [], [PermissionKey::MembersPersonList->value]);
+        $this->signInAsMember([], [], [PermissionKey::MembersPersonIdentify, PermissionKey::MembersPersonListView->value]);
         // The home's card of what is waiting, which a person with a role is shown.
         $this->api->answer('GET', '/api/v1/queues', 200, A::list([]));
 

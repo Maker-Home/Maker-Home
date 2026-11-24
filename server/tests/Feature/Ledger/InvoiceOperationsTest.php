@@ -31,7 +31,7 @@ final class InvoiceOperationsTest extends LedgerTestCase
 
     public function test_an_admin_raises_an_invoice_by_hand_priced_through_the_quote_and_the_payer_is_told(): void
     {
-        [$admin, $as] = $this->signedIn([Permission::MoneyInvoiceRaise, Permission::MoneyInvoiceView, Permission::MembersPersonView]);
+        [$admin, $as] = $this->signedIn([Permission::MoneyInvoiceCreate, Permission::MoneyInvoiceView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $payer = $this->people->person();
         $this->quotes->tax($payer->public_id, [new LineTax('Sales tax', 70000, $this->ledgerRows->money(105))]);
 
@@ -60,7 +60,7 @@ final class InvoiceOperationsTest extends LedgerTestCase
 
     public function test_a_repeat_with_the_same_idempotency_key_raises_one_invoice(): void
     {
-        [, $as] = $this->signedIn([Permission::MoneyInvoiceRaise, Permission::MoneyInvoiceView, Permission::MembersPersonView]);
+        [, $as] = $this->signedIn([Permission::MoneyInvoiceCreate, Permission::MoneyInvoiceView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $payer = $this->people->person();
         $headers = [...$as, 'Idempotency-Key' => 'raise-'.$this->unknownId()->value];
         $body = ['personId' => $payer->public_id, 'lines' => [['type' => 'fee', 'words' => 'A lost key', 'amount' => ['amount' => 1000, 'currency' => self::CURRENCY]]], 'reason' => 'A key not given back.'];
@@ -75,7 +75,7 @@ final class InvoiceOperationsTest extends LedgerTestCase
 
     public function test_a_raise_is_refused_without_its_reauthentication_its_permission_a_payer_a_price_or_the_currency_and_writes_nothing(): void
     {
-        [, $as] = $this->signedIn([Permission::MoneyInvoiceRaise, Permission::MoneyInvoiceView, Permission::MembersPersonView]);
+        [, $as] = $this->signedIn([Permission::MoneyInvoiceCreate, Permission::MoneyInvoiceView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         [, $plain] = $this->signedIn([Permission::MoneyInvoiceView]);
         $payer = $this->people->person();
         $line = ['type' => 'fee', 'words' => 'A fee', 'amount' => ['amount' => 900, 'currency' => self::CURRENCY]];
@@ -146,7 +146,7 @@ final class InvoiceOperationsTest extends LedgerTestCase
 
     public function test_an_admin_lists_invoices_by_payer_type_state_and_overdue(): void
     {
-        [, $as] = $this->signedIn([Permission::MoneyInvoiceList, Permission::MembersPersonView]);
+        [, $as] = $this->signedIn([Permission::MoneyInvoiceView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $payer = $this->people->person();
         $open = $this->ledgerRows->invoice($payer, [500], dueInDays: -2);
         $paid = $this->ledgerRows->invoice($payer, [700]);
@@ -176,9 +176,9 @@ final class InvoiceOperationsTest extends LedgerTestCase
         $this->freezeTime();
         $invoice = $this->ledgerRows->invoice(amounts: [1000]);
         $line = $this->app->make(LedgerReader::class)->linesOf($invoice)[0];
-        $made = KeysAlone::make($this->app, $this->people, [Permission::MoneyInvoiceAdjust, Permission::MoneyInvoiceView, Permission::MembersPersonView, Permission::MoneyAccountView]);
+        $made = KeysAlone::make($this->app, $this->people, [Permission::MoneyInvoiceAdjust, Permission::MoneyInvoiceView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MoneyAccountView]);
 
-        $this->callOperationFromRead('POST', '/api/v1/invoices/'.$invoice->public_id.'/adjustments', ['type' => 'waive', 'lineId' => $line->public_id, 'amount' => ['amount' => 250, 'currency' => self::CURRENCY], 'reason' => 'Goodwill.'], KeysAlone::headers($made))
+        $this->callOperationFromRead('POST', '/api/v1/invoices/'.$invoice->public_id.'/adjust', ['type' => 'waive', 'lineId' => $line->public_id, 'amount' => ['amount' => 250, 'currency' => self::CURRENCY], 'reason' => 'Goodwill.'], KeysAlone::headers($made))
             ->assertStatus(201)->assertJsonPath('owed.amount', 750);
 
         $adjustment = $this->stored(InvoiceAdjustment::class)->where('invoice_line_id', $line->id)->sole();
@@ -187,7 +187,7 @@ final class InvoiceOperationsTest extends LedgerTestCase
 
     public function test_an_admin_waives_part_of_a_line_and_no_more_than_is_owed(): void
     {
-        [$admin, $as] = $this->signedIn([Permission::MoneyInvoiceAdjust, Permission::MoneyInvoiceView, Permission::MembersPersonView]);
+        [$admin, $as] = $this->signedIn([Permission::MoneyInvoiceAdjust, Permission::MoneyInvoiceView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $invoice = $this->ledgerRows->invoice(amounts: [1000]);
         $this->ledgerRows->pay($invoice, 400);
         $other = $this->ledgerRows->invoice(amounts: [1000]);
@@ -195,16 +195,16 @@ final class InvoiceOperationsTest extends LedgerTestCase
         $body = ['type' => 'waive', 'lineId' => $line->public_id, 'amount' => ['amount' => 250, 'currency' => self::CURRENCY], 'reason' => 'Goodwill.'];
         $headers = [...$as, 'Idempotency-Key' => 'adjust-'.$this->unknownId()->value];
 
-        $this->callOperationFromRead('POST', '/api/v1/invoices/'.$invoice->public_id.'/adjustments', $body, $headers)->assertStatus(201)
+        $this->callOperationFromRead('POST', '/api/v1/invoices/'.$invoice->public_id.'/adjust', $body, $headers)->assertStatus(201)
             ->assertJsonPath('owed.amount', 350)->assertJsonPath('lines.0.adjusted.amount', 250)->assertJsonPath('lines.0.adjustments.0.type', 'waive');
-        $this->callOperationFromRead('POST', '/api/v1/invoices/'.$invoice->public_id.'/adjustments', $body, $headers)->assertStatus(201)->assertJsonPath('owed.amount', 350);
+        $this->callOperationFromRead('POST', '/api/v1/invoices/'.$invoice->public_id.'/adjust', $body, $headers)->assertStatus(201)->assertJsonPath('owed.amount', 350);
         $this->assertSame(1, $this->stored(InvoiceAdjustment::class)->where('invoice_line_id', $line->id)->count(), 'A repeat adjusts nothing twice.');
         $this->assertSame($admin->id, $this->stored(InvoiceAdjustment::class)->where('invoice_line_id', $line->id)->sole()->made_by_person_id);
 
-        $this->callOperationFromRead('POST', '/api/v1/invoices/'.$invoice->public_id.'/adjustments', [...$body, 'amount' => ['amount' => 351, 'currency' => self::CURRENCY]], $as)->assertStatus(409)->assertJsonPath('error.code', 'nothingOwed');
-        $this->callOperationFromRead('POST', '/api/v1/invoices/'.$other->public_id.'/adjustments', $body, $as)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
-        $this->callOperationFromRead('POST', '/api/v1/invoices/'.$invoice->public_id.'/adjustments', [...$body, 'amount' => ['amount' => 10, 'currency' => 'EUR']], $as)->assertStatus(422)->assertJsonPath('error.code', 'currencyRefused');
-        $this->callOperationFromRead('POST', '/api/v1/invoices/'.$invoice->public_id.'/adjustments', [...$body, 'type' => 'erase'], $as)->assertStatus(400);
+        $this->callOperationFromRead('POST', '/api/v1/invoices/'.$invoice->public_id.'/adjust', [...$body, 'amount' => ['amount' => 351, 'currency' => self::CURRENCY]], $as)->assertStatus(409)->assertJsonPath('error.code', 'nothingOwed');
+        $this->callOperationFromRead('POST', '/api/v1/invoices/'.$other->public_id.'/adjust', $body, $as)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
+        $this->callOperationFromRead('POST', '/api/v1/invoices/'.$invoice->public_id.'/adjust', [...$body, 'amount' => ['amount' => 10, 'currency' => 'EUR']], $as)->assertStatus(422)->assertJsonPath('error.code', 'currencyRefused');
+        $this->callOperationFromRead('POST', '/api/v1/invoices/'.$invoice->public_id.'/adjust', [...$body, 'type' => 'erase'], $as)->assertStatus(400);
         $this->assertSame(1, $this->stored(InvoiceAdjustment::class)->where('invoice_line_id', $line->id)->count());
     }
 }

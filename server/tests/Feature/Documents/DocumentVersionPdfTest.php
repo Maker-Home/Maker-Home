@@ -48,7 +48,7 @@ final class DocumentVersionPdfTest extends SignedDocumentsTestCase
     public function test_a_pdf_writes_one_version_of_format_pdf_with_its_one_file_and_its_bytes_read_back_have_the_digest_answered(): void
     {
         $agreement = $this->documents->agreement();
-        [, $as] = $this->signedIn([Permission::MembersAgreementManage]);
+        [, $as] = $this->signedIn([Permission::MessagesDocumentSigningDelete, Permission::MessagesDocumentSigningEdit]);
         $bytes = $this->pdfBytes(5000);
 
         $published = $this->publishPdf($agreement, self::TITLE, $bytes, $as)->assertStatus(201)
@@ -68,7 +68,7 @@ final class DocumentVersionPdfTest extends SignedDocumentsTestCase
     public function test_both_fields_neither_and_text_that_is_not_base64_are_refused_beside_the_field(): void
     {
         $agreement = $this->documents->agreement();
-        [, $as] = $this->signedIn([Permission::MembersAgreementManage]);
+        [, $as] = $this->signedIn([Permission::MessagesDocumentSigningDelete, Permission::MessagesDocumentSigningEdit]);
         $path = self::pathOf($agreement);
         $base64 = base64_encode($this->pdfBytes(300));
 
@@ -84,7 +84,7 @@ final class DocumentVersionPdfTest extends SignedDocumentsTestCase
     public function test_text_longer_than_the_base64_of_the_limit_is_refused_as_malformed(): void
     {
         $agreement = $this->documents->agreement();
-        [, $as] = $this->signedIn([Permission::MembersAgreementManage]);
+        [, $as] = $this->signedIn([Permission::MessagesDocumentSigningDelete, Permission::MessagesDocumentSigningEdit]);
 
         $refused = $this->publish(self::pathOf($agreement), ['title' => self::TITLE, 'pdfBase64' => str_repeat('A', DocumentVersionPdfs::BASE64_MAX + 4)], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
         $this->assertNotNull($refused->json('error.fields.pdfBase64'));
@@ -94,7 +94,7 @@ final class DocumentVersionPdfTest extends SignedDocumentsTestCase
     public function test_bytes_that_are_not_a_pdf_are_refused_and_leave_no_version_no_file_and_no_announcement(): void
     {
         $agreement = $this->documents->agreement();
-        [, $as] = $this->signedIn([Permission::MembersAgreementManage]);
+        [, $as] = $this->signedIn([Permission::MessagesDocumentSigningDelete, Permission::MessagesDocumentSigningEdit]);
         $before = $this->leftBy($agreement);
 
         $refused = $this->publish(self::pathOf($agreement), ['title' => self::TITLE, 'pdfBase64' => base64_encode('GIF89a'.bin2hex(random_bytes(200)))], $as)->assertStatus(422)
@@ -106,7 +106,7 @@ final class DocumentVersionPdfTest extends SignedDocumentsTestCase
     public function test_a_pdf_is_refused_when_no_storage_plugin_can_keep_it_and_leaves_nothing(): void
     {
         $agreement = $this->documents->agreement();
-        [, $as] = $this->signedIn([Permission::MembersAgreementManage]);
+        [, $as] = $this->signedIn([Permission::MessagesDocumentSigningDelete, Permission::MessagesDocumentSigningEdit]);
         $before = $this->leftBy($agreement);
         $named = $this->settings->text(FilesSettings::PLUGIN);
         $this->settings->set(FilesSettings::PLUGIN, 'NotInUse'.$this->ids->next()->value);
@@ -121,7 +121,7 @@ final class DocumentVersionPdfTest extends SignedDocumentsTestCase
     public function test_a_failure_after_the_file_is_kept_undoes_the_version_and_removes_the_object_at_the_storage_plugin(): void
     {
         $agreement = $this->documents->agreement();
-        [, $as] = $this->signedIn([Permission::MembersAgreementManage]);
+        [, $as] = $this->signedIn([Permission::MessagesDocumentSigningDelete, Permission::MessagesDocumentSigningEdit]);
         $before = $this->leftBy($agreement);
         $this->app->instance(HookAnnouncer::class, new class implements HookAnnouncer
         {
@@ -149,7 +149,7 @@ final class DocumentVersionPdfTest extends SignedDocumentsTestCase
     public function test_an_empty_pdf_is_refused_beside_the_field_and_a_stale_tag_leaves_nothing(): void
     {
         $agreement = $this->documents->agreement();
-        [, $as] = $this->signedIn([Permission::MembersAgreementManage]);
+        [, $as] = $this->signedIn([Permission::MessagesDocumentSigningDelete, Permission::MessagesDocumentSigningEdit]);
         $stale = $this->withTagOf(self::pathOf($agreement), $as);
         $this->publish(self::pathOf($agreement), ['title' => self::TITLE, 'body' => "Moved on.\n"], $as)->assertStatus(201);
         $before = $this->leftBy($agreement);
@@ -163,7 +163,7 @@ final class DocumentVersionPdfTest extends SignedDocumentsTestCase
     public function test_bytes_one_past_the_limit_are_refused_and_bytes_at_it_are_taken(): void
     {
         $agreement = $this->documents->agreement();
-        [, $as] = $this->signedIn([Permission::MembersAgreementManage]);
+        [, $as] = $this->signedIn([Permission::MessagesDocumentSigningDelete, Permission::MessagesDocumentSigningEdit]);
         $before = $this->leftBy($agreement);
 
         $this->publishPdf($agreement, self::TITLE, $this->pdfBytes(DocumentVersionPdfs::MAX_BYTES + 1), $as)->assertStatus(422)->assertJsonPath('error.code', 'fileRefused');
@@ -173,8 +173,8 @@ final class DocumentVersionPdfTest extends SignedDocumentsTestCase
 
     public function test_a_pdf_is_refused_on_a_document_that_need_not_be_signed_on_a_retired_one_and_to_a_manager_of_documents_alone(): void
     {
-        [, $as] = $this->signedIn([Permission::MembersAgreementManage, Permission::MessagesDocumentManage]);
-        [, $documentsAlone] = $this->signedIn([Permission::MessagesDocumentManage]);
+        [, $as] = $this->signedIn([Permission::MessagesDocumentSigningDelete, Permission::MessagesDocumentSigningEdit, Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate]);
+        [, $documentsAlone] = $this->signedIn([Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate]);
         $page = $this->documents->document();
         $retired = $this->documents->agreement();
         $agreement = $this->documents->agreement();
@@ -191,7 +191,7 @@ final class DocumentVersionPdfTest extends SignedDocumentsTestCase
 
     public function test_an_integration_key_with_the_permission_publishes_a_pdf_and_the_version_names_it(): void
     {
-        $made = KeysAlone::make($this->app, $this->people, [Permission::MessagesDocumentManage, Permission::MembersAgreementManage]);
+        $made = KeysAlone::make($this->app, $this->people, [Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate, Permission::MessagesDocumentSigningDelete, Permission::MessagesDocumentSigningEdit]);
         $agreement = $this->documents->agreement();
 
         $this->publishPdf($agreement, self::TITLE, $this->pdfBytes(700), KeysAlone::headers($made))->assertStatus(201)->assertJsonPath('bodyFormat', 'pdf');
@@ -202,7 +202,7 @@ final class DocumentVersionPdfTest extends SignedDocumentsTestCase
     public function test_a_repeat_with_the_same_key_gives_the_first_answer_and_writes_nothing(): void
     {
         $agreement = $this->documents->agreement();
-        [, $as] = $this->signedIn([Permission::MembersAgreementManage]);
+        [, $as] = $this->signedIn([Permission::MessagesDocumentSigningDelete, Permission::MessagesDocumentSigningEdit]);
         $headers = [...$this->withTagOf(self::pathOf($agreement), $as), 'Idempotency-Key' => 'pdf-'.bin2hex(random_bytes(8))];
         $body = ['title' => self::TITLE, 'pdfBase64' => base64_encode($this->pdfBytes(900))];
 
@@ -217,7 +217,7 @@ final class DocumentVersionPdfTest extends SignedDocumentsTestCase
     public function test_the_same_bytes_and_title_write_nothing_other_bytes_or_title_write_a_version_and_text_after_a_pdf_is_a_version(): void
     {
         $agreement = $this->documents->agreement();
-        [, $as] = $this->signedIn([Permission::MembersAgreementManage]);
+        [, $as] = $this->signedIn([Permission::MessagesDocumentSigningDelete, Permission::MessagesDocumentSigningEdit]);
         $bytes = $this->pdfBytes(1200);
 
         $this->publishPdf($agreement, self::TITLE, $bytes, $as)->assertStatus(201)->assertJsonPath('version', 2);
@@ -236,7 +236,7 @@ final class DocumentVersionPdfTest extends SignedDocumentsTestCase
         $this->app->instance(LoggerInterface::class, $log);
         $agreement = $this->documents->agreement();
         $page = $this->documents->document();
-        [, $as] = $this->signedIn([Permission::MembersAgreementManage, Permission::MessagesDocumentManage]);
+        [, $as] = $this->signedIn([Permission::MessagesDocumentSigningDelete, Permission::MessagesDocumentSigningEdit, Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate]);
         $taken = $this->pdfBytes(4000);
         $notAgreement = $this->pdfBytes(4000);
         $notPdf = 'PK'.bin2hex(random_bytes(2000));
@@ -261,7 +261,7 @@ final class DocumentVersionPdfTest extends SignedDocumentsTestCase
 
     public function test_the_reads_answer_the_pdf_of_each_version_and_null_for_text_in_a_fixed_number_of_statements(): void
     {
-        [, $as] = $this->signedIn([Permission::MembersAgreementManage]);
+        [, $as] = $this->signedIn([Permission::MessagesDocumentSigningDelete, Permission::MessagesDocumentSigningEdit]);
         $few = $this->documents->agreement();
         $many = $this->documents->agreement();
         $first = $this->pdfBytes(600);
@@ -290,7 +290,7 @@ final class DocumentVersionPdfTest extends SignedDocumentsTestCase
     public function test_a_signature_requests_agreement_answers_the_pdf_it_asks(): void
     {
         $agreement = $this->documents->agreement();
-        [, $as] = $this->signedIn([Permission::MembersAgreementManage, Permission::MembersAgreementRecordPaper]);
+        [, $as] = $this->signedIn([Permission::MessagesDocumentSigningDelete, Permission::MessagesDocumentSigningEdit, Permission::MembersAgreementSignatureEdit, Permission::MembersPaperSignatureCreate, Permission::MembersSignatureRequestCreate, Permission::MembersSignatureRequestView]);
         $bytes = $this->pdfBytes(800);
         $this->publishPdf($agreement, self::TITLE, $bytes, $as)->assertStatus(201);
         $person = $this->people->withSignIn();
@@ -303,7 +303,7 @@ final class DocumentVersionPdfTest extends SignedDocumentsTestCase
 
     public function test_the_pdf_is_read_by_anyone_on_an_agreement_retired_or_not_as_an_attachment_and_not_found_for_text_or_no_version(): void
     {
-        [, $as] = $this->signedIn([Permission::MembersAgreementManage]);
+        [, $as] = $this->signedIn([Permission::MessagesDocumentSigningDelete, Permission::MessagesDocumentSigningEdit]);
         $agreement = $this->documents->agreement();
         $retired = $this->documents->agreement();
         $bytes = $this->pdfBytes(1500);
@@ -325,9 +325,9 @@ final class DocumentVersionPdfTest extends SignedDocumentsTestCase
 
     public function test_the_pdf_of_a_document_no_longer_an_agreement_is_read_only_by_a_caller_who_reads_every_document(): void
     {
-        [, $as] = $this->signedIn([Permission::MembersAgreementManage]);
+        [, $as] = $this->signedIn([Permission::MessagesDocumentSigningDelete, Permission::MessagesDocumentSigningEdit]);
         [, $member] = $this->signedIn([]);
-        [, $reader] = $this->signedIn([Permission::MessagesDocumentViewAll]);
+        [, $reader] = $this->signedIn([Permission::MessagesDocumentView]);
         $agreement = $this->documents->agreement();
         $bytes = $this->pdfBytes(1100);
         $this->publishPdf($agreement, self::TITLE, $bytes, $as)->assertStatus(201);
@@ -342,7 +342,7 @@ final class DocumentVersionPdfTest extends SignedDocumentsTestCase
 
     public function test_signing_is_not_cleared_while_the_agreement_stands_at_a_pdf_and_is_once_a_text_follows(): void
     {
-        [, $as] = $this->signedIn([Permission::MembersAgreementManage]);
+        [, $as] = $this->signedIn([Permission::MessagesDocumentSigningDelete, Permission::MessagesDocumentSigningEdit]);
         $agreement = $this->documents->agreement();
         $this->publishPdf($agreement, self::TITLE, $this->pdfBytes(500), $as)->assertStatus(201);
 

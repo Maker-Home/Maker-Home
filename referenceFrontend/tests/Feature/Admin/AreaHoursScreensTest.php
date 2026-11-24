@@ -19,7 +19,7 @@ final class AreaHoursScreensTest extends AdminScreenTestCase
 {
     public function test_the_card_draws_its_own_hours_then_those_of_each_area_above_with_a_link_to_it(): void
     {
-        $this->signInHolding(['access.area.view', 'access.area.manage']);
+        $this->signInHolding(['access.area.view', 'access.area.create', 'access.area.delete', 'access.area.edit']);
         $id = A::id('wood');
         $building = ['id' => A::id('building'), 'etag' => '"r350b2c0d4deeb08ae6ca12a5fc98299c"', 'name' => 'Building'];
         $this->api->answer('GET', '/api/v1/areas/'.$id, 200, self::hours([self::period('monday', '09:00', '17:00')], [['area' => $building, 'hours' => [self::period('friday', '18:00', '24:00')]]])
@@ -39,7 +39,7 @@ final class AreaHoursScreensTest extends AdminScreenTestCase
 
     public function test_an_area_with_no_hours_says_every_hour_and_a_tools_page_has_no_hours_card(): void
     {
-        $this->signInHolding(['access.area.view', 'access.area.manage', 'access.tool.view']);
+        $this->signInHolding(['access.area.view', 'access.area.create', 'access.area.delete', 'access.area.edit', 'access.tool.view']);
         $id = A::id('wood');
         $this->api->answer('GET', '/api/v1/areas/'.$id, 200, self::hours([]) + PlaceScreensTest::area('wood', 'Wood shop'));
         $this->api->answer('GET', '/api/v1/areas', 200, A::list([PlaceScreensTest::area('wood', 'Wood shop')]));
@@ -57,7 +57,7 @@ final class AreaHoursScreensTest extends AdminScreenTestCase
 
     public function test_a_deleted_area_shows_its_card(): void
     {
-        $this->signInHolding(['access.area.view', 'access.area.manage']);
+        $this->signInHolding(['access.area.view', 'access.area.create', 'access.area.delete', 'access.area.edit']);
         $id = A::id('wood');
         $this->api->answer('GET', '/api/v1/areas/'.$id, 200, ['retiredAt' => PlaceScreensTest::moment()] + self::hours([]) + PlaceScreensTest::area('wood', 'Wood shop'));
         $this->api->answer('GET', '/api/v1/areas', 200, A::list([PlaceScreensTest::area('wood', 'Wood shop')]));

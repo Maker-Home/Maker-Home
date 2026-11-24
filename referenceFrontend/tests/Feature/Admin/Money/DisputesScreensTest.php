@@ -18,7 +18,7 @@ use Tests\Support\Admin\MoneyAnswers as M;
 final class DisputesScreensTest extends AdminScreenTestCase
 {
     /** Everything the treasurer does with disputes. */
-    private const array TREASURER = ['money.dispute.view', 'money.dispute.work', 'money.payment.view', 'money.payment.refund'];
+    private const array TREASURER = ['money.dispute.view', 'money.dispute.edit', 'money.payment.view', 'money.charge.view', 'money.refundOrder.view', 'money.payment.refund', 'money.payment.edit', 'money.payment.recordOutsideRefund', 'money.refundOrder.confirm', 'money.refundOrder.settle'];
 
     public function test_the_list_shows_the_open_disputes_first_and_every_one_on_its_chip(): void
     {
@@ -87,7 +87,7 @@ final class DisputesScreensTest extends AdminScreenTestCase
         $this->signInHolding(self::TREASURER);
         $path = '/api/v1/disputes/'.A::id('dispute').'/notes';
         $this->api->answer('POST', $path, 201, M::dispute('dispute'));
-        $this->api->answer('POST', $path, 403, A::refusal('permissionMissing', 'You may not work disputes. Ask for a role that holds the permission.', permission: 'money.dispute.work'));
+        $this->api->answer('POST', $path, 403, A::refusal('permissionMissing', 'You may not work disputes. Ask for a role that holds the permission.', permission: 'money.dispute.edit'));
         $this->api->fallback('GET', '/api/v1/disputes/'.A::id('dispute'), 200, M::dispute('dispute'));
 
         $this->post('/admin/disputes/'.A::id('dispute').'/notes', ['words' => 'Called the payer.', 'idempotencyKey' => str_repeat('a', 32)])->assertRedirect('http://localhost/admin/disputes/'.A::id('dispute'));

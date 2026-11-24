@@ -94,7 +94,7 @@ Route::delete('/purchases/{purchaseId}/donation', [ClearPurchaseDonation::class,
     DeclareRefusals::using(RefusalCode::PurchaseExpired, RefusalCode::PaymentUnderWay, RefusalCode::CurrencyRefused, RefusalCode::PriceUnavailable),
     RequireIfMatch::of('purchaseId'),
 ]);
-Route::post('/purchases/{purchaseId}/completion', [CompletePurchase::class, '__invoke'])->middleware([
+Route::post('/purchases/{purchaseId}/complete', [CompletePurchase::class, '__invoke'])->middleware([
     CheckPermission::public(),
     RateLimit::using(RateLimitClass::PublicWriting),
     CheckReauthentication::using(Reauthentication::None),
@@ -104,7 +104,7 @@ Route::post('/purchases/{purchaseId}/completion', [CompletePurchase::class, '__i
     KeepIdempotency::class,
     RequireIfMatch::of('purchaseId'),
 ]);
-Route::post('/purchases/{purchaseId}/cancellation', [CancelPurchase::class, '__invoke'])->middleware([
+Route::post('/purchases/{purchaseId}/cancel', [CancelPurchase::class, '__invoke'])->middleware([
     CheckPermission::public(),
     RateLimit::using(RateLimitClass::PublicWriting),
     CheckReauthentication::using(Reauthentication::None),

@@ -89,8 +89,8 @@ final class AgeReportsTest extends ReportsTestCase
     public function test_members_by_age_band_gives_no_band_to_a_reader_who_does_not_see_ages(): void
     {
         $this->member(12);
-        [, $person] = $this->signedIn([Permission::ReportsReportRun, Permission::MembersMembershipList]);
-        $key = $this->key([Permission::ReportsReportRun, Permission::MembersMembershipList]);
+        [, $person] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersMembershipView, Permission::MembersReferralView]);
+        $key = $this->key([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersMembershipView, Permission::MembersReferralView]);
 
         foreach (['a person' => $person, 'a key' => $key] as $who => $headers) {
             $read = $this->runHeavy('membersByAgeBand', ['on' => $this->today()], $headers);
@@ -104,7 +104,7 @@ final class AgeReportsTest extends ReportsTestCase
     {
         $this->member(12);
         $this->dateOfBirth($this->member(15), $this->bornDaysBefore(16, 10));
-        [, $reader] = $this->signedIn([Permission::ReportsReportRun, Permission::MembersMembershipList]);
+        [, $reader] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersMembershipView, Permission::MembersReferralView]);
 
         $young = $this->runReport('youngMembersWithoutGuardian', [], $reader);
         $changes = $this->runHeavy('ageBandChanges', ['on' => $this->today()], $reader);
@@ -216,7 +216,7 @@ final class AgeReportsTest extends ReportsTestCase
      */
     private function reader(): array
     {
-        [, $headers] = $this->signedIn([Permission::ReportsReportRun, Permission::MembersMembershipList, Permission::MembersPersonViewAge]);
+        [, $headers] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersMembershipView, Permission::MembersReferralView, Permission::MembersDateOfBirthView]);
 
         return $headers;
     }

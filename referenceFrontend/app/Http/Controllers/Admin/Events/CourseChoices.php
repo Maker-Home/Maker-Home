@@ -36,7 +36,7 @@ final readonly class CourseChoices implements RecordChoices
     #[\Override]
     public function choices(): ?array
     {
-        if (! $this->access->holds(PermissionKey::EventsCourseView)) {
+        if (! $this->access->holds(PermissionKey::EventsCourseView, PermissionKey::EventsCourseMineView)) {
             return null;
         }
         $courses = $this->api->listCourses(limit: self::COURSES);

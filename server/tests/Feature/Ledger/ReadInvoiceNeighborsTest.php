@@ -22,7 +22,7 @@ use Tests\Support\Api\HidingPermissionAnswer;
 final class ReadInvoiceNeighborsTest extends LedgerTestCase
 {
     /** What the list's callers hold. */
-    private const array LISTS = [Permission::MoneyInvoiceList, Permission::MembersPersonView];
+    private const array LISTS = [Permission::MoneyInvoiceView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView];
 
     public function test_the_invoices_on_either_side_are_those_beside_it_on_the_lists_own_pages(): void
     {
@@ -84,7 +84,7 @@ final class ReadInvoiceNeighborsTest extends LedgerTestCase
         $payer = $this->people->person();
         $invoice = $this->ledgerRows->invoice($payer, [500]);
         [, $own] = $this->signedIn(person: $this->payerOf($invoice));
-        [, $moneyOnly] = $this->signedIn([Permission::MoneyInvoiceList]);
+        [, $moneyOnly] = $this->signedIn([Permission::MoneyInvoiceView]);
         [, $as] = $this->signedIn(self::LISTS);
         $path = "/api/v1/invoices/{$invoice->public_id}/neighbors";
         $countedBefore = (int) DB::table('security_events')->where('type', 'permissionRefused')->sum('count');

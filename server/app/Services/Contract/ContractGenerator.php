@@ -6,6 +6,7 @@ namespace App\Services\Contract;
 
 use App\Contracts\Includes\RecordInclude;
 use App\Services\Includes\RecordIncludes;
+use App\Support\Api\OperationDeclaration;
 use App\Support\Api\OperationDeclarations;
 use App\Support\Contract\ContractError;
 use App\Support\Contract\ContractFrame;
@@ -54,6 +55,7 @@ final readonly class ContractGenerator
      * @param  TypeSchemas  $types  Writes each webhook's body.
      * @param  RecordIncludes  $includes  Every read's includes.
      * @param  ListFilterSchemas  $filters  Writes what each list's filters and orders ask.
+     * @param  PermissionCatalogue  $permissions  Gathers the permissions the operations declare.
      */
     public function __construct(
         private OperationDeclarations $declarations,
@@ -63,7 +65,26 @@ final readonly class ContractGenerator
         private TypeSchemas $types,
         private RecordIncludes $includes,
         private ListFilterSchemas $filters,
+        private PermissionCatalogue $permissions,
     ) {}
+
+    /**
+     * What each operation among some routes declares, in the routes' order.
+     *
+     * @param  iterable<Route>  $routes  The routes; those that are not operations are passed over.
+     * @return list<OperationDeclaration>
+     */
+    public function operationsOf(iterable $routes): array
+    {
+        $operations = [];
+        foreach ($routes as $route) {
+            if ($this->declarations->isOperation($route)) {
+                $operations[] = $this->declarations->read($route);
+            }
+        }
+
+        return $operations;
+    }
 
     /**
      * The contract of the operations among some routes.
@@ -79,6 +100,7 @@ final readonly class ContractGenerator
      */
     public function generate(iterable $routes, ContractFrame $frame, bool $everyWebhook = true): array
     {
+        $routes = is_array($routes) ? array_values($routes) : iterator_to_array($routes, false);
         $registry = new SchemaRegistry(ContractFrame::SCHEMAS);
         $tagOrder = array_flip(array_keys($frame->tags));
         $problems = [];
@@ -157,7 +179,10 @@ final readonly class ContractGenerator
         }
         $catalogues = [];
         try {
-            $catalogues = $this->catalogues->block();
+            // The catalogues of the permissions are gathered from every operation, so a contract of some
+            // routes on purpose carries none of them.
+            $permissions = $everyWebhook ? $this->permissions->catalogues($this->operationsOf($routes)) : [];
+            $catalogues = $this->catalogues->block($permissions);
         } catch (ContractError $error) {
             $problems = [...$problems, ...$error->problems];
         }
@@ -215,7 +240,7 @@ final readonly class ContractGenerator
             foreach ($includes as $include) {
                 $entry = [
                     'type' => $include->continuedBy() === null ? 'object' : 'list',
-                    'permission' => $include->permission()->value,
+                    'permission' => $include->permissions()[0]->value,
                     'reauthentication' => $include->reauthentication()->value,
                     'scopes' => array_map(static fn (\BackedEnum $scope): string => (string) $scope->value, $include->scopes()),
                     'statements' => $include->statements(),

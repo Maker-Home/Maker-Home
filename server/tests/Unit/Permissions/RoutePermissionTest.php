@@ -28,7 +28,7 @@ final class RoutePermissionTest extends TestCase
     {
         return [
             'a read of a list' => ['GET', '/tools', 'Tools\\ListTools', CheckPermission::byPath(), 'access.tool.view'],
-            'a read of a record' => ['GET', '/people/{personId}', 'People\\ReadPerson', CheckPermission::byPath(), 'members.person.view'],
+            'a read of a record' => ['GET', '/people/{personId}', 'People\\ReadPerson', CheckPermission::byPath(), 'members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view'],
             'a create' => ['POST', '/people', 'People\\CreatePerson', CheckPermission::byPath(), 'members.person.create'],
             'a change by PATCH' => ['PATCH', '/tools/{toolId}', 'Tools\\ChangeTool', CheckPermission::byPath(), 'access.tool.edit'],
             'a change by PUT' => ['PUT', '/events/{eventId}/meetings', 'Events\\SetEventMeetings', CheckPermission::byPath(), 'events.meeting.edit'],
@@ -45,7 +45,7 @@ final class RoutePermissionTest extends TestCase
             'All permissions' => ['POST', '/tools', 'Tools\\CreateTool', CheckPermission::allPermissions(), 'system.globalAdmin'],
             'built in alone asks the mine key' => ['GET', '/people/{personId}', 'People\\ReadPerson', CheckPermission::byPath(onlyFor: [Relationship::Own]), 'members.person.mine.view'],
             'built in for each alone asks the mine key' => ['POST', '/events/{eventId}/people/{personId}/start', 'Events\\StartClass', CheckPermission::byPath(resource: 'timeEntry', onlyForEach: ['eventId' => Relationship::Instructor, 'personId' => Relationship::Own]), 'events.timeEntry.mine.start'],
-            'built in as well asks the every-record key' => ['GET', '/people/{personId}', 'People\\ReadPerson', CheckPermission::byPath(alsoFor: [Relationship::Own, Relationship::Payer]), 'members.person.view'],
+            'built in as well asks the every-record key' => ['GET', '/people/{personId}', 'People\\ReadPerson', CheckPermission::byPath(alsoFor: [Relationship::Own, Relationship::Payer]), 'members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view'],
             'good standing beside a role asks the every-record key' => ['GET', '/tools', 'Tools\\ListTools', CheckPermission::byPath(inGoodStanding: true), 'access.tool.view'],
             'built in alone for any signed-in person asks the mine key' => ['GET', '/people/{personId}/tokens', 'People\\ListPersonTokens', CheckPermission::byPath(onlyFor: [BuiltInHolder::SignedIn]), 'members.token.mine.view'],
             'built in alone for good standing alone asks the every-record key' => ['GET', '/people/directory', 'People\\SearchDirectory', CheckPermission::byPath(resource: 'websiteDirectory', onlyFor: [BuiltInHolder::GoodStanding]), 'members.websiteDirectory.view'],
@@ -103,7 +103,7 @@ final class RoutePermissionTest extends TestCase
         $router = FormSamples::router();
         $router->addRoute(['DELETE'], 'api/v1/tools/{toolId}', ['uses' => FormSamples::CONTROLLERS.'Tools\\RetireTool@__invoke'])->middleware([CheckPermission::class.':access.tool.manage']);
 
-        $this->assertSame('access.tool.manage', (new RoutePermission(FormSamples::frame(), $router))->keyOf('GET', 'api/v1/tools/{toolId}/x', FormSamples::CONTROLLERS.'Tools\\PreviewToolRetirement', PermissionRoute::of(CheckPermission::preview('retireTool'))));
+        $this->assertSame('access.tool.create', 'access.tool.delete', 'access.tool.edit', (new RoutePermission(FormSamples::frame(), $router))->keyOf('GET', 'api/v1/tools/{toolId}/x', FormSamples::CONTROLLERS.'Tools\\PreviewToolRetirement', PermissionRoute::of(CheckPermission::preview('retireTool'))));
     }
 
     public function test_a_preview_of_no_route_and_a_path_that_names_no_resource_and_a_tag_with_no_area_cannot_be_worked_out(): void
@@ -150,6 +150,6 @@ final class RoutePermissionTest extends TestCase
 
     public function test_the_mine_key_beside_an_every_record_key_has_mine_before_its_action(): void
     {
-        $this->assertSame('money.invoice.mine.view', RoutePermission::mineKeyOf('money.invoice.view'));
+        $this->assertSame('money.invoice.mine.view', RoutePermission::mineKeyOf('money.invoice.view', 'money.invoice.mine.view'));
     }
 }

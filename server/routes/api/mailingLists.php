@@ -11,12 +11,13 @@
 
 declare(strict_types=1);
 
-use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Contract\NoIfMatch;
+use App\Enums\Permissions\BuiltInHolder;
 use App\Http\Controllers\Api\MailingLists\ChangeAddressSubscriptions;
 use App\Http\Controllers\Api\MailingLists\ChangeMailingList;
 use App\Http\Controllers\Api\MailingLists\ChangePersonSubscription;
@@ -43,14 +44,14 @@ use App\Http\Middleware\RequireIfMatch;
 use Illuminate\Support\Facades\Route;
 
 $personal = [TokenScope::Everything];
-$view = [
-    CheckPermission::using(Permission::MessagesListView),
+$view = static fn (string $permission): array => [
+    $permission,
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ];
 $manage = [
-    CheckPermission::using(Permission::MessagesListManage),
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -64,7 +65,7 @@ Route::get('/mailingLists', [ListMailingLists::class, '__invoke'])->middleware([
     CheckScope::none(),
 ]);
 // Counted by the address typed too, under the one count every email to a typed address shares (SEC-14).
-Route::post('/mailingLists/{mailingListId}/subscriptionRequests', [RequestListSubscription::class, '__invoke'])->middleware([
+Route::post('/mailingLists/{mailingListId}/subscribe', [RequestListSubscription::class, '__invoke'])->middleware([
     CheckPermission::public(),
     RateLimit::using(RateLimitClass::PublicWriting),
     CountTarget::typedAddress('address'),
@@ -77,8 +78,8 @@ Route::post('/mailingLists/{mailingListId}/subscriptionRequests', [RequestListSu
 ]);
 
 // The presses on the pages the two links open, with the link's token, which reaches its own record alone.
-Route::post('/listSubscriptionConfirmations', [ConfirmListSubscription::class, '__invoke'])->middleware([
-    CheckPermission::ownRecords(Permission::MessagesSubscriptionOwn),
+Route::post('/addressSubscriptions/confirm', [ConfirmListSubscription::class, '__invoke'])->middleware([
+    CheckPermission::byPath(onlyFor: [Relationship::Own, BuiltInHolder::SignedIn], ownRecords: true),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::ConfirmSubscriptionLink),
@@ -86,14 +87,14 @@ Route::post('/listSubscriptionConfirmations', [ConfirmListSubscription::class, '
     RequireIfMatch::none(NoIfMatch::NamesNoRecord),
 ]);
 Route::get('/addressSubscriptions', [ListAddressSubscriptions::class, '__invoke'])->middleware([
-    CheckPermission::ownRecords(Permission::MessagesSubscriptionOwn),
+    CheckPermission::byPath(onlyFor: [Relationship::Own, BuiltInHolder::SignedIn], ownRecords: true),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::SubscriptionsLink),
     DeclareRefusals::using(RefusalCode::NotFound),
 ]);
 Route::put('/addressSubscriptions', [ChangeAddressSubscriptions::class, '__invoke'])->middleware([
-    CheckPermission::ownRecords(Permission::MessagesSubscriptionOwn),
+    CheckPermission::byPath(onlyFor: [Relationship::Own, BuiltInHolder::SignedIn], ownRecords: true),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::SubscriptionsLink),
@@ -101,7 +102,7 @@ Route::put('/addressSubscriptions', [ChangeAddressSubscriptions::class, '__invok
     RequireIfMatch::of('addressSubscriptions'),
 ]);
 // A mail application sends a form and no key; the secret is in the query, which no log writes (LOG-3).
-Route::post('/oneClickUnsubscribes', [UnsubscribeOneClick::class, '__invoke'])->middleware([
+Route::post('/addressSubscriptions/unsubscribe', [UnsubscribeOneClick::class, '__invoke'])->middleware([
     CheckPermission::public(),
     RateLimit::using(RateLimitClass::PublicWriting),
     CheckReauthentication::using(Reauthentication::None),
@@ -112,13 +113,13 @@ Route::post('/oneClickUnsubscribes', [UnsubscribeOneClick::class, '__invoke'])->
 
 // A person whose name the caller may not see is answered not found, as an id that names nobody (R129).
 Route::get('/people/{personId}/listSubscriptions', [ListPersonSubscriptions::class, '__invoke'])->middleware([
-    CheckPermission::namingPerson(Permission::MessagesSubscriptionOwn),
+    CheckPermission::byPath(onlyFor: [Relationship::Own, Relationship::ScopeSubject], namingPerson: []),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(...$personal),
 ]);
 Route::put('/people/{personId}/listSubscriptions/{mailingListId}', [ChangePersonSubscription::class, '__invoke'])->middleware([
-    CheckPermission::namingPerson(Permission::MessagesSubscriptionOwn),
+    CheckPermission::byPath(onlyFor: [Relationship::Own, Relationship::ScopeSubject], namingPerson: []),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(...$personal),
@@ -135,16 +136,16 @@ Route::post('/mailingLists', [CreateMailingList::class, '__invoke'])->middleware
     AnswerStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
-Route::get('/mailingLists/{mailingListId}', [ReadMailingList::class, '__invoke'])->middleware($view);
+Route::get('/mailingLists/{mailingListId}', [ReadMailingList::class, '__invoke'])->middleware($view(CheckPermission::byPath()));
 Route::patch('/mailingLists/{mailingListId}', [ChangeMailingList::class, '__invoke'])->middleware([
     ...$manage,
     DeclareRefusals::using(RefusalCode::InChargeElsewhere),
     RequireIfMatch::of('mailingListId'),
 ]);
 Route::get('/mailingLists/{mailingListId}/members', [ListMailingListMembers::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MessagesListViewMembers),
+    CheckPermission::byPath(resource: 'mailingListMember'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
-Route::get('/peopleSets', [ListPeopleSets::class, '__invoke'])->middleware($view);
+Route::get('/peopleSets', [ListPeopleSets::class, '__invoke'])->middleware($view(CheckPermission::byPath(resource: 'mailingList')));

@@ -312,7 +312,7 @@ final class PaymentsTest extends CheckoutTestCase
         $first = self::keysOf((string) $this->get('/portal/payments')->assertOk()->getContent(), $forms);
         $this->assertCount(4, array_unique($first), 'Four forms, four keys.');
 
-        $this->api->answer('POST', '/api/v1/invoices/'.$this->invoiceId.'/savedMethodCharges', 503, A::refusal('unavailable', 'The system cannot answer just now. Try again in a minute.'));
+        $this->api->answer('POST', '/api/v1/invoices/'.$this->invoiceId.'/pay', 503, A::refusal('unavailable', 'The system cannot answer just now. Try again in a minute.'));
         $this->post('/portal/payments/invoices/'.$this->invoiceId.'/savedMethodCharges', ['etag' => '"rTestTag"', 'idempotencyKey' => $first['saved'], PayWithSavedMethod::SHOWN => '1800 USD'])->assertRedirect('/portal/payments');
         $this->drawAfresh();
         $this->signInAsMember();
@@ -327,12 +327,12 @@ final class PaymentsTest extends CheckoutTestCase
     {
         $this->signInAsMember();
         $key = str_repeat('cd', 16);
-        $this->api->answer('POST', '/api/v1/invoices/'.$this->invoiceId.'/savedMethodCharges', 202, ['charge' => $this->charge('ordered'), 'creditApplied' => ['amount' => 0, 'currency' => 'USD']]);
+        $this->api->answer('POST', '/api/v1/invoices/'.$this->invoiceId.'/pay', 202, ['charge' => $this->charge('ordered'), 'creditApplied' => ['amount' => 0, 'currency' => 'USD']]);
         $chargeId = A::id('charge');
 
         $this->post('/portal/payments/invoices/'.$this->invoiceId.'/savedMethodCharges', ['etag' => '"rTestTag"', 'idempotencyKey' => $key, PayWithSavedMethod::SHOWN => '1800 USD'])
             ->assertStatus(303)->assertRedirect('/portal/payments/charges/'.$chargeId);
-        $this->assertSame($key, $this->api->callsTo('POST', '/api/v1/invoices/'.$this->invoiceId.'/savedMethodCharges')[0]['headers']['Idempotency-Key']);
+        $this->assertSame($key, $this->api->callsTo('POST', '/api/v1/invoices/'.$this->invoiceId.'/pay')[0]['headers']['Idempotency-Key']);
 
         $this->api->answer('GET', '/api/v1/charges/'.$chargeId, 200, $this->charge('pending'));
         $this->api->answer('GET', '/api/v1/charges/'.$chargeId, 200, $this->charge('failed', 'payerMustAct'));
@@ -356,10 +356,10 @@ final class PaymentsTest extends CheckoutTestCase
         $this->assertStringContainsString('name="'.PayWithSavedMethod::SHOWN.'" value="1500 USD"', $page);
         $tag = $this->invoice()['etag'];
         $this->assertStringContainsString('<input type="hidden" name="etag" value="'.e($tag).'">', $page, 'The form carries the tag of the invoice as its read gave it.');
-        $this->api->answer('POST', '/api/v1/invoices/'.$this->invoiceId.'/savedMethodCharges', 202, ['charge' => $this->charge('ordered'), 'creditApplied' => ['amount' => 1000, 'currency' => 'USD']]);
+        $this->api->answer('POST', '/api/v1/invoices/'.$this->invoiceId.'/pay', 202, ['charge' => $this->charge('ordered'), 'creditApplied' => ['amount' => 1000, 'currency' => 'USD']]);
         $this->post('/portal/payments/invoices/'.$this->invoiceId.'/savedMethodCharges', ['etag' => $tag, 'idempotencyKey' => str_repeat('cd', 16), PayWithSavedMethod::SHOWN => '1500 USD'])->assertStatus(303);
-        $this->assertSame(['expectedTotal' => ['amount' => 1500, 'currency' => 'USD']], $this->api->callsTo('POST', '/api/v1/invoices/'.$this->invoiceId.'/savedMethodCharges')[0]['body']);
-        $this->assertSame($tag, $this->api->callsTo('POST', '/api/v1/invoices/'.$this->invoiceId.'/savedMethodCharges')[0]['headers']['If-Match'] ?? null);
+        $this->assertSame(['expectedTotal' => ['amount' => 1500, 'currency' => 'USD']], $this->api->callsTo('POST', '/api/v1/invoices/'.$this->invoiceId.'/pay')[0]['body']);
+        $this->assertSame($tag, $this->api->callsTo('POST', '/api/v1/invoices/'.$this->invoiceId.'/pay')[0]['headers']['If-Match'] ?? null);
     }
 
     public function test_an_invoice_the_credit_pays_in_full_is_paid_with_the_credit_and_says_so(): void
@@ -370,7 +370,7 @@ final class PaymentsTest extends CheckoutTestCase
         $this->scriptPage(invoices: [$this->invoice()]);
 
         $this->get('/portal/payments')->assertOk()->assertSee('Pay with your credit')->assertDontSee('Pay $0.00');
-        $this->api->answer('POST', '/api/v1/invoices/'.$this->invoiceId.'/savedMethodCharges', 202, ['charge' => null, 'creditApplied' => ['amount' => 2500, 'currency' => 'USD']]);
+        $this->api->answer('POST', '/api/v1/invoices/'.$this->invoiceId.'/pay', 202, ['charge' => null, 'creditApplied' => ['amount' => 2500, 'currency' => 'USD']]);
 
         $this->post('/portal/payments/invoices/'.$this->invoiceId.'/savedMethodCharges', ['etag' => '"rTestTag"', 'idempotencyKey' => str_repeat('cd', 16), PayWithSavedMethod::SHOWN => '0 USD'])
             ->assertStatus(303)->assertRedirect('/portal/payments')->assertSessionHas(AdminFeedback::DONE, PayWithSavedMethod::PAID_WITH_CREDIT);
@@ -390,7 +390,7 @@ final class PaymentsTest extends CheckoutTestCase
     public function test_an_invoice_of_someone_elses_is_answered_as_one_that_does_not_exist(): void
     {
         $this->signInAsMember();
-        $this->api->answer('POST', '/api/v1/invoices/'.$this->invoiceId.'/savedMethodCharges', 404, A::refusal('notFound', 'There is no such invoice.'));
+        $this->api->answer('POST', '/api/v1/invoices/'.$this->invoiceId.'/pay', 404, A::refusal('notFound', 'There is no such invoice.'));
 
         $this->from('/portal/payments')->post('/portal/payments/invoices/'.$this->invoiceId.'/savedMethodCharges', ['etag' => '"rTestTag"', PayWithSavedMethod::SHOWN => '1800 USD'])->assertRedirect('/portal/payments');
         $this->scriptPage();

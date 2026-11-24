@@ -33,7 +33,7 @@ final class TimeEntryTagsTest extends TimeEntriesTestCase
 
             return [
                 'method' => 'PUT',
-                'uri' => '/api/v1/eventMeetings/'.$meeting->public_id.'/timeEntries/'.$teacher->public_id.'/correction',
+                'uri' => '/api/v1/eventMeetings/'.$meeting->public_id.'/timeEntries/'.$teacher->public_id.'/correct',
                 'body' => ['startedAt' => self::iso($meeting->starts_at), 'stoppedAt' => self::iso($meeting->ends_at), 'reason' => 'From the sign-in sheet.'],
                 'meanwhile' => function () use ($teacher): void {
                     DB::transaction(function () use ($teacher): void {

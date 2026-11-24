@@ -9,9 +9,7 @@ use App\Enums\Catalogue\CountedBy;
 use App\Enums\Catalogue\CredentialChange;
 use App\Enums\Catalogue\HardwareLayout;
 use App\Enums\Catalogue\HardwareType;
-use App\Enums\Catalogue\HoldingLimitType;
 use App\Enums\Catalogue\HookName;
-use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\QueueKey;
 use App\Enums\Catalogue\RateLimitClass;
@@ -22,6 +20,7 @@ use App\Enums\Catalogue\TokenScope;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Hardware\HardwareLocationType;
 use App\Enums\Integrations\ListedCapability;
+use App\Enums\Permissions\BuiltInHolder;
 use App\Support\Api\RefusalResponse;
 use App\Support\Contract\ContractError;
 
@@ -56,7 +55,7 @@ final readonly class CatalogueBlock
     /** The catalogues whose entries in the block say what each value means (a queue's as its `item`). */
     private const array EXPLAINED = [
         Relationship::class,
-        Permission::class,
+        BuiltInHolder::class,
         RateLimitClass::class,
         Reauthentication::class,
         CredentialChange::class,
@@ -123,17 +122,19 @@ final readonly class CatalogueBlock
     }
 
     /**
-     * The root block `x-catalogues`.
+     * The root block `x-catalogues`, with the catalogues of the permissions as the operations declare them
+     * ({@see PermissionCatalogue}) in their place.
      *
+     * @param  array<string, mixed>  $permissions  The catalogues `permissions`, `permissionRows` and `verbs`.
      * @return array<string, mixed>
      *
      * @throws ContractError Naming every value of a catalogue it explains whose case has no doc comment.
      */
-    public function block(): array
+    public function block(array $permissions): array
     {
         $problems = [];
         $block = [];
-        foreach ($this->catalogues() as $name => $build) {
+        foreach ($this->catalogues($permissions) as $name => $build) {
             try {
                 $block[$name] = $build();
             } catch (ContractError $error) {
@@ -150,14 +151,30 @@ final readonly class CatalogueBlock
     /**
      * How each catalogue of the block is written, in the block's order.
      *
+     * @param  array<string, mixed>  $permissions  The catalogues of the permissions, by name.
      * @return array<string, \Closure(): array<mixed>>
      */
-    private function catalogues(): array
+    private function catalogues(array $permissions): array
     {
+        $given = static fn (string $name): \Closure => static fn (): array => is_array($permissions[$name] ?? null) ? $permissions[$name] : [];
+
         return [
-            'areas' => static fn (): array => array_map(static fn (Area $area): string => $area->value, Area::cases()),
-            'relationships' => fn (): array => $this->each(Relationship::class, static fn (Relationship $relationship): array => $relationship->onlyUnder18() ? ['onlyUnder18' => true] : []),
-            'permissions' => $this->permissions(...),
+            'areas' => static function (): array {
+                $areas = [];
+                foreach (Area::cases() as $area) {
+                    $areas[$area->value] = ['title' => $area->title()];
+                }
+
+                return $areas;
+            },
+            'relationships' => fn (): array => $this->each(Relationship::class, static fn (Relationship $relationship): array => [
+                'title' => $relationship->title(),
+                ...($relationship->onlyUnder18() ? ['onlyUnder18' => true] : []),
+            ]),
+            'builtInHolders' => fn (): array => $this->each(BuiltInHolder::class, static fn (BuiltInHolder $holder): array => ['title' => $holder->title()]),
+            'permissions' => $given('permissions'),
+            'permissionRows' => $given('permissionRows'),
+            'verbs' => $given('verbs'),
             'rateLimitClasses' => fn (): array => $this->each(RateLimitClass::class, static fn (RateLimitClass $class): array => [
                 'countedBy' => array_map(static fn (CountedBy $counted): string => $counted->value, $class->countedBy()),
                 'limits' => self::LIMITS,
@@ -214,34 +231,6 @@ final readonly class CatalogueBlock
         }
 
         return $meanings;
-    }
-
-    /**
-     * The permissions, each with its area, level and what else holds it, and its marks (R190).
-     *
-     * @return array<string, array<string, mixed>>
-     */
-    private function permissions(): array
-    {
-        return $this->each(Permission::class, function (Permission $permission): array {
-            $entry = ['area' => $permission->area()->value, 'level' => $permission->level()->value ?? 'apart'];
-            $relationships = array_map(static fn (Relationship $relationship): string => $relationship->value, $permission->relationships());
-            if ($relationships !== []) {
-                $entry['relationships'] = $relationships;
-            }
-            if ($permission->readsPersonalData()) {
-                $entry['readsPersonalData'] = true;
-            }
-            if ($permission->heldInGoodStanding()) {
-                $entry['heldInGoodStanding'] = true;
-            }
-            $limits = array_map(static fn (HoldingLimitType $type): string => $type->value, $permission->mayBeLimitedTo());
-            if ($limits !== []) {
-                $entry['mayBeLimitedTo'] = $limits;
-            }
-
-            return $entry;
-        });
     }
 
     /**

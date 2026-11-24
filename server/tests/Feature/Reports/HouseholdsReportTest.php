@@ -43,7 +43,7 @@ final class HouseholdsReportTest extends ReportsTestCase
         $this->assertSame([$row($family['minor'], false, false)], $kept, 'Kept to the people on the account with no date of birth on record.');
         $this->assertSame([null, null, null], array_column($unseen, 'dateOfBirthOnRecord'), 'Empty for a reader who does not see ages.');
         $this->callOperation('POST', '/api/v1/reports/households/runs', ['on' => $this->day(), 'parameters' => ['withoutDateOfBirth' => 'true']], $names)
-            ->assertStatus(403)->assertJsonPath('error.permission', Permission::MembersPersonViewAge->value);
+            ->assertStatus(403)->assertJsonPath('error.permission', Permission::MembersDateOfBirthView->value);
     }
 
     public function test_it_reads_the_same_statements_for_more_households(): void
@@ -70,7 +70,7 @@ final class HouseholdsReportTest extends ReportsTestCase
      */
     private function reader(bool $seesAges): array
     {
-        [, $headers] = $this->signedIn([Permission::ReportsReportRun, Permission::MembersMembershipList, ...($seesAges ? [Permission::MembersPersonViewAge] : [])]);
+        [, $headers] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersMembershipView, Permission::MembersReferralView, ...($seesAges ? [Permission::MembersDateOfBirthView] : [])]);
 
         return $headers;
     }

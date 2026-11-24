@@ -114,7 +114,7 @@ final class ShellAccessMergeTest extends PermissionsTestCase
         $listed = $this->asSomeone(fn (): Person => $this->fixture->withSignIn());
         $kept = $this->person();
         $this->list((object) [$listed->public_id => true]);
-        $uri = '/api/v1/people/'.$kept->public_id.'/signInMerges';
+        $uri = '/api/v1/people/'.$kept->public_id.'/mergeWithSignIn';
         $body = ['mergedPersonId' => $listed->public_id, 'keepSignInOfPersonId' => $listed->public_id];
 
         $refused = $this->callOperation('POST', $uri, $body, $this->withTagOf('/api/v1/people/'.$kept->public_id, $this->signedIn($manager)));
@@ -128,7 +128,7 @@ final class ShellAccessMergeTest extends PermissionsTestCase
         $this->assertSame([$kept->public_id => true], array_intersect_key($this->listed(), [$listed->public_id => true, $kept->public_id => true]));
         $unlisted = $this->asSomeone(fn (): Person => $this->fixture->withSignIn());
         $into = $this->person();
-        $this->callOperation('POST', '/api/v1/people/'.$into->public_id.'/signInMerges', ['mergedPersonId' => $unlisted->public_id, 'keepSignInOfPersonId' => $unlisted->public_id], $this->withTagOf('/api/v1/people/'.$into->public_id, $this->signedIn($manager)))
+        $this->callOperation('POST', '/api/v1/people/'.$into->public_id.'/mergeWithSignIn', ['mergedPersonId' => $unlisted->public_id, 'keepSignInOfPersonId' => $unlisted->public_id], $this->withTagOf('/api/v1/people/'.$into->public_id, $this->signedIn($manager)))
             ->assertStatus(200);
     }
 

@@ -84,7 +84,7 @@ final class PresencesScreenTest extends AdminScreenTestCase
 
     public function test_a_refused_list_is_drawn_in_the_lists_place_and_the_entry_is_drawn_disabled_for_a_person_without_the_permission(): void
     {
-        $this->signInHolding(['access.record.view']);
+        $this->signInHolding(['access.accessRecord.view', 'access.toolSession.view']);
         $this->api->answer('GET', '/api/v1/presences', 403, A::refusal('permissionMissing', 'You may not see who is in the building.', permission: 'access.presence.view'));
 
         $page = $this->get('/admin/presences');
@@ -96,7 +96,7 @@ final class PresencesScreenTest extends AdminScreenTestCase
 
     public function test_the_hardware_page_lists_a_wall_display_by_the_words_of_its_type(): void
     {
-        $this->signInHolding(['access.hardware.view']);
+        $this->signInHolding(['access.hardware.view', 'access.hardwareRelease.view']);
         $this->api->answer('GET', '/api/v1/hardware', 200, A::list([H::hardware()]));
         $this->api->answer('GET', '/api/v1/hardwareReleases', 200, A::list([]));
 

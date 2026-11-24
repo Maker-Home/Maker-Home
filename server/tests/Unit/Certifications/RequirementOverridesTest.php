@@ -49,9 +49,9 @@ final class RequirementOverridesTest extends TestCase
         $person = new Person;
         $person->id = 41;
 
-        $this->assertNull(self::overrides([new PermissionGiving(Permission::CertificationsHoldingGrant, null)])->refusal(ActedBy::person($person), $certification));
-        $this->assertInstanceOf(Refusal::class, self::overrides([new PermissionGiving(Permission::CertificationsHoldingView, null)])->refusal(ActedBy::person($person), $certification));
-        $this->assertInstanceOf(Refusal::class, self::overrides([new PermissionGiving(Permission::CertificationsHoldingGrant, null)])->refusal(ActedBy::system(), $certification));
+        $this->assertNull(self::overrides([new PermissionGiving(Permission::CertificationsCertificationHoldingCreate, null)])->refusal(ActedBy::person($person), $certification));
+        $this->assertInstanceOf(Refusal::class, self::overrides([new PermissionGiving(Permission::CertificationsCertificationHoldingView, Permission::CertificationsCertificationHoldingMineView, null)])->refusal(ActedBy::person($person), $certification));
+        $this->assertInstanceOf(Refusal::class, self::overrides([new PermissionGiving(Permission::CertificationsCertificationHoldingCreate, null)])->refusal(ActedBy::system(), $certification));
     }
 
     /**
@@ -82,9 +82,9 @@ final class RequirementOverridesTest extends TestCase
         };
 
         return new RequirementOverrides($roles, new FixedKeyPermissions([
-            self::GRANTING_KEY => [Permission::CertificationsHoldingGrant],
+            self::GRANTING_KEY => [Permission::CertificationsCertificationHoldingCreate],
             self::ADMIN_KEY => [Permission::SystemGlobalAdmin],
-            self::BARE_KEY => [Permission::CertificationsHoldingView, Permission::MembersPersonView],
+            self::BARE_KEY => [Permission::CertificationsCertificationHoldingView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView],
         ]));
     }
 

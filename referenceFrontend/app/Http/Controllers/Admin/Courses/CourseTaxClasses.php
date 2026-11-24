@@ -191,7 +191,7 @@ final readonly class CourseTaxClasses
     private function toSet(?array $current, Request $request): array
     {
         $chosen = FormInput::named($request, self::FIELD);
-        if ($current === null || $chosen === [] || ! $this->access->holds(PermissionKey::MoneyTaxTableManage)) {
+        if ($current === null || $chosen === [] || ! $this->access->holds(PermissionKey::MoneyTaxClassEdit)) {
             return [];
         }
         $advisedBy = FormInput::filled($request, self::ADVISED_BY);

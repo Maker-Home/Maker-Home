@@ -129,7 +129,7 @@ final class AdminSearchTest extends AdminScreenTestCase
 
     public function test_each_group_draws_its_own_number_of_lines_and_see_all_as_its_last_line_where_it_has_more(): void
     {
-        $this->signInHolding(['members.person.list', 'events.event.viewAll', 'members.plan.view', 'money.invoice.list']);
+        $this->signInHolding(['members.person.identify', 'members.personList.view', 'events.event.view', 'events.eventPublisher.view', 'members.plan.view', 'money.invoice.view']);
         $lines = static fn (string $word, int $count): array => array_map(static fn (int $at): array => self::line($word.$at, 'Sample '.$word.' '.$at), range(1, $count));
         $this->api->answer('GET', self::GROUPS, 200, self::found([
             self::group('people', $lines('person', 9)),
@@ -208,7 +208,7 @@ final class AdminSearchTest extends AdminScreenTestCase
 
     public function test_lines_in_several_groups_stand_under_their_headings_in_the_servers_order_each_a_link_to_its_page(): void
     {
-        $this->signInHolding(['members.person.list', 'events.event.viewAll', 'members.plan.view']);
+        $this->signInHolding(['members.person.identify', 'members.personList.view', 'events.event.view', 'events.eventPublisher.view', 'members.plan.view']);
         $this->api->answer('GET', self::GROUPS, 200, self::found([
             self::group('people', [self::line('alex', 'Alex Sample', [['start' => 0, 'length' => 4]], 'Sample plan · In good standing')]),
             self::group('events', [self::line('open', 'Open night', detail: 'Main room')], 'eventsNext'),
@@ -322,7 +322,7 @@ final class AdminSearchTest extends AdminScreenTestCase
     public function test_any_other_refusal_is_answered_as_every_screen_answers_it(): void
     {
         $this->signInHolding([]);
-        $this->api->answer('GET', self::GROUPS, 403, A::refusal('permissionMissing', 'You may not search.', permission: 'system.search.own'));
+        $this->api->answer('GET', self::GROUPS, 403, A::refusal('permissionMissing', 'You may not search.', permission: 'system.search.view', 'system.search.mine.view'));
 
         $page = $this->get('/admin/search?search=alex');
 
@@ -332,7 +332,7 @@ final class AdminSearchTest extends AdminScreenTestCase
 
     public function test_a_past_line_is_greyed_and_says_which_in_its_groups_word(): void
     {
-        $this->signInHolding(['events.course.view', 'events.event.viewAll']);
+        $this->signInHolding(['events.course.view', 'events.event.view', 'events.eventPublisher.view']);
         $this->api->answer('GET', self::GROUPS, 200, self::found([
             self::group('events', [self::line('over', 'Old night', detail: 'Canceled', past: true)]),
             self::group('courses', [self::line('gone', 'Old course', past: true), self::line('kept', 'New course')]),
@@ -348,7 +348,7 @@ final class AdminSearchTest extends AdminScreenTestCase
 
     public function test_a_group_with_no_page_of_its_own_draws_its_lines_without_a_link(): void
     {
-        $this->signInHolding(['money.invoice.list']);
+        $this->signInHolding(['money.invoice.view']);
         $this->api->answer('GET', self::GROUPS, 200, self::found([
             self::group('invoices', [self::line('bill', 'Sample Payer', detail: '$25.00 owed')]),
             self::group('documents', [self::line('page', 'Sample page')]),
@@ -410,7 +410,7 @@ final class AdminSearchTest extends AdminScreenTestCase
 
     public function test_see_all_of_the_documents_is_at_the_documents_address_and_the_old_one_leads_there(): void
     {
-        $this->signInHolding(['messages.document.viewAll']);
+        $this->signInHolding(['messages.document.view']);
         $path = self::GROUPS.'/documents/results';
         $this->api->answer('GET', $path, 200, A::list([self::line('rules', 'Shop rules')], 'pageTwo'));
 
@@ -425,7 +425,7 @@ final class AdminSearchTest extends AdminScreenTestCase
 
     public function test_see_all_lists_one_group_a_page_at_a_time_with_next_and_previous_and_no_total(): void
     {
-        $this->signInHolding(['events.event.viewAll']);
+        $this->signInHolding(['events.event.view', 'events.eventPublisher.view']);
         $path = self::GROUPS.'/events/results';
         $this->api->answer('GET', $path, 200, A::list([self::line('first', 'Open night')], 'pageTwo'));
         $this->api->answer('GET', $path, 200, A::list([self::line('second', 'Late night')], 'pageThree'));

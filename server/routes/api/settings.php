@@ -8,7 +8,6 @@
 
 declare(strict_types=1);
 
-use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
@@ -28,19 +27,19 @@ use App\Http\Middleware\RequireIfMatch;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/settings', [ListSettings::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::SystemSettingView),
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::get('/settings/{settingKey}', [ReadSetting::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::SystemSettingView),
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::put('/settings/{settingKey}', [SetSetting::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::SystemSettingManage),
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
@@ -48,7 +47,7 @@ Route::put('/settings/{settingKey}', [SetSetting::class, '__invoke'])->middlewar
     RequireIfMatch::of('settingKey'),
 ]);
 Route::patch('/settings/{settingKey}', [ChangeSetting::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::SystemSettingManage),
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
@@ -56,7 +55,7 @@ Route::patch('/settings/{settingKey}', [ChangeSetting::class, '__invoke'])->midd
     RequireIfMatch::of('settingKey'),
 ]);
 Route::delete('/settings/{settingKey}', [ClearSetting::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::SystemSettingManage),
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
@@ -65,7 +64,7 @@ Route::delete('/settings/{settingKey}', [ClearSetting::class, '__invoke'])->midd
 ]);
 // The payment settings page's one read: the matrix and the refunds of imported payments (PAY-4, ADM-18).
 Route::get('/paymentSettings', [ReadPaymentSettings::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::SystemSettingView),
+    CheckPermission::byPath(resource: 'setting'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),

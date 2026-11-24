@@ -34,7 +34,7 @@ final class OnboardingCourseStepsTest extends PortalTestCase
     private const string PAGE = '/portal/onboarding/'.self::NEW_MEMBER.'?course=orientationxxxxxxxxxxx';
 
     /** What a guide holds by their instructor certification, within the course. */
-    private const array GUIDE = ['members.identityCheck.view', 'members.identityCheck.record', 'members.courseField.set', 'certifications.holding.view', 'certifications.holding.grant'];
+    private const array GUIDE = ['members.identityCheck.view', 'members.identityCheck.create', 'members.courseField.edit', 'certifications.certificationHolding.view', 'certifications.certificationHolding.create'];
 
     /** Every field the course lists, as the read names them among those the caller may set. */
     private const array SETTABLE = [['field' => 'privatePhoto'], ['field' => 'dateOfBirth'], ['field' => 'emergencyContact'], ['field' => 'profileField', 'profileFieldKey' => 'skills']];

@@ -53,7 +53,7 @@ final readonly class HoldRecoveryCase
         $caller = Caller::of($request);
         $admin = $this->actors->of($caller);
         if ($admin === null) {
-            return StandardRefusals::permissionMissing(Permission::MoneyRecoveryWork);
+            return StandardRefusals::permissionMissing(Permission::MoneyRecoveryCaseHold);
         }
         $pending = $this->keyColumns->refusal($admin, 'hold recovery cases', ['recovery_holds.held_by_integration_key_id', 'recovery_holds.released_by_integration_key_id']);
         if ($pending !== null) {

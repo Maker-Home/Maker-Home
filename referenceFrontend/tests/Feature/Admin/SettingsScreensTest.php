@@ -50,7 +50,7 @@ final class SettingsScreensTest extends SystemScreenTestCase
 
     public function test_the_organization_card_shows_the_logo_with_upload_and_remove_behind_its_question_and_the_header_draws_it(): void
     {
-        $this->signInHolding(PermissionKey::SystemSettingView, PermissionKey::SystemSettingManage);
+        $this->signInHolding(PermissionKey::SystemSettingView, PermissionKey::SystemSettingDelete, PermissionKey::SystemSettingEdit);
         $this->answer('GET', '/api/v1/organization', 200, A::organization('America/New_York', A::organizationLogo()));
         $this->answer('GET', '/api/v1/settings', 200, ['items' => [], 'nextCursor' => null]);
 
@@ -73,7 +73,7 @@ final class SettingsScreensTest extends SystemScreenTestCase
 
     public function test_without_a_logo_the_card_says_the_header_shows_the_name_and_offers_no_remove(): void
     {
-        $this->signInHolding(PermissionKey::SystemSettingView, PermissionKey::SystemSettingManage);
+        $this->signInHolding(PermissionKey::SystemSettingView, PermissionKey::SystemSettingDelete, PermissionKey::SystemSettingEdit);
         $this->organizationIn();
         $this->answer('GET', '/api/v1/settings', 200, ['items' => [], 'nextCursor' => null]);
 
@@ -103,7 +103,7 @@ final class SettingsScreensTest extends SystemScreenTestCase
 
     public function test_an_upload_sends_the_file_as_chosen_and_redraws_the_card_and_the_brand_in_place(): void
     {
-        $this->signInHolding(PermissionKey::SystemSettingView, PermissionKey::SystemSettingManage);
+        $this->signInHolding(PermissionKey::SystemSettingView, PermissionKey::SystemSettingDelete, PermissionKey::SystemSettingEdit);
         $this->answer('PUT', '/api/v1/organization/logo', 200, A::organization('America/New_York', A::organizationLogo()));
         $page = 'http://localhost/admin/settings';
         $bytes = self::tinyPng();
@@ -119,7 +119,7 @@ final class SettingsScreensTest extends SystemScreenTestCase
 
     public function test_a_file_the_server_refuses_is_said_in_the_card_in_its_words_and_nothing_else_is_lost(): void
     {
-        $this->signInHolding(PermissionKey::SystemSettingView, PermissionKey::SystemSettingManage);
+        $this->signInHolding(PermissionKey::SystemSettingView, PermissionKey::SystemSettingDelete, PermissionKey::SystemSettingEdit);
         $this->organizationIn();
         $this->answer('GET', '/api/v1/settings', 200, ['items' => [], 'nextCursor' => null]);
         $this->refuse('PUT', '/api/v1/organization/logo', 422, 'fileRefused', 'That file is not a PNG, JPEG or WebP picture.');
@@ -138,7 +138,7 @@ final class SettingsScreensTest extends SystemScreenTestCase
 
     public function test_remove_sends_the_removal_once_and_says_so(): void
     {
-        $this->signInHolding(PermissionKey::SystemSettingView, PermissionKey::SystemSettingManage);
+        $this->signInHolding(PermissionKey::SystemSettingView, PermissionKey::SystemSettingDelete, PermissionKey::SystemSettingEdit);
         $this->answer('DELETE', '/api/v1/organization/logo', 204);
         $page = 'http://localhost/admin/settings';
 
@@ -307,7 +307,7 @@ final class SettingsScreensTest extends SystemScreenTestCase
 
     public function test_a_setting_shows_its_default_beside_its_value_and_the_confirm_shows_both_and_its_history_is_one_search(): void
     {
-        $this->signInHolding(PermissionKey::SystemSettingView, PermissionKey::SystemSettingManage);
+        $this->signInHolding(PermissionKey::SystemSettingView, PermissionKey::SystemSettingDelete, PermissionKey::SystemSettingEdit);
         $this->organizationIn();
         $this->answer('GET', '/api/v1/settings/backupStaleAfterHours', 200, self::setting('backupStaleAfterHours', 48, type: 'integer', overrides: ['default' => 26]));
 
@@ -338,7 +338,7 @@ final class SettingsScreensTest extends SystemScreenTestCase
 
     public function test_a_secret_left_empty_is_not_sent_and_its_field_says_to_type_the_new_value(): void
     {
-        $this->signInHolding(PermissionKey::SystemSettingView, PermissionKey::SystemSettingManage);
+        $this->signInHolding(PermissionKey::SystemSettingView, PermissionKey::SystemSettingDelete, PermissionKey::SystemSettingEdit);
         $this->organizationIn();
 
         $this->post('/admin/settings/mailApiKey', ['type' => 'text', 'value' => '', 'wasSecret' => '1', 'etag' => self::TAG])
@@ -394,7 +394,7 @@ final class SettingsScreensTest extends SystemScreenTestCase
 
     public function test_a_structured_list_is_offered_only_to_be_replaced_and_is_sent_as_a_list(): void
     {
-        $this->signInHolding(PermissionKey::SystemSettingView, PermissionKey::SystemSettingManage);
+        $this->signInHolding(PermissionKey::SystemSettingView, PermissionKey::SystemSettingDelete, PermissionKey::SystemSettingEdit);
         $this->organizationIn();
         $this->answer('GET', '/api/v1/settings/outboundHttpPrivateHosts', 200, self::setting('outboundHttpPrivateHosts', ['one.example.org'], type: 'structured'));
         $this->answer('PUT', '/api/v1/settings/outboundHttpPrivateHosts', 200, self::setting('outboundHttpPrivateHosts', ['one.example.org', 'two.example.org'], type: 'structured'));
@@ -410,7 +410,7 @@ final class SettingsScreensTest extends SystemScreenTestCase
 
     public function test_a_structured_value_read_and_sent_back_keeps_its_empty_objects_and_its_keys_that_are_numbers(): void
     {
-        $this->signInHolding(PermissionKey::SystemSettingView, PermissionKey::SystemSettingManage);
+        $this->signInHolding(PermissionKey::SystemSettingView, PermissionKey::SystemSettingDelete, PermissionKey::SystemSettingEdit);
         $this->organizationIn();
         $value = json_decode('{"1":"one","2":{},"bands":[{"below":13},{}]}', false, 512, JSON_THROW_ON_ERROR);
         $this->answer('GET', '/api/v1/settings/ageBands', 200, self::setting('ageBands', $value, type: 'structured'));
@@ -425,7 +425,7 @@ final class SettingsScreensTest extends SystemScreenTestCase
 
     public function test_an_emptied_map_reads_as_an_object_keeps_its_patch_form_and_is_sent_as_one(): void
     {
-        $this->signInHolding(PermissionKey::SystemSettingView, PermissionKey::SystemSettingManage);
+        $this->signInHolding(PermissionKey::SystemSettingView, PermissionKey::SystemSettingDelete, PermissionKey::SystemSettingEdit);
         $this->organizationIn();
         $this->answer('GET', '/api/v1/settings/ageBands', 200, self::setting('ageBands', new \stdClass, type: 'structured'));
         $this->answer('PUT', '/api/v1/settings/ageBands', 200, self::setting('ageBands', new \stdClass, type: 'structured'));
@@ -442,7 +442,7 @@ final class SettingsScreensTest extends SystemScreenTestCase
 
     public function test_a_setting_kept_by_key_is_offered_only_its_change_in_place(): void
     {
-        $this->signInHolding(PermissionKey::SystemSettingView, PermissionKey::SystemSettingManage);
+        $this->signInHolding(PermissionKey::SystemSettingView, PermissionKey::SystemSettingDelete, PermissionKey::SystemSettingEdit);
         $this->organizationIn();
         $this->answer('GET', '/api/v1/settings/shellAccessPersonIds', 200, self::setting('shellAccessPersonIds', (object) ['h4Tq9ZsLw2RxK7nVb5McJp' => true], type: 'structured', overrides: ['keyed' => true, 'default' => new \stdClass]));
 
@@ -457,7 +457,7 @@ final class SettingsScreensTest extends SystemScreenTestCase
 
     public function test_a_setting_kept_by_key_and_stored_encrypted_is_still_offered_its_change_in_place(): void
     {
-        $this->signInHolding(PermissionKey::SystemSettingView, PermissionKey::SystemSettingManage);
+        $this->signInHolding(PermissionKey::SystemSettingView, PermissionKey::SystemSettingDelete, PermissionKey::SystemSettingEdit);
         $this->organizationIn();
         $this->answer('GET', '/api/v1/settings/importChatTransport', 200, self::setting('importChatTransport', null, secret: true, type: 'structured', overrides: ['keyed' => true]));
         $this->reauthenticationNeededFor('PATCH', '/api/v1/settings/importChatTransport');
@@ -481,7 +481,7 @@ final class SettingsScreensTest extends SystemScreenTestCase
 
     public function test_a_structured_value_that_is_not_json_is_not_sent_and_its_field_is_marked(): void
     {
-        $this->signInHolding(PermissionKey::SystemSettingView, PermissionKey::SystemSettingManage);
+        $this->signInHolding(PermissionKey::SystemSettingView, PermissionKey::SystemSettingDelete, PermissionKey::SystemSettingEdit);
         $this->organizationIn();
         $this->answer('GET', '/api/v1/settings/ageBands', 200, self::setting('ageBands', [], type: 'structured'));
 
@@ -494,7 +494,7 @@ final class SettingsScreensTest extends SystemScreenTestCase
 
     public function test_a_secret_whole_number_is_drawn_as_a_number_never_filled_and_sent_as_a_number(): void
     {
-        $this->signInHolding(PermissionKey::SystemSettingView, PermissionKey::SystemSettingManage);
+        $this->signInHolding(PermissionKey::SystemSettingView, PermissionKey::SystemSettingDelete, PermissionKey::SystemSettingEdit);
         $this->organizationIn();
         $this->answer('GET', '/api/v1/settings/plugins.mail.port', 200, self::setting('plugins.mail.port', null, secret: true, type: 'integer'));
         $this->answer('PUT', '/api/v1/settings/plugins.mail.port', 200, self::setting('plugins.mail.port', null, secret: true, type: 'integer'));
@@ -510,7 +510,7 @@ final class SettingsScreensTest extends SystemScreenTestCase
 
     public function test_keeping_a_value_a_secret_is_a_confirm_that_says_it_is_never_shown_again_and_how_it_becomes_plain(): void
     {
-        $this->signInHolding(PermissionKey::SystemSettingView, PermissionKey::SystemSettingManage);
+        $this->signInHolding(PermissionKey::SystemSettingView, PermissionKey::SystemSettingDelete, PermissionKey::SystemSettingEdit);
         $this->organizationIn();
         $this->answer('GET', '/api/v1/settings/organization.name', 200, self::setting('organization.name', 'A sample place'));
 
@@ -527,7 +527,7 @@ final class SettingsScreensTest extends SystemScreenTestCase
 
     public function test_a_setting_that_is_set_offers_its_default_behind_a_confirm_and_one_that_is_not_does_not(): void
     {
-        $this->signInHolding(PermissionKey::SystemSettingView, PermissionKey::SystemSettingManage);
+        $this->signInHolding(PermissionKey::SystemSettingView, PermissionKey::SystemSettingDelete, PermissionKey::SystemSettingEdit);
         $this->organizationIn();
         $this->answer('GET', '/api/v1/settings/organization.name', 200, self::setting('organization.name', 'A sample place'));
         $this->answer('GET', '/api/v1/settings/signIn.tokenSeconds', 200, self::setting('signIn.tokenSeconds', 600, isSet: false, type: 'integer'));
@@ -566,7 +566,7 @@ final class SettingsScreensTest extends SystemScreenTestCase
 
     public function test_putting_a_setting_back_to_its_default_goes_through_the_reauthentication_and_is_sent_once(): void
     {
-        $this->signInHolding(PermissionKey::SystemSettingView, PermissionKey::SystemSettingManage);
+        $this->signInHolding(PermissionKey::SystemSettingView, PermissionKey::SystemSettingDelete, PermissionKey::SystemSettingEdit);
         $this->reauthenticationNeededFor('DELETE', '/api/v1/settings/organization.name');
         $this->answer('DELETE', '/api/v1/settings/organization.name', 200, self::setting('organization.name', null, isSet: false));
 
@@ -593,7 +593,7 @@ final class SettingsScreensTest extends SystemScreenTestCase
 
     public function test_saving_a_value_goes_through_the_reauthentication_and_is_sent_again_once_it_is_given(): void
     {
-        $this->signInHolding(PermissionKey::SystemSettingView, PermissionKey::SystemSettingManage);
+        $this->signInHolding(PermissionKey::SystemSettingView, PermissionKey::SystemSettingDelete, PermissionKey::SystemSettingEdit);
         $this->reauthenticationNeededFor('PUT', '/api/v1/settings/signIn.tokenSeconds');
         $this->answer('PUT', '/api/v1/settings/signIn.tokenSeconds', 200, self::setting('signIn.tokenSeconds', 900));
 
@@ -630,7 +630,7 @@ final class SettingsScreensTest extends SystemScreenTestCase
 
     public function test_a_field_the_api_finds_at_fault_is_marked_on_the_form_with_what_was_typed(): void
     {
-        $this->signInHolding(PermissionKey::SystemSettingView, PermissionKey::SystemSettingManage);
+        $this->signInHolding(PermissionKey::SystemSettingView, PermissionKey::SystemSettingDelete, PermissionKey::SystemSettingEdit);
         $this->organizationIn();
         $this->refuse('PUT', '/api/v1/settings/signIn.tokenSeconds', 400, 'malformed', 'Check the value.', ['value' => 'This must be at least 60.']);
         $this->answer('GET', '/api/v1/settings/signIn.tokenSeconds', 200, self::setting('signIn.tokenSeconds', 600, type: 'integer'));
@@ -728,7 +728,7 @@ final class SettingsScreensTest extends SystemScreenTestCase
 
     public function test_saving_a_value_in_place_redraws_the_head_the_card_and_the_details_and_a_refusal_stands_beside_the_form(): void
     {
-        $this->signInHolding(PermissionKey::SystemSettingView, PermissionKey::SystemSettingManage);
+        $this->signInHolding(PermissionKey::SystemSettingView, PermissionKey::SystemSettingDelete, PermissionKey::SystemSettingEdit);
         $this->organizationIn();
         $page = 'http://localhost/admin/settings/signIn.tokenSeconds';
         $this->refuse('PUT', '/api/v1/settings/signIn.tokenSeconds', 400, 'malformed', 'Check the value.', ['value' => 'This must be at least 60.']);
@@ -754,7 +754,7 @@ final class SettingsScreensTest extends SystemScreenTestCase
 
     public function test_a_save_goes_with_the_tag_its_form_was_drawn_with_and_a_change_made_since_is_drawn_in_place_with_the_setting_as_it_stands(): void
     {
-        $this->signInHolding(PermissionKey::SystemSettingView, PermissionKey::SystemSettingManage);
+        $this->signInHolding(PermissionKey::SystemSettingView, PermissionKey::SystemSettingDelete, PermissionKey::SystemSettingEdit);
         $this->organizationIn();
         $page = 'http://localhost/admin/settings/signIn.tokenSeconds';
         $newer = '"r4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c"';
@@ -777,7 +777,7 @@ final class SettingsScreensTest extends SystemScreenTestCase
 
     public function test_a_save_in_place_that_asks_for_a_reauthentication_answers_the_page_that_holds_the_dialog(): void
     {
-        $this->signInHolding(PermissionKey::SystemSettingView, PermissionKey::SystemSettingManage);
+        $this->signInHolding(PermissionKey::SystemSettingView, PermissionKey::SystemSettingDelete, PermissionKey::SystemSettingEdit);
         $this->organizationIn();
         $page = 'http://localhost/admin/settings/signIn.tokenSeconds';
         $this->reauthenticationNeededFor('PUT', '/api/v1/settings/signIn.tokenSeconds');
@@ -794,7 +794,7 @@ final class SettingsScreensTest extends SystemScreenTestCase
 
     public function test_reset_in_place_redraws_the_head_without_reset_and_the_card_with_the_default(): void
     {
-        $this->signInHolding(PermissionKey::SystemSettingView, PermissionKey::SystemSettingManage);
+        $this->signInHolding(PermissionKey::SystemSettingView, PermissionKey::SystemSettingDelete, PermissionKey::SystemSettingEdit);
         $page = 'http://localhost/admin/settings/organization.name';
         $this->answer('DELETE', '/api/v1/settings/organization.name', 200, self::setting('organization.name', null, isSet: false));
 

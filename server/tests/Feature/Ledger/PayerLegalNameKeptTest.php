@@ -57,7 +57,7 @@ final class PayerLegalNameKeptTest extends LedgerTestCase
         $payer = $this->payer('First Legal Name');
         $invoice = $this->ledgerRows->invoice($payer, [900]);
         $payment = $this->ledgerRows->pay($invoice, 400);
-        [, $admin] = $this->signedIn([Permission::MoneyInvoiceView, Permission::MoneyPaymentView, Permission::MembersPersonView]);
+        [, $admin] = $this->signedIn([Permission::MoneyInvoiceView, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
 
         $this->assertInstanceOf(IdentityCheck::class, $this->app->make(LegalNameAcceptance::class)->record($payer->refresh(), IdentityDocumentType::Passport, ActedBy::person($this->people->person()), 'Checked Legal Name'));
         $this->assertSame('Checked Legal Name', $payer->refresh()->legal_name, 'The ID check locked a new name.');
@@ -99,7 +99,7 @@ final class PayerLegalNameKeptTest extends LedgerTestCase
 
         $this->assertSame([$kept->id, $kept->id], [(int) DB::table('invoices')->where('id', $invoice->id)->value('payer_person_id'), (int) DB::table('payments')->where('id', $payment->id)->value('payer_person_id')]);
         $this->assertSame(['Merged Legal Name', 'Merged Legal Name'], [$this->storedName($invoice), $this->storedName($payment)]);
-        [, $admin] = $this->signedIn([Permission::MoneyInvoiceView, Permission::MoneyPaymentView, Permission::MembersPersonView]);
+        [, $admin] = $this->signedIn([Permission::MoneyInvoiceView, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $this->callOperation('GET', '/api/v1/invoices/'.$invoice->public_id, headers: $admin)->assertStatus(200)
             ->assertJsonPath('payer.id', $kept->public_id)->assertJsonPath('raisedFor.id', $kept->public_id)->assertJsonPath('raisedFor.legalName', 'Merged Legal Name');
     }
@@ -135,7 +135,7 @@ final class PayerLegalNameKeptTest extends LedgerTestCase
         $this->assertTrue(DB::transaction(fn (): mixed => $this->app->make(Households::class)->changePayer($family['household'], $new)));
 
         // The new payer as an admin who reads every invoice and runs reports, and who may see their own profile alone.
-        [, $asNew] = $this->signedIn([Permission::ReportsReportRun, Permission::MoneyInvoiceList, Permission::MoneyInvoiceView], person: $new);
+        [, $asNew] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MoneyInvoiceView, Permission::MoneyInvoiceView], person: $new);
         $read = $this->callOperation('GET', '/api/v1/invoices/'.$invoice->public_id, headers: $asNew)->assertStatus(200)
             ->assertJsonPath('payer.id', $new->public_id)->assertJsonMissingPath('raisedFor');
         $this->assertStringNotContainsString($formerName, (string) $read->getContent());
@@ -154,7 +154,7 @@ final class PayerLegalNameKeptTest extends LedgerTestCase
         $this->assertCount(1, $owed);
         $this->assertSame($new->refresh()->legal_name, array_column((array) $owed[0]['cells'], 'value', 'column')['payerLegalName'] ?? null, 'The row of the new payer names the new payer, not the name kept for the former.');
 
-        [, $admin] = $this->signedIn([Permission::MoneyInvoiceView, Permission::MembersPersonView]);
+        [, $admin] = $this->signedIn([Permission::MoneyInvoiceView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $this->callOperation('GET', '/api/v1/invoices/'.$invoice->public_id, headers: $admin)->assertStatus(200)
             ->assertJsonPath('raisedFor.id', $former->public_id)->assertJsonPath('raisedFor.legalName', $formerName);
         $this->callOperation('GET', '/api/v1/invoices/'.$invoice->public_id, headers: $asFormer)->assertStatus(200)
@@ -177,7 +177,7 @@ final class PayerLegalNameKeptTest extends LedgerTestCase
         foreach ([[$formerPayment, $own], [$newPayment, $household]] as [$payment, $invoice]) {
             $this->assertInstanceOf(Refund::class, $this->ledger()->refund(new NewRefund($payment, 'refund.'.$this->unknownId()->value, 'Part back.', [new RefundPart($this->linesOf($invoice)[0], 100)])));
         }
-        [, $admin] = $this->signedIn([Permission::ReportsReportRun, Permission::MoneyPaymentList, Permission::MoneyAccountingExport, Permission::MoneyAccountView, Permission::MembersPersonView]);
+        [, $admin] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MoneyChargeView, Permission::MoneyPaymentView, Permission::MoneyRefundOrderView, Permission::MoneyAccountingExportView, Permission::MoneyAccountView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
 
         foreach (['paymentList', 'refundsAndDisputes', 'accountingExport'] as $key) {
             $names = [];

@@ -49,7 +49,7 @@ final class SendEmailConfirmationLinkTest extends PeopleOperationsTestCase
         $as = $this->signedIn($person);
         $this->assertFalse($this->callOperation('GET', '/api/v1/people/'.$person->public_id, headers: $as)->assertStatus(200)->json('emailConfirmed'));
 
-        $answer = $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/emailConfirmationLinks', headers: $as);
+        $answer = $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/sendEmailConfirmationLink', headers: $as);
         $answer->assertStatus(202);
         $this->assertSame('', (string) $answer->getContent());
         $this->assertSame([], $this->notifier->to(SignInPagesNotices::MESSAGE_ADDRESS_LINK, $typed), 'Nothing is sent inside the call.');
@@ -66,7 +66,7 @@ final class SendEmailConfirmationLinkTest extends PeopleOperationsTestCase
         $typed = $this->typedFor($person);
         $this->asSomeone(fn (): bool => DB::transaction(fn (): bool => $this->app->make(PersonRecords::class)->confirmEmail($person, $typed)));
 
-        $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/emailConfirmationLinks', headers: $this->signedIn($person))->assertStatus(202);
+        $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/sendEmailConfirmationLink', headers: $this->signedIn($person))->assertStatus(202);
         $this->workQueue();
 
         $this->assertSame([], $this->notifier->sent);
@@ -78,8 +78,8 @@ final class SendEmailConfirmationLinkTest extends PeopleOperationsTestCase
         $this->typedFor($person);
         $stranger = $this->person();
 
-        $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/emailConfirmationLinks', headers: $this->signedIn($stranger))->assertStatus(404);
-        $this->callOperation('POST', '/api/v1/people/'.$this->unknownId().'/emailConfirmationLinks', headers: $this->signedIn($stranger))->assertStatus(404);
+        $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/sendEmailConfirmationLink', headers: $this->signedIn($stranger))->assertStatus(404);
+        $this->callOperation('POST', '/api/v1/people/'.$this->unknownId().'/sendEmailConfirmationLink', headers: $this->signedIn($stranger))->assertStatus(404);
         $this->workQueue();
 
         $this->assertSame([], $this->notifier->sent);
@@ -90,7 +90,7 @@ final class SendEmailConfirmationLinkTest extends PeopleOperationsTestCase
         $person = $this->person();
         $this->typedFor($person);
 
-        $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/emailConfirmationLinks', ['address' => 'elsewhere@example.org'], $this->signedIn($person))->assertStatus(400);
+        $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/sendEmailConfirmationLink', ['address' => 'elsewhere@example.org'], $this->signedIn($person))->assertStatus(400);
         $this->workQueue();
 
         $this->assertSame([], $this->notifier->sent);
@@ -100,7 +100,7 @@ final class SendEmailConfirmationLinkTest extends PeopleOperationsTestCase
     {
         $person = $this->person();
         $typed = $this->typedFor($person);
-        $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/emailConfirmationLinks', headers: $this->signedIn($person))->assertStatus(202);
+        $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/sendEmailConfirmationLink', headers: $this->signedIn($person))->assertStatus(202);
         $this->workQueue();
         $link = $this->notifier->to(SignInPagesNotices::MESSAGE_ADDRESS_LINK, $typed)[0]->secrets['link'] ?? '';
         parse_str((string) parse_url($link, PHP_URL_QUERY), $query);

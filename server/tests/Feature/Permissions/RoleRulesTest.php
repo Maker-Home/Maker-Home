@@ -170,20 +170,20 @@ final class RoleRulesTest extends PermissionsTestCase
     public function test_nobody_raises_what_a_role_they_hold_gives_and_lowering_it_is_allowed(): void
     {
         $admin = $this->limitedAdmin();
-        $role = $this->role(['events' => 'edit'], [Permission::MembersPersonSuspend]);
+        $role = $this->role(['events' => 'edit'], [Permission::MembersPersonSuspend, Permission::MembersPersonReinstate]);
         $this->give($admin, $role);
         $notHeld = $this->role(['events' => 'edit']);
 
         $this->assertRefusal('ownRoles', $this->asSomeone(fn (): Role|Refusal => $this->roles->change($role, null, $this->levels(['events' => 'manage']), null, ActedBy::person($admin))));
-        $this->assertRefusal('ownRoles', $this->asSomeone(fn (): Role|Refusal => $this->roles->change($role, null, null, [Permission::MembersPersonSuspend, Permission::SystemGlobalAdmin], ActedBy::person($admin))));
+        $this->assertRefusal('ownRoles', $this->asSomeone(fn (): Role|Refusal => $this->roles->change($role, null, null, [Permission::MembersPersonSuspend, Permission::MembersPersonReinstate, Permission::SystemGlobalAdmin], ActedBy::person($admin))));
         $this->assertRefusal('ownRoles', $this->asSomeone(fn (): Role|Refusal => $this->roles->change($role, null, $this->levels(['members' => 'view']), null, ActedBy::person($admin))), 'A level in another area is a raise too.');
         $this->assertSame('edit', $this->stored(Role::class)->findOrFail($role->id)->events_level);
-        $this->assertSame(['members.person.suspend'], DB::table('role_permissions_apart')->where('role_id', $role->id)->pluck('permission')->all());
+        $this->assertSame(['members.person.suspend', 'members.person.reinstate'], DB::table('role_permissions_apart')->where('role_id', $role->id)->pluck('permission')->all());
 
         $this->assertInstanceOf(Role::class, $this->asSomeone(fn (): Role|Refusal => $this->roles->change($role, 'Lowered '.$this->ids->next()->value, $this->levels(['events' => 'view']), [], ActedBy::person($admin))));
         $this->assertSame('view', $this->stored(Role::class)->findOrFail($role->id)->events_level);
         $this->assertSame(0, DB::table('role_permissions_apart')->where('role_id', $role->id)->count());
-        $this->assertInstanceOf(Role::class, $this->asSomeone(fn (): Role|Refusal => $this->roles->change($notHeld, null, $this->levels(['events' => 'manage']), [Permission::MembersPersonSuspend], ActedBy::person($admin))), 'A role one does not hold may be raised.');
+        $this->assertInstanceOf(Role::class, $this->asSomeone(fn (): Role|Refusal => $this->roles->change($notHeld, null, $this->levels(['events' => 'manage']), [Permission::MembersPersonSuspend, Permission::MembersPersonReinstate], ActedBy::person($admin))), 'A role one does not hold may be raised.');
         $this->assertInstanceOf(Role::class, $this->asSomeone(fn (): Role|Refusal => $this->roles->change($role, null, $this->levels(['events' => 'manage']), null, ActedBy::system())), 'The command line names nobody.');
     }
 
@@ -225,7 +225,7 @@ final class RoleRulesTest extends PermissionsTestCase
         $this->app->forgetInstance(PermissionAnswer::class);
         $this->app->forgetInstance(PermissionFunction::class);
         $person = $this->person();
-        $role = $this->role(['members' => 'view'], [Permission::MembersPersonSuspend]);
+        $role = $this->role(['members' => 'view'], [Permission::MembersPersonSuspend, Permission::MembersPersonReinstate]);
         $this->give($person, $role);
         $caller = $this->callerOf($person);
         DB::beginTransaction();
@@ -233,13 +233,13 @@ final class RoleRulesTest extends PermissionsTestCase
             $this->asSomeone(fn (): bool => (new RolePermissionApart(['role_id' => $role->id, 'permission' => 'members.person.noLongerCatalogued']))->save());
             $holdings = $this->app->make(RoleHoldings::class);
 
-            $this->assertSame([Permission::MembersPersonSuspend], $holdings->apartOf([$role])[$role->id]);
+            $this->assertSame([Permission::MembersPersonSuspend, Permission::MembersPersonReinstate], $holdings->apartOf([$role])[$role->id]);
             $this->assertTrue($this->app->make(PermissionAnswer::class)->forOperation($caller, Permission::MembersPersonList));
             $this->assertTrue($log->has('warning', 'A role carries a permission the catalogue no longer holds'));
 
-            $changed = $this->asSomeone(fn (): Role|Refusal => $this->roles->change($role, null, null, [Permission::MembersPersonSuspend], ActedBy::system()));
+            $changed = $this->asSomeone(fn (): Role|Refusal => $this->roles->change($role, null, null, [Permission::MembersPersonSuspend, Permission::MembersPersonReinstate], ActedBy::system()));
             $this->assertInstanceOf(Role::class, $changed);
-            $this->assertSame(['members.person.suspend'], DB::table('role_permissions_apart')->where('role_id', $role->id)->pluck('permission')->all(), 'A change of the role clears it.');
+            $this->assertSame(['members.person.suspend', 'members.person.reinstate'], DB::table('role_permissions_apart')->where('role_id', $role->id)->pluck('permission')->all(), 'A change of the role clears it.');
         } finally {
             DB::rollBack();
         }

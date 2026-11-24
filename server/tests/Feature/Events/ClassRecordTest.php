@@ -31,7 +31,7 @@ final class ClassRecordTest extends EventsTestCase
         $later = $this->at(3);
         $this->travelTo($changed);
         [, $as] = $this->admin();
-        [, $courses] = $this->signedIn([Permission::EventsCourseManage, Permission::EventsCourseView]);
+        [, $courses] = $this->signedIn([Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete, Permission::EventsCourseView]);
         $this->assertNull($this->fresh($past)->recorded_at, 'Nothing is recorded until it is needed.');
 
         $this->callOperationFromRead('PATCH', '/api/v1/courses/'.$course->id, ['name' => 'Renamed course', 'memberPrice' => ['amount' => 1500, 'currency' => $this->money(0)->currency], 'seats' => 4], $courses)->assertStatus(200);
@@ -46,7 +46,7 @@ final class ClassRecordTest extends EventsTestCase
         $this->callOperation('GET', '/api/v1/events/'.$coming->public_id, headers: $as)->assertStatus(200)->assertJsonPath('recordedAt', null);
 
         $this->travelTo($later);
-        [, $courses] = $this->signedIn([Permission::EventsCourseManage, Permission::EventsCourseView]);
+        [, $courses] = $this->signedIn([Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete, Permission::EventsCourseView]);
         $this->callOperationFromRead('PATCH', '/api/v1/courses/'.$course->id, ['memberPrice' => ['amount' => 1700, 'currency' => $this->money(0)->currency]], $courses)->assertStatus(200);
         $kept = $this->fresh($past);
         $this->assertSame([1000, $changed->getTimestamp()], [$kept->member_price_amount, $kept->recorded_at?->getTimestamp()], 'Recorded once, and never again.');
@@ -60,7 +60,7 @@ final class ClassRecordTest extends EventsTestCase
         $this->travelTo($canceled);
         [, $as] = $this->admin();
 
-        $this->callOperationFromRead('POST', '/api/v1/events/'.$class->public_id.'/cancellation', ['reason' => 'The instructor is ill.'], $as)->assertStatus(200)
+        $this->callOperationFromRead('POST', '/api/v1/events/'.$class->public_id.'/cancel', ['reason' => 'The instructor is ill.'], $as)->assertStatus(200)
             ->assertJsonPath('state', 'canceled')->assertJsonPath('recordedAt', self::iso($canceled));
         $this->ground->changeCourse($course, 'Other words.', $this->money(9900), 2);
 

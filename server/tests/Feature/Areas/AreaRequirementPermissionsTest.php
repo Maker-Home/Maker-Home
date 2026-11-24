@@ -93,7 +93,7 @@ final class AreaRequirementPermissionsTest extends AreasTestCase
     {
         $maker = $this->admin([CatalogueArea::System->value => Level::Manage, CatalogueArea::Access->value => Level::Manage]);
         $id = $this->area($maker['headers']);
-        $key = $this->withKey($this->makeKey($maker['headers'], ['access.area.view', 'access.area.manage'])['key']);
+        $key = $this->withKey($this->makeKey($maker['headers'], ['access.area.view', 'access.area.create', 'access.area.delete', 'access.area.edit'])['key']);
         $token = $this->callers->withPersonalToken($maker['person'])['headers'];
 
         $this->set($key, $id, self::LIST)->assertStatus(200)->assertJsonPath('requirements.0.type', 'identityCheck');

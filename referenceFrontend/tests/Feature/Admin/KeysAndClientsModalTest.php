@@ -58,7 +58,7 @@ final class KeysAndClientsModalTest extends AdminScreenTestCase
 
     public function test_the_new_key_form_is_a_modals_page_with_one_save_and_cancel_back_to_the_list(): void
     {
-        $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.manage']);
+        $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.create', 'system.integrationKey.delete', 'system.integrationKey.edit', 'system.integrationKey.replace']);
         $this->api->answer('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
 
         $page = $this->get('/admin/keys/new', self::FROM_MODAL);
@@ -76,7 +76,7 @@ final class KeysAndClientsModalTest extends AdminScreenTestCase
 
     public function test_the_list_opens_new_key_in_a_modal(): void
     {
-        $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.manage']);
+        $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.create', 'system.integrationKey.delete', 'system.integrationKey.edit', 'system.integrationKey.replace']);
         $this->api->answer('GET', '/api/v1/integrationKeys', 200, A::list([A::integrationKey('door', 'Door reader')]));
 
         $page = $this->get('/admin/keys');
@@ -87,11 +87,11 @@ final class KeysAndClientsModalTest extends AdminScreenTestCase
 
     public function test_a_key_refused_from_the_modal_goes_back_to_its_own_form_drawn_with_the_refusal_and_what_was_typed(): void
     {
-        $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.manage']);
+        $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.create', 'system.integrationKey.delete', 'system.integrationKey.edit', 'system.integrationKey.replace']);
         $this->api->answer('POST', '/api/v1/integrationKeys', 422, A::refusal('endDateNeeded', 'A key that reads personal data carries an end date.', ['expiresAt' => 'Give the key an end.']));
         $this->api->answer('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
 
-        $this->from('/admin/keys')->post('/admin/keys', ['name' => 'Export', 'permissions' => ['members.person.list'], 'expiresAt' => '', 'heartbeatIntervalSeconds' => ''], self::FROM_MODAL)
+        $this->from('/admin/keys')->post('/admin/keys', ['name' => 'Export', 'permissions' => ['members.person.identify', 'members.personList.view'], 'expiresAt' => '', 'heartbeatIntervalSeconds' => ''], self::FROM_MODAL)
             ->assertStatus(303)->assertRedirect('http://localhost/admin/keys/new');
         $again = $this->get('/admin/keys/new', self::FROM_MODAL);
 
@@ -105,7 +105,7 @@ final class KeysAndClientsModalTest extends AdminScreenTestCase
 
     public function test_a_number_that_is_not_one_goes_back_to_the_form_from_the_modal_before_the_api_is_asked(): void
     {
-        $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.manage']);
+        $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.create', 'system.integrationKey.delete', 'system.integrationKey.edit', 'system.integrationKey.replace']);
 
         $this->from('/admin/keys')->post('/admin/keys', ['name' => 'Door', 'heartbeatIntervalSeconds' => 'often'], self::FROM_MODAL)
             ->assertStatus(303)->assertRedirect('http://localhost/admin/keys/new')->assertSessionHas(AdminFeedback::REFUSAL);
@@ -116,7 +116,7 @@ final class KeysAndClientsModalTest extends AdminScreenTestCase
     {
         $log = new MemoryLogger;
         $this->app->instance(LoggerInterface::class, $log);
-        $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.manage']);
+        $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.create', 'system.integrationKey.delete', 'system.integrationKey.edit', 'system.integrationKey.replace']);
         $this->api->answer('POST', '/api/v1/integrationKeys', 403, A::refusal('reauthenticationNeeded', 'Prove it is you first.'));
         $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
         $this->api->answer('POST', '/api/v1/frontendReauthentications/'.A::id('reauthentication').'/answers', 204, null);
@@ -143,7 +143,7 @@ final class KeysAndClientsModalTest extends AdminScreenTestCase
 
     public function test_changing_a_key_from_the_modal_closes_it_and_the_key_says_so(): void
     {
-        $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.manage']);
+        $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.create', 'system.integrationKey.delete', 'system.integrationKey.edit', 'system.integrationKey.replace']);
         $keyId = A::id('door');
         $this->api->answer('PATCH', '/api/v1/integrationKeys/'.$keyId, 200, A::integrationKey('door', 'Front door'));
 
@@ -156,7 +156,7 @@ final class KeysAndClientsModalTest extends AdminScreenTestCase
 
     public function test_a_change_of_a_key_refused_from_the_modal_goes_back_to_its_form_and_not_to_the_key(): void
     {
-        $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.manage']);
+        $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.create', 'system.integrationKey.delete', 'system.integrationKey.edit', 'system.integrationKey.replace']);
         $keyId = A::id('door');
         $this->api->answer('PATCH', '/api/v1/integrationKeys/'.$keyId, 400, A::refusal('malformed', 'The key could not be changed as sent.', ['name' => 'Give the key a name.']));
         $this->api->answer('GET', '/api/v1/integrationKeys/'.$keyId, 200, A::integrationKey('door', 'Door reader'));
@@ -172,7 +172,7 @@ final class KeysAndClientsModalTest extends AdminScreenTestCase
 
     public function test_a_key_and_a_client_are_changed_with_the_tag_their_forms_were_drawn_with_and_a_change_made_since_is_drawn_in_the_modal_with_the_record_as_it_stands(): void
     {
-        $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.manage', 'system.client.view', 'system.client.manage']);
+        $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.create', 'system.integrationKey.delete', 'system.integrationKey.edit', 'system.integrationKey.replace', 'system.client.view', 'system.client.create', 'system.client.delete', 'system.client.edit']);
         $keyId = A::id('door');
         $clientId = A::id('app');
         $newer = '"r3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d"';
@@ -208,7 +208,7 @@ final class KeysAndClientsModalTest extends AdminScreenTestCase
 
     public function test_registering_a_client_from_the_modal_closes_it_for_the_reauthentication_and_shows_the_secret_once_on_a_whole_page(): void
     {
-        $this->signInHolding(['system.client.view', 'system.client.manage']);
+        $this->signInHolding(['system.client.view', 'system.client.create', 'system.client.delete', 'system.client.edit']);
         $this->api->answer('POST', '/api/v1/clients', 403, A::refusal('reauthenticationNeeded', 'Prove it is you first.'));
         $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
         $this->api->answer('POST', '/api/v1/frontendReauthentications/'.A::id('reauthentication').'/answers', 204, null);
@@ -228,7 +228,7 @@ final class KeysAndClientsModalTest extends AdminScreenTestCase
 
     public function test_a_client_refused_from_the_modal_goes_back_to_its_own_form_with_the_address_marked(): void
     {
-        $this->signInHolding(['system.client.view', 'system.client.manage']);
+        $this->signInHolding(['system.client.view', 'system.client.create', 'system.client.delete', 'system.client.edit']);
         $this->api->answer('POST', '/api/v1/clients', 400, A::refusal('malformed', 'The client could not be registered.', ['returnAddresses.0' => 'This is not an https address.']));
 
         $this->from('/admin/clients')->post('/admin/clients', ['name' => 'Sample app', 'returnAddresses' => 'http://app.example.org/signedIn'], self::FROM_MODAL)
@@ -243,7 +243,7 @@ final class KeysAndClientsModalTest extends AdminScreenTestCase
 
     public function test_a_change_of_a_client_refused_from_the_modal_goes_back_to_its_form(): void
     {
-        $this->signInHolding(['system.client.view', 'system.client.manage']);
+        $this->signInHolding(['system.client.view', 'system.client.create', 'system.client.delete', 'system.client.edit']);
         $clientId = A::id('app');
         $this->api->answer('PATCH', '/api/v1/clients/'.$clientId, 400, A::refusal('malformed', 'The client could not be changed.', ['returnAddresses.0' => 'This is not an https address.']));
         $this->api->answer('GET', '/api/v1/clients/'.$clientId, 200, A::client('app', 'Sample app'));
@@ -258,7 +258,7 @@ final class KeysAndClientsModalTest extends AdminScreenTestCase
 
     public function test_the_form_that_changes_this_sites_own_client_names_the_addresses_it_must_keep(): void
     {
-        $this->signInHolding(['system.client.view', 'system.client.manage']);
+        $this->signInHolding(['system.client.view', 'system.client.create', 'system.client.delete', 'system.client.edit']);
         $this->api->answer('GET', '/api/v1/clients/'.A::id('frontendClient'), 200, A::client('frontendClient', 'Reference frontend', ['http://localhost/signIn/return']));
         $this->api->answer('GET', '/api/v1/clients/'.A::id('app'), 200, A::client('app', 'Sample app'));
 
@@ -273,7 +273,7 @@ final class KeysAndClientsModalTest extends AdminScreenTestCase
 
     public function test_an_empty_list_says_so_and_offers_what_to_do(): void
     {
-        $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.manage', 'system.client.view', 'system.client.manage']);
+        $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.create', 'system.integrationKey.delete', 'system.integrationKey.edit', 'system.integrationKey.replace', 'system.client.view', 'system.client.create', 'system.client.delete', 'system.client.edit']);
         $this->api->answer('GET', '/api/v1/integrationKeys', 200, A::list([]));
         $this->api->answer('GET', '/api/v1/integrationKeys', 200, A::list([]));
         $this->api->answer('GET', '/api/v1/clients', 200, A::list([]));
@@ -309,7 +309,7 @@ final class KeysAndClientsModalTest extends AdminScreenTestCase
 
     public function test_the_forms_that_make_a_key_and_register_an_app_are_marked_shown_once_so_the_browser_sends_them(): void
     {
-        $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.manage', 'system.client.view', 'system.client.manage']);
+        $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.create', 'system.integrationKey.delete', 'system.integrationKey.edit', 'system.integrationKey.replace', 'system.client.view', 'system.client.create', 'system.client.delete', 'system.client.edit']);
         $this->api->answer('GET', '/api/v1/clients', 200, A::list([]));
 
         $key = self::bodyOf($this->get('/admin/keys/new', self::FROM_MODAL));
@@ -321,7 +321,7 @@ final class KeysAndClientsModalTest extends AdminScreenTestCase
 
     public function test_a_key_made_with_no_reauthentication_asked_is_answered_with_a_whole_page_and_never_a_modals_body(): void
     {
-        $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.manage']);
+        $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.create', 'system.integrationKey.delete', 'system.integrationKey.edit', 'system.integrationKey.replace']);
         $this->api->answer('POST', '/api/v1/integrationKeys', 201, ['integrationKey' => A::integrationKey('door', 'Door reader'), 'key' => self::SECRET, 'serverAddress' => 'https://server.example', 'qrCode' => '<svg></svg>', 'etag' => '"r65f4000cdc1a7d3975f3b5a1e5bf92bc"']);
 
         $made = $this->from('/admin/keys/new')->post('/admin/keys', ['name' => 'Door reader', 'permissions' => ['system.role.view'], 'expiresAt' => '', 'heartbeatIntervalSeconds' => '']);
@@ -335,7 +335,7 @@ final class KeysAndClientsModalTest extends AdminScreenTestCase
 
     public function test_an_app_registered_with_no_reauthentication_asked_is_answered_with_a_whole_page_and_never_a_modals_body(): void
     {
-        $this->signInHolding(['system.client.view', 'system.client.manage']);
+        $this->signInHolding(['system.client.view', 'system.client.create', 'system.client.delete', 'system.client.edit']);
         $this->api->answer('POST', '/api/v1/clients', 201, ['client' => A::client('app', 'Sample app'), 'secret' => self::CLIENT_SECRET]);
 
         $made = $this->from('/admin/clients/new')->post('/admin/clients', ['name' => 'Sample app', 'returnAddresses' => 'https://app.example.org/signedIn']);

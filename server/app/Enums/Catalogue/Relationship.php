@@ -115,4 +115,27 @@ enum Relationship: string
             self::Own, self::Payer, self::HouseholdAdult, self::QueueRole, self::Audience, self::ScopeSubject, self::AgreementManager, self::CertificationSteward, self::Instructor, self::CourseInstructor, self::Student => false,
         };
     }
+
+    /**
+     * The words a screen shows for whoever stands in the relationship, as the holder of a built-in permission.
+     */
+    public function title(): string
+    {
+        return match ($this) {
+            self::Own => 'The person themselves',
+            self::Payer => 'The payer',
+            self::HouseholdAdult => 'An adult of the household',
+            self::HouseholdUnder18 => 'A person under 18 of the household',
+            self::Guardian => 'A guardian, for their child under 18',
+            self::Child => 'A child under 18, for their guardian',
+            self::QueueRole => 'A holder of a role the queue is given to',
+            self::Audience => 'A person in its audience',
+            self::ScopeSubject => 'A person with a link sent for it',
+            self::AgreementManager => "Whoever may set a document's signing, for a document that is signed",
+            self::CertificationSteward => 'Whoever may edit a certification, for its documents',
+            self::Instructor => 'An instructor of the class',
+            self::CourseInstructor => 'An instructor of the course',
+            self::Student => 'An instructor, for their students',
+        };
+    }
 }

@@ -78,7 +78,7 @@ final class RequiredToEnterTest extends CertificationsTestCase
             $this->imported($people[$case], $lasting, $this->day());
         }
         $holding = $this->stored(CertificationHolding::class)->where('person_id', $people['revoked']->id)->where('certification_id', $this->record($expiring)->id)->sole();
-        $this->callOperationFromRead('PUT', '/api/v1/certificationHoldings/'.$holding->public_id.'/revocation', ['reason' => 'Left the door propped open.'], $as)->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/certificationHoldings/'.$holding->public_id.'/revoke', ['reason' => 'Left the door propped open.'], $as)->assertStatus(200);
         $id = static fn (string $case): string => $people[$case]->public_id;
         $required = [$this->record($expiring)->id, $this->record($lasting)->id];
 
@@ -127,7 +127,7 @@ final class RequiredToEnterTest extends CertificationsTestCase
 
         $this->callOperation('GET', '/api/v1/people?holdsCertificationsToEnter=false&limit=1', headers: $signedIn['headers'])->assertStatus(403)
             ->assertJsonPath('error.code', 'permissionMissing')
-            ->assertJsonPath('error.devMessage', static fn (string $message): bool => str_contains($message, 'certifications.holding.view'));
+            ->assertJsonPath('error.devMessage', static fn (string $message): bool => str_contains($message, 'certifications.certificationHolding.view', 'certifications.certificationHolding.mine.view'));
         $this->callOperation('GET', '/api/v1/people?limit=1', headers: $signedIn['headers'])->assertStatus(200);
     }
 

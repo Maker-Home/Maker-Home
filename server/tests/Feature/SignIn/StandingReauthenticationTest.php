@@ -38,7 +38,7 @@ final class StandingReauthenticationTest extends SignInTestCase
         return [
             'giving a role' => ['POST', '/api/v1/people/{person}/givenRoles', ['roleId' => 'NoSuchRole000000000000']],
             'changing a system setting' => ['PUT', '/api/v1/settings/reauthenticationSeconds', ['value' => 3600]],
-            'suspending a person' => ['PUT', '/api/v1/people/{person}/suspension', ['reason' => 'A sample reason.']],
+            'suspending a person' => ['POST', '/api/v1/people/{person}/suspend', ['reason' => 'A sample reason.']],
         ];
     }
 
@@ -73,7 +73,7 @@ final class StandingReauthenticationTest extends SignInTestCase
      */
     private function giveStandingReauthentication(array $caller): void
     {
-        $asked = $this->callOperation('POST', '/api/v1/reauthenticationRequests', [
+        $asked = $this->callOperation('POST', '/api/v1/tokens/current/requestReauthentication', [
             'operationId' => 'listLogEntries',
             'pathParameters' => new \stdClass,
             'returnAddress' => $caller['client']->redirect_uris[0],
@@ -111,7 +111,7 @@ final class StandingReauthenticationTest extends SignInTestCase
         foreach (AreaLevels::everywhere(Level::None)->all() as $area => $none) {
             $levels[$area] = $area === 'members' ? Level::Manage : $none;
         }
-        $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Suspends people', new AreaLevels($levels), [Permission::MembersPersonSuspend]));
+        $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Suspends people', new AreaLevels($levels), [Permission::MembersPersonSuspend, Permission::MembersPersonReinstate]));
         $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($person, $role, null, ActedBy::system()));
     }
 }

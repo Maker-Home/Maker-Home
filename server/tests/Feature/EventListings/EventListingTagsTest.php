@@ -39,7 +39,7 @@ final class EventListingTagsTest extends EventListingsTestCase
 
                 return [
                     'method' => 'PUT',
-                    'uri' => '/api/v1/events/'.$event->public_id.'/listings/'.$publisher->id->value.'/posting',
+                    'uri' => '/api/v1/events/'.$event->public_id.'/listings/'.$publisher->id->value.'/markPosted',
                     'body' => [],
                     'meanwhile' => function () use ($event): void {
                         $this->assertNotInstanceOf(Refusal::class, $this->app->make(EventBook::class)->change($event, new EventInput(sent: ['title'], title: 'Intro to soldering, moved '.bin2hex(random_bytes(3)))));

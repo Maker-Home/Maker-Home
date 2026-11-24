@@ -34,7 +34,7 @@ final class DatePresetReportsTest extends ReportsTestCase
     private const string ZONE = 'America/New_York';
 
     /** What running and saving the invoices' report asks. */
-    private const array RUNS = [Permission::ReportsReportRun, Permission::ReportsSavedViewOwn, Permission::MoneyInvoiceList, Permission::MoneyAccountView, Permission::MembersPersonView];
+    private const array RUNS = [Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::ReportsSavedViewOwn, Permission::MoneyInvoiceView, Permission::MoneyAccountView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView];
 
     private LedgerFixture $ledgerRows;
 
@@ -84,7 +84,7 @@ final class DatePresetReportsTest extends ReportsTestCase
         $this->useRealActors();
         $plugin = $this->realNotifier();
         $this->travelTo($this->monthsOn(1)->setTime(12, 0));
-        [, $maker] = $this->signedIn([...self::RUNS, Permission::ReportsScheduleManage]);
+        [, $maker] = $this->signedIn([...self::RUNS, Permission::ReportsReportScheduleCreate, Permission::ReportsReportScheduleDelete, Permission::ReportsReportScheduleView]);
         $payer = $this->people->person();
         $ended = $this->ledgerRows->invoice($payer, [500]);
         $viewId = $this->saveView($maker, ['personId' => $payer->public_id, 'raisedPreset' => 'thisMonth']);

@@ -54,7 +54,7 @@ final readonly class ListCourses
      */
     public function __invoke(Request $request): Response|RedirectResponse
     {
-        $unopened = $this->pages->unlessRoleGives(PermissionKey::EventsCourseView, 'Courses');
+        $unopened = $this->pages->unlessRoleGives(PermissionKey::EventsCourseView, PermissionKey::EventsCourseMineView, 'Courses');
         if ($unopened !== null) {
             return $unopened;
         }

@@ -30,7 +30,7 @@ final class RecoveryCaseTagsTest extends RecoveryTestCase
     use GuardedWrites;
 
     /** What an admin who reads and works the cases holds. */
-    private const array ADMIN = [Permission::MoneyRecoveryList, Permission::MoneyRecoveryView, Permission::MoneyRecoveryWork, Permission::MembersPersonView, Permission::MoneyAccountView, Permission::MessagesRecordView];
+    private const array ADMIN = [Permission::MoneyRecoveryCaseView, Permission::MoneyRecoveryCaseView, Permission::MoneyGraceExtensionDelete, Permission::MoneyGraceExtensionEdit, Permission::MoneyRecoveryCaseClose, Permission::MoneyRecoveryCaseEdit, Permission::MoneyRecoveryCaseHold, Permission::MoneyRecoveryCaseRelease, Permission::MoneyRecoveryCaseSendReminder, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MoneyAccountView, Permission::MessagesMessageView];
 
     /** @var ?array<string, string> The headers of the admin who holds a case meanwhile. */
     private ?array $other = null;
@@ -72,12 +72,12 @@ final class RecoveryCaseTagsTest extends RecoveryTestCase
         $open = fn (): string => '/api/v1/recoveryCases/'.$this->openCase($this->ledgerRows->invoice($this->people->person(), [1500], InvoiceLineType::Donation, forId: $this->unknownId()->value), null)->public_id;
         $held = function () use ($open, $other): string {
             $read = $open();
-            $this->callOperationFromRead('PUT', $read.'/hold', ['reason' => 'A hardship.'], $other)->assertStatus(200);
+            $this->callOperationFromRead('POST', $read.'/hold', ['reason' => 'A hardship.'], $other)->assertStatus(200);
 
             return $read;
         };
         $holdAgain = function (string $read) use ($other): void {
-            $this->callOperationFromRead('PUT', $read.'/hold', ['reason' => 'Asked for time '.bin2hex(random_bytes(3))], $other)->assertStatus(200);
+            $this->callOperationFromRead('POST', $read.'/hold', ['reason' => 'Asked for time '.bin2hex(random_bytes(3))], $other)->assertStatus(200);
         };
         $stored = static function (string $read): array {
             $id = DB::table('recovery_cases')->where('public_id', basename($read))->value('id');
@@ -90,9 +90,9 @@ final class RecoveryCaseTagsTest extends RecoveryTestCase
         $write = fn (string $method, string $tail, ?array $body = null): \Closure => fn (string $read, array $headers): TestResponse => $this->callOperation($method, $read.$tail, $body, $headers);
 
         return [
-            'holdRecoveryCase' => ['record' => $open, 'write' => $write('PUT', '/hold', ['reason' => 'Promised to pay.']), 'meanwhile' => $holdAgain, 'stored' => $stored],
-            'releaseRecoveryCase' => ['record' => $held, 'write' => $write('DELETE', '/hold'), 'meanwhile' => $holdAgain, 'stored' => $stored],
-            'closeRecoveryCase' => ['record' => $open, 'write' => $write('PUT', '/closure', ['reason' => 'Written off.']), 'meanwhile' => $holdAgain, 'stored' => $stored],
+            'holdRecoveryCase' => ['record' => $open, 'write' => $write('POST', '/hold', ['reason' => 'Promised to pay.']), 'meanwhile' => $holdAgain, 'stored' => $stored],
+            'releaseRecoveryCase' => ['record' => $held, 'write' => $write('POST', '/release'), 'meanwhile' => $holdAgain, 'stored' => $stored],
+            'closeRecoveryCase' => ['record' => $open, 'write' => $write('POST', '/close', ['reason' => 'Written off.']), 'meanwhile' => $holdAgain, 'stored' => $stored],
         ];
     }
 }

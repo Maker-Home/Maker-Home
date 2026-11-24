@@ -178,7 +178,7 @@ final class WalkInTest extends PortalTestCase
         $this->assertStringContainsString('Register and pay $35.00', $side);
         $this->assertStringContainsString('name="walkInAmount" value="3500 USD"', $side);
         $this->assertStringContainsString('Cancel up to', $side);
-        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/priceQuotes'), 'No quote: the amount is the code\'s read\'s own.');
+        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/quotePrice'), 'No quote: the amount is the code\'s read\'s own.');
     }
 
     public function test_a_person_let_in_with_a_code_is_offered_no_discount_code_and_no_donation(): void

@@ -27,8 +27,8 @@ final class DocumentChangedMeanwhileTest extends SignedDocumentsTestCase
 {
     public function test_signing_is_turned_on_only_over_the_version_the_agreement_manager_read(): void
     {
-        [, $agreements] = $this->signedIn([Permission::MembersAgreementManage]);
-        [, $documents] = $this->signedIn([Permission::MessagesDocumentManage]);
+        [, $agreements] = $this->signedIn([Permission::MessagesDocumentSigningDelete, Permission::MessagesDocumentSigningEdit]);
+        [, $documents] = $this->signedIn([Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate]);
         $document = $this->documents->document();
         $read = $this->withTagOf(self::pathOf($document), $agreements);
         $this->publish(self::pathOf($document), ['title' => 'Rules', 'body' => "Written meanwhile.\n"], $documents)->assertStatus(201)->assertJsonPath('version', 2);
@@ -47,7 +47,7 @@ final class DocumentChangedMeanwhileTest extends SignedDocumentsTestCase
 
     public function test_a_documents_managers_write_is_refused_where_the_document_was_made_one_that_must_be_signed_meanwhile(): void
     {
-        [, $documents] = $this->signedIn([Permission::MessagesDocumentManage]);
+        [, $documents] = $this->signedIn([Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate]);
         $writes = [
             'publish' => fn (string $path): TestResponse => $this->publish($path, ['title' => 'Rules', 'body' => "Over the agreement.\n"], $documents),
             'change' => fn (string $path): TestResponse => $this->callOperation('PATCH', $path, ['inMenu' => false], $this->withTagOf($path, $documents)),
@@ -65,7 +65,7 @@ final class DocumentChangedMeanwhileTest extends SignedDocumentsTestCase
             /** @var TestResponse<Response> $response */
             $response = $write(self::pathOf($document), $file->public_id);
 
-            $this->assertSame([403, 'permissionMissing', 'members.agreement.manage'], [$response->getStatusCode(), $response->json('error.code'), $response->json('error.permission')], $name);
+            $this->assertSame([403, 'permissionMissing', 'messages.documentSigning.delete', 'messages.documentSigning.edit'], [$response->getStatusCode(), $response->json('error.code'), $response->json('error.permission')], $name);
             $stored = $this->stored(Document::class)->whereKey($document->id)->sole();
             // The refused call's work is taken back whole, the crossing change with it, so nothing of it stands.
             $this->assertSame([true, null], [$stored->in_menu, $stored->retired_at], $name);

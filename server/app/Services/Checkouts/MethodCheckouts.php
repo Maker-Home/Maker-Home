@@ -62,7 +62,7 @@ final readonly class MethodCheckouts
         if (! $saving->saves()) {
             throw new \LogicException('A checkout that charges nothing saves a method.');
         }
-        $reached = $this->reach->reachedThrough(Caller::of($request), Permission::MoneyPaymentMethodChange, $person);
+        $reached = $this->reach->reachedThrough(Caller::of($request), [Permission::MoneyPaymentMethodMineSave, Permission::MoneyPaymentMethodMineReplace], $person);
         // A caller who reaches the person through no relationship saves it for someone else (PAY-4).
         $use = PaymentPluginUse::forCheckout($reached === [], true, []);
         $plugin = $this->offers->offeredFor($request->pluginId(), $use);

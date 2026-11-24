@@ -45,7 +45,7 @@ final readonly class ListEventChangeRequests
     {
         $caller = Caller::of($request);
         $askedBy = null;
-        if ($this->permissions->holdsForEveryRecord($caller, Permission::EventsChangeRequestView) !== true) {
+        if ($this->permissions->holdsForEveryRecord($caller, Permission::EventsEventChangeRequestView) !== true) {
             $signedIn = $caller->signedInPersonId();
             $askedBy = ($signedIn === null ? null : $this->people->find($signedIn->value))->id ?? 0;
         }

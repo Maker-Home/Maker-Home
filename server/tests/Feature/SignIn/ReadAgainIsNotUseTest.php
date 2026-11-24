@@ -108,7 +108,7 @@ final class ReadAgainIsNotUseTest extends SignInTestCase
         $personal = $this->callers->withPersonalToken();
         $subject = $this->people->person();
         $link = $this->linkToken($subject->public_id);
-        $key = $this->app->make(IntegrationKeyService::class)->make('Sample key', [Permission::SystemJobView], null, null, $this->systemAdmin()['person']->publicId());
+        $key = $this->app->make(IntegrationKeyService::class)->make('Sample key', [Permission::SystemJobView, Permission::SystemScheduledJobView], null, null, $this->systemAdmin()['person']->publicId());
         $calls = [
             'browser' => ['/api/v1/people/'.$signedIn['person']->public_id, $signedIn['headers'], $signedIn['session']],
             'personal' => ['/api/v1/tokens/current', $personal['headers'], $personal['session']],
@@ -192,7 +192,7 @@ final class ReadAgainIsNotUseTest extends SignInTestCase
      */
     private function exchange(string $secret): TestResponse
     {
-        return $this->callOperation('POST', '/api/v1/linkExchanges', ['secret' => $secret]);
+        return $this->callOperation('POST', '/api/v1/linkSessions', ['secret' => $secret]);
     }
 
     /**

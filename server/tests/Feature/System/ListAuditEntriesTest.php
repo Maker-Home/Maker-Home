@@ -37,7 +37,7 @@ final class ListAuditEntriesTest extends SystemTestCase
     public function test_a_records_history_comes_newest_first_with_who_and_from_where_a_page_at_a_time(): void
     {
         $setting = $this->declareSetting(SettingType::Integer, 0);
-        [$adminId, $as] = $this->person([Permission::SystemSettingManage, Permission::SystemAuditView]);
+        [$adminId, $as] = $this->person([Permission::SystemSettingDelete, Permission::SystemSettingEdit, Permission::SystemAuditEntryView]);
         $this->permissions->reachSetting($adminId, $setting->name);
         foreach ([1, 2, 3] as $value) {
             $this->callOperation('PUT', '/api/v1/settings/'.$setting->name, ['value' => $value], $this->withTagOf('/api/v1/settings/'.$setting->name, $as))->assertStatus(200);
@@ -67,7 +67,7 @@ final class ListAuditEntriesTest extends SystemTestCase
     {
         AuditTestTables::ensure();
         $tag = $this->ids->next()->value;
-        [, $as] = $this->person([Permission::SystemAuditView]);
+        [, $as] = $this->person([Permission::SystemAuditEntryView]);
         $actor = FakeActorContext::person($this->ids->next()->value);
         $thing = $this->app->make(ActorContext::class)->actingAs($actor, static fn (): AuditedThing => DB::transaction(
             static fn (): AuditedThing => Things::create(['name' => 'kept '.$tag, 'contact_email' => 'kept-'.$tag.'@example.org', 'secret_hash' => 'hash-'.$tag]),
@@ -94,13 +94,13 @@ final class ListAuditEntriesTest extends SystemTestCase
         $person = $this->app->make(ActorContext::class)->actingAs($actor, fn (): Person => $this->app->make(PersonFixture::class)->person(30));
         $personId = PublicId::fromText($person->public_id);
         $this->assertInstanceOf(PublicId::class, $personId);
-        [$ageReaderId, $ageReader] = $this->person([Permission::SystemAuditView]);
+        [$ageReaderId, $ageReader] = $this->person([Permission::SystemAuditEntryView]);
         $this->permissions->see($ageReaderId, $personId, VisibilityClass::Name, VisibilityClass::Age);
-        [$profileReaderId, $profileReader] = $this->person([Permission::SystemAuditView]);
+        [$profileReaderId, $profileReader] = $this->person([Permission::SystemAuditEntryView]);
         $this->permissions->see($profileReaderId, $personId, VisibilityClass::Profile);
-        [$addressReaderId, $addressReader] = $this->person([Permission::SystemAuditView]);
+        [$addressReaderId, $addressReader] = $this->person([Permission::SystemAuditEntryView]);
         $this->permissions->see($addressReaderId, $personId, VisibilityClass::Profile, VisibilityClass::SignIn);
-        [, $auditOnly] = $this->person([Permission::SystemAuditView]);
+        [, $auditOnly] = $this->person([Permission::SystemAuditEntryView]);
         $read = fn (array $as): array => $this->madeBy($actor->personId, $as);
 
         $byAge = $read($ageReader);
@@ -129,9 +129,9 @@ final class ListAuditEntriesTest extends SystemTestCase
         $person = $this->app->make(ActorContext::class)->actingAs($actor, fn (): Person => $this->app->make(PersonFixture::class)->withSignIn(30));
         $personId = PublicId::fromText($person->public_id);
         $this->assertInstanceOf(PublicId::class, $personId);
-        [$profileReaderId, $profileReader] = $this->person([Permission::SystemAuditView]);
+        [$profileReaderId, $profileReader] = $this->person([Permission::SystemAuditEntryView]);
         $this->permissions->see($profileReaderId, $personId, VisibilityClass::Profile);
-        [$signInReaderId, $signInReader] = $this->person([Permission::SystemAuditView]);
+        [$signInReaderId, $signInReader] = $this->person([Permission::SystemAuditEntryView]);
         $this->permissions->see($signInReaderId, $personId, VisibilityClass::Profile, VisibilityClass::SignIn);
         $signInValues = function (array $as) use ($person): array {
             $values = [];
@@ -159,7 +159,7 @@ final class ListAuditEntriesTest extends SystemTestCase
     public function test_entries_are_found_by_time_with_z_or_an_offset(): void
     {
         $setting = $this->declareSetting(SettingType::Integer, 0);
-        [$adminId, $as] = $this->person([Permission::SystemSettingManage, Permission::SystemAuditView]);
+        [$adminId, $as] = $this->person([Permission::SystemSettingDelete, Permission::SystemSettingEdit, Permission::SystemAuditEntryView]);
         $this->permissions->reachSetting($adminId, $setting->name);
         $now = CarbonImmutable::now()->startOfSecond();
         foreach ([-10 => 1, 0 => 2, 10 => 3] as $minutes => $value) {
@@ -186,7 +186,7 @@ final class ListAuditEntriesTest extends SystemTestCase
     public function test_a_preset_lists_the_entries_its_two_moments_list(): void
     {
         $setting = $this->declareSetting(SettingType::Integer, 0);
-        [$adminId, $as] = $this->person([Permission::SystemSettingManage, Permission::SystemAuditView]);
+        [$adminId, $as] = $this->person([Permission::SystemSettingDelete, Permission::SystemSettingEdit, Permission::SystemAuditEntryView]);
         $this->permissions->reachSetting($adminId, $setting->name);
         $now = CarbonImmutable::now()->startOfSecond();
         foreach ([-2 => 1, 0 => 2] as $days => $value) {
@@ -206,7 +206,7 @@ final class ListAuditEntriesTest extends SystemTestCase
     public function test_entries_are_narrowed_by_type_operation_request_and_integration_key(): void
     {
         $setting = $this->declareSetting(SettingType::Integer, 0);
-        [$adminId, $as] = $this->person([Permission::SystemSettingManage, Permission::SystemAuditView]);
+        [$adminId, $as] = $this->person([Permission::SystemSettingDelete, Permission::SystemSettingEdit, Permission::SystemAuditEntryView]);
         $this->permissions->reachSetting($adminId, $setting->name);
         $requestIds = [];
         foreach ([1, 2, 3] as $value) {
@@ -229,7 +229,7 @@ final class ListAuditEntriesTest extends SystemTestCase
     public function test_entries_about_a_person_are_what_they_did_and_what_was_done_for_them_and_no_one_elses(): void
     {
         AuditTestTables::ensure();
-        [, $as] = $this->person([Permission::SystemAuditView]);
+        [, $as] = $this->person([Permission::SystemAuditEntryView]);
         $aboutId = $this->ids->next()->value;
         $tag = $this->ids->next()->value;
         $write = fn (Actor $actor, string $name): AuditedThing => $this->app->make(ActorContext::class)->actingAs($actor, static fn (): AuditedThing => DB::transaction(
@@ -249,7 +249,7 @@ final class ListAuditEntriesTest extends SystemTestCase
     public function test_entries_by_or_about_a_merged_record_are_found_under_the_kept_persons_id(): void
     {
         AuditTestTables::ensure();
-        [, $as] = $this->person([Permission::SystemAuditView]);
+        [, $as] = $this->person([Permission::SystemAuditEntryView]);
         $actors = $this->app->make(ActorContext::class);
         $someone = FakeActorContext::person($this->ids->next()->value);
         $people = $this->app->make(PersonFixture::class);
@@ -273,7 +273,7 @@ final class ListAuditEntriesTest extends SystemTestCase
     public function test_a_database_migrations_rename_is_read_with_its_name_beside_the_entries_around_it(): void
     {
         $setting = $this->declareSetting(SettingType::Integer, 0);
-        [$adminId, $as] = $this->person([Permission::SystemSettingManage, Permission::SystemAuditView]);
+        [$adminId, $as] = $this->person([Permission::SystemSettingDelete, Permission::SystemSettingEdit, Permission::SystemAuditEntryView]);
         $this->permissions->reachSetting($adminId, $setting->name);
         $this->callOperation('PUT', '/api/v1/settings/'.$setting->name, ['value' => 1], $this->withTagOf('/api/v1/settings/'.$setting->name, $as))->assertStatus(200);
         $migration = '9999_01_01_000000_a_sample_rename_'.strtolower($this->ids->next()->value);
@@ -299,7 +299,7 @@ final class ListAuditEntriesTest extends SystemTestCase
 
     public function test_a_cursor_this_list_did_not_give_and_an_undeclared_field_are_refused(): void
     {
-        [, $as] = $this->person([Permission::SystemAuditView]);
+        [, $as] = $this->person([Permission::SystemAuditEntryView]);
 
         $this->callOperation('GET', '/api/v1/auditEntries?cursor=notOne', headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
         $this->callOperation('GET', '/api/v1/auditEntries?cursor='.$this->cursorOfAnotherList(), headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
@@ -309,7 +309,7 @@ final class ListAuditEntriesTest extends SystemTestCase
 
     public function test_another_persons_id_in_a_filter_finds_only_what_that_person_did(): void
     {
-        [, $as] = $this->person([Permission::SystemAuditView]);
+        [, $as] = $this->person([Permission::SystemAuditEntryView]);
 
         $this->callOperation('GET', '/api/v1/auditEntries?actorPersonId='.$this->ids->next()->value, headers: $as)
             ->assertStatus(200)->assertExactJson(['items' => [], 'nextCursor' => null, 'recordsNotFollowed' => 0]);

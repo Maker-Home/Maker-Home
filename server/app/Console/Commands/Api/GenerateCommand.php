@@ -8,6 +8,7 @@ use App\Services\Contract\ClientGenerator;
 use App\Services\Contract\ContractFiles;
 use App\Services\Contract\ContractGenerator;
 use App\Services\Contract\DeclaredTypes;
+use App\Services\Contract\PermissionCatalogue;
 use App\Support\Api\OperationDeclarations;
 use App\Support\Api\RecordTag;
 use App\Support\Contract\ContractError;
@@ -22,7 +23,9 @@ use Illuminate\Routing\Router;
  * resource classes, and then the reference frontend's client, `referenceFrontend/app/ApiClient`, from
  * that contract (docs/design.md API-1, R45), and the map of the records the reads answer,
  * `server/bootstrap/recordAnswers.php`, which the version tags read so that no request reads the routes
- * ({@see RecordTag}). All are committed, and none is edited by hand: a change is made in the code and the
+ * ({@see RecordTag}), and the two enums of the permissions the operations declare,
+ * `server/app/Enums/Catalogue/Permission.php` and `PermissionResource.php` ({@see PermissionCatalogue}),
+ * written from the list the generator works out and never from the enum the process loaded. All are committed, and none is edited by hand: a change is made in the code and the
  * command is run again. The same code always writes the same bytes, so a
  * second run changes nothing.
  *
@@ -49,11 +52,17 @@ final class GenerateCommand extends Command
      * @param  ContractFrame  $frame  What is not an operation.
      * @param  OperationDeclarations  $declarations  Says which route is an operation, for the map of the records the reads answer.
      * @param  DeclaredTypes  $types  Reads the item of a page a list's controller declares, for that map.
+     * @param  PermissionCatalogue  $permissions  Writes the two enums of the permissions.
      */
-    public function handle(Router $router, ContractGenerator $generator, ClientGenerator $client, ContractFiles $files, ContractFrame $frame, OperationDeclarations $declarations, DeclaredTypes $types): int
+    public function handle(Router $router, ContractGenerator $generator, ClientGenerator $client, ContractFiles $files, ContractFrame $frame, OperationDeclarations $declarations, DeclaredTypes $types, PermissionCatalogue $permissions): int
     {
         try {
             $contract = ContractFiles::encode($generator->generate($router->getRoutes()->getRoutes(), $frame));
+            $operations = $generator->operationsOf($router->getRoutes()->getRoutes());
+            $enums = [
+                $files->enumsFolder().'/Permission.php' => $permissions->permissionText($operations),
+                $files->enumsFolder().'/PermissionResource.php' => $permissions->resourceText($operations),
+            ];
         } catch (ContractError $error) {
             return $this->nothingWritten('The contract cannot be written, and nothing was:', $error->problems);
         }
@@ -70,6 +79,7 @@ final class GenerateCommand extends Command
         foreach ($clientFiles as $name => $text) {
             $writes[$folder.'/'.$name] = $text;
         }
+        $writes = [...$writes, ...$enums];
         $staged = $this->stage($writes);
         if (is_string($staged)) {
             return $this->nothingWritten('The files cannot be written, and nothing was:', [$staged]);
@@ -90,7 +100,7 @@ final class GenerateCommand extends Command
             }
         }
         $written = count($clientFiles);
-        $this->info("Wrote api/openapi.json and the client's {$written} files under referenceFrontend/app/ApiClient, and server/bootstrap/recordAnswers.php.");
+        $this->info("Wrote api/openapi.json and the client's {$written} files under referenceFrontend/app/ApiClient, server/bootstrap/recordAnswers.php and the two enums of the permissions.");
 
         return self::SUCCESS;
     }

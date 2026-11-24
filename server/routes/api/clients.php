@@ -8,7 +8,6 @@
 
 declare(strict_types=1);
 
-use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
@@ -28,25 +27,25 @@ use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIfMatch;
 use Illuminate\Support\Facades\Route;
 
-$clients = static fn (Permission $permission, Reauthentication $reauthentication): array => [
-    CheckPermission::using($permission),
+$clients = static fn (string $permission, Reauthentication $reauthentication): array => [
+    $permission,
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using($reauthentication),
     CheckScope::using(TokenScope::Everything),
 ];
 
-Route::get('/clients', [ListClients::class, '__invoke'])->middleware($clients(Permission::SystemClientView, Reauthentication::None));
+Route::get('/clients', [ListClients::class, '__invoke'])->middleware($clients(CheckPermission::byPath(), Reauthentication::None));
 Route::post('/clients', [RegisterClient::class, '__invoke'])->middleware([
-    ...$clients(Permission::SystemClientManage, Reauthentication::Recent),
+    ...$clients(CheckPermission::byPath(), Reauthentication::Recent),
     DeclareRefusals::using(RefusalCode::UnknownReference),
     AnswerStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
-Route::get('/clients/{clientId}', [ReadClient::class, '__invoke'])->middleware($clients(Permission::SystemClientView, Reauthentication::None));
+Route::get('/clients/{clientId}', [ReadClient::class, '__invoke'])->middleware($clients(CheckPermission::byPath(), Reauthentication::None));
 Route::patch('/clients/{clientId}', [ChangeClient::class, '__invoke'])->middleware([
-    ...$clients(Permission::SystemClientManage, Reauthentication::Recent),
+    ...$clients(CheckPermission::byPath(), Reauthentication::Recent),
     DeclareRefusals::using(RefusalCode::UnknownReference),
     RequireIfMatch::of('clientId'),
 ]);
 // Removing a client asks a reauthentication each time (D185): one call could otherwise lock everyone out.
-Route::delete('/clients/{clientId}', [RemoveClient::class, '__invoke'])->middleware([...$clients(Permission::SystemClientManage, Reauthentication::Recent), RequireIfMatch::of('clientId')]);
+Route::delete('/clients/{clientId}', [RemoveClient::class, '__invoke'])->middleware([...$clients(CheckPermission::byPath(), Reauthentication::Recent), RequireIfMatch::of('clientId')]);

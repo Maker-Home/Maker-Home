@@ -89,9 +89,9 @@ final class KeyReportScheduleTest extends ReportsTestCase
         $this->useRealActors();
         $this->realNotifier();
         $sample = $this->plainSample();
-        $made = $this->scheduleKey([Permission::ReportsPersonalDataExport]);
+        $made = $this->scheduleKey([Permission::ReportsReportRunExportPersonalData]);
         $toPlace = (string) $this->create($sample, $this->place(), KeysAlone::headers($made))->assertStatus(201)->json('id');
-        $role = $this->role([Permission::ReportsReportRun, Permission::MembersPersonList]);
+        $role = $this->role([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView]);
         $holder = $this->people->withSignIn();
         $this->assertInstanceOf(RoleGrant::class, DB::transaction(fn (): object => $this->app->make(RoleGrantService::class)->give($holder, $role, null, ActedBy::system())));
         $toRole = (string) $this->callOperation('POST', '/api/v1/reportSchedules', ['reportKey' => 'peopleList', 'frequency' => 'daily', 'roleId' => $role->public_id], KeysAlone::headers($made))->assertStatus(201)->json('id');
@@ -113,7 +113,7 @@ final class KeyReportScheduleTest extends ReportsTestCase
         $this->runScheduled(SendReportSchedules::class);
 
         $this->assertSame(1, DB::table('report_runs')->where('schedule_public_id', $toPlace)->count(), 'Nothing is sent once the key is revoked.');
-        [, $manager] = $this->signedIn([Permission::ReportsScheduleManage]);
+        [, $manager] = $this->signedIn([Permission::ReportsReportScheduleCreate, Permission::ReportsReportScheduleDelete, Permission::ReportsReportScheduleView]);
         $outlived = array_column((array) $this->callOperation('GET', '/api/v1/reportSchedules', null, $manager)->assertStatus(200)->json('items'), 'outlivedMaker', 'id');
         $this->assertSame([true, true], [$outlived[$toPlace], $outlived[$toRole]]);
     }
@@ -122,8 +122,8 @@ final class KeyReportScheduleTest extends ReportsTestCase
     {
         $made = $this->scheduleKey();
         $id = (string) $this->create($this->plainSample(), $this->place(), KeysAlone::headers($made))->assertStatus(201)->json('id');
-        [, $seeing] = $this->signedIn([Permission::ReportsScheduleManage, Permission::SystemIntegrationKeyView]);
-        [, $unseeing] = $this->signedIn([Permission::ReportsScheduleManage]);
+        [, $seeing] = $this->signedIn([Permission::ReportsReportScheduleCreate, Permission::ReportsReportScheduleDelete, Permission::ReportsReportScheduleView, Permission::SystemIntegrationKeyView]);
+        [, $unseeing] = $this->signedIn([Permission::ReportsReportScheduleCreate, Permission::ReportsReportScheduleDelete, Permission::ReportsReportScheduleView]);
 
         $seen = array_column((array) $this->callOperation('GET', '/api/v1/reportSchedules', null, $seeing)->assertStatus(200)->json('items'), null, 'id');
         $unseen = array_column((array) $this->callOperation('GET', '/api/v1/reportSchedules', null, $unseeing)->assertStatus(200)->json('items'), null, 'id');
@@ -135,7 +135,7 @@ final class KeyReportScheduleTest extends ReportsTestCase
 
     public function test_a_key_without_the_permission_is_refused_and_nothing_is_made(): void
     {
-        $made = KeysAlone::make($this->app, $this->people, [Permission::ReportsReportRun, Permission::MembersPersonList]);
+        $made = KeysAlone::make($this->app, $this->people, [Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView]);
 
         $this->create($this->plainSample(), $this->place(), KeysAlone::headers($made))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
 
@@ -146,7 +146,7 @@ final class KeyReportScheduleTest extends ReportsTestCase
     {
         $sample = $this->plainSample();
         $place = $this->place();
-        $permissions = [Permission::ReportsScheduleManage, Permission::ReportsReportRun, Permission::MembersPersonList];
+        $permissions = [Permission::ReportsReportScheduleCreate, Permission::ReportsReportScheduleDelete, Permission::ReportsReportScheduleView, Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView];
         [$admin, $as] = $this->signedIn($permissions);
         [$owner] = $this->signedIn($permissions);
         [, $token] = $this->signedInWithPersonalToken(person: $owner);
@@ -168,7 +168,7 @@ final class KeyReportScheduleTest extends ReportsTestCase
         $sample = $this->plainSample();
         $place = $this->place();
         $made = $this->scheduleKey();
-        [$admin, $as] = $this->signedIn([Permission::ReportsScheduleManage, Permission::ReportsReportRun, Permission::MembersPersonList]);
+        [$admin, $as] = $this->signedIn([Permission::ReportsReportScheduleCreate, Permission::ReportsReportScheduleDelete, Permission::ReportsReportScheduleView, Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView]);
         DB::beginTransaction();
         try {
             $this->app->make(MigrationWindow::class)->during(static function (): void {
@@ -201,7 +201,7 @@ final class KeyReportScheduleTest extends ReportsTestCase
      */
     private function scheduleKey(array $more = []): MadeKey
     {
-        return KeysAlone::make($this->app, $this->people, [Permission::ReportsScheduleManage, Permission::ReportsReportRun, Permission::MembersPersonList, Permission::MembersPersonView, ...$more]);
+        return KeysAlone::make($this->app, $this->people, [Permission::ReportsReportScheduleCreate, Permission::ReportsReportScheduleDelete, Permission::ReportsReportScheduleView, Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, ...$more]);
     }
 
     /**

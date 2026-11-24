@@ -227,7 +227,7 @@ final class TeachingTimeTest extends PortalTestCase
     public function test_start_class_in_place_redraws_the_top_with_the_time_and_offers_end_class(): void
     {
         $meeting = A::id(self::CLASS_WORD.'m0');
-        $this->api->answer('PUT', '/api/v1/eventMeetings/'.$meeting.'/timeEntries/'.$this->personId.'/start', 200, $this->entry($this->personId, self::CLASS_WORD.'m0', '18:02', null));
+        $this->api->answer('POST', '/api/v1/eventMeetings/'.$meeting.'/timeEntries/'.$this->personId.'/start', 200, $this->entry($this->personId, self::CLASS_WORD.'m0', '18:02', null));
         $this->scriptClass(3, [], true);
         $this->scriptEntries([$this->entry($this->personId, self::CLASS_WORD.'m0', '18:02', null)]);
 
@@ -244,7 +244,7 @@ final class TeachingTimeTest extends PortalTestCase
     public function test_end_class_in_place_redraws_the_top_with_both_times(): void
     {
         $meeting = A::id(self::CLASS_WORD.'m0');
-        $this->api->answer('PUT', '/api/v1/eventMeetings/'.$meeting.'/timeEntries/'.$this->personId.'/end', 200, $this->entry($this->personId, self::CLASS_WORD.'m0', '18:02', '20:05'));
+        $this->api->answer('POST', '/api/v1/eventMeetings/'.$meeting.'/timeEntries/'.$this->personId.'/end', 200, $this->entry($this->personId, self::CLASS_WORD.'m0', '18:02', '20:05'));
         $this->scriptClass(3, [], true);
         $this->scriptEntries([$this->entry($this->personId, self::CLASS_WORD.'m0', '18:02', '20:05')]);
 
@@ -261,7 +261,7 @@ final class TeachingTimeTest extends PortalTestCase
     {
         $this->scriptClass();
         $this->scriptEntries([$this->entry($this->personId, self::CLASS_WORD.'m0', null, null)]);
-        $this->api->answer('PUT', '/api/v1/eventMeetings/'.A::id(self::CLASS_WORD.'m0').'/timeEntries/'.$this->personId.'/start', 422, A::refusal('notTeachingTime', 'This meeting is not on today.'));
+        $this->api->answer('POST', '/api/v1/eventMeetings/'.A::id(self::CLASS_WORD.'m0').'/timeEntries/'.$this->personId.'/start', 422, A::refusal('notTeachingTime', 'This meeting is not on today.'));
 
         $this->from(self::card())->put(self::card().'/start')->assertRedirect(self::card());
 
@@ -271,7 +271,7 @@ final class TeachingTimeTest extends PortalTestCase
 
     public function test_a_press_refused_for_the_second_factor_goes_back_to_the_card_with_the_dialog(): void
     {
-        $this->api->answer('PUT', '/api/v1/eventMeetings/'.A::id(self::CLASS_WORD.'m0').'/timeEntries/'.$this->personId.'/start', 403, A::refusal('secondFactorNeeded', 'Give your second factor again.'));
+        $this->api->answer('POST', '/api/v1/eventMeetings/'.A::id(self::CLASS_WORD.'m0').'/timeEntries/'.$this->personId.'/start', 403, A::refusal('secondFactorNeeded', 'Give your second factor again.'));
         $this->api->answer('POST', '/api/v1/frontendReauthentications/secondFactorAgainSteps', 200, ['state' => 'ask', 'ways' => ['authenticatorCode'], 'passkeyOptions' => null, 'elsewhere' => false]);
 
         $this->from(self::card())->put(self::card().'/start')->assertRedirect(self::card());

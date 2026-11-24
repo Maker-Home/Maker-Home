@@ -244,7 +244,7 @@ final readonly class AccessRecords
         $toolReach = $this->reach($caller, Permission::AccessToolView);
         $areaReach = $this->reach($caller, Permission::AccessAreaView);
         $hardwareReach = $this->reach($caller, Permission::AccessHardwareView);
-        $seesRegistrations = $this->permissions->forOperation($caller, Permission::EventsRegistrationViewAll) === true;
+        $seesRegistrations = $this->permissions->forOperation($caller, Permission::EventsEventRegistrationView) === true;
         $registrationIds = $this->registrations->registrationIdsOf(array_values(array_filter(array_map(static fn (AccessRecord $record): ?int => $record->class_pass_id, $records), static fn (?int $key): bool => $key !== null)));
         $events = $this->unlocks->summariesFor(array_values(array_filter(array_map(static fn (AccessRecord $record): ?int => $record->event_id, $records), static fn (?int $key): bool => $key !== null)), $caller);
         $shown = $lookedUp === null ? [] : [$lookedUp->id => $lookedUp];

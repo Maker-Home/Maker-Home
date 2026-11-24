@@ -28,7 +28,7 @@ final class MailingListTagsTest extends MailingListsTestCase
     use GuardedWrites;
 
     /** What an admin who reads and keeps the lists holds. */
-    private const array KEEPER = [Permission::MessagesListView, Permission::MessagesListManage];
+    private const array KEEPER = [Permission::MessagesMailingListView, Permission::MessagesMailingListCreate, Permission::MessagesMailingListEdit];
 
     public function test_a_change_of_a_list_is_refused_without_the_tag_and_from_a_stale_one_and_taken_from_the_current_one(): void
     {

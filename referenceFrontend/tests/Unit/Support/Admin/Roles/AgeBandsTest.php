@@ -57,7 +57,7 @@ final class AgeBandsTest extends TestCase
     public function test_which_relationships_end_at_18_is_read_from_the_catalogue_and_never_worked_out_here(): void
     {
         $guardianForLife = new Permission('members.contact.view', '"r74c0f23686a7b1ac30a80c8cd91f707a"', Area::Members, CatalogueLevel::View, [Relationship::Own, Relationship::Guardian], [], true, 'Read contact points.');
-        $newer = new Permission('events.registration.view', '"rd90bf9e3cbc6f8e71839e46641865353"', Area::Events, CatalogueLevel::View, [Relationship::Own, 'aNewerRelationship'], ['aNewerRelationship'], true, 'Read registrations.');
+        $newer = new Permission('events.eventRegistration.view', 'events.eventRegistration.mine.view', '"rd90bf9e3cbc6f8e71839e46641865353"', Area::Events, CatalogueLevel::View, [Relationship::Own, 'aNewerRelationship'], ['aNewerRelationship'], true, 'Read registrations.');
 
         $byAge = AgeBands::of([0, 18], null, [$guardianForLife, $newer])->byAge;
 

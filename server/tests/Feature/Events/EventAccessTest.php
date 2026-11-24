@@ -78,7 +78,7 @@ final class EventAccessTest extends EventsTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        [, $this->builder] = $this->signedIn([Permission::AccessAreaManage, Permission::AccessToolManage]);
+        [, $this->builder] = $this->signedIn([Permission::AccessAreaCreate, Permission::AccessAreaDelete, Permission::AccessAreaEdit, Permission::AccessToolCreate, Permission::AccessToolDelete, Permission::AccessToolEdit]);
     }
 
     /**
@@ -152,7 +152,7 @@ final class EventAccessTest extends EventsTestCase
         $unseenTool = $this->tool('Unseen tool', $unseen);
         $retired = $this->area('Retired');
         $this->callOperationFromRead('DELETE', '/api/v1/areas/'.$retired, null, $this->builder)->assertSuccessful();
-        [$admin, $as] = $this->signedIn([Permission::EventsEventManage, Permission::EventsEventViewAll]);
+        [$admin, $as] = $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView]);
         $this->seeOnly($admin, $seen);
         $path = '/api/v1/events/'.$event->public_id;
 
@@ -166,7 +166,7 @@ final class EventAccessTest extends EventsTestCase
         $this->assertSame(['access.areaIds.1'], array_keys((array) $refusals[0]['fields']));
         $this->sendAccess($path, self::body([], [[$unseenTool, true]], 900, 900, true), $as)->assertStatus(422)
             ->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['access.tools.0.toolId']]]);
-        [, $blind] = $this->signedIn([Permission::EventsEventManage, Permission::EventsEventViewAll]);
+        [, $blind] = $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView]);
         $this->sendAccess($path, self::body([$seen], [], 900, 900, true), $blind)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
 
         $this->assertSame([$this->areaKey($seen)], $this->stored(EventAccessArea::class)->where('event_id', $event->id)->pluck('area_id')->all());
@@ -180,7 +180,7 @@ final class EventAccessTest extends EventsTestCase
         $seenTool = $this->tool('Seen tool', $seen);
         $unseenTool = $this->tool('Unseen tool', $unseen);
         $loose = $this->tool('Tool in no area');
-        [$admin, $as] = $this->signedIn([Permission::EventsEventManage, Permission::EventsEventViewAll, Permission::EventsCourseManage, Permission::EventsCourseView]);
+        [$admin, $as] = $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete, Permission::EventsCourseView]);
         $this->seeOnly($admin, $seen);
         $this->app->make(MembershipFixture::class)->inGoodStanding(null, $admin);
         $path = '/api/v1/events/'.$event->public_id;
@@ -236,7 +236,7 @@ final class EventAccessTest extends EventsTestCase
     public function test_an_unknown_event_is_not_found_a_canceled_one_is_refused_and_a_caller_without_the_permission_or_the_scope_is_refused(): void
     {
         [, $as] = $this->seeingAdmin();
-        [, $viewer] = $this->signedIn([Permission::EventsEventViewAll, Permission::AccessAreaView]);
+        [, $viewer] = $this->signedIn([Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::AccessAreaView]);
         $event = $this->generalEvent();
         $area = $this->area('Door');
         $body = self::body([$area], [], 900, 900, true);
@@ -244,7 +244,7 @@ final class EventAccessTest extends EventsTestCase
         $this->sendAccess('/api/v1/events/'.$this->unknownId()->value, $body, $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->sendAccess('/api/v1/events/'.$event->public_id, $body, $viewer)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->sendAccess('/api/v1/events/'.$event->public_id, $body)->assertStatus(401);
-        $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/cancellation', ['reason' => 'No teacher.'], $as)->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/cancel', ['reason' => 'No teacher.'], $as)->assertStatus(200);
         $this->sendAccess('/api/v1/events/'.$event->public_id, $body, $as)->assertStatus(409)->assertJsonPath('error.code', 'eventCanceled');
 
         $this->assertSame(0, $this->stored(EventAccessArea::class)->where('event_id', $event->id)->count());
@@ -290,7 +290,7 @@ final class EventAccessTest extends EventsTestCase
     {
         $event = $this->generalEvent();
         $door = $this->area('Door');
-        $made = DB::transaction(fn (): MadeKey => $this->app->make(IntegrationKeyService::class)->make('Key '.$this->unknownId()->value, [Permission::EventsEventManage, Permission::EventsEventViewAll, Permission::AccessAreaView], null, null, $this->unknownId()));
+        $made = DB::transaction(fn (): MadeKey => $this->app->make(IntegrationKeyService::class)->make('Key '.$this->unknownId()->value, [Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::AccessAreaView], null, null, $this->unknownId()));
         $key = ['MH-Integration-Key' => $made->text->text()];
 
         $this->callOperationFromRead('PATCH', '/api/v1/events/'.$event->public_id, ['access' => self::body([$door], [], 600, 900, true)], $key)->assertStatus(200)
@@ -308,7 +308,7 @@ final class EventAccessTest extends EventsTestCase
         $start = $this->at(10);
         $class = $this->app->make(EventBook::class)->create(new EventInput(['courseId', 'guestLimit'], courseId: $course->public_id, guestLimit: 2), null, self::elsewhere(), [new MeetingInput(null, $start, $start->modify('+2 hours'))]);
         $this->assertInstanceOf(Event::class, $class);
-        $this->callOperationFromRead('POST', '/api/v1/events/'.$class->public_id.'/repeats', ['recurrence' => ['frequency' => 'weekly', 'count' => 3]], [...$as, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])->assertStatus(201);
+        $this->callOperationFromRead('POST', '/api/v1/events/'.$class->public_id.'/repeat', ['recurrence' => ['frequency' => 'weekly', 'count' => 3]], [...$as, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])->assertStatus(201);
         $run = [$this->fresh($class), ...$this->stored(Event::class)->where('first_of_run_event_id', $class->id)->orderBy('id')->get()->all()];
         $this->assertSame([2, 2, 2], array_map(fn (Event $one): int => (int) $this->fresh($one)->guest_limit, $run));
         $required = $this->app->make(Certifications::class)->create(new CertificationFacts('Laser safety '.$this->unknownId()->value, '', null, null, 60, 90, [], null, null, true));
@@ -368,7 +368,7 @@ final class EventAccessTest extends EventsTestCase
         $this->assertSame([['area' => ['id' => $area, 'name' => $this->names[$area]], 'unlockSeconds' => 7200]], ApiTestCase::withoutTags($set['unlockAreas']));
 
         $this->callOperationFromRead('POST', '/api/v1/events', ['fromEventId' => $event->public_id], [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])->assertStatus(201)->assertJsonPath('access', $set);
-        $repeats = $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/repeats', ['recurrence' => ['frequency' => 'weekly', 'count' => 3]], [...$as, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])->assertStatus(201);
+        $repeats = $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/repeat', ['recurrence' => ['frequency' => 'weekly', 'count' => 3]], [...$as, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])->assertStatus(201);
         $this->assertSame([$set, $set], array_column((array) $repeats->json('items'), 'access'));
         $category = $this->ground->category();
 
@@ -557,7 +557,7 @@ final class EventAccessTest extends EventsTestCase
      */
     private function seeingAdmin(): array
     {
-        return $this->signedIn([Permission::EventsEventManage, Permission::EventsEventViewAll, Permission::EventsCourseManage, Permission::EventsCourseView, Permission::AccessAreaView, Permission::AccessToolView]);
+        return $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete, Permission::EventsCourseView, Permission::AccessAreaView, Permission::AccessToolView]);
     }
 
     /**

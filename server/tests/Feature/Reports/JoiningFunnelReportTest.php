@@ -106,7 +106,7 @@ final class JoiningFunnelReportTest extends CertificationReportsTestCase
         $person = $this->people->person();
         $this->grant($keeper, $person, $tour);
         $this->entered($person, $this->place());
-        [, $lister] = $this->signedIn([Permission::ReportsReportRun, Permission::MembersMembershipList]);
+        [, $lister] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersMembershipView, Permission::MembersReferralView]);
 
         $steps = $this->stepsOf($this->runReport('joiningFunnel', ['from' => $this->day(), 'to' => $this->day(), 'parameters' => ['tourCertificationId' => $tour->public_id]], $lister));
 
@@ -140,7 +140,7 @@ final class JoiningFunnelReportTest extends CertificationReportsTestCase
      */
     private function reader(): array
     {
-        [, $headers] = $this->signedIn([Permission::ReportsReportRun, Permission::MembersMembershipList, Permission::AccessRecordView]);
+        [, $headers] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersMembershipView, Permission::MembersReferralView, Permission::AccessAccessRecordView, Permission::AccessToolSessionView]);
 
         return $headers;
     }

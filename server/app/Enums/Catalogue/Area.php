@@ -5,7 +5,8 @@ declare(strict_types=1);
 namespace App\Enums\Catalogue;
 
 /**
- * The areas permissions are grouped by (docs/design.md PRM-1): the catalogue `x-catalogues.areas`.
+ * The areas permissions are grouped by (docs/design.md PRM-1): the catalogue `x-catalogues.areas`, each with the title
+ * a screen shows for its card of permissions.
  */
 enum Area: string
 {
@@ -32,4 +33,21 @@ enum Area: string
 
     /** Roles, settings, keys, plugins and the running of the system (PRM-1). */
     case System = 'system';
+
+    /**
+     * The words a screen shows for the area: the title of its card of permissions.
+     */
+    public function title(): string
+    {
+        return match ($this) {
+            self::Members => 'Members',
+            self::Money => 'Money',
+            self::Events => 'Events',
+            self::Certifications => 'Certifications',
+            self::Access => 'Access',
+            self::Messages => 'Messages and documents',
+            self::Reports => 'Reports',
+            self::System => 'System',
+        };
+    }
 }

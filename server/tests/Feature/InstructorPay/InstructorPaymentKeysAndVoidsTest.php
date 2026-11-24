@@ -38,8 +38,8 @@ final class InstructorPaymentKeysAndVoidsTest extends InstructorPaymentsTestCase
     {
         $teacher = $this->people->withSignIn();
         [, $line] = $this->taughtLine($teacher);
-        $made = KeysAlone::make($this->app, $this->people, [Permission::MoneyInstructorPayManage, Permission::MoneyInstructorPayView, Permission::MembersPersonView]);
-        $unable = KeysAlone::make($this->app, $this->people, [Permission::MoneyInstructorPayView, Permission::MembersPersonView]);
+        $made = KeysAlone::make($this->app, $this->people, [Permission::MoneyInstructorEarningApprove, Permission::MoneyInstructorEarningCorrect, Permission::MoneyInstructorPaymentCreate, Permission::MoneyInstructorPaymentVoid, Permission::MoneyInstructorEarningView, Permission::MoneyInstructorPaymentView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        $unable = KeysAlone::make($this->app, $this->people, [Permission::MoneyInstructorEarningView, Permission::MoneyInstructorPaymentView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $headers = KeysAlone::headers($made);
 
         $this->record($teacher, [$line], KeysAlone::headers($unable))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
@@ -58,11 +58,11 @@ final class InstructorPaymentKeysAndVoidsTest extends InstructorPaymentsTestCase
     {
         $teacher = $this->people->withSignIn();
         [, $line] = $this->taughtLine($teacher);
-        $made = KeysAlone::make($this->app, $this->people, [Permission::MoneyInstructorPayManage, Permission::MembersPersonView]);
+        $made = KeysAlone::make($this->app, $this->people, [Permission::MoneyInstructorEarningApprove, Permission::MoneyInstructorEarningCorrect, Permission::MoneyInstructorPaymentCreate, Permission::MoneyInstructorPaymentVoid, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $paymentId = (string) $this->record($teacher, [$line], KeysAlone::headers($made))->assertStatus(201)->json('id');
         $this->voidPayment($paymentId, KeysAlone::headers($made))->assertStatus(201)->assertJsonPath('void.voidedBy', null);
-        [, $seeing] = $this->signedIn([Permission::MoneyInstructorPayView, Permission::MembersPersonView, Permission::SystemIntegrationKeyView]);
-        [, $unseeing] = $this->signedIn([Permission::MoneyInstructorPayView, Permission::MembersPersonView]);
+        [, $seeing] = $this->signedIn([Permission::MoneyInstructorEarningView, Permission::MoneyInstructorPaymentView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::SystemIntegrationKeyView]);
+        [, $unseeing] = $this->signedIn([Permission::MoneyInstructorEarningView, Permission::MoneyInstructorPaymentView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
 
         $this->callOperation('GET', '/api/v1/instructorPayments/'.$paymentId, headers: $seeing)->assertStatus(200)
             ->assertJsonPath('recordedByIntegrationKeyId', $made->key->public_id)->assertJsonPath('void.voidedByIntegrationKeyId', $made->key->public_id);

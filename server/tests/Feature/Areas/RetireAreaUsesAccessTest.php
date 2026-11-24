@@ -181,7 +181,7 @@ final class RetireAreaUsesAccessTest extends AreasTestCase
     {
         $answer = $this->callOperation('POST', '/api/v1/access/check', ['credential' => $text, 'action' => 'start'], $this->withKey($key))->assertStatus(200);
         if ($answer->json('sessionId') !== '') {
-            $this->callOperationFromRead('PUT', '/api/v1/toolSessions/'.$answer->json('sessionId').'/end', [], $this->withKey($key))->assertStatus(204);
+            $this->callOperationFromRead('POST', '/api/v1/toolSessions/'.$answer->json('sessionId').'/end', [], $this->withKey($key))->assertStatus(204);
         }
 
         return $answer;

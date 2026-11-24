@@ -27,7 +27,7 @@ final class AreaRequirementsScreensTest extends AdminScreenTestCase
     private const string NEWER = '"r0c1d2e3f405162738495a6b7c8d9e0f1"';
 
     /** The permissions of a person who manages areas. */
-    private const array MANAGER = ['access.area.view', 'access.area.manage'];
+    private const array MANAGER = ['access.area.view', 'access.area.create', 'access.area.delete', 'access.area.edit'];
 
     public function test_an_areas_requires_card_lists_its_own_requirements_and_those_from_above_with_edit_requirements(): void
     {
@@ -204,7 +204,7 @@ final class AreaRequirementsScreensTest extends AdminScreenTestCase
 
     public function test_a_tools_page_lists_what_its_areas_require_read_only_each_from_its_area(): void
     {
-        $this->signInHolding(['access.tool.view', 'access.tool.manage']);
+        $this->signInHolding(['access.tool.view', 'access.tool.create', 'access.tool.delete', 'access.tool.edit']);
         $id = A::id('saw');
         $this->api->answer('GET', '/api/v1/tools/'.$id, 200, ['hardware' => [], 'certifications' => [], 'requirements' => [
             self::agreementRow('shop', 'Shop rules', 'wood', 'Wood shop'),

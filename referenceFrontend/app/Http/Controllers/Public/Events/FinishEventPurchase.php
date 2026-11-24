@@ -16,7 +16,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /events/{eventId}/purchases/{purchaseId}/completion`: "Finish registering" on the held step of
+ * `POST /events/{eventId}/purchases/{purchaseId}/complete`: "Finish registering" on the held step of
  * the nonmember's side, where there is nothing to pay (docs/design.md EVT-4, `completePurchase`). The
  * server makes the person, each registration and the confirmation; the browser goes back to the event's
  * page, which says they are registered. A refusal, the hold run out among them, is drawn on the side in

@@ -149,11 +149,13 @@ final readonly class RecoveryResultsReport implements WholeReport
 
     /**
      * The permission that lists the cases of failed payments.
+     *
+     * @return list<Permission>
      */
     #[\Override]
-    public function permission(): Permission
+    public function permissions(): array
     {
-        return Permission::MoneyRecoveryList;
+        return [Permission::MoneyRecoveryCaseView];
     }
 
     /**

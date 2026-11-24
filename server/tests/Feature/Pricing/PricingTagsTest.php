@@ -45,7 +45,7 @@ final class PricingTagsTest extends ItemsTestCase
     use GuardedWrites;
 
     /** What the admin who makes each write holds. */
-    private const array ADMIN = [Permission::MoneyDiscountCodeManage, Permission::MoneyDiscountCodeView, Permission::MoneyTaxTableManage, Permission::MoneyTaxTableView];
+    private const array ADMIN = [Permission::MoneyDiscountCodeCreate, Permission::MoneyDiscountCodeEdit, Permission::MoneyDiscountCodeClaimDelete, Permission::MoneyDiscountCodeView, Permission::MoneyDiscountCodeClaimView, Permission::MoneyTaxClassEdit, Permission::MoneyTaxTableView];
 
     #[\Override]
     protected function setUp(): void

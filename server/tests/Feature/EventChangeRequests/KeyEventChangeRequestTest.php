@@ -26,7 +26,7 @@ final class KeyEventChangeRequestTest extends EventChangeRequestsTestCase
     use KeyActs;
 
     /** What deciding a request asks. */
-    private const array DECIDING = [Permission::EventsChangeRequestDecide, Permission::EventsChangeRequestView, Permission::EventsEventManage, Permission::EventsEventViewAll, Permission::MembersPersonView];
+    private const array DECIDING = [Permission::EventsEventChangeRequestApprove, Permission::EventsEventChangeRequestDecline, Permission::EventsEventChangeRequestView, Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView];
 
     public function test_a_key_approves_a_request_once_in_its_own_name_and_it_is_not_read_as_made_at_once(): void
     {
@@ -57,8 +57,8 @@ final class KeyEventChangeRequestTest extends EventChangeRequestsTestCase
         $stored = $this->request($id);
         $this->assertSame([null, $made->key->id], [$stored->decided_by_person_id, $stored->decided_by_integration_key_id]);
         $this->assertActorIsTheKey($id, $made);
-        [, $seeing] = $this->signedIn([Permission::EventsChangeRequestView, Permission::MembersPersonView, Permission::SystemIntegrationKeyView]);
-        [, $unseeing] = $this->signedIn([Permission::EventsChangeRequestView, Permission::MembersPersonView]);
+        [, $seeing] = $this->signedIn([Permission::EventsEventChangeRequestView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::SystemIntegrationKeyView]);
+        [, $unseeing] = $this->signedIn([Permission::EventsEventChangeRequestView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $this->callOperation('GET', '/api/v1/eventChangeRequests/'.$id, headers: $seeing)->assertStatus(200)->assertJsonPath('decidedByIntegrationKeyId', $made->key->public_id)->assertJsonMissingPath('decidedBy');
         $this->callOperation('GET', '/api/v1/eventChangeRequests/'.$id, headers: $unseeing)->assertStatus(200)->assertJsonMissingPath('decidedByIntegrationKeyId');
     }
@@ -67,8 +67,8 @@ final class KeyEventChangeRequestTest extends EventChangeRequestsTestCase
     {
         $this->freezeTime();
         [$id] = $this->asked();
-        $reader = KeysAlone::make($this->app, $this->people, [Permission::EventsChangeRequestView, Permission::MembersPersonView]);
-        $unable = KeysAlone::make($this->app, $this->people, [Permission::MembersPersonView]);
+        $reader = KeysAlone::make($this->app, $this->people, [Permission::EventsEventChangeRequestView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        $unable = KeysAlone::make($this->app, $this->people, [Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
 
         $this->callOperation('GET', '/api/v1/eventChangeRequests/'.$id, headers: KeysAlone::headers($reader))->assertStatus(200)->assertJsonPath('id', $id)->assertJsonPath('state', 'pending');
         $this->callOperation('GET', '/api/v1/eventChangeRequests/'.$id, headers: KeysAlone::headers($unable))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');

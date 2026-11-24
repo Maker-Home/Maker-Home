@@ -32,7 +32,7 @@ final class CourseFieldListTest extends CourseFieldsTestCase
 
     /** Each field, with the permission its own set asks. */
     private const array FIELDS = [
-        'privatePhoto' => Permission::MembersPrivatePhotoSet,
+        'privatePhoto' => Permission::MembersPrivatePhotoEdit,
         'dateOfBirth' => Permission::MembersPersonCorrect,
         'emergencyContact' => Permission::MembersPersonUpdate,
         'profileField' => Permission::MembersPersonUpdate,
@@ -41,7 +41,7 @@ final class CourseFieldListTest extends CourseFieldsTestCase
     public function test_a_manager_who_holds_each_fields_permission_sets_the_list_and_every_answer_gives_it(): void
     {
         $field = $this->profileField(ProfileFieldVisibility::Admin);
-        [, $as] = $this->signedIn([Permission::EventsCourseManage, Permission::EventsCourseView, Permission::MembersPrivatePhotoSet, Permission::MembersPersonCorrect, Permission::MembersPersonUpdate]);
+        [, $as] = $this->signedIn([Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete, Permission::EventsCourseView, Permission::MembersPrivatePhotoEdit, Permission::MembersDateOfBirthEdit, Permission::MembersLegalNameEdit, Permission::MembersPersonEdit, Permission::MembersPersonSendEmailConfirmationLink]);
         $list = [['field' => 'emergencyContact'], ['field' => 'profileField', 'profileFieldKey' => $field->key], ['field' => 'privatePhoto'], ['field' => 'dateOfBirth']];
 
         $made = $this->callOperationFromRead('POST', '/api/v1/courses', ['name' => 'Listed course', 'instructorEditableFields' => $list], [...$as, 'Idempotency-Key' => 'course-'.$this->unknownId()->value])->assertStatus(201);
@@ -62,8 +62,8 @@ final class CourseFieldListTest extends CourseFieldsTestCase
         [$course] = $this->guided([]);
         foreach (self::FIELDS as $name => $permission) {
             // The members area at edit gives correcting and changing a person together, so the others are held as far as they can be.
-            $held = $permission === Permission::MembersPrivatePhotoSet ? [Permission::MembersPersonCorrect, Permission::MembersPersonUpdate] : [Permission::MembersPrivatePhotoSet];
-            [, $as] = $this->signedIn([Permission::EventsCourseManage, Permission::EventsCourseView, ...$held]);
+            $held = $permission === Permission::MembersPrivatePhotoEdit ? [Permission::MembersDateOfBirthEdit, Permission::MembersLegalNameEdit, Permission::MembersPersonEdit, Permission::MembersPersonSendEmailConfirmationLink] : [Permission::MembersPrivatePhotoEdit];
+            [, $as] = $this->signedIn([Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete, Permission::EventsCourseView, ...$held]);
             $item = ['field' => $name, ...($name === 'profileField' ? ['profileFieldKey' => $field->key] : [])];
 
             $this->callOperationFromRead('PATCH', '/api/v1/courses/'.$course->public_id, ['instructorEditableFields' => [$item]], $as)->assertStatus(403)
@@ -72,7 +72,7 @@ final class CourseFieldListTest extends CourseFieldsTestCase
         $this->assertSame(0, $this->stored(CourseEditableField::class)->where('course_id', $course->id)->count(), 'Nothing is given that the caller does not hold.');
 
         $this->lists($course, [self::item(InstructorEditableField::DateOfBirth)]);
-        [, $manager] = $this->signedIn([Permission::EventsCourseManage, Permission::EventsCourseView]);
+        [, $manager] = $this->signedIn([Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete, Permission::EventsCourseView]);
         $this->callOperationFromRead('PATCH', '/api/v1/courses/'.$course->public_id, ['instructorEditableFields' => []], $manager)->assertStatus(200)->assertJsonPath('instructorEditableFields', []);
     }
 
@@ -81,7 +81,7 @@ final class CourseFieldListTest extends CourseFieldsTestCase
         $retired = $this->profileField();
         $this->app->make(ProfileFields::class)->retire($retired);
         [$course] = $this->guided([]);
-        [, $as] = $this->signedIn([Permission::EventsCourseManage, Permission::EventsCourseView, Permission::MembersPrivatePhotoSet, Permission::MembersPersonCorrect, Permission::MembersPersonUpdate]);
+        [, $as] = $this->signedIn([Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete, Permission::EventsCourseView, Permission::MembersPrivatePhotoEdit, Permission::MembersDateOfBirthEdit, Permission::MembersLegalNameEdit, Permission::MembersPersonEdit, Permission::MembersPersonSendEmailConfirmationLink]);
         $patch = fn (array $list): TestResponse => $this->callOperationFromRead('PATCH', '/api/v1/courses/'.$course->public_id, ['instructorEditableFields' => $list], $as);
 
         $patch([['field' => 'dateOfBirth'], ['field' => 'dateOfBirth']])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
@@ -99,7 +99,7 @@ final class CourseFieldListTest extends CourseFieldsTestCase
         [$two] = $this->guided([new EditableFieldItem(InstructorEditableField::ProfileField, $kept->key), new EditableFieldItem(InstructorEditableField::ProfileField, $field->key)]);
         $rows = $this->stored(CourseEditableField::class)->where('profile_field_id', $field->id)->pluck('public_id')->all();
         $this->assertCount(2, $rows);
-        [, $as] = $this->signedIn([Permission::MembersProfileFieldManage]);
+        [, $as] = $this->signedIn([Permission::MembersProfileFieldCreate, Permission::MembersProfileFieldDelete, Permission::MembersProfileFieldEdit]);
 
         $this->callOperationFromRead('DELETE', '/api/v1/profileFields/'.$field->key, headers: $this->withRowTagOf('/api/v1/profileFields', 'key', $field->key, $as))->assertStatus(200);
 
@@ -135,7 +135,7 @@ final class CourseFieldListTest extends CourseFieldsTestCase
 
     public function test_while_the_migration_is_pending_a_course_is_made_and_changed_and_a_list_is_refused(): void
     {
-        [, $as] = $this->signedIn([Permission::EventsCourseManage, Permission::EventsCourseView, Permission::MembersPersonCorrect]);
+        [, $as] = $this->signedIn([Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete, Permission::EventsCourseView, Permission::MembersDateOfBirthEdit, Permission::MembersLegalNameEdit]);
         DB::beginTransaction();
         try {
             $this->app->make(MigrationWindow::class)->during(static function (): void {

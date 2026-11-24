@@ -29,7 +29,7 @@ final class RateLimitsPermissions implements PermissionAnswer
     private array $reached = [];
 
     /** @var list<Permission> The permissions for a person only, which no key alone holds (PRM-14). */
-    private const array PERSON_ONLY = [Permission::SystemAddressBlock];
+    private const array PERSON_ONLY = [Permission::SystemBlockedAddressCreate, Permission::SystemBlockedAddressDelete];
 
     /**
      * Give a person or a key a permission.

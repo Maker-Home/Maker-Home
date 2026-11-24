@@ -91,7 +91,7 @@ final class ItemWaitlistOperationsTest extends ItemWaitlistsTestCase
         $first = $this->joined($item, $this->member());
         $second = $this->joined($item, $this->member());
         $this->items->unit($item);
-        [, $admin] = $this->signedIn([Permission::MembersRecurringItemList, Permission::MembersPersonView, Permission::MembersMembershipView]);
+        [, $admin] = $this->signedIn([Permission::MembersItemWaitlistEntryView, Permission::MembersRecurringItemView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView]);
         $path = '/api/v1/items/'.$item->public_id.'/waitlistEntries';
 
         $this->callOperation('GET', $path, headers: $admin)->assertStatus(200)->assertHeader('Cache-Control', 'no-store')
@@ -102,7 +102,7 @@ final class ItemWaitlistOperationsTest extends ItemWaitlistsTestCase
         $this->callOperation('GET', $path.'?sort=name', headers: $admin)->assertStatus(400);
 
         $this->callOperationFromRead('DELETE', '/api/v1/itemWaitlistEntries/'.$first->public_id, headers: $admin)->assertStatus(404);
-        [, $editor] = $this->signedIn([Permission::MembersItemWaitlistLeave, Permission::MembersRecurringItemList, Permission::MembersPersonView, Permission::MembersMembershipView]);
+        [, $editor] = $this->signedIn([Permission::MembersItemWaitlistEntryDelete, Permission::MembersItemWaitlistEntryView, Permission::MembersRecurringItemView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView]);
         $this->callOperationFromRead('DELETE', '/api/v1/itemWaitlistEntries/'.$first->public_id, headers: $editor)->assertStatus(200)->assertJsonPath('state', 'left')->assertJsonPath('offersMissed', 0);
         $this->assertNotNull($this->fresh($second)->offer_expires_at, 'The unit the admin removed it from passes on.');
     }

@@ -19,7 +19,7 @@ final class RemovedFieldsTest extends SignatureRequestsTestCase
 
     public function test_an_event_a_course_a_registrant_and_a_check_in_carry_none_of_the_removed_fields(): void
     {
-        [, $admin] = $this->signedIn([Permission::EventsCourseManage, Permission::EventsCourseView]);
+        [, $admin] = $this->signedIn([Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete, Permission::EventsCourseView]);
         $course = $this->callOperationFromRead('POST', '/api/v1/courses', ['name' => 'Sample course'], [...$admin, 'Idempotency-Key' => 'removed-'.$this->unknownId()->value])->assertStatus(201);
         $event = $this->eventWithAgeLines([], $this->at(3), agreementsAsked: true);
         $teacher = $this->people->withSignIn();
@@ -42,7 +42,7 @@ final class RemovedFieldsTest extends SignatureRequestsTestCase
 
     public function test_a_course_sent_the_old_name_of_its_on_off_is_refused_it(): void
     {
-        [, $admin] = $this->signedIn([Permission::EventsCourseManage, Permission::EventsCourseView]);
+        [, $admin] = $this->signedIn([Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete, Permission::EventsCourseView]);
 
         $this->callOperationFromRead('POST', '/api/v1/courses', ['name' => 'Old name', 'waiverAsked' => false], [...$admin, 'Idempotency-Key' => 'removed-'.$this->unknownId()->value])
             ->assertStatus(400)->assertJsonPath('error.code', 'malformed');

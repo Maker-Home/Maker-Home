@@ -77,7 +77,7 @@ final class EventTaxClassFormsTest extends EventsScreenTestCase
      */
     private function managing(): void
     {
-        $this->holding(PermissionKey::EventsEventManage, PermissionKey::MoneyTaxTableManage, PermissionKey::EventsEventViewAll);
+        $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::MoneyTaxClassEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
     }
 
     /**
@@ -114,7 +114,7 @@ final class EventTaxClassFormsTest extends EventsScreenTestCase
 
     public function test_the_fields_are_drawn_after_the_materials_fee_with_a_taxed_class_and_chosen_as_the_event_has_them(): void
     {
-        $this->holding(PermissionKey::EventsEventManage, PermissionKey::MoneyTaxTableManage, PermissionKey::EventsEventViewAll);
+        $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::MoneyTaxClassEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->scriptChoices();
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::general());
         $this->api->answer('GET', '/api/v1/taxTable', 200, self::table());
@@ -132,7 +132,7 @@ final class EventTaxClassFormsTest extends EventsScreenTestCase
 
     public function test_while_no_class_is_taxed_the_form_draws_no_tax_field(): void
     {
-        $this->holding(PermissionKey::EventsEventManage, PermissionKey::MoneyTaxTableManage, PermissionKey::EventsEventViewAll);
+        $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::MoneyTaxClassEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->scriptChoices();
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::general());
         $this->api->answer('GET', '/api/v1/taxTable', 200, self::table(false));
@@ -144,7 +144,7 @@ final class EventTaxClassFormsTest extends EventsScreenTestCase
 
     public function test_a_person_who_may_not_set_the_classes_is_drawn_them_disabled_with_the_kits_words(): void
     {
-        $this->holding(PermissionKey::EventsEventManage, PermissionKey::MoneyTaxTableView, PermissionKey::EventsEventViewAll);
+        $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::MoneyTaxTableView, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->scriptChoices();
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::general());
         $this->api->answer('GET', '/api/v1/taxTable', 200, self::table());
@@ -159,7 +159,7 @@ final class EventTaxClassFormsTest extends EventsScreenTestCase
 
     public function test_the_tables_refusal_is_drawn_in_the_fields_place(): void
     {
-        $this->holding(PermissionKey::EventsEventManage, PermissionKey::MoneyTaxTableManage, PermissionKey::EventsEventViewAll);
+        $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::MoneyTaxClassEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->scriptChoices();
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::general());
         $this->api->answer('GET', '/api/v1/taxTable', 503, self::refused('unavailable', 'The tax table could not be read. Try again in a minute.'));
@@ -169,7 +169,7 @@ final class EventTaxClassFormsTest extends EventsScreenTestCase
 
     public function test_a_classs_forms_draw_no_tax_field_read_no_table_and_set_none(): void
     {
-        $this->holding(PermissionKey::EventsEventManage, PermissionKey::MoneyTaxTableManage, PermissionKey::EventsEventViewAll);
+        $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::MoneyTaxClassEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->scriptChoices();
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed());
         $this->api->answer('POST', '/api/v1/events', 201, self::managed());
@@ -185,7 +185,7 @@ final class EventTaxClassFormsTest extends EventsScreenTestCase
 
     public function test_a_save_that_changes_one_line_sets_that_one_first_with_the_tag_the_form_was_drawn_with_and_the_advice_and_the_facts_with_the_tag_it_answered(): void
     {
-        $this->holding(PermissionKey::EventsEventManage, PermissionKey::MoneyTaxTableManage);
+        $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::MoneyTaxClassEdit);
         $this->api->answer('PATCH', '/api/v1/events/'.self::EVENT, 200, self::general(['etag' => self::CHANGED_TAG]));
         $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/lineTypes/classSeat/taxClass', 200, self::general(['etag' => self::READ_AGAIN_TAG]));
 
@@ -204,7 +204,7 @@ final class EventTaxClassFormsTest extends EventsScreenTestCase
 
     public function test_a_class_changed_alone_goes_with_the_tag_the_form_was_drawn_with_and_a_second_line_with_the_tag_the_first_answered(): void
     {
-        $this->holding(PermissionKey::EventsEventManage, PermissionKey::MoneyTaxTableManage);
+        $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::MoneyTaxClassEdit);
         $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/lineTypes/classSeat/taxClass', 200, self::general(['etag' => self::CHANGED_TAG]));
         $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/lineTypes/materialsFee/taxClass', 200, self::general(['etag' => self::READ_AGAIN_TAG]));
 
@@ -222,7 +222,7 @@ final class EventTaxClassFormsTest extends EventsScreenTestCase
 
     public function test_a_save_that_changes_no_class_sends_none(): void
     {
-        $this->holding(PermissionKey::EventsEventManage, PermissionKey::MoneyTaxTableManage);
+        $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::MoneyTaxClassEdit);
         $this->api->answer('PATCH', '/api/v1/events/'.self::EVENT, 200, self::general());
 
         $this->patch('/admin/events/'.self::EVENT, self::changeForm(['note' => 'Bring shoes.', 'advisedBy' => 'The accountant']))->assertSessionHas('admin.done', 'The event was changed.');
@@ -234,7 +234,7 @@ final class EventTaxClassFormsTest extends EventsScreenTestCase
 
     public function test_a_refused_class_is_drawn_beside_its_field_with_what_was_typed(): void
     {
-        $this->holding(PermissionKey::EventsEventManage, PermissionKey::MoneyTaxTableManage, PermissionKey::EventsEventViewAll);
+        $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::MoneyTaxClassEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->scriptChoices();
         $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, self::general());
         $this->api->fallback('GET', '/api/v1/taxTable', 200, self::table());
@@ -250,7 +250,7 @@ final class EventTaxClassFormsTest extends EventsScreenTestCase
 
     public function test_a_save_over_a_version_changed_since_keeps_the_tag_it_sent(): void
     {
-        $this->holding(PermissionKey::EventsEventManage, PermissionKey::MoneyTaxTableManage, PermissionKey::EventsEventViewAll);
+        $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::MoneyTaxClassEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->scriptChoices();
         $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, self::general(['etag' => self::CHANGED_TAG]));
         $this->api->fallback('GET', '/api/v1/taxTable', 200, self::table());
@@ -264,7 +264,7 @@ final class EventTaxClassFormsTest extends EventsScreenTestCase
 
     public function test_the_reauthentication_is_asked_over_the_form_and_its_answer_sends_the_form_again(): void
     {
-        $this->holding(PermissionKey::EventsEventManage, PermissionKey::MoneyTaxTableManage);
+        $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::MoneyTaxClassEdit);
         $from = '/admin/events/'.self::EVENT.'/edit';
         $this->api->fallback('PATCH', '/api/v1/events/'.self::EVENT, 200, self::general());
         $typed = array_diff_key(self::changeForm(['taxClasses' => ['classSeat' => 'goods', 'materialsFee' => 'supplies']]), ['private' => true, 'registration' => true, 'seats' => true, 'guestLimit' => true, 'agreementsAsked' => true, 'note' => true]);
@@ -278,7 +278,7 @@ final class EventTaxClassFormsTest extends EventsScreenTestCase
 
     public function test_the_new_form_draws_the_fields_at_the_classes_of_their_types_where_a_class_is_taxed(): void
     {
-        $this->holding(PermissionKey::EventsEventManage, PermissionKey::MoneyTaxTableManage, PermissionKey::EventsEventViewAll);
+        $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::MoneyTaxClassEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->scriptChoices();
         $this->api->answer('GET', '/api/v1/taxTable', 200, self::table());
 
@@ -293,7 +293,7 @@ final class EventTaxClassFormsTest extends EventsScreenTestCase
 
     public function test_the_new_form_draws_no_tax_field_while_no_class_is_taxed(): void
     {
-        $this->holding(PermissionKey::EventsEventManage, PermissionKey::MoneyTaxTableManage, PermissionKey::EventsEventViewAll);
+        $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::MoneyTaxClassEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->scriptChoices();
         $this->api->answer('GET', '/api/v1/taxTable', 200, self::table(false));
 
@@ -302,7 +302,7 @@ final class EventTaxClassFormsTest extends EventsScreenTestCase
 
     public function test_the_new_form_draws_the_fields_disabled_with_the_kits_words_for_a_person_who_may_not_set_them(): void
     {
-        $this->holding(PermissionKey::EventsEventManage, PermissionKey::MoneyTaxTableView, PermissionKey::EventsEventViewAll);
+        $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::MoneyTaxTableView, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->scriptChoices();
         $this->api->answer('GET', '/api/v1/taxTable', 200, self::table());
 
@@ -316,7 +316,7 @@ final class EventTaxClassFormsTest extends EventsScreenTestCase
 
     public function test_duplicate_starts_each_line_as_the_event_started_from_has_it_and_advised_by_empty(): void
     {
-        $this->holding(PermissionKey::EventsEventManage, PermissionKey::MoneyTaxTableManage, PermissionKey::EventsEventViewAll);
+        $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::MoneyTaxClassEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->scriptChoices();
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::general());
         $this->api->answer('GET', '/api/v1/taxTable', 200, self::table());
@@ -330,7 +330,7 @@ final class EventTaxClassFormsTest extends EventsScreenTestCase
 
     public function test_a_viewers_duplicate_draws_each_line_at_the_class_of_its_type_and_create_sets_none(): void
     {
-        $this->holding(PermissionKey::EventsEventManage, PermissionKey::MoneyTaxTableView, PermissionKey::EventsEventViewAll);
+        $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::MoneyTaxTableView, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->scriptChoices();
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::general());
         $this->api->answer('GET', '/api/v1/taxTable', 200, self::table());
@@ -345,7 +345,7 @@ final class EventTaxClassFormsTest extends EventsScreenTestCase
 
     public function test_create_sets_each_line_chosen_apart_seat_first_with_the_creations_tag_and_the_advice_before_the_picture(): void
     {
-        $this->holding(PermissionKey::EventsEventManage, PermissionKey::MoneyTaxTableManage, PermissionKey::EventsEventViewAll);
+        $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::MoneyTaxClassEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->api->answer('POST', '/api/v1/events', 201, self::created());
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::created());
         $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/lineTypes/classSeat/taxClass', 200, self::general(['etag' => self::CHANGED_TAG, 'taxClasses' => [['lineType' => 'classSeat', 'taxClassKey' => 'supplies']]]));
@@ -370,7 +370,7 @@ final class EventTaxClassFormsTest extends EventsScreenTestCase
 
     public function test_create_sets_no_line_left_at_the_class_of_its_type(): void
     {
-        $this->holding(PermissionKey::EventsEventManage, PermissionKey::MoneyTaxTableManage);
+        $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::MoneyTaxClassEdit);
         $this->api->answer('POST', '/api/v1/events', 201, self::created());
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::created());
         $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/lineTypes/materialsFee/taxClass', 200, self::general(['etag' => self::CHANGED_TAG]));
@@ -384,7 +384,7 @@ final class EventTaxClassFormsTest extends EventsScreenTestCase
 
     public function test_create_by_a_person_who_may_not_set_the_classes_sets_none(): void
     {
-        $this->holding(PermissionKey::EventsEventManage, PermissionKey::MoneyTaxTableView);
+        $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::MoneyTaxTableView);
         $this->api->answer('POST', '/api/v1/events', 201, self::created());
 
         $this->post('/admin/events', self::newForm(['taxClasses' => ['classSeat' => 'supplies', 'materialsFee' => 'supplies']]))->assertSessionHas('admin.done', 'The event was created.');
@@ -394,7 +394,7 @@ final class EventTaxClassFormsTest extends EventsScreenTestCase
 
     public function test_a_class_refused_after_the_event_is_made_goes_on_to_the_event_with_a_notice_that_stays_and_still_sends_the_picture(): void
     {
-        $this->holding(PermissionKey::EventsEventManage, PermissionKey::MoneyTaxTableManage, PermissionKey::EventsEventViewAll);
+        $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::MoneyTaxClassEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->api->answer('POST', '/api/v1/events', 201, self::created());
         $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/lineTypes/classSeat/taxClass', 400, self::refused('malformed', 'Say who advised a taxed class.', ['taxClassKey' => 'Supplies is taxed: say who advised it.']));
         $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/picture', 422, self::refused('fileRefused', 'This file is not a picture that can be used.'));

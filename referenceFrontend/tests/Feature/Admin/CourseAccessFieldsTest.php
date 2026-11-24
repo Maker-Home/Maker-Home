@@ -175,7 +175,7 @@ final class CourseAccessFieldsTest extends AdminScreenTestCase
      */
     private function manageCourses(PermissionKey ...$more): void
     {
-        $this->signInHolding(array_map(static fn (PermissionKey $permission): string => $permission->value, [PermissionKey::EventsCourseView, PermissionKey::EventsCourseManage, ...array_values($more)]));
+        $this->signInHolding(array_map(static fn (PermissionKey $permission): string => $permission->value, [PermissionKey::EventsCourseView, PermissionKey::EventsCourseCreate, PermissionKey::EventsCourseDelete, PermissionKey::EventsCourseEdit, PermissionKey::EventsCourseInstructorCreate, PermissionKey::EventsCourseInstructorDelete, ...array_values($more)]));
     }
 
     /**

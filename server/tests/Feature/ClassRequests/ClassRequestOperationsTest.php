@@ -166,7 +166,7 @@ final class ClassRequestOperationsTest extends ClassRequestsTestCase
         $this->assertAnswersAsDeclared($own);
         $this->assertSame([$suggested, $mine], array_column((array) $own->json('items'), 'id'));
         $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/classRequests?suggestion=true', headers: $as)->assertJsonPath('items.0.id', $suggested)->assertJsonCount(1, 'items');
-        $this->callOperation('GET', '/api/v1/classRequests', headers: $as)->assertStatus(403)->assertJsonPath('error.permission', 'events.classRequest.view');
+        $this->callOperation('GET', '/api/v1/classRequests', headers: $as)->assertStatus(403)->assertJsonPath('error.permission', 'events.classRequest.view', 'events.classRequest.mine.view');
         $every = $this->callOperation('GET', '/api/v1/classRequests?courseId='.$course->id, headers: $asAdmin)->assertStatus(200);
         $this->assertSame([$theirs, $mine], array_column((array) $every->json('items'), 'id'));
         $this->callOperation('GET', '/api/v1/classRequests?courseId='.$this->unknownId()->value, headers: $asAdmin)->assertStatus(200)->assertJsonCount(0, 'items');
@@ -229,7 +229,7 @@ final class ClassRequestOperationsTest extends ClassRequestsTestCase
 
     public function test_a_caller_without_the_permission_is_refused_listing_every_request(): void
     {
-        [, $as] = $this->signedIn([Permission::MembersPersonView]);
+        [, $as] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
 
         $this->callOperation('GET', '/api/v1/classRequests', headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
     }

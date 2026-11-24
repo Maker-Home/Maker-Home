@@ -95,10 +95,10 @@ final class RecurrenceJobAtOnceTest extends EventsTestCase
         $this->settings->set(EventsSettings::RECURRENCE_DAYS_AHEAD, EventsSettings::FEWEST_RECURRENCE_DAYS_AHEAD);
         [, $as] = $this->admin();
         $first = $this->events->event($title, [$this->ground->category()], self::elsewhere(), $this->at(2), ['registration' => EventRegistration::None]);
-        $made = (array) $this->callOperation('POST', '/api/v1/events/'.$first->public_id.'/repeats', ['recurrence' => ['frequency' => 'weekly']], [...$as, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])->assertStatus(201)->json('items');
+        $made = (array) $this->callOperation('POST', '/api/v1/events/'.$first->public_id.'/repeat', ['recurrence' => ['frequency' => 'weekly']], [...$as, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])->assertStatus(201)->json('items');
         $this->travelTo(CarbonImmutable::now()->addDays(7));
         [, $as] = $this->admin();
-        $path = '/api/v1/events/'.$made[0]['id'].'/cancellation';
+        $path = '/api/v1/events/'.$made[0]['id'].'/cancel';
         $body = ['reason' => 'The room is closed.', 'range' => 'allEvents'];
 
         return [$this->fresh($first), ['path' => $path, 'method' => 'POST', 'body' => $body, 'headers' => $this->withTagOfWritten('POST', $path, $body, $as), 'address' => $address]];
@@ -240,6 +240,6 @@ final class RecurrenceJobAtOnceTest extends EventsTestCase
         $live = $this->stored(Event::class)->where(static function (EloquentBuilder $run) use ($first): void {
             $run->whereKey($first->id)->orWhere('first_of_run_event_id', $first->id);
         })->whereNull('canceled_at')->orderByDesc('id')->firstOrFail();
-        $this->callOperationFromRead('POST', '/api/v1/events/'.$live->public_id.'/cancellation', ['reason' => 'The test is over.', 'range' => 'allEvents'], $as)->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/events/'.$live->public_id.'/cancel', ['reason' => 'The test is over.', 'range' => 'allEvents'], $as)->assertStatus(200);
     }
 }

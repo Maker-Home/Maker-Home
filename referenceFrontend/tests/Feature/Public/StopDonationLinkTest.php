@@ -68,15 +68,15 @@ final class StopDonationLinkTest extends CheckoutTestCase
 
     public function test_the_landing_exchanges_the_secret_and_goes_on_to_an_address_without_it(): void
     {
-        $this->api->answer('POST', '/api/v1/linkExchanges', 201, $this->exchanged());
+        $this->api->answer('POST', '/api/v1/linkSessions', 201, $this->exchanged());
 
         $this->get('/donate/stop?secret='.self::LINK_SECRET)->assertStatus(303)->assertRedirect('/donate/stop/'.$this->recurringId)->assertHeader('Referrer-Policy', 'no-referrer');
 
-        $this->assertSame(['secret' => self::LINK_SECRET], $this->api->callsTo('POST', '/api/v1/linkExchanges')[0]['body']);
+        $this->assertSame(['secret' => self::LINK_SECRET], $this->api->callsTo('POST', '/api/v1/linkSessions')[0]['body']);
         $session = (string) json_encode($this->app->make(Session::class)->all());
         $this->assertStringContainsString(self::LINK_TOKEN, $session, 'The token is kept.');
         $this->assertStringNotContainsString(self::LINK_SECRET, $session, 'The secret is kept nowhere.');
-        $this->assertSame([], $this->api->callsTo('PUT', '/api/v1/recurringItems/'.$this->recurringId.'/ending'), 'Opening the link does nothing more.');
+        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/recurringItems/'.$this->recurringId.'/end'), 'Opening the link does nothing more.');
     }
 
     public function test_the_donations_page_shows_its_item_amount_and_next_charge_and_nothing_of_the_donor(): void
@@ -94,13 +94,13 @@ final class StopDonationLinkTest extends CheckoutTestCase
     public function test_stop_donation_stops_it_with_the_links_token_and_the_page_then_says_so(): void
     {
         $this->holdToken();
-        $this->api->answer('PUT', '/api/v1/recurringItems/'.$this->recurringId.'/ending', 200, $this->donation('ended'));
+        $this->api->answer('POST', '/api/v1/recurringItems/'.$this->recurringId.'/end', 200, $this->donation('ended'));
 
         $this->put('/donate/stop/'.$this->recurringId.'/ending', ['etag' => self::TAG])->assertRedirect('/donate/stop/'.$this->recurringId);
         $this->get('/donate/stop/'.$this->recurringId)->assertOk()->assertSee('Your monthly donation is stopped.')->assertDontSee('Name Never Shown');
 
-        $this->assertCount(1, $this->api->callsTo('PUT', '/api/v1/recurringItems/'.$this->recurringId.'/ending'));
-        $this->assertSame(self::TAG, $this->api->callsTo('PUT', '/api/v1/recurringItems/'.$this->recurringId.'/ending')[0]['headers']['If-Match'] ?? null, 'The stop goes with the tag the page was drawn from, through the link\'s own client.');
+        $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/recurringItems/'.$this->recurringId.'/end'));
+        $this->assertSame(self::TAG, $this->api->callsTo('POST', '/api/v1/recurringItems/'.$this->recurringId.'/end')[0]['headers']['If-Match'] ?? null, 'The stop goes with the tag the page was drawn from, through the link\'s own client.');
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/recurringItems/'.$this->recurringId), 'The page once stopped calls nothing.');
         $this->assertNull(app(LinkTokens::class)->tokenFor($this->recurringId, 'stopDonation', time()), 'The link works no more, so its token is dropped.');
     }
@@ -108,7 +108,7 @@ final class StopDonationLinkTest extends CheckoutTestCase
     public function test_a_refused_stop_goes_back_to_the_page_in_the_servers_words(): void
     {
         $this->holdToken();
-        $this->api->answer('PUT', '/api/v1/recurringItems/'.$this->recurringId.'/ending', 503, A::refusal('unavailable', 'The member system is busy. Try again.'));
+        $this->api->answer('POST', '/api/v1/recurringItems/'.$this->recurringId.'/end', 503, A::refusal('unavailable', 'The member system is busy. Try again.'));
         $this->api->answer('GET', '/api/v1/recurringItems/'.$this->recurringId, 200, $this->donation());
 
         $this->put('/donate/stop/'.$this->recurringId.'/ending', ['etag' => self::TAG])->assertRedirect('/donate/stop/'.$this->recurringId);
@@ -118,7 +118,7 @@ final class StopDonationLinkTest extends CheckoutTestCase
     public function test_a_stop_from_a_page_drawn_before_the_donation_changed_is_refused_in_the_servers_words_and_can_be_pressed_again(): void
     {
         $this->holdToken();
-        $this->api->answer('PUT', '/api/v1/recurringItems/'.$this->recurringId.'/ending', 412, A::refusal('changedSinceRead', 'This was changed since you opened it. Check it and try again.'));
+        $this->api->answer('POST', '/api/v1/recurringItems/'.$this->recurringId.'/end', 412, A::refusal('changedSinceRead', 'This was changed since you opened it. Check it and try again.'));
         $this->api->answer('GET', '/api/v1/recurringItems/'.$this->recurringId, 200, $this->donation());
 
         $this->put('/donate/stop/'.$this->recurringId.'/ending', ['etag' => self::TAG])->assertRedirect('/donate/stop/'.$this->recurringId);
@@ -129,7 +129,7 @@ final class StopDonationLinkTest extends CheckoutTestCase
 
     public function test_a_link_that_does_not_work_says_so_in_words_true_to_a_donation(): void
     {
-        $this->api->answer('POST', '/api/v1/linkExchanges', 401, A::refusal('linkRefused', 'This link does not work any more.'));
+        $this->api->answer('POST', '/api/v1/linkSessions', 401, A::refusal('linkRefused', 'This link does not work any more.'));
 
         $this->get('/donate/stop?secret='.self::LINK_SECRET)->assertRedirect('/donate/stop/notWorking');
 
@@ -139,12 +139,12 @@ final class StopDonationLinkTest extends CheckoutTestCase
 
     public function test_a_link_of_another_type_and_a_landing_with_no_secret_lead_to_the_same_page(): void
     {
-        $this->api->answer('POST', '/api/v1/linkExchanges', 201, $this->exchanged('payOverdue'));
+        $this->api->answer('POST', '/api/v1/linkSessions', 201, $this->exchanged('payOverdue'));
 
         $this->get('/donate/stop?secret='.self::LINK_SECRET)->assertRedirect('/donate/stop/notWorking');
         $this->get('/donate/stop')->assertRedirect('/donate/stop/notWorking');
 
-        $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/linkExchanges'));
+        $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/linkSessions'));
         $this->assertNull(session(LinkTokens::SESSION));
     }
 
@@ -163,6 +163,6 @@ final class StopDonationLinkTest extends CheckoutTestCase
         $this->put('/donate/stop/'.$this->recurringId.'/ending', ['etag' => self::TAG])->assertRedirect('/donate/stop/'.$this->recurringId);
 
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/recurringItems/'.$this->recurringId));
-        $this->assertSame([], $this->api->callsTo('PUT', '/api/v1/recurringItems/'.$this->recurringId.'/ending'));
+        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/recurringItems/'.$this->recurringId.'/end'));
     }
 }

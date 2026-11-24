@@ -144,7 +144,7 @@ final class AccessBenchFixtureTest extends MembershipsTestCase
         $this->assertSame(['buildingNetwork' => true, 'ranges' => []], $key->allowedNetworks()?->toStored(), 'The building\'s network.');
         $this->assertNull($key->expires_at);
         $this->assertSame($this->app->make(SampleAdminFixture::class)->sampleAdmin()->public_id, $key->made_by_person);
-        $this->assertSame([Permission::AccessCheckStart], $keys->heldBy($key->publicId()));
+        $this->assertSame([Permission::AccessAccessCheck, Permission::AccessToolSessionEnd], $keys->heldBy($key->publicId()));
         $reader = $this->app->make(HardwareService::class)->ofKey($key);
         $this->assertInstanceOf(Hardware::class, $reader, 'The bench reader is hardware, and its key stands for it.');
         $this->assertSame([AccessBenchFixture::KEY_NAME, HardwareType::Reader, AccessBenchFixture::SCREEN_LAYOUT], [$reader->name, $reader->typeOf(), $reader->screen()->layout]);

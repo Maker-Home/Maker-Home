@@ -151,7 +151,7 @@ final class WaitlistAdminRegistrationTest extends WaitlistTestCase
      */
     private function admin(): array
     {
-        return $this->signedIn([Permission::EventsRegistrationManage, Permission::MembersPersonView]);
+        return $this->signedIn([Permission::EventsEventPurchaseDelete, Permission::EventsEventRegistrationCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
     }
 
     /**
@@ -159,9 +159,9 @@ final class WaitlistAdminRegistrationTest extends WaitlistTestCase
      */
     private function key(): MadeKey
     {
-        $permissions = [Permission::EventsRegistrationManage, Permission::MembersPersonView];
+        $permissions = [Permission::EventsEventPurchaseDelete, Permission::EventsEventRegistrationCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView];
         $maker = $this->people->person();
-        $this->give($maker, [Permission::SystemIntegrationKeyManage, ...$permissions]);
+        $this->give($maker, [Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace, ...$permissions]);
 
         return DB::transaction(fn (): MadeKey => $this->app->make(IntegrationKeyService::class)->make('Waiting list key '.$this->unknownId()->value, $permissions, null, null, $maker->publicId()));
     }

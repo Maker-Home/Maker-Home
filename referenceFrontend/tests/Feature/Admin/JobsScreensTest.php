@@ -36,7 +36,7 @@ final class JobsScreensTest extends SystemScreenTestCase
 
     public function test_the_schedule_shows_built_in_and_scheduled_jobs_with_their_runs_and_a_confirmed_remove(): void
     {
-        $this->signInHolding(PermissionKey::SystemJobView, PermissionKey::SystemJobSchedule);
+        $this->signInHolding(PermissionKey::SystemJobView, PermissionKey::SystemScheduledJobView, PermissionKey::SystemScheduledJobCreate, PermissionKey::SystemScheduledJobDelete);
         $this->organizationIn();
         $this->answer('GET', '/api/v1/scheduledJobs', 200, ['items' => [
             self::builtInJob('scheduling.purgeRuns', self::timing('daily', '09:00', zone: 'America/New_York')),
@@ -103,7 +103,7 @@ final class JobsScreensTest extends SystemScreenTestCase
 
     public function test_the_jobs_that_can_be_scheduled_are_listed_with_their_parameters(): void
     {
-        $this->signInHolding(PermissionKey::SystemJobView, PermissionKey::SystemJobSchedule);
+        $this->signInHolding(PermissionKey::SystemJobView, PermissionKey::SystemScheduledJobView, PermissionKey::SystemScheduledJobCreate, PermissionKey::SystemScheduledJobDelete);
         $this->answer('GET', '/api/v1/schedulableJobs', 200, ['items' => [self::schedulableJob()], 'nextCursor' => null]);
 
         $response = $this->get('/admin/jobs/schedulable')->assertOk();
@@ -131,10 +131,10 @@ final class JobsScreensTest extends SystemScreenTestCase
 
     public function test_the_pages_of_the_jobs_drawn_with_the_view_permission_alone_leave_out_no_control(): void
     {
-        $this->assertControlsDisabledNotLeftOut('/admin/jobs/schedulable', [PermissionKey::SystemJobView], function (): void {
+        $this->assertControlsDisabledNotLeftOut('/admin/jobs/schedulable', [PermissionKey::SystemJobView, PermissionKey::SystemScheduledJobView], function (): void {
             $this->answer('GET', '/api/v1/schedulableJobs', 200, ['items' => [self::schedulableJob()], 'nextCursor' => null]);
         });
-        $this->assertControlsDisabledNotLeftOut('/admin/jobs/queue', [PermissionKey::SystemJobView], function (): void {
+        $this->assertControlsDisabledNotLeftOut('/admin/jobs/queue', [PermissionKey::SystemJobView, PermissionKey::SystemScheduledJobView], function (): void {
             $this->organizationIn();
             $this->answer('GET', '/api/v1/jobQueueItems', 200, ['items' => [self::queueItem('failed')], 'nextCursor' => null]);
         });
@@ -170,7 +170,7 @@ final class JobsScreensTest extends SystemScreenTestCase
 
     public function test_scheduling_once_goes_through_the_reauthentication_and_sends_the_time_in_utc_and_each_parameter_as_its_type(): void
     {
-        $this->signInHolding(PermissionKey::SystemJobView, PermissionKey::SystemJobSchedule);
+        $this->signInHolding(PermissionKey::SystemJobView, PermissionKey::SystemScheduledJobView, PermissionKey::SystemScheduledJobCreate, PermissionKey::SystemScheduledJobDelete);
         $this->organizationIn();
         $this->reauthenticationNeededFor('POST', '/api/v1/scheduledJobs');
         $this->answer('POST', '/api/v1/scheduledJobs', 201, self::scheduledJob(self::SCHEDULED_ID, 'integrationKeys.announceQuietKeys', 'once'));
@@ -216,7 +216,7 @@ final class JobsScreensTest extends SystemScreenTestCase
 
     public function test_scheduling_from_the_modal_closes_it_on_a_save_and_redraws_it_refused_with_what_was_chosen(): void
     {
-        $this->signInHolding(PermissionKey::SystemJobView, PermissionKey::SystemJobSchedule);
+        $this->signInHolding(PermissionKey::SystemJobView, PermissionKey::SystemScheduledJobView, PermissionKey::SystemScheduledJobCreate, PermissionKey::SystemScheduledJobDelete);
         $this->organizationIn();
         $this->answer('POST', '/api/v1/scheduledJobs', 201, self::scheduledJob(self::SCHEDULED_ID, 'scheduling.purgeRuns', 'weekly'));
         $this->refuse('POST', '/api/v1/scheduledJobs', 422, 'notSchedulable', 'That job cannot be scheduled with those parameters.', ['parameters.days' => 'This is a whole number of days.']);
@@ -247,7 +247,7 @@ final class JobsScreensTest extends SystemScreenTestCase
 
     public function test_a_parameter_the_api_refuses_is_marked_on_the_form_with_what_was_typed(): void
     {
-        $this->signInHolding(PermissionKey::SystemJobView, PermissionKey::SystemJobSchedule);
+        $this->signInHolding(PermissionKey::SystemJobView, PermissionKey::SystemScheduledJobView, PermissionKey::SystemScheduledJobCreate, PermissionKey::SystemScheduledJobDelete);
         $this->organizationIn();
         $this->refuse('POST', '/api/v1/scheduledJobs', 422, 'notSchedulable', 'That job cannot be scheduled with those parameters.', ['parameters.days' => 'This is a whole number of days.']);
         $this->answer('GET', '/api/v1/schedulableJobs', 200, ['items' => [self::schedulableJob()], 'nextCursor' => null]);
@@ -266,7 +266,7 @@ final class JobsScreensTest extends SystemScreenTestCase
 
     public function test_a_whole_number_too_long_to_hold_is_sent_as_typed_for_the_api_to_refuse(): void
     {
-        $this->signInHolding(PermissionKey::SystemJobView, PermissionKey::SystemJobSchedule);
+        $this->signInHolding(PermissionKey::SystemJobView, PermissionKey::SystemScheduledJobView, PermissionKey::SystemScheduledJobCreate, PermissionKey::SystemScheduledJobDelete);
         $this->refuse('POST', '/api/v1/scheduledJobs', 422, 'notSchedulable', 'That job cannot be scheduled with those parameters.', ['parameters.days' => 'This is a whole number of days.']);
         $this->refuse('POST', '/api/v1/scheduledJobs', 422, 'notSchedulable', 'That job cannot be scheduled with those parameters.', ['parameters.days' => 'This is a whole number of days.']);
 
@@ -292,7 +292,7 @@ final class JobsScreensTest extends SystemScreenTestCase
 
     public function test_a_refused_remove_is_shown_in_the_apis_words(): void
     {
-        $this->signInHolding(PermissionKey::SystemJobView, PermissionKey::SystemJobSchedule);
+        $this->signInHolding(PermissionKey::SystemJobView, PermissionKey::SystemScheduledJobView, PermissionKey::SystemScheduledJobCreate, PermissionKey::SystemScheduledJobDelete);
         $this->organizationIn();
         $this->refuse('DELETE', '/api/v1/scheduledJobs/'.self::SCHEDULED_ID, 404, 'notFound', 'That was not found.');
         $this->answer('GET', '/api/v1/scheduledJobs', 200, ['items' => [], 'nextCursor' => null]);
@@ -431,10 +431,10 @@ final class JobsScreensTest extends SystemScreenTestCase
 
     public function test_a_failed_queue_item_can_be_tried_again(): void
     {
-        $this->signInHolding(PermissionKey::SystemJobView, PermissionKey::SystemJobRetry);
+        $this->signInHolding(PermissionKey::SystemJobView, PermissionKey::SystemScheduledJobView, PermissionKey::SystemJobQueueItemRetry);
         $this->organizationIn();
         $this->answer('GET', '/api/v1/jobQueueItems', 200, ['items' => [self::queueItem('failed'), self::queueItem('done', 'QueueItem000000000000002')], 'nextCursor' => null]);
-        $this->answer('POST', '/api/v1/jobQueueItems/'.self::ITEM_ID.'/retries', 202, self::queueItem('waiting'));
+        $this->answer('POST', '/api/v1/jobQueueItems/'.self::ITEM_ID.'/retry', 202, self::queueItem('waiting'));
 
         $response = $this->get('/admin/jobs/queue')->assertOk();
 
@@ -442,14 +442,14 @@ final class JobsScreensTest extends SystemScreenTestCase
         $this->assertSame(1, substr_count((string) $response->getContent(), '/retry"'), 'Only a failed item is offered again.');
 
         $this->post('/admin/jobs/queue/'.self::ITEM_ID.'/retry')->assertRedirect('http://localhost/admin/jobs/queue');
-        $this->assertCount(1, $this->sent('POST', '/api/v1/jobQueueItems/'.self::ITEM_ID.'/retries'));
+        $this->assertCount(1, $this->sent('POST', '/api/v1/jobQueueItems/'.self::ITEM_ID.'/retry'));
         $this->assertSame('The task is waiting to run again.', session('admin.done'));
     }
 
     public function test_an_item_that_has_not_failed_is_refused_in_the_apis_words(): void
     {
-        $this->signInHolding(PermissionKey::SystemJobRetry);
-        $this->refuse('POST', '/api/v1/jobQueueItems/'.self::ITEM_ID.'/retries', 409, 'notFailed', 'Only a failed item can be tried again.');
+        $this->signInHolding(PermissionKey::SystemJobQueueItemRetry);
+        $this->refuse('POST', '/api/v1/jobQueueItems/'.self::ITEM_ID.'/retry', 409, 'notFailed', 'Only a failed item can be tried again.');
 
         $this->post('/admin/jobs/queue/'.self::ITEM_ID.'/retry')->assertRedirect('http://localhost/admin/jobs/queue');
 
@@ -458,9 +458,9 @@ final class JobsScreensTest extends SystemScreenTestCase
 
     public function test_try_again_in_place_redraws_the_tasks_as_they_were_filtered_with_the_notice(): void
     {
-        $this->signInHolding(PermissionKey::SystemJobView, PermissionKey::SystemJobRetry);
+        $this->signInHolding(PermissionKey::SystemJobView, PermissionKey::SystemScheduledJobView, PermissionKey::SystemJobQueueItemRetry);
         $this->organizationIn();
-        $this->answer('POST', '/api/v1/jobQueueItems/'.self::ITEM_ID.'/retries', 202, self::queueItem('waiting'));
+        $this->answer('POST', '/api/v1/jobQueueItems/'.self::ITEM_ID.'/retry', 202, self::queueItem('waiting'));
         $page = 'http://localhost/admin/jobs/queue?state=failed&type=hook.deliver';
 
         $this->call('POST', '/admin/jobs/queue/'.self::ITEM_ID.'/retry', ['state' => 'failed', 'type' => 'hook.deliver'], [], [], InPlace::pressed(ListBar::RESULTS, $page))
@@ -477,9 +477,9 @@ final class JobsScreensTest extends SystemScreenTestCase
 
     public function test_a_refused_try_again_is_drawn_beside_its_task(): void
     {
-        $this->signInHolding(PermissionKey::SystemJobView, PermissionKey::SystemJobRetry);
+        $this->signInHolding(PermissionKey::SystemJobView, PermissionKey::SystemScheduledJobView, PermissionKey::SystemJobQueueItemRetry);
         $this->organizationIn();
-        $this->refuse('POST', '/api/v1/jobQueueItems/'.self::ITEM_ID.'/retries', 409, 'notFailed', 'Only a failed item can be tried again.');
+        $this->refuse('POST', '/api/v1/jobQueueItems/'.self::ITEM_ID.'/retry', 409, 'notFailed', 'Only a failed item can be tried again.');
         $page = 'http://localhost/admin/jobs/queue';
 
         $this->call('POST', '/admin/jobs/queue/'.self::ITEM_ID.'/retry', [], [], [], InPlace::pressed(ListBar::RESULTS, $page))->assertRedirect($page);
@@ -502,7 +502,7 @@ final class JobsScreensTest extends SystemScreenTestCase
 
     public function test_each_tasks_remove_goes_with_its_own_tag_and_after_a_change_since_only_the_refused_row_keeps_the_tag_it_sent(): void
     {
-        $this->signInHolding(PermissionKey::SystemJobView, PermissionKey::SystemJobSchedule);
+        $this->signInHolding(PermissionKey::SystemJobView, PermissionKey::SystemScheduledJobView, PermissionKey::SystemScheduledJobCreate, PermissionKey::SystemScheduledJobDelete);
         $this->organizationIn();
         $second = 'Scheduled000000000000002';
         $drawn = '"r00000000000000000000000000000001"';
@@ -529,7 +529,7 @@ final class JobsScreensTest extends SystemScreenTestCase
 
     public function test_remove_in_place_redraws_the_page_of_the_schedule_it_was_on_and_a_refusal_is_drawn_beside_the_task(): void
     {
-        $this->signInHolding(PermissionKey::SystemJobView, PermissionKey::SystemJobSchedule);
+        $this->signInHolding(PermissionKey::SystemJobView, PermissionKey::SystemScheduledJobView, PermissionKey::SystemScheduledJobCreate, PermissionKey::SystemScheduledJobDelete);
         $this->organizationIn();
         $this->answer('DELETE', '/api/v1/scheduledJobs/'.self::SCHEDULED_ID, 204);
         $this->refuse('DELETE', '/api/v1/scheduledJobs/'.self::SCHEDULED_ID, 404, 'notFound', 'That task is no longer on the schedule.');

@@ -27,7 +27,7 @@ final class LinkTokenBesideKeyTest extends PermissionsTestCase
     public function test_a_token_with_no_person_beside_a_key_reaches_its_subject_and_nothing_the_key_was_given(): void
     {
         $keyId = $this->ids->next();
-        $this->app->instance(KeyPermissions::class, new FixedKeyPermissions([$keyId->value => [Permission::SystemRateLimitView, Permission::MembersPersonView, Permission::MoneyInvoiceView]]));
+        $this->app->instance(KeyPermissions::class, new FixedKeyPermissions([$keyId->value => [Permission::SystemBlockedAddressView, Permission::SystemSecurityEventView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MoneyInvoiceView]]));
         $subjects = new FixedScopeSubjects;
         $this->app->instance(ScopeSubjects::class, $subjects);
         $this->app->forgetInstance(PermissionAnswer::class);
@@ -44,9 +44,9 @@ final class LinkTokenBesideKeyTest extends PermissionsTestCase
 
         $this->assertRefusedWith('permissionMissing', $answers->forOperation($beside, Permission::SystemRateLimitView));
         $this->assertRefusedWith('permissionMissing', $answers->forOperation($beside, Permission::MembersPersonView));
-        $this->assertTrue($answers->forOperation($beside, Permission::MoneyInvoiceView));
-        $this->assertTrue($answers->forRecord($beside, Permission::MoneyInvoiceView, $subject), 'It reaches its subject.');
-        $this->assertNotTrue($answers->forRecord($beside, Permission::MoneyInvoiceView, $other), 'It reaches nothing the key reaches.');
+        $this->assertTrue($answers->forOperation($beside, Permission::MoneyInvoiceView, Permission::MoneyInvoiceMineView));
+        $this->assertTrue($answers->forRecord($beside, Permission::MoneyInvoiceView, Permission::MoneyInvoiceMineView, $subject), 'It reaches its subject.');
+        $this->assertNotTrue($answers->forRecord($beside, Permission::MoneyInvoiceView, Permission::MoneyInvoiceMineView, $other), 'It reaches nothing the key reaches.');
         $this->assertNotTrue($answers->forRecord($beside, Permission::MembersPersonView, $other));
         $this->assertSame([], $answers->visibleClasses($beside, $other->publicId()), 'It sees nothing of the other person.');
     }

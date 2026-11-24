@@ -8,7 +8,6 @@
 
 declare(strict_types=1);
 
-use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
@@ -38,19 +37,19 @@ Route::post('/plugins/{pluginId}/incomingWebhooks', [ReceiveIncomingWebhook::cla
     RequireIfMatch::none(NoIfMatch::SafeToRepeat),
 ]);
 Route::get('/incomingWebhooks', [ListIncomingWebhooks::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::SystemIncomingWebhookView),
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::get('/incomingWebhooks/{incomingWebhookId}', [ReadIncomingWebhook::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::SystemIncomingWebhookView),
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
 ]);
-Route::post('/incomingWebhooks/{incomingWebhookId}/replays', [ReplayIncomingWebhook::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::SystemIncomingWebhookReplay),
+Route::post('/incomingWebhooks/{incomingWebhookId}/replay', [ReplayIncomingWebhook::class, '__invoke'])->middleware([
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -59,8 +58,8 @@ Route::post('/incomingWebhooks/{incomingWebhookId}/replays', [ReplayIncomingWebh
     AnswerStatus::using(202),
     RequireIfMatch::none(NoIfMatch::SafeToRepeat),
 ]);
-Route::post('/incomingWebhooks/{incomingWebhookId}/refusals', [RefuseIncomingWebhook::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::SystemIncomingWebhookReplay),
+Route::post('/incomingWebhooks/{incomingWebhookId}/refuse', [RefuseIncomingWebhook::class, '__invoke'])->middleware([
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),

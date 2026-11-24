@@ -61,7 +61,7 @@ final readonly class AcceptTeachingOffer
     public function __invoke(AcceptTeachingOfferRequest $request, TeachingOfferRecord $teachingOfferId): TeachingOffer|Refusal
     {
         $caller = Caller::of($request);
-        $manages = $this->permissions->forOperation($caller, Permission::EventsEventManage);
+        $manages = $this->permissions->forOperation($caller, Permission::EventsEventCreate);
         if ($manages instanceof Refusal) {
             return $manages;
         }

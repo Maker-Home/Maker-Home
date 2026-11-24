@@ -51,9 +51,9 @@ final class ManagedEventListReportTest extends EventsTestCase
         $this->events->privateBooking($area, $category, $this->at(7));
         $canceled = $this->events->event('Canceled night', [$category], self::elsewhere(), $this->at(8), self::FREE);
         [, $canceler] = $this->admin();
-        $this->callOperationFromRead('POST', '/api/v1/events/'.$canceled->public_id.'/cancellation', ['reason' => 'Snow.'], $canceler)->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/events/'.$canceled->public_id.'/cancel', ['reason' => 'Snow.'], $canceler)->assertStatus(200);
         $this->events->openNights($area, $category, $this->at(9), 3);
-        [, $admin] = $this->signedIn([Permission::ReportsReportRun, Permission::EventsEventViewAll]);
+        [, $admin] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::EventsEventView, Permission::EventsEventPublisherView]);
         $base = ['categoryId' => $category->id];
 
         foreach ([$base, [...$base, 'state' => 'draft'], [...$base, 'state' => 'published'], [...$base, 'state' => 'private'], [...$base, 'state' => 'canceled'], [...$base, 'courseId' => $course->id], [...$base, 'areaId' => $area->id], [...$base, 'needsTeacher' => 'false'], [...$base, 'from' => $this->day(2), 'until' => $this->day(4)], [...$base, 'search' => 'OPEN night']] as $filters) {
@@ -80,7 +80,7 @@ final class ManagedEventListReportTest extends EventsTestCase
         $this->events->event('Yesterday', [$category], $area, $this->at(3), self::FREE);
         $this->events->event('Later', [$category], $area, $this->at(10), self::FREE);
         $this->travel(4)->days();
-        [, $admin] = $this->signedIn([Permission::ReportsReportRun, Permission::EventsEventViewAll]);
+        [, $admin] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::EventsEventView, Permission::EventsEventPublisherView]);
         $days = $this->app->make(OrganizationDays::class);
 
         $preset = $this->rows($this->runReport(['categoryId' => $category->id, 'datePreset' => 'last7Days'], $admin));
@@ -95,7 +95,7 @@ final class ManagedEventListReportTest extends EventsTestCase
         $this->events->event('Early', [$category], $area, $this->at(10), self::FREE);
         $this->travel(2)->days();
         $this->events->event('Late', [$category], $area, $this->at(10), self::FREE);
-        [, $admin] = $this->signedIn([Permission::ReportsReportRun, Permission::EventsEventViewAll]);
+        [, $admin] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::EventsEventView, Permission::EventsEventPublisherView]);
         $yesterday = CarbonImmutable::now()->subDay()->format('Y-m-d');
 
         $past = $this->callOperationFromRead('POST', '/api/v1/reports/managedEventList/runs', ['on' => $yesterday, 'parameters' => ['categoryId' => $category->id]], $admin)->assertStatus(202);
@@ -107,7 +107,7 @@ final class ManagedEventListReportTest extends EventsTestCase
     {
         $category = $this->ground->category('Refused category '.$this->ids->next()->value);
         $this->events->event('Any', [$category], EventFixture::area($this->ground->area()), $this->at(1), self::FREE);
-        [, $admin] = $this->signedIn([Permission::ReportsReportRun, Permission::EventsEventViewAll]);
+        [, $admin] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::EventsEventView, Permission::EventsEventPublisherView]);
 
         $this->callOperation('GET', '/api/v1/managedEvents?categoryId=not-an-id', headers: $admin)->assertStatus(400);
         $this->assertSame([], $this->rows($this->runReport(['categoryId' => 'not-an-id'], $admin)));
@@ -144,14 +144,14 @@ final class ManagedEventListReportTest extends EventsTestCase
     {
         $category = $this->ground->category('Keyed category '.$this->ids->next()->value);
         $this->events->event('Keyed', [$category], EventFixture::area($this->ground->area()), $this->at(1), self::FREE);
-        [, $reportsAlone] = $this->signedIn([Permission::ReportsReportRun]);
+        [, $reportsAlone] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView]);
 
         $this->callOperation('GET', '/api/v1/managedEvents', headers: $reportsAlone)->assertStatus(403);
         $this->callOperationFromRead('POST', '/api/v1/reports/managedEventList/runs', [], $reportsAlone)
             ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'events.event.viewAll');
         $this->callOperationFromRead('POST', '/api/v1/savedViews', ['reportKey' => 'managedEventList', 'name' => 'Events'], [...$reportsAlone, 'Idempotency-Key' => $this->ids->next()->value])
             ->assertStatus(403)->assertJsonPath('error.permission', 'events.event.viewAll');
-        $this->assertSame(['Keyed'], array_column($this->rows($this->runReport(['categoryId' => $category->id], $this->key([Permission::ReportsReportRun, Permission::EventsEventViewAll]))), 'title'));
+        $this->assertSame(['Keyed'], array_column($this->rows($this->runReport(['categoryId' => $category->id], $this->key([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::EventsEventView, Permission::EventsEventPublisherView]))), 'title'));
     }
 
     /**
@@ -257,7 +257,7 @@ final class ManagedEventListReportTest extends EventsTestCase
      */
     private function key(array $permissions): array
     {
-        [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyManage, Permission::ReportsPersonalDataExport, ...$permissions]);
+        [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace, Permission::ReportsReportRunExportPersonalData, ...$permissions]);
         $key = $this->callOperationFromRead('POST', '/api/v1/integrationKeys', [
             'name' => 'Key '.$this->ids->next()->value,
             'expiresAt' => CarbonImmutable::now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z'),

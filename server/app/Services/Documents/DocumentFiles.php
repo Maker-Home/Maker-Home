@@ -103,7 +103,7 @@ final readonly class DocumentFiles
     public function put(Document $document, DocumentFileName $name, \SplFileObject $content, ActedBy $by, ?Caller $caller): array|FileRefused|Refusal
     {
         return $this->connections->connection()->transaction(function () use ($document, $name, $content, $by, $caller): array|FileRefused|Refusal {
-            $locked = $this->locks->lockToWrite($document, $caller, Permission::MessagesDocumentManage);
+            $locked = $this->locks->lockToWrite($document, $caller, [Permission::MessagesDocumentEdit, Permission::MessagesDocumentMineEdit]);
             if ($locked instanceof Refusal) {
                 return $locked;
             }
@@ -150,7 +150,7 @@ final readonly class DocumentFiles
     public function remove(Document $document, DocumentFile $file, ActedBy $by, ?Caller $caller): true|Refusal
     {
         return $this->connections->connection()->transaction(function () use ($document, $file, $by, $caller): true|Refusal {
-            $locked = $this->locks->lockToWrite($document, $caller, Permission::MessagesDocumentManage);
+            $locked = $this->locks->lockToWrite($document, $caller, [Permission::MessagesDocumentEdit, Permission::MessagesDocumentMineEdit]);
             if ($locked instanceof Refusal) {
                 return $locked;
             }

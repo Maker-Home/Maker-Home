@@ -154,11 +154,13 @@ final readonly class RefundsAndDisputesReport implements ReportDefinition, RowPe
 
     /**
      * The permission that lists the payments.
+     *
+     * @return list<Permission>
      */
     #[\Override]
-    public function permission(): Permission
+    public function permissions(): array
     {
-        return Permission::MoneyPaymentList;
+        return [Permission::MoneyPaymentView];
     }
 
     /**

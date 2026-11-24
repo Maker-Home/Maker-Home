@@ -22,14 +22,14 @@ final class CarriedPermissionWordsTest extends RoleNeedsTestCase
     public function test_the_holder_and_a_caller_who_sees_their_roles_read_the_words_and_a_guardian_a_relative_and_one_who_may_not_see_roles_read_none(): void
     {
         ['payer' => $guardian, 'adult' => $relative, 'minor' => $holder] = $this->people->household();
-        $holding = $this->grantTo($holder, $this->carrying([Permission::MembersPersonList, Permission::MembersPersonView, Permission::EventsRegistrationView, Permission::CertificationsHoldingView]));
+        $holding = $this->grantTo($holder, $this->carrying([Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::EventsEventRegistrationView, Permission::CertificationsCertificationHoldingView]));
         [$admin, $adminAs] = $this->signedIn([Permission::SystemGlobalAdmin]);
         $seeing = [
             'the holder' => $this->callers->signedIn($holder)['headers'],
             'the holder\'s personal token' => $this->callers->withPersonalToken($holder)['headers'],
             'a system admin' => $adminAs,
             'a system admin\'s personal token' => $this->callers->withPersonalToken($admin)['headers'],
-            'an integration key that sees roles' => KeysAlone::headers($this->key([Permission::SystemRoleView, Permission::MembersPersonView, Permission::CertificationsHoldingView])),
+            'an integration key that sees roles' => KeysAlone::headers($this->key([Permission::SystemRoleView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::CertificationsCertificationHoldingView])),
         ];
         foreach ($seeing as $who => $as) {
             $answer = $this->holdingOf($holding, $as);
@@ -43,10 +43,10 @@ final class CarriedPermissionWordsTest extends RoleNeedsTestCase
         $given = $this->holdingOf($holding, $adminAs)['carriedPermissions'];
         $this->assertContains(['permission' => Permission::MembersPersonList->value, 'summary' => 'List and search people'], $given);
         $this->assertContains(['permission' => Permission::MembersPersonView->value, 'summary' => "View a person's record"], $given);
-        $this->assertContains(['permission' => Permission::EventsRegistrationView->value, 'summary' => "View people's registrations for events"], $given);
-        $this->assertContains(['permission' => Permission::CertificationsHoldingView->value, 'summary' => 'See who holds a certification'], $given);
+        $this->assertContains(['permission' => Permission::EventsEventRegistrationView, Permission::EventsEventRegistrationMineView->value, 'summary' => "View people's registrations for events"], $given);
+        $this->assertContains(['permission' => Permission::CertificationsCertificationHoldingView, Permission::CertificationsCertificationHoldingMineView->value, 'summary' => 'See who holds a certification'], $given);
 
-        [, $holdingsOnly] = $this->signedIn([Permission::CertificationsHoldingView, Permission::MembersPersonView]);
+        [, $holdingsOnly] = $this->signedIn([Permission::CertificationsCertificationHoldingView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         foreach (['an adult of the holder\'s household' => $this->callers->signedIn($relative)['headers'], 'an admin who may not see roles' => $holdingsOnly] as $who => $as) {
             $response = $this->read($holding, $as);
             $this->assertSame(200, $response->getStatusCode(), $who);

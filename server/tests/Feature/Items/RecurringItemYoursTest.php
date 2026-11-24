@@ -31,15 +31,15 @@ final class RecurringItemYoursTest extends RecurringItemsTestCase
         $this->work();
         $path = '/api/v1/recurringItems/'.$holding->public_id;
 
-        [, $admin] = $this->signedIn([Permission::MembersRecurringItemView, Permission::MembersPersonView, Permission::MembersMembershipView]);
+        [, $admin] = $this->signedIn([Permission::MembersRecurringItemView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView]);
         [, $personal] = $this->signedInWithPersonalToken(person: $adult);
-        [, $keys] = $this->signedIn([Permission::SystemIntegrationKeyManage, Permission::MembersRecurringItemView, Permission::MembersPersonView, Permission::MembersMembershipView, Permission::ReportsPersonalDataExport]);
-        $made = $this->callOperation('POST', '/api/v1/integrationKeys', ['name' => 'Key '.$this->ids->next()->value, 'expiresAt' => now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z'), 'permissions' => [Permission::MembersRecurringItemView->value, Permission::MembersPersonView->value, Permission::MembersMembershipView->value]], $keys);
+        [, $keys] = $this->signedIn([Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace, Permission::MembersRecurringItemView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::ReportsReportRunExportPersonalData]);
+        $made = $this->callOperation('POST', '/api/v1/integrationKeys', ['name' => 'Key '.$this->ids->next()->value, 'expiresAt' => now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z'), 'permissions' => [Permission::MembersRecurringItemView->value, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView->value, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView->value]], $keys);
         $this->assertSame(201, $made->getStatusCode(), (string) $made->getContent());
         $key = ['MH-Integration-Key' => (string) $made->json('key')];
         foreach (['an admin who is neither' => $admin, 'a key' => $key] as $who => $headers) {
             $this->callOperation('GET', $path, headers: $headers)->assertStatus(200)->assertJsonPath('yours.mayEnd', false);
-            $this->assertContains($this->callOperationFromRead('PUT', $path.'/ending', null, $headers)->getStatusCode(), [403, 404], "Ending does not take {$who}.");
+            $this->assertContains($this->callOperationFromRead('POST', $path.'/end', null, $headers)->getStatusCode(), [403, 404], "Ending does not take {$who}.");
             $this->assertNull($this->stored(RecurringItem::class)->whereKey($holding->id)->sole()->ending_asked_at, "{$who} does not end it.");
         }
 
@@ -47,7 +47,7 @@ final class RecurringItemYoursTest extends RecurringItemsTestCase
         [, $asPayer] = $this->signedIn(person: $payer);
         foreach (['the holder\'s personal token' => $personal, 'the holder' => $asHolder, 'the payer' => $asPayer] as $who => $headers) {
             $this->callOperation('GET', $path, headers: $headers)->assertStatus(200)->assertHeader('Cache-Control', 'no-store')->assertJsonPath('yours.mayEnd', true);
-            $this->callOperationFromRead('PUT', $path.'/ending', null, $headers)->assertStatus(200)->assertJsonPath('yours.mayEnd', true);
+            $this->callOperationFromRead('POST', $path.'/end', null, $headers)->assertStatus(200)->assertJsonPath('yours.mayEnd', true);
             $this->assertNotNull($this->stored(RecurringItem::class)->whereKey($holding->id)->sole()->ending_asked_at, "{$who} ends it.");
         }
 
@@ -64,12 +64,12 @@ final class RecurringItemYoursTest extends RecurringItemsTestCase
         $donation = $this->holdings->brought($giver, $this->items->term($this->items->donation(once: null, monthly: 700), ItemPriceTerm::Monthly), null);
         $secret = $this->app->make(SinglePurposeLinks::class)->issue(SinglePurposeLinkType::StopDonation, $donation->public_id);
         $this->assertIsString($secret, $secret instanceof Refusal ? $secret->code->value : '');
-        $exchanged = $this->callOperation('POST', '/api/v1/linkExchanges', ['secret' => $secret])->assertStatus(201);
+        $exchanged = $this->callOperation('POST', '/api/v1/linkSessions', ['secret' => $secret])->assertStatus(201);
         $link = ['Authorization' => 'Bearer '.$exchanged->json('token')];
         $path = '/api/v1/recurringItems/'.$donation->public_id;
 
         $this->callOperation('GET', $path, headers: $link)->assertStatus(200)->assertJsonPath('yours.mayEnd', true);
-        $this->callOperationFromRead('PUT', $path.'/ending', null, $link)->assertStatus(200);
+        $this->callOperationFromRead('POST', $path.'/end', null, $link)->assertStatus(200);
         $this->assertNotNull($this->stored(RecurringItem::class)->whereKey($donation->id)->sole()->ending_asked_at);
     }
 }

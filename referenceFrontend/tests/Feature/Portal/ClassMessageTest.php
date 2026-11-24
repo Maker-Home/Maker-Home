@@ -117,7 +117,7 @@ final class ClassMessageTest extends PortalTestCase
      */
     private function sends(): array
     {
-        return $this->api->callsTo('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/messages');
+        return $this->api->callsTo('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/message');
     }
 
     public function test_the_foot_offers_message_the_class_before_edit_the_course_and_opening_it_sends_nothing(): void
@@ -159,7 +159,7 @@ final class ClassMessageTest extends PortalTestCase
         $this->signInTeaching();
 
         $this->get('/portal/teaching/practice')->assertOk()->assertSee('data-testid="askToMove"', false)->assertDontSee('data-testid="messageClass"', false);
-        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/messages'));
+        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/message'));
     }
 
     public function test_the_form_says_who_it_goes_to_and_asks_the_subject_and_the_message(): void
@@ -180,7 +180,7 @@ final class ClassMessageTest extends PortalTestCase
     {
         $this->signInTeaching();
         $meetingCard = self::card('/meetings/'.A::id(self::CLASS_WORD.'m0'));
-        $this->api->answer('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/messages', 201, self::broadcast());
+        $this->api->answer('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/message', 201, self::broadcast());
 
         $this->call('POST', self::card('/message'), ['idempotencyKey' => str_repeat('a', 32), 'subject' => 'Bring safety glasses', 'body' => "See you tomorrow.\nWear closed shoes."], [], [], InPlace::fromModal($meetingCard))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $meetingCard);
@@ -200,7 +200,7 @@ final class ClassMessageTest extends PortalTestCase
     {
         $this->signInTeaching();
         $this->api->answer('GET', '/api/v1/events/'.A::id(self::CLASS_WORD), 200, $this->taught());
-        $this->api->answer('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/messages', 503, A::refusal('unavailable', 'The member system is busy. Try again in a minute.'));
+        $this->api->answer('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/message', 503, A::refusal('unavailable', 'The member system is busy. Try again in a minute.'));
 
         $first = (string) $this->get(self::card('/message'))->assertOk()->getContent();
         $this->assertSame(1, preg_match('/name="idempotencyKey" value="([0-9a-f]{32})"/', $first, $drawn));
@@ -237,7 +237,7 @@ final class ClassMessageTest extends PortalTestCase
     public function test_a_refusal_comes_back_to_the_form_in_the_servers_words_with_what_was_typed(int $status, array $refusal, string $words, bool $atField): void
     {
         $this->signInTeaching();
-        $this->api->answer('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/messages', $status, $refusal);
+        $this->api->answer('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/message', $status, $refusal);
 
         $this->from(self::card('/message'))->post(self::card('/message'), ['idempotencyKey' => str_repeat('b', 32), 'subject' => 'Bring glasses', 'body' => 'See you <soon>.'])
             ->assertRedirect(self::card('/message'));

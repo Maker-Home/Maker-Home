@@ -181,7 +181,7 @@ final readonly class CertificationSamples implements SampleChapter
      * The permissions apart it carries within the course: recording and reading a person's ID checks, and
      * setting the fields the course lists for its students.
      */
-    public const array GUIDE_APART = [Permission::MembersCourseFieldSet, Permission::MembersIdentityCheckRecord, Permission::MembersIdentityCheckView];
+    public const array GUIDE_APART = [Permission::MembersCourseFieldEdit, Permission::MembersIdentityCheckCreate, Permission::MembersIdentityCheckView];
 
     /** The note of a sample grant. */
     private const string NOTE = 'Checked one to one at the machine.';

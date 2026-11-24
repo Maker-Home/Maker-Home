@@ -56,7 +56,7 @@ final readonly class DocumentVersion
         public ?string $linkAddress,
         public ?DocumentVersionPdf $pdf,
         public array $files,
-        #[ShownWith(Permission::MessagesDocumentViewAll, Permission::MessagesDocumentManage)] public ?PublicId $madeByPersonId,
+        #[ShownWith(Permission::MessagesDocumentView, Permission::MessagesDocumentVersionCreate, Permission::MessagesDocumentVersionMineCreate)] public ?PublicId $madeByPersonId,
         #[ShownWith(Permission::SystemIntegrationKeyView)] public ?PublicId $madeByIntegrationKeyId,
         #[Format(StringFormat::Date)] public ?string $signAgainBy,
         public \DateTimeInterface $createdAt,

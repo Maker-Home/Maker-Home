@@ -31,11 +31,11 @@ final class MembershipBadgeRevokeMigrationTest extends PermissionsTestCase
     {
         $holders = array_values(array_map(
             static fn (RoleDefinition $role): string => $role->name,
-            array_filter(StartingRoles::all(), static fn (RoleDefinition $role): bool => in_array(Permission::AccessBadgeEnrollmentRevoke, $role->gives(), true)),
+            array_filter(StartingRoles::all(), static fn (RoleDefinition $role): bool => in_array(Permission::AccessBadgeEnrollmentDelete, Permission::AccessBadgeEnrollmentMineDelete, $role->gives(), true)),
         ));
 
         $this->assertSame([StartingRoles::SYSTEM_ADMIN, 'Membership'], $holders);
-        $this->assertContains(Permission::AccessBadgeEnrollmentRevoke, $this->apart($this->startingMembership()));
+        $this->assertContains(Permission::AccessBadgeEnrollmentDelete, Permission::AccessBadgeEnrollmentMineDelete, $this->apart($this->startingMembership()));
     }
 
     public function test_the_starting_membership_role_is_given_it_whatever_it_is_called_now(): void
@@ -43,14 +43,14 @@ final class MembershipBadgeRevokeMigrationTest extends PermissionsTestCase
         $role = $this->startingMembership();
         $asMade = [$role->name, $this->apart($role)];
         try {
-            $this->changeApart($role, array_values(array_filter($asMade[1], static fn (Permission $permission): bool => $permission !== Permission::AccessBadgeEnrollmentRevoke)), 'Renamed by an admin');
-            $this->assertNotContains(Permission::AccessBadgeEnrollmentRevoke, $this->apart($role));
+            $this->changeApart($role, array_values(array_filter($asMade[1], static fn (Permission $permission): bool => $permission !== Permission::AccessBadgeEnrollmentDelete, Permission::AccessBadgeEnrollmentMineDelete)), 'Renamed by an admin');
+            $this->assertNotContains(Permission::AccessBadgeEnrollmentDelete, Permission::AccessBadgeEnrollmentMineDelete, $this->apart($role));
             $last = (int) DB::table('audit_entries')->max('id');
 
             (require database_path(self::MIGRATION))->up();
 
-            $this->assertContains(Permission::AccessBadgeEnrollmentRevoke, $this->apart($role));
-            $this->assertContains(Permission::MembersSignInAddressChangeForAnother, $this->apart($role), 'What it carried stays.');
+            $this->assertContains(Permission::AccessBadgeEnrollmentDelete, Permission::AccessBadgeEnrollmentMineDelete, $this->apart($role));
+            $this->assertContains(Permission::MembersPersonChangeSignInAddress, $this->apart($role), 'What it carried stays.');
             $entries = DB::table('audit_entries')->where('id', '>', $last)->get(['actor_type', 'cause']);
             $this->assertNotEmpty($entries, 'The change is on the audit path.');
             foreach ($entries as $entry) {

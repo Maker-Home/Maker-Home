@@ -129,11 +129,13 @@ final readonly class IncomeByTypeReport implements ReportDefinition, RowPermissi
 
     /**
      * The permission that lists the payments.
+     *
+     * @return list<Permission>
      */
     #[\Override]
-    public function permission(): Permission
+    public function permissions(): array
     {
-        return Permission::MoneyPaymentList;
+        return [Permission::MoneyPaymentView];
     }
 
     /**

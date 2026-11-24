@@ -80,7 +80,7 @@ final readonly class SavedViews
             ...($this->columns->areThere() ? ['sort' => $sort, 'shared' => $shared] : []),
         ]);
 
-        return $view->shareWith($definition->permission());
+        return $view->shareWith($definition->permissions()[0]);
     }
 
     /**
@@ -115,7 +115,7 @@ final readonly class SavedViews
         }
         $view->save();
 
-        return $view->shareWith($definition->permission());
+        return $view->shareWith($definition->permissions()[0]);
     }
 
     /**
@@ -157,7 +157,7 @@ final readonly class SavedViews
     {
         $view = $this->find($publicId);
 
-        return $view?->shareWith($this->definitions->find($view->report_key)?->permission());
+        return $view?->shareWith($this->definitions->find($view->report_key)?->permissions()[0]);
     }
 
     /**
@@ -208,7 +208,7 @@ final readonly class SavedViews
             $rows = array_values($paginator->items());
             $read += count($rows);
             foreach ($rows as $index => $view) {
-                $view = $view->shareWith($this->definitions->find($view->report_key)?->permission());
+                $view = $view->shareWith($this->definitions->find($view->report_key)?->permissions()[0]);
                 if ($given !== null && ! $given($view)) {
                     continue;
                 }

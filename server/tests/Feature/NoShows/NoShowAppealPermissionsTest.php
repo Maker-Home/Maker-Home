@@ -47,8 +47,8 @@ final class NoShowAppealPermissionsTest extends NoShowAppealsTestCase
     public function test_a_key_and_the_token_of_another_link_appeal_nothing_and_read_no_step(): void
     {
         [$person, $missed] = $this->missedOne();
-        [, $maker] = $this->signedIn([Permission::SystemIntegrationKeyManage, Permission::ReportsPersonalDataExport, Permission::EventsRegistrationBlockView, Permission::MembersPersonView, Permission::EventsRegistrationViewAll]);
-        $text = (string) $this->callOperationFromRead('POST', '/api/v1/integrationKeys', $this->keyBody([Permission::EventsRegistrationBlockView->value, Permission::MembersPersonView->value, Permission::EventsRegistrationViewAll->value]), $maker)->assertStatus(201)->json('key');
+        [, $maker] = $this->signedIn([Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace, Permission::ReportsReportRunExportPersonalData, Permission::EventsRegistrationBlockView, Permission::EventsNoShowAppealView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView]);
+        $text = (string) $this->callOperationFromRead('POST', '/api/v1/integrationKeys', $this->keyBody([Permission::EventsRegistrationBlockView, Permission::EventsNoShowAppealView->value, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView->value, Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView->value]), $maker)->assertStatus(201)->json('key');
         $asKey = ['MH-Integration-Key' => $text];
         $this->assertContains($this->appeal($missed, $asKey)->status(), [401, 403]);
 
@@ -104,16 +104,16 @@ final class NoShowAppealPermissionsTest extends NoShowAppealsTestCase
         [$person, $missed] = $this->missedOne();
         $this->appeal($missed, $this->signedIn(person: $person)[1])->assertStatus(201);
         $appeal = $this->appealOf($missed);
-        [, $blind] = $this->signedIn([Permission::EventsRegistrationBlockView, Permission::EventsRegistrationBlockDecide]);
+        [, $blind] = $this->signedIn([Permission::EventsRegistrationBlockView, Permission::EventsNoShowAppealView, Permission::EventsEventRegistrationClearNoShowExcuse, Permission::EventsEventRegistrationExcuseNoShow, Permission::EventsNoShowAppealDecline, Permission::EventsRegistrationBlockApprove, Permission::EventsRegistrationBlockDecline, Permission::EventsRegistrationBlockEnd]);
 
         $this->readAppeal($appeal, $blind)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->declineAppeal($appeal, $blind)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->assertNull($this->appealOf($missed)->declined_at);
         $this->readAppeal($this->unknownId()->value, $this->reader())->assertStatus(404)->assertJsonPath('error.code', 'notFound');
 
-        [$admin, $deciding] = $this->signedIn([Permission::EventsRegistrationBlockDecide, Permission::EventsRegistrationBlockView, Permission::MembersPersonView]);
+        [$admin, $deciding] = $this->signedIn([Permission::EventsEventRegistrationClearNoShowExcuse, Permission::EventsEventRegistrationExcuseNoShow, Permission::EventsNoShowAppealDecline, Permission::EventsRegistrationBlockApprove, Permission::EventsRegistrationBlockDecline, Permission::EventsRegistrationBlockEnd, Permission::EventsRegistrationBlockView, Permission::EventsNoShowAppealView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $this->declineAppeal($appeal, $deciding)->assertStatus(200)->assertJsonPath('declinedBy.id', $admin->public_id);
-        [, $ownReader] = $this->signedIn([Permission::EventsRegistrationBlockView], person: $person);
+        [, $ownReader] = $this->signedIn([Permission::EventsRegistrationBlockView, Permission::EventsNoShowAppealView], person: $person);
         $read = $this->readAppeal($appeal, $ownReader)->assertStatus(200)->assertJsonMissingPath('declinedBy');
         $this->assertIsString($read->json('declinedAt'), 'The rest of the appeal is answered.');
     }

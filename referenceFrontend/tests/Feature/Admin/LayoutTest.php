@@ -18,8 +18,8 @@ final class LayoutTest extends AdminScreenTestCase
 {
     /** The permissions of several screens, in several groups of the menu. */
     private const array MANY = [
-        'members.person.list', 'members.membership.list', 'members.plan.view', 'system.role.view', 'system.setting.view',
-        'system.job.view', 'system.log.view', 'system.audit.view', 'system.plugin.view',
+        'members.person.identify', 'members.personList.view', 'members.membership.view', 'members.referral.view', 'members.plan.view', 'system.role.view', 'system.setting.view',
+        'system.job.view', 'system.scheduledJob.view', 'system.logEntry.view', 'system.auditEntry.view', 'system.pluginFault.view', 'system.pluginSetting.view',
     ];
 
     public function test_an_admin_page_names_the_organization_as_the_api_answers_it_read_once(): void

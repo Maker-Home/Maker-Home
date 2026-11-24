@@ -46,7 +46,7 @@ final class HardwareCredentialTypesTest extends KeyActsTestCase
 
     public function test_an_admin_sets_what_a_reader_reads_and_the_same_types_in_another_order_write_nothing(): void
     {
-        [, $as] = $this->signedIn([Permission::AccessHardwareManage]);
+        [, $as] = $this->signedIn([Permission::AccessHardwareCreate, Permission::AccessHardwareDelete, Permission::AccessHardwareEdit, Permission::AccessHardwareEndDemonstration, Permission::AccessHardwareInstallRelease, Permission::AccessHardwareStartDemonstration, Permission::AccessHardwareReleaseCreate, Permission::AccessHardwareReleaseDelete]);
         $pieceId = $this->add($as)->assertJsonPath('credentialTypes', self::CODES)->json('id');
         $updates = $this->updates($pieceId);
 
@@ -61,7 +61,7 @@ final class HardwareCredentialTypesTest extends KeyActsTestCase
 
     public function test_adding_takes_the_types_chosen_or_starts_from_the_types_own(): void
     {
-        [, $as] = $this->signedIn([Permission::AccessHardwareManage]);
+        [, $as] = $this->signedIn([Permission::AccessHardwareCreate, Permission::AccessHardwareDelete, Permission::AccessHardwareEdit, Permission::AccessHardwareEndDemonstration, Permission::AccessHardwareInstallRelease, Permission::AccessHardwareStartDemonstration, Permission::AccessHardwareReleaseCreate, Permission::AccessHardwareReleaseDelete]);
 
         $this->add($as, ['credentialTypes' => ['accessCard', 'badge', 'classPass']])->assertJsonPath('credentialTypes', ['badge', 'classPass', 'accessCard']);
         $this->add($as, ['credentialTypes' => ['accessCard']])->assertJsonPath('credentialTypes', ['accessCard']);
@@ -71,7 +71,7 @@ final class HardwareCredentialTypesTest extends KeyActsTestCase
 
     public function test_a_list_out_of_shape_is_refused_naming_the_field_and_nothing_changes(): void
     {
-        [, $as] = $this->signedIn([Permission::AccessHardwareManage]);
+        [, $as] = $this->signedIn([Permission::AccessHardwareCreate, Permission::AccessHardwareDelete, Permission::AccessHardwareEdit, Permission::AccessHardwareEndDemonstration, Permission::AccessHardwareInstallRelease, Permission::AccessHardwareStartDemonstration, Permission::AccessHardwareReleaseCreate, Permission::AccessHardwareReleaseDelete]);
         $pieceId = (string) $this->add($as)->json('id');
         $updates = $this->updates($pieceId);
 
@@ -93,8 +93,8 @@ final class HardwareCredentialTypesTest extends KeyActsTestCase
 
     public function test_it_asks_the_permission_a_recent_reauthentication_and_a_piece_that_is_not_retired(): void
     {
-        [, $as] = $this->signedIn([Permission::AccessHardwareManage]);
-        [, $viewer] = $this->signedIn([Permission::AccessHardwareView]);
+        [, $as] = $this->signedIn([Permission::AccessHardwareCreate, Permission::AccessHardwareDelete, Permission::AccessHardwareEdit, Permission::AccessHardwareEndDemonstration, Permission::AccessHardwareInstallRelease, Permission::AccessHardwareStartDemonstration, Permission::AccessHardwareReleaseCreate, Permission::AccessHardwareReleaseDelete]);
+        [, $viewer] = $this->signedIn([Permission::AccessHardwareView, Permission::AccessHardwareReleaseView]);
         $pieceId = (string) $this->add($as)->json('id');
 
         $this->set($pieceId, ['accessCard'], $viewer)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
@@ -110,7 +110,7 @@ final class HardwareCredentialTypesTest extends KeyActsTestCase
 
     public function test_a_steward_sets_what_hardware_in_their_area_reads_and_hardware_outside_it_is_not_found(): void
     {
-        [, $admin] = $this->signedIn([Permission::AccessHardwareManage, Permission::AccessAreaManage]);
+        [, $admin] = $this->signedIn([Permission::AccessHardwareCreate, Permission::AccessHardwareDelete, Permission::AccessHardwareEdit, Permission::AccessHardwareEndDemonstration, Permission::AccessHardwareInstallRelease, Permission::AccessHardwareStartDemonstration, Permission::AccessHardwareReleaseCreate, Permission::AccessHardwareReleaseDelete, Permission::AccessAreaCreate, Permission::AccessAreaDelete, Permission::AccessAreaEdit]);
         $own = $this->area($admin);
         $other = $this->area($admin);
         $inside = (string) $this->add($admin, ['location' => ['type' => 'area', 'id' => $own]])->json('id');
@@ -125,10 +125,10 @@ final class HardwareCredentialTypesTest extends KeyActsTestCase
 
     public function test_a_key_given_the_permission_sets_it_and_is_the_audit_entrys_actor_and_one_without_is_refused(): void
     {
-        [, $as] = $this->signedIn([Permission::AccessHardwareManage]);
+        [, $as] = $this->signedIn([Permission::AccessHardwareCreate, Permission::AccessHardwareDelete, Permission::AccessHardwareEdit, Permission::AccessHardwareEndDemonstration, Permission::AccessHardwareInstallRelease, Permission::AccessHardwareStartDemonstration, Permission::AccessHardwareReleaseCreate, Permission::AccessHardwareReleaseDelete]);
         $pieceId = (string) $this->add($as)->json('id');
-        $made = $this->key([Permission::AccessHardwareManage]);
-        $without = $this->key([Permission::AccessHardwareView]);
+        $made = $this->key([Permission::AccessHardwareCreate, Permission::AccessHardwareDelete, Permission::AccessHardwareEdit, Permission::AccessHardwareEndDemonstration, Permission::AccessHardwareInstallRelease, Permission::AccessHardwareStartDemonstration, Permission::AccessHardwareReleaseCreate, Permission::AccessHardwareReleaseDelete]);
+        $without = $this->key([Permission::AccessHardwareView, Permission::AccessHardwareReleaseView]);
 
         $this->set($pieceId, ['accessCard'], KeysAlone::headers($without))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->set($pieceId, ['badge', 'accessCard'], KeysAlone::headers($made))->assertStatus(200)->assertJsonPath('credentialTypes', ['badge', 'accessCard']);
@@ -140,10 +140,10 @@ final class HardwareCredentialTypesTest extends KeyActsTestCase
 
     public function test_a_personal_token_and_the_frontends_key_beside_a_persons_token_each_act_as_the_person(): void
     {
-        [, $as] = $this->signedIn([Permission::AccessHardwareManage]);
+        [, $as] = $this->signedIn([Permission::AccessHardwareCreate, Permission::AccessHardwareDelete, Permission::AccessHardwareEdit, Permission::AccessHardwareEndDemonstration, Permission::AccessHardwareInstallRelease, Permission::AccessHardwareStartDemonstration, Permission::AccessHardwareReleaseCreate, Permission::AccessHardwareReleaseDelete]);
         $pieceId = (string) $this->add($as)->json('id');
-        [$owner, $token] = $this->withPersonalToken([Permission::AccessHardwareManage]);
-        [$beside, $besideHeaders] = $this->besideFrontendKey([Permission::AccessHardwareManage]);
+        [$owner, $token] = $this->withPersonalToken([Permission::AccessHardwareCreate, Permission::AccessHardwareDelete, Permission::AccessHardwareEdit, Permission::AccessHardwareEndDemonstration, Permission::AccessHardwareInstallRelease, Permission::AccessHardwareStartDemonstration, Permission::AccessHardwareReleaseCreate, Permission::AccessHardwareReleaseDelete]);
+        [$beside, $besideHeaders] = $this->besideFrontendKey([Permission::AccessHardwareCreate, Permission::AccessHardwareDelete, Permission::AccessHardwareEdit, Permission::AccessHardwareEndDemonstration, Permission::AccessHardwareInstallRelease, Permission::AccessHardwareStartDemonstration, Permission::AccessHardwareReleaseCreate, Permission::AccessHardwareReleaseDelete]);
 
         $this->set($pieceId, ['accessCard'], $token)->assertStatus(200);
         $this->assertSame([$owner->public_id, null], $this->newestActor($pieceId));
@@ -153,7 +153,7 @@ final class HardwareCredentialTypesTest extends KeyActsTestCase
 
     public function test_while_the_column_is_pending_a_piece_is_added_with_none_chosen_and_a_choice_is_unavailable(): void
     {
-        [, $as] = $this->signedIn([Permission::AccessHardwareManage]);
+        [, $as] = $this->signedIn([Permission::AccessHardwareCreate, Permission::AccessHardwareDelete, Permission::AccessHardwareEdit, Permission::AccessHardwareEndDemonstration, Permission::AccessHardwareInstallRelease, Permission::AccessHardwareStartDemonstration, Permission::AccessHardwareReleaseCreate, Permission::AccessHardwareReleaseDelete]);
         $pieceId = (string) $this->add($as)->json('id');
 
         $this->whileColumnIsPending('hardware', 'credential_types', [CredentialTypesColumn::class, HardwareService::class, HardwareAnswers::class], function () use ($as, $pieceId): void {

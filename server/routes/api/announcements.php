@@ -41,7 +41,7 @@ $read = [
     CheckScope::none(),
 ];
 $write = [
-    CheckPermission::using(Permission::MessagesBroadcastSend),
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -53,7 +53,7 @@ Route::get('/announcements', [ListAnnouncements::class, '__invoke'])->middleware
     DeclareRefusals::using(RefusalCode::PermissionMissing),
 ]);
 Route::post('/announcements', [PostAnnouncement::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MessagesBroadcastSend),
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
@@ -66,7 +66,7 @@ Route::post('/announcements', [PostAnnouncement::class, '__invoke'])->middleware
 ]);
 Route::get('/announcements/{announcementId}', [ReadAnnouncement::class, '__invoke'])->middleware($read);
 Route::patch('/announcements/{announcementId}', [ChangeAnnouncement::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MessagesBroadcastSend),
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     // A change may write the broadcast again and order its send, so it asks what a broadcast's send asks.
     CheckReauthentication::using(Reauthentication::Recent),

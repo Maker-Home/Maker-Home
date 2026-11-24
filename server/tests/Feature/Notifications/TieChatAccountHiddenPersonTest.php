@@ -22,7 +22,7 @@ final class TieChatAccountHiddenPersonTest extends NotificationsTestCase
     public function test_a_person_the_caller_may_not_name_is_answered_as_an_unknown_id_and_nothing_is_tied(): void
     {
         $chat = $this->transport(['carriesChat']);
-        [$admin, $as] = $this->signedIn([Permission::MessagesChatAccountTie]);
+        [$admin, $as] = $this->signedIn([Permission::MessagesChatAccountCreate, Permission::MessagesChatAccountDelete, Permission::MessagesChatTransportView]);
         $person = $this->people->person();
         $this->permissions->reach($admin->publicId(), $person->public_id);
         $hiding = new HidingPermissionAnswer($this->permissions);
@@ -43,7 +43,7 @@ final class TieChatAccountHiddenPersonTest extends NotificationsTestCase
     public function test_untying_the_account_of_a_person_the_caller_may_not_name_is_answered_as_an_unknown_id_and_nothing_is_untied(): void
     {
         $chat = $this->transport(['carriesChat']);
-        [$admin, $as] = $this->signedIn([Permission::MessagesChatAccountTie]);
+        [$admin, $as] = $this->signedIn([Permission::MessagesChatAccountCreate, Permission::MessagesChatAccountDelete, Permission::MessagesChatTransportView]);
         $person = $this->people->person();
         $this->permissions->reach($admin->publicId(), $person->public_id);
         $this->tieChat($person, $chat);

@@ -44,7 +44,7 @@ final class BroadcastSendTest extends BroadcastsTestCase
         [$admin, $as] = $this->signedIn(self::ADMIN);
         $broadcast = $this->broadcasts->draft([$computed, $subscribed]);
 
-        $this->callOperationFromRead('PUT', '/api/v1/broadcasts/'.$broadcast->public_id.'/send', ['sendAt' => null], $as)->assertStatus(202)
+        $this->callOperationFromRead('POST', '/api/v1/broadcasts/'.$broadcast->public_id.'/send', ['sendAt' => null], $as)->assertStatus(202)
             ->assertJsonPath('status', 'scheduled')->assertJsonPath('sendOrderedBy.id', $admin->public_id);
         $this->tick();
         $this->work($broadcast);
@@ -181,7 +181,7 @@ final class BroadcastSendTest extends BroadcastsTestCase
 
         $this->callOperation('GET', $path, headers: $this->signedIn([], person: $member)[1])->assertStatus(200)
             ->assertJsonCount(1, 'items')->assertJsonPath('items.0.broadcast', null);
-        $this->callOperation('GET', $path, headers: $this->signedIn([Permission::MessagesRecordView, Permission::MessagesBroadcastView], person: $member)[1])->assertStatus(200)
+        $this->callOperation('GET', $path, headers: $this->signedIn([Permission::MessagesMessageView, Permission::MessagesBroadcastView], person: $member)[1])->assertStatus(200)
             ->assertJsonPath('items.0.broadcast', ['id' => $broadcast->public_id, 'name' => $broadcast->name]);
     }
 
@@ -234,14 +234,14 @@ final class BroadcastSendTest extends BroadcastsTestCase
         $broadcast = $this->broadcasts->ordered($this->broadcasts->draft([$list]), now()->toImmutable());
         $this->tick();
 
-        $this->callOperationFromRead('DELETE', '/api/v1/broadcasts/'.$broadcast->public_id.'/send', headers: $as)->assertStatus(200)->assertJsonPath('status', 'canceled');
+        $this->callOperationFromRead('POST', '/api/v1/broadcasts/'.$broadcast->public_id.'/cancelSend', headers: $as)->assertStatus(200)->assertJsonPath('status', 'canceled');
         $this->work($broadcast);
         $this->tick();
 
         $this->assertSame([], $this->carried(), 'Nothing waiting is handed over once the send is canceled.');
         $this->assertSame(['failed', 'failed'], array_map(static fn (Message $message): string => $message->state->value, $this->messagesOf($broadcast)));
-        $this->callOperationFromRead('DELETE', '/api/v1/broadcasts/'.$broadcast->public_id.'/send', headers: $as)->assertStatus(200)->assertJsonPath('status', 'canceled');
-        $this->callOperationFromRead('PUT', '/api/v1/broadcasts/'.$broadcast->public_id.'/send', ['sendAt' => null], $as)->assertStatus(409)->assertJsonPath('error.code', 'alreadySent');
+        $this->callOperationFromRead('POST', '/api/v1/broadcasts/'.$broadcast->public_id.'/cancelSend', headers: $as)->assertStatus(200)->assertJsonPath('status', 'canceled');
+        $this->callOperationFromRead('POST', '/api/v1/broadcasts/'.$broadcast->public_id.'/send', ['sendAt' => null], $as)->assertStatus(409)->assertJsonPath('error.code', 'alreadySent');
     }
 
     public function test_a_send_canceled_before_it_starts_is_a_draft_again_and_sends_nothing(): void
@@ -250,9 +250,9 @@ final class BroadcastSendTest extends BroadcastsTestCase
         $this->lists->subscribedTo($list);
         [, $as] = $this->signedIn(self::ADMIN);
         $broadcast = $this->broadcasts->draft([$list]);
-        $this->callOperationFromRead('PUT', '/api/v1/broadcasts/'.$broadcast->public_id.'/send', ['sendAt' => now()->addHour()->toIso8601String()], $as)->assertStatus(202)->assertJsonPath('status', 'scheduled');
+        $this->callOperationFromRead('POST', '/api/v1/broadcasts/'.$broadcast->public_id.'/send', ['sendAt' => now()->addHour()->toIso8601String()], $as)->assertStatus(202)->assertJsonPath('status', 'scheduled');
 
-        $this->callOperationFromRead('DELETE', '/api/v1/broadcasts/'.$broadcast->public_id.'/send', headers: $as)->assertStatus(200)->assertJsonPath('status', 'draft')->assertJsonPath('sendAt', null);
+        $this->callOperationFromRead('POST', '/api/v1/broadcasts/'.$broadcast->public_id.'/cancelSend', headers: $as)->assertStatus(200)->assertJsonPath('status', 'draft')->assertJsonPath('sendAt', null);
         $this->callOperationFromRead('PATCH', '/api/v1/broadcasts/'.$broadcast->public_id, ['name' => 'Renamed'], $as)->assertStatus(200)->assertJsonPath('name', 'Renamed');
         $this->travel(2)->hours();
         $this->tick();

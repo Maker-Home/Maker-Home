@@ -66,7 +66,7 @@ final class ChangeSettingTest extends SystemTestCase
     public function test_a_setting_that_is_a_single_value_is_refused_as_not_structured(): void
     {
         $setting = $this->declareSetting(SettingType::Integer, 3);
-        [$adminId, $as] = $this->person([Permission::SystemSettingManage]);
+        [$adminId, $as] = $this->person([Permission::SystemSettingDelete, Permission::SystemSettingEdit]);
         $this->permissions->reachSetting($adminId, $setting->name);
 
         $this->callOperation('PATCH', '/api/v1/settings/'.$setting->name, ['patch' => ['a' => 1]], $this->withTagOf('/api/v1/settings/'.$setting->name, $as))
@@ -77,7 +77,7 @@ final class ChangeSettingTest extends SystemTestCase
     public function test_a_setting_the_caller_cannot_reach_is_answered_as_one_that_does_not_exist(): void
     {
         $setting = $this->declareSetting(SettingType::Structured, []);
-        [, $as] = $this->person([Permission::SystemSettingManage]);
+        [, $as] = $this->person([Permission::SystemSettingDelete, Permission::SystemSettingEdit]);
 
         $notReached = $this->callOperation('PATCH', '/api/v1/settings/'.$setting->name, ['patch' => ['a' => 1]], $this->withTagOf('/api/v1/settings/'.$setting->name, $as));
         $missing = $this->callOperation('PATCH', '/api/v1/settings/noSuchSetting'.$this->ids->next()->value, ['patch' => ['a' => 1]], $as);
@@ -120,7 +120,7 @@ final class ChangeSettingTest extends SystemTestCase
     private function structured(array $default): array
     {
         $setting = $this->declareSetting(SettingType::Structured, $default);
-        [$adminId, $as] = $this->person([Permission::SystemSettingManage]);
+        [$adminId, $as] = $this->person([Permission::SystemSettingDelete, Permission::SystemSettingEdit]);
         $this->permissions->reachSetting($adminId, $setting->name);
 
         return [$setting, $as];

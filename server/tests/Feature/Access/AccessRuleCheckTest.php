@@ -150,10 +150,10 @@ final class AccessRuleCheckTest extends ToolSessionsTestCase
         $strict = $this->rule();
         $this->script->answerAccess($strict, static fn (): AccessRuleVerdict => AccessRuleVerdict::deny('tooManyToday', 'Three entries today already.'));
         $person = $this->states->inGoodStanding();
-        $maker = $this->admin([Area::System->value => Level::Manage, Area::Access->value => Level::Manage, Area::Members->value => Level::Manage], [Permission::ReportsPersonalDataExport]);
+        $maker = $this->admin([Area::System->value => Level::Manage, Area::Access->value => Level::Manage, Area::Members->value => Level::Manage], [Permission::ReportsReportRunExportPersonalData]);
         $asker = ['MH-Integration-Key' => (string) $this->callOperation('POST', '/api/v1/integrationKeys', [
             'name' => 'Sample booking tool '.$this->ids->next()->value,
-            'permissions' => [Permission::AccessCheckStart->value, Permission::MembersMembershipView->value, Permission::MembersPersonViewAge->value],
+            'permissions' => [Permission::AccessAccessCheck, Permission::AccessToolSessionEnd->value, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView->value, Permission::MembersDateOfBirthView->value],
             'expiresAt' => CarbonImmutable::now('UTC')->addDays(30)->format('Y-m-d\\TH:i:s\\Z'),
         ], $maker['headers'])->assertStatus(201)->json('key')];
         $before = $this->lastRecord();

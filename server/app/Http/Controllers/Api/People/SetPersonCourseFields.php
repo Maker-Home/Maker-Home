@@ -89,9 +89,9 @@ final readonly class SetPersonCourseFields
             return new Refusal(
                 RefusalCode::PermissionMissing,
                 'You can only set the fields your course lists, for the people you teach in it.',
-                'The caller does not hold '.Permission::MembersCourseFieldSet->value.' within the course named for this person and each field sent.',
+                'The caller does not hold '.Permission::MembersCourseFieldEdit->value.' within the course named for this person and each field sent.',
                 $course === null ? ['course' => 'You do not teach this person in this course.'] : $refused,
-                permission: Permission::MembersCourseFieldSet,
+                permission: Permission::MembersCourseFieldEdit,
             );
         }
         if ($request->setsDateOfBirth() && $this->charge->isInChargeElsewhere($personId)) {

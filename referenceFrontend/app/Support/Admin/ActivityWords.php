@@ -139,7 +139,7 @@ final readonly class ActivityWords
     {
         $facts = $line->facts;
         $type = self::value($line->type);
-        if ($type === 'invoice' && $line->what === 'raised' && $caller->holds(PermissionKey::MoneyInvoiceView)) {
+        if ($type === 'invoice' && $line->what === 'raised' && $caller->holds(PermissionKey::MoneyInvoiceView, PermissionKey::MoneyInvoiceMineView)) {
             return ['route' => 'admin.invoices.show', 'parameters' => ['invoiceId' => $line->recordId], 'label' => 'View invoice'];
         }
         if ($type === 'payment' && $caller->holds(PermissionKey::MoneyPaymentView)) {

@@ -34,10 +34,10 @@ final class PermissionCatalogueTest extends TestCase
         $permissions = $catalogues['permissions'];
 
         $this->assertSame(['events.event.mine.view', 'events.event.publish', 'events.event.sendTest', 'events.timeEntry.mine.start', 'members.dateOfBirth.view', 'members.person.create',
-            'members.person.merge', 'members.person.mine.view', 'members.person.reinstate', 'members.person.sendSetUpLink', 'members.person.suspend', 'members.person.view',
+            'members.person.merge', 'members.person.mine.view', 'members.person.reinstate', 'members.person.sendSetUpLink', 'members.person.suspend', 'members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view',
             'members.secondFactor.reset', 'system.globalAdmin'], array_keys($permissions), 'One row for each key some operation declares, by its route or by AlsoAsks.');
         $this->assertSame(['area' => 'members', 'group' => 'people', 'resource' => 'person', 'action' => 'view', 'words' => 'View people', 'sentence' => 'Everyone on record.',
-            'meaning' => 'Read people\'s records.', 'readsPersonalData' => true, 'mayBeLimitedTo' => ['area'], 'row' => 'people', 'column' => 'view'], $permissions['members.person.view']);
+            'meaning' => 'Read people\'s records.', 'readsPersonalData' => true, 'mayBeLimitedTo' => ['area'], 'row' => 'people', 'column' => 'view'], $permissions['members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view']);
         $this->assertSame(['area' => 'members', 'group' => 'people', 'resource' => 'person', 'action' => 'view', 'words' => 'View people', 'meaning' => 'View people',
             'builtIn' => true, 'builtInFor' => ['own', 'payer']], $permissions['members.person.mine.view'], 'A mine key takes its twin\'s words and names its operations\' people.');
         $this->assertSame(['forEach' => ['eventId' => 'instructor', 'personId' => 'own']], $permissions['events.timeEntry.mine.start']['builtInFor'][0], 'A pair that must hold at once is one holder.');
@@ -110,8 +110,8 @@ final class PermissionCatalogueTest extends TestCase
         $forwards = $this->catalogue()->catalogues(self::operations())['permissions'];
         $backwards = $this->catalogue()->catalogues(array_reverse(self::operations()))['permissions'];
 
-        $this->assertSame('people', $forwards['members.person.view']['group']);
-        $this->assertSame('people', $backwards['members.person.view']['group'], 'A custom method filed under another tag does not place its record\'s resource.');
+        $this->assertSame('people', $forwards['members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view']['group']);
+        $this->assertSame('people', $backwards['members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view']['group'], 'A custom method filed under another tag does not place its record\'s resource.');
         $this->assertSame('memberships', $backwards['members.person.sendSetUpLink']['group'], 'A verb is still drawn in the group of its own operation.');
         $this->assertSame($forwards, $backwards);
     }

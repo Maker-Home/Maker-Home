@@ -98,7 +98,7 @@ final readonly class ListPlaces
             return $this->pages->refusedPage($areas, Places::operation('list', $type), PlaceWords::plural($type));
         }
         $stewards = null;
-        if (! $tools && $this->access->holds(PermissionKey::SystemRoleView)) {
+        if (! $tools && $this->access->holds(PermissionKey::SystemRoleView, PermissionKey::SystemRoleMineView)) {
             $stewards = $this->places->stewards();
             if ($stewards instanceof Refusal) {
                 return $this->pages->refusedPage($stewards, 'listPermissionHolders', PlaceWords::plural($type));

@@ -8,7 +8,7 @@ use App\Contracts\Ledger\PaidLineHandler;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Memberships\PlanTerm;
-use App\Http\Requests\BillingSwitch\SetRecurringItemBillerRequest;
+use App\Http\Requests\BillingSwitch\SwitchRecurringItemBillerRequest;
 use App\Http\Requests\RecurringItems\ListRecurringItemsRequest;
 use App\Models\Items\Item;
 use App\Models\Items\ItemPrice;
@@ -36,7 +36,7 @@ use Symfony\Component\HttpFoundation\Response;
 abstract class StorageSwitchTestCase extends BillingSwitchTestCase
 {
     /** What an admin who switches storage is given: the switch, and what the answer needs of the holder. */
-    protected const array SWITCHES_STORAGE = [Permission::MoneySwitchManage, Permission::MembersPersonView, Permission::MembersMembershipView];
+    protected const array SWITCHES_STORAGE = [Permission::MoneyBillerSwitchRecordHandedOverMethods, Permission::MoneyBillerSwitchSwitchBiller, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView];
 
     /** A tote's price a month, in minor units. */
     protected const int MONTHLY = 3000;
@@ -70,7 +70,7 @@ abstract class StorageSwitchTestCase extends BillingSwitchTestCase
     protected function callOperation(string $method, string $uri, ?array $body = null, array $headers = []): TestResponse
     {
         $response = parent::callOperation($method, $uri, $body, $headers);
-        foreach ([SetRecurringItemBillerRequest::class, ListRecurringItemsRequest::class] as $formRequest) {
+        foreach ([SwitchRecurringItemBillerRequest::class, ListRecurringItemsRequest::class] as $formRequest) {
             $this->app->forgetInstance($formRequest);
         }
 
@@ -124,7 +124,7 @@ abstract class StorageSwitchTestCase extends BillingSwitchTestCase
     {
         $paidThrough ??= $this->recordedPaidThrough($holding);
 
-        return $this->callOperationFromRead('PUT', '/api/v1/recurringItems/'.$holding->public_id.'/biller', ['billedBy' => 'here', 'paidThrough' => $paidThrough], ['Idempotency-Key' => 'storage-'.$this->ids->next()->value, ...$headers]);
+        return $this->callOperationFromRead('POST', '/api/v1/recurringItems/'.$holding->public_id.'/switchBiller', ['billedBy' => 'here', 'paidThrough' => $paidThrough], ['Idempotency-Key' => 'storage-'.$this->ids->next()->value, ...$headers]);
     }
 
     /**

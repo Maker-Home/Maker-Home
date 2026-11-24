@@ -10,7 +10,7 @@
 @inject('person', 'App\Services\Admin\CurrentPerson')
 @php
     $disabled = \App\Support\Kit\NoPermission::tabs([
-        'admin.billingSwitch.index' => PermissionKey::MoneySwitchView,
+        'admin.billingSwitch.index' => PermissionKey::MoneyBillerSwitchView,
         'admin.billingSwitch.storage' => PermissionKey::MembersRecurringItemList,
     ], $person->holds(...));
 @endphp

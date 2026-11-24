@@ -8,7 +8,7 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\MembershipBiller;
 use App\ApiClient\Omitted;
 use App\ApiClient\Refusal;
-use App\ApiClient\SetMembershipBillerRequest;
+use App\ApiClient\SwitchMembershipBillerRequest;
 use App\Http\Controllers\Admin\Money\MoneyForms;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
@@ -20,7 +20,7 @@ use Illuminate\Http\Request;
 
 /**
  * `PUT /admin/billingSwitch/memberships/{membershipId}/biller`: switch one membership to billing here, or
- * hand it back to the source (docs/design.md MIG-14, W-78 step 5, W-86, setMembershipBiller), from its
+ * hand it back to the source (docs/design.md MIG-14, W-78 step 5, W-86, switchMembershipBiller), from its
  * row's "are you sure" on the Billing switch page. The form says which (`billedBy`: `here` or
  * `importSource`) and carries the reason as typed, which is sent where it is not empty, its own
  * idempotency key ({@see IdempotencyKeys}), which comes back after an answer whose outcome is not known,
@@ -75,12 +75,12 @@ final readonly class SetMembershipBiller
         }
         $etag = RecordTags::sent($request);
         if ($etag === null) {
-            return $this->outcome->untagged($request, 'setMembershipBiller', $form, $backTo);
+            return $this->outcome->untagged($request, 'switchMembershipBiller', $form, $backTo);
         }
         $reason = trim(FormInput::text($request, 'reason'));
-        $answer = $this->api->setMembershipBiller($membershipId, new SetMembershipBillerRequest($billedBy, $reason === '' ? Omitted::Field : $reason), $etag, FormInput::filled($request, IdempotencyKeys::FIELD));
+        $answer = $this->api->switchMembershipBiller($membershipId, new SwitchMembershipBillerRequest($billedBy, $reason === '' ? Omitted::Field : $reason), $etag, FormInput::filled($request, IdempotencyKeys::FIELD));
         if ($answer instanceof Refusal) {
-            return $this->outcome->refused($request, $answer, 'setMembershipBiller', $form, $backTo, ['membershipId' => $membershipId]);
+            return $this->outcome->refused($request, $answer, 'switchMembershipBiller', $form, $backTo, ['membershipId' => $membershipId]);
         }
         $name = $answer->membership->person->name;
 

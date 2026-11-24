@@ -40,7 +40,7 @@ final class PayLinkTokenTest extends TestCase
             $path = (string) parse_url($sent->url(), PHP_URL_PATH);
 
             return match (true) {
-                str_ends_with($path, '/linkExchanges') => Http::response(['token' => self::LINK_TOKEN, 'expiresAt' => gmdate('Y-m-d\TH:i:s\Z', time() + 900), 'type' => 'payOverdue', 'recordId' => $this->caseId], 201),
+                str_ends_with($path, '/linkSessions') => Http::response(['token' => self::LINK_TOKEN, 'expiresAt' => gmdate('Y-m-d\TH:i:s\Z', time() + 900), 'type' => 'payOverdue', 'recordId' => $this->caseId], 201),
                 str_ends_with($path, '/recoveryCases/'.$this->caseId) => Http::response(['id' => $this->caseId, 'etag' => '"rf0ffe8cc283559f390a94ba96e74e4fd"', 'payer' => A::personSummary('signedIn', 'Sample Member'), 'type' => 'membershipTerm',
                     'forId' => A::id('membership'), 'words' => 'Monthly membership', 'cause' => 'tryAgainLater', 'standing' => 'waitingOnMember', 'openedAt' => A::MOMENT,
                     'dueOn' => M::DAY, 'owed' => $money,
@@ -59,10 +59,10 @@ final class PayLinkTokenTest extends TestCase
         $this->get('/pay?link=aPayLinkSecretOfAtLeastOneHundredTwentyEightBits0123')->assertRedirect('/pay/'.$this->caseId);
         $this->get('/pay/'.$this->caseId)->assertOk()->assertSee('Pay $25.00');
 
-        Http::assertSent(static fn (SentRequest $sent): bool => str_ends_with($sent->url(), '/linkExchanges') && ! $sent->hasHeader('Authorization'));
+        Http::assertSent(static fn (SentRequest $sent): bool => str_ends_with($sent->url(), '/linkSessions') && ! $sent->hasHeader('Authorization'));
         Http::assertSent(fn (SentRequest $sent): bool => str_ends_with($sent->url(), '/recoveryCases/'.$this->caseId) && $sent->header('Authorization') === ['Bearer '.self::LINK_TOKEN]);
         Http::assertSent(static fn (SentRequest $sent): bool => str_ends_with($sent->url(), '/checkoutState') && $sent->header('Authorization') === ['Bearer '.self::LINK_TOKEN]);
-        Http::assertNotSent(fn (SentRequest $sent): bool => (str_contains($sent->url(), '/recoveryCases/') || str_contains($sent->url(), '/linkExchanges') || str_contains($sent->url(), '/checkoutState'))
+        Http::assertNotSent(fn (SentRequest $sent): bool => (str_contains($sent->url(), '/recoveryCases/') || str_contains($sent->url(), '/linkSessions') || str_contains($sent->url(), '/checkoutState'))
             && $sent->header('Authorization') === ['Bearer '.self::MEMBER_TOKEN]);
         $this->assertSame(self::MEMBER_TOKEN, $this->app->make(SessionSignInStore::class)->grant()?->accessToken, 'The member stays signed in, apart.');
         $this->assertIsArray(session(LinkTokens::SESSION));

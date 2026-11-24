@@ -56,7 +56,7 @@ final class EventPublisherDefaultsTest extends EventListingsTestCase
     public function test_a_key_sets_them_and_the_audit_names_the_key(): void
     {
         $publisher = $this->publisher();
-        $made = KeysAlone::make($this->app, $this->people, [Permission::EventsEventManage]);
+        $made = KeysAlone::make($this->app, $this->people, [Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit]);
 
         $this->set($publisher, ['class' => true, 'generalEvent' => false], KeysAlone::headers($made))->assertStatus(200)->assertJsonPath('defaults.generalEvent', false);
 
@@ -72,7 +72,7 @@ final class EventPublisherDefaultsTest extends EventListingsTestCase
         $this->readFolders();
         $quiet = $this->given($quiet, PluginState::InUse);
         [, $headers] = $this->admin();
-        [, $viewer] = $this->signedIn([Permission::EventsEventViewAll]);
+        [, $viewer] = $this->signedIn([Permission::EventsEventView, Permission::EventsEventPublisherView]);
         $reading = $this->readingToken();
         $body = ['class' => true, 'generalEvent' => true];
 
@@ -148,7 +148,7 @@ final class EventPublisherDefaultsTest extends EventListingsTestCase
         $secret = $factors->newAuthenticator($person)->secret;
         $this->assertNotInstanceOf(Refusal::class, $factors->setUpAuthenticator($person, 'Phone', $secret, $this->app->make(Google2FA::class)->getCurrentOtp($secret)));
         $made = $this->callers->withPersonalToken($person, [TokenScope::EventsRead, TokenScope::RolePowers]);
-        $this->give($person, [Permission::EventsEventManage]);
+        $this->give($person, [Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit]);
 
         return $made['headers'];
     }

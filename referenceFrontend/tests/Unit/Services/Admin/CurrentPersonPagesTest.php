@@ -34,11 +34,11 @@ final class CurrentPersonPagesTest extends TestCase
 
     public function test_it_holds_what_the_read_of_who_is_calling_answers_and_asks_nothing_else(): void
     {
-        $this->currentToken(['system.plugin.view', 'system.import.view']);
+        $this->currentToken(['system.pluginFault.view', 'system.pluginSetting.view', 'system.importRun.view']);
         $person = $this->permissions(signedIn: true);
 
         $this->assertTrue($person->holds(PermissionKey::SystemPluginView));
-        $this->assertTrue($person->holds(PermissionKey::SystemImportView));
+        $this->assertTrue($person->holds(PermissionKey::SystemImportRunView));
         $this->assertFalse($person->holds(PermissionKey::SystemPluginManage));
         $this->assertSame('Sample Person', $person->name());
         $this->assertSame(['GET /api/v1/tokens/current'], array_map(static fn (array $call): string => $call['method'].' '.$call['path'], $this->api->calls));

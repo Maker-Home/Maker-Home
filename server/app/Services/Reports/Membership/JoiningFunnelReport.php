@@ -208,11 +208,13 @@ final readonly class JoiningFunnelReport implements RowPermissionReport, WholeRe
 
     /**
      * The permission that lists the memberships, held for every record.
+     *
+     * @return list<Permission>
      */
     #[\Override]
-    public function permission(): Permission
+    public function permissions(): array
     {
-        return Permission::MembersMembershipList;
+        return [Permission::MembersMembershipView];
     }
 
     /**
@@ -259,7 +261,7 @@ final readonly class JoiningFunnelReport implements RowPermissionReport, WholeRe
     #[\Override]
     public function rowPermissions(): array
     {
-        return [Permission::AccessRecordView];
+        return [Permission::AccessAccessRecordView];
     }
 
     /**
@@ -318,7 +320,7 @@ final readonly class JoiningFunnelReport implements RowPermissionReport, WholeRe
                 'step' => $step,
                 'people' => $reached,
                 'share' => $reached === null || $counts['tour'] === 0 ? null : (int) round($reached * 100 / $counts['tour']),
-            ], shownWith: $step === self::FIRST_VISIT ? Permission::AccessRecordView : null);
+            ], shownWith: $step === self::FIRST_VISIT ? Permission::AccessAccessRecordView : null);
         }
 
         return array_slice($rows, 0, $limit + 1);

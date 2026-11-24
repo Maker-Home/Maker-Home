@@ -27,7 +27,7 @@ final class PersonRegistrationsTabTest extends AdminTestCase
 
     public function test_the_strip_draws_the_tab_between_access_and_messages(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::EventsRegistrationView);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::EventsEventRegistrationView, PermissionKey::EventsEventRegistrationMineView);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
 
         $this->get(self::PAGE)->assertOk()->assertSeeInOrder(['>Access<', 'href="http://localhost'.self::TAB.'"', '>Registrations</a>', '>Messages<'], false);
@@ -35,7 +35,7 @@ final class PersonRegistrationsTabTest extends AdminTestCase
 
     public function test_the_permission_to_read_blocks_alone_opens_the_tab(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::EventsRegistrationBlockView);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::EventsRegistrationBlockView, PermissionKey::EventsNoShowAppealView);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
 
         $this->get(self::PAGE)->assertOk()->assertSee('href="http://localhost'.self::TAB.'"', false);
@@ -54,7 +54,7 @@ final class PersonRegistrationsTabTest extends AdminTestCase
 
     public function test_the_tab_reads_the_registrations_newest_first_and_draws_both_cards(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::EventsRegistrationView, PermissionKey::EventsRegistrationBlockView);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::EventsEventRegistrationView, PermissionKey::EventsEventRegistrationMineView, PermissionKey::EventsRegistrationBlockView, PermissionKey::EventsNoShowAppealView);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
         $this->api->answer('GET', self::PERSON.'/eventRegistrations', 200, self::page([
             self::registration('RegRegRegRegRegRegReg1', 'Laser basics', ['completedAt' => self::at('-1 hour'), 'attendance' => 'attended', 'guestCount' => 2]),
@@ -86,7 +86,7 @@ final class PersonRegistrationsTabTest extends AdminTestCase
 
     public function test_no_registrations_say_so(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::EventsRegistrationView);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::EventsEventRegistrationView, PermissionKey::EventsEventRegistrationMineView);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
         $this->api->answer('GET', self::PERSON.'/eventRegistrations', 200, self::page([]));
 
@@ -95,7 +95,7 @@ final class PersonRegistrationsTabTest extends AdminTestCase
 
     public function test_the_no_shows_card_is_left_out_without_the_permission_to_read_blocks(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::EventsRegistrationView);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::EventsEventRegistrationView, PermissionKey::EventsEventRegistrationMineView);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
         $this->api->answer('GET', self::PERSON.'/eventRegistrations', 200, self::page([]));
 
@@ -105,7 +105,7 @@ final class PersonRegistrationsTabTest extends AdminTestCase
 
     public function test_the_registrations_card_is_left_out_without_the_permission_to_read_them(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::EventsRegistrationBlockView);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::EventsRegistrationBlockView, PermissionKey::EventsNoShowAppealView);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
         $this->api->answer('GET', self::PERSON.'/noShows', 200, self::page([]));
         $this->api->answer('GET', '/api/v1/registrationBlocks', 200, self::page([]));
@@ -127,7 +127,7 @@ final class PersonRegistrationsTabTest extends AdminTestCase
 
     public function test_each_pager_keeps_the_others_cursor(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::EventsRegistrationView, PermissionKey::EventsRegistrationBlockView);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::EventsEventRegistrationView, PermissionKey::EventsEventRegistrationMineView, PermissionKey::EventsRegistrationBlockView, PermissionKey::EventsNoShowAppealView);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
         $this->api->answer('GET', self::PERSON.'/eventRegistrations', 200, self::page([self::registration('RegRegRegRegRegRegReg1', 'Laser basics')], 'registrationsThree'));
         $this->api->answer('GET', self::PERSON.'/noShows', 200, self::page([self::noShow()], 'noShowsThree'));
@@ -143,7 +143,7 @@ final class PersonRegistrationsTabTest extends AdminTestCase
 
     public function test_a_refused_read_is_drawn_in_its_card_in_the_apis_words(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::EventsRegistrationView, PermissionKey::EventsRegistrationBlockView);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::EventsEventRegistrationView, PermissionKey::EventsEventRegistrationMineView, PermissionKey::EventsRegistrationBlockView, PermissionKey::EventsNoShowAppealView);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
         $this->api->answer('GET', self::PERSON.'/eventRegistrations', 503, self::refusal('unavailable', 'The registrations cannot be read now.'));
         $this->api->answer('GET', self::PERSON.'/noShows', 200, self::page([]));

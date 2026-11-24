@@ -77,11 +77,13 @@ final readonly class PeopleSearchSource implements SearchSource
     /**
      * The permission its group asks, whose area a personal token its person narrowed must be given for the
      * group to be asked at all (API-18).
+     *
+     * @return list<Permission>
      */
     #[\Override]
-    public function permission(): Permission
+    public function permissions(): array
     {
-        return Permission::MembersPersonList;
+        return [Permission::MembersPersonListView];
     }
 
     /**
@@ -243,7 +245,7 @@ final readonly class PeopleSearchSource implements SearchSource
      */
     private function listsEveryone(Caller $caller): bool
     {
-        return $this->permissions->holdsForEveryRecord($caller, Permission::MembersPersonList) === true
+        return $this->permissions->holdsForEveryRecord($caller, Permission::MembersPersonListView) === true
             && $this->permissions->holdsForEveryRecord($caller, VisibilityClass::Name->seenWith()) === true;
     }
 

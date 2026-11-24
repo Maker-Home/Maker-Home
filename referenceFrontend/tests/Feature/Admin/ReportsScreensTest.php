@@ -33,7 +33,7 @@ final class ReportsScreensTest extends AdminScreenTestCase
 
     private const string SCHEDULES = 'reports.schedule.manage';
 
-    private const string PERSONAL = 'reports.personalData.export';
+    private const string PERSONAL = 'reports.reportRun.exportPersonalData';
 
     /** The header the modal's script sends. */
     private const array FROM_MODAL = [AnswerModal::HEADER => '1'];
@@ -51,7 +51,7 @@ final class ReportsScreensTest extends AdminScreenTestCase
             'name' => 'People',
             'description' => 'Everyone on record, with their standing.',
             'numbers' => [['name' => 'Standing', 'definition' => 'Worked out from the payments on record at the end of the day.']],
-            'parameters' => [['name' => 'standing', 'description' => 'Only the people who stood so.', 'choices' => ['goodStanding', 'lapsed'], 'required' => false, 'filters' => 'account', 'requiredPermissions' => ['members.membership.view']]],
+            'parameters' => [['name' => 'standing', 'description' => 'Only the people who stood so.', 'choices' => ['goodStanding', 'lapsed'], 'required' => false, 'filters' => 'account', 'requiredPermissions' => ['members.membership.view', 'members.freeMonthGrant.view']]],
             'sorts' => [],
             'columns' => [
                 ['key' => 'name', 'etag' => '"r8248515f13c3096e03dbb46f470057ef"', 'title' => 'Name', 'type' => 'text', 'visibility' => 'name', 'totaled' => false],
@@ -213,7 +213,7 @@ final class ReportsScreensTest extends AdminScreenTestCase
 
     public function test_the_catalogue_lists_each_report_under_its_area_and_reports_stands_first_in_reports_and_records(): void
     {
-        $this->signInHolding([self::RUN, self::SCHEDULES, 'system.audit.view']);
+        $this->signInHolding([self::RUN, self::SCHEDULES, 'system.auditEntry.view']);
         $this->api->answer('GET', '/api/v1/reports', 200, ['items' => [self::incomeReport(), self::peopleReport()]]);
 
         $page = $this->get('/admin/reports');
@@ -240,7 +240,7 @@ final class ReportsScreensTest extends AdminScreenTestCase
         self::assertAdminPage($page);
         self::assertControlDisabled($page, 'schedulesLink');
         $page->assertSee('data-testid="noReports"', false)->assertDontSee('href="http://localhost/admin/reportSchedules"', false);
-        $this->assertControlsDisabledNotLeftOut('/admin/reports', [PermissionKey::ReportsReportRun], function (): void {
+        $this->assertControlsDisabledNotLeftOut('/admin/reports', [PermissionKey::ReportsReportView, PermissionKey::ReportsReportRunCreate, PermissionKey::ReportsReportRunView], function (): void {
             $this->api->answer('GET', '/api/v1/reports', 200, ['items' => []]);
         });
 
@@ -404,7 +404,7 @@ final class ReportsScreensTest extends AdminScreenTestCase
         $page->assertSee('Sample Maker');
         self::assertControlDisabled($page, 'exportForm');
         $page->assertSee('<option value="lapsed" selected>Lapsed</option>', false);
-        $this->assertControlsDisabledNotLeftOut('/admin/reports/peopleList/runs/'.A::id('run'), [PermissionKey::ReportsReportRun], function (): void {
+        $this->assertControlsDisabledNotLeftOut('/admin/reports/peopleList/runs/'.A::id('run'), [PermissionKey::ReportsReportView, PermissionKey::ReportsReportRunCreate, PermissionKey::ReportsReportRunView], function (): void {
             $this->api->answer('GET', '/api/v1/reports/peopleList', 200, self::peopleReport(['downloadable' => true]));
             $this->api->answer('GET', '/api/v1/reportRuns/'.A::id('run'), 200, self::peopleRun('run'));
         });
@@ -414,7 +414,7 @@ final class ReportsScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding([self::RUN, self::PERSONAL]);
         $runPage = 'http://localhost/admin/reports/peopleList/runs/'.A::id('run');
-        $export = '/api/v1/reportRuns/'.A::id('run').'/personalExports';
+        $export = '/api/v1/reportRuns/'.A::id('run').'/exportPersonalData';
         $this->api->answer('POST', $export, 403, A::refusal('reauthenticationNeeded', 'Prove it is you first.'));
         $this->api->answerFile('POST', $export, "name\nSample Maker\n", 'text/csv', 'peopleList.csv');
         $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
@@ -524,7 +524,7 @@ final class ReportsScreensTest extends AdminScreenTestCase
 
     public function test_the_schedules_name_what_each_sends_and_to_whom_and_say_which_no_longer_send(): void
     {
-        $this->signInHolding([self::RUN, self::SCHEDULES, 'system.role.view', 'system.pluginPage.view', 'members.person.view']);
+        $this->signInHolding([self::RUN, self::SCHEDULES, 'system.role.view', 'system.plugin.view', 'members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view']);
         $this->api->answer('GET', '/api/v1/reportSchedules', 200, A::list([
             self::schedule('mineToRole', ['madeBy' => A::id('signedIn')]),
             self::schedule('toChannel', ['reportKey' => 'peopleList', 'savedViewId' => A::id('mine'), 'frequency' => 'weekly', 'roleId' => null, 'place' => ['pluginId' => A::id('chat'), 'place' => 'board-reports'], 'madeBy' => A::id('another'), 'outlivedMaker' => true]),
@@ -592,8 +592,8 @@ final class ReportsScreensTest extends AdminScreenTestCase
         $this->assertMatchesRegularExpression('#<select class="form-select" id="schedule-roleId" disabled aria-describedby="schedule-roleId-hint" data-testid="scheduleRoleId">#', (string) $form->getContent(), 'The role is drawn disabled.');
         $form->assertSee('<div class="form-hint" id="schedule-roleId-hint">'.NoPermission::WORDS.'</div>', false)->assertDontSee('Treasurer');
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/roles'), 'The roles are not asked of the API.');
-        $this->assertControlsDisabledNotLeftOut('/admin/reportSchedules/new', [PermissionKey::ReportsReportRun, PermissionKey::ReportsScheduleManage], $script);
-        $this->assertControlsDisabledNotLeftOut('/admin/reportSchedules', [PermissionKey::ReportsReportRun, PermissionKey::ReportsScheduleManage], function () use ($script): void {
+        $this->assertControlsDisabledNotLeftOut('/admin/reportSchedules/new', [PermissionKey::ReportsReportView, PermissionKey::ReportsReportRunCreate, PermissionKey::ReportsReportRunView, PermissionKey::ReportsReportScheduleCreate, PermissionKey::ReportsReportScheduleDelete, PermissionKey::ReportsReportScheduleView], $script);
+        $this->assertControlsDisabledNotLeftOut('/admin/reportSchedules', [PermissionKey::ReportsReportView, PermissionKey::ReportsReportRunCreate, PermissionKey::ReportsReportRunView, PermissionKey::ReportsReportScheduleCreate, PermissionKey::ReportsReportScheduleDelete, PermissionKey::ReportsReportScheduleView], function () use ($script): void {
             $script();
             $this->api->answer('GET', '/api/v1/reportSchedules', 200, A::list([self::schedule('toRole', ['madeBy' => A::id('another')])]));
         });

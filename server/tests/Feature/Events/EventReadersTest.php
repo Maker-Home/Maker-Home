@@ -207,7 +207,7 @@ final class EventReadersTest extends EventsTestCase
         [, $member] = $this->memberSignedIn(fn (): Membership => $this->fixture->inGoodStanding());
         $span = $this->days(0, 365).'&categoryId='.$category->id;
 
-        foreach (['a holder' => $holder, 'a key given the permission' => $this->key([Permission::EventsEventViewAll])] as $who => $caller) {
+        foreach (['a holder' => $holder, 'a key given the permission' => $this->key([Permission::EventsEventView, Permission::EventsEventPublisherView])] as $who => $caller) {
             $this->assertSame([$late->public_id], $this->listed($span, $caller), $who.' lists a span of a year.');
         }
         foreach (['nobody' => [], 'a member' => $member, 'a key without the permission' => $this->key([Permission::EventsCourseView])] as $who => $caller) {
@@ -237,7 +237,7 @@ final class EventReadersTest extends EventsTestCase
         $category = $this->ground->category();
         [, $member] = $this->memberSignedIn(fn (): Membership => $this->fixture->inGoodStanding());
         [, $holder] = $this->admin();
-        $key = $this->key([Permission::EventsEventViewAll]);
+        $key = $this->key([Permission::EventsEventView, Permission::EventsEventPublisherView]);
         $made = 0;
         // Each at an hour of its own, so none holds the area when another does.
         $make = function (int $count) use ($area, $category, &$made): void {
@@ -277,7 +277,7 @@ final class EventReadersTest extends EventsTestCase
         $open = $this->events->event('Open night', [$category], EventFixture::area($area), $this->at(3), ['registration' => EventRegistration::None]);
         $picture = $this->picture($draft);
         $stamped = function (string $what, string $uri, bool $stamps): void {
-            [$person, $headers] = $this->signedIn([Permission::EventsEventViewAll]);
+            [$person, $headers] = $this->signedIn([Permission::EventsEventView, Permission::EventsEventPublisherView]);
             $grant = (int) $this->stored(RoleGrant::class)->where('person_id', $person->id)->value('id');
             $this->assertFalse(DB::table('role_grant_uses')->where('role_grant_id', $grant)->exists(), $what.': not used before.');
 
@@ -341,9 +341,9 @@ final class EventReadersTest extends EventsTestCase
         ];
         [, $admin] = $this->admin();
         foreach (['canceledComing', 'canceledOver'] as $canceled) {
-            $this->callOperationFromRead('POST', '/api/v1/events/'.$events[$canceled]->public_id.'/cancellation', ['reason' => 'The room is closed.'], $admin)->assertStatus(200);
+            $this->callOperationFromRead('POST', '/api/v1/events/'.$events[$canceled]->public_id.'/cancel', ['reason' => 'The room is closed.'], $admin)->assertStatus(200);
         }
-        [, $treasurer] = $this->signedIn([Permission::MoneyPayArrangementSet, Permission::EventsEventViewAll]);
+        [, $treasurer] = $this->signedIn([Permission::MoneyPayArrangementDelete, Permission::MoneyPayArrangementEdit, Permission::EventsEventView, Permission::EventsEventPublisherView]);
         $money = $this->money(5000);
         $this->callOperationFromRead('PUT', '/api/v1/events/'.$events['class']->public_id.'/payArrangement', ['type' => 'flat', 'amount' => ['amount' => $money->amount, 'currency' => $money->currency], 'per' => 'class'], $treasurer)->assertStatus(200);
         // A role that reads every event, held until moments before the clock moves on, and a role that needs a
@@ -356,10 +356,10 @@ final class EventReadersTest extends EventsTestCase
         $this->travelTo($this->at(0, 16));
         $this->assertFalse($this->readsEveryEvent($ended), 'Ended, it does not.');
 
-        [$holderPerson, $holder] = $this->signedIn([Permission::EventsEventViewAll]);
+        [$holderPerson, $holder] = $this->signedIn([Permission::EventsEventView, Permission::EventsEventPublisherView]);
         $lapsed = $this->callers->signedIn(null, null, false);
-        $this->give($lapsed['person'], [Permission::EventsEventViewAll]);
-        [$moneyPerson, $moneyHolder] = $this->signedIn([Permission::EventsEventViewAll, Permission::MoneyInstructorPayView]);
+        $this->give($lapsed['person'], [Permission::EventsEventView, Permission::EventsEventPublisherView]);
+        [$moneyPerson, $moneyHolder] = $this->signedIn([Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::MoneyInstructorEarningView, Permission::MoneyInstructorPaymentView]);
         $memberPerson = $this->stored(Person::class)->whereKey($this->fixture->inGoodStanding()->person_id)->firstOrFail();
         $this->app->make(RegistrationFixture::class)->registered($events['everyone'], $memberPerson);
         $otherTeacher = $this->people->withSignIn();
@@ -383,14 +383,14 @@ final class EventReadersTest extends EventsTestCase
             'narrowedWithoutEvents' => $this->callers->withPersonalToken($holderPerson, [TokenScope::MembersRead, TokenScope::RolePowers])['headers'],
             'linkToken' => $linkToken,
             'payLink' => $payLink,
-            'keyViewAll' => $this->key([Permission::EventsEventViewAll]),
+            'keyViewAll' => $this->key([Permission::EventsEventView, Permission::EventsEventPublisherView]),
             'keyWithout' => $this->key([Permission::EventsCourseView]),
-            'payHolder' => $this->signedIn([Permission::EventsEventViewAll, Permission::MoneyPayArrangementSet])[1],
+            'payHolder' => $this->signedIn([Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::MoneyPayArrangementDelete, Permission::MoneyPayArrangementEdit])[1],
             'moneyHolder' => $moneyHolder,
             // Its person sees money too, but it was given the events area alone, so it is shown nothing that only money shows.
             'moneyNarrowed' => $this->callers->withPersonalToken($moneyPerson, [TokenScope::EventsRead, TokenScope::RolePowers])['headers'],
             // Seeing money and not reading every event gives nothing of an event that only money shows.
-            'moneyViewer' => $this->signedIn([Permission::MoneyInstructorPayView])[1],
+            'moneyViewer' => $this->signedIn([Permission::MoneyInstructorEarningView, Permission::MoneyInstructorPaymentView])[1],
         ];
 
         return [$events, $callers];
@@ -588,7 +588,7 @@ final class EventReadersTest extends EventsTestCase
      */
     private function key(array $permissions): array
     {
-        [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyManage, ...$permissions]);
+        [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace, ...$permissions]);
         $made = $this->callOperationFromRead('POST', '/api/v1/integrationKeys', [
             'name' => 'Key '.$this->ids->next()->value,
             'permissions' => array_map(static fn (Permission $permission): string => $permission->value, $permissions),
@@ -622,7 +622,7 @@ final class EventReadersTest extends EventsTestCase
         foreach ($people as $person) {
             $secret = $this->app->make(SinglePurposeLinks::class)->issue(SinglePurposeLinkType::PayOverdue, $person->public_id);
             $this->assertIsString($secret);
-            $headers[] = ['Authorization' => 'Bearer '.$this->callOperationFromRead('POST', '/api/v1/linkExchanges', ['secret' => $secret])->assertStatus(201)->json('token')];
+            $headers[] = ['Authorization' => 'Bearer '.$this->callOperationFromRead('POST', '/api/v1/linkSessions', ['secret' => $secret])->assertStatus(201)->json('token')];
         }
 
         return $headers;

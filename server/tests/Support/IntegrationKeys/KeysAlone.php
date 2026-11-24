@@ -43,7 +43,7 @@ final class KeysAlone
             $levels[$area->value] = Level::None;
         }
         $apart = [];
-        foreach ([Permission::SystemIntegrationKeyManage, ...$permissions] as $permission) {
+        foreach ([Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace, ...$permissions] as $permission) {
             $level = $permission->level();
             if ($level === null) {
                 $apart[] = $permission;

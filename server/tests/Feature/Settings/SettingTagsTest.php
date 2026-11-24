@@ -23,8 +23,8 @@ final class SettingTagsTest extends SystemTestCase
 
     public function test_each_write_of_a_setting_is_refused_from_a_stale_tag_and_taken_from_the_current_one(): void
     {
-        [$adminId, $as] = $this->person([Permission::SystemSettingView, Permission::SystemSettingManage]);
-        [$otherId, $other] = $this->person([Permission::SystemSettingView, Permission::SystemSettingManage]);
+        [$adminId, $as] = $this->person([Permission::SystemSettingView, Permission::SystemSettingDelete, Permission::SystemSettingEdit]);
+        [$otherId, $other] = $this->person([Permission::SystemSettingView, Permission::SystemSettingDelete, Permission::SystemSettingEdit]);
         $record = function (SettingType $type, mixed $default) use ($adminId, $otherId): \Closure {
             return function () use ($type, $default, $adminId, $otherId): string {
                 $setting = $this->declareSetting($type, $default);

@@ -38,7 +38,7 @@ final class DocumentOperationsTest extends DocumentsTestCase
 {
     public function test_a_document_is_made_as_its_first_version_under_the_admin_audited_and_answered_as_declared(): void
     {
-        [$admin, $as] = $this->signedIn([Permission::MessagesDocumentManage, Permission::MessagesDocumentViewAll]);
+        [$admin, $as] = $this->signedIn([Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate, Permission::MessagesDocumentView]);
 
         $response = $this->callOperation('POST', '/api/v1/documents', ['title' => 'Workshop rules', 'body' => "# Before you start\r\n\r\n- Sign in.", 'audience' => ['set' => 'goodStanding']], [...$as, 'Idempotency-Key' => 'document-'.$this->unknownId()->value]);
 
@@ -56,7 +56,7 @@ final class DocumentOperationsTest extends DocumentsTestCase
 
     public function test_a_document_is_made_once_under_one_idempotency_key_and_not_at_all_without_one(): void
     {
-        [, $as] = $this->signedIn([Permission::MessagesDocumentManage]);
+        [, $as] = $this->signedIn([Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate]);
         $body = ['title' => 'Once '.$this->unknownId()->value, 'body' => 'Text.', 'audience' => null];
         $headers = [...$as, 'Idempotency-Key' => 'document-'.$this->unknownId()->value];
 
@@ -70,7 +70,7 @@ final class DocumentOperationsTest extends DocumentsTestCase
 
     public function test_a_published_version_keeps_the_version_before_it_and_the_same_text_again_makes_none(): void
     {
-        [$admin, $as] = $this->signedIn([Permission::MessagesDocumentManage, Permission::MessagesDocumentViewAll]);
+        [$admin, $as] = $this->signedIn([Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate, Permission::MessagesDocumentView]);
         $document = $this->documents->document(new PeopleSetChoice(PeopleSetKey::GoodStanding), "The first words.\n");
         $path = '/api/v1/documents/'.$document->public_id;
         $title = $this->current($document)->title;
@@ -90,7 +90,7 @@ final class DocumentOperationsTest extends DocumentsTestCase
 
     public function test_a_document_is_for_the_holders_of_a_certification_and_never_for_an_event_s_registrants_the_instructors_or_a_course_s_completers(): void
     {
-        [, $as] = $this->signedIn([Permission::MessagesDocumentManage]);
+        [, $as] = $this->signedIn([Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate]);
         $certification = DB::transaction(fn (): Certification => $this->app->make(Certifications::class)->create(new CertificationFacts('Certification '.$this->unknownId()->value, '', null, null, 0, 0, [RenewalMethod::Grant], null, null, true)));
         $body = ['title' => 'For holders', 'body' => 'Text.'];
         $made = fn (array $audience): TestResponse => $this->callOperation('POST', '/api/v1/documents', [...$body, 'audience' => $audience], [...$as, 'Idempotency-Key' => 'document-'.$this->unknownId()->value]);
@@ -106,7 +106,7 @@ final class DocumentOperationsTest extends DocumentsTestCase
 
     public function test_an_input_the_document_does_not_take_is_refused_and_changes_nothing(): void
     {
-        [, $as] = $this->signedIn([Permission::MessagesDocumentManage]);
+        [, $as] = $this->signedIn([Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate]);
         $headers = [...$as, 'Idempotency-Key' => 'document-'.$this->unknownId()->value];
         $body = ['title' => 'Refused', 'body' => 'Text.', 'audience' => null];
         $document = $this->documents->document();
@@ -246,7 +246,7 @@ final class DocumentOperationsTest extends DocumentsTestCase
 
     public function test_a_file_put_again_at_its_name_keeps_its_id_a_file_not_taken_is_refused_and_a_removed_file_is_gone(): void
     {
-        [, $as] = $this->signedIn([Permission::MessagesDocumentManage]);
+        [, $as] = $this->signedIn([Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate]);
         $document = $this->documents->document();
         $path = '/api/v1/documents/'.$document->public_id.'/files/';
         $names = '/api/v1/documents/'.$document->public_id.'/fileNames/';
@@ -276,7 +276,7 @@ final class DocumentOperationsTest extends DocumentsTestCase
 
     public function test_retiring_a_document_removes_its_files_keeps_its_versions_and_shows_it_to_nobody(): void
     {
-        [, $as] = $this->signedIn([Permission::MessagesDocumentManage, Permission::MessagesDocumentViewAll]);
+        [, $as] = $this->signedIn([Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate, Permission::MessagesDocumentView]);
         [, $good] = $this->memberSignedIn(fn (): Membership => $this->fixture->inGoodStanding());
         $document = $this->documents->document(new PeopleSetChoice(PeopleSetKey::GoodStanding));
         $open = $this->documents->document();
@@ -320,7 +320,7 @@ final class DocumentOperationsTest extends DocumentsTestCase
 
     public function test_an_unknown_document_version_or_file_is_not_found(): void
     {
-        [, $as] = $this->signedIn([Permission::MessagesDocumentManage, Permission::MessagesDocumentViewAll]);
+        [, $as] = $this->signedIn([Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate, Permission::MessagesDocumentView]);
         [, $good] = $this->memberSignedIn(fn (): Membership => $this->fixture->inGoodStanding());
         $document = $this->documents->document();
         $unknown = $this->unknownId()->value;
@@ -354,7 +354,7 @@ final class DocumentOperationsTest extends DocumentsTestCase
 
     public function test_a_public_document_made_for_a_set_is_refused_to_a_visitor_with_its_file_and_is_theirs_again_when_made_public_again(): void
     {
-        [, $as] = $this->signedIn([Permission::MessagesDocumentManage]);
+        [, $as] = $this->signedIn([Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate]);
         [, $good] = $this->memberSignedIn(fn (): Membership => $this->fixture->inGoodStanding());
         $document = $this->documents->document(null, 'Open words.');
         $bytes = $this->picture();
@@ -393,13 +393,13 @@ final class DocumentOperationsTest extends DocumentsTestCase
             $this->assertSame($named->json('error'), $refused->json('error'), 'The outsider cannot tell a file of the page from an id that names none.');
             $this->callOperation('GET', $path.$notHere, headers: $good)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         }
-        [, $as] = $this->signedIn([Permission::MessagesDocumentManage]);
+        [, $as] = $this->signedIn([Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate]);
         $this->callOperation('DELETE', $path.$this->unknownId()->value, headers: $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
     }
 
     public function test_a_document_may_have_an_empty_body_made_and_changed_through_the_operations(): void
     {
-        [, $as] = $this->signedIn([Permission::MessagesDocumentManage]);
+        [, $as] = $this->signedIn([Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate]);
 
         $made = $this->callOperation('POST', '/api/v1/documents', ['title' => 'Only files', 'body' => '', 'audience' => null], [...$as, 'Idempotency-Key' => 'document-'.$this->unknownId()->value])
             ->assertStatus(201)->assertJsonPath('body', '');
@@ -412,7 +412,7 @@ final class DocumentOperationsTest extends DocumentsTestCase
 
     public function test_a_title_that_ends_in_a_line_feed_or_holds_a_control_of_direction_is_refused_through_the_operation(): void
     {
-        [, $as] = $this->signedIn([Permission::MessagesDocumentManage]);
+        [, $as] = $this->signedIn([Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate]);
         $headers = [...$as, 'Idempotency-Key' => 'document-'.$this->unknownId()->value];
         $before = DB::table('documents')->count();
 
@@ -426,7 +426,7 @@ final class DocumentOperationsTest extends DocumentsTestCase
 
     public function test_a_version_written_from_a_tag_the_document_has_moved_past_is_refused_and_changes_nothing(): void
     {
-        [, $as] = $this->signedIn([Permission::MessagesDocumentManage]);
+        [, $as] = $this->signedIn([Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate]);
         $document = $this->documents->document(null, "The first words.\n");
         $path = '/api/v1/documents/'.$document->public_id;
         $text = static fn (string $body): array => ['title' => 'Two admins', 'body' => $body];

@@ -114,7 +114,7 @@ final class PanelInModalTest extends PortalTestCase
     {
         $this->signInAsMember();
         $registrationId = A::id('registration');
-        $this->api->answer('POST', '/api/v1/eventRegistrations/'.$registrationId.'/cancellation', 200, [
+        $this->api->answer('POST', '/api/v1/eventRegistrations/'.$registrationId.'/cancel', 200, [
             'registration' => $this->made('ordered')['registrations'][0], 'givenBack' => C::money(2000), 'refundOrderId' => A::id('refund'),
         ]);
 
@@ -261,7 +261,7 @@ final class PanelInModalTest extends PortalTestCase
                 'runsOutBeforeNextRenewal' => false,
             ]]));
             $money = C::money(2000);
-            $this->api->answer('POST', '/api/v1/priceQuotes', 200, CreditAnswers::off($money, [
+            $this->api->answer('POST', '/api/v1/quotePrice', 200, CreditAnswers::off($money, [
                 'lines' => [['type' => 'classSeat', 'forId' => $this->eventId, 'words' => 'A seat', 'listPrice' => $money, 'adjustments' => [], 'beforeTax' => $money, 'taxes' => [], 'total' => $money]],
                 'beforeTax' => $money, 'tax' => C::money(0), 'total' => $money,
             ]));

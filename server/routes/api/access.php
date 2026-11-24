@@ -10,7 +10,6 @@
 
 declare(strict_types=1);
 
-use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
@@ -21,6 +20,7 @@ use App\Http\Controllers\Api\Access\EndToolSession;
 use App\Http\Controllers\Api\Access\ListAccessRecords;
 use App\Http\Controllers\Api\Access\ListPresences;
 use App\Http\Controllers\Api\Access\ListToolSessions;
+use App\Http\Middleware\AlsoAsks;
 use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
@@ -31,7 +31,7 @@ use App\Http\Middleware\RequireIfMatch;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/access/check', [CheckAccess::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::AccessCheckStart),
+    CheckPermission::byPath(resource: 'access'),
     RateLimit::countingMarkedAnswers(RateLimitClass::AccessCheck),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -40,8 +40,8 @@ Route::post('/access/check', [CheckAccess::class, '__invoke'])->middleware([
 ]);
 // A reader ends a tool session it opened: a session it did not open, or any caller but its key, is not
 // found, a failure the key's failure limit counts, as the check's guesses are.
-Route::put('/toolSessions/{toolSessionId}/end', [EndToolSession::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::AccessCheckStart),
+Route::post('/toolSessions/{toolSessionId}/end', [EndToolSession::class, '__invoke'])->middleware([
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::AccessCheck),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -49,19 +49,19 @@ Route::put('/toolSessions/{toolSessionId}/end', [EndToolSession::class, '__invok
     AnswerStatus::using(204),
 ]);
 Route::get('/toolSessions', [ListToolSessions::class, '__invoke'])->middleware([
-    CheckPermission::eachRecord(Permission::AccessRecordView),
+    CheckPermission::byPath(eachRecord: true), AlsoAsks::using('access.tool.view'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything, TokenScope::AccessRead),
 ]);
 Route::get('/accessRecords', [ListAccessRecords::class, '__invoke'])->middleware([
-    CheckPermission::eachRecord(Permission::AccessRecordView),
+    CheckPermission::byPath(eachRecord: true), AlsoAsks::using('access.area.view', 'access.hardware.view', 'access.tool.view'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::get('/presences', [ListPresences::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::AccessPresenceView),
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything, TokenScope::AccessRead),

@@ -68,7 +68,7 @@ final class HomeCardsTest extends PortalTestCase
 
     public function test_on_a_phone_the_membership_and_what_is_left_come_before_the_calendar_and_the_rest_after(): void
     {
-        $this->signInHolding([PermissionKey::MembersPersonView->value]);
+        $this->signInHolding([PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView->value]);
         $this->api->answer('GET', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId, [
             'emailConfirmed' => false,
             'guardianOf' => [A::personSummary('child', 'Sample Child')],
@@ -213,7 +213,7 @@ final class HomeCardsTest extends PortalTestCase
 
     public function test_a_person_with_a_role_and_no_second_factor_is_led_to_set_one_up(): void
     {
-        $this->signInHolding([PermissionKey::MembersPersonView->value]);
+        $this->signInHolding([PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView->value]);
         $this->api->answer('GET', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId, ['secondFactorSetUp' => false]));
         $this->api->answer('GET', '/api/v1/queues', 200, A::list([]));
 
@@ -225,7 +225,7 @@ final class HomeCardsTest extends PortalTestCase
 
     public function test_a_second_factor_is_not_asked_again_of_a_person_who_has_one(): void
     {
-        $this->signInHolding([PermissionKey::MembersPersonView->value]);
+        $this->signInHolding([PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView->value]);
         $this->api->answer('GET', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId, ['secondFactorSetUp' => true]));
         $this->api->answer('GET', '/api/v1/queues', 200, A::list([]));
 
@@ -290,7 +290,7 @@ final class HomeCardsTest extends PortalTestCase
 
     public function test_a_member_who_holds_only_what_their_standing_gives_is_told_of_no_role_and_shown_no_switch(): void
     {
-        $this->signInAsMember(['secondFactorSetUp' => false], [self::membershipAnswer('good')], [PermissionKey::MembersWebsiteDirectorySearch->value]);
+        $this->signInAsMember(['secondFactorSetUp' => false], [self::membershipAnswer('good')], [PermissionKey::MembersWebsiteDirectoryView->value]);
 
         $html = (string) $this->get('/portal')->assertOk()->getContent();
 
@@ -302,7 +302,7 @@ final class HomeCardsTest extends PortalTestCase
 
     public function test_a_person_who_holds_a_role_beside_what_their_standing_gives_is_told_of_it_and_shown_the_switch(): void
     {
-        $this->signInAsMember(['secondFactorSetUp' => false], [self::membershipAnswer('good')], [PermissionKey::MembersPersonList->value, PermissionKey::MembersWebsiteDirectorySearch->value]);
+        $this->signInAsMember(['secondFactorSetUp' => false], [self::membershipAnswer('good')], [PermissionKey::MembersPersonIdentify, PermissionKey::MembersPersonListView->value, PermissionKey::MembersWebsiteDirectoryView->value]);
         $this->api->answer('GET', '/api/v1/queues', 200, A::list([]));
 
         $html = (string) $this->get('/portal')->assertOk()->getContent();
@@ -435,7 +435,7 @@ final class HomeCardsTest extends PortalTestCase
 
     public function test_a_refused_record_reads_nothing_else_of_the_person(): void
     {
-        $this->signInHolding([PermissionKey::MembersPersonView->value]);
+        $this->signInHolding([PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView->value]);
         $this->api->answer('GET', '/api/v1/people/'.$this->personId, 503, A::refusal('unavailable', 'The member system is busy. Try again soon.'));
 
         $this->get('/portal')->assertStatus(200)->assertSee('The member system is busy. Try again soon.');

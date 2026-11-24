@@ -33,7 +33,7 @@ final class EventsCatalogueTest extends TestCase
         'events.course.manage' => Level::Manage,
         'events.event.viewAll' => Level::View,
         'events.event.manage' => Level::Manage,
-        'events.event.read' => Level::None,
+        'events.event.mine.view' => Level::None,
     ];
 
     /** @var array<string, int> Each refusal code the slice adds, with its status. */
@@ -66,16 +66,16 @@ final class EventsCatalogueTest extends TestCase
 
     public function test_reading_an_event_is_given_by_its_audience_alone_and_by_no_role(): void
     {
-        $this->assertSame([Relationship::Audience], Permission::EventsEventRead->relationships());
-        $this->assertSame([Relationship::Audience], Permission::EventsCourseView->relationships(), 'A person reads the courses they can come to.');
-        $this->assertNotContains(Permission::EventsEventRead, LevelPermissions::givenBy(AreaLevels::everywhere(Level::Manage), []));
+        $this->assertSame([Relationship::Audience], Permission::EventsEventMineView->relationships());
+        $this->assertSame([Relationship::Audience], Permission::EventsCourseView, Permission::EventsCourseMineView->relationships(), 'A person reads the courses they can come to.');
+        $this->assertNotContains(Permission::EventsEventMineView, LevelPermissions::givenBy(AreaLevels::everywhere(Level::Manage), []));
         foreach (Permission::cases() as $permission) {
-            if ($permission->area() === Area::Events && isset(self::KEYS[$permission->value]) && ! in_array($permission, [Permission::EventsEventRead, Permission::EventsCourseView], true)) {
+            if ($permission->area() === Area::Events && isset(self::KEYS[$permission->value]) && ! in_array($permission, [Permission::EventsEventMineView, Permission::EventsCourseView], true)) {
                 $this->assertSame([], $permission->relationships(), $permission->value);
             }
         }
         $this->assertSame(
-            [Permission::EventsCourseView, Permission::EventsEventViewAll],
+            [Permission::EventsCourseView, Permission::EventsEventView, Permission::EventsEventPublisherView],
             array_values(array_filter(LevelPermissions::includedBy(Area::Events, Level::View), static fn (Permission $permission): bool => isset(self::KEYS[$permission->value]))),
         );
     }

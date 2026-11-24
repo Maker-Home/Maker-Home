@@ -82,28 +82,28 @@ final class ListLinksTest extends AdminScreenTestCase
 
     public function test_the_confirming_landing_exchanges_the_secret_and_goes_on_to_an_address_without_it(): void
     {
-        $this->api->answer('POST', '/api/v1/linkExchanges', 201, self::exchanged('confirmSubscription', $this->requestId));
+        $this->api->answer('POST', '/api/v1/linkSessions', 201, self::exchanged('confirmSubscription', $this->requestId));
 
         $landed = $this->get('/lists/confirm?secret='.self::LINK_SECRET);
 
         $landed->assertStatus(303)->assertRedirect('/lists/confirmations/'.$this->requestId)->assertHeader('Referrer-Policy', 'no-referrer');
-        $this->assertSame(['secret' => self::LINK_SECRET], $this->api->callsTo('POST', '/api/v1/linkExchanges')[0]['body']);
+        $this->assertSame(['secret' => self::LINK_SECRET], $this->api->callsTo('POST', '/api/v1/linkSessions')[0]['body']);
         $session = (string) json_encode($this->app->make(Session::class)->all());
         $this->assertStringContainsString(self::LINK_TOKEN, $session, 'The token is kept, on the frontend\'s server.');
         $this->assertStringNotContainsString(self::LINK_SECRET, $session, 'The secret is kept nowhere.');
-        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/listSubscriptionConfirmations'), 'Opening the link changes nothing.');
+        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/addressSubscriptions/confirm'), 'Opening the link changes nothing.');
     }
 
     public function test_the_managing_landing_goes_on_to_the_addresss_page(): void
     {
-        $this->api->answer('POST', '/api/v1/linkExchanges', 201, self::exchanged('manageSubscriptions', $this->addressId));
+        $this->api->answer('POST', '/api/v1/linkSessions', 201, self::exchanged('manageSubscriptions', $this->addressId));
 
         $this->get('/lists/manage?secret='.self::LINK_SECRET)->assertRedirect('/lists/addresses/'.$this->addressId);
     }
 
     public function test_a_link_that_has_run_out_says_so_in_the_servers_words(): void
     {
-        $this->api->answer('POST', '/api/v1/linkExchanges', 401, A::refusal('linkRefused', 'This link does not work any more.'));
+        $this->api->answer('POST', '/api/v1/linkSessions', 401, A::refusal('linkRefused', 'This link does not work any more.'));
 
         $this->get('/lists/confirm?secret='.self::LINK_SECRET)->assertRedirect('/lists/notWorking');
 
@@ -113,7 +113,7 @@ final class ListLinksTest extends AdminScreenTestCase
 
     public function test_a_link_of_the_other_type_and_a_landing_with_no_secret_lead_to_the_same_page(): void
     {
-        $this->api->answer('POST', '/api/v1/linkExchanges', 201, self::exchanged('manageSubscriptions', $this->addressId));
+        $this->api->answer('POST', '/api/v1/linkSessions', 201, self::exchanged('manageSubscriptions', $this->addressId));
 
         $this->get('/lists/confirm?secret='.self::LINK_SECRET)->assertRedirect('/lists/notWorking');
         $this->get('/lists/manage')->assertRedirect('/lists/notWorking');
@@ -125,12 +125,12 @@ final class ListLinksTest extends AdminScreenTestCase
         $this->holdToken($this->requestId, 'confirmSubscription');
 
         $this->get('/lists/confirmations/'.$this->requestId)->assertOk()->assertSee('Confirm my sign-up')->assertHeader('Referrer-Policy', 'no-referrer');
-        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/listSubscriptionConfirmations'), 'The page asks nothing before the press.');
+        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/addressSubscriptions/confirm'), 'The page asks nothing before the press.');
 
-        $this->api->answer('POST', '/api/v1/listSubscriptionConfirmations', 200, ['mailingListId' => A::id('news'), 'name' => 'Sample news', 'subscribedAt' => A::MOMENT]);
+        $this->api->answer('POST', '/api/v1/addressSubscriptions/confirm', 200, ['mailingListId' => A::id('news'), 'name' => 'Sample news', 'subscribedAt' => A::MOMENT]);
         $this->post('/lists/confirmations/'.$this->requestId)->assertRedirect('/lists/confirmations/'.$this->requestId);
 
-        $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/listSubscriptionConfirmations'));
+        $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/addressSubscriptions/confirm'));
         $this->get('/lists/confirmations/'.$this->requestId)->assertSeeText('You are subscribed to Sample news. Thank you.')->assertDontSee('Confirm my sign-up');
         $this->assertSame([], (array) session(LinkTokens::SESSION), 'The link\'s work is done, so its token is dropped.');
     }
@@ -138,7 +138,7 @@ final class ListLinksTest extends AdminScreenTestCase
     public function test_a_press_the_server_refuses_shows_its_words(): void
     {
         $this->holdToken($this->requestId, 'confirmSubscription');
-        $this->api->answer('POST', '/api/v1/listSubscriptionConfirmations', 401, A::refusal('noCredential', 'This link has run out. Sign up again for a new one.'));
+        $this->api->answer('POST', '/api/v1/addressSubscriptions/confirm', 401, A::refusal('noCredential', 'This link has run out. Sign up again for a new one.'));
 
         $this->post('/lists/confirmations/'.$this->requestId)->assertRedirect('/lists/confirmations/'.$this->requestId);
 
@@ -248,6 +248,6 @@ final class ListLinksTest extends AdminScreenTestCase
         $this->post('/lists/confirmations/'.$this->requestId)->assertRedirect('/lists/confirmations/'.$this->requestId);
 
         $this->assertSame([], $this->api->callsTo('PUT', '/api/v1/addressSubscriptions'));
-        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/listSubscriptionConfirmations'));
+        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/addressSubscriptions/confirm'));
     }
 }

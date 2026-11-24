@@ -70,7 +70,7 @@ final class PersonNoShowsTest extends RegistrationBlocksTestCase
     public function test_a_caller_without_the_permission_is_refused_and_the_person_too(): void
     {
         [$person] = $this->history();
-        [, $member] = $this->signedIn([Permission::MembersPersonView], person: $this->member(null));
+        [, $member] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView], person: $this->member(null));
         [, $themselves] = $this->signedIn(person: $person);
 
         $this->noShows($person, '', $member)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'events.registrationBlock.view');
@@ -81,7 +81,7 @@ final class PersonNoShowsTest extends RegistrationBlocksTestCase
     public function test_a_person_whose_name_the_caller_may_not_see_is_answered_as_one_that_does_not_exist(): void
     {
         [$person] = $this->history();
-        [, $blind] = $this->signedIn([Permission::EventsRegistrationBlockView]);
+        [, $blind] = $this->signedIn([Permission::EventsRegistrationBlockView, Permission::EventsNoShowAppealView]);
 
         $hidden = $this->noShows($person, '', $blind)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $nobody = $this->callOperation('GET', '/api/v1/people/'.$this->unknownId()->value.'/noShows', headers: $this->reader())->assertStatus(404);

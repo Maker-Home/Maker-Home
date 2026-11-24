@@ -74,7 +74,7 @@ final readonly class EventRegistrantMessages
         try {
             return $this->connections->connection()->transaction(function () use ($event, $message, $channels, $caller, $maker): Broadcast {
                 $locked = Event::query()->whereKey($event->id)->lockForUpdate()->firstOrFail();
-                $allowed = $this->permissions->forRecord($caller, Permission::EventsRegistrantMessageSend, $locked);
+                $allowed = $this->permissions->forRecord($caller, [Permission::EventsEventMessage, Permission::EventsEventMineMessage], $locked);
                 if ($allowed instanceof Refusal) {
                     throw new EventMessageRefused($allowed);
                 }

@@ -30,7 +30,7 @@ final class RecoveryLinksJoinTest extends RecoveryTestCase
 
         $this->callOperation('GET', '/api/v1/recoveryCases/'.$case->public_id, headers: $token)->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
         $this->callOperation('GET', '/api/v1/invoices/'.$invoice->public_id, headers: $token)->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
-        $this->callOperation('POST', '/api/v1/linkExchanges', ['secret' => $secret])->assertStatus(401)->assertJsonPath('error.code', 'linkRefused');
+        $this->callOperation('POST', '/api/v1/linkSessions', ['secret' => $secret])->assertStatus(401)->assertJsonPath('error.code', 'linkRefused');
     }
 
     public function test_the_pay_link_s_words_say_what_the_operations_that_take_it_read(): void
@@ -77,7 +77,7 @@ final class RecoveryLinksJoinTest extends RecoveryTestCase
      */
     private function exchanged(string $secret): array
     {
-        $response = $this->callOperation('POST', '/api/v1/linkExchanges', ['secret' => $secret])->assertStatus(201);
+        $response = $this->callOperation('POST', '/api/v1/linkSessions', ['secret' => $secret])->assertStatus(201);
 
         return ['Authorization' => 'Bearer '.$response->json('token')];
     }

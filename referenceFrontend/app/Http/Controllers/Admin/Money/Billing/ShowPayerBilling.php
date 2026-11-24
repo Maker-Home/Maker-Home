@@ -139,7 +139,7 @@ final readonly class ShowPayerBilling
             'recurringRefused' => $this->listed($recurring, 'listPersonRecurringItems', 'recurring items'),
             'invoices' => $invoices instanceof Refusal ? [] : $invoices->items,
             'moreInvoices' => ! $invoices instanceof Refusal && $invoices->nextCursor !== null,
-            'mayListInvoices' => $this->access->holds(PermissionKey::MoneyInvoiceList),
+            'mayListInvoices' => $this->access->holds(PermissionKey::MoneyInvoiceView),
             'invoicesRefused' => $this->listed($invoices, 'listPersonInvoices', 'invoices'),
             'payments' => $payments instanceof Refusal ? [] : $payments->items,
             'morePayments' => ! $payments instanceof Refusal && $payments->nextCursor !== null,

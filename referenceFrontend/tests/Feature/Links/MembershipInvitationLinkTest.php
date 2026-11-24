@@ -35,7 +35,7 @@ final class MembershipInvitationLinkTest extends PortalTestCase
 
     public function test_the_landing_exchanges_the_secret_and_goes_on_to_an_address_without_it(): void
     {
-        $this->api->answer('POST', '/api/v1/linkExchanges', 201, $this->exchanged());
+        $this->api->answer('POST', '/api/v1/linkSessions', 201, $this->exchanged());
 
         $this->get('/membershipInvitation?link='.self::LINK_SECRET)->assertStatus(303)->assertRedirect('/membershipInvitation/'.$this->invitationId)->assertHeader('Referrer-Policy', 'no-referrer');
 
@@ -47,7 +47,7 @@ final class MembershipInvitationLinkTest extends PortalTestCase
 
     public function test_a_link_of_another_type_leads_to_the_page_that_says_it_no_longer_works(): void
     {
-        $this->api->answer('POST', '/api/v1/linkExchanges', 201, $this->exchanged('payOverdue'));
+        $this->api->answer('POST', '/api/v1/linkSessions', 201, $this->exchanged('payOverdue'));
 
         $this->get('/membershipInvitation?link='.self::LINK_SECRET)->assertRedirect('/membershipInvitation/notWorking');
         $this->get('/membershipInvitation')->assertRedirect('/membershipInvitation/notWorking');

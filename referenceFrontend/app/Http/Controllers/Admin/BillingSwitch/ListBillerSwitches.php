@@ -99,7 +99,7 @@ final readonly class ListBillerSwitches
         if (! $rows instanceof Refusal) {
             $mayOpen = [
                 'membership' => $this->person->holds(PermissionKey::MembersMembershipView),
-                'invoice' => $this->person->holds(PermissionKey::MoneyInvoiceView),
+                'invoice' => $this->person->holds(PermissionKey::MoneyInvoiceView, PermissionKey::MoneyInvoiceMineView),
                 'payment' => $this->person->holds(PermissionKey::MoneyPaymentView),
             ];
             foreach ($rows->items as $row) {

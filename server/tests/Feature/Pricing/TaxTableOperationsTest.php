@@ -39,7 +39,7 @@ final class TaxTableOperationsTest extends PricingTestCase
 
     public function test_a_class_is_made_by_its_key_switched_to_taxed_on_advice_and_audited_with_who_did_it(): void
     {
-        [$treasurer, $as] = $this->signedIn([Permission::MoneyTaxTableManage]);
+        [$treasurer, $as] = $this->signedIn([Permission::MoneyTaxClassEdit]);
         $key = 'goods'.$this->ids->next()->value;
 
         $made = $this->callOperation('PUT', "/api/v1/taxClasses/{$key}", ['name' => 'Goods', 'taxed' => false], $this->withTagFoundIn('/api/v1/taxTable', $key, $as, 'key'))->assertStatus(200);
@@ -60,7 +60,7 @@ final class TaxTableOperationsTest extends PricingTestCase
     public function test_the_table_is_changed_only_by_its_managers_with_a_full_token_and_a_reauthentication_each_time(): void
     {
         [, $viewer] = $this->signedIn([Permission::MoneyTaxTableView]);
-        [, $as] = $this->signedIn([Permission::MoneyTaxTableManage]);
+        [, $as] = $this->signedIn([Permission::MoneyTaxClassEdit]);
         $key = 'refused'.$this->ids->next()->value;
         $body = ['name' => 'Refused', 'taxed' => false];
 
@@ -75,7 +75,7 @@ final class TaxTableOperationsTest extends PricingTestCase
 
     public function test_an_undeclared_field_a_bad_key_and_a_number_sent_as_text_are_refused(): void
     {
-        [, $as] = $this->signedIn([Permission::MoneyTaxTableManage]);
+        [, $as] = $this->signedIn([Permission::MoneyTaxClassEdit]);
         $key = 'fields'.$this->ids->next()->value;
 
         $this->callOperation('PUT', "/api/v1/taxClasses/{$key}", ['name' => 'Goods', 'taxed' => false, 'rate' => 5], $this->withTagFoundIn('/api/v1/taxTable', $key, $as, 'key'))->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['rate']]]);
@@ -89,7 +89,7 @@ final class TaxTableOperationsTest extends PricingTestCase
     public function test_a_type_is_put_in_a_class_and_back_in_none_and_an_unknown_class_or_type_is_refused(): void
     {
         $class = $this->pricing->taxClass(taxed: false);
-        [, $as] = $this->signedIn([Permission::MoneyTaxTableManage]);
+        [, $as] = $this->signedIn([Permission::MoneyTaxClassEdit]);
 
         $placed = $this->callOperationFromRead('PUT', '/api/v1/lineTypes/classSeat/taxClass', ['taxClassKey' => $class->key], $as)->assertStatus(200);
         $this->assertSame($class->key, $this->answeredClass($placed, InvoiceLineType::ClassSeat), 'It answers the table, the type in its class.');
@@ -108,7 +108,7 @@ final class TaxTableOperationsTest extends PricingTestCase
     public function test_a_type_is_put_in_a_taxed_class_only_on_advice_which_its_audit_entry_carries(): void
     {
         $class = $this->pricing->taxClass(['Sales tax' => 75000]);
-        [$treasurer, $as] = $this->signedIn([Permission::MoneyTaxTableManage]);
+        [$treasurer, $as] = $this->signedIn([Permission::MoneyTaxClassEdit]);
         $path = '/api/v1/lineTypes/membershipTerm/taxClass';
         $this->callOperationFromRead('PUT', $path, ['taxClassKey' => null], $as)->assertStatus(200);
 
@@ -131,7 +131,7 @@ final class TaxTableOperationsTest extends PricingTestCase
 
     public function test_a_class_switched_to_taxed_with_no_rate_is_refused_until_a_rate_is_added(): void
     {
-        [, $as] = $this->signedIn([Permission::MoneyTaxTableManage]);
+        [, $as] = $this->signedIn([Permission::MoneyTaxClassEdit]);
         $key = 'norate'.$this->ids->next()->value;
         $taxed = ['name' => 'No rate', 'taxed' => true, 'advisedBy' => 'The accountant, by letter.'];
 
@@ -148,7 +148,7 @@ final class TaxTableOperationsTest extends PricingTestCase
     public function test_a_rate_is_added_from_today_or_later_and_a_second_for_the_same_day_corrects_it(): void
     {
         $class = $this->pricing->taxClass(taxed: false);
-        [$treasurer, $as] = $this->signedIn([Permission::MoneyTaxTableManage, Permission::MoneyTaxTableView]);
+        [$treasurer, $as] = $this->signedIn([Permission::MoneyTaxClassEdit, Permission::MoneyTaxTableView]);
         $path = "/api/v1/taxClasses/{$class->key}/taxes";
 
         $this->callOperationFromRead('POST', $path, ['name' => 'State', 'rateMillionths' => 60000, 'startsOn' => $this->fixture->day(2)], $as)
@@ -176,7 +176,7 @@ final class TaxTableOperationsTest extends PricingTestCase
     public function test_a_tax_name_with_space_at_an_end_or_differing_only_by_case_is_refused_naming_the_tax(): void
     {
         $class = $this->pricing->taxClass(['State' => 60000]);
-        [, $as] = $this->signedIn([Permission::MoneyTaxTableManage]);
+        [, $as] = $this->signedIn([Permission::MoneyTaxClassEdit]);
         $path = "/api/v1/taxClasses/{$class->key}/taxes";
         $day = $this->fixture->day(30);
 
@@ -196,7 +196,7 @@ final class TaxTableOperationsTest extends PricingTestCase
     public function test_a_class_key_with_a_line_feed_after_it_is_refused_in_the_path_and_in_the_body(): void
     {
         $class = $this->pricing->taxClass(taxed: false);
-        [, $as] = $this->signedIn([Permission::MoneyTaxTableManage]);
+        [, $as] = $this->signedIn([Permission::MoneyTaxClassEdit]);
         $this->callOperationFromRead('PUT', '/api/v1/lineTypes/fee/taxClass', ['taxClassKey' => null], $as)->assertStatus(200);
 
         $this->callOperationFromRead('PUT', "/api/v1/taxClasses/{$class->key}%0A", ['name' => 'Twin', 'taxed' => false], $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');

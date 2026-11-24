@@ -109,13 +109,13 @@ final readonly class ReportEngine
     public function mayRun(Caller $caller, ReportDefinition $definition): true|Refusal
     {
         // A personal token its person narrowed runs only the reports of the areas it was given (API-18).
-        $own = TokenChoice::areaRefusal($caller, $definition->permission())
-            ?? (self::asksEveryRecord($definition) ? $this->permissions->holdsForEveryRecord($caller, $definition->permission()) : $this->permissions->forOperation($caller, $definition->permission()));
+        $own = TokenChoice::areaRefusal($caller, $definition->permissions()[0])
+            ?? (self::asksEveryRecord($definition) ? $this->permissions->holdsForEveryRecord($caller, $definition->permissions()[0]) : $this->permissions->forOperation($caller, ...$definition->permissions()));
         if ($own !== true) {
             return $own;
         }
         if ($definition->holdsPersonalData() && $caller->personId === null
-            && $this->permissions->forOperation($caller, Permission::ReportsPersonalDataExport) !== true) {
+            && $this->permissions->forOperation($caller, Permission::ReportsReportRunExportPersonalData) !== true) {
             return self::exportPermissionNeeded();
         }
 
@@ -201,7 +201,7 @@ final readonly class ReportEngine
             $needed[] = $pastDay->seenWith();
         }
         if (self::asksEveryRecord($definition)) {
-            $needed[] = $definition->permission();
+            $needed[] = $definition->permissions()[0];
         }
 
         return self::distinct($needed);
@@ -611,13 +611,13 @@ final readonly class ReportEngine
             throw new \LogicException('Only a done run has a result to read.');
         }
         $people = $this->peopleOf([...$result->rows, ...($result->previous ?? [])]);
-        $everyRecord = $this->permissions->holdsForEveryRecord($caller, $definition->permission()) === true;
+        $everyRecord = $this->permissions->holdsForEveryRecord($caller, $definition->permissions()[0]) === true;
         $visible = $this->classes->visibleClassesOfMany($caller, array_values($people));
         $given = [];
         foreach ($people as $publicId => $person) {
             $classes = $visible[$publicId] ?? [];
             if (in_array(VisibilityClass::Name, $classes, true) && in_array($definition->rowClass(), $classes, true)
-                && ($everyRecord || $this->permissions->forRecord($caller, $definition->permission(), $person) === true)) {
+                && ($everyRecord || $this->permissions->forRecord($caller, $definition->permissions(), $person) === true)) {
                 $given[$publicId] = $classes;
             }
         }

@@ -143,11 +143,13 @@ final readonly class PaymentListReport implements ListReport
 
     /**
      * The permission that lists payments.
+     *
+     * @return list<Permission>
      */
     #[\Override]
-    public function permission(): Permission
+    public function permissions(): array
     {
-        return Permission::MoneyPaymentList;
+        return [Permission::MoneyPaymentView];
     }
 
     /**

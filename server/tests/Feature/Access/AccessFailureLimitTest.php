@@ -108,7 +108,7 @@ final class AccessFailureLimitTest extends AccessTestCase
         $this->assertSame($reason, $answered, 'The check is refused for this reason.');
         $as = $outcome === 'otherType' ? $this->lastKey : $reader['headers'];
         if ($outcome === 'demonstration') {
-            $this->callOperationFromRead('DELETE', '/api/v1/hardware/'.$reader['id'].'/demonstration', headers: $admin['headers'])->assertStatus(200);
+            $this->callOperationFromRead('POST', '/api/v1/hardware/'.$reader['id'].'/endDemonstration', headers: $admin['headers'])->assertStatus(200);
         }
         $after = $this->check($member, $as);
         $this->assertSame($fails ? 429 : 200, $after->getStatusCode(), $fails ? 'A credential that belongs to nobody is a failure of the key.' : 'A refusal for a real credential is never a failure.');
@@ -220,7 +220,7 @@ final class AccessFailureLimitTest extends AccessTestCase
     private function inDemonstration(array $reader, array $admin, string $member): string
     {
         $endsAt = CarbonImmutable::now('UTC')->addMinutes(20)->format('Y-m-d\TH:i:s\Z');
-        $this->callOperationFromRead('PUT', '/api/v1/hardware/'.$reader['id'].'/demonstration', ['name' => 'frontDoor', 'endsAt' => $endsAt], $admin)->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/hardware/'.$reader['id'].'/startDemonstration', ['name' => 'frontDoor', 'endsAt' => $endsAt], $admin)->assertStatus(200);
 
         return $this->checked($member, $reader['headers']);
     }
@@ -236,7 +236,7 @@ final class AccessFailureLimitTest extends AccessTestCase
     private function atToolOutOfService(string $readerId, array $admin, string $member, array $as): string
     {
         $tool = $this->toolAt($readerId, $admin);
-        $this->callOperationFromRead('PUT', '/api/v1/tools/'.$tool.'/outOfServiceMark', ['reason' => 'Lens cleaning'], $admin)->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/tools/'.$tool.'/takeOutOfService', ['reason' => 'Lens cleaning'], $admin)->assertStatus(200);
 
         return $this->checked($member, $as);
     }

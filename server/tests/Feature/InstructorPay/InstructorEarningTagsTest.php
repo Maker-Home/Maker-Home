@@ -30,7 +30,7 @@ final class InstructorEarningTagsTest extends InstructorPaymentsTestCase
     use GuardedWrites;
 
     /** What a key that approves and sets the lines holds, as the treasurer does. */
-    private const array TREASURER = [Permission::MoneyInstructorPayView, Permission::MoneyInstructorPayManage, Permission::EventsCourseView, Permission::EventsEventViewAll, Permission::MembersPersonView];
+    private const array TREASURER = [Permission::MoneyInstructorEarningView, Permission::MoneyInstructorPaymentView, Permission::MoneyInstructorEarningApprove, Permission::MoneyInstructorEarningCorrect, Permission::MoneyInstructorPaymentCreate, Permission::MoneyInstructorPaymentVoid, Permission::EventsCourseView, Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView];
 
     public function test_each_of_the_treasurers_writes_is_refused_without_the_tag_and_from_a_stale_one_and_taken_from_the_current_one(): void
     {
@@ -62,7 +62,7 @@ final class InstructorEarningTagsTest extends InstructorPaymentsTestCase
 
         return [
             'approveInstructorEarning' => ['record' => $waiting, 'write' => fn (string $read, array $headers): TestResponse => $this->callOperation('PUT', $read.'/approval', headers: $headers), 'meanwhile' => $this->corrected(...), 'stored' => $this->storedOf(...), 'row' => $row],
-            'correctInstructorEarning' => ['record' => $waiting, 'write' => fn (string $read, array $headers): TestResponse => $this->callOperation('POST', $read.'/corrections', ['amount' => $this->amount(4000), 'reason' => 'The second hour was cut short.'], [...$headers, 'Idempotency-Key' => 'change-'.$this->unknownId()->value]), 'meanwhile' => $this->approved(...), 'stored' => $this->storedOf(...), 'row' => $row, 'answersOther' => true],
+            'correctInstructorEarning' => ['record' => $waiting, 'write' => fn (string $read, array $headers): TestResponse => $this->callOperation('POST', $read.'/correct', ['amount' => $this->amount(4000), 'reason' => 'The second hour was cut short.'], [...$headers, 'Idempotency-Key' => 'change-'.$this->unknownId()->value]), 'meanwhile' => $this->approved(...), 'stored' => $this->storedOf(...), 'row' => $row, 'answersOther' => true],
         ];
     }
 
@@ -93,7 +93,7 @@ final class InstructorEarningTagsTest extends InstructorPaymentsTestCase
      */
     private function corrected(string $read): void
     {
-        $this->callOperationFromRead('POST', $read.'/corrections', ['amount' => $this->amount(3000), 'reason' => 'The class ran short.'], [...$this->treasurer()[1], 'Idempotency-Key' => 'meanwhile-'.$this->unknownId()->value])->assertStatus(201);
+        $this->callOperationFromRead('POST', $read.'/correct', ['amount' => $this->amount(3000), 'reason' => 'The class ran short.'], [...$this->treasurer()[1], 'Idempotency-Key' => 'meanwhile-'.$this->unknownId()->value])->assertStatus(201);
     }
 
     /**

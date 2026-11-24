@@ -146,7 +146,7 @@ final class StillToSignAnswersTest extends AttendanceTestCase
         $this->assertSame([], $listed(), 'Both parts of both.');
 
         $this->callOperation('GET', $path, headers: $this->signedIn(person: $this->people->withSignIn())[1])->assertStatus(404)->assertJsonMissingPath('items');
-        $key = KeysAlone::headers(KeysAlone::make($this->app, $this->people, [Permission::EventsRegistrationView]));
+        $key = KeysAlone::headers(KeysAlone::make($this->app, $this->people, [Permission::EventsEventRegistrationView]));
         $this->callOperation('GET', $path, headers: $key)->assertStatus(404)->assertJsonMissingPath('items');
     }
 
@@ -175,11 +175,11 @@ final class StillToSignAnswersTest extends AttendanceTestCase
         $this->assertNull($toSign($payer, $this->signedIn(person: $adult)[1]), 'Another adult of the household.');
         // A role is given by the level of each area, so one that sees people reads their agreements too; a key is given
         // each permission alone, and is given what its permissions give.
-        $registrations = KeysAlone::headers(KeysAlone::make($this->app, $this->people, [Permission::EventsRegistrationView, Permission::MembersPersonView]));
+        $registrations = KeysAlone::headers(KeysAlone::make($this->app, $this->people, [Permission::EventsEventRegistrationView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]));
         $this->assertNull($toSign($adult, $registrations), 'A key that views registrations and not agreements.');
-        $agreements = KeysAlone::headers(KeysAlone::make($this->app, $this->people, [Permission::EventsRegistrationView, Permission::MembersPersonView, Permission::MembersAgreementView]));
+        $agreements = KeysAlone::headers(KeysAlone::make($this->app, $this->people, [Permission::EventsEventRegistrationView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersAgreementSignatureView]));
         $this->assertSame($both, $toSign($adult, $agreements), 'A key that views both.');
-        [, $role] = $this->signedIn([Permission::EventsRegistrationView, Permission::MembersPersonView, Permission::MembersAgreementView]);
+        [, $role] = $this->signedIn([Permission::EventsEventRegistrationView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersAgreementSignatureView]);
         $this->assertSame($both, $toSign($adult, $role), 'A role that views both.');
     }
 
@@ -211,11 +211,11 @@ final class StillToSignAnswersTest extends AttendanceTestCase
 
         $this->assertTrue($mayMessage($event, $this->live($teacher)), 'An instructor of the class.');
         $this->assertFalse($mayMessage($other, $this->live($teacher)), 'Not of another class.');
-        [$adminPerson] = $this->signedIn([Permission::EventsRegistrantMessageSend]);
+        [$adminPerson] = $this->signedIn([Permission::EventsEventMessage]);
         $admin = fn (): array => $this->live($adminPerson);
         $this->assertTrue($mayMessage($event, $admin()), 'An admin who messages every event\'s people.');
         $this->assertFalse($mayMessage($event, $this->signedIn(person: $this->people->withSignIn())[1]), 'Another member.');
-        $key = KeysAlone::headers(KeysAlone::make($this->app, $this->people, [Permission::EventsEventViewAll]));
+        $key = KeysAlone::headers(KeysAlone::make($this->app, $this->people, [Permission::EventsEventView, Permission::EventsEventPublisherView]));
         $this->assertArrayNotHasKey('yours', (array) $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $key)->assertStatus(200)->json(), 'A key is told nothing of its own.');
 
         $meetings = $this->meetings($event);

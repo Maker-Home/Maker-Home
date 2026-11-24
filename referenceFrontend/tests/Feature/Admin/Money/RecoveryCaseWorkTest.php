@@ -29,7 +29,7 @@ final class RecoveryCaseWorkTest extends AdminScreenTestCase
     private const string TAG = '"r0000000000000000000000000000a5a5"';
 
     /** Everything an admin who works cases holds. */
-    private const array WORKS = ['money.recovery.list', 'money.recovery.view', 'money.recovery.work', 'members.person.view', 'money.account.view'];
+    private const array WORKS = ['money.recoveryCase.view', 'money.recoveryCase.view', 'money.graceExtension.delete', 'money.graceExtension.edit', 'money.recoveryCase.close', 'money.recoveryCase.edit', 'money.recoveryCase.hold', 'money.recoveryCase.release', 'money.recoveryCase.sendReminder', 'members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view', 'money.account.view'];
 
     /** The standings of an open case, as the board's Open view asks for them. */
     private const string OPEN = 'retrying,waitingOnMember,withAdmins';
@@ -117,8 +117,8 @@ final class RecoveryCaseWorkTest extends AdminScreenTestCase
 
     public function test_the_board_is_refused_in_the_apis_words_and_left_out_of_the_menu_for_a_person_who_may_not_list(): void
     {
-        $this->signInHolding(['money.recovery.view']);
-        $this->api->answer('GET', '/api/v1/recoveryCases', 403, A::refusal('permissionMissing', 'You may not see everyone who is behind.', permission: 'money.recovery.list'));
+        $this->signInHolding(['money.recoveryCase.view']);
+        $this->api->answer('GET', '/api/v1/recoveryCases', 403, A::refusal('permissionMissing', 'You may not see everyone who is behind.', permission: 'money.recoveryCase.view'));
         $refused = $this->get('/admin/recoveryCases');
         $refused->assertStatus(403)->assertSee('You may not see everyone who is behind.');
         $refused->assertDontSee('<span class="nav-link-title">Payments board</span>', false);
@@ -132,7 +132,7 @@ final class RecoveryCaseWorkTest extends AdminScreenTestCase
         $this->assertSame(['listRecoveryCases', null, null, null, []], [$list->operation, $list->neighbors, $list->report, $list->search, $list->orders]);
         $this->assertSame([
             ['standing', 'Status', true, ['money.account.view']], ['type', 'Type', true, ['money.account.view']], ['from', 'First due', true, ['money.account.view']],
-            ['contacted', 'Contact logged', true, ['members.person.view']], ['held', 'On hold', true, ['money.account.view']],
+            ['contacted', 'Contact logged', true, ['members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view']], ['held', 'On hold', true, ['money.account.view']],
         ], array_map(static fn (ListFilter $filter): array => [$filter->field, $filter->label, $filter->shown, array_map(static fn (PermissionKey $key): string => $key->value, $filter->shownWith)], $list->filters));
         $this->assertSame([self::OPEN => 'Open', 'withAdmins' => 'With admins', 'waitingOnMember' => 'Waiting on member', 'retrying' => 'Retrying', 'recovered' => 'Recovered', 'ended' => 'Ended'], $list->filters[0]->choices);
         $this->assertSame(['membershipTerm' => 'Membership dues', 'itemTerm' => 'Recurring item'], $list->filters[1]->choices);
@@ -209,7 +209,7 @@ final class RecoveryCaseWorkTest extends AdminScreenTestCase
 
     public function test_filters_and_views_are_drawn_disabled_for_a_person_not_shown_their_fields(): void
     {
-        $this->signInHolding(['money.recovery.list', 'members.person.view']);
+        $this->signInHolding(['money.recoveryCase.view', 'members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view']);
         $this->api->fallback('GET', '/api/v1/recoveryCases', 200, A::list([]));
 
         $html = (string) $this->get('/admin/recoveryCases')->assertOk()->getContent();
@@ -249,7 +249,7 @@ final class RecoveryCaseWorkTest extends AdminScreenTestCase
 
     public function test_a_person_who_may_only_list_is_drawn_each_act_on_the_board_disabled(): void
     {
-        $this->signInHolding(['money.recovery.list']);
+        $this->signInHolding(['money.recoveryCase.view']);
         $this->api->answer('GET', '/api/v1/recoveryCases', 200, A::list([self::workedCase('case')]));
 
         $page = $this->get('/admin/recoveryCases');
@@ -257,7 +257,7 @@ final class RecoveryCaseWorkTest extends AdminScreenTestCase
         $page->assertSee('Sample Plan dues')->assertDontSee('data-testid="caseLink"', false);
         self::assertControlDisabled($page, 'logContact');
         self::assertControlDisabled($page, 'sendReminder');
-        $this->assertControlsDisabledNotLeftOut('/admin/recoveryCases', [PermissionKey::MoneyRecoveryList], function (): void {
+        $this->assertControlsDisabledNotLeftOut('/admin/recoveryCases', [PermissionKey::MoneyRecoveryCaseView], function (): void {
             $this->api->answer('GET', '/api/v1/recoveryCases', 200, A::list([self::workedCase('case')]));
         }, ['caseLink', 'listForm', 'apply']);
     }
@@ -317,13 +317,13 @@ final class RecoveryCaseWorkTest extends AdminScreenTestCase
 
     public function test_a_caller_given_no_includes_sees_no_messages_or_notes_and_each_act_disabled(): void
     {
-        $this->signInHolding(['money.recovery.view']);
+        $this->signInHolding(['money.recoveryCase.view']);
         $this->api->answer('GET', '/api/v1/recoveryCases/'.A::id('case'), 200, B::recoveryCase('case'));
         $page = $this->get('/admin/recoveryCases/'.A::id('case'))->assertDontSee('data-testid="caseMessages"', false)->assertDontSee('data-testid="caseNotes"', false);
         foreach (['logContact', 'sendReminder', 'holdCase', 'closeCase'] as $control) {
             self::assertControlDisabled($page, $control);
         }
-        $this->assertControlsDisabledNotLeftOut('/admin/recoveryCases/'.A::id('case'), [PermissionKey::MoneyRecoveryView], function (): void {
+        $this->assertControlsDisabledNotLeftOut('/admin/recoveryCases/'.A::id('case'), [PermissionKey::MoneyRecoveryCaseView], function (): void {
             $this->api->answer('GET', '/api/v1/recoveryCases/'.A::id('case'), 200, self::workedCase('case', ['included' => ['messages' => A::list([]), 'notes' => A::list([])]]));
         });
     }
@@ -386,7 +386,7 @@ final class RecoveryCaseWorkTest extends AdminScreenTestCase
     public function test_a_reminder_is_sent_with_its_key_and_a_refusal_is_shown_where_it_was_pressed(): void
     {
         $this->signInHolding(self::WORKS);
-        $path = '/api/v1/recoveryCases/'.A::id('case').'/reminders';
+        $path = '/api/v1/recoveryCases/'.A::id('case').'/sendReminder';
         $this->api->fallback('GET', '/api/v1/recoveryCases/'.A::id('case'), 200, self::workedCase('case', ['included' => ['messages' => A::list([]), 'notes' => A::list([])]]));
         $this->api->fallback('GET', '/api/v1/recoveryCases', 200, A::list([self::workedCase('case')]));
         $this->api->answer('POST', $path, 202, self::workedCase('case'));
@@ -410,13 +410,13 @@ final class RecoveryCaseWorkTest extends AdminScreenTestCase
         $drawn = '"r133e6d80b3de0ec06c8a382d938baa87"';
         $formPage = 'http://localhost/admin/recoveryCases/'.A::id('case').'/hold';
         $this->api->answer('GET', '/api/v1/recoveryCases/'.A::id('case'), 200, self::workedCase('case'));
-        $this->api->answer('PUT', '/api/v1/recoveryCases/'.A::id('case').'/hold', 412, A::refusal('changedSinceRead', 'Someone changed this since you opened it. Open it again and make your change there.'));
+        $this->api->answer('POST', '/api/v1/recoveryCases/'.A::id('case').'/hold', 412, A::refusal('changedSinceRead', 'Someone changed this since you opened it. Open it again and make your change there.'));
         $this->api->answer('GET', '/api/v1/recoveryCases/'.A::id('case'), 200, self::workedCase('case', ['etag' => '"r0000000000000000000000000000beef"', 'payer' => A::personSummary('payer', 'Sample Renamed')]));
 
         $this->get($formPage)->assertOk()->assertSee('<input type="hidden" name="etag" value="'.e($drawn).'">', false);
         $this->call('PUT', $formPage, ['etag' => $drawn, 'reason' => 'Promised to pay.', 'expectedPaymentOn' => ''], [], [], InPlace::fromModal('http://localhost/admin/recoveryCases/'.A::id('case')))->assertRedirect($formPage);
 
-        $this->assertSame($drawn, $this->api->callsTo('PUT', '/api/v1/recoveryCases/'.A::id('case').'/hold')[0]['headers']['If-Match'] ?? null);
+        $this->assertSame($drawn, $this->api->callsTo('POST', '/api/v1/recoveryCases/'.A::id('case').'/hold')[0]['headers']['If-Match'] ?? null);
         $form = $this->get($formPage)->assertOk();
         $form->assertSeeInOrder(['Hold the case of Sample Renamed', 'data-testid="refusal"', 'Someone changed this since you opened it. Open it again and make your change there.'], false);
         $form->assertSee('Promised to pay.')->assertSee('<input type="hidden" name="etag" value="'.e($drawn).'">', false);

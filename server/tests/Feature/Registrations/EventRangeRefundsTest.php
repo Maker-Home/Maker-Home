@@ -59,11 +59,11 @@ final class EventRangeRefundsTest extends RegistrationsTestCase
         $kept = $this->paid($run[3], $second);
         $this->checkedIn($kept, $run[3]);
         $this->company->refundsEnd[$this->chargeOf($paid[4])->public_id] = 'neverWorks';
-        [, $as] = $this->signedIn([Permission::EventsEventManage, Permission::EventsEventViewAll]);
+        [, $as] = $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView]);
         $this->callOperation('GET', '/api/v1/events/'.$run[1]->public_id, headers: $as)->assertStatus(200)
             ->assertJsonPath('ranges', ['thisEvent' => ['events' => 1, 'people' => 2], 'thisAndFollowing' => ['events' => 2, 'people' => 3], 'allEvents' => ['events' => 3, 'people' => 3]]);
 
-        $this->callOperationFromRead('POST', '/api/v1/events/'.$run[1]->public_id.'/cancellation', ['reason' => 'The instructor is ill.', 'range' => 'allEvents'], $as)->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/events/'.$run[1]->public_id.'/cancel', ['reason' => 'The instructor is ill.', 'range' => 'allEvents'], $as)->assertStatus(200);
         $this->assertSame([1, 1, 1, 0], array_map(fn (Event $event): int => $this->outbox(HookName::EventCanceled, $event), $run));
         $this->fanOut(HookName::EventCanceled, array_slice($run, 0, 3), CancelRegistrationsOfCanceledEvent::class);
 
@@ -90,9 +90,9 @@ final class EventRangeRefundsTest extends RegistrationsTestCase
         [$run] = $this->classRun(3, CarbonImmutable::now()->addDays(2)->startOfHour()->toDateTimeImmutable());
         $before = $this->paid($run[0], $this->member());
         $registrations = [$this->paid($run[1], $this->member()), $this->paid($run[2], $this->member())];
-        $made = KeysAlone::make($this->app, $this->people, [Permission::EventsEventManage, Permission::EventsEventViewAll]);
+        $made = KeysAlone::make($this->app, $this->people, [Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView]);
 
-        $this->callOperationFromRead('POST', '/api/v1/events/'.$run[1]->public_id.'/cancellation', ['reason' => 'The room is flooded.', 'range' => 'thisAndFollowing'], KeysAlone::headers($made))->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/events/'.$run[1]->public_id.'/cancel', ['reason' => 'The room is flooded.', 'range' => 'thisAndFollowing'], KeysAlone::headers($made))->assertStatus(200);
         $this->fanOut(HookName::EventCanceled, array_slice($run, 1), CancelRegistrationsOfCanceledEvent::class, $made->key->public_id);
 
         foreach ($registrations as $registration) {
@@ -115,7 +115,7 @@ final class EventRangeRefundsTest extends RegistrationsTestCase
         $this->travelTo(CarbonImmutable::now()->addMinute());
         $meeting = $this->stored(EventMeeting::class)->where('event_id', $run[0]->id)->sole();
         $start = CarbonImmutable::now()->addHours(10)->startOfHour();
-        [, $as] = $this->signedIn([Permission::EventsEventManage, Permission::EventsEventViewAll]);
+        [, $as] = $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView]);
 
         $this->callOperationFromRead('PUT', '/api/v1/events/'.$run[0]->public_id.'/meetings', [
             'meetings' => [['id' => $meeting->public_id, 'startsAt' => self::iso($start), 'endsAt' => self::iso($start->addHours(2))]],
@@ -139,7 +139,7 @@ final class EventRangeRefundsTest extends RegistrationsTestCase
         [$run, $area] = $this->classRun(3, CarbonImmutable::now()->addDays(2)->startOfHour()->toDateTimeImmutable());
         $this->checkedIn($this->paid($run[1], $this->member()), $run[1]);
         $meetings = array_map(fn (Event $event): EventMeeting => $this->stored(EventMeeting::class)->where('event_id', $event->id)->sole(), $run);
-        [, $as] = $this->signedIn([Permission::EventsEventManage, Permission::EventsEventViewAll]);
+        [, $as] = $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView]);
         $start = $meetings[0]->starts_at->toDateTimeImmutable()->modify('+1 hour');
 
         $this->callOperationFromRead('PUT', '/api/v1/events/'.$run[0]->public_id.'/meetings', [
@@ -159,7 +159,7 @@ final class EventRangeRefundsTest extends RegistrationsTestCase
         [$run, $area] = $this->classRun(3, CarbonImmutable::now()->addDays(2)->startOfHour()->toDateTimeImmutable());
         $this->checkedIn($this->paid($run[0], $this->member()), $run[0]);
         $meetings = array_map(fn (Event $event): EventMeeting => $this->stored(EventMeeting::class)->where('event_id', $event->id)->sole(), $run);
-        [, $as] = $this->signedIn([Permission::EventsEventManage, Permission::EventsEventViewAll]);
+        [, $as] = $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView]);
         $start = $meetings[0]->starts_at->toDateTimeImmutable()->modify('+1 day');
         $path = '/api/v1/events/'.$run[0]->public_id.'/meetings';
         $body = [
@@ -186,7 +186,7 @@ final class EventRangeRefundsTest extends RegistrationsTestCase
         $this->assertInstanceOf(Event::class, $this->events->publish($run[2]));
         $meetings = array_map(fn (Event $event): EventMeeting => $this->stored(EventMeeting::class)->where('event_id', $event->id)->sole(), $run);
         $this->events->event('Range neighbor', [$this->category], new EventPlaceInput(EventPlaceType::Area, areaId: $area->id), $meetings[3]->starts_at->toDateTimeImmutable()->modify('+1 day'), ['registration' => EventRegistration::None]);
-        [, $as] = $this->signedIn([Permission::EventsEventManage, Permission::EventsEventViewAll]);
+        [, $as] = $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView]);
         $start = $meetings[0]->starts_at->toDateTimeImmutable()->modify('+1 day');
         $move = fn (array $more): array => [
             'meetings' => [['id' => $meetings[0]->public_id, 'startsAt' => self::iso($start), 'endsAt' => self::iso($start->modify('+2 hours'))]],
@@ -218,8 +218,8 @@ final class EventRangeRefundsTest extends RegistrationsTestCase
         $area = $this->ground->area('Range shop');
         $course = $this->ground->membersCourse($this->money(self::PRICE), 4);
         $first = $this->events->event('Range class', [$this->category], new EventPlaceInput(EventPlaceType::Area, areaId: $area->id), $start, ['courseId' => $course->id, 'audience' => EventAudience::Members], publish: $publish);
-        [, $as] = $this->signedIn([Permission::EventsEventManage, Permission::EventsEventViewAll]);
-        $this->callOperation('POST', '/api/v1/events/'.$first->public_id.'/repeats', ['recurrence' => ['frequency' => 'weekly', 'count' => $count]], [...$as, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])->assertStatus(201);
+        [, $as] = $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView]);
+        $this->callOperation('POST', '/api/v1/events/'.$first->public_id.'/repeat', ['recurrence' => ['frequency' => 'weekly', 'count' => $count]], [...$as, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])->assertStatus(201);
 
         return [[$first, ...$this->stored(Event::class)->where('first_of_run_event_id', $first->id)->orderBy('id')->get()->all()], $area];
     }

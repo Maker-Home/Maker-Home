@@ -24,7 +24,7 @@ final class RetireAreaPermissionsTest extends AreasTestCase
     public function test_area_manage_alone_retires_an_empty_area_and_one_with_areas_inside(): void
     {
         $admin = $this->manager();
-        $key = $this->key(['access.area.view', 'access.area.manage']);
+        $key = $this->key(['access.area.view', 'access.area.create', 'access.area.delete', 'access.area.edit']);
         $target = $this->area($admin['headers']);
         $empty = $this->area($admin['headers']);
         $shop = $this->area($admin['headers']);
@@ -38,7 +38,7 @@ final class RetireAreaPermissionsTest extends AreasTestCase
     public function test_tools_inside_ask_the_permission_that_moving_a_tool_asks_and_nothing_moves_without_it(): void
     {
         $admin = $this->manager();
-        $key = $this->key(['access.area.view', 'access.area.manage']);
+        $key = $this->key(['access.area.view', 'access.area.create', 'access.area.delete', 'access.area.edit']);
         $target = $this->area($admin['headers']);
         $shop = $this->area($admin['headers']);
         $room = $this->area($admin['headers'], $shop);
@@ -52,7 +52,7 @@ final class RetireAreaPermissionsTest extends AreasTestCase
     public function test_hardware_inside_asks_the_permission_that_moving_hardware_asks_and_nothing_moves_without_it(): void
     {
         $admin = $this->manager();
-        $key = $this->key(['access.area.view', 'access.area.manage', 'access.tool.manage']);
+        $key = $this->key(['access.area.view', 'access.area.create', 'access.area.delete', 'access.area.edit', 'access.tool.create', 'access.tool.delete', 'access.tool.edit']);
         $target = $this->area($admin['headers']);
         $shop = $this->area($admin['headers']);
         $room = $this->area($admin['headers'], $shop);
@@ -68,7 +68,7 @@ final class RetireAreaPermissionsTest extends AreasTestCase
     public function test_with_every_permission_moving_asks_everything_inside_moves(): void
     {
         $admin = $this->manager();
-        $key = $this->key(['access.area.view', 'access.area.manage', 'access.tool.manage', 'access.hardware.manage']);
+        $key = $this->key(['access.area.view', 'access.area.create', 'access.area.delete', 'access.area.edit', 'access.tool.create', 'access.tool.delete', 'access.tool.edit', 'access.hardware.create', 'access.hardware.delete', 'access.hardware.edit', 'access.hardware.endDemonstration', 'access.hardware.installRelease', 'access.hardware.startDemonstration', 'access.hardwareRelease.create', 'access.hardwareRelease.delete']);
         $target = $this->area($admin['headers']);
         $shop = $this->area($admin['headers']);
         $room = $this->area($admin['headers'], $shop);

@@ -114,12 +114,12 @@ final readonly class KeyGrantRules
         $holdings = $this->holdings->of($maker->id);
         $type = IntegrationKeyType::of($given);
         $frontendByGlobalAdmin = $type === IntegrationKeyType::Frontend && $holdings->gives(Permission::SystemGlobalAdmin);
-        if (! $frontendByGlobalAdmin && ! $holdings->gives(Permission::SystemIntegrationKeyManage)) {
+        if (! $frontendByGlobalAdmin && ! $holdings->gives(Permission::SystemIntegrationKeyCreate)) {
             return new Refusal(
                 RefusalCode::PermissionMissing,
                 'Only a person who may create API keys can have one created for them.',
                 'The person named does not hold system.integrationKey.manage by their roles.',
-                permission: Permission::SystemIntegrationKeyManage,
+                permission: Permission::SystemIntegrationKeyCreate,
             );
         }
 
@@ -204,7 +204,7 @@ final readonly class KeyGrantRules
         if (! KeyStanding::readsPersonalData($given)) {
             return $type;
         }
-        if (! $holds(Permission::ReportsPersonalDataExport)) {
+        if (! $holds(Permission::ReportsReportRunExportPersonalData)) {
             return new Refusal(
                 RefusalCode::ExportPermissionNeeded,
                 'An API key that reads personal data needs the permission to export personal data.',

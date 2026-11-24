@@ -31,8 +31,8 @@ final class ImportOperationsTest extends ImportsTestCase
     public function test_a_run_whose_starter_is_merged_afterwards_names_the_person_kept(): void
     {
         $source = $this->source();
-        [$starterId, $starter] = $this->signedIn([Permission::SystemImportRun]);
-        [, $reader] = $this->signedIn([Permission::SystemImportView]);
+        [$starterId, $starter] = $this->signedIn([Permission::SystemImportLinkCreate, Permission::SystemImportLinkDelete, Permission::SystemImportRunCreate, Permission::SystemImportRunSettleGoneRecord]);
+        [, $reader] = $this->signedIn([Permission::SystemImportRunView]);
         $runId = (string) $this->callOperation('POST', '/api/v1/importRuns', ['pluginId' => $source->id->value], $starter)->assertStatus(202)->json('id');
         $kept = $this->people->person();
 
@@ -48,7 +48,7 @@ final class ImportOperationsTest extends ImportsTestCase
     public function test_a_run_is_started_as_a_dry_run_by_default_handed_to_a_worker_and_answered_as_declared(): void
     {
         $source = $this->source();
-        [$adminId, $as] = $this->signedIn([Permission::SystemImportRun, Permission::SystemImportView]);
+        [$adminId, $as] = $this->signedIn([Permission::SystemImportLinkCreate, Permission::SystemImportLinkDelete, Permission::SystemImportRunCreate, Permission::SystemImportRunSettleGoneRecord, Permission::SystemImportRunView]);
         $this->held->hold($source->name(), self::personRecord('o1', 'Kelp Sample'), self::personRecord('o2', ''));
         $jobs = $this->rows('jobs');
 
@@ -81,7 +81,7 @@ final class ImportOperationsTest extends ImportsTestCase
     public function test_starting_refuses_an_undeclared_field_a_source_not_in_use_and_a_second_run_at_once(): void
     {
         $source = $this->source();
-        [, $as] = $this->signedIn([Permission::SystemImportRun]);
+        [, $as] = $this->signedIn([Permission::SystemImportLinkCreate, Permission::SystemImportLinkDelete, Permission::SystemImportRunCreate, Permission::SystemImportRunSettleGoneRecord]);
         $runs = $this->rows('import_runs');
 
         $this->callOperation('POST', '/api/v1/importRuns', ['pluginId' => $source->id->value, 'personId' => $this->ids->next()->value], $as)
@@ -102,7 +102,7 @@ final class ImportOperationsTest extends ImportsTestCase
     {
         $source = $this->source();
         $other = $this->source();
-        [, $as] = $this->signedIn([Permission::SystemImportView]);
+        [, $as] = $this->signedIn([Permission::SystemImportRunView]);
         $first = $this->importFrom($source, true);
         $second = $this->importFrom($source, true);
         $this->importFrom($other, true);
@@ -129,7 +129,7 @@ final class ImportOperationsTest extends ImportsTestCase
     public function test_a_run_and_what_it_could_not_place_are_read_and_an_unknown_run_is_not_found(): void
     {
         $source = $this->source();
-        [, $as] = $this->signedIn([Permission::SystemImportView]);
+        [, $as] = $this->signedIn([Permission::SystemImportRunView]);
         $this->held->hold($source->name(), self::personRecord('u1', ''), self::personRecord('u2', 'Lark Sample', [ImportFields::DATE_OF_BIRTH => 'the thirty-first']), self::personRecord('u3', 'Moss Sample'));
         $run = $this->importFrom($source, true);
 
@@ -152,14 +152,14 @@ final class ImportOperationsTest extends ImportsTestCase
     public function test_one_person_is_refreshed_and_another_persons_id_is_answered_as_not_found(): void
     {
         $source = $this->source();
-        [$adminId, $as] = $this->signedIn([Permission::MembersPersonRefresh]);
+        [$adminId, $as] = $this->signedIn([Permission::MembersImportRefreshCreate, Permission::MembersImportRefreshView]);
         $this->held->hold($source->name(), self::personRecord('w1', 'Nova Sample'));
         $this->importFrom($source);
         $link = $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('source_reference', 'w1')->sole();
         $nova = $this->stored(Person::class)->whereKey($link->localId())->sole();
         $fromNowhere = $this->people->person();
         $this->permissions->reach($adminId, $nova->public_id, $fromNowhere->public_id);
-        [, $otherAdmin] = $this->signedIn([Permission::MembersPersonRefresh]);
+        [, $otherAdmin] = $this->signedIn([Permission::MembersImportRefreshCreate, Permission::MembersImportRefreshView]);
         $this->held->clear($source->name());
         $this->held->hold($source->name(), self::personRecord('w1', 'Nova Renamed'));
 
@@ -184,7 +184,7 @@ final class ImportOperationsTest extends ImportsTestCase
     public function test_a_failed_run_is_answered_with_why_and_what_it_did(): void
     {
         $source = $this->source();
-        [, $as] = $this->signedIn([Permission::SystemImportView]);
+        [, $as] = $this->signedIn([Permission::SystemImportRunView]);
         $this->held->refuse($source->name(), new Refusal(RefusalCode::Unavailable, 'The field map is not set, so nothing is read.', 'Not set.'));
         $run = $this->importFrom($source, true);
 

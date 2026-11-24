@@ -179,10 +179,10 @@ final readonly class BoardSummaryReport implements RowPermissionReport, WholeRep
             new ReportColumn('line', 'Line', ReportColumnType::Text),
             new ReportColumn('period', 'Period', ReportColumnType::Text),
             new ReportColumn('members', 'Members', ReportColumnType::Integer),
-            new ReportColumn('classes', 'Classes', ReportColumnType::Integer, shownWith: Permission::EventsEventViewAll),
-            new ReportColumn('cases', 'Cases', ReportColumnType::Integer, shownWith: Permission::MoneyRecoveryList),
-            new ReportColumn('amount', 'Amount', ReportColumnType::Money, shownWith: Permission::MoneyPaymentList),
-            new ReportColumn('recoveryAmount', 'Recovery amount', ReportColumnType::Money, shownWith: Permission::MoneyRecoveryList),
+            new ReportColumn('classes', 'Classes', ReportColumnType::Integer, shownWith: Permission::EventsEventView),
+            new ReportColumn('cases', 'Cases', ReportColumnType::Integer, shownWith: Permission::MoneyRecoveryCaseView),
+            new ReportColumn('amount', 'Amount', ReportColumnType::Money, shownWith: Permission::MoneyPaymentView),
+            new ReportColumn('recoveryAmount', 'Recovery amount', ReportColumnType::Money, shownWith: Permission::MoneyRecoveryCaseView),
             new ReportColumn('classesWaiting', 'Classes waiting', ReportColumnType::Integer, shownWith: Permission::EventsDemandView),
         ];
     }
@@ -207,11 +207,13 @@ final readonly class BoardSummaryReport implements RowPermissionReport, WholeRep
 
     /**
      * The permission that lists the memberships, held for every record.
+     *
+     * @return list<Permission>
      */
     #[\Override]
-    public function permission(): Permission
+    public function permissions(): array
     {
-        return Permission::MembersMembershipList;
+        return [Permission::MembersMembershipView];
     }
 
     /**
@@ -223,7 +225,7 @@ final readonly class BoardSummaryReport implements RowPermissionReport, WholeRep
     #[\Override]
     public function rowPermissions(): array
     {
-        return [Permission::MoneyPaymentList, Permission::MoneyOutsideSaleView, Permission::EventsDemandView];
+        return [Permission::MoneyPaymentView, Permission::MoneyOutsideSaleView, Permission::EventsDemandView];
     }
 
     /**
@@ -377,7 +379,7 @@ final readonly class BoardSummaryReport implements RowPermissionReport, WholeRep
             $total = [0, 0];
             $totalShownWith = null;
             foreach ($accounts as ['account' => $account, 'shownWith' => $shownWith, 'amounts' => $amounts]) {
-                array_push($rows, ...self::line(self::INCOME, $account, 'amount', new Money($amounts[0], $currency), new Money($amounts[1], $currency), $shownWith ?? Permission::MoneyPaymentList));
+                array_push($rows, ...self::line(self::INCOME, $account, 'amount', new Money($amounts[0], $currency), new Money($amounts[1], $currency), $shownWith ?? Permission::MoneyPaymentView));
                 $total = [$total[0] + $amounts[0], $total[1] + $amounts[1]];
                 $totalShownWith ??= $shownWith;
             }

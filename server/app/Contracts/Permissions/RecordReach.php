@@ -24,11 +24,11 @@ interface RecordReach
      * for a token of everything, a personal token's among them. Empty where none does.
      *
      * @param  Caller  $caller  Who is calling.
-     * @param  Permission  $permission  The permission.
+     * @param  Permission|list<Permission>  $permission  The permission, or an every-record key and its mine twin.
      * @param  object  $record  The record.
      * @return list<Relationship> In the catalogue row's order.
      */
-    public function reachedThrough(Caller $caller, Permission $permission, object $record): array;
+    public function reachedThrough(Caller $caller, Permission|array $permission, object $record): array;
 
     /**
      * Whether the caller holds the permission for one record, as the permission function's answer for a
@@ -37,11 +37,11 @@ interface RecordReach
      * guard of an act.
      *
      * @param  Caller  $caller  Who is calling.
-     * @param  Permission  $permission  The permission.
+     * @param  Permission|list<Permission>  $permission  The permission, or an every-record key and its mine twin.
      * @param  object  $record  The record.
      * @return true|Refusal A refusal as the answer for a record gives it: `notFound`, `permissionMissing` or `secondFactorNeeded`.
      */
-    public function forRecordUnstamped(Caller $caller, Permission $permission, object $record): true|Refusal;
+    public function forRecordUnstamped(Caller $caller, Permission|array $permission, object $record): true|Refusal;
 
     /**
      * Whether the caller holds the permission for every record, by a live role or a key's grant, as the

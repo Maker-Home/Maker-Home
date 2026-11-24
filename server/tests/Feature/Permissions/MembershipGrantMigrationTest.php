@@ -40,8 +40,8 @@ final class MembershipGrantMigrationTest extends PermissionsTestCase
     {
         $gives = $this->app->make(RoleHoldings::class)->gives($this->startingMembership());
 
-        $this->assertContains(Permission::CertificationsHoldingGrant, $gives);
-        $this->assertNotContains(Permission::CertificationsHoldingRevoke, $gives);
+        $this->assertContains(Permission::CertificationsCertificationHoldingCreate, $gives);
+        $this->assertNotContains(Permission::CertificationsCertificationHoldingRevoke, $gives);
         $this->assertNotContains(Permission::CertificationsCertificationManage, $gives);
     }
 

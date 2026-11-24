@@ -23,7 +23,7 @@ final class ProfileFieldOperationsTest extends PersonProfileTestCase
 {
     public function test_a_field_is_made_once_for_its_key_audited_and_answered_as_declared(): void
     {
-        [$admin, $as] = $this->signedIn([Permission::MembersProfileFieldManage]);
+        [$admin, $as] = $this->signedIn([Permission::MembersProfileFieldCreate, Permission::MembersProfileFieldDelete, Permission::MembersProfileFieldEdit]);
         $key = 'skills'.bin2hex(random_bytes(4));
         $headers = [...$as, 'Idempotency-Key' => 'field-'.$this->unknownId()->value];
         $body = ['key' => $key, 'name' => 'Skills', 'type' => 'text', 'visibility' => 'profile', 'inWebsiteDirectory' => true];
@@ -42,7 +42,7 @@ final class ProfileFieldOperationsTest extends PersonProfileTestCase
 
     public function test_a_field_is_refused_without_a_key_with_its_key_taken_with_a_field_undeclared_and_offered_in_the_directory_for_admins_alone(): void
     {
-        [, $as] = $this->signedIn([Permission::MembersProfileFieldManage]);
+        [, $as] = $this->signedIn([Permission::MembersProfileFieldCreate, Permission::MembersProfileFieldDelete, Permission::MembersProfileFieldEdit]);
         $taken = $this->field();
         $retired = $this->field();
         $this->fields->retire($retired);
@@ -62,7 +62,7 @@ final class ProfileFieldOperationsTest extends PersonProfileTestCase
 
     public function test_anyone_lists_the_fields_in_use_and_a_retired_field_is_listed_nowhere_and_found_by_no_path(): void
     {
-        [, $as] = $this->signedIn([Permission::MembersProfileFieldManage]);
+        [, $as] = $this->signedIn([Permission::MembersProfileFieldCreate, Permission::MembersProfileFieldDelete, Permission::MembersProfileFieldEdit]);
         $kept = $this->field();
         $retired = $this->field();
 
@@ -89,8 +89,8 @@ final class ProfileFieldOperationsTest extends PersonProfileTestCase
         $private = $this->field(ProfileFieldVisibility::Profile);
         $notes = $this->field(ProfileFieldVisibility::Admin, inWebsiteDirectory: false);
         [, $member] = $this->member();
-        [, $manager] = $this->signedIn([Permission::MembersProfileFieldManage]);
-        [, $viewer] = $this->signedIn([Permission::MembersPersonView]);
+        [, $manager] = $this->signedIn([Permission::MembersProfileFieldCreate, Permission::MembersProfileFieldDelete, Permission::MembersProfileFieldEdit]);
+        [, $viewer] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
 
         foreach (['nobody' => [], 'a member' => $member] as $who => $as) {
             $keys = $this->listed($as);
@@ -105,7 +105,7 @@ final class ProfileFieldOperationsTest extends PersonProfileTestCase
 
     public function test_a_field_with_values_is_never_opened_to_a_wider_class_and_is_narrowed_or_opened_while_it_has_none(): void
     {
-        [, $as] = $this->signedIn([Permission::MembersProfileFieldManage]);
+        [, $as] = $this->signedIn([Permission::MembersProfileFieldCreate, Permission::MembersProfileFieldDelete, Permission::MembersProfileFieldEdit]);
         $notes = $this->field(ProfileFieldVisibility::Admin, inWebsiteDirectory: false);
         $skills = $this->field(ProfileFieldVisibility::Profile);
         $empty = $this->field(ProfileFieldVisibility::Admin, inWebsiteDirectory: false);
@@ -126,7 +126,7 @@ final class ProfileFieldOperationsTest extends PersonProfileTestCase
 
     public function test_retiring_a_field_removes_every_value_of_it_through_the_audit_trail_and_says_how_many(): void
     {
-        [$admin, $as] = $this->signedIn([Permission::MembersProfileFieldManage]);
+        [$admin, $as] = $this->signedIn([Permission::MembersProfileFieldCreate, Permission::MembersProfileFieldDelete, Permission::MembersProfileFieldEdit]);
         $field = $this->field();
         $kept = $this->field();
         $people = [$this->people->person(), $this->people->person()];
@@ -147,7 +147,7 @@ final class ProfileFieldOperationsTest extends PersonProfileTestCase
 
     public function test_a_change_sets_what_is_sent_and_never_offers_a_field_only_admins_see_in_the_directory(): void
     {
-        [, $as] = $this->signedIn([Permission::MembersProfileFieldManage]);
+        [, $as] = $this->signedIn([Permission::MembersProfileFieldCreate, Permission::MembersProfileFieldDelete, Permission::MembersProfileFieldEdit]);
         $field = $this->field(ProfileFieldVisibility::Profile, inWebsiteDirectory: true);
         $path = "/api/v1/profileFields/{$field->key}";
 
@@ -181,7 +181,7 @@ final class ProfileFieldOperationsTest extends PersonProfileTestCase
 
     public function test_a_choice_field_is_made_with_its_choices_checked_and_trimmed_and_another_type_takes_none(): void
     {
-        [, $as] = $this->signedIn([Permission::MembersProfileFieldManage]);
+        [, $as] = $this->signedIn([Permission::MembersProfileFieldCreate, Permission::MembersProfileFieldDelete, Permission::MembersProfileFieldEdit]);
         $send = fn (array $body): TestResponse => $this->callOperation('POST', '/api/v1/profileFields', ['name' => 'Shops', 'visibility' => 'profile', ...$body], [...$as, 'Idempotency-Key' => 'field-'.$this->unknownId()->value]);
         $key = static fn (): string => 'shops'.bin2hex(random_bytes(4));
         $words = 'Enter 1 to 100 choices, each one line of up to 100 characters.';
@@ -201,7 +201,7 @@ final class ProfileFieldOperationsTest extends PersonProfileTestCase
 
     public function test_a_change_replaces_the_choices_whole_and_never_the_type_or_the_key(): void
     {
-        [, $as] = $this->signedIn([Permission::MembersProfileFieldManage]);
+        [, $as] = $this->signedIn([Permission::MembersProfileFieldCreate, Permission::MembersProfileFieldDelete, Permission::MembersProfileFieldEdit]);
         $shops = $this->field(type: ProfileFieldType::Choice, choices: ['Wood shop', 'Metal shop']);
         $text = $this->field();
         $patch = fn (ProfileField $field, array $body): TestResponse => $this->callOperation('PATCH', "/api/v1/profileFields/{$field->key}", $body, $this->withRowTagOf('/api/v1/profileFields', 'key', $field->key, $as));
@@ -219,8 +219,8 @@ final class ProfileFieldOperationsTest extends PersonProfileTestCase
 
     public function test_how_many_people_have_a_value_is_given_to_who_manages_the_fields_counted_in_the_pages_own_statement(): void
     {
-        [, $manager] = $this->signedIn([Permission::MembersProfileFieldManage]);
-        [, $viewer] = $this->signedIn([Permission::MembersPersonView]);
+        [, $manager] = $this->signedIn([Permission::MembersProfileFieldCreate, Permission::MembersProfileFieldDelete, Permission::MembersProfileFieldEdit]);
+        [, $viewer] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $counted = $this->field(ProfileFieldVisibility::Admin, inWebsiteDirectory: false);
         foreach ([$this->people->person(), $this->people->person()] as $person) {
             $this->setValue($person, $counted, 'Counted');

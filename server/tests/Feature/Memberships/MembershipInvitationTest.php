@@ -64,13 +64,13 @@ final class MembershipInvitationTest extends PlanPeopleTestCase
         $this->assertStringNotContainsString('Robin', $words, 'An address nobody proved is sent nothing a person typed.');
         $this->assertSame(1, preg_match('#https://members\.example\.org/membershipInvitation\?link=([^\s&]+)#', $words, $found));
         $secret = rawurldecode($found[1] ?? '');
-        $exchanged = $this->callOperationFromRead('POST', '/api/v1/linkExchanges', ['secret' => $secret])->assertStatus(201);
+        $exchanged = $this->callOperationFromRead('POST', '/api/v1/linkSessions', ['secret' => $secret])->assertStatus(201);
         $this->callOperation('GET', $this->invitationPath($id), headers: ['Authorization' => 'Bearer '.$exchanged->json('token')])->assertStatus(200)->assertJsonPath('state', 'pending');
 
         $this->cancelInvitation($id, $as)->assertStatus(204);
         $this->sendNotices($id);
         $this->assertCount(1, $notifier->to(PlanPeopleNotices::INVITED, $email), 'An invitation canceled before its notice went is not sent.');
-        $this->callOperationFromRead('POST', '/api/v1/linkExchanges', ['secret' => $secret])->assertStatus(401)->assertJsonPath('error.code', 'linkRefused');
+        $this->callOperationFromRead('POST', '/api/v1/linkSessions', ['secret' => $secret])->assertStatus(401)->assertJsonPath('error.code', 'linkRefused');
     }
 
     public function test_accepting_makes_a_new_person_with_the_address_confirmed_and_their_link_asked_for_and_tells_the_payer(): void

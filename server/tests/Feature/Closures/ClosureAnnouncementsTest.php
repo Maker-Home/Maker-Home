@@ -83,7 +83,7 @@ final class ClosureAnnouncementsTest extends ClosuresTestCase
         $transport = $this->placeTransport(['carriesChat', 'toSharedPlace']);
         $this->listing($transport, 'storm-channel');
         $event = $this->aClass(3);
-        [$admin] = $this->signedIn([Permission::EventsClosureDeclare, Permission::MessagesBroadcastSend]);
+        [$admin] = $this->signedIn([Permission::EventsClosureCreate, Permission::EventsClosureLift, Permission::MessagesBroadcastSend, Permission::MessagesAnnouncementCreate, Permission::MessagesAnnouncementDelete, Permission::MessagesAnnouncementEdit, Permission::MessagesBroadcastCancelSend]);
         $book = $this->app->make(ClosureBook::class);
         $writing = static fn (CarbonImmutable $endsAt): AnnouncementWriting => new AnnouncementWriting('Closed for the storm', "The space is closed.\n", null, $endsAt, AnnouncementWebsiteVisibility::SignedIn, [], [new SharedPlace($transport->id, 'storm-channel')]);
         $now = CarbonImmutable::now()->utc();
@@ -152,15 +152,15 @@ final class ClosureAnnouncementsTest extends ClosuresTestCase
     {
         $event = $this->aClass(3);
         $id = (string) $this->declareClosure($this->closureBody(), $this->boardAdmin())->assertStatus(201)->json('id');
-        [, $closing] = $this->signedIn([Permission::EventsClosureDeclare, Permission::EventsEventManage]);
-        [, $sending] = $this->signedIn([Permission::MessagesBroadcastSend]);
+        [, $closing] = $this->signedIn([Permission::EventsClosureCreate, Permission::EventsClosureLift, Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit]);
+        [, $sending] = $this->signedIn([Permission::MessagesBroadcastSend, Permission::MessagesAnnouncementCreate, Permission::MessagesAnnouncementDelete, Permission::MessagesAnnouncementEdit, Permission::MessagesBroadcastCancelSend]);
         $before = [$this->stored(Closure::class)->count(), $this->stored(Announcement::class)->count()];
 
         foreach (['the closure\'s alone' => $closing, 'the announcement\'s alone' => $sending] as $who => $as) {
             $this->answered($this->declareClosure($this->closureBody([[$event, 'cancel']]), $as), 403, $who.' declaring')->assertJsonPath('error.code', 'permissionMissing');
             $this->answered($this->lift($id, $as), 403, $who.' lifting')->assertJsonPath('error.code', 'permissionMissing');
         }
-        [, $both] = $this->signedIn([Permission::EventsClosureDeclare, Permission::MessagesBroadcastSend]);
+        [, $both] = $this->signedIn([Permission::EventsClosureCreate, Permission::EventsClosureLift, Permission::MessagesBroadcastSend, Permission::MessagesAnnouncementCreate, Permission::MessagesAnnouncementDelete, Permission::MessagesAnnouncementEdit, Permission::MessagesBroadcastCancelSend]);
         $this->reauthentications->given = false;
         $this->answered($this->declareClosure($this->closureBody([[$event, 'cancel']]), $both), 403, 'both, stale')->assertJsonPath('error.code', 'reauthenticationNeeded');
         $this->answered($this->lift($id, $both), 403, 'both, stale lifting')->assertJsonPath('error.code', 'reauthenticationNeeded');
@@ -197,8 +197,8 @@ final class ClosureAnnouncementsTest extends ClosuresTestCase
 
     public function test_a_key_with_both_permissions_declares_and_lifts_in_its_own_name_and_one_with_the_closures_alone_is_refused(): void
     {
-        $made = KeysAlone::make($this->app, $this->people, [Permission::EventsClosureDeclare, Permission::MessagesBroadcastSend]);
-        $unable = KeysAlone::make($this->app, $this->people, [Permission::EventsClosureDeclare]);
+        $made = KeysAlone::make($this->app, $this->people, [Permission::EventsClosureCreate, Permission::EventsClosureLift, Permission::MessagesBroadcastSend, Permission::MessagesAnnouncementCreate, Permission::MessagesAnnouncementDelete, Permission::MessagesAnnouncementEdit, Permission::MessagesBroadcastCancelSend]);
+        $unable = KeysAlone::make($this->app, $this->people, [Permission::EventsClosureCreate, Permission::EventsClosureLift]);
         $before = $this->stored(Closure::class)->count();
 
         $this->declareClosure($this->closureBody(), KeysAlone::headers($unable))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');

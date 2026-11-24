@@ -31,7 +31,7 @@ final class DocumentMarkdownTest extends DocumentsTestCase
 
     public function test_a_new_text_and_every_version_after_it_are_kept_as_markdown_exactly_as_typed(): void
     {
-        [, $as] = $this->signedIn([Permission::MessagesDocumentManage, Permission::MessagesDocumentViewAll]);
+        [, $as] = $this->signedIn([Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate, Permission::MessagesDocumentView]);
 
         $made = $this->create(['title' => 'Markdown rules', 'body' => self::TEXT, 'audience' => null], $as)->assertStatus(201)
             ->assertJsonPath('bodyFormat', 'markdown')->assertJsonPath('body', self::TEXT);
@@ -44,7 +44,7 @@ final class DocumentMarkdownTest extends DocumentsTestCase
 
     public function test_a_version_kept_with_the_marks_is_answered_with_them_and_a_change_of_files_alone_keeps_them(): void
     {
-        [, $as] = $this->signedIn([Permission::MessagesDocumentManage, Permission::MessagesDocumentViewAll]);
+        [, $as] = $this->signedIn([Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate, Permission::MessagesDocumentView]);
         $document = $this->documents->document();
         // A version kept with the marks, as one published before a text was written in Markdown, which no operation writes now.
         $versions = $this->app->make(DocumentVersions::class);
@@ -61,7 +61,7 @@ final class DocumentMarkdownTest extends DocumentsTestCase
 
     public function test_a_body_in_markdown_is_held_to_the_same_length_and_characters(): void
     {
-        [, $as] = $this->signedIn([Permission::MessagesDocumentManage]);
+        [, $as] = $this->signedIn([Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate]);
         $longest = str_repeat("**Bold** and *this*.\n", intdiv(DocumentText::BODY_MAX, 21)).str_repeat('x', DocumentText::BODY_MAX % 21);
         $before = DB::table('documents')->count();
 

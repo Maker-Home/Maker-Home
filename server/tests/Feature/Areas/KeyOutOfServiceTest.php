@@ -28,7 +28,7 @@ use Tests\Support\IntegrationKeys\KeyColumnChecks;
 final class KeyOutOfServiceTest extends KeyActsTestCase
 {
     /** What a key, or an admin, who marks places is given. */
-    private const array MARKS = [Permission::AccessOutOfServiceMark, Permission::AccessToolView, Permission::AccessAreaView];
+    private const array MARKS = [Permission::AccessAreaReturnToService, Permission::AccessAreaTakeOutOfService, Permission::AccessToolReturnToService, Permission::AccessToolTakeOutOfService, Permission::AccessToolView, Permission::AccessAreaView];
 
     /**
      * The form requests the operations of this test bind.

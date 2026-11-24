@@ -104,7 +104,7 @@ final readonly class ShowAddRegistration
         if ($required === []) {
             return [];
         }
-        if (! $this->access->holds(PermissionKey::CertificationsHoldingView) || ! $this->seesEveryHolding()) {
+        if (! $this->access->holds(PermissionKey::CertificationsCertificationHoldingView, PermissionKey::CertificationsCertificationHoldingMineView) || ! $this->seesEveryHolding()) {
             return null;
         }
         $holdings = $this->api->listPersonCertificationHoldings($personId, limit: self::HOLDINGS_READ);
@@ -139,7 +139,7 @@ final readonly class ShowAddRegistration
                 return false;
             }
             foreach ($read->items as $held) {
-                if ($held->permission === PermissionKey::CertificationsHoldingView->value) {
+                if ($held->permission === PermissionKey::CertificationsCertificationHoldingView, PermissionKey::CertificationsCertificationHoldingMineView->value) {
                     return $held->limitedTo === [];
                 }
             }

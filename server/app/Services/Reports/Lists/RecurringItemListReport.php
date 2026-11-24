@@ -155,11 +155,13 @@ final readonly class RecurringItemListReport implements ListReport
 
     /**
      * The permission that lists recurring items.
+     *
+     * @return list<Permission>
      */
     #[\Override]
-    public function permission(): Permission
+    public function permissions(): array
     {
-        return Permission::MembersRecurringItemList;
+        return [Permission::MembersRecurringItemView];
     }
 
     /**

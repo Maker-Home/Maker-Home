@@ -30,7 +30,7 @@ final class InstructorsScreensTest extends EventsScreenTestCase
 
     public function test_the_card_names_each_instructor_with_a_link_and_remove_and_offers_the_course_instructors_not_named(): void
     {
-        $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsEventManage, PermissionKey::MembersPersonView);
+        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView);
         $this->scriptEvent([self::named('avery', 'Avery Example')]);
         $this->api->answer('GET', self::COURSE_LIST, 200, A::list([['etag' => '"r445ce4a572a9be669bc2395f20415663"', 'person' => A::personSummary('avery', 'Avery Example'), 'active' => true], ['etag' => '"rb503266f8d13b65ea9ec4150e02e54cb"', 'person' => A::personSummary('blake', 'Blake Example'), 'active' => false]]));
 
@@ -45,7 +45,7 @@ final class InstructorsScreensTest extends EventsScreenTestCase
 
     public function test_an_instructor_no_longer_certified_to_teach_the_course_is_said_so_and_kept_with_nothing_disabled(): void
     {
-        $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsEventManage);
+        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['instructorsNotCertified' => [A::id('blake')]], ['instructors' => [self::named('avery', 'Avery Example'), self::named('blake', 'Blake Example')]]));
         $this->api->answer('GET', self::COURSE_LIST, 200, A::list([]));
 
@@ -58,7 +58,7 @@ final class InstructorsScreensTest extends EventsScreenTestCase
 
     public function test_a_class_with_nobody_named_says_so_and_with_no_course_instructor_left_links_to_the_course(): void
     {
-        $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsEventManage);
+        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
         $this->scriptEvent([]);
 
         $page = $this->get('/admin/events/'.self::EVENT)->assertOk();
@@ -69,7 +69,7 @@ final class InstructorsScreensTest extends EventsScreenTestCase
 
     public function test_adding_from_the_choice_sends_the_whole_list_with_the_person_after_those_named(): void
     {
-        $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsEventManage);
+        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
         $this->scriptEvent([self::named('avery', 'Avery Example')]);
         $this->api->answer('PUT', self::SET, 200, self::managed([], ['instructors' => [self::named('avery', 'Avery Example'), self::named('blake', 'Blake Example')]]));
 
@@ -81,7 +81,7 @@ final class InstructorsScreensTest extends EventsScreenTestCase
 
     public function test_an_event_with_no_course_finds_a_person_and_adds_the_one_chosen(): void
     {
-        $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsEventManage, PermissionKey::MembersPersonList);
+        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::MembersPersonIdentify, PermissionKey::MembersPersonListView);
         $this->scriptEvent([], ['type' => 'generalEvent', 'course' => null]);
         $this->api->answer('GET', '/api/v1/people', 200, A::list([A::person('casey', 'Casey Example')]));
 
@@ -101,7 +101,7 @@ final class InstructorsScreensTest extends EventsScreenTestCase
 
     public function test_add_an_instructor_opens_its_search_in_a_modal_whose_add_redraws_the_instructors(): void
     {
-        $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsEventManage, PermissionKey::MembersPersonList);
+        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::MembersPersonIdentify, PermissionKey::MembersPersonListView);
         $page = 'http://localhost/admin/events/'.self::EVENT;
         $this->api->answer('GET', '/api/v1/people', 200, A::list([A::person('casey', 'Casey Example')]));
         $this->scriptEvent([], ['type' => 'generalEvent', 'course' => null]);
@@ -120,7 +120,7 @@ final class InstructorsScreensTest extends EventsScreenTestCase
 
     public function test_removing_sends_the_list_without_that_person(): void
     {
-        $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsEventManage);
+        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
         $this->scriptEvent([self::named('avery', 'Avery Example'), self::named('blake', 'Blake Example')]);
         $this->api->answer('PUT', self::SET, 200, self::managed([], ['instructors' => [self::named('blake', 'Blake Example')]]));
 
@@ -132,7 +132,7 @@ final class InstructorsScreensTest extends EventsScreenTestCase
 
     public function test_a_refusal_is_shown_at_the_card_in_the_servers_words(): void
     {
-        $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsEventManage);
+        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
         $this->scriptEvent([]);
         $this->api->answer('PUT', self::SET, 422, self::refused('notCourseInstructor', 'This person is not an instructor of the course.', ['personIds.0' => 'notCourseInstructor']));
 
@@ -143,7 +143,7 @@ final class InstructorsScreensTest extends EventsScreenTestCase
 
     public function test_with_eight_named_no_add_is_drawn(): void
     {
-        $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsEventManage);
+        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
         $this->scriptEvent(array_map(static fn (int $n): array => self::named('person'.$n, 'Person '.$n), range(1, 8)));
 
         $page = $this->get('/admin/events/'.self::EVENT)->assertOk();
@@ -155,7 +155,7 @@ final class InstructorsScreensTest extends EventsScreenTestCase
 
     public function test_a_canceled_event_shows_the_names_alone(): void
     {
-        $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsEventManage, PermissionKey::MembersPersonView);
+        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView);
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['state' => 'canceled'], [
             'cancellation' => ['canceledAt' => self::at('-5 minutes'), 'reason' => 'Nobody can teach it.'],
             'instructors' => [self::named('avery', 'Avery Example')],
@@ -182,7 +182,7 @@ final class InstructorsScreensTest extends EventsScreenTestCase
 
     public function test_add_an_instructor_of_an_event_with_no_course_is_drawn_disabled_for_who_may_not_search_the_roll(): void
     {
-        $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsEventManage);
+        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
         $this->scriptEvent([], ['type' => 'generalEvent', 'course' => null]);
 
         $page = $this->get('/admin/events/'.self::EVENT)->assertOk();
@@ -194,7 +194,7 @@ final class InstructorsScreensTest extends EventsScreenTestCase
     public function test_the_card_drawn_with_the_view_permission_alone_leaves_out_no_control(): void
     {
         foreach ([[], ['type' => 'generalEvent', 'course' => null]] as $event) {
-            $this->assertControlsDisabledNotLeftOut('/admin/events/'.self::EVENT, [PermissionKey::EventsEventViewAll, PermissionKey::EventsRegistrationViewAll], function () use ($event): void {
+            $this->assertControlsDisabledNotLeftOut('/admin/events/'.self::EVENT, [PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventPurchaseView, PermissionKey::EventsEventRegistrationView, PermissionKey::EventsEventWaitlistEntryView], function () use ($event): void {
                 $this->scriptEvent([self::named('avery', 'Avery Example')], $event);
                 $this->api->fallback('GET', self::COURSE_LIST, 200, A::list([['etag' => '"rb503266f8d13b65ea9ec4150e02e54cb"', 'person' => A::personSummary('blake', 'Blake Example'), 'active' => true]]));
                 foreach (['registrations', 'purchases', 'waitlistEntries'] as $list) {

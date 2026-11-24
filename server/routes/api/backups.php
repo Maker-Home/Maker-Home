@@ -7,7 +7,6 @@
 
 declare(strict_types=1);
 
-use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\TokenScope;
@@ -19,7 +18,7 @@ use App\Http\Middleware\RateLimit;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/backups/status', [ReadBackupStatus::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::SystemBackupView),
+    CheckPermission::byPath(resource: 'backup'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),

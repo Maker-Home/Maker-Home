@@ -59,7 +59,7 @@ final readonly class ApproveEventChangeRequest
     public function __invoke(DecideEventChangeRequestRequest $request, EventChangeRequestRecord $eventChangeRequestId): EventChangeRequest|Refusal
     {
         $caller = Caller::of($request);
-        $manages = $this->permissions->forOperation($caller, Permission::EventsEventManage);
+        $manages = $this->permissions->forOperation($caller, Permission::EventsEventEdit);
         if ($manages instanceof Refusal) {
             return $manages;
         }

@@ -19,7 +19,7 @@ final class DocumentFileVersionsTest extends DocumentsTestCase
 {
     public function test_putting_replacing_and_removing_a_file_each_make_a_version_with_who_did_it_and_the_files_then(): void
     {
-        [$admin, $as] = $this->signedIn([Permission::MessagesDocumentManage, Permission::MessagesDocumentViewAll]);
+        [$admin, $as] = $this->signedIn([Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate, Permission::MessagesDocumentView]);
         $document = $this->documents->document(new PeopleSetChoice(PeopleSetKey::GoodStanding), "The words.\n");
         $path = '/api/v1/documents/'.$document->public_id;
         $first = $this->picture();
@@ -53,7 +53,7 @@ final class DocumentFileVersionsTest extends DocumentsTestCase
 
     public function test_retiring_a_document_that_held_files_takes_them_off_in_a_version_of_its_own_and_one_with_none_writes_none(): void
     {
-        [$admin, $as] = $this->signedIn([Permission::MessagesDocumentManage, Permission::MessagesDocumentViewAll]);
+        [$admin, $as] = $this->signedIn([Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate, Permission::MessagesDocumentView]);
         $withFiles = $this->documents->document();
         $this->documents->file($withFiles, 'map.png');
         $bare = $this->documents->document();
@@ -69,7 +69,7 @@ final class DocumentFileVersionsTest extends DocumentsTestCase
 
     public function test_a_file_refused_or_put_on_a_retired_document_makes_no_version(): void
     {
-        [, $as] = $this->signedIn([Permission::MessagesDocumentManage]);
+        [, $as] = $this->signedIn([Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate]);
         $document = $this->documents->document();
         $path = '/api/v1/documents/'.$document->public_id.'/fileNames/';
 

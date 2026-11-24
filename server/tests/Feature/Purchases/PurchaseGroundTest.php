@@ -201,7 +201,7 @@ final class PurchaseGroundTest extends PurchasesTestCase
     public function test_a_cancel_leaves_what_was_typed_and_the_purge_removes_it_its_time_after(): void
     {
         $canceled = $this->purchases->made([500]);
-        $this->callOperationFromRead('POST', '/api/v1/purchases/'.$canceled->view->purchase->public_id.'/cancellation', ['secret' => $canceled->secret])->assertStatus(200)->assertJsonPath('state', 'canceled');
+        $this->callOperationFromRead('POST', '/api/v1/purchases/'.$canceled->view->purchase->public_id.'/cancel', ['secret' => $canceled->secret])->assertStatus(200)->assertJsonPath('state', 'canceled');
         $store = $this->app->make(PurchaseDetailsStore::class);
         $this->assertNotNull($store->of($this->stand($canceled)), 'A cancel deletes nothing typed.');
 
@@ -218,7 +218,7 @@ final class PurchaseGroundTest extends PurchasesTestCase
     {
         $started = $this->purchases->made([500]);
         $this->startCheckout($started)->assertStatus(201);
-        $this->callOperationFromRead('POST', '/api/v1/purchases/'.$started->view->purchase->public_id.'/cancellation', ['secret' => $started->secret])->assertStatus(200)->assertJsonPath('state', 'canceled');
+        $this->callOperationFromRead('POST', '/api/v1/purchases/'.$started->view->purchase->public_id.'/cancel', ['secret' => $started->secret])->assertStatus(200)->assertJsonPath('state', 'canceled');
         $store = $this->app->make(PurchaseDetailsStore::class);
         $kept = $this->settings->integer(PurchasesSettings::DETAILS_KEPT_SECONDS);
 

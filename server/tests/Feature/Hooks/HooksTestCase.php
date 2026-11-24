@@ -146,7 +146,7 @@ abstract class HooksTestCase extends ApiTestCase
     protected function subscribe(PublicId $adminId, array $as, array $hooks, bool $carriesPersonalData = false, ?string $address = null): array
     {
         if ($carriesPersonalData) {
-            $this->permissions->hold($adminId, Permission::ReportsPersonalDataExport);
+            $this->permissions->hold($adminId, Permission::ReportsReportRunExportPersonalData);
         }
         $response = $this->callOperation('POST', '/api/v1/webhookSubscriptions', [
             'address' => $address ?? $this->listener,

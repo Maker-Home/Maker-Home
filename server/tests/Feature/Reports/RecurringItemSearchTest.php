@@ -30,7 +30,7 @@ use Symfony\Component\HttpFoundation\Response;
 final class RecurringItemSearchTest extends ReportsTestCase
 {
     /** What a caller who reads the whole of every holding holds. */
-    private const array READS_ALL = [Permission::ReportsReportRun, Permission::MembersRecurringItemList, Permission::MembersPersonView, Permission::MembersMembershipView, Permission::MoneyAccountView];
+    private const array READS_ALL = [Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersItemWaitlistEntryView, Permission::MembersRecurringItemView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MoneyAccountView];
 
     private ItemFixture $items;
 
@@ -74,7 +74,7 @@ final class RecurringItemSearchTest extends ReportsTestCase
         $byEmail = $this->holdings->brought($this->holder('Shown '.$this->word(), email: strtolower($word).'@example.org'), $term, null);
         [, $admin] = $this->signedIn(self::READS_ALL);
         // A key sees every holder's account but not their profile.
-        $accountsAlone = $this->key([Permission::MembersRecurringItemList, Permission::MembersMembershipView]);
+        $accountsAlone = $this->key([Permission::MembersItemWaitlistEntryView, Permission::MembersRecurringItemView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView]);
 
         $this->assertEqualsCanonicalizing([$byLegal->public_id, $byEmail->public_id], $this->listed(['search' => $word], $admin));
         $this->assertSame([], $this->listed(['search' => $word], $accountsAlone), 'Words reach the display name alone.');
@@ -82,7 +82,7 @@ final class RecurringItemSearchTest extends ReportsTestCase
 
     public function test_the_search_is_refused_to_a_caller_who_does_not_see_every_holders_account(): void
     {
-        $noAccounts = $this->key([Permission::MembersRecurringItemList, Permission::MembersPersonView]);
+        $noAccounts = $this->key([Permission::MembersItemWaitlistEntryView, Permission::MembersRecurringItemView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
 
         $this->callOperation('GET', '/api/v1/recurringItems?search='.$this->word(), null, $noAccounts)
             ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'members.membership.view');

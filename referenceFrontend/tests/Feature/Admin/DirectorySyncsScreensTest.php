@@ -41,7 +41,7 @@ final class DirectorySyncsScreensTest extends AdminScreenTestCase
     private const string SERVICES = '/api/v1/directorySyncTransports';
 
     /** What a person who manages channels holds. */
-    private const array MANAGES = ['messages.directorySync.view', 'messages.directorySync.manage', 'messages.list.view'];
+    private const array MANAGES = ['messages.directorySync.view', 'messages.chatChannel.view', 'messages.directorySync.create', 'messages.directorySync.delete', 'messages.mailingList.view'];
 
     public function test_the_list_shows_each_syncs_directory_channel_removal_sync_and_status_and_reads_the_syncs_the_sets_and_the_services(): void
     {

@@ -19,7 +19,7 @@ use App\Support\IntegrationKeys\StatedClient;
 #[Describes('The id of the release to run, of the hardware\'s own type: a later one, or an earlier one, which is going back.', field: 'releaseId')]
 #[Describes('The version the hardware stated it runs, as its read gave it in software.version when the form was drawn; null where it stated none. Where it now states another, the order is refused as changed since it was read, and is made again.', field: 'softwareVersion')]
 #[Example(['releaseId' => 'R7kM2xQ9vT4nB8wL3pZ6hD', 'softwareVersion' => '0.3.0'])]
-final class SetHardwareReleaseRequest extends ApiRequest
+final class InstallHardwareReleaseRequest extends ApiRequest
 {
     /**
      * The fields, both required.

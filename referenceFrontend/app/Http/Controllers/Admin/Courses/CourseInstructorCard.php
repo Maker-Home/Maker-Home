@@ -82,10 +82,10 @@ final readonly class CourseInstructorCard
 
         return [
             'list' => $listed instanceof Refusal ? $this->refusals->forPerson($listed, 'listCourseInstructors') : $listed,
-            'mayAdd' => $this->access->holds(PermissionKey::EventsCourseManage) && $this->access->holds(PermissionKey::CertificationsHoldingGrant) && $this->access->holds(PermissionKey::MembersPersonList),
+            'mayAdd' => $this->access->holds(PermissionKey::EventsCourseManage) && $this->access->holds(PermissionKey::CertificationsCertificationHoldingCreate) && $this->access->holds(PermissionKey::MembersPersonList),
             'mayDefineCertification' => $this->access->holds(PermissionKey::CertificationsCertificationManage),
-            'mayMark' => $this->access->holds(PermissionKey::EventsCourseInstructorManage),
-            'mayRemove' => $this->access->holds(PermissionKey::EventsCourseManage) && $this->access->holds(PermissionKey::CertificationsHoldingRevoke),
+            'mayMark' => $this->access->holds(PermissionKey::EventsCourseInstructorEdit, PermissionKey::EventsCourseInstructorMineEdit),
+            'mayRemove' => $this->access->holds(PermissionKey::EventsCourseManage) && $this->access->holds(PermissionKey::CertificationsCertificationHoldingRevoke),
             'links' => $links,
         ];
     }

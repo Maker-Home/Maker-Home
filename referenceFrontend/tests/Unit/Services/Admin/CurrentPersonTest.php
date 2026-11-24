@@ -34,23 +34,23 @@ final class CurrentPersonTest extends TestCase
     {
         $personId = A::id('signedIn');
         $transport = new FakeApiTransport([
-            [200, (string) json_encode(A::currentToken($personId, A::id('session'), ['system.role.view', 'members.person.list'], 'Sample Admin', 'sample.admin@example.org'))],
+            [200, (string) json_encode(A::currentToken($personId, A::id('session'), ['system.role.view', 'members.person.identify', 'members.personList.view'], 'Sample Admin', 'sample.admin@example.org'))],
         ]);
         $person = new CurrentPerson(new ApiClient($transport), $this->session(signedIn: true), new MemoryLogger);
 
         $this->assertSame($personId, $person->id());
         $this->assertSame('Sample Admin', $person->name());
         $this->assertSame('sample.admin@example.org', $person->signInAddress());
-        $this->assertSame(['system.role.view', 'members.person.list'], $person->permissions());
-        $this->assertTrue($person->holds(PermissionKey::SystemRoleView));
+        $this->assertSame(['system.role.view', 'members.person.identify', 'members.personList.view'], $person->permissions());
+        $this->assertTrue($person->holds(PermissionKey::SystemRoleView, PermissionKey::SystemRoleMineView));
         $this->assertFalse($person->holds(PermissionKey::SystemGlobalAdmin));
         $this->assertSame(['/api/v1/tokens/current'], array_column($transport->calls, 'path'));
     }
 
     public function test_only_a_permission_beyond_what_standing_gives_counts_as_one_a_role_gives(): void
     {
-        $member = $this->holding([PermissionKey::MembersWebsiteDirectorySearch->value]);
-        $admin = $this->holding([PermissionKey::MembersWebsiteDirectorySearch->value, PermissionKey::SystemQueueWork->value]);
+        $member = $this->holding([PermissionKey::MembersWebsiteDirectoryView->value]);
+        $admin = $this->holding([PermissionKey::MembersWebsiteDirectoryView->value, PermissionKey::SystemQueueWork->value]);
         $nobody = $this->holding([]);
 
         $this->assertFalse($member->holdsRolePermission(), 'Searching the website directory is held by standing alone.');

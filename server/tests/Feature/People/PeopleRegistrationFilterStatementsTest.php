@@ -34,7 +34,7 @@ final class PeopleRegistrationFilterStatementsTest extends StudentsTestCase
         $this->freezeTime();
         $listing = $this->app->make(PersonListing::class);
         $courses = $this->app->make(PersonCourseFilters::class);
-        [, $as] = $this->signedIn([Permission::MembersPersonList, Permission::MembersMembershipView, Permission::EventsRegistrationViewAll, Permission::ReportsReportRun]);
+        [, $as] = $this->signedIn([Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView, Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView]);
         [$fewCourse, $fewPerson] = $this->courseWith(1);
         [$manyCourse, $manyPerson] = $this->courseWith(30);
         $filter = static fn (Course $course): PersonFilter => $courses->forCourses(new PersonFilter(hasComingRegistration: true), [PersonCourseFilters::REGISTERED_FOR => $course]);

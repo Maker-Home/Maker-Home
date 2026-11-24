@@ -22,9 +22,9 @@ use Tests\Support\InPlace;
 final class MoneyRecordTagsTest extends AdminScreenTestCase
 {
     /** Everything the treasurer does with money. */
-    private const array TREASURER = ['money.billing.view', 'money.billing.run', 'money.account.view', 'members.person.view', 'members.membership.view',
-        'money.invoice.view', 'money.invoice.pay', 'money.payment.view', 'money.payment.refund', 'money.credit.payOut', 'money.discountCode.view', 'money.discountCode.manage',
-        'money.taxTable.view', 'money.taxTable.manage', 'system.checkout.view', 'system.checkout.manage'];
+    private const array TREASURER = ['money.billingRun.view', 'money.account.chargeDue', 'money.membershipRenewal.delete', 'money.membershipRenewal.edit', 'money.account.view', 'members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view', 'members.membership.view', 'members.freeMonthGrant.view',
+        'money.invoice.view', 'money.invoice.pay', 'money.checkout.create', 'money.payment.view', 'money.charge.view', 'money.refundOrder.view', 'money.payment.refund', 'money.payment.edit', 'money.payment.recordOutsideRefund', 'money.refundOrder.confirm', 'money.refundOrder.settle', 'money.account.payOutCredit', 'money.creditPayoutOrder.confirm', 'money.creditPayoutOrder.view', 'money.payment.releaseCredit', 'money.discountCode.view', 'money.discountCodeClaim.view', 'money.discountCode.create', 'money.discountCode.edit', 'money.discountCodeClaim.delete',
+        'money.taxTable.view', 'money.taxClass.edit', 'system.checkoutAlert.view', 'system.checkoutState.pause', 'system.checkoutState.resume'];
 
     /** The page's own address, as the script reads it. */
     private const string HERE = 'http://localhost';
@@ -62,9 +62,9 @@ final class MoneyRecordTagsTest extends AdminScreenTestCase
         $this->api->answer('GET', '/api/v1/payments/'.A::id('payment'), 200, $payment);
         $this->api->answer('GET', '/api/v1/refundOrders/'.A::id('order'), 200, $order);
         $this->api->answer('GET', '/api/v1/payments/'.A::id('payment'), 200, M::payment('payment'));
-        $this->api->answer('POST', '/api/v1/invoices/'.A::id('invoice').'/savedMethodCharges', 202, ['charge' => M::charge('charge', ['state' => 'ordered', 'settledAt' => null, 'paymentId' => null]), 'creditApplied' => M::money(0)]);
-        $this->api->answer('POST', '/api/v1/payments/'.A::id('payment').'/creditReleases', 200, M::payment('payment'));
-        $this->api->answer('POST', '/api/v1/refundOrders/'.A::id('order').'/confirmations', 202, M::refundOrder('order', ['state' => 'ordered']));
+        $this->api->answer('POST', '/api/v1/invoices/'.A::id('invoice').'/pay', 202, ['charge' => M::charge('charge', ['state' => 'ordered', 'settledAt' => null, 'paymentId' => null]), 'creditApplied' => M::money(0)]);
+        $this->api->answer('POST', '/api/v1/payments/'.A::id('payment').'/releaseCredit', 200, M::payment('payment'));
+        $this->api->answer('POST', '/api/v1/refundOrders/'.A::id('order').'/confirm', 202, M::refundOrder('order', ['state' => 'ordered']));
 
         $pages = [
             (string) $this->get('/admin/invoices/'.A::id('invoice'))->assertOk()->getContent(),
@@ -75,7 +75,7 @@ final class MoneyRecordTagsTest extends AdminScreenTestCase
         $this->post('/admin/payments/'.A::id('payment').'/creditRelease', ['etag' => $payment['etag'], 'reason' => 'Kept for the next term.', 'idempotencyKey' => str_repeat('c', 32)]);
         $this->post('/admin/refundOrders/'.A::id('order').'/confirmation', ['etag' => $order['etag'], 'idempotencyKey' => str_repeat('d', 32)]);
 
-        foreach ([[$pages[0], $invoice, '/api/v1/invoices/'.A::id('invoice').'/savedMethodCharges', 'b'], [$pages[1], $payment, '/api/v1/payments/'.A::id('payment').'/creditReleases', 'c'], [$pages[2], $order, '/api/v1/refundOrders/'.A::id('order').'/confirmations', 'd']] as [$page, $record, $path, $key]) {
+        foreach ([[$pages[0], $invoice, '/api/v1/invoices/'.A::id('invoice').'/pay', 'b'], [$pages[1], $payment, '/api/v1/payments/'.A::id('payment').'/releaseCredit', 'c'], [$pages[2], $order, '/api/v1/refundOrders/'.A::id('order').'/confirm', 'd']] as [$page, $record, $path, $key]) {
             $this->assertStringContainsString('<input type="hidden" name="etag" value="'.e($record['etag']).'">', $page);
             $headers = $this->api->callsTo('POST', $path)[0]['headers'];
             $this->assertSame([$record['etag'], str_repeat($key, 32)], [$headers['If-Match'] ?? null, $headers['Idempotency-Key'] ?? null], 'The tag in If-Match, and the key in its own header.');
@@ -129,12 +129,12 @@ final class MoneyRecordTagsTest extends AdminScreenTestCase
         $this->signInHolding(self::TREASURER);
         $state = ['etag' => '"re187e936001be638fbb6ebaa51421617"', 'state' => 'open', 'challenge' => null, 'pausedAt' => null, 'pauseCause' => null];
         $this->api->answer('GET', '/api/v1/checkoutState', 200, $state);
-        $this->api->answer('PUT', '/api/v1/checkoutState/pause', 200, ['etag' => '"r1f4e528e57faa920dc7715d4ad23e9f5"', ...$state, 'state' => 'paused', 'pausedAt' => A::MOMENT, 'pauseCause' => 'byHand']);
+        $this->api->answer('POST', '/api/v1/checkoutState/pause', 200, ['etag' => '"r1f4e528e57faa920dc7715d4ad23e9f5"', ...$state, 'state' => 'paused', 'pausedAt' => A::MOMENT, 'pauseCause' => 'byHand']);
 
         $form = (string) $this->get('/admin/limits/checkout/pause')->assertOk()->getContent();
         $this->put('/admin/limits/checkout/pause', ['etag' => $state['etag'], 'reason' => 'Declines from many addresses at once.'])->assertRedirect(self::HERE.'/admin/limits/checkout');
 
         $this->assertStringContainsString('<input type="hidden" name="etag" value="'.e($state['etag']).'">', $form);
-        $this->assertSame($state['etag'], $this->api->callsTo('PUT', '/api/v1/checkoutState/pause')[0]['headers']['If-Match'] ?? null);
+        $this->assertSame($state['etag'], $this->api->callsTo('POST', '/api/v1/checkoutState/pause')[0]['headers']['If-Match'] ?? null);
     }
 }

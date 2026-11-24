@@ -22,7 +22,7 @@ use Tests\Support\Admin\MoneyAnswers as M;
 final class DiscountCodesScreensTest extends AdminScreenTestCase
 {
     /** Everything the treasurer does with discount codes. */
-    private const array TREASURER = ['money.discountCode.view', 'money.discountCode.manage'];
+    private const array TREASURER = ['money.discountCode.view', 'money.discountCodeClaim.view', 'money.discountCode.create', 'money.discountCode.edit', 'money.discountCodeClaim.delete'];
 
     public function test_the_list_shows_each_code_what_it_takes_off_its_uses_and_its_status(): void
     {
@@ -46,7 +46,7 @@ final class DiscountCodesScreensTest extends AdminScreenTestCase
 
     public function test_a_person_who_may_only_view_is_drawn_every_change_disabled(): void
     {
-        $this->signInHolding(['money.discountCode.view']);
+        $this->signInHolding(['money.discountCode.view', 'money.discountCodeClaim.view']);
         $this->api->answer('GET', '/api/v1/discountCodes', 200, A::list([B::discountCode('code')]));
         $this->api->answer('GET', '/api/v1/discountCodes/'.A::id('code'), 200, ['etag' => '"ra4ff130a584e7555052e2277890c06ee"', ...B::discountCode('code'), 'claims' => [B::claim('claim')]]);
 
@@ -56,10 +56,10 @@ final class DiscountCodesScreensTest extends AdminScreenTestCase
             self::assertControlDisabled($code, $control);
         }
         $code->assertDontSee('/admin/discountCodes/'.A::id('code').'/edit', false);
-        $this->assertControlsDisabledNotLeftOut('/admin/discountCodes', [PermissionKey::MoneyDiscountCodeView], function (): void {
+        $this->assertControlsDisabledNotLeftOut('/admin/discountCodes', [PermissionKey::MoneyDiscountCodeView, PermissionKey::MoneyDiscountCodeClaimView], function (): void {
             $this->api->answer('GET', '/api/v1/discountCodes', 200, A::list([B::discountCode('code')]));
         });
-        $this->assertControlsDisabledNotLeftOut('/admin/discountCodes/'.A::id('code'), [PermissionKey::MoneyDiscountCodeView], function (): void {
+        $this->assertControlsDisabledNotLeftOut('/admin/discountCodes/'.A::id('code'), [PermissionKey::MoneyDiscountCodeView, PermissionKey::MoneyDiscountCodeClaimView], function (): void {
             $this->api->answer('GET', '/api/v1/discountCodes/'.A::id('code'), 200, ['etag' => '"ra4ff130a584e7555052e2277890c06ee"', ...B::discountCode('code'), 'claims' => [B::claim('claim')]]);
         });
     }
@@ -156,7 +156,7 @@ final class DiscountCodesScreensTest extends AdminScreenTestCase
         $this->signInHolding(self::TREASURER);
         $from = '/admin/discountCodes/'.A::id('code');
 
-        $again = $this->sendThroughReauthentication('POST', '/api/v1/discountCodeClaims/'.A::id('claim').'/release', 200, B::claim('claim', ['counts' => false, 'releasedAt' => A::MOMENT]),
+        $again = $this->sendThroughReauthentication('DELETE', '/api/v1/discountCodeClaims/'.A::id('claim'), 200, B::claim('claim', ['counts' => false, 'releasedAt' => A::MOMENT]),
             $from, 'POST', $from.'/claims/'.A::id('claim').'/release', ['etag' => '"rTestTag"'], 'releaseDiscountCodeClaim', ['discountCodeClaimId' => A::id('claim')]);
 
         $again->assertRedirect('http://localhost'.$from);

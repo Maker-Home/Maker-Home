@@ -27,7 +27,7 @@ final class ItemTaxClassOperationsTest extends ItemsTestCase
         $item = $this->items->item(yearly: 6000);
         $term = $this->items->term($item, PlanTerm::Yearly);
         $class = $this->pricing->taxClass(['Sales tax' => 75000]);
-        [$treasurer, $as] = $this->signedIn([Permission::MoneyTaxTableManage]);
+        [$treasurer, $as] = $this->signedIn([Permission::MoneyTaxClassEdit]);
         $path = "/api/v1/items/{$item->public_id}/taxClass";
 
         $this->callOperationFromRead('PUT', $path, ['taxClassKey' => $class->key], $as)
@@ -45,7 +45,7 @@ final class ItemTaxClassOperationsTest extends ItemsTestCase
         $fields = array_column((array) json_decode((string) $entry->changes, true, 512, JSON_THROW_ON_ERROR), 'after', 'field');
         $this->assertSame([$class->key, 'The accountant, by letter.'], [$fields['taxClassKey'] ?? null, $fields['taxClassAdvisedBy'] ?? null]);
         // 7.5% of 60.00 is 4.50.
-        $this->callOperationFromRead('POST', '/api/v1/priceQuotes', ['type' => 'itemTerm', 'thingId' => $term->public_id])
+        $this->callOperationFromRead('POST', '/api/v1/quotePrice', ['type' => 'itemTerm', 'thingId' => $term->public_id])
             ->assertStatus(200)->assertJsonPath('lines.0.taxes.0.amount.amount', 450)->assertJsonPath('total.amount', 6450);
 
         $this->callOperationFromRead('PUT', $path, ['taxClassKey' => null], $as)->assertStatus(200);
@@ -57,7 +57,7 @@ final class ItemTaxClassOperationsTest extends ItemsTestCase
     {
         $donation = $this->items->donation();
         $class = $this->pricing->taxClass(['Sales tax' => 75000]);
-        [, $as] = $this->signedIn([Permission::MoneyTaxTableManage]);
+        [, $as] = $this->signedIn([Permission::MoneyTaxClassEdit]);
 
         $this->callOperationFromRead('PUT', "/api/v1/items/{$donation->public_id}/taxClass", ['taxClassKey' => $class->key, 'advisedBy' => 'The accountant, by letter.'], $as)
             ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['taxClassKey']]]);
@@ -69,19 +69,19 @@ final class ItemTaxClassOperationsTest extends ItemsTestCase
     {
         $item = $this->items->item();
         $class = $this->pricing->taxClass(taxed: false);
-        [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyManage, Permission::MoneyItemManage]);
-        $keyBody = ['name' => 'Key '.$this->ids->next()->value, 'expiresAt' => now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z'), 'permissions' => [Permission::MoneyItemManage->value]];
+        [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace, Permission::MembersItemCreate, Permission::MembersItemEdit]);
+        $keyBody = ['name' => 'Key '.$this->ids->next()->value, 'expiresAt' => now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z'), 'permissions' => [Permission::MembersItemCreate, Permission::MembersItemEdit->value]];
         $key = ['MH-Integration-Key' => (string) $this->callOperationFromRead('POST', '/api/v1/integrationKeys', $keyBody, $admin)->assertStatus(201)->json('key')];
         [, $viewer] = $this->signedIn([Permission::MoneyTaxTableView]);
-        [, $as] = $this->signedIn([Permission::MoneyTaxTableManage]);
+        [, $as] = $this->signedIn([Permission::MoneyTaxClassEdit]);
         $path = "/api/v1/items/{$item->public_id}/taxClass";
         $body = ['taxClassKey' => $class->key];
 
         $this->callOperationFromRead('PUT', $path, $body)->assertStatus(401);
         $this->callOperationFromRead('PUT', $path, $body, $key)
-            ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'money.taxTable.manage');
+            ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'money.taxClass.edit');
         $this->callOperationFromRead('PUT', $path, $body, $viewer)
-            ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'money.taxTable.manage');
+            ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'money.taxClass.edit');
         $this->reauthentications->given = false;
         $this->callOperationFromRead('PUT', $path, $body, $as)->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
 
@@ -92,7 +92,7 @@ final class ItemTaxClassOperationsTest extends ItemsTestCase
     {
         $item = $this->items->item();
         $class = $this->pricing->taxClass(taxed: false);
-        [, $as] = $this->signedIn([Permission::MoneyTaxTableManage]);
+        [, $as] = $this->signedIn([Permission::MoneyTaxClassEdit]);
         $path = "/api/v1/items/{$item->public_id}/taxClass";
 
         $this->callOperationFromRead('PUT', $path, ['taxClassKey' => 'noSuchClass'], $as)
@@ -116,7 +116,7 @@ final class ItemTaxClassOperationsTest extends ItemsTestCase
         $this->assertInstanceOf(Item::class, $this->app->make(Items::class)->change($item, new ItemChange(offered: false)));
         $class = $this->pricing->taxClass(taxed: false);
         // A role gives every permission of its area up to its level, so a caller given the tax table alone is a key.
-        $as = KeysAlone::headers(KeysAlone::make($this->app, $this->people, [Permission::MoneyTaxTableManage]));
+        $as = KeysAlone::headers(KeysAlone::make($this->app, $this->people, [Permission::MoneyTaxClassEdit]));
         $this->callOperation('GET', '/api/v1/items/'.$item->public_id, null, $as)->assertStatus(404);
         $entries = $this->auditEntries();
 
@@ -131,8 +131,8 @@ final class ItemTaxClassOperationsTest extends ItemsTestCase
         $item = $this->items->item();
         $first = $this->pricing->taxClass(taxed: false);
         $second = $this->pricing->taxClass(taxed: false);
-        [, $one] = $this->signedIn([Permission::MoneyTaxTableManage, Permission::MoneyItemManage]);
-        [, $other] = $this->signedIn([Permission::MoneyTaxTableManage, Permission::MoneyItemManage]);
+        [, $one] = $this->signedIn([Permission::MoneyTaxClassEdit, Permission::MembersItemCreate, Permission::MembersItemEdit]);
+        [, $other] = $this->signedIn([Permission::MoneyTaxClassEdit, Permission::MembersItemCreate, Permission::MembersItemEdit]);
         $path = "/api/v1/items/{$item->public_id}/taxClass";
         $drawn = $this->withTagOf('/api/v1/items/'.$item->public_id, $other);
 

@@ -158,11 +158,13 @@ final readonly class AgreementsUnsignedForEventsReport implements WholeReport
 
     /**
      * The permission that lists every event's registrations and what each registrant has left to sign.
+     *
+     * @return list<Permission>
      */
     #[\Override]
-    public function permission(): Permission
+    public function permissions(): array
     {
-        return Permission::EventsRegistrationViewAll;
+        return [Permission::EventsEventRegistrationView];
     }
 
     /**

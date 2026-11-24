@@ -97,7 +97,7 @@ final class ImportRunTimeLimitTest extends ImportsTestCase
         $stuck = $this->runs()->start($source, true, null, null);
         $this->assertInstanceOf(ImportRunRecord::class, $stuck);
         $this->assertNotNull($this->runs()->markRunning($stuck), 'Its worker took it, and was then stopped: no job and no lock is left.');
-        [, $as] = $this->signedIn([Permission::SystemPluginPageView, Permission::SystemImportView]);
+        [, $as] = $this->signedIn([Permission::SystemPluginView, Permission::SystemImportRunView]);
 
         $lines = (array) $this->callOperation('GET', '/api/v1/plugins/'.$source->id->value, headers: $as)->assertStatus(200)->json('sections.0.facts.lines');
 
@@ -120,7 +120,7 @@ final class ImportRunTimeLimitTest extends ImportsTestCase
         $working = $this->runs()->start($source, true, null, null);
         $this->assertInstanceOf(ImportRunRecord::class, $working);
         $this->assertNotNull($this->runs()->markRunning($working));
-        [, $as] = $this->signedIn([Permission::SystemPluginPageView, Permission::SystemImportView]);
+        [, $as] = $this->signedIn([Permission::SystemPluginView, Permission::SystemImportRunView]);
         $worker = $this->otherConnection();
         $worker->prepare('SELECT pg_advisory_lock(hashtextextended(?, 0))')->execute([ImportRuns::RUN_LOCK.$source->recordId]);
 

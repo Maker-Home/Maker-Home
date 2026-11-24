@@ -171,7 +171,7 @@ final class IncludedRolesAndCertificationsTest extends IncludedSourcesTestCase
         $role = $this->role();
         $certification = $this->certification(null, 0, 0);
         $item = $this->numberedItem([]);
-        [, $as] = $this->signedIn([Permission::MoneyItemManage, Permission::MembersRecurringItemList, Permission::MembersPersonView, Permission::MembersMembershipView, Permission::MoneyAccountView]);
+        [, $as] = $this->signedIn([Permission::MembersItemCreate, Permission::MembersItemEdit, Permission::MembersItemWaitlistEntryView, Permission::MembersRecurringItemView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MoneyAccountView]);
         $path = '/api/v1/items/'.$item->public_id;
 
         $this->callOperationFromRead('PATCH', $path, ['includedUnits' => [['type' => 'role', 'roleId' => $role->public_id, 'units' => 2], ['type' => 'certification', 'certificationId' => $certification->public_id, 'units' => 1]]], $as)

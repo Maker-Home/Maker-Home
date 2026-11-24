@@ -52,7 +52,7 @@ final class EventWalkInCodePermissionsTest extends EventWalkInCodesTestCase
         [$event, $teacher] = $this->taughtClass();
         [, $otherTeacher] = $this->taughtClass();
         [, $asOther] = $this->signedIn(person: $otherTeacher);
-        [, $admin] = $this->signedIn([Permission::EventsEventManage, Permission::EventsAttendanceTake, Permission::EventsRosterView, Permission::MembersPersonView]);
+        [, $admin] = $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventSubmitAttendance, Permission::EventsEventAttendanceEdit, Permission::EventsEventCheckInDelete, Permission::EventsEventCheckInEdit, Permission::EventsEventRosterView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $lapsed = $this->callers->signedIn($teacher, secondFactor: false)['headers'];
         $before = $this->stored(EventWalkInCode::class)->count();
 
@@ -61,7 +61,7 @@ final class EventWalkInCodePermissionsTest extends EventWalkInCodesTestCase
         $this->answered($this->press($event, $lapsed), 403, 'no live second factor')->assertJsonPath('error.code', 'secondFactorNeeded');
         $this->assertStringContainsString('add a walk-in to an event you teach', (string) $this->press($event, $lapsed)->json('error.message'));
         $key = new Caller(CredentialType::IntegrationKey, integrationKeyId: $this->unknownId());
-        $this->assertInstanceOf(Refusal::class, $this->app->make(PermissionAnswer::class)->forRecord($key, Permission::EventsWalkInCodeMake, $event));
+        $this->assertInstanceOf(Refusal::class, $this->app->make(PermissionAnswer::class)->forRecord($key, Permission::EventsEventWalkInCodeMineCreate, $event));
         $this->assertSame($before, $this->stored(EventWalkInCode::class)->count(), 'Nothing refused is stored.');
     }
 
@@ -112,7 +112,7 @@ final class EventWalkInCodePermissionsTest extends EventWalkInCodesTestCase
         $meeting = $this->meetings($event)[0];
         $this->travelTo($meeting->starts_at->addMinutes(5));
         [, $as] = $this->signedIn(person: $teacher);
-        $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/attendanceSubmission', headers: $as)->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/submitAttendance', headers: $as)->assertStatus(200);
 
         $this->answered($this->press($event, $as), 409, 'submitted while the meeting runs')->assertJsonPath('error.code', 'attendanceSubmitted');
         $this->travelTo($meeting->ends_at->addMinute());

@@ -28,8 +28,8 @@ final class StoppedCertificationRefusalTest extends CertificationSourcesTestCase
         $start = now()->toImmutable();
         $expired = $this->people->person();
         $revoked = $this->people->person();
-        $runsOut = $this->carrying([Permission::MembersPersonList], validityDays: self::VALIDITY_DAYS);
-        $forever = $this->carrying([Permission::MembersPersonList]);
+        $runsOut = $this->carrying([Permission::MembersPersonIdentify, Permission::MembersPersonListView], validityDays: self::VALIDITY_DAYS);
+        $forever = $this->carrying([Permission::MembersPersonIdentify, Permission::MembersPersonListView]);
         $this->grantTo($expired, $runsOut);
         $this->revoke($this->grantTo($revoked, $forever));
 
@@ -55,8 +55,8 @@ final class StoppedCertificationRefusalTest extends CertificationSourcesTestCase
         $start = now()->toImmutable();
         $expiredFirst = $this->people->person();
         $revokedFirst = $this->people->person();
-        $runsOut = $this->carrying([Permission::MembersPersonList], validityDays: self::VALIDITY_DAYS);
-        $forever = $this->carrying([Permission::MembersPersonList]);
+        $runsOut = $this->carrying([Permission::MembersPersonIdentify, Permission::MembersPersonListView], validityDays: self::VALIDITY_DAYS);
+        $forever = $this->carrying([Permission::MembersPersonIdentify, Permission::MembersPersonListView]);
         $this->grantTo($expiredFirst, $runsOut);
         $later = $this->grantTo($expiredFirst, $forever);
         $this->grantTo($revokedFirst, $runsOut);
@@ -74,7 +74,7 @@ final class StoppedCertificationRefusalTest extends CertificationSourcesTestCase
         $start = now()->toImmutable();
         $never = $this->people->person();
         $other = $this->people->person();
-        $this->grantTo($other, $this->carrying([Permission::EventsEventManage], validityDays: self::VALIDITY_DAYS));
+        $this->grantTo($other, $this->carrying([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit], validityDays: self::VALIDITY_DAYS));
         $this->travelTo($start->addDays(self::VALIDITY_DAYS + 1));
 
         $this->assertWords(self::STANDARD, $never);
@@ -86,13 +86,13 @@ final class StoppedCertificationRefusalTest extends CertificationSourcesTestCase
         $start = now()->toImmutable();
         $one = $this->people->person();
         $three = $this->people->person();
-        [$byRole] = $this->signedIn([Permission::MembersPersonList]);
-        [$byRoleAndStopped] = $this->signedIn([Permission::MembersPersonList]);
-        $this->grantTo($one, $this->carrying([Permission::MembersPersonList], validityDays: self::VALIDITY_DAYS));
+        [$byRole] = $this->signedIn([Permission::MembersPersonIdentify, Permission::MembersPersonListView]);
+        [$byRoleAndStopped] = $this->signedIn([Permission::MembersPersonIdentify, Permission::MembersPersonListView]);
+        $this->grantTo($one, $this->carrying([Permission::MembersPersonIdentify, Permission::MembersPersonListView], validityDays: self::VALIDITY_DAYS));
         foreach ([0, 1, 2] as $each) {
-            $this->grantTo($three, $this->carrying([Permission::MembersPersonList], validityDays: self::VALIDITY_DAYS));
+            $this->grantTo($three, $this->carrying([Permission::MembersPersonIdentify, Permission::MembersPersonListView], validityDays: self::VALIDITY_DAYS));
         }
-        $this->grantTo($byRoleAndStopped, $this->carrying([Permission::MembersPersonList], validityDays: self::VALIDITY_DAYS));
+        $this->grantTo($byRoleAndStopped, $this->carrying([Permission::MembersPersonIdentify, Permission::MembersPersonListView], validityDays: self::VALIDITY_DAYS));
         $this->travelTo($start->addDays(self::VALIDITY_DAYS + 1));
         $counts = $this->statementsOf([$one, $three, $byRole, $byRoleAndStopped]);
 

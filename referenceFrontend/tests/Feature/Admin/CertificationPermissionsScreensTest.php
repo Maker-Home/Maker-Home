@@ -76,7 +76,7 @@ final class CertificationPermissionsScreensTest extends AdminScreenTestCase
 
     public function test_one_that_carries_nothing_says_so_and_edit_permissions_is_drawn_disabled_for_anyone_but_a_system_admin(): void
     {
-        $this->signInHolding(['certifications.certification.view', 'certifications.certification.manage', 'system.role.view']);
+        $this->signInHolding(['certifications.certification.view', 'certifications.certification.create', 'certifications.certification.delete', 'certifications.certification.edit', 'certifications.certificationDocument.create', 'system.role.view']);
         $id = A::id('laser');
         $this->api->answer('GET', '/api/v1/certifications/'.$id, 200, self::certification('laser', 'Laser cutter'));
 
@@ -101,8 +101,8 @@ final class CertificationPermissionsScreensTest extends AdminScreenTestCase
         $form->assertSee('name="levels[members]" value="view" checked', false)->assertSee('name="within" value="everywhere" checked', false)->assertSee('name="idempotencyKey"', false);
 
         $sent = ['levels' => self::levels(['members' => 'view', 'system' => 'view']), 'permissionsApart' => ['members.secondFactor.reset'], 'within' => 'course', 'withinDrawn' => '1', 'idempotencyKey' => str_repeat('a', 32), 'etag' => self::TAG];
-        $this->api->answer('POST', '/api/v1/certifications/'.$id.'/permissionsPreviews', 200, ['holdersNow' => 3, 'gained' => ['system.role.view', 'members.secondFactor.reset'], 'lost' => []]);
-        $this->api->answer('POST', '/api/v1/certifications/'.$id.'/permissionsPreviews', 200, ['holdersNow' => 1, 'gained' => ['system.role.view'], 'lost' => ['members.person.list']]);
+        $this->api->answer('POST', '/api/v1/certifications/'.$id.'/permissions/preview', 200, ['holdersNow' => 3, 'gained' => ['system.role.view', 'members.secondFactor.reset'], 'lost' => []]);
+        $this->api->answer('POST', '/api/v1/certifications/'.$id.'/permissions/preview', 200, ['holdersNow' => 1, 'gained' => ['system.role.view'], 'lost' => ['members.person.identify', 'members.personList.view']]);
         $gainOnly = $this->post('/admin/certifications/'.$id.'/permissions/review', $sent)->assertOk();
 
         $gainOnly->assertSee('data-mh-modal-body', false);
@@ -111,7 +111,7 @@ final class CertificationPermissionsScreensTest extends AdminScreenTestCase
         $gainOnly->assertSee('action="http://localhost/admin/certifications/'.$id.'/permissions"', false)->assertSee('name="_method" value="PUT"', false);
         $gainOnly->assertSee('name="idempotencyKey" value="'.str_repeat('a', 32).'"', false)->assertSee('name="within" value="course"', false);
         $this->assertSame(['levels' => self::levels(['members' => 'view', 'system' => 'view']), 'permissionsApart' => ['members.secondFactor.reset'], 'within' => 'course'],
-            $this->api->callsTo('POST', '/api/v1/certifications/'.$id.'/permissionsPreviews')[0]['body']);
+            $this->api->callsTo('POST', '/api/v1/certifications/'.$id.'/permissions/preview')[0]['body']);
 
         $this->post('/admin/certifications/'.$id.'/permissions/review', $sent)->assertOk()
             ->assertSee('1 person holds this now and would gain: see the roles.')->assertSee('… and would lose: list people.');
@@ -155,7 +155,7 @@ final class CertificationPermissionsScreensTest extends AdminScreenTestCase
         ];
 
         foreach ($refusals as [$code, $words]) {
-            $this->api->answer('POST', '/api/v1/certifications/'.$id.'/permissionsPreviews', 422, A::refusal($code, $words));
+            $this->api->answer('POST', '/api/v1/certifications/'.$id.'/permissions/preview', 422, A::refusal($code, $words));
         }
         foreach ($refusals as [, $words]) {
             $answer = $this->post($form.'/review', $input);
@@ -174,7 +174,7 @@ final class CertificationPermissionsScreensTest extends AdminScreenTestCase
 
     public function test_the_certifications_own_form_draws_the_servers_refusal_of_a_change_only_a_system_admin_may_make(): void
     {
-        $this->signInHolding(['certifications.certification.view', 'certifications.certification.manage']);
+        $this->signInHolding(['certifications.certification.view', 'certifications.certification.create', 'certifications.certification.delete', 'certifications.certification.edit', 'certifications.certificationDocument.create']);
         $id = A::id('guide');
         $this->api->answer('PATCH', '/api/v1/certifications/'.$id, 403, A::refusal('permissionMissing', 'You can\'t change how long Orientation instructor lasts: it carries permissions, so a system admin changes it.', permission: self::ADMIN));
         $this->api->fallback('GET', '/api/v1/certifications/'.$id, 200, self::certification('guide', 'Orientation instructor', ['levels' => self::levels(['members' => 'view'])]));
@@ -188,7 +188,7 @@ final class CertificationPermissionsScreensTest extends AdminScreenTestCase
 
     public function test_the_guards_refusal_of_a_grant_is_drawn_on_the_grant_form_in_the_servers_words(): void
     {
-        $this->signInHolding(['members.person.view', 'certifications.certification.view', 'certifications.holding.grant']);
+        $this->signInHolding(['members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view', 'certifications.certification.view', 'certifications.certificationHolding.create']);
         $personId = A::id('ada');
         $words = 'You can\'t grant Orientation instructor: it carries permissions you don\'t hold by a role. A person who holds them by a role, or a system admin, can grant it.';
         $this->api->answer('POST', '/api/v1/people/'.$personId.'/certificationHoldings', 422, A::refusal('permissionNotHeld', $words));
@@ -202,7 +202,7 @@ final class CertificationPermissionsScreensTest extends AdminScreenTestCase
 
     public function test_a_persons_permissions_page_and_a_permissions_holders_page_name_a_certification_beside_the_roles(): void
     {
-        $this->signInHolding(['system.role.view', 'members.person.view']);
+        $this->signInHolding(['system.role.view', 'members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view']);
         $personId = A::id('eli');
         $until = CarbonImmutable::now('UTC')->modify('+30 days')->format('Y-m-d');
         $certification = ['certificationId' => A::id('guide'), 'name' => 'Orientation instructor', 'within' => 'course', 'countsUntil' => $until, 'lastUsedAt' => null];
@@ -228,7 +228,7 @@ final class CertificationPermissionsScreensTest extends AdminScreenTestCase
 
     public function test_the_report_lists_the_holdings_of_certifications_that_carry_permissions_ten_at_a_time(): void
     {
-        $this->signInHolding(['system.role.view', 'certifications.holding.view']);
+        $this->signInHolding(['system.role.view', 'certifications.certificationHolding.view']);
         $until = CarbonImmutable::now('UTC')->modify('+30 days')->format('Y-m-d');
         $this->api->fallback('GET', '/api/v1/givenRoles', 200, A::list([]));
         $this->api->answer('GET', '/api/v1/certificationHoldings', 200, A::list([
@@ -305,7 +305,7 @@ final class CertificationPermissionsScreensTest extends AdminScreenTestCase
             'state' => 'current', 'validFrom' => CarbonImmutable::now('UTC')->modify('-1 year')->format('Y-m-d'), 'validUntil' => $until,
             'renewableFrom' => null, 'renewableUntil' => null, 'documents' => [],
             'lastGrant' => ['id' => A::id($word.'Grant'), 'etag' => self::SAMPLE_TAG, 'method' => 'hand', 'grantedBy' => null, 'note' => null, 'grantedAt' => A::MOMENT, 'periodStartsOn' => CarbonImmutable::now('UTC')->modify('-1 year')->format('Y-m-d'), 'sourceEvent' => null, 'unmetRequirements' => null],
-            'refresher' => null, 'revocation' => null, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT, 'lastUsedAt' => $lastUsedAt, 'carries' => ['members.person.list'],
+            'refresher' => null, 'revocation' => null, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT, 'lastUsedAt' => $lastUsedAt, 'carries' => ['members.person.identify', 'members.personList.view'],
         ];
     }
 }

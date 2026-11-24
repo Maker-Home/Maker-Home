@@ -28,7 +28,7 @@ final class CancelEventRegistrationTest extends RegistrationsTestCase
         $event = $this->membersClass(seats: 2, price: 2500);
         $registration = $this->registrations->registered($event, $member)->registrations[0];
         $this->work();
-        $path = '/api/v1/eventRegistrations/'.$registration->public_id.'/cancellation';
+        $path = '/api/v1/eventRegistrations/'.$registration->public_id.'/cancel';
 
         $first = $this->callOperationFromRead('POST', $path, ['reason' => 'I cannot come after all.'], $as)->assertStatus(200)->assertHeader('Cache-Control', 'no-store');
 
@@ -50,7 +50,7 @@ final class CancelEventRegistrationTest extends RegistrationsTestCase
         $registration = $this->registrations->registered($event, $member)->registrations[0];
         $this->work();
 
-        $this->callOperationFromRead('POST', '/api/v1/eventRegistrations/'.$registration->public_id.'/cancellation', [], $as)->assertStatus(200)
+        $this->callOperationFromRead('POST', '/api/v1/eventRegistrations/'.$registration->public_id.'/cancel', [], $as)->assertStatus(200)
             ->assertJsonPath('givenBack.amount', 1000);
     }
 
@@ -73,9 +73,9 @@ final class CancelEventRegistrationTest extends RegistrationsTestCase
         [, $as] = $this->signedIn(person: $member);
         $event = $this->soon(0, 2);
         $registration = $this->registrations->registered($event, $member)->registrations[0];
-        $path = '/api/v1/eventRegistrations/'.$registration->public_id.'/cancellation';
+        $path = '/api/v1/eventRegistrations/'.$registration->public_id.'/cancel';
         $this->travelTo(CarbonImmutable::now()->addHours(3));
-        [, $asAdmin] = $this->signedIn([Permission::EventsRegistrationManage, Permission::MembersPersonView]);
+        [, $asAdmin] = $this->signedIn([Permission::EventsEventPurchaseDelete, Permission::EventsEventRegistrationCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
 
         $this->callOperationFromRead('POST', $path, [], $as)->assertStatus(409)->assertJsonPath('error.code', 'registrationClosed');
         $this->assertNull($this->stored(Registration::class)->whereKey($registration->id)->value('canceled_at'));
@@ -88,7 +88,7 @@ final class CancelEventRegistrationTest extends RegistrationsTestCase
         [, $as] = $this->signedIn(person: $member);
         $registration = $this->registrations->registered($this->membersClass(), $member)->registrations[0];
 
-        $this->callOperationFromRead('POST', '/api/v1/eventRegistrations/'.$registration->public_id.'/cancellation', [], $as)
+        $this->callOperationFromRead('POST', '/api/v1/eventRegistrations/'.$registration->public_id.'/cancel', [], $as)
             ->assertStatus(409)->assertJsonPath('error.code', 'paymentUnderWay');
 
         $this->assertNull($this->stored(Registration::class)->whereKey($registration->id)->value('canceled_at'));
@@ -101,9 +101,9 @@ final class CancelEventRegistrationTest extends RegistrationsTestCase
         $theirs = $this->registrations->registered($this->membersClass(price: 0), $this->member())->registrations[0];
         $mine = $this->registrations->registered($this->membersClass(price: 0), $member)->registrations[0];
 
-        $unknown = $this->callOperationFromRead('POST', '/api/v1/eventRegistrations/'.$this->unknownId()->value.'/cancellation', [], $as)->assertStatus(404);
-        $this->callOperationFromRead('POST', '/api/v1/eventRegistrations/'.$theirs->public_id.'/cancellation', [], $as)->assertStatus(404)->assertJsonPath('error', $unknown->json('error'));
-        $this->callOperationFromRead('POST', '/api/v1/eventRegistrations/'.$mine->public_id.'/cancellation', ['refund' => 100], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $unknown = $this->callOperationFromRead('POST', '/api/v1/eventRegistrations/'.$this->unknownId()->value.'/cancel', [], $as)->assertStatus(404);
+        $this->callOperationFromRead('POST', '/api/v1/eventRegistrations/'.$theirs->public_id.'/cancel', [], $as)->assertStatus(404)->assertJsonPath('error', $unknown->json('error'));
+        $this->callOperationFromRead('POST', '/api/v1/eventRegistrations/'.$mine->public_id.'/cancel', ['refund' => 100], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
         $this->assertNull($this->stored(Registration::class)->whereKey($theirs->id)->value('canceled_at'));
         $this->assertNull($this->stored(Registration::class)->whereKey($mine->id)->value('canceled_at'));
     }

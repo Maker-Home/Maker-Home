@@ -151,11 +151,13 @@ final readonly class IntegrationKeyListReport implements ListReport
 
     /**
      * The permission that views integration keys.
+     *
+     * @return list<Permission>
      */
     #[\Override]
-    public function permission(): Permission
+    public function permissions(): array
     {
-        return Permission::SystemIntegrationKeyView;
+        return [Permission::SystemIntegrationKeyView];
     }
 
     /**

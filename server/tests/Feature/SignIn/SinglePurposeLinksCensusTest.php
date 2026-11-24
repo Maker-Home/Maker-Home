@@ -101,7 +101,7 @@ final class SinglePurposeLinksCensusTest extends SignInTestCase
 
         $this->assertSame($kept->id, (new SinglePurposeLink)->newQuery()->whereKey($link->id)->value('person_id'));
         $this->assertSame(1, $this->entries('singlePurposeLink', $link->public_id, 'updated'));
-        $this->callOperation('POST', '/api/v1/linkExchanges', ['secret' => $secret])->assertStatus(201);
+        $this->callOperation('POST', '/api/v1/linkSessions', ['secret' => $secret])->assertStatus(201);
         $this->assertSame($kept->id, (new SignInSession)->newQuery()->where('type', 'link')->orderByDesc('id')->value('person_id'));
     }
 

@@ -35,10 +35,13 @@ interface SearchSource
     public function group(): SearchGroup;
 
     /**
-     * The permission its group asks, by whose area a personal token its person narrowed is asked the group
+     * The permissions its group asks, the every-record key first and its mine twin where a relationship gives
+     * it, by whose area a personal token its person narrowed is asked the group
      * at all (API-18). The source still asks what the caller may see itself.
+     *
+     * @return list<Permission>
      */
-    public function permission(): Permission;
+    public function permissions(): array;
 
     /**
      * The collection its documents are kept in, with its fields.

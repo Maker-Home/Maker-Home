@@ -208,8 +208,8 @@ final class StorageSwitchTest extends StorageSwitchTestCase
     {
         $today = $this->billingToday();
         $tote = $this->broughtTote($this->payer(), MembershipFacts::addDays($today, 4));
-        $unable = KeysAlone::make($this->app, $this->people, [Permission::MoneySwitchView, Permission::MembersPersonView, Permission::MembersMembershipView]);
-        [, $as] = $this->signedIn([Permission::MoneySwitchView, Permission::MembersPersonView, Permission::MembersMembershipView]);
+        $unable = KeysAlone::make($this->app, $this->people, [Permission::MoneyBillerSwitchView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView]);
+        [, $as] = $this->signedIn([Permission::MoneyBillerSwitchView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView]);
 
         $this->switchStorage($tote, KeysAlone::headers($unable))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->switchStorage($tote, $as)->assertStatus(403)->assertJsonPath('error.permission', 'money.switch.manage');
@@ -234,7 +234,7 @@ final class StorageSwitchTest extends StorageSwitchTestCase
     {
         $today = $this->billingToday();
         $tote = $this->broughtTote($this->payer(), MembershipFacts::addDays($today, 4));
-        [, $as] = $this->signedIn([Permission::MoneySwitchManage]);
+        [, $as] = $this->signedIn([Permission::MoneyBillerSwitchRecordHandedOverMethods, Permission::MoneyBillerSwitchSwitchBiller]);
 
         $hidden = $this->switchStorage($tote, $as)->assertStatus(404);
         $missing = $this->callOperationFromRead('PUT', '/api/v1/recurringItems/'.str_repeat('A', 22).'/biller', ['billedBy' => 'here'], $as)->assertStatus(404);
@@ -264,7 +264,7 @@ final class StorageSwitchTest extends StorageSwitchTestCase
         $switched = $this->broughtTote($payer, MembershipFacts::addDays($today, 4), $term);
         [, $as] = $this->signedIn(self::SWITCHES_STORAGE);
         $this->switchStorage($switched, $as)->assertStatus(200);
-        [, $lists] = $this->signedIn([Permission::MembersRecurringItemList, Permission::MembersPersonView, Permission::MembersMembershipView]);
+        [, $lists] = $this->signedIn([Permission::MembersItemWaitlistEntryView, Permission::MembersRecurringItemView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView]);
         $itemId = $this->stored(Item::class)->whereKey($term->item_id)->sole()->public_id;
 
         $store = $this->callOperation('GET', '/api/v1/recurringItems?itemId='.$itemId.'&billedBy=importSource', headers: $lists)->assertStatus(200)->json('items.*.id');

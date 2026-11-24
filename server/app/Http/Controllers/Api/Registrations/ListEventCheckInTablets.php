@@ -45,7 +45,7 @@ final readonly class ListEventCheckInTablets
      */
     public function __invoke(Request $request, Event $eventId): CheckInTabletList|Refusal
     {
-        $reached = $this->permissions->forRecord(Caller::of($request), Permission::EventsCheckInMake, new EventHardware($eventId));
+        $reached = $this->permissions->forRecord(Caller::of($request), [Permission::EventsCheckInTabletView, Permission::EventsCheckInTabletMineView], new EventHardware($eventId));
         if ($reached instanceof Refusal) {
             return $reached;
         }

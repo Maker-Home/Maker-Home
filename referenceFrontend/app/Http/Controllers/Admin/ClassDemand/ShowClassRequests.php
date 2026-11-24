@@ -71,7 +71,7 @@ final readonly class ShowClassRequests
         if (! $suggestions && $courseId === null) {
             return new RedirectResponse($this->urls->route(self::DEMAND));
         }
-        $unopened = $this->pages->unlessRoleGives(PermissionKey::EventsClassRequestView, ClassDemandTabs::TITLE);
+        $unopened = $this->pages->unlessRoleGives(PermissionKey::EventsClassRequestView, PermissionKey::EventsClassRequestMineView, ClassDemandTabs::TITLE);
         if ($unopened !== null) {
             return $unopened;
         }

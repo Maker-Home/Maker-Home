@@ -63,7 +63,7 @@ final class RosterPhotoTest extends RegistrationsTestCase
     public function test_an_admin_who_reads_the_roster_is_given_the_private_photo_or_else_the_one_given_and_the_list_says_which(): void
     {
         [$event] = $this->twoClasses();
-        [$admin, $as] = $this->signedIn([Permission::EventsRegistrationViewAll, Permission::MembersPersonView]);
+        [$admin, $as] = $this->signedIn([Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         [$both, $givenOnly, $none, $unpaid] = [$this->people->person(), $this->people->person(), $this->people->person(), $this->people->person()];
         $privatePhoto = $this->privatePhoto($both);
         $this->givenPhoto($both);
@@ -89,7 +89,7 @@ final class RosterPhotoTest extends RegistrationsTestCase
     public function test_an_instructor_of_the_class_is_given_it_for_a_registration_confirmed_and_for_none_canceled_or_waiting_to_be_paid(): void
     {
         [$event] = $this->twoClasses();
-        [$admin] = $this->signedIn([Permission::EventsRegistrationManage]);
+        [$admin] = $this->signedIn([Permission::EventsEventPurchaseDelete, Permission::EventsEventRegistrationCreate]);
         $teacher = $this->people->withSignIn();
         $this->teach($event, [$teacher]);
         $as = $this->live($teacher);
@@ -116,7 +116,7 @@ final class RosterPhotoTest extends RegistrationsTestCase
     public function test_an_instructor_of_another_class_one_taken_off_another_member_a_household_adult_and_a_guardian_are_not_given_it(): void
     {
         [$event, $sibling] = $this->twoClasses();
-        [$admin] = $this->signedIn([Permission::EventsRegistrationManage]);
+        [$admin] = $this->signedIn([Permission::EventsEventPurchaseDelete, Permission::EventsEventRegistrationCreate]);
         ['adult' => $adult, 'payer' => $payer] = $this->fixture->family();
         ['guardian' => $guardian, 'minor' => $minor] = $this->people->guardianAndMinor(16);
         $this->privatePhoto($adult);
@@ -148,7 +148,7 @@ final class RosterPhotoTest extends RegistrationsTestCase
     public function test_an_instructor_reads_the_photo_but_not_the_purchases_waiting_list_or_access_records_which_the_events_role_reads(): void
     {
         [$event] = $this->twoClasses();
-        [$admin] = $this->signedIn([Permission::EventsRegistrationManage]);
+        [$admin] = $this->signedIn([Permission::EventsEventPurchaseDelete, Permission::EventsEventRegistrationCreate]);
         $teacher = $this->people->withSignIn();
         $this->teach($event, [$teacher]);
         $asTeacher = $this->live($teacher);
@@ -177,7 +177,7 @@ final class RosterPhotoTest extends RegistrationsTestCase
     public function test_an_instructor_is_given_it_only_with_a_live_second_factor_and_never_with_a_personal_token(): void
     {
         [$event] = $this->twoClasses();
-        [$admin] = $this->signedIn([Permission::EventsRegistrationManage]);
+        [$admin] = $this->signedIn([Permission::EventsEventPurchaseDelete, Permission::EventsEventRegistrationCreate]);
         $teacher = $this->people->withSignIn();
         $this->teach($event, [$teacher]);
         $person = $this->people->person();
@@ -220,14 +220,14 @@ final class RosterPhotoTest extends RegistrationsTestCase
     public function test_a_caller_who_does_not_teach_the_class_is_given_only_a_person_whose_name_they_may_see_and_each_read_of_an_private_photo_is_recorded(): void
     {
         [$event] = $this->twoClasses();
-        [$admin] = $this->signedIn([Permission::EventsRegistrationManage]);
+        [$admin] = $this->signedIn([Permission::EventsEventPurchaseDelete, Permission::EventsEventRegistrationCreate]);
         [$oriented, $giving] = [$this->people->person(), $this->people->person()];
         $this->privatePhoto($oriented);
         $this->givenPhoto($giving);
         $ofOriented = $this->registrations->byAdmin($event, $oriented, $admin);
         $ofGiving = $this->registrations->byAdmin($event, $giving, $admin);
-        [, $blind] = $this->signedIn([Permission::EventsRegistrationViewAll]);
-        [, $sees] = $this->signedIn([Permission::EventsRegistrationViewAll, Permission::MembersPersonView]);
+        [, $blind] = $this->signedIn([Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView]);
+        [, $sees] = $this->signedIn([Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $teacher = $this->people->withSignIn();
         $this->teach($event, [$teacher]);
         $reads = fn (Person $person): int => DB::table('audit_entries')->where('type', 'sensitiveRead')->where('record_public_id', $person->public_id)->where('operation_id', 'readEventRegistrationPhoto')->count();
@@ -246,7 +246,7 @@ final class RosterPhotoTest extends RegistrationsTestCase
     public function test_the_roster_photo_is_not_given_once_the_instructors_right_over_the_class_has_ended(): void
     {
         [$event] = $this->twoClasses();
-        [$admin] = $this->signedIn([Permission::EventsRegistrationManage]);
+        [$admin] = $this->signedIn([Permission::EventsEventPurchaseDelete, Permission::EventsEventRegistrationCreate]);
         $teacher = $this->people->withSignIn();
         $this->teach($event, [$teacher]);
         $person = $this->people->person();
@@ -294,8 +294,8 @@ final class RosterPhotoTest extends RegistrationsTestCase
         $given = $this->givenPhoto($named);
         $draft = $this->events->event('A draft', [$this->category], EventFixture::area($this->ground->area()), $this->at(5), publish: false);
         $this->assertTrue($this->app->make(EventInstructors::class)->set($draft, [$named]));
-        [, $reader] = $this->signedIn([Permission::EventsEventViewAll]);
-        $key = KeysAlone::headers(KeysAlone::make($this->app, $this->people, [Permission::EventsEventViewAll]));
+        [, $reader] = $this->signedIn([Permission::EventsEventView, Permission::EventsEventPublisherView]);
+        $key = KeysAlone::headers(KeysAlone::make($this->app, $this->people, [Permission::EventsEventView, Permission::EventsEventPublisherView]));
         [, $member] = $this->signedIn(person: $this->stored(Person::class)->whereKey($this->fixture->inGoodStanding()->person_id)->firstOrFail());
 
         foreach (['an admin' => $reader, 'a key' => $key] as $who => $headers) {

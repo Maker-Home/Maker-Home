@@ -96,7 +96,7 @@ final class SecurityReportsTest extends ReportsTestCase
         $events->countOverLimit(RateLimitClass::SignIn, CountedBy::Address, $first, $ends);
         $events->countRefusal(SecurityEventType::WrongPassword, $first);
         $events->countRefusal(SecurityEventType::WrongPassword, $first);
-        [, $admin] = $this->signedIn([Permission::ReportsReportRun, Permission::SystemRateLimitView]);
+        [, $admin] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::SystemBlockedAddressView, Permission::SystemSecurityEventView]);
 
         $response = $this->runReport('securityEvents', ['from' => $this->day(-1), 'to' => $this->day(0), 'comparePrevious' => true], $admin);
 
@@ -124,9 +124,9 @@ final class SecurityReportsTest extends ReportsTestCase
         $this->assertInstanceOf(RoleGrant::class, $grants->give($holder, $short, CarbonImmutable::now()->addDay(), ActedBy::system()));
         $this->travel(2)->days();
         $this->app->make(HoldingUses::class)->stamp($holder->publicId(), [HoldingRef::roleGrant($given->id)]);
-        [, $admin] = $this->signedIn([Permission::ReportsReportRun, Permission::SystemRoleView, Permission::MembersPersonView, Permission::ReportsPersonalDataExport, Permission::AccessAreaView]);
-        [, $areaBlind] = $this->signedIn([Permission::ReportsReportRun, Permission::SystemRoleView, Permission::MembersPersonView, Permission::ReportsPersonalDataExport]);
-        [, $nameless] = $this->signedIn([Permission::ReportsReportRun, Permission::SystemRoleView, Permission::ReportsPersonalDataExport]);
+        [, $admin] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::SystemRoleView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::ReportsReportRunExportPersonalData, Permission::AccessAreaView]);
+        [, $areaBlind] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::SystemRoleView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::ReportsReportRunExportPersonalData]);
+        [, $nameless] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::SystemRoleView, Permission::ReportsReportRunExportPersonalData]);
 
         $response = $this->runReport('adminRoles', [], $admin);
 
@@ -181,7 +181,7 @@ final class SecurityReportsTest extends ReportsTestCase
         $this->grantTo($counting, $expiring);
         $this->grantTo($halfway, $expiring);
         $ours = [$expired, $revoked, $neverHeld, $halfway, $counting, $keeper, $ended];
-        [, $admin] = $this->signedIn([Permission::ReportsReportRun, Permission::SystemRoleView, Permission::MembersPersonView, Permission::ReportsPersonalDataExport]);
+        [, $admin] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::SystemRoleView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::ReportsReportRunExportPersonalData]);
 
         $rows = $this->rowsOf($this->runReport('adminRoles', [], $admin), $ours);
 
@@ -209,10 +209,10 @@ final class SecurityReportsTest extends ReportsTestCase
         $needed = $this->certification(null);
         $holder = $this->people->person();
         $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($holder, $this->roleNeeding([Permission::AccessToolView], [$needed]), null, ActedBy::system(), new HoldingLimit(HoldingLimitType::Area, $area->public_id)));
-        $seeing = [Permission::ReportsReportRun, Permission::SystemRoleView, Permission::MembersPersonView, Permission::ReportsPersonalDataExport];
+        $seeing = [Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::SystemRoleView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::ReportsReportRunExportPersonalData];
         [, $admin] = $this->signedIn([...$seeing, Permission::AccessAreaView]);
         [, $areaBlind] = $this->signedIn($seeing);
-        [, $nameless] = $this->signedIn([Permission::ReportsReportRun, Permission::SystemRoleView, Permission::ReportsPersonalDataExport]);
+        [, $nameless] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::SystemRoleView, Permission::ReportsReportRunExportPersonalData]);
         $key = $this->key([...$seeing, Permission::AccessAreaView]);
 
         foreach (['A person' => $admin, 'A key' => $key] as $who => $as) {
@@ -234,7 +234,7 @@ final class SecurityReportsTest extends ReportsTestCase
         foreach ([$first, $last] as $holder) {
             $this->assertInstanceOf(RoleGrant::class, $grants->give($holder, $role, null, ActedBy::system()));
         }
-        [, $admin] = $this->signedIn([Permission::ReportsReportRun, Permission::SystemRoleView, Permission::MembersPersonView, Permission::ReportsPersonalDataExport]);
+        [, $admin] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::SystemRoleView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::ReportsReportRunExportPersonalData]);
         $holdings = $this->app->make(RoleHoldings::class);
         $this->settings->set(ReportsSettings::ROW_LIMIT, $holdings->current()->count() + $holdings->stopped()->count() - 1);
 
@@ -250,7 +250,7 @@ final class SecurityReportsTest extends ReportsTestCase
         $holder = $this->people->person();
         $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($holder, $this->roleNeeding([Permission::AccessToolView], [$due]), null, ActedBy::system()));
         $this->grantTo($holder, $due);
-        [, $admin] = $this->signedIn([Permission::ReportsReportRun, Permission::SystemRoleView, Permission::MembersPersonView, Permission::ReportsPersonalDataExport]);
+        [, $admin] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::SystemRoleView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::ReportsReportRunExportPersonalData]);
 
         $row = $this->rowsOf($this->runReport('adminRoles', [], $admin), [$holder])[$holder->public_id];
 
@@ -265,7 +265,7 @@ final class SecurityReportsTest extends ReportsTestCase
         $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($holder, $this->roleNeeding([Permission::AccessToolView], [$first, $second]), null, ActedBy::system()));
         $this->grantTo($holder, $second);
         $this->grantTo($holder, $first);
-        [, $admin] = $this->signedIn([Permission::ReportsReportRun, Permission::SystemRoleView, Permission::MembersPersonView, Permission::ReportsPersonalDataExport]);
+        [, $admin] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::SystemRoleView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::ReportsReportRunExportPersonalData]);
 
         $row = $this->rowsOf($this->runReport('adminRoles', [], $admin), [$holder])[$holder->public_id];
 
@@ -281,7 +281,7 @@ final class SecurityReportsTest extends ReportsTestCase
         $this->assertInstanceOf(RoleGrant::class, $grants->give($counting, $this->roleNeeding([Permission::AccessToolView], [$lasting]), null, ActedBy::system()));
         $this->assertInstanceOf(RoleGrant::class, $grants->give($stopped, $this->roleNeeding([Permission::AccessToolView], [$missing]), null, ActedBy::system()));
         $this->grantTo($counting, $lasting);
-        [, $admin] = $this->signedIn([Permission::ReportsReportRun, Permission::SystemRoleView, Permission::MembersPersonView, Permission::ReportsPersonalDataExport]);
+        [, $admin] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::SystemRoleView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::ReportsReportRunExportPersonalData]);
 
         $rows = $this->rowsOf($this->runReport('adminRoles', [], $admin), [$counting, $stopped]);
 
@@ -295,7 +295,7 @@ final class SecurityReportsTest extends ReportsTestCase
         $keeper = $this->people->person();
         $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($keeper, $this->roleNeeding([Permission::SystemGlobalAdmin], [$due]), null, ActedBy::system()));
         $this->grantTo($keeper, $due);
-        [, $admin] = $this->signedIn([Permission::ReportsReportRun, Permission::SystemRoleView, Permission::MembersPersonView, Permission::ReportsPersonalDataExport]);
+        [, $admin] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::SystemRoleView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::ReportsReportRunExportPersonalData]);
 
         $row = $this->rowsOf($this->runReport('adminRoles', [], $admin), [$keeper])[$keeper->public_id];
 
@@ -304,10 +304,10 @@ final class SecurityReportsTest extends ReportsTestCase
 
     public function test_admin_roles_is_refused_to_a_caller_who_does_not_view_every_role_given(): void
     {
-        [, $without] = $this->signedIn([Permission::ReportsReportRun, Permission::MembersPersonView, Permission::ReportsPersonalDataExport]);
+        [, $without] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::ReportsReportRunExportPersonalData]);
 
         $this->callOperation('POST', '/api/v1/reports/adminRoles/runs', [], $without)
-            ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', Permission::SystemRoleView->value);
+            ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', Permission::SystemRoleView, Permission::SystemRoleMineView->value);
     }
 
     public function test_admin_roles_reads_the_same_statements_for_more_holdings_that_count_and_more_stopped(): void
@@ -341,20 +341,20 @@ final class SecurityReportsTest extends ReportsTestCase
         $this->assertInstanceOf(Area::class, $area);
         [$roleHolder, $holder, $limited, $nothingHolder, $expiredHolder, $revokedHolder] = array_map(fn (int $each): Person => $this->people->person(), range(1, 6));
         $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($roleHolder, $this->role([Permission::AccessToolView]), null, ActedBy::system()));
-        $everywhere = $this->carrying([Permission::MembersPersonList], validityDays: 30);
+        $everywhere = $this->carrying([Permission::MembersPersonIdentify, Permission::MembersPersonListView], validityDays: 30);
         $withinArea = $this->carrying([Permission::AccessToolView], PermissionsWithin::Area, $area);
         $nothing = $this->carrying([]);
-        $this->grantTo($expiredHolder, $this->carrying([Permission::MembersPersonList], validityDays: 1));
+        $this->grantTo($expiredHolder, $this->carrying([Permission::MembersPersonIdentify, Permission::MembersPersonListView], validityDays: 1));
         $this->travel(1)->days();
         $this->grantTo($holder, $everywhere);
         $this->grantTo($limited, $withinArea);
         $this->grantTo($nothingHolder, $nothing);
         $this->app->make(CertificationHoldings::class)->revoke($this->grantTo($revokedHolder, $everywhere), ActedBy::system(), 'Not safe at the bench.');
         $ours = [$roleHolder, $holder, $limited, $nothingHolder, $expiredHolder, $revokedHolder];
-        $seeing = [Permission::ReportsReportRun, Permission::SystemRoleView, Permission::MembersPersonView, Permission::ReportsPersonalDataExport, Permission::AccessAreaView];
-        [, $admin] = $this->signedIn([...$seeing, Permission::CertificationsHoldingView]);
+        $seeing = [Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::SystemRoleView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::ReportsReportRunExportPersonalData, Permission::AccessAreaView];
+        [, $admin] = $this->signedIn([...$seeing, Permission::CertificationsCertificationHoldingView]);
         [, $holdingsBlind] = $this->signedIn($seeing);
-        [, $nameless] = $this->signedIn([Permission::ReportsReportRun, Permission::SystemRoleView, Permission::ReportsPersonalDataExport, Permission::CertificationsHoldingView]);
+        [, $nameless] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::SystemRoleView, Permission::ReportsReportRunExportPersonalData, Permission::CertificationsCertificationHoldingView]);
 
         $rows = $this->rowsOf($this->runReport('adminRoles', [], $admin), $ours);
 
@@ -387,8 +387,8 @@ final class SecurityReportsTest extends ReportsTestCase
     public function test_admin_roles_gives_the_last_use_of_a_certification_after_a_call_it_let_in(): void
     {
         $holder = $this->people->person();
-        $this->grantTo($holder, $this->carrying([Permission::MembersPersonList]));
-        [$reader, $admin] = $this->signedIn([Permission::ReportsReportRun, Permission::SystemRoleView, Permission::MembersPersonView, Permission::ReportsPersonalDataExport, Permission::CertificationsHoldingView]);
+        $this->grantTo($holder, $this->carrying([Permission::MembersPersonIdentify, Permission::MembersPersonListView]));
+        [$reader, $admin] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::SystemRoleView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::ReportsReportRunExportPersonalData, Permission::CertificationsCertificationHoldingView]);
         $this->assertNull($this->rowsOf($this->runReport('adminRoles', [], $admin), [$holder])[$holder->public_id]['lastUsed']);
         $this->travel(1)->days();
 
@@ -399,7 +399,7 @@ final class SecurityReportsTest extends ReportsTestCase
 
     public function test_admin_roles_reads_the_same_statements_for_more_holders_of_a_certification(): void
     {
-        $certification = $this->carrying([Permission::MembersPersonList]);
+        $certification = $this->carrying([Permission::MembersPersonIdentify, Permission::MembersPersonListView]);
         $more = 20;
         $batch = 200;
         $today = $this->days->today();

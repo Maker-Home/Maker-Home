@@ -42,7 +42,7 @@ final class AnnouncementReadersTest extends AnnouncementsTestCase
         [, $admin] = $this->signedIn(self::ADMIN);
         $made = $this->fiveAnnouncements($admin);
         [, $member] = $this->signedIn();
-        $key = KeysAlone::headers(KeysAlone::make($this->app, $this->people, [Permission::MessagesListView]));
+        $key = KeysAlone::headers(KeysAlone::make($this->app, $this->people, [Permission::MessagesMailingListView]));
         [, $token] = $this->signedInWithPersonalToken();
         [$readerPerson, $reader] = $this->signedIn([Permission::MessagesBroadcastView]);
         // The reader's own personal token, which does whatever the reader may.
@@ -74,7 +74,7 @@ final class AnnouncementReadersTest extends AnnouncementsTestCase
         [, $admin] = $this->signedIn(self::ADMIN);
         $made = $this->fiveAnnouncements($admin);
         [, $member] = $this->signedIn();
-        $key = KeysAlone::headers(KeysAlone::make($this->app, $this->people, [Permission::MessagesListView]));
+        $key = KeysAlone::headers(KeysAlone::make($this->app, $this->people, [Permission::MessagesMailingListView]));
         [, $reader] = $this->signedIn([Permission::MessagesBroadcastView]);
 
         foreach (['scheduled', 'ended'] as $status) {

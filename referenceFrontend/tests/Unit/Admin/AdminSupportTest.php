@@ -40,7 +40,7 @@ final class AdminSupportTest extends TestCase
         $menu = new AdminMenu;
         $menu->add(new AdminMenuEntry('Home', 'admin.home', 0));
         $menu->add(new AdminMenuEntry('People', 'admin.people.index', 20, PermissionKey::MembersPersonList));
-        $menu->add(new AdminMenuEntry('Plans', 'admin.plans.index', 31, PermissionKey::MembersPlanView, PermissionKey::MoneyPlanManage));
+        $menu->add(new AdminMenuEntry('Plans', 'admin.plans.index', 31, PermissionKey::MembersPlanView, PermissionKey::MembersPlanCreate, PermissionKey::MembersPlanEdit));
 
         $labels = static fn (array $entries): array => array_map(static fn (AdminMenuEntry $entry): string => $entry->label, $entries);
 
@@ -51,7 +51,7 @@ final class AdminSupportTest extends TestCase
 
     public function test_access_reads_the_token_once_and_holds_the_keys_it_names(): void
     {
-        $api = $this->signedInApi(['members.person.list', 'system.queue.work']);
+        $api = $this->signedInApi(['members.person.identify', 'members.personList.view', 'system.queue.work']);
         $access = new CurrentPerson(new ApiClient($api), self::signedIn(), new MemoryLogger);
 
         $this->assertTrue($access->holds(PermissionKey::MembersPersonList));

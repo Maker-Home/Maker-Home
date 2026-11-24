@@ -37,10 +37,10 @@ final class ReplayIncomingWebhookTest extends IncomingWebhooksTestCase
         $this->signed($plugin, ['record' => 'r1', 'id' => 'again'])->assertStatus(204);
         $this->workCalls($plugin->id);
         $id = $this->idOf($this->rows($plugin)[0]);
-        [$adminId, $as] = $this->person([Permission::SystemIncomingWebhookReplay]);
+        [$adminId, $as] = $this->person([Permission::SystemIncomingWebhookReplay, Permission::SystemIncomingWebhookRefuse]);
         $this->permissions->reach($adminId, $id);
 
-        $response = $this->callOperation('POST', '/api/v1/incomingWebhooks/'.$id->value.'/replays', headers: $as);
+        $response = $this->callOperation('POST', '/api/v1/incomingWebhooks/'.$id->value.'/replay', headers: $as);
 
         $response->assertStatus(202)->assertJsonPath('state', 'waiting')->assertJsonPath('attempts', 1);
         $this->assertArrayNotHasKey('body', (array) $response->json());
@@ -55,12 +55,12 @@ final class ReplayIncomingWebhookTest extends IncomingWebhooksTestCase
         $this->signed($plugin, ['record' => 'r4', 'id' => 'once'])->assertStatus(204);
         $this->workCalls($plugin->id);
         $id = $this->idOf($this->rows($plugin)[0]);
-        [$adminId, $as] = $this->person([Permission::SystemIncomingWebhookReplay]);
+        [$adminId, $as] = $this->person([Permission::SystemIncomingWebhookReplay, Permission::SystemIncomingWebhookRefuse]);
         $this->permissions->reach($adminId, $id);
         $headers = [...$as, 'Idempotency-Key' => 'replayIncomingWebhook-'.$id->value];
 
-        $first = $this->callOperation('POST', '/api/v1/incomingWebhooks/'.$id->value.'/replays', headers: $headers)->assertStatus(202);
-        $again = $this->callOperation('POST', '/api/v1/incomingWebhooks/'.$id->value.'/replays', headers: $headers)->assertStatus(202);
+        $first = $this->callOperation('POST', '/api/v1/incomingWebhooks/'.$id->value.'/replay', headers: $headers)->assertStatus(202);
+        $again = $this->callOperation('POST', '/api/v1/incomingWebhooks/'.$id->value.'/replay', headers: $headers)->assertStatus(202);
 
         $this->assertSame($first->json(), $again->json());
         $this->assertSame(1, $this->workCalls($plugin->id), 'One job, however often the same press is sent.');
@@ -72,10 +72,10 @@ final class ReplayIncomingWebhookTest extends IncomingWebhooksTestCase
         $plugin = $this->receiver();
         $this->sendCall($plugin->id, '{"record":"r2","id":"forged"}', [ScriptedPlugin::SIGNATURE => 'wrong'])->assertStatus(401);
         $id = $this->idOf($this->rows($plugin)[0]);
-        [$adminId, $as] = $this->person([Permission::SystemIncomingWebhookReplay]);
+        [$adminId, $as] = $this->person([Permission::SystemIncomingWebhookReplay, Permission::SystemIncomingWebhookRefuse]);
         $this->permissions->reach($adminId, $id);
 
-        $response = $this->callOperation('POST', '/api/v1/incomingWebhooks/'.$id->value.'/replays', headers: $as);
+        $response = $this->callOperation('POST', '/api/v1/incomingWebhooks/'.$id->value.'/replay', headers: $as);
         $this->workCalls($plugin->id);
 
         $this->assertAnswersAsDeclared($response);
@@ -110,12 +110,12 @@ final class ReplayIncomingWebhookTest extends IncomingWebhooksTestCase
         $plugin = $this->receiver();
         $this->signed($plugin, ['record' => 'r3', 'id' => 'mine'])->assertStatus(204);
         $id = $this->idOf($this->rows($plugin)[0]);
-        [$adminId, $as] = $this->person([Permission::SystemIncomingWebhookReplay]);
-        [, $other] = $this->person([Permission::SystemIncomingWebhookReplay]);
+        [$adminId, $as] = $this->person([Permission::SystemIncomingWebhookReplay, Permission::SystemIncomingWebhookRefuse]);
+        [, $other] = $this->person([Permission::SystemIncomingWebhookReplay, Permission::SystemIncomingWebhookRefuse]);
         $this->permissions->reach($adminId, $id);
 
-        $this->callOperation('POST', '/api/v1/incomingWebhooks/'.$id->value.'/replays', headers: $other)->assertStatus(404);
-        $this->callOperation('POST', '/api/v1/incomingWebhooks/'.$id->value.'/replays', ['force' => true], $as)
+        $this->callOperation('POST', '/api/v1/incomingWebhooks/'.$id->value.'/replay', headers: $other)->assertStatus(404);
+        $this->callOperation('POST', '/api/v1/incomingWebhooks/'.$id->value.'/replay', ['force' => true], $as)
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['force']]]);
         $this->assertSame('waiting', $this->rows($plugin)[0]->state);
     }
@@ -128,10 +128,10 @@ final class ReplayIncomingWebhookTest extends IncomingWebhooksTestCase
         $this->enable($this->placePlugin());
         $this->enable($plugin->name(), PluginState::Off);
         $id = $this->idOf($this->rows($plugin)[0]);
-        [$adminId, $as] = $this->person([Permission::SystemIncomingWebhookReplay]);
+        [$adminId, $as] = $this->person([Permission::SystemIncomingWebhookReplay, Permission::SystemIncomingWebhookRefuse]);
         $this->permissions->reach($adminId, $id);
 
-        $response = $this->callOperation('POST', '/api/v1/incomingWebhooks/'.$id->value.'/replays', headers: $as);
+        $response = $this->callOperation('POST', '/api/v1/incomingWebhooks/'.$id->value.'/replay', headers: $as);
 
         $this->assertAnswersAsDeclared($response);
         $response->assertStatus(409)->assertJsonPath('error.code', 'pluginSwitchedOff');
@@ -146,14 +146,14 @@ final class ReplayIncomingWebhookTest extends IncomingWebhooksTestCase
         $this->signed($plugin, ['record' => 'r5', 'id' => 'held'])->assertStatus(204);
         $this->workCalls($plugin->id);
         $id = $this->idOf($this->rows($plugin)[0]);
-        [$adminId, $as] = $this->person([Permission::SystemIncomingWebhookReplay]);
+        [$adminId, $as] = $this->person([Permission::SystemIncomingWebhookReplay, Permission::SystemIncomingWebhookRefuse]);
         $this->permissions->reach($adminId, $id);
         config(['database.connections.otherChange' => config('database.connections.'.config('database.default'))]);
         $otherChange = DB::connection('otherChange');
         $otherChange->beginTransaction();
         $this->assertTrue($this->app->make(NamedLock::class)->takeForTransaction(PluginAdministration::storingCallsLock((int) $plugin->recordId), 0, $otherChange));
 
-        $held = $this->callOperation('POST', '/api/v1/incomingWebhooks/'.$id->value.'/replays', headers: $as);
+        $held = $this->callOperation('POST', '/api/v1/incomingWebhooks/'.$id->value.'/replay', headers: $as);
         $otherChange->rollBack();
 
         $this->assertAnswersAsDeclared($held);

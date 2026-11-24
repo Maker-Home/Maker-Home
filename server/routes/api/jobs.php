@@ -8,7 +8,6 @@
 
 declare(strict_types=1);
 
-use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
@@ -30,19 +29,19 @@ use App\Http\Middleware\RequireIfMatch;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/schedulableJobs', [ListSchedulableJobs::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::SystemJobView),
+    CheckPermission::byPath(resource: 'scheduledJob'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::get('/scheduledJobs', [ListScheduledJobs::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::SystemJobView),
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::post('/scheduledJobs', [ScheduleJob::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::SystemJobSchedule),
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
@@ -51,20 +50,20 @@ Route::post('/scheduledJobs', [ScheduleJob::class, '__invoke'])->middleware([
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::delete('/scheduledJobs/{scheduledJobId}', [RemoveScheduledJob::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::SystemJobSchedule),
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     RequireIfMatch::of('scheduledJobId'),
 ]);
 Route::get('/scheduledJobRuns', [ListScheduledJobRuns::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::SystemJobView),
+    CheckPermission::byPath(resource: 'scheduledJob'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::get('/jobQueueItems', [ListJobQueueItems::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::SystemJobView),
+    CheckPermission::byPath(resource: 'job'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),

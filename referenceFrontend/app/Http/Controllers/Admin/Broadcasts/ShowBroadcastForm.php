@@ -66,7 +66,7 @@ final readonly class ShowBroadcastForm
             }
         }
         $token = $this->access->token();
-        $readsLists = $this->access->holds(PermissionKey::MessagesListView) && $token instanceof CurrentToken && $token->rolePowersLive;
+        $readsLists = $this->access->holds(PermissionKey::MessagesMailingListView) && $token instanceof CurrentToken && $token->rolePowersLive;
         $lists = $readsLists ? $this->api->listMailingLists(limit: self::MOST) : null;
         $transports = $this->access->holds(PermissionKey::SystemPluginView)
             ? $this->api->listPlugins(Capability::MessageTransportInterface, null, null, self::MOST)

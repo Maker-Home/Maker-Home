@@ -184,7 +184,7 @@ final readonly class Person implements PersonRecordSight, RowAnswer
     public ?ReferralCounts $referrals;
 
     /** @var ?ReferredBy The referral they joined by, with the member who referred them and where it stands now, worked out at each read; null where they joined by none (REF-1, REF-4). */
-    #[Visibility(VisibilityClass::Account)] #[ShownWith(Permission::MembersMembershipList, countsAsUse: false)] #[Derived]
+    #[Visibility(VisibilityClass::Account)] #[ShownWith(Permission::MembersReferralView, countsAsUse: false)] #[Derived]
     public ?ReferredBy $referredBy;
 
     /** @var ?Suspension The suspension that holds now. */

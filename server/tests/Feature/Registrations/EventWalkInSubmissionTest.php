@@ -54,7 +54,7 @@ final class EventWalkInSubmissionTest extends EventWalkInsTestCase
         $this->work();
 
         $this->assertNotNull($this->stored(Registration::class)->whereKey($walkIn->id)->sole()->confirmed_at, 'The charge settled confirms the seat.');
-        [, $admin] = $this->signedIn([Permission::EventsAttendanceTake, Permission::EventsEventManage, Permission::EventsRegistrationViewAll, Permission::MembersPersonView], person: $this->member(null));
+        [, $admin] = $this->signedIn([Permission::EventsEventSubmitAttendance, Permission::EventsEventAttendanceEdit, Permission::EventsEventCheckInDelete, Permission::EventsEventCheckInEdit, Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView], person: $this->member(null));
         $this->assertSame([$absent->public_id => 'noShow', $walkIn->public_id => null], $this->attendance($event, $admin), 'On no roster while attendance was taken: no no-show.');
 
         $this->answered($this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/checkIns', ['eventRegistrationId' => $walkIn->public_id, 'meetingId' => $meeting->public_id], $admin), 201, 'an admin who manages events checks them in');
@@ -115,7 +115,7 @@ final class EventWalkInSubmissionTest extends EventWalkInsTestCase
      */
     private function submit(Event $event, Person $teacher): TestResponse
     {
-        return $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/attendanceSubmission', headers: [...$this->signedIn(person: $teacher)[1], 'Idempotency-Key' => 'submit-'.$this->unknownId()->value]);
+        return $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/submitAttendance', headers: [...$this->signedIn(person: $teacher)[1], 'Idempotency-Key' => 'submit-'.$this->unknownId()->value]);
     }
 
     /**

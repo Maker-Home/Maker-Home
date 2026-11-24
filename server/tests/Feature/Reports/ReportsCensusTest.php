@@ -49,7 +49,7 @@ final class ReportsCensusTest extends ReportsTestCase
     #[Group('slow')]
     public function test_a_merge_moves_a_persons_views_and_runs_to_the_person_kept(): void
     {
-        [$merged, $headers] = $this->signedIn([Permission::ReportsReportRun, Permission::MembersPersonList]);
+        [$merged, $headers] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView]);
         $this->callOperation('POST', '/api/v1/savedViews', ['reportKey' => 'peopleList', 'name' => 'Mine'], [...$headers, 'Idempotency-Key' => $this->ids->next()->value])->assertStatus(201);
         $runId = (string) $this->callOperation('POST', '/api/v1/reports/peopleList/runs', [], $headers)->assertStatus(202)->json('id');
         $kept = $this->people->person();

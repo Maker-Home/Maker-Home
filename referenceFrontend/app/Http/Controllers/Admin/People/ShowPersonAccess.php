@@ -88,17 +88,17 @@ final readonly class ShowPersonAccess
             'mayReset' => $this->access->holds(PermissionKey::MembersSecondFactorReset),
             'signInsRevocable' => PersonSignIns::revocableBy($this->access, $person->id),
             'mayMerge' => $this->access->holds(PermissionKey::MembersPersonList) && ($this->access->holds(PermissionKey::MembersPersonMerge) || $this->access->holds(PermissionKey::MembersPersonMergeWithSignIn)),
-            'mayGrant' => $this->access->holds(PermissionKey::CertificationsHoldingGrant),
-            'mayRevoke' => $this->access->holds(PermissionKey::CertificationsHoldingRevoke),
-            'mayAssign' => $this->access->holds(PermissionKey::AccessAccessCardAssign),
-            'mayUnassign' => $this->access->holds(PermissionKey::AccessAccessCardUnassign),
-            'mayRevokeBadge' => $this->access->holds(PermissionKey::AccessBadgeEnrollmentRevoke),
+            'mayGrant' => $this->access->holds(PermissionKey::CertificationsCertificationHoldingCreate),
+            'mayRevoke' => $this->access->holds(PermissionKey::CertificationsCertificationHoldingRevoke),
+            'mayAssign' => $this->access->holds(PermissionKey::AccessAccessCardCreate),
+            'mayUnassign' => $this->access->holds(PermissionKey::AccessAccessCardDelete, PermissionKey::AccessAccessCardMineDelete),
+            'mayRevokeBadge' => $this->access->holds(PermissionKey::AccessBadgeEnrollmentDelete, PermissionKey::AccessBadgeEnrollmentMineDelete),
             'mayViewScans' => $this->access->holds(PermissionKey::AccessRecordView),
-            'certifications' => $this->access->holds(PermissionKey::CertificationsHoldingView)
+            'certifications' => $this->access->holds(PermissionKey::CertificationsCertificationHoldingView, PermissionKey::CertificationsCertificationHoldingMineView)
                 ? $this->part($this->api->listPersonCertificationHoldings($personId), 'listPersonCertificationHoldings') : null,
-            'accessCards' => $this->access->holds(PermissionKey::AccessAccessCardView)
+            'accessCards' => $this->access->holds(PermissionKey::AccessAccessCardView, PermissionKey::AccessAccessCardMineView)
                 ? $this->part($this->api->listAccessCards($personId, $cardsCursor, self::PAGE), 'listAccessCards') : null,
-            'phones' => $this->access->holds(PermissionKey::AccessBadgeEnrollmentView)
+            'phones' => $this->access->holds(PermissionKey::AccessBadgeEnrollmentView, PermissionKey::AccessBadgeEnrollmentMineView)
                 ? $this->part($this->api->listBadgeEnrollments($personId, $phonesCursor, self::PAGE), 'listBadgeEnrollments') : null,
             'zone' => $this->time->zone(),
         ])->render());

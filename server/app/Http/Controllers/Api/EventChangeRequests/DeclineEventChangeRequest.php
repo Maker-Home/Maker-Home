@@ -52,7 +52,7 @@ final readonly class DeclineEventChangeRequest
     public function __invoke(DeclineEventChangeRequestRequest $request, EventChangeRequestRecord $eventChangeRequestId): EventChangeRequest|Refusal
     {
         $caller = Caller::of($request);
-        $manages = $this->permissions->forOperation($caller, Permission::EventsEventManage);
+        $manages = $this->permissions->forOperation($caller, Permission::EventsEventEdit);
         if ($manages instanceof Refusal) {
             return $manages;
         }

@@ -33,12 +33,12 @@ final readonly class RegistrationNoShow implements ShownForRecord
      * @param  ?Registration  $record  The registration the permission of a field shown with one is asked of; null where the caller is to be given none of them.
      */
     public function __construct(
-        #[ShownWith(Permission::EventsRegistrationBlockView, Permission::EventsRegistrationRegister)] #[Derived] public bool $counts,
-        #[ShownWith(Permission::EventsRegistrationBlockView, Permission::EventsRegistrationRegister)] #[Derived] public ?int $step,
+        #[ShownWith(Permission::EventsRegistrationBlockView, Permission::EventsEventRegistrationMineAcknowledgeNoShow)] #[Derived] public bool $counts,
+        #[ShownWith(Permission::EventsRegistrationBlockView, Permission::EventsEventRegistrationMineAcknowledgeNoShow)] #[Derived] public ?int $step,
         public ?\DateTimeInterface $acknowledgedAt,
         public ?\DateTimeInterface $excusedAt,
-        #[ShownWith(Permission::EventsRegistrationBlockView, Permission::EventsRegistrationRegister, Permission::EventsRegistrationAppealNoShow)] #[Derived] public ?\DateTimeInterface $appealUntil = null,
-        #[ShownWith(Permission::EventsRegistrationBlockView, Permission::EventsRegistrationRegister, Permission::EventsRegistrationAppealNoShow)] #[Derived] public ?RegistrationNoShowAppeal $appeal = null,
+        #[ShownWith(Permission::EventsRegistrationBlockView, Permission::EventsEventRegistrationMineAcknowledgeNoShow, Permission::EventsNoShowAppealMineCreate)] #[Derived] public ?\DateTimeInterface $appealUntil = null,
+        #[ShownWith(Permission::EventsRegistrationBlockView, Permission::EventsEventRegistrationMineAcknowledgeNoShow, Permission::EventsNoShowAppealMineCreate)] #[Derived] public ?RegistrationNoShowAppeal $appeal = null,
         private ?Registration $record = null,
     ) {}
 

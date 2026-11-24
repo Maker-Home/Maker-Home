@@ -51,7 +51,7 @@ final class CarriedPermissionGrantsTest extends CertificationSourcesTestCase
     use CarriedPermissions;
 
     /** What granting by hand asks, beside what the certification carries: seeing the person, and granting. */
-    private const array GRANTING = [Permission::CertificationsHoldingGrant, Permission::MembersPersonView];
+    private const array GRANTING = [Permission::CertificationsCertificationHoldingCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView];
 
     public function test_a_holder_through_a_certification_grants_it_to_nobody_and_a_role_holder_and_a_system_admin_do(): void
     {
@@ -98,13 +98,13 @@ final class CarriedPermissionGrantsTest extends CertificationSourcesTestCase
 
     public function test_within_a_course_a_role_at_that_course_covers_it_and_one_at_another_course_does_not(): void
     {
-        $instructors = $this->carrying([Permission::CertificationsHoldingRevoke], PermissionsWithin::Course);
+        $instructors = $this->carrying([Permission::CertificationsCertificationHoldingRevoke], PermissionsWithin::Course);
         $course = $this->courseTaughtBy($instructors);
         $another = $this->courseTaughtBy(null);
         [$elsewhere, $asElsewhere] = $this->signedIn(self::GRANTING);
-        $this->giveWithin($elsewhere, [Permission::CertificationsHoldingRevoke], new HoldingLimit(HoldingLimitType::Course, $another->public_id));
+        $this->giveWithin($elsewhere, [Permission::CertificationsCertificationHoldingRevoke], new HoldingLimit(HoldingLimitType::Course, $another->public_id));
         [$there, $asThere] = $this->signedIn(self::GRANTING);
-        $this->giveWithin($there, [Permission::CertificationsHoldingRevoke], new HoldingLimit(HoldingLimitType::Course, $course->public_id));
+        $this->giveWithin($there, [Permission::CertificationsCertificationHoldingRevoke], new HoldingLimit(HoldingLimitType::Course, $course->public_id));
         [, $asNoRole] = $this->signedIn(self::GRANTING);
 
         $this->grant($asNoRole, $this->people->person(), $instructors)->assertJsonPath('error.code', 'permissionNotHeld');
@@ -133,7 +133,7 @@ final class CarriedPermissionGrantsTest extends CertificationSourcesTestCase
         $byRole = KeysAlone::make($this->app, $this->people, [...self::GRANTING, ...$carried]);
         $fewer = KeysAlone::make($this->app, $this->people, self::GRANTING);
         $maker = $this->people->person();
-        $this->give($maker, [Permission::SystemIntegrationKeyManage, ...self::GRANTING]);
+        $this->give($maker, [Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace, ...self::GRANTING]);
         $this->grantTo($maker, $this->carrying([Permission::AccessAreaView]));
         $byCertification = DB::transaction(fn (): MadeKey => $this->app->make(IntegrationKeyService::class)->make('Key '.bin2hex(random_bytes(6)), [...self::GRANTING, ...$carried], null, null, $maker->publicId()));
         $given = $this->people->person();
@@ -200,9 +200,9 @@ final class CarriedPermissionGrantsTest extends CertificationSourcesTestCase
         $fixture = $this->app->make(AreaFixture::class);
         $areaFacts = $fixture->area();
         $byArea = $this->carrying([Permission::AccessAreaView], PermissionsWithin::Area, $this->area($areaFacts->id));
-        $byCourse = $this->carrying([Permission::CertificationsHoldingRevoke], PermissionsWithin::Course);
+        $byCourse = $this->carrying([Permission::CertificationsCertificationHoldingRevoke], PermissionsWithin::Course);
         $course = $this->courseTaughtBy($byCourse);
-        $unlimitable = $this->carrying([Permission::MembersPersonView], PermissionsWithin::Area, $this->area($fixture->area('Shop')->id));
+        $unlimitable = $this->carrying([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView], PermissionsWithin::Area, $this->area($fixture->area('Shop')->id));
         $fixture->retireStillNamed($areaFacts);
         $this->app->make(Courses::class)->retire($course);
         [$admin, $as] = $this->signedIn([Permission::SystemGlobalAdmin]);
@@ -218,7 +218,7 @@ final class CarriedPermissionGrantsTest extends CertificationSourcesTestCase
 
     public function test_nobody_renews_their_own_holding_and_holders_renew_each_other(): void
     {
-        $steward = $this->carrying([Permission::AccessAreaView, Permission::CertificationsHoldingGrant, Permission::MembersPersonView], validityDays: self::VALIDITY_DAYS);
+        $steward = $this->carrying([Permission::AccessAreaView, Permission::CertificationsCertificationHoldingCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView], validityDays: self::VALIDITY_DAYS);
         [$one, $asOne] = $this->signedIn();
         [$other] = $this->signedIn();
         $this->grantTo($one, $steward);
@@ -242,9 +242,9 @@ final class CarriedPermissionGrantsTest extends CertificationSourcesTestCase
         $kept = $this->people->person();
         $holding = $this->grantTo($merged, $steward);
         $this->travel(self::VALIDITY_DAYS + 3)->days();
-        [, $asMerger] = $this->signedIn([Permission::MembersPersonMerge, Permission::MembersPersonView]);
+        [, $asMerger] = $this->signedIn([Permission::MembersPersonMerge, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         [, $asAdmin] = $this->signedIn([Permission::SystemGlobalAdmin]);
-        $merge = fn (array $as): TestResponse => $this->callOperation('POST', '/api/v1/people/'.$kept->public_id.'/merges', ['mergedPersonId' => $merged->public_id], $this->withTagOf('/api/v1/people/'.$kept->public_id, $as));
+        $merge = fn (array $as): TestResponse => $this->callOperation('POST', '/api/v1/people/'.$kept->public_id.'/merge', ['mergedPersonId' => $merged->public_id], $this->withTagOf('/api/v1/people/'.$kept->public_id, $as));
 
         $merge($asMerger)->assertStatus(403)->assertJsonPath('error.code', 'roleHolder')
             ->assertJsonPath('error.message', "The record merged away holds {$steward->name}, which carries permissions, so a system admin merges them.");
@@ -273,9 +273,9 @@ final class CarriedPermissionGrantsTest extends CertificationSourcesTestCase
         foreach ([$due, $expired, $lapsed, $revoked] as $holder) {
             $this->grantTo($holder, $steward);
         }
-        [, $as] = $this->signedIn([...self::GRANTING, Permission::CertificationsHoldingRevoke]);
+        [, $as] = $this->signedIn([...self::GRANTING, Permission::CertificationsCertificationHoldingRevoke]);
 
-        $revocation = $this->callOperationFromRead('PUT', '/api/v1/certificationHoldings/'.$this->holdingOf($revoked, $steward)->public_id.'/revocation', ['reason' => 'Left the crew.'], $as);
+        $revocation = $this->callOperationFromRead('POST', '/api/v1/certificationHoldings/'.$this->holdingOf($revoked, $steward)->public_id.'/revoke', ['reason' => 'Left the crew.'], $as);
         $revocation->assertStatus(200)->assertJsonPath('state', 'revoked');
         $this->grant($as, $revoked, $steward)->assertJsonPath('error.code', 'permissionNotHeld');
         $this->travel(self::VALIDITY_DAYS - self::RENEWAL_OPENS_DAYS + 2)->days();
@@ -292,7 +292,7 @@ final class CarriedPermissionGrantsTest extends CertificationSourcesTestCase
     public function test_the_system_grants_it_as_before_by_hand_and_to_a_course_s_instructors(): void
     {
         $steward = $this->carrying([Permission::AccessAreaView]);
-        $instructors = $this->carrying([Permission::CertificationsHoldingRevoke], PermissionsWithin::Course);
+        $instructors = $this->carrying([Permission::CertificationsCertificationHoldingRevoke], PermissionsWithin::Course);
         $course = $this->courseTaughtBy($instructors);
         $person = $this->people->person();
 

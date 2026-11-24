@@ -40,7 +40,7 @@ final class TabletSetUpByPermissionTest extends HardwareTestCase
         $tablet = $this->tablet($signedIn['headers'], null);
 
         $made = $this->setUpWithKey($signedIn['headers'], $tablet, HardwareType::CheckInTablet, $this->ending())->assertStatus(201)
-            ->assertJsonPath('integrationKey.permissions', ['events.checkIn.make', 'events.signatureRequest.make']);
+            ->assertJsonPath('integrationKey.permissions', ['events.checkInSignatureRequest.create', 'events.checkInTablet.create', 'events.checkInTablet.delete', 'events.checkInTablet.view', 'events.eventCheckIn.create', 'events.eventRegistrationSearch.view', 'events.signatureRequest.create']);
 
         $this->assertHoldsTheSignatureRequest((string) $made->json('integrationKey.id'));
     }
@@ -53,8 +53,8 @@ final class TabletSetUpByPermissionTest extends HardwareTestCase
         $steward = $this->steward($own, Level::Edit);
 
         $made = $this->setUpWithKey($steward, $tablet, HardwareType::CheckInTablet, $this->ending())->assertStatus(201)
-            ->assertJsonPath('integrationKey.permissions', ['events.checkIn.make', 'events.signatureRequest.make'])
-            ->assertJsonPath('integrationKey.permissionsHeld', ['events.checkIn.make', 'events.signatureRequest.make']);
+            ->assertJsonPath('integrationKey.permissions', ['events.checkInSignatureRequest.create', 'events.checkInTablet.create', 'events.checkInTablet.delete', 'events.checkInTablet.view', 'events.eventCheckIn.create', 'events.eventRegistrationSearch.view', 'events.signatureRequest.create'])
+            ->assertJsonPath('integrationKey.permissionsHeld', ['events.checkInSignatureRequest.create', 'events.checkInTablet.create', 'events.checkInTablet.delete', 'events.checkInTablet.view', 'events.eventCheckIn.create', 'events.eventRegistrationSearch.view', 'events.signatureRequest.create']);
 
         $this->assertHoldsTheSignatureRequest((string) $made->json('integrationKey.id'));
     }
@@ -95,7 +95,7 @@ final class TabletSetUpByPermissionTest extends HardwareTestCase
      */
     private function steward(string $areaId, Level $events): array
     {
-        $steward = $this->admin([Area::System->value => Level::Manage, Area::Events->value => $events], [Permission::ReportsPersonalDataExport]);
+        $steward = $this->admin([Area::System->value => Level::Manage, Area::Events->value => $events], [Permission::ReportsReportRunExportPersonalData]);
         $levels = [];
         foreach (Area::cases() as $area) {
             $levels[$area->value] = $area === Area::Access ? Level::Manage : Level::None;
@@ -129,7 +129,7 @@ final class TabletSetUpByPermissionTest extends HardwareTestCase
         $caller = new Caller(CredentialType::IntegrationKey, integrationKeyId: $key->publicId());
         $answer = $this->app->make(PermissionAnswer::class);
 
-        $this->assertTrue($answer->holdsForEveryRecord($caller, Permission::EventsSignatureRequestMake));
+        $this->assertTrue($answer->holdsForEveryRecord($caller, Permission::EventsSignatureRequestCreate));
         $this->assertNotTrue($answer->holdsForEveryRecord($caller, Permission::EventsCheckInMake));
     }
 }

@@ -43,10 +43,10 @@ final readonly class OnboardingReads
      * named instead.
      */
     public const array STEPS = [
-        Permission::MembersIdentityCheckRecord,
-        Permission::MembersPrivatePhotoSet,
-        Permission::MembersCourseFieldSet,
-        Permission::AccessAccessCardAssign,
+        Permission::MembersIdentityCheckCreate,
+        Permission::MembersPrivatePhotoEdit,
+        Permission::MembersCourseFieldEdit,
+        Permission::AccessAccessCardCreate,
     ];
 
     /**
@@ -162,9 +162,9 @@ final readonly class OnboardingReads
     public function shows(Caller $caller, Person $person, Requirement $requirement, bool $everyone): bool
     {
         $permission = match ($requirement->type) {
-            RequirementType::IdentityCheck => Permission::MembersIdentityCheckRecord,
-            RequirementType::Agreement => Permission::MembersAgreementRecordPaper,
-            RequirementType::Credential => $requirement->accepts === CredentialAccepts::Badge ? Permission::MembersPersonList : Permission::AccessAccessCardAssign,
+            RequirementType::IdentityCheck => Permission::MembersIdentityCheckCreate,
+            RequirementType::Agreement => Permission::MembersPaperSignatureCreate,
+            RequirementType::Credential => $requirement->accepts === CredentialAccepts::Badge ? Permission::MembersPersonIdentify : Permission::AccessAccessCardCreate,
         };
         if ($this->tokenRefusal($caller, $permission) !== null) {
             return false;

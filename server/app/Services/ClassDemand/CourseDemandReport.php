@@ -205,11 +205,13 @@ final readonly class CourseDemandReport implements ReportDefinition
      * classes, waiting lists and requests. The permission of a course's demand is not it, since a person
      * who teaches a course holds that one for their own course alone and a report's rows name no course
      * to ask it of.
+     *
+     * @return list<Permission>
      */
     #[\Override]
-    public function permission(): Permission
+    public function permissions(): array
     {
-        return Permission::EventsEventViewAll;
+        return [Permission::EventsEventView];
     }
 
     /**

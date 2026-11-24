@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Admin\Hardware;
 use App\ApiClient\ApiClient;
 use App\ApiClient\Omitted;
 use App\ApiClient\Refusal;
-use App\ApiClient\SetHardwareDemonstrationRequest;
+use App\ApiClient\StartHardwareDemonstrationRequest;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\FormOutcome;
 use App\Services\Admin\OrganizationTime;
@@ -21,7 +21,7 @@ use Illuminate\Http\Request;
 
 /**
  * `PUT /admin/hardware/{hardwareId}/demonstration`: put a reader in a demonstration, in place of any
- * it was in (`setHardwareDemonstration`, docs/design.md R576, D240). The demonstration is the one
+ * it was in (`startHardwareDemonstration`, docs/design.md R576, D240). The demonstration is the one
  * chosen, or the name typed where another was chosen; its end is the moment typed, in the organization's
  * time, or none, and the server then sets its own. The server asks the person to confirm it is them, and
  * the dialog follows.
@@ -74,11 +74,11 @@ final readonly class StartDemonstration
         }
         $etag = RecordTags::sent($request);
         if ($etag === null) {
-            return $this->outcome->untagged($request, 'setHardwareDemonstration', self::FORM, $backTo);
+            return $this->outcome->untagged($request, 'startHardwareDemonstration', self::FORM, $backTo);
         }
-        $set = $this->api->setHardwareDemonstration($hardwareId, new SetHardwareDemonstrationRequest($name, $endsAt ?? Omitted::Field), $etag);
+        $set = $this->api->startHardwareDemonstration($hardwareId, new StartHardwareDemonstrationRequest($name, $endsAt ?? Omitted::Field), $etag);
         if ($set instanceof Refusal) {
-            return $this->outcome->refused($request, $set, 'setHardwareDemonstration', self::FORM, $backTo, ['hardwareId' => $hardwareId]);
+            return $this->outcome->refused($request, $set, 'startHardwareDemonstration', self::FORM, $backTo, ['hardwareId' => $hardwareId]);
         }
 
         return $this->outcome->done($request, $this->urls->route('admin.hardware.index'), $set->name.' is showing the demonstration '.ReaderDemonstrations::titleOf($name).'. It lets nobody in until the demonstration ends.');

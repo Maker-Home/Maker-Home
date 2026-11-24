@@ -38,7 +38,7 @@ final class ImportSettlingTest extends ImportsTestCase
     public function test_a_record_not_placed_is_linked_to_a_person_by_hand_and_the_run_says_it_is_settled(): void
     {
         $source = $this->source();
-        [$adminId, $as] = $this->signedIn([Permission::SystemImportRun, Permission::SystemImportView]);
+        [$adminId, $as] = $this->signedIn([Permission::SystemImportLinkCreate, Permission::SystemImportLinkDelete, Permission::SystemImportRunCreate, Permission::SystemImportRunSettleGoneRecord, Permission::SystemImportRunView]);
         $email = 'unconfirmed-'.$this->tail().'@example.org';
         $person = $this->app->make(PersonRecords::class)->create(new NewPerson(legalName: 'Sedge Sample', email: $email));
         $this->permissions->reach($adminId, $person->public_id);
@@ -67,8 +67,8 @@ final class ImportSettlingTest extends ImportsTestCase
     public function test_linking_by_hand_refuses_what_it_declares_and_another_persons_id_is_not_found(): void
     {
         $source = $this->source();
-        [$adminId, $as] = $this->signedIn([Permission::SystemImportRun]);
-        [, $otherAdmin] = $this->signedIn([Permission::SystemImportRun]);
+        [$adminId, $as] = $this->signedIn([Permission::SystemImportLinkCreate, Permission::SystemImportLinkDelete, Permission::SystemImportRunCreate, Permission::SystemImportRunSettleGoneRecord]);
+        [, $otherAdmin] = $this->signedIn([Permission::SystemImportLinkCreate, Permission::SystemImportLinkDelete, Permission::SystemImportRunCreate, Permission::SystemImportRunSettleGoneRecord]);
         $first = $this->people->person();
         $second = $this->people->person();
         $this->permissions->reach($adminId, $first->public_id, $second->public_id);

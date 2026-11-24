@@ -9,12 +9,12 @@
 
 declare(strict_types=1);
 
-use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Contract\NoIfMatch;
+use App\Enums\Permissions\BuiltInHolder;
 use App\Http\Controllers\Api\FrontendSecondFactorAgain\BeginSecondFactorAgain;
 use App\Http\Controllers\Api\FrontendSecondFactorAgain\GiveSecondFactorAgain;
 use App\Http\Middleware\CheckPermission;
@@ -28,7 +28,7 @@ use Illuminate\Support\Facades\Route;
 
 // The browser's own sign-in session, which the token names, so the path names no record.
 $own = [
-    CheckPermission::ownRecords(Permission::MembersSignInOwn),
+    CheckPermission::byPath(resource: 'signIn', onlyFor: [BuiltInHolder::SignedIn]),
     RateLimit::using(RateLimitClass::SignIn),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),

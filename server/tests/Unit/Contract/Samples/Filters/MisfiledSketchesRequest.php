@@ -18,7 +18,7 @@ use App\Support\Contract\ShownWith;
 #[Filter('width')]
 #[Filter('search', reads: 'title')]
 #[Filter('search', reads: 'title')]
-#[Filter('priceFrom', reads: 'price', shownWith: new ShownWith(Permission::MoneyAccountView))]
+#[Filter('priceFrom', reads: 'price', shownWith: new ShownWith(Permission::MoneyAccountView, Permission::MoneyAccountMineView))]
 final class MisfiledSketchesRequest extends ApiRequest
 {
     /**

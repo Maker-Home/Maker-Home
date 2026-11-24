@@ -49,7 +49,7 @@ final class RoleNeedsTest extends RoleNeedsTestCase
         $start = now()->toImmutable();
         [$holder] = $this->signedIn();
         $needed = $this->expiring();
-        $this->giveRole($holder, $this->roleNeeding([Permission::MembersPersonList], [$needed]));
+        $this->giveRole($holder, $this->roleNeeding([Permission::MembersPersonIdentify, Permission::MembersPersonListView], [$needed]));
 
         $this->assertRefusedWith('permissionMissing', $this->answers()->forOperation($this->callerNow($holder), Permission::MembersPersonList), 'Never held, it does not count.');
         $this->grantTo($holder, $needed);
@@ -72,12 +72,12 @@ final class RoleNeedsTest extends RoleNeedsTestCase
         [$plain] = $this->signedIn();
         $expiring = $this->expiring();
         $forever = $this->carrying([]);
-        $role = $this->roleNeeding([Permission::MembersPersonList], [$expiring]);
-        $both = $this->roleNeeding([Permission::MembersPersonList], [$expiring, $forever]);
+        $role = $this->roleNeeding([Permission::MembersPersonIdentify, Permission::MembersPersonListView], [$expiring]);
+        $both = $this->roleNeeding([Permission::MembersPersonIdentify, Permission::MembersPersonListView], [$expiring, $forever]);
         $this->giveRole($lapses, $role);
         $this->giveRole($revoked, $role);
         $this->giveRole($halfway, $both);
-        $this->giveRole($plain, $this->roleNeeding([Permission::MembersPersonList], []));
+        $this->giveRole($plain, $this->roleNeeding([Permission::MembersPersonIdentify, Permission::MembersPersonListView], []));
         $this->grantTo($lapses, $expiring);
         $this->grantTo($revoked, $expiring);
         $this->grantTo($halfway, $expiring);
@@ -97,7 +97,7 @@ final class RoleNeedsTest extends RoleNeedsTestCase
         $start = now()->toImmutable();
         $holder = $this->people->person();
         $needed = $this->expiring();
-        $role = $this->roleNeeding([Permission::MembersPersonList], [$needed]);
+        $role = $this->roleNeeding([Permission::MembersPersonIdentify, Permission::MembersPersonListView], [$needed]);
         $board = $this->stored(Role::class)->where('starting_key', StartingRoles::keyOf(StartingRoles::BOARD))->sole();
         $this->setNeeds($board, [$needed]);
         $this->giveRole($holder, $role);
@@ -127,7 +127,7 @@ final class RoleNeedsTest extends RoleNeedsTestCase
 
     public function test_a_key_whose_maker_held_the_permission_only_through_the_role_keeps_it_and_has_outlived_its_maker(): void
     {
-        $made = $this->key([Permission::MembersPersonList]);
+        $made = $this->key([Permission::MembersPersonIdentify, Permission::MembersPersonListView]);
         $keys = $this->app->make(IntegrationKeyService::class);
         $this->assertContains(Permission::MembersPersonList, $keys->heldBy($made->key->publicId()));
         $role = $this->stored(Role::class)->whereKey($this->stored(RoleGrant::class)->where('person_id', $this->makerOf($made)->id)->sole()->role_id)->sole();
@@ -144,7 +144,7 @@ final class RoleNeedsTest extends RoleNeedsTestCase
         $start = now()->toImmutable();
         $holder = $this->people->person();
         $needed = $this->expiring();
-        $this->giveRole($holder, $this->roleNeeding([Permission::MembersPersonList], [$needed]));
+        $this->giveRole($holder, $this->roleNeeding([Permission::MembersPersonIdentify, Permission::MembersPersonListView], [$needed]));
         $this->grantTo($holder, $needed);
         $headers = $this->callers->withPersonalToken($holder)['headers'];
         $this->callOperation('GET', '/api/v1/people?limit=1', headers: $headers)->assertStatus(200);
@@ -166,7 +166,7 @@ final class RoleNeedsTest extends RoleNeedsTestCase
     {
         [, $headers] = $this->signedIn();
         $other = $this->people->person();
-        $this->giveRole($other, $this->roleNeeding([Permission::MembersPersonList], [$this->carrying([])]));
+        $this->giveRole($other, $this->roleNeeding([Permission::MembersPersonIdentify, Permission::MembersPersonListView], [$this->carrying([])]));
 
         $this->callOperation('GET', '/api/v1/people?limit=1', headers: $headers)->assertStatus(403)
             ->assertJsonPath('error.message', 'You do not have permission to do that.');
@@ -225,7 +225,7 @@ final class RoleNeedsTest extends RoleNeedsTestCase
         $holder = $this->people->person();
         $needed = $this->carrying([]);
         $role = $this->roleNeeding([Permission::SystemGlobalAdmin], [$needed]);
-        $plainRole = $this->roleNeeding([Permission::MembersPersonList], [$needed]);
+        $plainRole = $this->roleNeeding([Permission::MembersPersonIdentify, Permission::MembersPersonListView], [$needed]);
         $this->giveRole($holder, $role);
         $this->giveRole($holder, $plainRole);
         $this->app->make(SystemAdmins::class)->make($this->people->person());
@@ -245,7 +245,7 @@ final class RoleNeedsTest extends RoleNeedsTestCase
         $holder = $this->people->person();
         $needed = $this->expiring();
         $other = $this->expiring();
-        $role = $this->roleNeeding([Permission::MembersPersonList], [$needed]);
+        $role = $this->roleNeeding([Permission::MembersPersonIdentify, Permission::MembersPersonListView], [$needed]);
         $this->giveRole($holder, $role);
         $this->giveRole($holder, $this->roleNeeding([Permission::SystemGlobalAdmin], [$needed]));
         $holding = $this->grantTo($holder, $needed);

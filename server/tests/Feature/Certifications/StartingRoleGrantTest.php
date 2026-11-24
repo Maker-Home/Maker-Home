@@ -58,7 +58,7 @@ final class StartingRoleGrantTest extends CertificationsTestCase
         $holder = $this->holderOf('Employee');
         $person = $this->people->person();
 
-        $this->grant($holder['headers'], $person, $id)->assertStatus(403)->assertJsonPath('error.permission', 'certifications.holding.grant');
+        $this->grant($holder['headers'], $person, $id)->assertStatus(403)->assertJsonPath('error.permission', 'certifications.certificationHolding.create');
 
         $this->assertSame(0, $this->stored(CertificationHolding::class)->where('person_id', $person->id)->count());
     }

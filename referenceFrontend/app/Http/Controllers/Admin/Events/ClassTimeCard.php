@@ -64,7 +64,7 @@ final readonly class ClassTimeCard
      */
     public function of(string $eventId): ?array
     {
-        if (! $this->access->holds(PermissionKey::EventsTimeEntryView)) {
+        if (! $this->access->holds(PermissionKey::EventsTimeEntryView, PermissionKey::EventsTimeEntryMineView)) {
             return null;
         }
         $entries = $this->entries($eventId, null);

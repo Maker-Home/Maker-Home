@@ -175,7 +175,7 @@ final readonly class CheckInScans
     private function otherClass(Caller $caller, Registration $registration): Refusal
     {
         $other = Event::query()->whereKey($registration->event_id)->firstOrFail();
-        $readable = ($other->published_at !== null && ! $other->private) || $this->permissions->holdsForEveryRecord($caller, Permission::EventsEventViewAll) === true;
+        $readable = ($other->published_at !== null && ! $other->private) || $this->permissions->holdsForEveryRecord($caller, Permission::EventsEventView) === true;
         if (! $readable) {
             return CheckIns::notValid('This pass is for another class.');
         }

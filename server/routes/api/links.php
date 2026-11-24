@@ -8,12 +8,12 @@
 
 declare(strict_types=1);
 
-use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Contract\NoIfMatch;
+use App\Enums\Permissions\BuiltInHolder;
 use App\Enums\SignIn\SinglePurposeLinkType;
 use App\Http\Controllers\Api\Links\EndLinkSession;
 use App\Http\Controllers\Api\Links\ExchangeSinglePurposeLink;
@@ -26,7 +26,7 @@ use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIfMatch;
 use Illuminate\Support\Facades\Route;
 
-Route::post('/linkExchanges', [ExchangeSinglePurposeLink::class, '__invoke'])->middleware([
+Route::post('/linkSessions', [ExchangeSinglePurposeLink::class, '__invoke'])->middleware([
     CheckPermission::public(),
     RateLimit::using(RateLimitClass::PublicWriting),
     CheckReauthentication::using(Reauthentication::None),
@@ -38,7 +38,7 @@ Route::post('/linkExchanges', [ExchangeSinglePurposeLink::class, '__invoke'])->m
 
 // The token in use, of any type of link: the caller's own session, so the path names no record.
 Route::delete('/linkSessions/current', [EndLinkSession::class, '__invoke'])->middleware([
-    CheckPermission::ownRecords(Permission::MembersLinkTokenEnd),
+    CheckPermission::byPath(onlyFor: [BuiltInHolder::SignedIn], ownRecords: true),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(...array_map(static fn (SinglePurposeLinkType $type): TokenScope => $type->scope(), SinglePurposeLinkType::cases())),

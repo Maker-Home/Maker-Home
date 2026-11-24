@@ -84,7 +84,7 @@ use Tests\Support\Memberships\ShownPlanChange;
 final class ChangeMembershipPlanTest extends BillingTestCase
 {
     /** What an admin who changes a plan for a member holds, with the classes that read the answer whole. */
-    private const array ADMIN = [Permission::MembersMembershipChange, Permission::MembersMembershipView, Permission::MembersPersonView];
+    private const array ADMIN = [Permission::MembersMembershipCancel, Permission::MembersMembershipReactivate, Permission::MembersMembershipPlanChangeCreate, Permission::MembersMembershipPlanChangeDelete, Permission::MembersMembershipPlanChangePreview, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView];
 
     #[\Override]
     protected function setUp(): void
@@ -387,9 +387,9 @@ final class ChangeMembershipPlanTest extends BillingTestCase
         $this->assertSame(PlanChangeState::Removed, $this->stored(MembershipPlanChange::class)->where('public_id', $made->json('id'))->sole()->state);
 
         $again = $this->callOperationFromRead('POST', $this->changes($membership), $this->shown($membership, $body), $admin)->assertStatus(202);
-        $this->callOperationFromRead('PUT', '/api/v1/memberships/'.$membership->public_id.'/cancellation', null, $as)->assertStatus(200)->assertJsonPath('pendingPlanChange', null);
+        $this->callOperationFromRead('POST', '/api/v1/memberships/'.$membership->public_id.'/cancel', null, $as)->assertStatus(200)->assertJsonPath('pendingPlanChange', null);
         $this->assertSame(PlanChangeState::Removed, $this->stored(MembershipPlanChange::class)->where('public_id', $again->json('id'))->sole()->state, 'Canceling removes it.');
-        $this->callOperationFromRead('DELETE', '/api/v1/memberships/'.$membership->public_id.'/cancellation', null, $as)->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/memberships/'.$membership->public_id.'/reactivate', null, $as)->assertStatus(200);
 
         $this->onDay($renewalDay);
         $this->runHour();
@@ -440,7 +440,7 @@ final class ChangeMembershipPlanTest extends BillingTestCase
             $this->callOperationFromRead('DELETE', $this->changes($membership).'/'.$waiting[$which], null, $as)->assertStatus(404);
             $this->assertSame(PlanChangeState::Scheduled, $this->stored(MembershipPlanChange::class)->where('public_id', $waiting[$which])->sole()->state, $who.' is refused.');
         }
-        $unable = KeysAlone::make($this->app, $this->people, [Permission::MembersMembershipView, Permission::MembersPersonView]);
+        $unable = KeysAlone::make($this->app, $this->people, [Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $this->callOperationFromRead('DELETE', $this->changes($own).'/'.$waiting['own'], null, KeysAlone::headers($unable))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->assertSame(PlanChangeState::Scheduled, $this->stored(MembershipPlanChange::class)->where('public_id', $waiting['own'])->sole()->state, 'A key that may not change memberships is refused.');
     }
@@ -563,11 +563,11 @@ final class ChangeMembershipPlanTest extends BillingTestCase
 
     public function test_ending_a_membership_removes_its_scheduled_change(): void
     {
-        [, $admin] = $this->signedIn([Permission::MembersMembershipAssign, ...self::ADMIN]);
+        [, $admin] = $this->signedIn([Permission::MembersFreeMonthGrantCreate, Permission::MembersFreeMonthGrantDelete, Permission::MembersMembershipCreate, Permission::MembersMembershipEnd, ...self::ADMIN]);
         $membership = $this->paidHere($this->fixture->inGoodStanding());
         $made = $this->callOperationFromRead('POST', $this->changes($membership), $this->shown($membership, ['planId' => $this->planOf(PlanTerm::Monthly, 1500)->public_id, 'takesEffect' => 'termEnd', 'effectiveOn' => $this->fixture->day(21)]), $admin)->assertStatus(202);
 
-        $this->callOperationFromRead('PUT', '/api/v1/memberships/'.$membership->public_id.'/end', ['reason' => 'Moved away.'], $admin)->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/memberships/'.$membership->public_id.'/end', ['reason' => 'Moved away.'], $admin)->assertStatus(200);
 
         $this->assertSame(PlanChangeState::Removed, $this->stored(MembershipPlanChange::class)->where('public_id', $made->json('id'))->sole()->state);
     }
@@ -696,7 +696,7 @@ final class ChangeMembershipPlanTest extends BillingTestCase
         [, $asPayer] = $this->signedIn(person: $family['payer']);
         $this->callOperationFromRead('POST', $this->previews($family['membership']), ['planId' => $this->fixture->plan()->public_id], $asPayer)->assertStatus(409)->assertJsonPath('error.code', 'stillDependedOn');
 
-        $this->callOperationFromRead('PUT', '/api/v1/memberships/'.$membership->public_id.'/cancellation', null, $as)->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/memberships/'.$membership->public_id.'/cancel', null, $as)->assertStatus(200);
         $this->callOperationFromRead('POST', $this->previews($membership), ['planId' => $this->fixture->plan()->public_id], $as)->assertStatus(409)->assertJsonPath('error.code', 'notRenewing');
         $grace = $this->fixture->inGrace();
         [, $asGrace] = $this->signedIn(person: $this->stored(Person::class)->whereKey($grace->person_id)->sole());
@@ -707,7 +707,7 @@ final class ChangeMembershipPlanTest extends BillingTestCase
     public function test_an_admin_changes_for_the_payer_with_a_recent_reauthentication_may_choose_any_plan_and_charges_only_with_the_permission_to(): void
     {
         ['payer' => $payer, 'membership' => $membership, 'to' => $family, 'today' => $today] = $this->upgrade();
-        [$admin, $as] = $this->signedIn([...self::ADMIN, Permission::MembersMembershipAssign]);
+        [$admin, $as] = $this->signedIn([...self::ADMIN, Permission::MembersFreeMonthGrantCreate, Permission::MembersFreeMonthGrantDelete, Permission::MembersMembershipCreate, Permission::MembersMembershipEnd]);
         $hidden = $this->hiddenPlan(1500);
 
         $this->callOperationFromRead('POST', $this->previews($membership), ['planId' => $hidden->public_id], $as)->assertStatus(200)->assertJsonPath('direction', 'down');
@@ -717,7 +717,7 @@ final class ChangeMembershipPlanTest extends BillingTestCase
         $this->callOperationFromRead('POST', $this->changes($membership), $this->shown($membership, ['planId' => $family->public_id, 'effectiveOn' => $today]), $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'money.invoice.pay');
         $this->assertSame(0, $this->stored(MembershipPlanChange::class)->where('membership_id', $membership->id)->count());
 
-        $this->give($admin, [...self::ADMIN, Permission::MembersMembershipAssign, Permission::MoneyInvoicePay]);
+        $this->give($admin, [...self::ADMIN, Permission::MembersFreeMonthGrantCreate, Permission::MembersFreeMonthGrantDelete, Permission::MembersMembershipCreate, Permission::MembersMembershipEnd, Permission::MoneyInvoicePay, Permission::MoneyCheckoutCreate]);
         $made = $this->callOperationFromRead('POST', $this->changes($membership), $this->shown($membership, ['planId' => $family->public_id, 'effectiveOn' => $today]), $as)->assertStatus(202);
 
         $change = $this->stored(MembershipPlanChange::class)->where('public_id', $made->json('id'))->sole();
@@ -731,8 +731,8 @@ final class ChangeMembershipPlanTest extends BillingTestCase
     public function test_a_key_alone_changes_a_plan_with_one_charge_both_under_the_key_and_is_refused_without_the_permission_to_charge(): void
     {
         ['payer' => $payer, 'membership' => $membership, 'to' => $family, 'today' => $today] = $this->upgrade();
-        $unable = KeysAlone::make($this->app, $this->people, [...self::ADMIN, Permission::MembersMembershipAssign]);
-        $made = KeysAlone::make($this->app, $this->people, [...self::ADMIN, Permission::MembersMembershipAssign, Permission::MoneyInvoicePay]);
+        $unable = KeysAlone::make($this->app, $this->people, [...self::ADMIN, Permission::MembersFreeMonthGrantCreate, Permission::MembersFreeMonthGrantDelete, Permission::MembersMembershipCreate, Permission::MembersMembershipEnd]);
+        $made = KeysAlone::make($this->app, $this->people, [...self::ADMIN, Permission::MembersFreeMonthGrantCreate, Permission::MembersFreeMonthGrantDelete, Permission::MembersMembershipCreate, Permission::MembersMembershipEnd, Permission::MoneyInvoicePay, Permission::MoneyCheckoutCreate]);
         $headers = KeysAlone::headers($made);
 
         $this->callOperationFromRead('POST', $this->changes($membership), $this->shown($membership, ['planId' => $family->public_id, 'effectiveOn' => $today]), KeysAlone::headers($unable))->assertStatus(403)
@@ -758,7 +758,7 @@ final class ChangeMembershipPlanTest extends BillingTestCase
     public function test_while_the_keys_column_is_pending_a_key_is_refused_and_a_payer_changes_their_plan(): void
     {
         ['payer' => $payer, 'membership' => $membership, 'to' => $family, 'today' => $today] = $this->upgrade();
-        $made = KeysAlone::make($this->app, $this->people, [...self::ADMIN, Permission::MembersMembershipAssign, Permission::MoneyInvoicePay]);
+        $made = KeysAlone::make($this->app, $this->people, [...self::ADMIN, Permission::MembersFreeMonthGrantCreate, Permission::MembersFreeMonthGrantDelete, Permission::MembersMembershipCreate, Permission::MembersMembershipEnd, Permission::MoneyInvoicePay, Permission::MoneyCheckoutCreate]);
         [, $own] = $this->signedIn(person: $payer);
         DB::beginTransaction();
         try {
@@ -804,7 +804,7 @@ final class ChangeMembershipPlanTest extends BillingTestCase
         [, $asStranger] = $this->signedIn();
         [, $asPayer] = $this->signedIn(person: $family['payer']);
         $body = ['planId' => $bigger->public_id];
-        $unknown = '/api/v1/memberships/'.$this->unknownId()->value.'/planChangePreviews';
+        $unknown = '/api/v1/memberships/'.$this->unknownId()->value.'/planChanges/preview';
 
         $nobody = $this->callOperationFromRead('POST', $unknown, $body, $asStranger)->assertStatus(404);
         foreach ([$asStranger, $asAdult] as $caller) {
@@ -1111,7 +1111,7 @@ final class ChangeMembershipPlanTest extends BillingTestCase
      */
     private function previews(Membership $membership): string
     {
-        return '/api/v1/memberships/'.$membership->public_id.'/planChangePreviews';
+        return '/api/v1/memberships/'.$membership->public_id.'/planChanges/preview';
     }
 
     /**

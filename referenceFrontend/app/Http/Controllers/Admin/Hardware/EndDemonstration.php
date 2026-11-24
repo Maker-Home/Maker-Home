@@ -15,7 +15,7 @@ use Illuminate\Http\Request;
 
 /**
  * `DELETE /admin/hardware/{hardwareId}/demonstration`: take a reader out of its demonstration, so
- * its next check is decided again (`clearHardwareDemonstration`, docs/design.md R576, D240). It
+ * its next check is decided again (`endHardwareDemonstration`, docs/design.md R576, D240). It
  * asks the person for no reauthentication.
  */
 final readonly class EndDemonstration
@@ -43,11 +43,11 @@ final readonly class EndDemonstration
     {
         $etag = RecordTags::sent($request);
         if ($etag === null) {
-            return $this->outcome->untagged($request, 'clearHardwareDemonstration', ListHardware::rowForm($hardwareId), $this->urls->route('admin.hardware.index'));
+            return $this->outcome->untagged($request, 'endHardwareDemonstration', ListHardware::rowForm($hardwareId), $this->urls->route('admin.hardware.index'));
         }
-        $cleared = $this->api->clearHardwareDemonstration($hardwareId, $etag);
+        $cleared = $this->api->endHardwareDemonstration($hardwareId, $etag);
         if ($cleared instanceof Refusal) {
-            return $this->outcome->refused($request, $cleared, 'clearHardwareDemonstration', ListHardware::rowForm($hardwareId), $this->urls->route('admin.hardware.index'), ['hardwareId' => $hardwareId]);
+            return $this->outcome->refused($request, $cleared, 'endHardwareDemonstration', ListHardware::rowForm($hardwareId), $this->urls->route('admin.hardware.index'), ['hardwareId' => $hardwareId]);
         }
 
         return $this->answers->done($this->urls->route('admin.hardware.index'), $cleared->name.' is back in use. Its next scan is checked as usual.');

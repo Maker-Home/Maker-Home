@@ -19,7 +19,7 @@ use Illuminate\Validation\Rule;
 #[NamedInput('levels', 'roleLevelsInput')]
 #[Describes('The permissions that stand apart from the levels that the role carries by name. A permission that sits at a level is refused here: a role holds it by its level.', field: 'permissionsApart', checkedBeyondRules: true)]
 #[Describes('The ids of the certifications the role needs, set whole: a holding of the role counts only while each counts for its holder. A role that carries the global admin permission keeps working past a lapse. A certification deleted or never made is refused.', field: 'needsCertifications')]
-#[Example(['name' => 'Role A', 'levels' => ['members' => 'manage', 'money' => 'edit', 'events' => 'view', 'certifications' => 'view', 'access' => 'view', 'messages' => 'edit', 'reports' => 'view', 'system' => 'none'], 'permissionsApart' => ['members.signInAddress.changeForAnother']])]
+#[Example(['name' => 'Role A', 'levels' => ['members' => 'manage', 'money' => 'edit', 'events' => 'view', 'certifications' => 'view', 'access' => 'view', 'messages' => 'edit', 'reports' => 'view', 'system' => 'none'], 'permissionsApart' => ['members.person.changeSignInAddress']])]
 final class CreateRoleRequest extends ApiRequest
 {
     use ReadsRole;

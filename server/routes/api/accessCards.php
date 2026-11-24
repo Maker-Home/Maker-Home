@@ -8,10 +8,10 @@
 
 declare(strict_types=1);
 
-use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\AccessCards\AssignAccessCard;
@@ -28,7 +28,7 @@ use Illuminate\Support\Facades\Route;
 
 // A person whose name the caller may not see is answered not found, as an id that names nobody (R129).
 Route::get('/people/{personId}/accessCards', [ListAccessCards::class, '__invoke'])->middleware([
-    CheckPermission::namingPerson(Permission::AccessAccessCardView),
+    CheckPermission::byPath(alsoFor: [Relationship::Own], namingPerson: []),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -36,7 +36,7 @@ Route::get('/people/{personId}/accessCards', [ListAccessCards::class, '__invoke'
 // No idempotency key: the store of kept answers fingerprints a request's body with a plain hash, and a
 // card's number is short. A repeat for the same person answers the card as it stands.
 Route::post('/people/{personId}/accessCards', [AssignAccessCard::class, '__invoke'])->middleware([
-    CheckPermission::namingPerson(Permission::AccessAccessCardAssign),
+    CheckPermission::byPath(namingPerson: []),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
@@ -47,7 +47,7 @@ Route::post('/people/{personId}/accessCards', [AssignAccessCard::class, '__invok
 // Only a caller unassigning another person's card is asked a recent reauthentication: a member unassigns
 // their own lost card at any hour.
 Route::delete('/people/{personId}/accessCards/{accessCardId}', [UnassignAccessCard::class, '__invoke'])->middleware([
-    CheckPermission::namingPerson(Permission::AccessAccessCardUnassign),
+    CheckPermission::byPath(alsoFor: [Relationship::Own], namingPerson: []),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::RecentForOthers),
     CheckScope::using(TokenScope::Everything),

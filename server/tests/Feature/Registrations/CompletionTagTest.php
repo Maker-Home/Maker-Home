@@ -25,7 +25,7 @@ use Symfony\Component\HttpFoundation\Response;
 final class CompletionTagTest extends AttendanceTestCase
 {
     /** What an admin who takes the attendance holds. */
-    private const array TAKING = [Permission::EventsAttendanceTake, Permission::EventsRosterView, Permission::EventsRegistrationViewAll, Permission::MembersPersonView];
+    private const array TAKING = [Permission::EventsEventSubmitAttendance, Permission::EventsEventAttendanceEdit, Permission::EventsEventCheckInDelete, Permission::EventsEventCheckInEdit, Permission::EventsEventRosterView, Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView];
 
     public function test_an_instructor_marks_and_clears_from_the_rosters_row_and_what_it_earns_is_earned_once(): void
     {
@@ -46,11 +46,11 @@ final class CompletionTagTest extends AttendanceTestCase
         $event = $this->aClass();
         $certification = $this->certificationOf($this->courseOf($event));
         [$before, $after] = $this->checkedIn($event, 2);
-        [, $as] = $this->signedIn([...self::TAKING, Permission::EventsEventManage]);
+        [, $as] = $this->signedIn([...self::TAKING, Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit]);
 
         $this->markedAndClearedFromTheRow($event, $before, $certification, $as, 'An admin');
 
-        $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/attendanceSubmission', headers: $as)->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/submitAttendance', headers: $as)->assertStatus(200);
         $person = $this->stored(Person::class)->whereKey($after->person_id)->firstOrFail();
         $stale = $this->rowTag($event, $after, $as);
         $this->rename($after);

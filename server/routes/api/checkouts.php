@@ -17,12 +17,13 @@
 
 declare(strict_types=1);
 
-use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Contract\NoIfMatch;
+use App\Enums\Permissions\BuiltInHolder;
 use App\Http\Controllers\Api\Checkouts\CompleteCheckout;
 use App\Http\Controllers\Api\Checkouts\ListPaymentPlugins;
 use App\Http\Controllers\Api\Checkouts\ReadCheckout;
@@ -63,7 +64,7 @@ Route::get('/paymentPlugins/{pluginId}/checkoutScript', [ReadPaymentPluginChecko
     CheckScope::none(),
 ]);
 Route::post('/checkouts', [StartCheckout::class, '__invoke'])->middleware([
-    CheckPermission::ownRecords(Permission::MoneyInvoicePay),
+    CheckPermission::byPath(alsoFor: [Relationship::Own, BuiltInHolder::SignedIn], ownRecords: true),
     RateLimit::using(RateLimitClass::Checkout),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything, TokenScope::PayLink, TokenScope::HandOver),
@@ -74,7 +75,7 @@ Route::post('/checkouts', [StartCheckout::class, '__invoke'])->middleware([
     AnswerStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
-Route::post('/checkouts/{checkoutId}/completions', [CompleteCheckout::class, '__invoke'])->middleware([
+Route::post('/checkouts/{checkoutId}/complete', [CompleteCheckout::class, '__invoke'])->middleware([
     CheckPermission::public(),
     RateLimit::using(RateLimitClass::Checkout),
     CheckReauthentication::using(Reauthentication::None),
@@ -93,7 +94,7 @@ Route::get('/checkouts/{checkoutId}', [ReadCheckout::class, '__invoke'])->middle
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),
 ]);
-Route::post('/checkouts/{checkoutId}/retries', [RetryCheckout::class, '__invoke'])->middleware([
+Route::post('/checkouts/{checkoutId}/retry', [RetryCheckout::class, '__invoke'])->middleware([
     CheckPermission::public(),
     RateLimit::using(RateLimitClass::Checkout),
     CheckReauthentication::using(Reauthentication::None),
@@ -104,8 +105,8 @@ Route::post('/checkouts/{checkoutId}/retries', [RetryCheckout::class, '__invoke'
     RequireIdempotencyKey::class,
     RequireIfMatch::none(NoIfMatch::SafeToRepeat),
 ]);
-Route::post('/people/{personId}/paymentMethodSaves', [SavePaymentMethod::class, '__invoke'])->middleware([
-    CheckPermission::namingPerson(Permission::MoneyPaymentMethodChange),
+Route::post('/people/{personId}/paymentMethods/save', [SavePaymentMethod::class, '__invoke'])->middleware([
+    CheckPermission::byPath(onlyFor: [Relationship::Own, Relationship::ScopeSubject], namingPerson: []),
     // Its callers are always signed in, so each is counted as the person, never by the address (CH-25).
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
@@ -117,8 +118,8 @@ Route::post('/people/{personId}/paymentMethodSaves', [SavePaymentMethod::class, 
     AnswerStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
-Route::post('/people/{personId}/paymentMethodReplacements', [ReplacePaymentMethod::class, '__invoke'])->middleware([
-    CheckPermission::namingPerson(Permission::MoneyPaymentMethodChange),
+Route::post('/people/{personId}/paymentMethods/replace', [ReplacePaymentMethod::class, '__invoke'])->middleware([
+    CheckPermission::byPath(onlyFor: [Relationship::Own, Relationship::ScopeSubject], namingPerson: []),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),

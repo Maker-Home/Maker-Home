@@ -117,9 +117,9 @@ final readonly class ChangePerson
      */
     private function mayChangeStatedAge(Caller $caller, PersonRecord $person): true|Refusal
     {
-        $correct = $this->permissions->forRecord($caller, Permission::MembersPersonCorrect, $person);
+        $correct = $this->permissions->forRecord($caller, Permission::MembersDateOfBirthEdit, $person);
         if ($correct !== true && $correct->code !== RefusalCode::SecondFactorNeeded) {
-            return StandardRefusals::permissionMissing(Permission::MembersPersonCorrect);
+            return StandardRefusals::permissionMissing(Permission::MembersDateOfBirthEdit);
         }
         $by = $caller->personId === null ? $this->actors->of($caller) : null;
         // A key acts within its maker's authority, so it saves no age on its maker's own record.
@@ -142,14 +142,14 @@ final readonly class ChangePerson
      */
     private function mayChangeLegalName(Caller $caller, PersonRecord $person): true|Refusal
     {
-        if ($this->reach->reachedThrough($caller, Permission::MembersPersonUpdate, $person) !== []) {
+        if ($this->reach->reachedThrough($caller, Permission::MembersPersonMineEdit, $person) !== []) {
             return true;
         }
-        $correct = $this->permissions->forRecord($caller, Permission::MembersPersonCorrect, $person);
+        $correct = $this->permissions->forRecord($caller, Permission::MembersLegalNameEdit, $person);
         if ($correct === true || $correct->code === RefusalCode::SecondFactorNeeded) {
             return $correct;
         }
 
-        return StandardRefusals::permissionMissing(Permission::MembersPersonCorrect);
+        return StandardRefusals::permissionMissing(Permission::MembersLegalNameEdit);
     }
 }

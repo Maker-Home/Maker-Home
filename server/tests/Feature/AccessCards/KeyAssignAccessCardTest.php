@@ -46,8 +46,8 @@ final class KeyAssignAccessCardTest extends KeyActsTestCase
         $made = $this->cardKey();
         $person = $this->people->person();
         $this->assign($person, $this->newNumber(), KeysAlone::headers($made))->assertStatus(201);
-        [, $seeing] = $this->signedIn([Permission::AccessAccessCardView, Permission::MembersPersonView, Permission::SystemIntegrationKeyView]);
-        [, $unseeing] = $this->signedIn([Permission::AccessAccessCardView, Permission::MembersPersonView]);
+        [, $seeing] = $this->signedIn([Permission::AccessAccessCardView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::SystemIntegrationKeyView]);
+        [, $unseeing] = $this->signedIn([Permission::AccessAccessCardView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
 
         $this->callOperation('GET', $this->cardsOf($person), headers: $seeing)->assertStatus(200)->assertJsonPath('items.0.assignedByIntegrationKeyId', $made->key->public_id);
         $this->callOperation('GET', $this->cardsOf($person), headers: $unseeing)->assertStatus(200)->assertJsonPath('items.0.assignedBy', null)->assertJsonMissingPath('items.0.assignedByIntegrationKeyId');
@@ -55,7 +55,7 @@ final class KeyAssignAccessCardTest extends KeyActsTestCase
 
     public function test_a_key_without_the_permission_is_refused_and_nothing_is_assigned(): void
     {
-        $made = $this->key([Permission::AccessAccessCardView, Permission::MembersPersonView]);
+        $made = $this->key([Permission::AccessAccessCardView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $person = $this->people->person();
 
         $this->assign($person, $this->newNumber(), KeysAlone::headers($made))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
@@ -65,7 +65,7 @@ final class KeyAssignAccessCardTest extends KeyActsTestCase
 
     public function test_a_person_a_personal_token_and_the_frontends_key_beside_a_persons_token_each_name_the_person(): void
     {
-        $permissions = [Permission::AccessAccessCardAssign, Permission::MembersPersonView];
+        $permissions = [Permission::AccessAccessCardCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView];
         [$admin, $as] = $this->signedIn($permissions);
         [$owner, $token] = $this->withPersonalToken($permissions);
         [$beside, $besideHeaders] = $this->besideFrontendKey($permissions);
@@ -82,7 +82,7 @@ final class KeyAssignAccessCardTest extends KeyActsTestCase
     public function test_while_the_column_is_pending_a_key_is_refused_and_a_persons_card_is_taken(): void
     {
         $made = $this->cardKey();
-        [$admin, $as] = $this->signedIn([Permission::AccessAccessCardAssign, Permission::MembersPersonView]);
+        [$admin, $as] = $this->signedIn([Permission::AccessAccessCardCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $person = $this->people->person();
         $other = $this->people->person();
 
@@ -100,7 +100,7 @@ final class KeyAssignAccessCardTest extends KeyActsTestCase
      */
     private function cardKey(): MadeKey
     {
-        return $this->key([Permission::AccessAccessCardAssign, Permission::MembersPersonView]);
+        return $this->key([Permission::AccessAccessCardCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
     }
 
     /**

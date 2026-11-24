@@ -166,7 +166,7 @@ final class InstructorFirstCheckTest extends AreasTestCase
         $classes['waiting to sign']['teacher'] = $this->teacher($classes['waiting to sign']['event']);
         $member = $this->memberRegistered($classes['a session']['event']);
         $this->secondMeeting($classes['checked in']['event'], $start->addDay());
-        $key = KeysAlone::make($this->app, $this->app->make(PersonFixture::class), [Permission::EventsCheckInMake])->key;
+        $key = KeysAlone::make($this->app, $this->app->make(PersonFixture::class), [Permission::EventsCheckInSignatureRequestCreate, Permission::EventsCheckInTabletCreate, Permission::EventsCheckInTabletDelete, Permission::EventsCheckInTabletView, Permission::EventsEventCheckInCreate, Permission::EventsEventRegistrationSearchView])->key;
         $replacement = $this->teacherOnCourse($classes['by one taken off']['event'], $this->app->make(AccessCheckFixture::class)->inGoodStanding());
 
         $this->travelTo($start->subDays(2));
@@ -486,7 +486,7 @@ final class InstructorFirstCheckTest extends AreasTestCase
     {
         $answer = $this->callOperation('POST', '/api/v1/access/check', ['credential' => $text, 'action' => 'start'], $this->withKey($key))->assertStatus(200);
         if ($answer->json('sessionId') !== '') {
-            $this->callOperationFromRead('PUT', '/api/v1/toolSessions/'.$answer->json('sessionId').'/end', [], $this->withKey($key))->assertStatus(204);
+            $this->callOperationFromRead('POST', '/api/v1/toolSessions/'.$answer->json('sessionId').'/end', [], $this->withKey($key))->assertStatus(204);
         }
 
         return $answer;

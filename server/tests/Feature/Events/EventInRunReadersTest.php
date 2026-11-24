@@ -24,7 +24,7 @@ final class EventInRunReadersTest extends InstructorClassActsTestCase
     public function test_whoever_may_set_the_links_and_whoever_reads_every_event_are_told_it_is_of_a_run_and_nobody_else(): void
     {
         [$event, $teacher] = $this->taughtEvent();
-        [, $admin] = $this->signedIn([Permission::EventsEventManage, Permission::EventsEventViewAll]);
+        [, $admin] = $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView]);
         $repeat = $this->repeated($event, $admin)[0];
         $registrant = $this->member(null);
         $this->registered($event, $registrant);
@@ -33,7 +33,7 @@ final class EventInRunReadersTest extends InstructorClassActsTestCase
         $given = [
             'its instructor' => $asTeacher,
             'whoever reads every event' => $admin,
-            'a key that reads every event' => KeysAlone::headers(KeysAlone::make($this->app, $this->people, [Permission::EventsEventViewAll])),
+            'a key that reads every event' => KeysAlone::headers(KeysAlone::make($this->app, $this->people, [Permission::EventsEventView, Permission::EventsEventPublisherView])),
         ];
         foreach ($given as $who => $as) {
             $this->assertTrue($this->read($event, $as)->json('inRun'), $who.', the run\'s first event.');
@@ -61,7 +61,7 @@ final class EventInRunReadersTest extends InstructorClassActsTestCase
         $class = $this->membersClass(days: 6);
         $teacher = $this->people->withSignIn();
         $this->teach($class, [$teacher]);
-        [, $admin] = $this->signedIn([Permission::EventsEventManage, Permission::EventsEventViewAll]);
+        [, $admin] = $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView]);
         $this->repeated($class, $admin);
 
         $this->read($class, $this->signedIn(person: $teacher)[1])->assertJsonPath('whole', false)->assertJsonPath('yours.maySetLinks', true)->assertJsonPath('inRun', true);
@@ -72,7 +72,7 @@ final class EventInRunReadersTest extends InstructorClassActsTestCase
     public function test_a_page_of_the_run_tells_its_instructor_with_no_statement_about_the_run(): void
     {
         [$event, $teacher] = $this->taughtEvent();
-        [, $admin] = $this->signedIn([Permission::EventsEventManage, Permission::EventsEventViewAll]);
+        [, $admin] = $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView]);
         $this->repeated($event, $admin);
         $asTeacher = $this->signedIn(person: $teacher)[1];
         $today = $this->at(0);
@@ -100,7 +100,7 @@ final class EventInRunReadersTest extends InstructorClassActsTestCase
      */
     private function repeated(Event $event, array $admin): array
     {
-        $made = (array) $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/repeats', ['recurrence' => ['frequency' => 'weekly', 'count' => 3]], [...$admin, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])->assertStatus(201)->json('items');
+        $made = (array) $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/repeat', ['recurrence' => ['frequency' => 'weekly', 'count' => 3]], [...$admin, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])->assertStatus(201)->json('items');
 
         return array_values(array_map(fn (mixed $one): Event => $this->stored(Event::class)->where('public_id', is_array($one) ? $one['id'] : '')->sole(), $made));
     }

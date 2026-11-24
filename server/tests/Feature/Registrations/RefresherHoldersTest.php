@@ -82,7 +82,7 @@ final class RefresherHoldersTest extends WaitlistTestCase
     public function test_an_admin_registers_a_person_who_does_not_hold_it(): void
     {
         ['event' => $event] = $this->refresher();
-        [, $asAdmin] = $this->signedIn([Permission::EventsRegistrationManage, Permission::MembersPersonView]);
+        [, $asAdmin] = $this->signedIn([Permission::EventsEventPurchaseDelete, Permission::EventsEventRegistrationCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $member = $this->member();
 
         $this->callOperation('POST', '/api/v1/events/'.$event->public_id.'/registrations', ['personId' => $member->public_id, 'reason' => 'Holds it from elsewhere.', 'withoutCharge' => true], [...$asAdmin, 'Idempotency-Key' => 'admin-'.$this->unknownId()->value])

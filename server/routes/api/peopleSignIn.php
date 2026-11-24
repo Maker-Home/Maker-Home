@@ -8,13 +8,13 @@
 
 declare(strict_types=1);
 
-use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\SignIn\ChangeSignInAddressForPerson;
+use App\Http\Middleware\AlsoAsks;
 use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
@@ -25,8 +25,8 @@ use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIfMatch;
 use Illuminate\Support\Facades\Route;
 
-Route::post('/people/{personId}/signInAddressChanges', [ChangeSignInAddressForPerson::class, '__invoke'])->middleware([
-    CheckPermission::namingPerson(Permission::MembersSignInAddressChangeForAnother),
+Route::post('/people/{personId}/changeSignInAddress', [ChangeSignInAddressForPerson::class, '__invoke'])->middleware([
+    CheckPermission::byPath(namingPerson: []), AlsoAsks::using('system.globalAdmin'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),

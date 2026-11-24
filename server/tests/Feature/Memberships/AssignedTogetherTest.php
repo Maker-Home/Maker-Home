@@ -29,7 +29,7 @@ final class AssignedTogetherTest extends MembershipsTestCase
 {
     public function test_two_assignments_with_one_key_sent_together_assign_once(): void
     {
-        [, $as] = $this->signedIn([Permission::MembersMembershipAssign]);
+        [, $as] = $this->signedIn([Permission::MembersFreeMonthGrantCreate, Permission::MembersFreeMonthGrantDelete, Permission::MembersMembershipCreate, Permission::MembersMembershipEnd]);
         $holder = $this->people->person();
         $body = ['personId' => $holder->public_id, 'planId' => $this->fixture->plan()->public_id, 'withoutCharge' => true, 'reason' => 'Helps every week.'];
         $headers = [...$as, 'Idempotency-Key' => 'together-'.$this->unknownId()->value];
@@ -55,7 +55,7 @@ final class AssignedTogetherTest extends MembershipsTestCase
 
     public function test_two_assignments_to_be_paid_for_one_person_under_two_keys_assign_once_and_invoice_once(): void
     {
-        [, $as] = $this->signedIn([Permission::MembersMembershipAssign, Permission::MembersMembershipView, Permission::MembersPersonView]);
+        [, $as] = $this->signedIn([Permission::MembersFreeMonthGrantCreate, Permission::MembersFreeMonthGrantDelete, Permission::MembersMembershipCreate, Permission::MembersMembershipEnd, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $holder = $this->people->person();
         $body = ['personId' => $holder->public_id, 'planId' => $this->fixture->plan()->public_id, 'withoutCharge' => false];
 
@@ -69,7 +69,7 @@ final class AssignedTogetherTest extends MembershipsTestCase
 
     public function test_two_assignments_at_once_in_one_household_give_one_membership_and_one_refusal(): void
     {
-        [, $as] = $this->signedIn([Permission::MembersMembershipAssign, Permission::MembersMembershipView, Permission::MembersPersonView]);
+        [, $as] = $this->signedIn([Permission::MembersFreeMonthGrantCreate, Permission::MembersFreeMonthGrantDelete, Permission::MembersMembershipCreate, Permission::MembersMembershipEnd, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $plan = $this->fixture->plan(4)->public_id;
         $call = fn (Person $person, bool $free): array => [
             ['personId' => $person->public_id, 'planId' => $plan, 'withoutCharge' => $free, ...($free ? ['reason' => 'Sponsored family.'] : [])],

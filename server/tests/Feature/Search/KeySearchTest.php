@@ -41,7 +41,7 @@ final class KeySearchTest extends SearchTestCase
         $person = $this->offered('Ada Quillkey');
         $this->eventsSource->write($this->ids->next()->value, 'Quillkey pens for beginners');
         $this->rebuilt();
-        $key = KeysAlone::headers(KeysAlone::make($this->app, $this->people, [Permission::SystemSearchOwn, Permission::MembersPersonList]));
+        $key = KeysAlone::headers(KeysAlone::make($this->app, $this->people, [Permission::SystemSearchView, Permission::MembersPersonIdentify, Permission::MembersPersonListView]));
 
         $found = $this->search('quillkey', $key)->assertStatus(200);
 
@@ -60,7 +60,7 @@ final class KeySearchTest extends SearchTestCase
         $event = $this->ids->next()->value;
         $this->eventsSource->write($event, 'Quillbare pens for beginners');
         $this->rebuilt();
-        $key = KeysAlone::headers(KeysAlone::make($this->app, $this->people, [Permission::SystemSearchOwn]));
+        $key = KeysAlone::headers(KeysAlone::make($this->app, $this->people, [Permission::SystemSearchView]));
         $calls = $this->engine->calls;
 
         $this->assertSame(['items' => []], ApiTestCase::withoutTags($this->search('quillbare', $key)->assertStatus(200)->json()));
@@ -78,7 +78,7 @@ final class KeySearchTest extends SearchTestCase
     {
         $person = $this->offered('Ada Quillnone');
         $this->rebuilt();
-        $key = KeysAlone::headers(KeysAlone::make($this->app, $this->people, [Permission::MembersPersonList]));
+        $key = KeysAlone::headers(KeysAlone::make($this->app, $this->people, [Permission::MembersPersonIdentify, Permission::MembersPersonListView]));
 
         foreach ([$this->search('quillnone', $key), $this->lines(SearchGroup::People, 'quillnone', $key), $this->neighbors($person->public_id, 'quillnone', $key, SearchGroup::People)] as $refused) {
             $refused->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
@@ -91,8 +91,8 @@ final class KeySearchTest extends SearchTestCase
         $this->eventsSource->write($this->ids->next()->value, 'Quillrole pens for beginners');
         $this->rebuilt();
         [, $member] = $this->signedIn();
-        [, $viewer] = $this->signedIn([Permission::SystemSearchView]);
-        [$admin] = $this->signedIn([Permission::MembersPersonList, Permission::EventsEventViewAll]);
+        [, $viewer] = $this->signedIn([Permission::SystemSearchStateView]);
+        [$admin] = $this->signedIn([Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::EventsEventView, Permission::EventsEventPublisherView]);
         $events = $this->callers->withPersonalToken($admin, [TokenScope::SystemRead, TokenScope::EventsRead, TokenScope::RolePowers])['headers'];
 
         $alone = $this->search('quillrole', $member)->assertStatus(200)->json();
@@ -107,7 +107,7 @@ final class KeySearchTest extends SearchTestCase
         $this->offered('Ada Quillbeside');
         $this->eventsSource->write($this->ids->next()->value, 'Quillbeside pens for beginners');
         $this->rebuilt();
-        [, $admin] = $this->signedIn([Permission::MembersPersonList]);
+        [, $admin] = $this->signedIn([Permission::MembersPersonIdentify, Permission::MembersPersonListView]);
         [, $member] = $this->signedIn();
 
         $this->assertSame($this->search('quillbeside', $admin)->assertStatus(200)->json(), $this->search('quillbeside', $this->besideFrontendKey($admin))->assertStatus(200)->json());

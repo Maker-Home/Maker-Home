@@ -40,7 +40,7 @@ final class MembershipOperationsTest extends MembershipsTestCase
 
     public function test_an_admin_assigns_a_sponsored_membership_and_it_is_good_from_today(): void
     {
-        [$admin, $as] = $this->signedIn([Permission::MembersMembershipAssign, Permission::MembersMembershipView, Permission::MembersPersonView]);
+        [$admin, $as] = $this->signedIn([Permission::MembersFreeMonthGrantCreate, Permission::MembersFreeMonthGrantDelete, Permission::MembersMembershipCreate, Permission::MembersMembershipEnd, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $holder = $this->people->person();
         $plan = $this->fixture->plan();
 
@@ -69,8 +69,8 @@ final class MembershipOperationsTest extends MembershipsTestCase
 
     public function test_an_assignment_without_a_reauthentication_or_the_permission_is_refused_and_writes_nothing(): void
     {
-        [, $as] = $this->signedIn([Permission::MembersMembershipAssign]);
-        [, $plain] = $this->signedIn([Permission::MembersMembershipView]);
+        [, $as] = $this->signedIn([Permission::MembersFreeMonthGrantCreate, Permission::MembersFreeMonthGrantDelete, Permission::MembersMembershipCreate, Permission::MembersMembershipEnd]);
+        [, $plain] = $this->signedIn([Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView]);
         $body = ['personId' => $this->people->person()->public_id, 'planId' => $this->fixture->plan()->public_id, 'withoutCharge' => true, 'reason' => 'Helps every week.'];
         $before = DB::table('memberships')->count();
 
@@ -82,7 +82,7 @@ final class MembershipOperationsTest extends MembershipsTestCase
 
     public function test_a_repeat_with_the_same_idempotency_key_assigns_once_and_is_answered_with_the_first_answer(): void
     {
-        [, $as] = $this->signedIn([Permission::MembersMembershipAssign]);
+        [, $as] = $this->signedIn([Permission::MembersFreeMonthGrantCreate, Permission::MembersFreeMonthGrantDelete, Permission::MembersMembershipCreate, Permission::MembersMembershipEnd]);
         $holder = $this->people->person();
         $headers = [...$as, 'Idempotency-Key' => 'assign-'.$this->unknownId()->value];
         $body = ['personId' => $holder->public_id, 'planId' => $this->fixture->plan()->public_id, 'withoutCharge' => true, 'reason' => 'Helps every week.'];
@@ -118,7 +118,7 @@ final class MembershipOperationsTest extends MembershipsTestCase
 
     public function test_an_unknown_person_or_plan_is_an_unknown_reference_and_bad_input_is_malformed(): void
     {
-        [, $as] = $this->signedIn([Permission::MembersMembershipAssign]);
+        [, $as] = $this->signedIn([Permission::MembersFreeMonthGrantCreate, Permission::MembersFreeMonthGrantDelete, Permission::MembersMembershipCreate, Permission::MembersMembershipEnd]);
         $plan = $this->fixture->plan();
         $person = $this->people->person();
         $before = DB::table('memberships')->count();
@@ -173,7 +173,7 @@ final class MembershipOperationsTest extends MembershipsTestCase
         [, $asMinor] = $this->signedIn(person: $minor);
         [, $asGuardian] = $this->signedIn(person: $guardianAndMinor['guardian']);
         [, $asStranger] = $this->signedIn();
-        [, $asAdmin] = $this->signedIn([Permission::MembersMembershipView, Permission::MembersPersonView]);
+        [, $asAdmin] = $this->signedIn([Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $path = '/api/v1/memberships/'.$membership->public_id;
 
         foreach (['own' => $asHolder, 'payer' => $asPayer, 'household adult' => $asOtherAdult] as $relationship => $as) {
@@ -227,7 +227,7 @@ final class MembershipOperationsTest extends MembershipsTestCase
         $lapsed = $this->fixture->lapsed($plan);
         $pending = $this->app->make(Memberships::class)->open(new NewMembership($this->people->person(), $plan));
         $this->assertInstanceOf(Membership::class, $pending);
-        [, $as] = $this->signedIn([Permission::MembersMembershipList, Permission::MembersMembershipView, Permission::MembersPersonView]);
+        [, $as] = $this->signedIn([Permission::MembersReferralView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $entries = $this->auditEntries();
         $base = '/api/v1/memberships?planId='.$plan->public_id;
 
@@ -246,7 +246,7 @@ final class MembershipOperationsTest extends MembershipsTestCase
         $this->assertSame($entries, $this->auditEntries(), 'Listing stored nothing.');
 
         $this->travel(30)->days();
-        [, $asLater] = $this->signedIn([Permission::MembersMembershipList, Permission::MembersMembershipView, Permission::MembersPersonView]);
+        [, $asLater] = $this->signedIn([Permission::MembersReferralView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $entries = $this->auditEntries();
         $later = $this->callOperation('GET', $base.'&standing=grace', headers: $asLater)->assertStatus(200);
         $this->assertSame([$good->public_id], array_column((array) $later->json('items'), 'id'), 'A month on, the good one is in grace.');
@@ -261,7 +261,7 @@ final class MembershipOperationsTest extends MembershipsTestCase
         $second = $this->fixture->lapsed($plan);
         $this->fixture->inGoodStanding($plan);
         ['membership' => $family, 'household' => $household] = $this->fixture->family();
-        [, $as] = $this->signedIn([Permission::MembersMembershipList, Permission::MembersMembershipView, Permission::MembersPersonView]);
+        [, $as] = $this->signedIn([Permission::MembersReferralView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $base = '/api/v1/memberships?planId='.$plan->public_id.'&standing=lapsed&limit=1';
 
         $page = $this->callOperation('GET', $base, headers: $as)->assertStatus(200);
@@ -280,7 +280,7 @@ final class MembershipOperationsTest extends MembershipsTestCase
     public function test_listing_refuses_what_its_declarations_refuse(): void
     {
         [, $member] = $this->signedIn();
-        [, $admin] = $this->signedIn([Permission::MembersMembershipList]);
+        [, $admin] = $this->signedIn([Permission::MembersMembershipView, Permission::MembersReferralView]);
 
         $this->callOperation('GET', '/api/v1/memberships')->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
         $this->callOperation('GET', '/api/v1/memberships', headers: $member)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');

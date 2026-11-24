@@ -27,11 +27,12 @@ interface PermissionAnswer
      * true when the caller holds it, or could hold it for some record through a relationship.
      *
      * @param  Caller  $caller  Who is calling; never nobody, since the layer has refused that already.
-     * @param  Permission  $permission  What the operation requires.
+     * @param  Permission  ...$permissions  What the operation requires: one key, or the every-record key first and
+     *                                      its mine twin, either one answering.
      * @return true|Refusal A refusal with code `permissionMissing` (its devMessage names the permission)
      *                      or `secondFactorNeeded` (the role's powers are not live).
      */
-    public function forOperation(Caller $caller, Permission $permission): true|Refusal;
+    public function forOperation(Caller $caller, Permission ...$permissions): true|Refusal;
 
     /**
      * Whether the caller holds the permission for one record. A record that is not the caller's is
@@ -40,11 +41,12 @@ interface PermissionAnswer
      * needed (SEC-21).
      *
      * @param  Caller  $caller  Who is calling.
-     * @param  Permission  $permission  What the operation requires.
+     * @param  Permission|list<Permission>  $permission  What the operation requires: one key, or the every-record key
+     *                                                  first and its mine twin, either one answering.
      * @param  object  $record  The record a path id was resolved to.
      * @return true|Refusal A refusal with code `notFound` or `secondFactorNeeded`.
      */
-    public function forRecord(Caller $caller, Permission $permission, object $record): true|Refusal;
+    public function forRecord(Caller $caller, Permission|array $permission, object $record): true|Refusal;
 
     /**
      * Whether the caller holds the permission for every record, by a live role or a key's grant, and not

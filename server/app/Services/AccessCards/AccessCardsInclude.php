@@ -66,11 +66,13 @@ final readonly class AccessCardsInclude implements RecordInclude
 
     /**
      * The list's own permission.
+     *
+     * @return list<Permission>
      */
     #[\Override]
-    public function permission(): Permission
+    public function permissions(): array
     {
-        return Permission::AccessAccessCardView;
+        return [Permission::AccessAccessCardView, Permission::AccessAccessCardMineView];
     }
 
     /**

@@ -23,8 +23,8 @@ use Tests\Support\ItemAnswers as I;
 final class PayerBillingWholeTest extends AdminScreenTestCase
 {
     /** An admin who reads a payer's money. */
-    private const array TREASURER = ['money.billing.view', 'money.billing.run', 'money.account.view', 'members.person.view', 'members.membership.view',
-        'money.invoice.view', 'money.payment.view', 'money.paymentMethod.view', 'members.recurringItem.view', 'money.recovery.view'];
+    private const array TREASURER = ['money.billingRun.view', 'money.account.chargeDue', 'money.membershipRenewal.delete', 'money.membershipRenewal.edit', 'money.account.view', 'members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view', 'members.membership.view', 'members.freeMonthGrant.view',
+        'money.invoice.view', 'money.payment.view', 'money.charge.view', 'money.refundOrder.view', 'money.paymentMethod.view', 'members.recurringItem.view', 'money.recoveryCase.view'];
 
     /** The tab's address. */
     private const string PAGE = '/admin/people/{payer}/billing';
@@ -215,7 +215,7 @@ final class PayerBillingWholeTest extends AdminScreenTestCase
 
     public function test_invoices_and_payments_cut_at_the_page_say_so_and_link_to_their_whole_list(): void
     {
-        $this->signInHolding([...self::TREASURER, 'money.invoice.list']);
+        $this->signInHolding([...self::TREASURER, 'money.invoice.view']);
         $this->scriptPayer(lists: self::everyList(), cursors: ['invoices' => 'nextInvoices', 'payments' => 'nextPayments']);
 
         $page = $this->tab();

@@ -84,7 +84,7 @@ final class RecurrenceWithNoEndTest extends EventsTestCase
 
     public function test_the_next_date_copies_the_last_event_that_is_not_canceled_with_its_facts_instructors_links_place_and_access(): void
     {
-        [, $as] = $this->signedIn([Permission::EventsEventManage, Permission::EventsEventViewAll, Permission::MembersPersonView]);
+        [, $as] = $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $night = $this->night('Never copied night');
         $made = (array) $this->repeat($night, $as)->assertStatus(201)->json('items');
         $source = (string) $made[2]['id'];
@@ -96,7 +96,7 @@ final class RecurrenceWithNoEndTest extends EventsTestCase
         $this->callOperationFromRead('PATCH', '/api/v1/events/'.$source, ['access' => ['areaIds' => [], 'tools' => [], 'startsBeforeSeconds' => 900, 'endsAfterSeconds' => 1200, 'instructorFirstAtOutsideDoors' => false]], $as)->assertStatus(200);
         $meeting = (array) $made[2]['meetings'][0];
         $this->callOperationFromRead('PUT', '/api/v1/events/'.$source.'/meetings', ['meetings' => [['id' => $meeting['id'], 'startsAt' => $meeting['startsAt'], 'endsAt' => $meeting['endsAt']]], 'place' => ['type' => 'elsewhere', 'words' => 'The back yard'], 'reason' => 'The room is being painted.'], $as)->assertStatus(200);
-        $this->callOperationFromRead('POST', '/api/v1/events/'.$made[3]['id'].'/cancellation', ['reason' => 'A holiday.'], $as)->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/events/'.$made[3]['id'].'/cancel', ['reason' => 'A holiday.'], $as)->assertStatus(200);
 
         $this->travelTo(CarbonImmutable::now()->addDays(7));
         $this->job();
@@ -134,7 +134,7 @@ final class RecurrenceWithNoEndTest extends EventsTestCase
         $this->assertIsString($errors[0]['context']['words']);
 
         [, $as] = $this->admin();
-        $this->callOperationFromRead('POST', '/api/v1/events/'.$other->public_id.'/cancellation', ['reason' => 'Moved elsewhere.'], $as)->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/events/'.$other->public_id.'/cancel', ['reason' => 'Moved elsewhere.'], $as)->assertStatus(200);
         $this->job();
         $this->assertSame([$this->day(2), $this->day(9), $this->day(16), $this->day(23), $this->day(30), $this->day(37)], $this->runDays($night), 'Once the clash is gone the next run makes it.');
 
@@ -163,7 +163,7 @@ final class RecurrenceWithNoEndTest extends EventsTestCase
         [, $as] = $this->admin();
         $ended = $this->night('Never ended night');
         $made = (array) $this->repeat($ended, $as)->assertStatus(201)->json('items');
-        $this->callOperationFromRead('POST', '/api/v1/events/'.$made[2]['id'].'/cancellation', ['reason' => 'The season is over.', 'range' => 'thisAndFollowing'], $as)->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/events/'.$made[2]['id'].'/cancel', ['reason' => 'The season is over.', 'range' => 'thisAndFollowing'], $as)->assertStatus(200);
         $counted = $this->night('Counted night');
         $this->repeat($counted, $as, ['count' => 3])->assertStatus(201);
         $dated = $this->night('Dated night');
@@ -220,7 +220,7 @@ final class RecurrenceWithNoEndTest extends EventsTestCase
     {
         [, $as] = $this->admin();
         $daily = $this->events->event('Never daily night', [$this->ground->category()], self::elsewhere(), $this->at(2), ['registration' => EventRegistration::None]);
-        $this->callOperationFromRead('POST', '/api/v1/events/'.$daily->public_id.'/repeats', ['recurrence' => ['frequency' => 'daily']], [...$as, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])->assertStatus(201);
+        $this->callOperationFromRead('POST', '/api/v1/events/'.$daily->public_id.'/repeat', ['recurrence' => ['frequency' => 'daily']], [...$as, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])->assertStatus(201);
         $this->assertSame(28, $this->runCount($daily));
         $this->settings->set(EventsSettings::RECURRENCE_DAYS_AHEAD, EventsSettings::MOST_RECURRENCE_DAYS_AHEAD);
         $this->travelTo(CarbonImmutable::now()->addDays(60));
@@ -297,7 +297,7 @@ final class RecurrenceWithNoEndTest extends EventsTestCase
         $night = $this->night('Never canceled night');
         $made = (array) $this->repeat($night, $as)->assertStatus(201)->json('items');
         foreach ([$night->public_id, ...array_map(static fn (array $event): string => (string) $event['id'], $made)] as $id) {
-            $this->callOperationFromRead('POST', '/api/v1/events/'.$id.'/cancellation', ['reason' => 'A holiday.'], $as)->assertStatus(200);
+            $this->callOperationFromRead('POST', '/api/v1/events/'.$id.'/cancel', ['reason' => 'A holiday.'], $as)->assertStatus(200);
         }
 
         $this->job();
@@ -310,7 +310,7 @@ final class RecurrenceWithNoEndTest extends EventsTestCase
         $this->assertSame(4, $this->runCount($night));
 
         [, $as] = $this->admin();
-        $this->callOperationFromRead('POST', '/api/v1/events/'.$made[3]['id'].'/cancellation', ['reason' => 'The season is over.', 'range' => 'thisAndFollowing'], $as)->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/events/'.$made[3]['id'].'/cancel', ['reason' => 'The season is over.', 'range' => 'thisAndFollowing'], $as)->assertStatus(200);
         $this->assertStringContainsString('UNTIL=', (string) $this->fresh($night)->recurrence);
     }
 
@@ -344,10 +344,10 @@ final class RecurrenceWithNoEndTest extends EventsTestCase
             $days++;
         }
         $monthly = $this->events->event('Never monthly night', [$this->ground->category()], self::elsewhere(), $this->at($days), ['registration' => EventRegistration::None]);
-        $this->callOperationFromRead('POST', '/api/v1/events/'.$monthly->public_id.'/repeats', ['recurrence' => ['frequency' => 'monthly', 'interval' => 2, 'byMonthDay' => [(int) $this->today->addDays($days)->format('j')]]], [...$as, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])
+        $this->callOperationFromRead('POST', '/api/v1/events/'.$monthly->public_id.'/repeat', ['recurrence' => ['frequency' => 'monthly', 'interval' => 2, 'byMonthDay' => [(int) $this->today->addDays($days)->format('j')]]], [...$as, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])
             ->assertStatus(201)->assertJsonPath('items', []);
         $yearly = $this->night('Never yearly night');
-        $this->callOperationFromRead('POST', '/api/v1/events/'.$yearly->public_id.'/repeats', ['recurrence' => ['frequency' => 'yearly']], [...$as, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])
+        $this->callOperationFromRead('POST', '/api/v1/events/'.$yearly->public_id.'/repeat', ['recurrence' => ['frequency' => 'yearly']], [...$as, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])
             ->assertStatus(201)->assertJsonPath('items', []);
         $this->callOperation('GET', '/api/v1/events/'.$yearly->public_id, headers: $as)->assertStatus(200)
             ->assertJsonPath('ranges.thisAndFollowing', ['events' => 1, 'people' => 0])->assertJsonPath('ranges.allEvents', ['events' => 1, 'people' => 0]);
@@ -355,7 +355,7 @@ final class RecurrenceWithNoEndTest extends EventsTestCase
         $this->job();
         $this->assertSame([0, 0], [$this->runCount($monthly), $this->runCount($yearly)], 'Nothing is due yet.');
         // A rule with no event made yet is ended by a cancel of this and following events, which settles it.
-        $this->callOperationFromRead('POST', '/api/v1/events/'.$yearly->public_id.'/cancellation', ['reason' => 'The season is over.', 'range' => 'thisAndFollowing'], $as)->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/events/'.$yearly->public_id.'/cancel', ['reason' => 'The season is over.', 'range' => 'thisAndFollowing'], $as)->assertStatus(200);
         $this->assertStringContainsString('UNTIL=', (string) $this->fresh($yearly)->recurrence);
 
         $this->travelTo(CarbonImmutable::now()->addDays(40));
@@ -375,7 +375,7 @@ final class RecurrenceWithNoEndTest extends EventsTestCase
         $this->repeat($night, $as, ['interval' => 8])->assertStatus(201)->assertJsonPath('items', []);
         $this->assertStringNotContainsString('UNTIL=', (string) $this->fresh($night)->recurrence, 'The rule is kept.');
 
-        $this->callOperationFromRead('POST', '/api/v1/events/'.$night->public_id.'/cancellation', ['reason' => 'The season is over.', 'range' => 'thisAndFollowing'], $as)->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/events/'.$night->public_id.'/cancel', ['reason' => 'The season is over.', 'range' => 'thisAndFollowing'], $as)->assertStatus(200);
 
         $this->assertNotNull($this->fresh($night)->canceled_at);
         $this->assertStringContainsString('UNTIL='.$this->today->addDays(2)->format('Ymd'), (string) $this->fresh($night)->recurrence, 'The rule ends on the event\'s own day.');
@@ -472,7 +472,7 @@ final class RecurrenceWithNoEndTest extends EventsTestCase
     {
         $id = $event instanceof Event ? $event->public_id : $event;
 
-        return $this->callOperationFromRead('POST', '/api/v1/events/'.$id.'/repeats', ['recurrence' => ['frequency' => 'weekly', ...$end]], [...$as, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value]);
+        return $this->callOperationFromRead('POST', '/api/v1/events/'.$id.'/repeat', ['recurrence' => ['frequency' => 'weekly', ...$end]], [...$as, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value]);
     }
 
     /**

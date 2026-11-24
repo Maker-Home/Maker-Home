@@ -85,7 +85,7 @@ final readonly class ListJobQueueItems
         $besideRow = $refusal !== null && is_string($refusedFor) && in_array($refusedFor, $onPage, true) ? $refusedFor : null;
 
         return new Response($this->views->make('admin.jobs.queue', [
-            'mayRetry' => $this->access->holds(PermissionKey::SystemJobRetry),
+            'mayRetry' => $this->access->holds(PermissionKey::SystemJobQueueItemRetry),
             'items' => $items instanceof Refusal ? null : $items,
             'listRefusal' => $refused,
             'bar' => $bar,

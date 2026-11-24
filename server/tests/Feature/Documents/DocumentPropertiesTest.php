@@ -25,7 +25,7 @@ final class DocumentPropertiesTest extends DocumentsTestCase
 {
     public function test_a_published_version_is_the_callers_carries_the_files_and_leaves_the_audience_and_the_menu_as_they_were(): void
     {
-        [$admin, $as] = $this->signedIn([Permission::MessagesDocumentManage, Permission::MessagesDocumentViewAll]);
+        [$admin, $as] = $this->signedIn([Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate, Permission::MessagesDocumentView]);
         $document = $this->documents->document(new PeopleSetChoice(PeopleSetKey::GoodStanding), "The first words.\n");
         [$file] = $this->documents->file($document, 'plan.png');
         $path = '/api/v1/documents/'.$document->public_id;
@@ -42,7 +42,7 @@ final class DocumentPropertiesTest extends DocumentsTestCase
 
     public function test_a_version_sent_twice_under_one_key_is_written_once_and_not_at_all_without_a_key(): void
     {
-        [, $as] = $this->signedIn([Permission::MessagesDocumentManage]);
+        [, $as] = $this->signedIn([Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate]);
         $document = $this->documents->document();
         $path = '/api/v1/documents/'.$document->public_id.'/versions';
         $text = ['title' => 'Once', 'body' => "Said once.\n"];
@@ -60,9 +60,9 @@ final class DocumentPropertiesTest extends DocumentsTestCase
         $document = $this->documents->document(new PeopleSetChoice(PeopleSetKey::GoodStanding));
         $path = '/api/v1/documents/'.$document->public_id;
         $text = ['title' => 'Taken over', 'body' => ''];
-        [, $viewer] = $this->signedIn([Permission::MessagesDocumentViewAll]);
+        [, $viewer] = $this->signedIn([Permission::MessagesDocumentView]);
         [, $member] = $this->memberSignedIn(fn (): Membership => $this->fixture->inGoodStanding());
-        $key = $this->key([Permission::MessagesDocumentViewAll]);
+        $key = $this->key([Permission::MessagesDocumentView]);
 
         foreach ([$viewer, $member, $key] as $caller) {
             $this->publish($path, $text, $caller)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
@@ -77,7 +77,7 @@ final class DocumentPropertiesTest extends DocumentsTestCase
         [$holder, $asHolder] = $this->signedIn();
         $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($holder, $role, null, ActedBy::system()));
         [, $member] = $this->memberSignedIn(fn (): Membership => $this->fixture->inGoodStanding());
-        [, $as] = $this->signedIn([Permission::MessagesDocumentManage]);
+        [, $as] = $this->signedIn([Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate]);
         $document = $this->documents->document(new PeopleSetChoice(PeopleSetKey::GoodStanding));
         [$file] = $this->documents->file($document);
         $path = '/api/v1/documents/'.$document->public_id;
@@ -99,7 +99,7 @@ final class DocumentPropertiesTest extends DocumentsTestCase
     {
         [, $member] = $this->memberSignedIn(fn (): Membership => $this->fixture->inGoodStanding());
         [, $lapsed] = $this->memberSignedIn(fn (): Membership => $this->fixture->lapsed());
-        [, $as] = $this->signedIn([Permission::MessagesDocumentManage]);
+        [, $as] = $this->signedIn([Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate]);
         $document = $this->documents->document(new PeopleSetChoice(PeopleSetKey::GoodStanding));
         $path = '/api/v1/documents/'.$document->public_id;
 
@@ -116,10 +116,10 @@ final class DocumentPropertiesTest extends DocumentsTestCase
     {
         $document = $this->documents->document(new PeopleSetChoice(PeopleSetKey::GoodStanding));
         $path = '/api/v1/documents/'.$document->public_id;
-        [, $viewer] = $this->signedIn([Permission::MessagesDocumentViewAll]);
+        [, $viewer] = $this->signedIn([Permission::MessagesDocumentView]);
         [, $member] = $this->memberSignedIn(fn (): Membership => $this->fixture->inGoodStanding());
-        [, $as] = $this->signedIn([Permission::MessagesDocumentManage]);
-        $key = $this->key([Permission::MessagesDocumentViewAll]);
+        [, $as] = $this->signedIn([Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate]);
+        $key = $this->key([Permission::MessagesDocumentView]);
 
         foreach ([$viewer, $member, $key] as $caller) {
             $this->callOperation('PATCH', $path, ['audience' => null], $this->withTagOf($path, $caller))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');

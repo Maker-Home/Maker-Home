@@ -135,11 +135,13 @@ final readonly class QueuesWaitingReport implements WholeReport
 
     /**
      * The permission that manages the queues, held for every record.
+     *
+     * @return list<Permission>
      */
     #[\Override]
-    public function permission(): Permission
+    public function permissions(): array
     {
-        return Permission::SystemQueueManage;
+        return [Permission::SystemQueueView];
     }
 
     /**

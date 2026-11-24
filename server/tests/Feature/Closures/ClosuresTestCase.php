@@ -137,7 +137,7 @@ abstract class ClosuresTestCase extends AttendanceTestCase
      */
     protected function boardAdmin(): array
     {
-        return $this->signedIn([Permission::EventsClosureDeclare, Permission::EventsEventManage, Permission::MessagesBroadcastSend])[1];
+        return $this->signedIn([Permission::EventsClosureCreate, Permission::EventsClosureLift, Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::MessagesBroadcastSend, Permission::MessagesAnnouncementCreate, Permission::MessagesAnnouncementDelete, Permission::MessagesAnnouncementEdit, Permission::MessagesBroadcastCancelSend])[1];
     }
 
     /**
@@ -217,7 +217,7 @@ abstract class ClosuresTestCase extends AttendanceTestCase
      */
     protected function lift(string $closureId, array $as, array $announcement = []): TestResponse
     {
-        return $this->callOperationFromRead('POST', '/api/v1/closures/'.$closureId.'/reopening', $this->liftBody($announcement), $as);
+        return $this->callOperationFromRead('POST', '/api/v1/closures/'.$closureId.'/lift', $this->liftBody($announcement), $as);
     }
 
     /**

@@ -37,8 +37,8 @@ final class PrivatePhotoTakenByTest extends PersonProfileTestCase
     {
         $person = $this->people->withSignIn();
         $none = $this->people->person();
-        [$first, $asFirst] = $this->signedIn([Permission::MembersPrivatePhotoSet, Permission::MembersPersonView]);
-        [$second, $asSecond] = $this->signedIn([Permission::MembersPrivatePhotoSet, Permission::MembersPersonView]);
+        [$first, $asFirst] = $this->signedIn([Permission::MembersPrivatePhotoEdit, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [$second, $asSecond] = $this->signedIn([Permission::MembersPrivatePhotoEdit, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $path = $this->personPath($person, 'privatePhoto');
 
         $this->callOperationWithBody('PUT', $path, self::png(4, 4), 'image/png', $this->withTagOf('/api/v1/people/'.$person->public_id, $asFirst))->assertStatus(200);
@@ -73,7 +73,7 @@ final class PrivatePhotoTakenByTest extends PersonProfileTestCase
 
     public function test_a_page_of_people_reads_it_in_the_same_statements_whatever_its_rows(): void
     {
-        [$admin, $as] = $this->signedIn([Permission::MembersPersonList, Permission::MembersPersonView]);
+        [$admin, $as] = $this->signedIn([Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $few = 'Zq'.$this->unknownId()->value;
         $many = 'Zq'.$this->unknownId()->value;
         foreach ([[$few, 2], [$many, 12]] as [$word, $count]) {

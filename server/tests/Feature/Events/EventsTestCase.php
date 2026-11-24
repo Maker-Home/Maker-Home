@@ -91,7 +91,7 @@ abstract class EventsTestCase extends MembershipsTestCase
      */
     protected function admin(): array
     {
-        return $this->signedIn([Permission::EventsEventManage, Permission::EventsEventViewAll]);
+        return $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView]);
     }
 
     /**

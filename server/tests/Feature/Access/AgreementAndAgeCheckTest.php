@@ -452,7 +452,7 @@ final class AgreementAndAgeCheckTest extends CertificationsTestCase
         $portal = $this->callOperation('GET', '/api/v1/tools/'.$saw, headers: $this->callers->signedIn($young)['headers'])->assertStatus(200);
         $this->assertSame([false, ['agreementMissing', 'ageLimit', 'certificationMissing'], [['id' => $this->placeAgreement->public_id, 'title' => 'Liability release']]], [$portal->json('yours.allowed'), $portal->json('yours.reasons'), self::withoutTags($portal->json('yours.missingAgreements'))], 'Under 18 with their own part alone: the tool\'s read names the agreement.');
 
-        $this->callOperationFromRead('PUT', '/api/v1/tools/'.$saw.'/outOfServiceMark', ['reason' => 'Blade being replaced'], $this->keeper['headers'])->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/tools/'.$saw.'/takeOutOfService', ['reason' => 'Blade being replaced'], $this->keeper['headers'])->assertStatus(200);
         $marked = $this->callOperation('GET', '/api/v1/tools/'.$saw, headers: $this->callers->signedIn($young)['headers'])->assertStatus(200);
         $this->assertSame(['outOfService', 'agreementMissing', 'ageLimit', 'certificationMissing'], $marked->json('yours.reasons'));
         $this->assertSame([AccessReason::OutOfService, AccessReason::MembershipPending, AccessReason::CertificationMissing], $this->ask($pending, $this->toolOf($saw), CarbonImmutable::now()->toDateTimeImmutable(), false)->reasons, 'An adult current in the agreement: neither step adds a reason.');

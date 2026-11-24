@@ -247,7 +247,7 @@ final class PasswordFormTest extends SignInSecurityTestCase
         $answer = $this->post('/portal/security/password', ['reauthenticationId' => $this->reauthenticationId, 'ways' => ['password', 'emailedLink'], 'password' => self::NEW_PASSWORD]);
 
         $this->assertBackWithRefusal($answer, 'http://localhost/portal/security/password', 'Confirm it is you first.');
-        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/reauthenticationRequests'), 'Never round the server\'s pages.');
+        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/tokens/current/requestReauthentication'), 'Never round the server\'s pages.');
     }
 
     public function test_a_link_is_emailed_for_the_reauthentication_and_the_page_says_what_to_do_next(): void

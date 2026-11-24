@@ -63,7 +63,7 @@ final readonly class ShowDispute
 
         return new Response($this->views->make('admin.money.disputes.show', [
             'dispute' => $dispute,
-            'mayNote' => $this->access->holds(PermissionKey::MoneyDisputeWork),
+            'mayNote' => $this->access->holds(PermissionKey::MoneyDisputeEdit),
             'mayRecordRefund' => $this->access->holds(PermissionKey::MoneyPaymentRefund),
             'noteKey' => $this->keys->forForm($request, self::NOTE_FORM),
         ])->render());

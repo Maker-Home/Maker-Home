@@ -43,7 +43,7 @@ final class RegistrationLinkTokenTest extends TestCase
             $exchange = static fn (string $token, string $type, string $recordId): PromiseInterface => Http::response(['token' => $token, 'expiresAt' => gmdate('Y-m-d\TH:i:s\Z', time() + 900), 'type' => $type, 'recordId' => $recordId], 201);
 
             return match (true) {
-                str_ends_with($path, '/linkExchanges') => ++$exchanges === 1
+                str_ends_with($path, '/linkSessions') => ++$exchanges === 1
                     ? $exchange(self::MANAGE_TOKEN, 'manageRegistration', $this->registrationId)
                     : $exchange(self::CONFIRM_TOKEN, 'confirmRegistrationAddress', $this->registrationId),
                 str_ends_with($path, '/eventRegistrations/'.$this->registrationId) => Http::response([
@@ -67,10 +67,10 @@ final class RegistrationLinkTokenTest extends TestCase
         $this->get('/registrations/confirmAddress?secret=aConfirmLinkSecretOfAtLeastOneHundredTwentyEightBits')->assertRedirect('/registrations/'.$this->registrationId.'/addressConfirmation');
         $this->post('/registrations/'.$this->registrationId.'/addressConfirmation')->assertRedirect('/registrations/'.$this->registrationId.'/addressConfirmation');
 
-        Http::assertSent(static fn (SentRequest $sent): bool => str_ends_with($sent->url(), '/linkExchanges') && ! $sent->hasHeader('Authorization'));
+        Http::assertSent(static fn (SentRequest $sent): bool => str_ends_with($sent->url(), '/linkSessions') && ! $sent->hasHeader('Authorization'));
         Http::assertSent(fn (SentRequest $sent): bool => str_ends_with($sent->url(), '/eventRegistrations/'.$this->registrationId) && $sent->header('Authorization') === ['Bearer '.self::MANAGE_TOKEN]);
         Http::assertSent(fn (SentRequest $sent): bool => str_ends_with($sent->url(), '/addressConfirmation') && $sent->method() === 'PUT' && $sent->header('Authorization') === ['Bearer '.self::CONFIRM_TOKEN]);
-        Http::assertNotSent(static fn (SentRequest $sent): bool => (str_contains($sent->url(), '/eventRegistrations/') || str_contains($sent->url(), '/linkExchanges') || str_contains($sent->url(), '/events/'))
+        Http::assertNotSent(static fn (SentRequest $sent): bool => (str_contains($sent->url(), '/eventRegistrations/') || str_contains($sent->url(), '/linkSessions') || str_contains($sent->url(), '/events/'))
             && $sent->header('Authorization') === ['Bearer '.self::MEMBER_TOKEN]);
         Http::assertSent(static fn (SentRequest $sent): bool => str_contains($sent->url(), '/events/') && ! $sent->hasHeader('Authorization'));
         $this->assertSame(self::MEMBER_TOKEN, $this->app->make(SessionSignInStore::class)->grant()?->accessToken, 'The member stays signed in, apart.');

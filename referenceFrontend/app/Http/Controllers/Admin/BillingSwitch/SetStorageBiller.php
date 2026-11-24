@@ -6,8 +6,8 @@ namespace App\Http\Controllers\Admin\BillingSwitch;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
-use App\ApiClient\SetRecurringItemBillerRequest;
-use App\ApiClient\SetRecurringItemBillerRequestBilledBy;
+use App\ApiClient\SwitchRecurringItemBillerRequest;
+use App\ApiClient\SwitchRecurringItemBillerRequestBilledBy;
 use App\Http\Controllers\Admin\Money\MoneyForms;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
@@ -19,7 +19,7 @@ use Illuminate\Http\Request;
 
 /**
  * `PUT /admin/billingSwitch/recurringItems/{recurringItemId}/biller`: switch one holding of storage the
- * store bills to billing here (docs/design.md MIG-28, setRecurringItemBiller), from its row's "are you
+ * store bills to billing here (docs/design.md MIG-28, switchRecurringItemBiller), from its row's "are you
  * sure" on the Storage billed at the store tab, with the day the store is paid through now (`paidThrough`)
  * sent as typed, the form's own idempotency key ({@see IdempotencyKeys}) and the holding's version tag as its
  * row gave it, sent back as it came ({@see RecordTags}). Whether the day is taken is
@@ -65,16 +65,16 @@ final readonly class SetStorageBiller
         $backTo = MoneyForms::backToList($request, $tab) ?? $tab;
         $etag = RecordTags::sent($request);
         if ($etag === null) {
-            return $this->outcome->untagged($request, 'setRecurringItemBiller', self::form($recurringItemId), $backTo);
+            return $this->outcome->untagged($request, 'switchRecurringItemBiller', self::form($recurringItemId), $backTo);
         }
-        $answer = $this->api->setRecurringItemBiller(
+        $answer = $this->api->switchRecurringItemBiller(
             $recurringItemId,
-            new SetRecurringItemBillerRequest(SetRecurringItemBillerRequestBilledBy::Here, trim(FormInput::text($request, self::PAID_THROUGH))),
+            new SwitchRecurringItemBillerRequest(SwitchRecurringItemBillerRequestBilledBy::Here, trim(FormInput::text($request, self::PAID_THROUGH))),
             $etag,
             FormInput::filled($request, IdempotencyKeys::FIELD),
         );
         if ($answer instanceof Refusal) {
-            return $this->outcome->refused($request, $answer, 'setRecurringItemBiller', self::form($recurringItemId), $backTo, ['recurringItemId' => $recurringItemId]);
+            return $this->outcome->refused($request, $answer, 'switchRecurringItemBiller', self::form($recurringItemId), $backTo, ['recurringItemId' => $recurringItemId]);
         }
 
         return $this->outcome->done($request, $backTo, "{$answer->holder->name}'s {$answer->item->name} is billed here now. Stop its charge at the store.");

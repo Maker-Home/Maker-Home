@@ -21,8 +21,8 @@ final readonly class FilteredSketch
      */
     public function __construct(
         public string $title,
-        #[ShownWith(Permission::MoneyAccountView)] public ?int $price,
-        #[ShownWith(Permission::MembersPersonView, Permission::SystemRoleView)] public ?string $notes,
+        #[ShownWith(Permission::MoneyAccountView, Permission::MoneyAccountMineView)] public ?int $price,
+        #[ShownWith(Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::SystemRoleView, Permission::SystemRoleMineView)] public ?string $notes,
         #[ShownWith(Permission::MembersPersonList)] public ?string $listNote,
     ) {}
 }

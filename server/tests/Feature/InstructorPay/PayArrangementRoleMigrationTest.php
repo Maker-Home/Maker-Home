@@ -36,7 +36,7 @@ final class PayArrangementRoleMigrationTest extends InstructorPayTestCase
         }
         try {
             foreach ($asMade as $name => [$role]) {
-                $this->assertNotInstanceOf(Refusal::class, $roles->change($role, "Renamed {$name}", null, [Permission::MembersSignInAddressChangeForAnother], ActedBy::system()));
+                $this->assertNotInstanceOf(Refusal::class, $roles->change($role, "Renamed {$name}", null, [Permission::MembersPersonChangeSignInAddress], ActedBy::system()));
             }
             $last = (int) DB::table('audit_entries')->max('id');
 
@@ -45,7 +45,7 @@ final class PayArrangementRoleMigrationTest extends InstructorPayTestCase
             foreach ($asMade as $name => [$role]) {
                 $carried = $holdings->apartOf([$role])[$role->id];
                 $this->assertContains(Permission::MoneyPayArrangementSet, $carried, $name);
-                $this->assertContains(Permission::MembersSignInAddressChangeForAnother, $carried, $name);
+                $this->assertContains(Permission::MembersPersonChangeSignInAddress, $carried, $name);
                 $this->assertSame("Renamed {$name}", $holdings->inUse()->whereKey($role->id)->value('name'));
             }
             $entries = DB::table('audit_entries')->where('id', '>', $last)->get(['actor_type', 'cause']);

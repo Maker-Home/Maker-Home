@@ -80,7 +80,7 @@ final class PartyQuoteTest extends EventWalkInsTestCase
      */
     private function quote(array $as, array $items): TestResponse
     {
-        return $this->callOperation('POST', '/api/v1/priceQuotes', ['items' => $items], $as);
+        return $this->callOperation('POST', '/api/v1/quotePrice', ['items' => $items], $as);
     }
 
     /**

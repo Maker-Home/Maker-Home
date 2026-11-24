@@ -137,7 +137,7 @@ final class PurchaseCreditTest extends PurchasesTestCase
         $this->read($started)->assertJsonPath('creditApplied.amount', 2000)->assertJsonPath('amountDue.amount', 0);
         $this->startCheckout($started)->assertStatus(409)->assertJsonPath('error.code', 'nothingOwed');
 
-        $this->callOperationFromRead('POST', '/api/v1/purchases/'.$started->view->purchase->public_id.'/completion', ['secret' => $started->secret], ['Idempotency-Key' => 'complete-'.$this->unknownId()->value])
+        $this->callOperationFromRead('POST', '/api/v1/purchases/'.$started->view->purchase->public_id.'/complete', ['secret' => $started->secret], ['Idempotency-Key' => 'complete-'.$this->unknownId()->value])
             ->assertStatus(200)->assertJsonPath('state', 'completed')->assertJsonPath('creditApplied.amount', 2000)->assertJsonPath('amountDue.amount', 0);
 
         $purchase = $this->stand($started);
@@ -161,7 +161,7 @@ final class PurchaseCreditTest extends PurchasesTestCase
         $this->startCheckout($started)->assertStatus(201);
         $this->assertSame(0, $this->reader()->spendableTotal($buyer));
 
-        $this->callOperationFromRead('POST', '/api/v1/purchases/'.$started->view->purchase->public_id.'/cancellation', ['secret' => $started->secret])->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/purchases/'.$started->view->purchase->public_id.'/cancel', ['secret' => $started->secret])->assertStatus(200);
 
         $this->assertSame(PurchaseState::Canceled, $this->app->make(Purchases::class)->stateOf($this->stand($started)));
         $this->assertSame(800, $this->reader()->spendableTotal($buyer), 'Freed with nothing written.');

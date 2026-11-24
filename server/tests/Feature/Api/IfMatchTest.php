@@ -26,7 +26,7 @@ final class IfMatchTest extends SignedDocumentsTestCase
 {
     public function test_a_write_without_if_match_is_refused_before_anything_is_done_and_counts_no_failure(): void
     {
-        [, $as] = $this->signedIn([Permission::MessagesDocumentManage]);
+        [, $as] = $this->signedIn([Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate]);
         $document = $this->documents->document();
         $this->settings->set(RateLimitSettings::failuresPerMinute(RateLimitClass::Admin), 1);
 
@@ -42,7 +42,7 @@ final class IfMatchTest extends SignedDocumentsTestCase
 
     public function test_a_header_that_is_any_tag_two_tags_a_weak_tag_or_of_another_form_is_malformed(): void
     {
-        [, $as] = $this->signedIn([Permission::MessagesDocumentManage]);
+        [, $as] = $this->signedIn([Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate]);
         $document = $this->documents->document();
         $tag = (string) $this->withTagOf(self::pathOf($document), $as)['If-Match'];
 
@@ -55,7 +55,7 @@ final class IfMatchTest extends SignedDocumentsTestCase
 
     public function test_the_tag_the_read_gave_saves_and_the_answer_carries_the_new_tag_which_saves_again_with_no_read_between(): void
     {
-        [, $as] = $this->signedIn([Permission::MessagesDocumentManage]);
+        [, $as] = $this->signedIn([Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate]);
         $document = $this->documents->document();
         $read = $this->withTagOf(self::pathOf($document), $as);
 
@@ -69,8 +69,8 @@ final class IfMatchTest extends SignedDocumentsTestCase
 
     public function test_a_tag_another_callers_save_moved_past_is_refused_in_the_servers_words_and_writes_nothing(): void
     {
-        [, $as] = $this->signedIn([Permission::MessagesDocumentManage]);
-        [, $other] = $this->signedIn([Permission::MessagesDocumentManage]);
+        [, $as] = $this->signedIn([Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate]);
+        [, $other] = $this->signedIn([Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate]);
         $document = $this->documents->document();
         $read = $this->withTagOf(self::pathOf($document), $as);
         $this->callOperation('PATCH', self::pathOf($document), ['inMenu' => false], $this->withTagOf(self::pathOf($document), $other))->assertStatus(200);
@@ -85,7 +85,7 @@ final class IfMatchTest extends SignedDocumentsTestCase
 
     public function test_a_lists_row_tag_is_taken_as_a_row_and_a_reads_tag_as_a_read(): void
     {
-        [, $as] = $this->signedIn([Permission::MessagesDocumentManage]);
+        [, $as] = $this->signedIn([Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate]);
         $document = $this->documents->document();
         $rows = (array) $this->callOperation('GET', '/api/v1/documents?limit=100', headers: $as)->assertStatus(200)->json('items');
         $row = array_values(array_filter($rows, static fn (mixed $row): bool => is_array($row) && ($row['id'] ?? null) === $document->public_id))[0];
@@ -100,8 +100,8 @@ final class IfMatchTest extends SignedDocumentsTestCase
 
     public function test_a_personal_token_and_an_integration_key_are_refused_and_taken_exactly_as_a_persons_browser(): void
     {
-        [, $token] = $this->signedInWithPersonalToken([Permission::MessagesDocumentManage], $this->withFactor());
-        $key = $this->key([Permission::MessagesDocumentManage, Permission::MessagesDocumentViewAll]);
+        [, $token] = $this->signedInWithPersonalToken([Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate], $this->withFactor());
+        $key = $this->key([Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate, Permission::MessagesDocumentView]);
 
         foreach (['token' => $token, 'key' => $key] as $name => $headers) {
             $document = $this->documents->document();
@@ -115,7 +115,7 @@ final class IfMatchTest extends SignedDocumentsTestCase
 
     public function test_a_repeat_with_a_kept_answer_is_answered_with_it_though_its_tag_has_gone_stale_since(): void
     {
-        [, $as] = $this->signedIn([Permission::MessagesDocumentManage]);
+        [, $as] = $this->signedIn([Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate]);
         $document = $this->documents->document();
         $headers = [...$this->withTagOf(self::pathOf($document), $as), 'Idempotency-Key' => 'version-'.$this->unknownId()->value];
         $text = ['title' => 'Rules', 'body' => "Kept once.\n"];

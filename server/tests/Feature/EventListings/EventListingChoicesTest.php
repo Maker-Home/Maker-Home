@@ -193,10 +193,10 @@ final class EventListingChoicesTest extends EventListingsTestCase
         $event = $this->event();
         $this->announce(HookName::EventPublished, $event);
         $this->work([$event]);
-        $made = KeysAlone::make($this->app, $this->people, [Permission::EventsEventManage]);
-        $this->callOperationFromRead('PUT', '/api/v1/events/'.$event->public_id.'/listings/'.$publisher->id->value.'/posting', [], KeysAlone::headers($made))->assertStatus(200);
+        $made = KeysAlone::make($this->app, $this->people, [Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit]);
+        $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/listings/'.$publisher->id->value.'/markPosted', [], KeysAlone::headers($made))->assertStatus(200);
         [, $admin] = $this->admin();
-        [, $keys] = $this->signedIn([Permission::EventsEventViewAll, Permission::SystemIntegrationKeyView]);
+        [, $keys] = $this->signedIn([Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::SystemIntegrationKeyView]);
 
         $this->read($event, $admin)->assertJsonPath('listings.0.status', 'posted')->assertJsonPath('listings.0.postedByIntegrationKeyId', null);
         $this->read($event, $keys)->assertJsonPath('listings.0.postedByIntegrationKeyId', $made->key->public_id);

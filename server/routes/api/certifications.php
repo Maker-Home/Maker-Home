@@ -13,10 +13,10 @@
 
 declare(strict_types=1);
 
-use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\Certifications\ChangeCertification;
@@ -33,6 +33,7 @@ use App\Http\Controllers\Api\Certifications\ReadCertification;
 use App\Http\Controllers\Api\Certifications\ReadCertificationHolding;
 use App\Http\Controllers\Api\Certifications\RevokeCertificationHolding;
 use App\Http\Controllers\Api\Certifications\SetCertificationPermissions;
+use App\Http\Middleware\AlsoAsks;
 use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
@@ -55,20 +56,20 @@ $holder = [
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ];
-$manage = [CheckPermission::using(Permission::CertificationsCertificationManage), ...$admin];
+$manage = static fn (string $permission): array => [$permission, ...$admin];
 
-Route::get('/certifications', [ListCertifications::class, '__invoke'])->middleware([CheckPermission::eachRecord(Permission::CertificationsCertificationView), ...$admin]);
+Route::get('/certifications', [ListCertifications::class, '__invoke'])->middleware([CheckPermission::byPath(eachRecord: true), ...$admin]);
 Route::post('/certifications', [CreateCertification::class, '__invoke'])->middleware([
-    CheckPermission::eachRecord(Permission::CertificationsCertificationManage),
+    CheckPermission::byPath(eachRecord: true),
     ...$admin,
     DeclareRefusals::using(RefusalCode::UnknownReference),
     KeepIdempotency::class,
     AnswerStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
-Route::get('/certifications/{certificationId}', [ReadCertification::class, '__invoke'])->middleware([CheckPermission::using(Permission::CertificationsCertificationView), ...$admin]);
+Route::get('/certifications/{certificationId}', [ReadCertification::class, '__invoke'])->middleware([CheckPermission::byPath(), ...$admin]);
 Route::patch('/certifications/{certificationId}', [ChangeCertification::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::CertificationsCertificationManage),
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
@@ -77,7 +78,7 @@ Route::patch('/certifications/{certificationId}', [ChangeCertification::class, '
 ]);
 // A steward writes a document for a certification they manage, which then goes with it (CNT-7).
 Route::post('/certifications/{certificationId}/documents', [CreateCertificationDocument::class, '__invoke'])->middleware([
-    ...$manage,
+    ...$manage(CheckPermission::byPath(resource: 'certificationDocument')),
     DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::Unavailable),
     KeepIdempotency::class,
     // A document sent twice by a person's hand is made once (API-4).
@@ -85,9 +86,9 @@ Route::post('/certifications/{certificationId}/documents', [CreateCertificationD
     AnswerStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
-Route::delete('/certifications/{certificationId}', [DeleteCertification::class, '__invoke'])->middleware([...$manage, DeclareRefusals::using(RefusalCode::CertificationInUse), RequireIfMatch::of('certificationId')]);
+Route::delete('/certifications/{certificationId}', [DeleteCertification::class, '__invoke'])->middleware([...$manage(CheckPermission::byPath()), DeclareRefusals::using(RefusalCode::CertificationInUse), RequireIfMatch::of('certificationId')]);
 Route::put('/certifications/{certificationId}/permissions', [SetCertificationPermissions::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::SystemGlobalAdmin),
+    CheckPermission::allPermissions(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
@@ -95,22 +96,22 @@ Route::put('/certifications/{certificationId}/permissions', [SetCertificationPer
     KeepIdempotency::class,
     RequireIfMatch::of('certificationId'),
 ]);
-Route::post('/certifications/{certificationId}/permissionsPreviews', [PreviewCertificationPermissions::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::SystemGlobalAdmin),
+Route::post('/certifications/{certificationId}/permissions/preview', [PreviewCertificationPermissions::class, '__invoke'])->middleware([
+    CheckPermission::allPermissions(),
     ...$admin,
     DeclareRefusals::using(RefusalCode::GlobalAdminOnCertification, RefusalCode::LimitNotAllowed, RefusalCode::OwnRoles),
     RequireIfMatch::none(NoIfMatch::SafeToRepeat),
 ]);
 
-Route::get('/certificationHoldings', [ListCertificationHoldings::class, '__invoke'])->middleware([CheckPermission::eachRecord(Permission::CertificationsHoldingView), ...$admin]);
-Route::get('/certificationHoldings/{certificationHoldingId}', [ReadCertificationHolding::class, '__invoke'])->middleware([CheckPermission::namingPerson(Permission::CertificationsHoldingView), ...$holder]);
-Route::get('/certificationHoldings/{certificationHoldingId}/grants', [ListCertificationGrants::class, '__invoke'])->middleware([CheckPermission::namingPerson(Permission::CertificationsHoldingView), ...$holder]);
-Route::put('/certificationHoldings/{certificationHoldingId}/revocation', [RevokeCertificationHolding::class, '__invoke'])->middleware([CheckPermission::namingPerson(Permission::CertificationsHoldingRevoke), ...$admin, DeclareRefusals::using(RefusalCode::Unavailable), RequireIfMatch::of('certificationHoldingId')]);
+Route::get('/certificationHoldings', [ListCertificationHoldings::class, '__invoke'])->middleware([CheckPermission::byPath(eachRecord: true), AlsoAsks::using('system.role.view'), ...$admin]);
+Route::get('/certificationHoldings/{certificationHoldingId}', [ReadCertificationHolding::class, '__invoke'])->middleware([CheckPermission::byPath(alsoFor: [Relationship::HouseholdAdult, Relationship::Own]), ...$holder]);
+Route::get('/certificationHoldings/{certificationHoldingId}/grants', [ListCertificationGrants::class, '__invoke'])->middleware([CheckPermission::byPath(resource: 'certificationHolding', alsoFor: [Relationship::HouseholdAdult, Relationship::Own]), ...$holder]);
+Route::post('/certificationHoldings/{certificationHoldingId}/revoke', [RevokeCertificationHolding::class, '__invoke'])->middleware([CheckPermission::byPath(), ...$admin, DeclareRefusals::using(RefusalCode::Unavailable), RequireIfMatch::of('certificationHoldingId')]);
 // The person the path names is asked only that the caller sees their name: what the caller reaches of
 // their holdings is the certification's, which the operation's own code asks (PRM-5).
-Route::get('/people/{personId}/certificationHoldings', [ListPersonCertificationHoldings::class, '__invoke'])->middleware([CheckPermission::eachRecord(Permission::CertificationsHoldingView), ...$holder]);
+Route::get('/people/{personId}/certificationHoldings', [ListPersonCertificationHoldings::class, '__invoke'])->middleware([CheckPermission::byPath(alsoFor: [Relationship::HouseholdAdult, Relationship::Own], eachRecord: true), ...$holder]);
 Route::post('/people/{personId}/certificationHoldings', [GrantCertification::class, '__invoke'])->middleware([
-    CheckPermission::eachRecord(Permission::CertificationsHoldingGrant),
+    CheckPermission::byPath(eachRecord: true),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),

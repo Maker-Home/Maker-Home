@@ -686,19 +686,19 @@ final class StoreTest extends CheckoutTestCase
     {
         $this->signInAsMember();
         $id = A::id('holding');
-        $this->api->answer('PUT', '/api/v1/recurringItems/'.$id.'/ending', 200, S::holding('holding', 'signedIn', 'Sample Member', ['endingAskedAt' => A::MOMENT, 'nextDueOn' => null]));
+        $this->api->answer('POST', '/api/v1/recurringItems/'.$id.'/end', 200, S::holding('holding', 'signedIn', 'Sample Member', ['endingAskedAt' => A::MOMENT, 'nextDueOn' => null]));
 
         $this->put('/portal/store/recurring/'.$id.'/ending', ['from' => 'store', 'etag' => self::TAG])->assertRedirect('/portal/store');
 
         $this->assertSame('Storage bin is ended. It is yours until '.MembershipWords::day(S::day('+16 days')).', and you will not be charged for it again.', session('admin.done'));
-        $this->assertCount(1, $this->api->callsTo('PUT', '/api/v1/recurringItems/'.$id.'/ending'));
+        $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/recurringItems/'.$id.'/end'));
     }
 
     public function test_stopping_a_monthly_gift_from_the_billing_page_goes_back_there(): void
     {
         $this->signInAsMember();
         $id = A::id('gift');
-        $this->api->answer('PUT', '/api/v1/recurringItems/'.$id.'/ending', 200, ['state' => 'ended', 'endingAskedAt' => A::MOMENT, 'nextDueOn' => null] + $this->monthlyGift());
+        $this->api->answer('POST', '/api/v1/recurringItems/'.$id.'/end', 200, ['state' => 'ended', 'endingAskedAt' => A::MOMENT, 'nextDueOn' => null] + $this->monthlyGift());
 
         $this->put('/portal/store/recurring/'.$id.'/ending', ['from' => 'payments', 'etag' => self::TAG])->assertRedirect('/portal/payments');
 
@@ -709,7 +709,7 @@ final class StoreTest extends CheckoutTestCase
     {
         $this->signInAsMember();
         $id = A::id('holding');
-        $this->api->answer('PUT', '/api/v1/recurringItems/'.$id.'/ending', 200, S::holding('holding', 'signedIn', 'Sample Member', ['endingAskedAt' => A::MOMENT, 'nextDueOn' => null]));
+        $this->api->answer('POST', '/api/v1/recurringItems/'.$id.'/end', 200, S::holding('holding', 'signedIn', 'Sample Member', ['endingAskedAt' => A::MOMENT, 'nextDueOn' => null]));
 
         $this->call('PUT', '/portal/store/recurring/'.$id.'/ending', ['from' => 'store', 'etag' => self::TAG], [], [], InPlace::pressed(ShowStore::RECURRING, url('/portal/store')))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, '/portal/store');
@@ -758,7 +758,7 @@ final class StoreTest extends CheckoutTestCase
     {
         $this->signInAsMember();
         $id = A::id('holding');
-        $this->api->answer('PUT', '/api/v1/recurringItems/'.$id.'/ending', 404, A::refusal('notFound', 'There is no such recurring item.'));
+        $this->api->answer('POST', '/api/v1/recurringItems/'.$id.'/end', 404, A::refusal('notFound', 'There is no such recurring item.'));
 
         $this->from('/portal/store')->put('/portal/store/recurring/'.$id.'/ending', ['from' => 'store', 'etag' => self::TAG])->assertRedirect('/portal/store');
         $this->scriptStore([], []);
@@ -770,7 +770,7 @@ final class StoreTest extends CheckoutTestCase
     {
         $this->signInAsMember();
         $id = A::id('holding');
-        $this->api->answer('PUT', '/api/v1/recurringItems/'.$id.'/ending', 404, A::refusal('notFound', 'Storage bin cannot be ended now.'));
+        $this->api->answer('POST', '/api/v1/recurringItems/'.$id.'/end', 404, A::refusal('notFound', 'Storage bin cannot be ended now.'));
 
         $this->call('PUT', '/portal/store/recurring/'.$id.'/ending', ['from' => 'store', 'recurringItemId' => $id, 'etag' => self::TAG], [], [], InPlace::pressed(ShowStore::RECURRING, url('/portal/store')))
             ->assertRedirect('/portal/store');
@@ -788,14 +788,14 @@ final class StoreTest extends CheckoutTestCase
         $id = A::id('holding');
         $tote = ['etag' => '"r0000000000000000000000000000cafe"'] + S::holding('holding', 'signedIn', 'Sample Member');
         $gift = ['etag' => '"r0000000000000000000000000000f00d"'] + $this->monthlyGift();
-        $this->api->answer('PUT', '/api/v1/recurringItems/'.$id.'/ending', 412, A::refusal('changedSinceRead', 'Someone changed this since you opened it. Open it again and make your change there.'));
+        $this->api->answer('POST', '/api/v1/recurringItems/'.$id.'/end', 412, A::refusal('changedSinceRead', 'Someone changed this since you opened it. Open it again and make your change there.'));
 
         $this->call('PUT', '/portal/store/recurring/'.$id.'/ending', ['from' => 'store', 'recurringItemId' => $id, 'etag' => $tote['etag']], [], [], InPlace::pressed(ShowStore::RECURRING, url('/portal/store')))
             ->assertRedirect('/portal/store');
         $this->scriptStore([$gift, ['etag' => '"r0000000000000000000000000000beef"', 'amount' => S::money(700)] + $tote], []);
         $card = InPlace::part((string) $this->get('/portal/store')->assertOk()->getContent(), RecurringPage::PART);
 
-        $this->assertSame($tote['etag'], $this->api->callsTo('PUT', '/api/v1/recurringItems/'.$id.'/ending')[0]['headers']['If-Match'] ?? null);
+        $this->assertSame($tote['etag'], $this->api->callsTo('POST', '/api/v1/recurringItems/'.$id.'/end')[0]['headers']['If-Match'] ?? null);
         $this->assertMatchesRegularExpression('#\$7\.00.*?End Storage bin\?.*?<tr data-testid="endRefused">.*?Someone changed this since you opened it\.#s', $card);
         $this->assertStringContainsString('<input type="hidden" name="etag" value="'.e($tote['etag']).'">', $card, 'The row refused keeps the tag it was sent with.');
         $this->assertStringContainsString('<input type="hidden" name="etag" value="'.e($gift['etag']).'">', $card, 'Every other row carries its own.');

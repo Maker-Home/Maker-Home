@@ -27,7 +27,7 @@ final class EventCategoryTagsTest extends EventCategoriesTestCase
     public function test_each_write_of_a_category_is_refused_from_a_stale_tag_and_taken_from_the_current_one(): void
     {
         $this->freezeTime();
-        [, $as] = $this->signedIn([Permission::EventsCategoryManage]);
+        [, $as] = $this->signedIn([Permission::EventsEventCategoryCreate, Permission::EventsEventCategoryDelete, Permission::EventsEventCategoryEdit]);
         $of = function (string $method, ?array $body, bool $answersRecord): \Closure {
             return function () use ($method, $body, $answersRecord): array {
                 $category = $this->categories->category();

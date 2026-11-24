@@ -162,11 +162,13 @@ final readonly class InvoiceListReport implements ListReport
 
     /**
      * The permission that lists invoices.
+     *
+     * @return list<Permission>
      */
     #[\Override]
-    public function permission(): Permission
+    public function permissions(): array
     {
-        return Permission::MoneyInvoiceList;
+        return [Permission::MoneyInvoiceView];
     }
 
     /**

@@ -60,7 +60,7 @@ abstract class CourseFieldsTestCase extends StudentsTestCase
      * @param  list<Permission>  $apart  What the course's instructor certification carries within it.
      * @return array{0: Course, 1: Event, 2: Person, 3: Person} The course, the class, the guide and the student.
      */
-    protected function guided(array $items, array $apart = [Permission::MembersCourseFieldSet]): array
+    protected function guided(array $items, array $apart = [Permission::MembersCourseFieldEdit]): array
     {
         [$event, $course] = $this->scopedClass(RosterScope::Registered);
         $guide = $this->member(null);
@@ -85,7 +85,7 @@ abstract class CourseFieldsTestCase extends StudentsTestCase
         foreach (PermissionArea::cases() as $area) {
             $levels[$area->value] = Level::None;
         }
-        $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Course fields '.$this->ids->next()->value, new AreaLevels($levels), [Permission::MembersCourseFieldSet]));
+        $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Course fields '.$this->ids->next()->value, new AreaLevels($levels), [Permission::MembersCourseFieldEdit]));
         $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($person, $role, null, ActedBy::system(), new HoldingLimit(HoldingLimitType::Course, $course->public_id)));
     }
 

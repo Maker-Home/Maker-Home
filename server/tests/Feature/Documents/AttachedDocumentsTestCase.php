@@ -101,7 +101,7 @@ abstract class AttachedDocumentsTestCase extends SignedDocumentsTestCase
     protected function stewardOf(HoldingLimitType $type, string $recordId): array
     {
         $person = $this->withFactor();
-        $this->giveWithin($person, [Permission::CertificationsCertificationManage], new HoldingLimit($type, $recordId));
+        $this->giveWithin($person, [Permission::CertificationsCertificationCreate, Permission::CertificationsCertificationDelete, Permission::CertificationsCertificationEdit, Permission::CertificationsCertificationDocumentCreate], new HoldingLimit($type, $recordId));
 
         return [$person, $this->callers->signedIn($person)['headers']];
     }
@@ -115,7 +115,7 @@ abstract class AttachedDocumentsTestCase extends SignedDocumentsTestCase
      */
     protected function carriedWithin(Course $course): array
     {
-        $instructors = $this->carry($this->certificationIn(null), [Permission::CertificationsCertificationManage], PermissionsWithin::Course);
+        $instructors = $this->carry($this->certificationIn(null), [Permission::CertificationsCertificationCreate, Permission::CertificationsCertificationDelete, Permission::CertificationsCertificationEdit, Permission::CertificationsCertificationDocumentCreate], PermissionsWithin::Course);
         DB::transaction(static function () use ($course, $instructors): void {
             $course->instructor_certification_id = $instructors->id;
             $course->save();

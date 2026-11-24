@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Hardware;
 
-use App\Http\Requests\Hardware\SetHardwareDemonstrationRequest;
+use App\Http\Requests\Hardware\StartHardwareDemonstrationRequest;
 use App\Http\Resources\Hardware\Hardware;
 use App\Models\Hardware\Hardware as HardwareRecord;
 use App\Services\Hardware\HardwareAnswers;
@@ -22,7 +22,7 @@ use App\Support\Refusal;
  * does not know what it stands for. The hardware reads it with readCurrentIntegrationKey. A piece that is
  * retired, or of a type that does not ask the access check, is answered as not found.
  */
-final readonly class SetHardwareDemonstration
+final readonly class StartHardwareDemonstration
 {
     /**
      * @param  HardwareService  $hardware  Sets it.
@@ -36,11 +36,11 @@ final readonly class SetHardwareDemonstration
     /**
      * Set it.
      *
-     * @param  SetHardwareDemonstrationRequest  $request  Which demonstration, and its end.
+     * @param  StartHardwareDemonstrationRequest  $request  Which demonstration, and its end.
      * @param  HardwareRecord  $hardwareId  The piece the path named.
      * @return Hardware|Refusal A refusal with code `notFound` for a piece that is retired.
      */
-    public function __invoke(SetHardwareDemonstrationRequest $request, HardwareRecord $hardwareId): Hardware|Refusal
+    public function __invoke(StartHardwareDemonstrationRequest $request, HardwareRecord $hardwareId): Hardware|Refusal
     {
         $changed = $this->hardware->setDemonstration($hardwareId, $request->name(), $request->endsAt());
 

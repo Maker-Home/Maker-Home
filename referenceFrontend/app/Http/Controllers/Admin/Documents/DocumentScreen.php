@@ -51,9 +51,9 @@ final readonly class DocumentScreen
      */
     public function unopened(string $title): ?Response
     {
-        $permission = ! $this->person->holds(PermissionKey::MessagesDocumentViewAll) && $this->person->holds(PermissionKey::MembersAgreementManage)
+        $permission = ! $this->person->holds(PermissionKey::MessagesDocumentView) && $this->person->holds(PermissionKey::MembersAgreementManage)
             ? PermissionKey::MembersAgreementManage
-            : PermissionKey::MessagesDocumentViewAll;
+            : PermissionKey::MessagesDocumentView;
 
         return $this->pages->unlessRoleGives($permission, $title);
     }
@@ -82,7 +82,7 @@ final readonly class DocumentScreen
      */
     public function openedToWriters(string $documentId, string $title): Document|Response
     {
-        return $this->read($documentId, $title, $this->pages->unlessRoleGives(PermissionKey::MessagesDocumentViewAll, $title));
+        return $this->read($documentId, $title, $this->pages->unlessRoleGives(PermissionKey::MessagesDocumentView, $title));
     }
 
     /**
@@ -94,7 +94,7 @@ final readonly class DocumentScreen
      */
     public function unopenedFile(string $documentId, string $title): ?Response
     {
-        $unopened = $this->pages->unlessRoleGives(PermissionKey::MessagesDocumentViewAll, $title);
+        $unopened = $this->pages->unlessRoleGives(PermissionKey::MessagesDocumentView, $title);
         if ($unopened === null) {
             return null;
         }
@@ -128,7 +128,7 @@ final readonly class DocumentScreen
     public function backTo(Document $document): array
     {
         $certification = $document->certifications[0] ?? null;
-        if ($certification === null || ($this->person->holds(PermissionKey::MessagesDocumentViewAll) || $this->person->holds(PermissionKey::MembersAgreementManage))) {
+        if ($certification === null || ($this->person->holds(PermissionKey::MessagesDocumentView) || $this->person->holds(PermissionKey::MembersAgreementManage))) {
             return ['href' => $this->urls->route('admin.documents.index'), 'label' => 'Documents'];
         }
 

@@ -29,7 +29,7 @@ final class JobsPermissions implements PermissionAnswer
     private array $reached = [];
 
     /** @var list<Permission> The permissions for a person only (PRM-14). */
-    private const array PERSON_ONLY = [Permission::SystemJobSchedule];
+    private const array PERSON_ONLY = [Permission::SystemScheduledJobCreate, Permission::SystemScheduledJobDelete];
 
     /**
      * Give a person or a key a permission.

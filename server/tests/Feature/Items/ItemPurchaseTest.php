@@ -142,11 +142,11 @@ final class ItemPurchaseTest extends ItemPurchasesTestCase
             ->assertHeader('Cache-Control', 'no-store')->assertJsonPath('amount.amount', 2500)->assertJsonPath('state', 'active');
         $other = $this->otherDonation();
         $this->callOperation('GET', '/api/v1/recurringItems/'.$other->public_id, headers: $token)->assertStatus(404);
-        $this->callOperationFromRead('PUT', '/api/v1/recurringItems/'.$other->public_id.'/ending', headers: $token)->assertStatus(404);
+        $this->callOperationFromRead('POST', '/api/v1/recurringItems/'.$other->public_id.'/end', headers: $token)->assertStatus(404);
         $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/recurringItems', headers: $token)->assertStatus(403);
         $this->assertNull($other->fresh()?->ending_asked_at, 'The link stops no other donation.');
 
-        $this->callOperationFromRead('PUT', '/api/v1/recurringItems/'.$holding->public_id.'/ending', headers: $token)->assertStatus(200)->assertJsonPath('state', 'ended');
+        $this->callOperationFromRead('POST', '/api/v1/recurringItems/'.$holding->public_id.'/end', headers: $token)->assertStatus(200)->assertJsonPath('state', 'ended');
         $this->callOperation('GET', '/api/v1/recurringItems/'.$holding->public_id, headers: $token)->assertStatus(401);
         $this->assertFalse($this->app->make(DonationStopLinks::class)->stands($holding->public_id), 'The link dies when the donation ends.');
     }
@@ -174,7 +174,7 @@ final class ItemPurchaseTest extends ItemPurchasesTestCase
         [, $as] = $this->signedIn(person: $member);
         $price = $this->items->term($donation, ItemPriceTerm::Monthly)->public_id;
 
-        $this->callOperation('POST', '/api/v1/people/'.$member->public_id.'/itemTakes', $this->shownTake($member->public_id, ['itemPriceId' => $price, 'amount' => 1800], [...$as, 'Idempotency-Key' => 'take-'.$this->unknownId()->value]), [...$as, 'Idempotency-Key' => 'take-'.$this->unknownId()->value])->assertStatus(202);
+        $this->callOperation('POST', '/api/v1/people/'.$member->public_id.'/recurringItems/take', $this->shownTake($member->public_id, ['itemPriceId' => $price, 'amount' => 1800], [...$as, 'Idempotency-Key' => 'take-'.$this->unknownId()->value]), [...$as, 'Idempotency-Key' => 'take-'.$this->unknownId()->value])->assertStatus(202);
         $this->work();
 
         $receipts = $this->runReceipts();

@@ -85,7 +85,7 @@ final class ResetSecondFactorTest extends SecondFactorTestCase
 
         $this->callOperation('POST', $this->path($person), headers: $member['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('POST', $this->path($person), ['now' => true], $admin['headers'])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['now']]]);
-        $this->callOperation('POST', '/api/v1/people/'.$this->ids->next()->value.'/secondFactorResets', headers: $admin['headers'])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->callOperation('POST', '/api/v1/people/'.$this->ids->next()->value.'/secondFactors/reset', headers: $admin['headers'])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->callOperation('POST', $this->path($person))->assertStatus(401);
         $this->reauthentications->given = false;
         $this->callOperation('POST', $this->path($person), headers: $admin['headers'])->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
@@ -126,6 +126,6 @@ final class ResetSecondFactorTest extends SecondFactorTestCase
      */
     private function path(Person $person): string
     {
-        return '/api/v1/people/'.$person->public_id.'/secondFactorResets';
+        return '/api/v1/people/'.$person->public_id.'/secondFactors/reset';
     }
 }

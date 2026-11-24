@@ -12,8 +12,8 @@ use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Http\Requests\Access\CheckAccessRequest;
 use App\Http\Requests\Hardware\AddHardwareRequest;
-use App\Http\Requests\Hardware\SetHardwareDemonstrationRequest;
 use App\Http\Requests\Hardware\SetHardwareScreenRequest;
+use App\Http\Requests\Hardware\StartHardwareDemonstrationRequest;
 use App\Http\Requests\IntegrationKeys\MakeIntegrationKeyRequest;
 use App\Models\Access\AccessRecord;
 use App\Models\Hardware\Hardware;
@@ -139,7 +139,7 @@ abstract class AccessTestCase extends ApiTestCase
     {
         Once::flush();
         $response = parent::callOperation($method, $uri, $body, $headers);
-        foreach ([CheckAccessRequest::class, MakeIntegrationKeyRequest::class, AddHardwareRequest::class, SetHardwareScreenRequest::class, SetHardwareDemonstrationRequest::class] as $formRequest) {
+        foreach ([CheckAccessRequest::class, MakeIntegrationKeyRequest::class, AddHardwareRequest::class, SetHardwareScreenRequest::class, StartHardwareDemonstrationRequest::class] as $formRequest) {
             $this->app->forgetInstance($formRequest);
         }
 
@@ -192,7 +192,7 @@ abstract class AccessTestCase extends ApiTestCase
      * @param  list<string>  $permissions  The permission keys it is given.
      * @return array{id: string, key: string, headers: array<string, string>}
      */
-    protected function makeKey(array $as, array $permissions = ['access.check.start']): array
+    protected function makeKey(array $as, array $permissions = ['access.access.check', 'access.toolSession.end']): array
     {
         $response = $this->callOperation('POST', '/api/v1/integrationKeys', ['name' => 'Sample reader '.$this->ids->next()->value, 'permissions' => $permissions], $as);
         $response->assertStatus(201);

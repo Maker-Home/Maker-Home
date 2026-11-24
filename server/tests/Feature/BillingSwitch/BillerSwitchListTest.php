@@ -115,12 +115,12 @@ final class BillerSwitchListTest extends BillingSwitchTestCase
     {
         $today = $this->billingToday();
         $membership = $this->fromSource($this->payer(), MembershipTermDays::monthBefore($today), MembershipTermDays::after($today, -1));
-        [, $unnamed] = $this->signedIn([Permission::MoneySwitchView, Permission::MoneySwitchManage]);
-        [, $none] = $this->signedIn([Permission::MembersPersonView]);
+        [, $unnamed] = $this->signedIn([Permission::MoneyBillerSwitchView, Permission::MoneyBillerSwitchRecordHandedOverMethods, Permission::MoneyBillerSwitchSwitchBiller]);
+        [, $none] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
 
         $this->assertNotContains($membership->public_id, array_keys($this->listed('', $unnamed)));
         $this->switchTo($membership, MembershipBiller::Here, $unnamed)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        $this->callOperation('GET', '/api/v1/billerSwitches', headers: $none)->assertStatus(403)->assertJsonPath('error.permission', 'money.switch.view');
+        $this->callOperation('GET', '/api/v1/billerSwitches', headers: $none)->assertStatus(403)->assertJsonPath('error.permission', 'money.billerSwitch.view');
         $this->switchTo($membership, MembershipBiller::Here, $none)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->assertSame(MembershipBiller::ImportSource, $this->reread($membership)->billed_by);
         [, $as] = $this->signedIn(self::SWITCHES);

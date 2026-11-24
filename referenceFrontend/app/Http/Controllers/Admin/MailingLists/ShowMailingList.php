@@ -68,7 +68,7 @@ final readonly class ShowMailingList
         }
         $sets = $list->type === MailingListType::Computed ? $this->choices->sets() : [];
         $members = null;
-        if ($this->access->holds(PermissionKey::MessagesListViewMembers)) {
+        if ($this->access->holds(PermissionKey::MessagesMailingListMemberView)) {
             $read = $this->api->listMailingListMembers($mailingListId, FormInput::query($request, 'cursor'));
             $members = $read instanceof Refusal ? $this->refusals->forPerson($read, 'listMailingListMembers') : $read;
         }

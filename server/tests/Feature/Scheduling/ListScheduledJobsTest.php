@@ -24,7 +24,7 @@ final class ListScheduledJobsTest extends JobsTestCase
     public function test_the_built_in_jobs_and_the_rows_are_listed_with_their_last_runs_and_not_stored(): void
     {
         [$adminId, $as] = $this->person();
-        $this->permissions->hold($adminId, Permission::SystemJobView, Permission::SystemJobSchedule);
+        $this->permissions->hold($adminId, Permission::SystemJobView, Permission::SystemScheduledJobView, Permission::SystemScheduledJobCreate, Permission::SystemScheduledJobDelete);
         $this->reauthentications->given = true;
         $id = (string) $this->callOperation('POST', '/api/v1/scheduledJobs', [
             'job' => 'testing.recordThing', 'schedule' => 'morning', 'parameters' => ['name' => $this->ownName('listed')],
@@ -100,7 +100,7 @@ final class ListScheduledJobsTest extends JobsTestCase
     public function test_the_list_pages_from_the_built_in_jobs_into_the_rows(): void
     {
         [$adminId, $as] = $this->person();
-        $this->permissions->hold($adminId, Permission::SystemJobView, Permission::SystemJobSchedule);
+        $this->permissions->hold($adminId, Permission::SystemJobView, Permission::SystemScheduledJobView, Permission::SystemScheduledJobCreate, Permission::SystemScheduledJobDelete);
         $this->reauthentications->given = true;
         $this->callOperation('POST', '/api/v1/scheduledJobs', ['job' => 'scheduling.purgeRuns', 'schedule' => 'morning'], $as)->assertStatus(201);
 

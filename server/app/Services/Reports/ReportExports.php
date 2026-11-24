@@ -171,7 +171,7 @@ final readonly class ReportExports
      */
     public function mayExportPersonalData(Caller $caller): bool
     {
-        return $this->permissions->forOperation($caller, Permission::ReportsPersonalDataExport) === true;
+        return $this->permissions->forOperation($caller, Permission::ReportsReportRunExportPersonalData) === true;
     }
 
     /**

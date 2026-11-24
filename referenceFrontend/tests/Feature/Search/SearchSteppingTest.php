@@ -148,7 +148,7 @@ final class SearchSteppingTest extends AdminTestCase
      */
     private function openablePerson(): void
     {
-        $this->holding(PermissionKey::MembersPersonList, PermissionKey::MembersPersonView, PermissionKey::MembersMembershipView);
+        $this->holding(PermissionKey::MembersPersonIdentify, PermissionKey::MembersPersonListView, PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersMembershipView, PermissionKey::MembersFreeMonthGrantView);
         $this->api->always('GET', '/api/v1/people/'.self::OTHER, 200, self::person(self::OTHER, ['roles' => [], 'memberships' => []]));
     }
 

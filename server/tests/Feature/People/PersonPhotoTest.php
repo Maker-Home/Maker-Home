@@ -157,7 +157,7 @@ final class PersonPhotoTest extends PersonProfileTestCase
     {
         $person = $this->people->person();
         $picture = $this->photo($person);
-        [, $admin] = $this->signedIn([Permission::MembersPersonView]);
+        [, $admin] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         [, $asOwn] = $this->signedIn(person: $person);
 
         $this->assertSame(0, $this->sensitiveReads($person->public_id));
@@ -171,7 +171,7 @@ final class PersonPhotoTest extends PersonProfileTestCase
     {
         $person = $this->people->person();
         $picture = $this->photo($person);
-        $reader = $this->key([Permission::MembersPersonView]);
+        $reader = $this->key([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $before = $this->exports($reader['id']);
 
         $this->assertSame($picture, $this->callOperation('GET', $this->personPath($person, 'photo'), headers: $reader['headers'])->assertStatus(200)->streamedContent());
@@ -227,7 +227,7 @@ final class PersonPhotoTest extends PersonProfileTestCase
     private function key(array $permissions): array
     {
         $maker = $this->people->person();
-        $this->give($maker, [Permission::SystemIntegrationKeyManage, ...$permissions]);
+        $this->give($maker, [Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace, ...$permissions]);
         $made = DB::transaction(fn (): MadeKey => $this->app->make(IntegrationKeyService::class)->make('Photo key '.$this->unknownId()->value, $permissions, null, null, $maker->publicId()));
 
         return ['id' => $made->key->public_id, 'headers' => ['MH-Integration-Key' => $made->text->text()]];

@@ -74,7 +74,7 @@ final readonly class SavedViewAnswers
         $today = $this->days->today();
 
         return function (SavedViewRecord $view) use ($caller, $holds, $today): bool {
-            if ($this->permissions->forRecord($caller, Permission::ReportsSavedViewOwn, $view) === true) {
+            if ($this->permissions->forRecord($caller, Permission::ReportsSavedViewMineView, $view) === true) {
                 return true;
             }
 
@@ -108,7 +108,7 @@ final readonly class SavedViewAnswers
                 $given['parameters'],
                 $given['sort'],
                 $maker !== null && $shown($maker) ? PersonSummary::of($maker) : null,
-                $this->permissions->forRecord($caller, Permission::ReportsSavedViewOwn, $view) === true,
+                $this->permissions->forRecord($caller, [Permission::ReportsSavedViewMineDelete, Permission::ReportsSavedViewMineEdit], $view) === true,
             );
         }
 

@@ -36,7 +36,7 @@ final class SignInTagsTest extends KeyActsTestCase
     use GuardedWrites;
 
     /** What the caller who reads and writes clients and sign-in addresses holds. */
-    private const array WRITER = [Permission::SystemClientView, Permission::SystemClientManage, Permission::MembersSignInAddressChangeForAnother, Permission::MembersPersonView];
+    private const array WRITER = [Permission::SystemClientView, Permission::SystemClientCreate, Permission::SystemClientDelete, Permission::SystemClientEdit, Permission::MembersPersonChangeSignInAddress, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView];
 
     private RecordingSignInAddressConfirmations $confirmations;
 
@@ -78,7 +78,7 @@ final class SignInTagsTest extends KeyActsTestCase
     public function test_a_personal_token_and_an_integration_key_are_held_to_the_tag_as_a_person_is(): void
     {
         [, $token] = $this->withPersonalToken(self::WRITER);
-        $key = $this->key([Permission::SystemClientView, Permission::SystemClientManage]);
+        $key = $this->key([Permission::SystemClientView, Permission::SystemClientCreate, Permission::SystemClientDelete, Permission::SystemClientEdit]);
 
         $this->assertGuardedFor($this->writes()['changeClient'], $token, 'A personal token');
         $this->assertGuardedFor($this->writes()['changeClient'], ['MH-Integration-Key' => $key->text->text()], 'An integration key');
@@ -86,7 +86,7 @@ final class SignInTagsTest extends KeyActsTestCase
 
     public function test_a_key_that_may_manage_clients_and_not_see_them_changes_one_with_no_tag_and_with_a_stale_one(): void
     {
-        $blind = ['MH-Integration-Key' => $this->key([Permission::SystemClientManage])->text->text()];
+        $blind = ['MH-Integration-Key' => $this->key([Permission::SystemClientCreate, Permission::SystemClientDelete, Permission::SystemClientEdit])->text->text()];
         [, $reader] = $this->signedIn(self::WRITER);
 
         $this->assertTakenWithoutReading($this->writes()['changeClient'], $blind, $reader);
@@ -95,12 +95,12 @@ final class SignInTagsTest extends KeyActsTestCase
     public function test_a_change_of_a_persons_sign_in_address_made_for_them_takes_no_tag_as_it_changes_nothing_of_them_until_confirmed(): void
     {
         [, $as] = $this->signedIn(self::WRITER);
-        $other = $this->other ??= $this->signedIn([...self::WRITER, Permission::MembersPersonUpdate])[1];
+        $other = $this->other ??= $this->signedIn([...self::WRITER, Permission::MembersPersonEdit, Permission::MembersPersonSendEmailConfirmationLink])[1];
         $read = '/api/v1/people/'.$this->people->withSignIn()->public_id;
         $asked = count($this->confirmations->asked);
         $this->callOperation('PATCH', $read, ['displayName' => 'Renamed '.bin2hex(random_bytes(3))], $this->withTagOf($read, $other))->assertStatus(200);
 
-        $this->callOperation('POST', $read.'/signInAddressChanges', ['newAddress' => 'new-'.bin2hex(random_bytes(4)).'@example.org', 'idTypeSeen' => 'Passport'], $as)->assertStatus(202);
+        $this->callOperation('POST', $read.'/changeSignInAddress', ['newAddress' => 'new-'.bin2hex(random_bytes(4)).'@example.org', 'idTypeSeen' => 'Passport'], $as)->assertStatus(202);
         $this->assertSame($asked + 1, count($this->confirmations->asked));
     }
 
@@ -111,7 +111,7 @@ final class SignInTagsTest extends KeyActsTestCase
      */
     private function writes(): array
     {
-        $other = $this->other ??= $this->signedIn([...self::WRITER, Permission::MembersPersonUpdate])[1];
+        $other = $this->other ??= $this->signedIn([...self::WRITER, Permission::MembersPersonEdit, Permission::MembersPersonSendEmailConfirmationLink])[1];
         $client = fn (): string => '/api/v1/clients/'.$this->callers->client()['client']->public_id;
         $renameClient = function (string $read) use ($other): void {
             $this->callOperation('PATCH', $read, ['name' => 'Renamed '.bin2hex(random_bytes(3))], $this->withTagOf($read, $other))->assertStatus(200);

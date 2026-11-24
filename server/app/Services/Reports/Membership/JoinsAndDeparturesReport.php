@@ -136,11 +136,13 @@ final readonly class JoinsAndDeparturesReport implements WholeReport
 
     /**
      * The permission that lists the memberships, held for every record.
+     *
+     * @return list<Permission>
      */
     #[\Override]
-    public function permission(): Permission
+    public function permissions(): array
     {
-        return Permission::MembersMembershipList;
+        return [Permission::MembersMembershipView];
     }
 
     /**

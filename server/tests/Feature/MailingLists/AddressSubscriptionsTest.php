@@ -41,7 +41,7 @@ final class AddressSubscriptionsTest extends MailingListsTestCase
 
         $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/listSubscriptions', headers: $token)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
         $this->callOperation('GET', '/api/v1/people/'.$person->public_id, headers: $token)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
-        $this->callOperation('POST', '/api/v1/listSubscriptionConfirmations', [], $token)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
+        $this->callOperation('POST', '/api/v1/addressSubscriptions/confirm', [], $token)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
         $this->callOperation('GET', '/api/v1/mailingLists/'.$this->lists->subscribed()->public_id, headers: $token)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
         $this->callOperation('GET', '/api/v1/addressSubscriptions?address='.$other->address, headers: $token)->assertStatus(400);
         $this->callOperation('GET', '/api/v1/addressSubscriptions')->assertStatus(401)->assertJsonPath('error.code', 'noCredential');

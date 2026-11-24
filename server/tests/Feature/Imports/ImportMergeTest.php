@@ -212,7 +212,7 @@ final class ImportMergeTest extends ImportsTestCase
     private function settleTheGoneRecordOfAMergedPersonInAHousehold(bool $pays): void
     {
         $source = $this->source();
-        [, $as] = $this->signedIn([Permission::SystemImportRun, Permission::SystemImportView]);
+        [, $as] = $this->signedIn([Permission::SystemImportLinkCreate, Permission::SystemImportLinkDelete, Permission::SystemImportRunCreate, Permission::SystemImportRunSettleGoneRecord, Permission::SystemImportRunView]);
         $tail = $this->tail();
         $this->mapPlans($source, ['fam' => $this->memberships->plan(3)]);
         $person = fn (string $id, ?string $group, bool $payer): ImportedRecord => self::personRecord($id, 'Sample '.$id, [ImportFields::EMAIL => "{$id}-{$tail}@example.org", ImportFields::HOUSEHOLD_REFERENCE => $group, ImportFields::HOUSEHOLD_PAYER => $payer]);
@@ -241,7 +241,7 @@ final class ImportMergeTest extends ImportsTestCase
         $line = DB::table('import_unplaced_records')->where('import_run_id', $gone->id)->where('gone', true)->where('source_reference', 'k7')->sole();
         $this->assertSame('The source no longer gives it; the import ends nothing here for it, so it waits for an admin to settle.', $line->reason, 'Their other record keeps them in the household, so the line says nothing of it.');
 
-        $this->callOperation('POST', '/api/v1/importSettlements', ['pluginId' => $source->id->value, 'type' => 'people', 'sourceReference' => 'k7'], $as)->assertStatus(204);
+        $this->callOperation('POST', '/api/v1/importRuns/settleGoneRecord', ['pluginId' => $source->id->value, 'type' => 'people', 'sourceReference' => 'k7'], $as)->assertStatus(204);
 
         $this->assertSame($household->id, $households->of($kept)?->id, 'Their place is as it was.');
         $this->assertSame($pays ? $kept->id : $this->linkedPerson($source, 'p9')->id, $households->payer($household)->id);

@@ -38,7 +38,7 @@ final class SettleChargeByHandTest extends PaymentsTestCase
     public function test_an_admin_settles_a_stuck_charge_taken_once_and_it_is_recorded_as_the_worker_would_have(): void
     {
         [$charge, $invoice] = $this->stuckCharge();
-        [$admin, $as] = $this->signedIn([Permission::MoneyChargeSettleByHand, Permission::MoneyPaymentView, Permission::MembersPersonView]);
+        [$admin, $as] = $this->signedIn([Permission::MoneyChargeSettle, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $this->reauthentications->given = true;
         $headers = [...$as, 'Idempotency-Key' => 'hand-'.$this->unknownId()->value];
         $body = ['outcome' => 'taken', 'companyReference' => 'fake-ch-found-by-hand', 'takenOn' => $this->ledgerRows->day(-1)];
@@ -61,7 +61,7 @@ final class SettleChargeByHandTest extends PaymentsTestCase
     public function test_a_stuck_charge_not_taken_is_failed_and_its_lines_can_be_paid_again(): void
     {
         [$charge, $invoice] = $this->stuckCharge();
-        [, $as] = $this->signedIn([Permission::MoneyChargeSettleByHand, Permission::MoneyPaymentView, Permission::MembersPersonView]);
+        [, $as] = $this->signedIn([Permission::MoneyChargeSettle, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $this->reauthentications->given = true;
 
         $this->callOperationFromRead('POST', $this->path($charge), ['outcome' => 'notTaken'], [...$as, 'Idempotency-Key' => 'hand-'.$this->unknownId()->value])->assertStatus(200)
@@ -96,7 +96,7 @@ final class SettleChargeByHandTest extends PaymentsTestCase
         $this->assertSame(PaymentsChargeState::Sending, $sending->state);
         $this->assertGreaterThan($firstSent, $sending->sent_at, 'It was sent again all day.');
         $this->assertTrue($this->app->make(ChargeWorker::class)->isStuck($sending), 'Sending it again never makes it younger.');
-        [, $as] = $this->signedIn([Permission::MoneyChargeSettleByHand, Permission::MoneyPaymentView, Permission::MembersPersonView]);
+        [, $as] = $this->signedIn([Permission::MoneyChargeSettle, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $this->reauthentications->given = true;
         $this->callOperationFromRead('POST', $this->path($charge), ['outcome' => 'notTaken'], [...$as, 'Idempotency-Key' => 'hand-'.$this->unknownId()->value])->assertStatus(200)->assertJsonPath('state', 'failed');
         $this->script->misbehave($plugin->name(), 'chargeSavedMethod', 'none');
@@ -131,7 +131,7 @@ final class SettleChargeByHandTest extends PaymentsTestCase
 
     public function test_a_charge_not_yet_stuck_is_refused_and_a_recent_reauthentication_and_a_key_are_asked(): void
     {
-        [, $as] = $this->signedIn([Permission::MoneyChargeSettleByHand, Permission::MoneyPaymentView, Permission::MembersPersonView]);
+        [, $as] = $this->signedIn([Permission::MoneyChargeSettle, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         [$charge] = $this->stuckCharge(stuck: false);
         $body = ['outcome' => 'notTaken'];
 
@@ -151,12 +151,12 @@ final class SettleChargeByHandTest extends PaymentsTestCase
         [$charge] = $this->stuckCharge();
         $payer = $this->stored(Charge::class)->whereKey($charge->id)->sole()->person_id;
         [, $own] = $this->signedIn(person: $this->stored(Person::class)->whereKey($payer)->sole());
-        [, $admin] = $this->signedIn([Permission::MoneyChargeSettleByHand, Permission::MoneyPaymentView, Permission::MembersPersonView]);
+        [, $admin] = $this->signedIn([Permission::MoneyChargeSettle, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $this->reauthentications->given = true;
         $key = fn (): array => ['Idempotency-Key' => 'hand-'.$this->unknownId()->value];
 
-        $this->callOperationFromRead('POST', $this->path($charge), ['outcome' => 'notTaken'], [...$own, ...$key()])->assertStatus(403)->assertJsonPath('error.permission', 'money.charge.settleByHand');
-        $this->callOperationFromRead('POST', '/api/v1/charges/'.$this->unknownId()->value.'/handSettlements', ['outcome' => 'notTaken'], [...$admin, ...$key()])->assertStatus(404);
+        $this->callOperationFromRead('POST', $this->path($charge), ['outcome' => 'notTaken'], [...$own, ...$key()])->assertStatus(403)->assertJsonPath('error.permission', 'money.charge.settle');
+        $this->callOperationFromRead('POST', '/api/v1/charges/'.$this->unknownId()->value.'/settle', ['outcome' => 'notTaken'], [...$admin, ...$key()])->assertStatus(404);
         $this->callOperationFromRead('POST', $this->path($charge), ['outcome' => 'notTaken', 'amount' => 1], [...$admin, ...$key()])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
         $this->callOperationFromRead('POST', $this->path($charge), ['outcome' => 'taken'], [...$admin, ...$key()])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['companyReference']]]);
         $this->callOperationFromRead('POST', $this->path($charge), ['outcome' => 'notTaken', 'takenOn' => $this->ledgerRows->day(0)], [...$admin, ...$key()])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['takenOn']]]);
@@ -170,7 +170,7 @@ final class SettleChargeByHandTest extends PaymentsTestCase
         // Stuck charges are made first, since a charge sticks only as time passes, and the admin signs in after.
         $stuck = [$this->stuckCharge(false)[0], $this->stuckCharge(false)[0]];
         $this->travel(PaymentsSettings::DEFAULT_STUCK_AFTER_SECONDS + 1)->seconds();
-        [, $as] = $this->signedIn([Permission::MoneyChargeSettleByHand, Permission::MoneyPaymentView, Permission::MembersPersonView]);
+        [, $as] = $this->signedIn([Permission::MoneyChargeSettle, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $this->reauthentications->given = true;
         $writes = [
             'settleChargeByHand' => [
@@ -200,7 +200,7 @@ final class SettleChargeByHandTest extends PaymentsTestCase
     public function test_the_check_of_the_tag_takes_the_writers_locks_and_then_the_charges_row_before_the_write_reads_it(): void
     {
         [$charge] = $this->stuckCharge();
-        [, $as] = $this->signedIn([Permission::MoneyChargeSettleByHand, Permission::MoneyPaymentView, Permission::MembersPersonView]);
+        [, $as] = $this->signedIn([Permission::MoneyChargeSettle, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $this->reauthentications->given = true;
         $headers = $this->withTagOf('/api/v1/charges/'.$charge->public_id, [...$as, 'Idempotency-Key' => 'hand-'.$this->unknownId()->value]);
         $statements = [];
@@ -247,6 +247,6 @@ final class SettleChargeByHandTest extends PaymentsTestCase
      */
     private function path(Charge $charge): string
     {
-        return '/api/v1/charges/'.$charge->public_id.'/handSettlements';
+        return '/api/v1/charges/'.$charge->public_id.'/settle';
     }
 }

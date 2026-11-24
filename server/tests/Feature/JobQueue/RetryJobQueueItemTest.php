@@ -30,19 +30,19 @@ final class RetryJobQueueItemTest extends JobQueueApiTestCase
     public function test_a_failed_item_waits_again_keeps_its_id_and_runs(): void
     {
         [$adminId, $as] = $this->person();
-        $this->permissions->hold($adminId, Permission::SystemJobRetry);
+        $this->permissions->hold($adminId, Permission::SystemJobQueueItemRetry);
         $queue = $this->ownName('retried');
         $id = $this->failedItem($queue);
         $this->permissions->reach($adminId, $id);
 
-        $response = $this->callOperation('POST', '/api/v1/jobQueueItems/'.$id.'/retries', headers: $as);
+        $response = $this->callOperation('POST', '/api/v1/jobQueueItems/'.$id.'/retry', headers: $as);
 
         $response->assertStatus(202)->assertJsonPath('id', $id)->assertJsonPath('state', 'waiting')
             ->assertJsonPath('attempts', 0)->assertJsonPath('lastError', null);
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
         $this->assertSame(0, DB::table('failed_jobs')->where('queue', $queue)->count());
         $this->assertSame(1, DB::table('jobs')->where('queue', $queue)->count());
-        $this->callOperation('POST', '/api/v1/jobQueueItems/'.$id.'/retries', headers: $as)
+        $this->callOperation('POST', '/api/v1/jobQueueItems/'.$id.'/retry', headers: $as)
             ->assertStatus(409)->assertJsonPath('error.code', 'notFailed');
         [$exitCode] = $this->runCommand('queue:work', ['--queue' => $queue, '--once' => true, '--sleep' => 0]);
         $this->assertSame(0, $exitCode);
@@ -71,13 +71,13 @@ final class RetryJobQueueItemTest extends JobQueueApiTestCase
     public function test_an_item_the_caller_cannot_reach_is_answered_as_one_that_does_not_exist(): void
     {
         [$adminId, $as] = $this->person();
-        $this->permissions->hold($adminId, Permission::SystemJobRetry);
+        $this->permissions->hold($adminId, Permission::SystemJobQueueItemRetry);
         $queue = $this->ownName('unreached');
         $id = $this->failedItem($queue);
 
-        $notTheirs = $this->callOperation('POST', '/api/v1/jobQueueItems/'.$id.'/retries', headers: $as);
-        $missing = $this->callOperation('POST', '/api/v1/jobQueueItems/'.$this->ids->next()->value.'/retries', headers: $as);
-        $malformed = $this->callOperation('POST', '/api/v1/jobQueueItems/notAnId/retries', headers: $as);
+        $notTheirs = $this->callOperation('POST', '/api/v1/jobQueueItems/'.$id.'/retry', headers: $as);
+        $missing = $this->callOperation('POST', '/api/v1/jobQueueItems/'.$this->ids->next()->value.'/retry', headers: $as);
+        $malformed = $this->callOperation('POST', '/api/v1/jobQueueItems/notAnId/retry', headers: $as);
 
         $notTheirs->assertStatus(404);
         $missing->assertStatus(404);
@@ -118,7 +118,7 @@ final class RetryJobQueueItemTest extends JobQueueApiTestCase
     public function test_a_failed_item_whose_work_is_no_longer_in_the_code_stays_failed_and_is_refused(): void
     {
         [$adminId, $as] = $this->person();
-        $this->permissions->hold($adminId, Permission::SystemJobRetry);
+        $this->permissions->hold($adminId, Permission::SystemJobQueueItemRetry);
         $queue = $this->ownName('gone');
         $id = $this->failedItem($queue);
         $this->permissions->reach($adminId, $id);
@@ -128,7 +128,7 @@ final class RetryJobQueueItemTest extends JobQueueApiTestCase
         $payload['data'] = [...(array) ($payload['data'] ?? []), 'commandName' => 'App\\Jobs\\Retired\\GoneJob'];
         $this->app->make(WorkingStore::class)->write(WorkingTable::FailedJobs, static fn (Builder $failed): int => $failed->where('queue', $queue)->update(['payload' => json_encode($payload, JSON_THROW_ON_ERROR)]));
 
-        $response = $this->callOperation('POST', '/api/v1/jobQueueItems/'.$id.'/retries', headers: $as);
+        $response = $this->callOperation('POST', '/api/v1/jobQueueItems/'.$id.'/retry', headers: $as);
 
         $response->assertStatus(422)->assertJsonPath('error.code', 'notRunnable')
             ->assertJsonPath('error.message', 'This item names work that is no longer in the system, so it would only fail again. It stays failed.');
@@ -139,7 +139,7 @@ final class RetryJobQueueItemTest extends JobQueueApiTestCase
     public function test_a_failed_item_whose_queue_no_worker_takes_stays_failed_and_is_refused(): void
     {
         [$adminId, $as] = $this->person();
-        $this->permissions->hold($adminId, Permission::SystemJobRetry);
+        $this->permissions->hold($adminId, Permission::SystemJobQueueItemRetry);
         $queue = $this->ownName('served');
         $id = $this->failedItem($queue);
         $this->permissions->reach($adminId, $id);
@@ -147,7 +147,7 @@ final class RetryJobQueueItemTest extends JobQueueApiTestCase
         $retired = $this->ownName('retiredCalls');
         $this->app->make(WorkingStore::class)->write(WorkingTable::FailedJobs, static fn (Builder $failed): int => $failed->where('queue', $queue)->update(['queue' => $retired]));
 
-        $response = $this->callOperation('POST', '/api/v1/jobQueueItems/'.$id.'/retries', headers: $as);
+        $response = $this->callOperation('POST', '/api/v1/jobQueueItems/'.$id.'/retry', headers: $as);
 
         $response->assertStatus(422)->assertJsonPath('error.code', 'notRunnable')
             ->assertJsonPath('error.message', "This item's queue, {$retired}, is one no worker takes, so it would wait for good. It stays failed.");
@@ -158,12 +158,12 @@ final class RetryJobQueueItemTest extends JobQueueApiTestCase
     public function test_an_undeclared_input_field_is_refused(): void
     {
         [$adminId, $as] = $this->person();
-        $this->permissions->hold($adminId, Permission::SystemJobRetry);
+        $this->permissions->hold($adminId, Permission::SystemJobQueueItemRetry);
         $queue = $this->ownName('undeclared');
         $id = $this->failedItem($queue);
         $this->permissions->reach($adminId, $id);
 
-        $this->callOperation('POST', '/api/v1/jobQueueItems/'.$id.'/retries', ['queue' => 'other'], $as)
+        $this->callOperation('POST', '/api/v1/jobQueueItems/'.$id.'/retry', ['queue' => 'other'], $as)
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['queue']]]);
         $this->assertSame(1, DB::table('failed_jobs')->where('queue', $queue)->count());
     }
@@ -173,7 +173,7 @@ final class RetryJobQueueItemTest extends JobQueueApiTestCase
         $id = $this->pushItem($this->ownName('refused'));
         [, $plain] = $this->person();
 
-        $this->callOperation('POST', '/api/v1/jobQueueItems/'.$id.'/retries')->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
-        $this->callOperation('POST', '/api/v1/jobQueueItems/'.$id.'/retries', headers: $plain)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperation('POST', '/api/v1/jobQueueItems/'.$id.'/retry')->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
+        $this->callOperation('POST', '/api/v1/jobQueueItems/'.$id.'/retry', headers: $plain)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
     }
 }

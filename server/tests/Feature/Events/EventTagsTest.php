@@ -34,8 +34,8 @@ final class EventTagsTest extends InstructorClassActsTestCase
 
     /** What the admin who makes each write holds. */
     private const array ADMIN = [
-        Permission::EventsEventManage, Permission::EventsEventViewAll, Permission::EventsEventTextEdit, Permission::EventsAttendanceTake,
-        Permission::EventsRosterView, Permission::EventsRegistrationViewAll, Permission::MembersPersonView,
+        Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::EventsEventTextEdit, Permission::EventsEventSubmitAttendance, Permission::EventsEventAttendanceEdit, Permission::EventsEventCheckInDelete, Permission::EventsEventCheckInEdit,
+        Permission::EventsEventRosterView, Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView,
     ];
 
     /** What a class's registrations open: no door and no tool, a quarter of an hour either side. */
@@ -114,7 +114,7 @@ final class EventTagsTest extends InstructorClassActsTestCase
             'setEventInstructors' => $on('PUT', '/instructors', ['personIds' => []]),
             'setEventMeetings' => $on('PUT', '/meetings', ['meetings' => [['startsAt' => $this->at(12)->format('Y-m-d\TH:i:s\Z'), 'endsAt' => $this->at(12)->modify('+2 hours')->format('Y-m-d\TH:i:s\Z')]], 'place' => ['type' => 'online', 'onlineLink' => 'https://meet.example.org/night'], 'reason' => 'It moves online.']),
             'cancelEvent' => $on('POST', '/cancellation', ['reason' => 'Not enough people.']),
-            'publishEvent' => fn (): array => $on('POST', '/publication', null, $this->draft())(),
+            'publishEvent' => fn (): array => $on('POST', '/publish', null, $this->draft())(),
             'setEventPicture' => function () use ($on): array {
                 $write = $on('PUT', '/picture', null)();
 
@@ -127,7 +127,7 @@ final class EventTagsTest extends InstructorClassActsTestCase
                 // An admin signed in now, whose powers are live after the clock moved on.
                 [, $as] = $this->signedIn(self::ADMIN);
 
-                return [...$on('POST', '/attendanceSubmission', null, $class, $as)(), 'as' => $as];
+                return [...$on('POST', '/submitAttendance', null, $class, $as)(), 'as' => $as];
             },
         ];
     }

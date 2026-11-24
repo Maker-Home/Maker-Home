@@ -70,7 +70,7 @@ final readonly class CourseAsks
             return [];
         }
         $notMember = $this->audiences->viewerOf($caller)->excluded;
-        $outOfScope = TokenChoice::admits($caller, Permission::EventsClassRequestRequest, true, ...self::ASKING_SCOPES) ? null : StandardRefusals::scopeExcludes();
+        $outOfScope = TokenChoice::admits($caller, Permission::EventsClassRequestMineCreate, true, ...self::ASKING_SCOPES) ? null : StandardRefusals::scopeExcludes();
         $open = $this->reader->openForCourses($person->id, array_values(array_unique(array_map(static fn (Course $course): int => $course->id, $courses))));
         $answered = array_combine(array_keys($open), $this->answers->of(array_values($open)));
         $applying = $this->applying->of($courses, $caller, $person, $notMember, $instructing);

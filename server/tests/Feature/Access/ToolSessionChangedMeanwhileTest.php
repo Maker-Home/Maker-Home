@@ -49,7 +49,7 @@ final class ToolSessionChangedMeanwhileTest extends ToolSessionsTestCase
         $tool = $this->tool();
         $reader = $this->readerAt($tool);
         $other = $this->tool();
-        $this->callOperationFromRead('PUT', '/api/v1/tools/'.$other.'/outOfServiceMark', ['reason' => 'Lens cleaning'], $this->manager['headers'])->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/tools/'.$other.'/takeOutOfService', ['reason' => 'Lens cleaning'], $this->manager['headers'])->assertStatus(200);
         $person = $this->states->inGoodStanding();
         $this->meanwhile(ConcurrentHardwareAct::LOCATE, $reader['id'].':'.$other);
 

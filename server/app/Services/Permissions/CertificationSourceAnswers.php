@@ -62,7 +62,7 @@ final readonly class CertificationSourceAnswers
                 if ($holding === null) {
                     continue;
                 }
-                $seen[$given->holdingKey] ??= $this->permissions->forRecord($caller, Permission::CertificationsHoldingView, $holding->holding) === true;
+                $seen[$given->holdingKey] ??= $this->permissions->forRecord($caller, [Permission::CertificationsCertificationHoldingView, Permission::CertificationsCertificationHoldingMineView], $holding->holding) === true;
                 $answers[$row][] = new PermissionCertification(
                     $given->certification->publicId(),
                     $seen[$given->holdingKey] ? $given->certification->name : null,

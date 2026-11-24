@@ -109,7 +109,7 @@ final class ListAllPersonalTokensTest extends IntegrationKeysTestCase
 
     public function test_a_role_that_does_not_show_other_peoples_sign_in_gives_only_its_holders_own_and_the_pages_count_nobody_else(): void
     {
-        $limited = $this->signedInWithRole([Permission::MembersSignInRevoke]);
+        $limited = $this->signedInWithRole([Permission::MembersPersonalTokenDelete, Permission::MembersPersonalTokenView, Permission::MembersSignInSessionDelete, Permission::MembersSignInSessionView]);
         $first = $this->callers->withPersonalToken($limited['person']);
         $others = [];
         foreach (range(1, 3) as $each) {
@@ -128,7 +128,7 @@ final class ListAllPersonalTokensTest extends IntegrationKeysTestCase
     {
         ['payer' => $payer, 'adult' => $adult, 'minor' => $minor] = $this->app->make(PersonFixture::class)->household();
         foreach ([$payer, $adult] as $holder) {
-            $this->giveRole($holder, [Permission::MembersSignInRevoke]);
+            $this->giveRole($holder, [Permission::MembersPersonalTokenDelete, Permission::MembersPersonalTokenView, Permission::MembersSignInSessionDelete, Permission::MembersSignInSessionView]);
         }
         $callers = [
             'a guardian' => [$payer, $minor],
@@ -167,8 +167,8 @@ final class ListAllPersonalTokensTest extends IntegrationKeysTestCase
     public function test_a_personal_token_is_given_what_its_person_is_and_a_key_what_its_permissions_give(): void
     {
         $global = $this->admin(apart: [Permission::SystemGlobalAdmin]);
-        $seeing = $this->makeKey($global['headers'], [Permission::MembersPersonView->value, Permission::MembersSignInRevoke->value], ['expiresAt' => now()->addDay()->utc()->format('Y-m-d\TH:i:s\Z')]);
-        $blind = $this->makeKey($global['headers'], [Permission::MembersSignInRevoke->value], ['expiresAt' => now()->addDay()->utc()->format('Y-m-d\TH:i:s\Z')]);
+        $seeing = $this->makeKey($global['headers'], [Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView->value, Permission::MembersPersonalTokenDelete, Permission::MembersPersonalTokenView, Permission::MembersSignInSessionDelete, Permission::MembersSignInSessionView->value], ['expiresAt' => now()->addDay()->utc()->format('Y-m-d\TH:i:s\Z')]);
+        $blind = $this->makeKey($global['headers'], [Permission::MembersPersonalTokenDelete, Permission::MembersPersonalTokenView, Permission::MembersSignInSessionDelete, Permission::MembersSignInSessionView->value], ['expiresAt' => now()->addDay()->utc()->format('Y-m-d\TH:i:s\Z')]);
         $revoker = $this->revoker();
         $adminsToken = $this->callers->withPersonalToken($revoker['person']);
         $target = $this->callers->withPersonalToken();
@@ -213,7 +213,7 @@ final class ListAllPersonalTokensTest extends IntegrationKeysTestCase
      */
     private function revoker(): array
     {
-        return $this->admin([Area::Members->value => Level::View, Area::System->value => Level::View], [Permission::MembersSignInRevoke]);
+        return $this->admin([Area::Members->value => Level::View, Area::System->value => Level::View], [Permission::MembersPersonalTokenDelete, Permission::MembersPersonalTokenView, Permission::MembersSignInSessionDelete, Permission::MembersSignInSessionView]);
     }
 
     /**

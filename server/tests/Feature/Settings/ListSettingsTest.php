@@ -104,7 +104,7 @@ final class ListSettingsTest extends SystemTestCase
     private function cursorOfAnotherList(): string
     {
         $setting = $this->declareSetting(SettingType::Integer, 0);
-        [$adminId, $as] = $this->person([Permission::SystemSettingManage, Permission::SystemAuditView]);
+        [$adminId, $as] = $this->person([Permission::SystemSettingDelete, Permission::SystemSettingEdit, Permission::SystemAuditEntryView]);
         $this->permissions->reachSetting($adminId, $setting->name);
         foreach ([1, 2] as $value) {
             $this->callOperation('PUT', '/api/v1/settings/'.$setting->name, ['value' => $value], $this->withTagOf('/api/v1/settings/'.$setting->name, $as))->assertStatus(200);

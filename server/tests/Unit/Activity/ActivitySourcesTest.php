@@ -21,7 +21,7 @@ final class ActivitySourcesTest extends TestCase
     public function test_the_types_come_in_the_order_of_the_enum_whatever_order_they_were_added_in(): void
     {
         $sources = new ActivitySources;
-        $sources->add(ActivityType::Change, static fn (): ActivitySource => new FakeActivitySource(ActivityType::Change, Permission::SystemAuditView));
+        $sources->add(ActivityType::Change, static fn (): ActivitySource => new FakeActivitySource(ActivityType::Change, Permission::SystemAuditEntryView));
         $sources->add(ActivityType::Scan, static fn (): ActivitySource => new FakeActivitySource(ActivityType::Scan, Permission::AccessRecordView, true));
 
         $this->assertSame([ActivityType::Scan, ActivityType::Change], $sources->types());
@@ -35,10 +35,10 @@ final class ActivitySourcesTest extends TestCase
     public function test_a_type_added_twice_is_refused(): void
     {
         $sources = new ActivitySources;
-        $sources->add(ActivityType::Message, static fn (): ActivitySource => new FakeActivitySource(ActivityType::Message, Permission::MessagesRecordView));
+        $sources->add(ActivityType::Message, static fn (): ActivitySource => new FakeActivitySource(ActivityType::Message, Permission::MessagesMessageView, Permission::MessagesMessageMineView));
 
         $this->expectException(\LogicException::class);
-        $sources->add(ActivityType::Message, static fn (): ActivitySource => new FakeActivitySource(ActivityType::Message, Permission::MessagesRecordView));
+        $sources->add(ActivityType::Message, static fn (): ActivitySource => new FakeActivitySource(ActivityType::Message, Permission::MessagesMessageView, Permission::MessagesMessageMineView));
     }
 
     public function test_a_source_is_made_once_and_only_when_its_type_is_asked(): void

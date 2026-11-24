@@ -10,17 +10,15 @@
 
 declare(strict_types=1);
 
-use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
-use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\BillingSwitch\ListBillerSwitches;
 use App\Http\Controllers\Api\BillingSwitch\RecordHandedOverMethods;
-use App\Http\Controllers\Api\BillingSwitch\SetMembershipBiller;
-use App\Http\Controllers\Api\BillingSwitch\SetRecurringItemBiller;
+use App\Http\Controllers\Api\BillingSwitch\SwitchMembershipBiller;
+use App\Http\Controllers\Api\BillingSwitch\SwitchRecurringItemBiller;
 use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
@@ -33,14 +31,14 @@ use Illuminate\Support\Facades\Route;
 
 // A row whose payer the caller may not be given, by name and money, is left out of the list (R129).
 Route::get('/billerSwitches', [ListBillerSwitches::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MoneySwitchView),
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 // A membership whose holder or payer the caller may not be given, by name and money, is answered not found (R129).
-Route::put('/memberships/{membershipId}/biller', [SetMembershipBiller::class, '__invoke'])->middleware([
-    CheckPermission::namingPerson(Permission::MoneySwitchManage, VisibilityClass::Name, VisibilityClass::Money),
+Route::post('/memberships/{membershipId}/switchBiller', [SwitchMembershipBiller::class, '__invoke'])->middleware([
+    CheckPermission::byPath(resource: 'billerSwitch'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
@@ -50,16 +48,16 @@ Route::put('/memberships/{membershipId}/biller', [SetMembershipBiller::class, '_
     RequireIfMatch::of('billerSwitch'),
 ]);
 // A holding is its holder's account: one the caller may not see is answered not found, as an id that names nothing (R129).
-Route::put('/recurringItems/{recurringItemId}/biller', [SetRecurringItemBiller::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MoneySwitchManage),
+Route::post('/recurringItems/{recurringItemId}/switchBiller', [SwitchRecurringItemBiller::class, '__invoke'])->middleware([
+    CheckPermission::byPath(resource: 'billerSwitch'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
     KeepIdempotency::class,
     RequireIfMatch::of('recurringItemId'),
 ]);
-Route::post('/paymentPlugins/{pluginId}/handedOverMethods', [RecordHandedOverMethods::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MoneySwitchManage),
+Route::post('/paymentPlugins/{pluginId}/recordHandedOverMethods', [RecordHandedOverMethods::class, '__invoke'])->middleware([
+    CheckPermission::byPath(resource: 'billerSwitch'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),

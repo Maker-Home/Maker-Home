@@ -37,7 +37,7 @@ final class RetireMovesTargetTest extends AreasTestCase
         $refused = $this->moves(Permission::AccessToolManage, $moveTo)->check(Caller::nobody(), $shop, $moveTo)(self::moving([], [$tool], []));
 
         $this->assertInstanceOf(Refusal::class, $refused);
-        $this->assertSame([RefusalCode::PermissionMissing, Permission::AccessToolManage], [$refused->code, $refused->permission]);
+        $this->assertSame([RefusalCode::PermissionMissing, Permission::AccessToolCreate, Permission::AccessToolDelete, Permission::AccessToolEdit], [$refused->code, $refused->permission]);
         $this->assertNull($this->moves(Permission::AccessToolManage, $shop)->check(Caller::nobody(), $shop, $moveTo)(self::moving([], [$tool], [])), 'Refused only where it goes, it moves.');
     }
 
@@ -52,7 +52,7 @@ final class RetireMovesTargetTest extends AreasTestCase
         $refused = $this->moves(Permission::AccessHardwareManage, $moveTo)->check(Caller::nobody(), $shop, $moveTo)(self::moving([], [], [$piece]));
 
         $this->assertInstanceOf(Refusal::class, $refused);
-        $this->assertSame([RefusalCode::PermissionMissing, Permission::AccessHardwareManage], [$refused->code, $refused->permission]);
+        $this->assertSame([RefusalCode::PermissionMissing, Permission::AccessHardwareCreate, Permission::AccessHardwareDelete, Permission::AccessHardwareEdit, Permission::AccessHardwareEndDemonstration, Permission::AccessHardwareInstallRelease, Permission::AccessHardwareStartDemonstration, Permission::AccessHardwareReleaseCreate, Permission::AccessHardwareReleaseDelete], [$refused->code, $refused->permission]);
     }
 
     /**

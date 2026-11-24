@@ -29,9 +29,12 @@ interface RecordInclude
     public function name(): RecordIncludeName;
 
     /**
-     * The permission that gives it, asked of the caller for the record: for a list, its list's own.
+     * The permissions that give it, asked of the caller for the record, either one answering: for a list, its
+     * list's own, the every-record key first and its mine twin where a relationship gives it.
+     *
+     * @return list<Permission>
      */
-    public function permission(): Permission;
+    public function permissions(): array;
 
     /**
      * The reauthentication it asks: none, or a recent one. Never a reauthentication for each call, which the layer

@@ -37,7 +37,7 @@ final class ChangePluginSettingsTest extends IntegrationsTestCase
     public function test_settings_are_stored_a_secret_encrypted_and_never_answered_or_recorded(): void
     {
         $plugin = $this->plugin($this->placePlugin());
-        [$adminId, $as] = $this->person([Permission::SystemPluginChangeKeys]);
+        [$adminId, $as] = $this->person([Permission::SystemPluginSettingEdit]);
         $this->permissions->reach($adminId, $plugin->id);
         $secret = 'signing-secret-'.$this->ids->next()->value;
 
@@ -111,7 +111,7 @@ final class ChangePluginSettingsTest extends IntegrationsTestCase
     public function test_a_null_takes_a_value_away(): void
     {
         $plugin = $this->enable($this->placePlugin(), settings: ['fromName' => 'Front desk']);
-        [$adminId, $as] = $this->person([Permission::SystemPluginChangeKeys]);
+        [$adminId, $as] = $this->person([Permission::SystemPluginSettingEdit]);
         $this->permissions->reach($adminId, $plugin->id);
 
         $this->callOperationFromRead('PATCH', '/api/v1/plugins/'.$plugin->id->value.'/settings', ['settings' => ['fromName' => null]], $as)
@@ -121,7 +121,7 @@ final class ChangePluginSettingsTest extends IntegrationsTestCase
     public function test_a_key_the_manifest_does_not_declare_or_a_value_of_another_type_is_refused_and_nothing_is_stored(): void
     {
         $plugin = $this->plugin($this->placePlugin());
-        [$adminId, $as] = $this->person([Permission::SystemPluginChangeKeys]);
+        [$adminId, $as] = $this->person([Permission::SystemPluginSettingEdit]);
         $this->permissions->reach($adminId, $plugin->id);
 
         $this->callOperationFromRead('PATCH', '/api/v1/plugins/'.$plugin->id->value.'/settings', ['settings' => ['colour' => 'blue']], $as)
@@ -138,7 +138,7 @@ final class ChangePluginSettingsTest extends IntegrationsTestCase
     public function test_an_address_that_may_not_be_called_is_refused(): void
     {
         $plugin = $this->plugin($this->placePlugin());
-        [$adminId, $as] = $this->person([Permission::SystemPluginChangeKeys]);
+        [$adminId, $as] = $this->person([Permission::SystemPluginSettingEdit]);
         $this->permissions->reach($adminId, $plugin->id);
 
         foreach (['http://api.example.com/', 'https://127.0.0.1/', 'https://192.0.2.1/', 'https://user:pass@api.example.com/', 'https://printer.local/'] as $address) {
@@ -150,8 +150,8 @@ final class ChangePluginSettingsTest extends IntegrationsTestCase
     public function test_each_change_asks_for_a_reauthentication_and_another_persons_plugin_is_not_found(): void
     {
         $plugin = $this->plugin($this->placePlugin());
-        [$adminId, $as] = $this->person([Permission::SystemPluginChangeKeys]);
-        [, $other] = $this->person([Permission::SystemPluginChangeKeys]);
+        [$adminId, $as] = $this->person([Permission::SystemPluginSettingEdit]);
+        [, $other] = $this->person([Permission::SystemPluginSettingEdit]);
         $this->permissions->reach($adminId, $plugin->id);
         $this->reauthentications->given = false;
 

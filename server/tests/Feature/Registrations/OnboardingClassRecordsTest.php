@@ -41,7 +41,7 @@ final class OnboardingClassRecordsTest extends EarningsTestCase
      */
     private function runClass(string $rosterType): array
     {
-        [, $manager] = $this->signedIn([Permission::EventsCourseManage]);
+        [, $manager] = $this->signedIn([Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete]);
         $course = $this->ground->membersCourse($this->money(0), 10);
         $this->callOperationFromRead('PATCH', '/api/v1/courses/'.$course->id, ['rosterType' => $rosterType], $manager)->assertStatus(200)->assertJsonPath('rosterType', $rosterType);
         $event = $this->aClass(courseId: $course->id);
@@ -51,7 +51,7 @@ final class OnboardingClassRecordsTest extends EarningsTestCase
         $came = $this->registered($event);
         $absent = $this->registered($event);
         [$meeting] = $this->meetings($event);
-        [, $reader] = $this->signedIn([Permission::EventsEventViewAll, Permission::EventsRosterView], person: $this->member(null));
+        [, $reader] = $this->signedIn([Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::EventsEventRosterView], person: $this->member(null));
         $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $reader)->assertStatus(200)->assertJsonPath('rosterType', $rosterType);
 
         $this->checkedIn($event, $came, $meeting);

@@ -82,7 +82,7 @@ final readonly class Report
             self::columns($definition->columns()),
             $definition->period(),
             $definition->comparesPeriods(),
-            $definition->permission(),
+            $definition->permissions()[0],
             $definition->holdsPersonalData(),
             $definition instanceof DownloadableReport,
             $definition->isHeavy(),

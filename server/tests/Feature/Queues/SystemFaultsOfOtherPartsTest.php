@@ -42,7 +42,7 @@ final class SystemFaultsOfOtherPartsTest extends HooksTestCase
         parent::setUp();
         $this->calls = new FakeOutboundHttp;
         $this->app->instance(OutboundHttp::class, $this->calls);
-        [$this->adminId, $this->admin] = $this->person([Permission::SystemWebhookSubscriptionManage, Permission::SystemWebhookDeliveryView, Permission::SystemWebhookDeliveryReplay]);
+        [$this->adminId, $this->admin] = $this->person([Permission::SystemWebhookSubscriptionCreate, Permission::SystemWebhookSubscriptionDelete, Permission::SystemWebhookSubscriptionEdit, Permission::SystemWebhookDeliveryView, Permission::SystemWebhookDeliveryReplay]);
     }
 
     public function test_a_failed_job_and_a_failed_delivery_are_faults_until_tried_again_and_replayed(): void
@@ -68,7 +68,7 @@ final class SystemFaultsOfOtherPartsTest extends HooksTestCase
         $retried = $this->faults();
         $this->calls->throwOn($this->listener, null);
         $this->permissions->reach($this->adminId, $delivery->public_id);
-        $this->callOperation('POST', '/api/v1/webhookDeliveries/'.$delivery->public_id.'/replays', headers: $this->admin)->assertStatus(202);
+        $this->callOperation('POST', '/api/v1/webhookDeliveries/'.$delivery->public_id.'/replay', headers: $this->admin)->assertStatus(202);
         $replayed = $this->faults();
 
         $this->assertContains('webhookDelivery:'.$delivery->public_id, $failed);

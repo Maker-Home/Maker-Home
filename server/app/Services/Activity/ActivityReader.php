@@ -110,7 +110,7 @@ final readonly class ActivityReader
         foreach ($this->sources->types() as $type) {
             $source = $this->sources->sourceOf($type);
             // A personal token its person narrowed reads only the sources of the areas it was given (API-18).
-            if (! TokenChoice::givesAreaOf($caller, $source->permission()) || $this->permissions->forRecord($caller, $source->permission(), $person) !== true) {
+            if (! TokenChoice::givesAreaOf($caller, ...$source->permissions()) || $this->permissions->forRecord($caller, $source->permissions(), $person) !== true) {
                 continue;
             }
             $offered[] = $type;

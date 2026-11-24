@@ -202,7 +202,7 @@ final class RepeatEventTest extends EventsTestCase
         $category = $this->ground->category();
         $night = $this->events->event('Weekly', [$category], EventFixture::area($area), $this->at(2), ['registration' => EventRegistration::None]);
         $this->events->event('In the way', [$category], EventFixture::area($area), $this->at(16, 19), ['registration' => EventRegistration::None]);
-        $path = '/api/v1/events/'.$night->public_id.'/repeats';
+        $path = '/api/v1/events/'.$night->public_id.'/repeat';
 
         $this->repeat($night, ['frequency' => 'weekly', 'count' => 5], $as)
             ->assertStatus(409)->assertJsonPath('error.code', 'areaClash')->assertJsonStructure(['error' => ['fields' => ['recurrence']]]);
@@ -227,7 +227,7 @@ final class RepeatEventTest extends EventsTestCase
         $this->assertSame($this->at(30)->format('Y-m-d'), $made[1]['runEndsOn']);
         $this->assertSame(2, $made[1]['recurrence']['interval']);
 
-        $this->callOperationFromRead('POST', '/api/v1/events/'.$made[1]['id'].'/cancellation', ['reason' => 'A holiday.'], $as)->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/events/'.$made[1]['id'].'/cancel', ['reason' => 'A holiday.'], $as)->assertStatus(200);
 
         $this->callOperation('GET', '/api/v1/events/'.$made[0]['id'], headers: $as)->assertJsonPath('runEndsOn', $this->at(16)->format('Y-m-d'))->assertJsonPath('firstOfRunId', $first->public_id);
         $this->repeat($made[1]['id'], ['frequency' => 'weekly', 'count' => 2], $as)->assertStatus(409)->assertJsonPath('error.code', 'eventCanceled');
@@ -246,7 +246,7 @@ final class RepeatEventTest extends EventsTestCase
     {
         $id = $event instanceof Event ? $event->public_id : $event;
 
-        return $this->callOperationFromRead('POST', '/api/v1/events/'.$id.'/repeats', ['recurrence' => $recurrence], [...$as, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value]);
+        return $this->callOperationFromRead('POST', '/api/v1/events/'.$id.'/repeat', ['recurrence' => $recurrence], [...$as, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value]);
     }
 
     /**

@@ -8,10 +8,10 @@
 
 declare(strict_types=1);
 
-use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\IdentityChecks\ListIdentityChecks;
@@ -29,7 +29,7 @@ use Illuminate\Support\Facades\Route;
 // A person whose name the caller may not see is answered not found, as an id that names nobody (R129).
 // A person lists their own.
 Route::get('/people/{personId}/identityChecks', [ListIdentityChecks::class, '__invoke'])->middleware([
-    CheckPermission::namingPerson(Permission::MembersIdentityCheckView),
+    CheckPermission::byPath(alsoFor: [Relationship::Own], namingPerson: []),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -38,7 +38,7 @@ Route::get('/people/{personId}/identityChecks', [ListIdentityChecks::class, '__i
 // their name. Nobody records their own, so nobody accepts their own legal name. A repeat with the same key
 // answers the first check.
 Route::post('/people/{personId}/identityChecks', [RecordIdentityCheck::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MembersIdentityCheckRecord),
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),

@@ -26,28 +26,28 @@ final class PermissionCatalogueTest extends TestCase
 
         $this->assertIsArray($all);
         $keys = static fn (array $permissions): array => array_map(static fn (Permission $permission): string => $permission->key, $permissions);
-        $this->assertSame(['system.role.view', 'members.person.list', 'members.secondFactor.reset', 'members.signIn.own'], $keys($all));
+        $this->assertSame(['system.role.view', 'members.person.identify', 'members.personList.view', 'members.secondFactor.reset', 'members.signIn.own'], $keys($all));
         $this->assertCount(2, $transport->calls);
         $this->assertSame(['members.secondFactor.reset'], $keys(PermissionCatalogue::apart($all)));
-        $this->assertSame(['system.role.view', 'members.person.list', 'members.secondFactor.reset', 'members.signIn.own'], $keys(PermissionCatalogue::forKeys($all)), 'No permission is for a person only.');
+        $this->assertSame(['system.role.view', 'members.person.identify', 'members.personList.view', 'members.secondFactor.reset', 'members.signIn.own'], $keys(PermissionCatalogue::forKeys($all)), 'No permission is for a person only.');
     }
 
     public function test_a_key_is_offered_no_permission_that_no_role_gives(): void
     {
-        $transport = new FakeApiTransport([[200, (string) json_encode(A::list([...A::catalogue(), A::permission('members.websiteDirectory.search', 'members', 'none', 'Search the website directory.')]))]]);
+        $transport = new FakeApiTransport([[200, (string) json_encode(A::list([...A::catalogue(), A::permission('members.websiteDirectory.view', 'members', 'none', 'Search the website directory.')]))]]);
 
         $all = (new PermissionCatalogue(new ApiClient($transport)))->all();
 
         $this->assertIsArray($all);
-        $this->assertNotContains('members.websiteDirectory.search', array_map(static fn (Permission $permission): string => $permission->key, PermissionCatalogue::forKeys($all)));
+        $this->assertNotContains('members.websiteDirectory.view', array_map(static fn (Permission $permission): string => $permission->key, PermissionCatalogue::forKeys($all)));
     }
 
     public function test_what_a_makers_roles_give_is_what_a_role_gives_for_every_record_read_page_after_page(): void
     {
         $limited = [...A::personPermission('members.person.list'), 'limitedTo' => [['type' => 'area', 'recordId' => A::id('woodshop')]]];
-        $byStanding = [...A::personPermission('members.websiteDirectory.search'), 'roles' => [], 'heldInGoodStanding' => true];
+        $byStanding = [...A::personPermission('members.websiteDirectory.view'), 'roles' => [], 'heldInGoodStanding' => true];
         $transport = new FakeApiTransport([
-            [200, (string) json_encode(A::list([A::personPermission('system.role.view'), $limited], 'next'))],
+            [200, (string) json_encode(A::list([A::personPermission('system.role.view', 'system.role.mine.view'), $limited], 'next'))],
             [200, (string) json_encode(A::list([$byStanding, A::personPermission('members.secondFactor.reset')]))],
         ]);
 

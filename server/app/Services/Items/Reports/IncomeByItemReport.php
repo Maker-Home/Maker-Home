@@ -124,11 +124,13 @@ final readonly class IncomeByItemReport implements WholeReport
 
     /**
      * The permission that lists the payments, as income by type's.
+     *
+     * @return list<Permission>
      */
     #[\Override]
-    public function permission(): Permission
+    public function permissions(): array
     {
-        return Permission::MoneyPaymentList;
+        return [Permission::MoneyPaymentView];
     }
 
     /**

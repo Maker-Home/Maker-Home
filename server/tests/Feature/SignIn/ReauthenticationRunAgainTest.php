@@ -32,7 +32,7 @@ final class ReauthenticationRunAgainTest extends SignInTestCase
         $thing = DB::transaction(static fn (): AuditedThing => Things::create(['name' => 'thing-'.bin2hex(random_bytes(4))]));
         $thingId = (string) $thing->getAttribute('public_id');
         $signedIn = $this->callers->signedIn();
-        $asked = $this->callOperation('POST', '/api/v1/reauthenticationRequests', [
+        $asked = $this->callOperation('POST', '/api/v1/tokens/current/requestReauthentication', [
             'operationId' => 'renameThing',
             'pathParameters' => (object) ['thingId' => $thingId],
             'returnAddress' => $signedIn['client']->redirect_uris[0],

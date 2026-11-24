@@ -139,7 +139,7 @@ final readonly class ListGivenRoles
             'carryingSubscriptions' => $this->person->holds(PermissionKey::SystemWebhookSubscriptionView)
                 ? $this->subscriptions(FormInput::query($request, self::CARRYING_SUBSCRIPTIONS_CURSOR)) : null,
             'mayChangeShell' => $this->person->holds(PermissionKey::SystemSettingManage),
-            'certificationHoldings' => $this->person->holds(PermissionKey::CertificationsHoldingView)
+            'certificationHoldings' => $this->person->holds(PermissionKey::CertificationsCertificationHoldingView, PermissionKey::CertificationsCertificationHoldingMineView)
                 ? $this->certificationHoldings(FormInput::query($request, self::CERTIFICATION_HOLDINGS_CURSOR)) : null,
         ])->render());
     }

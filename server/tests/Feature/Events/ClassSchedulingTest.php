@@ -71,7 +71,7 @@ final class ClassSchedulingTest extends ClassSchedulingTestCase
         $course = $this->course();
         $body = ['meetings' => [['startsAt' => self::iso($this->at(5))]], 'areaId' => $this->ground->area()->id];
         [$holder] = $this->instructorOf($course);
-        $this->give($holder, [Permission::EventsEventViewAll]);
+        $this->give($holder, [Permission::EventsEventView, Permission::EventsEventPublisherView]);
         $grant = (int) $this->stored(RoleGrant::class)->where('person_id', $holder->id)->value('id');
         $asHolder = $this->live($holder);
         [, $asTeacher] = $this->instructorOf($course);
@@ -130,7 +130,7 @@ final class ClassSchedulingTest extends ClassSchedulingTestCase
         [$takenOff, $asTakenOff] = $this->instructorOf($course);
         [$revoked, $asRevoked] = $this->instructorOf($course);
         [, $asExpired] = $this->instructorOf($course);
-        [, $admin] = $this->signedIn([Permission::EventsCourseManage, Permission::EventsCourseView, Permission::CertificationsCertificationView, Permission::CertificationsCertificationManage, Permission::CertificationsHoldingGrant, Permission::CertificationsHoldingRevoke, Permission::MembersPersonView]);
+        [, $admin] = $this->signedIn([Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete, Permission::EventsCourseView, Permission::CertificationsCertificationView, Permission::CertificationsCertificationCreate, Permission::CertificationsCertificationDelete, Permission::CertificationsCertificationEdit, Permission::CertificationsCertificationDocumentCreate, Permission::CertificationsCertificationHoldingCreate, Permission::CertificationsCertificationHoldingRevoke, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $this->callOperation('DELETE', '/api/v1/courses/'.$course->id.'/instructors/'.$takenOff->public_id, headers: $admin)->assertStatus(204);
         $holding = $this->stored(CertificationHolding::class)->where('person_id', $revoked->id)->whereNull('revoked_at')->sole();
         $this->app->make(CertificationHoldings::class)->revoke($holding, ActedBy::system(), 'Unsafe at the machine.');
@@ -170,7 +170,7 @@ final class ClassSchedulingTest extends ClassSchedulingTestCase
     public function test_no_role_gives_it_so_an_admin_who_manages_events_makes_a_class_by_create_event_alone(): void
     {
         $course = $this->course();
-        [, $admin] = $this->signedIn([Permission::EventsEventManage, Permission::EventsEventViewAll, Permission::SystemGlobalAdmin]);
+        [, $admin] = $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::SystemGlobalAdmin]);
 
         $this->schedule($course, ['meetings' => [['startsAt' => self::iso($this->at(5))]], 'areaId' => $this->ground->area()->id], $admin)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
     }
@@ -187,10 +187,10 @@ final class ClassSchedulingTest extends ClassSchedulingTestCase
 
         $this->assertTrue($answers->forRecord($caller, Permission::EventsClassSchedule, $this->courseRecord($course)));
         $this->assertSame([Relationship::CourseInstructor], $this->app->make(PermissionFunction::class)->reachedThrough($caller, Permission::EventsClassSchedule, $this->courseRecord($course)));
-        foreach ([Permission::EventsRosterView, Permission::EventsAttendanceTake, Permission::EventsEventManage, Permission::EventsEventViewAll] as $permission) {
+        foreach ([Permission::EventsEventRosterView, Permission::EventsEventSubmitAttendance, Permission::EventsEventAttendanceEdit, Permission::EventsEventCheckInDelete, Permission::EventsEventCheckInEdit, Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView] as $permission) {
             $this->assertNotTrue($answers->forRecord($caller, $permission, $others), "{$permission->value} of another's class of the course");
         }
-        foreach ([Permission::EventsCourseManage, Permission::EventsCourseView] as $permission) {
+        foreach ([Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete, Permission::EventsCourseView] as $permission) {
             $this->assertNotTrue($answers->forRecord($caller, $permission, $this->courseRecord($course)), "{$permission->value} of the course");
         }
         $this->callOperation('GET', '/api/v1/events/'.$others->public_id.'/registrations', headers: $as)->assertStatus(404);
@@ -345,11 +345,11 @@ final class ClassSchedulingTest extends ClassSchedulingTestCase
      */
     private function eventsKey(): array
     {
-        [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyManage, Permission::EventsEventManage]);
+        [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace, Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit]);
         $key = $this->callOperation('POST', '/api/v1/integrationKeys', [
             'name' => 'Key '.$this->ids->next()->value,
             'expiresAt' => CarbonImmutable::now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z'),
-            'permissions' => [Permission::EventsEventManage->value],
+            'permissions' => [Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit->value],
         ], $admin)->assertStatus(201)->json('key');
 
         return ['MH-Integration-Key' => (string) $key];

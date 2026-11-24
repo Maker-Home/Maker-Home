@@ -160,7 +160,7 @@ final class EveryRecordTest extends ApiTestCase
         $routes = [];
         Routes::prefix('api/v1')->middleware(OperationDeclarations::GROUP)->group(static function () use (&$routes): void {
             $routes[] = Routes::get('/samplePages', ReadSampleStatus::class)->middleware([
-                CheckPermission::ownRecords(Permission::MessagesDocumentRead),
+                CheckPermission::ownRecords(Permission::MessagesDocumentMineView),
                 RateLimit::using(RateLimitClass::SignedInMember),
                 CheckReauthentication::using(Reauthentication::None),
                 CheckScope::using(TokenScope::Everything),

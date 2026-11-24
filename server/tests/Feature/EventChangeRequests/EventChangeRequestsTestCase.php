@@ -85,7 +85,7 @@ abstract class EventChangeRequestsTestCase extends AttendanceTestCase
      */
     protected function eventsAdmin(): array
     {
-        return $this->signedIn([Permission::EventsEventManage, Permission::EventsEventViewAll, Permission::MembersPersonView])[1];
+        return $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView])[1];
     }
 
     /**
@@ -129,7 +129,7 @@ abstract class EventChangeRequestsTestCase extends AttendanceTestCase
      */
     protected function approve(string $requestId, array $as, array $body = []): TestResponse
     {
-        return $this->callOperationFromRead('POST', '/api/v1/eventChangeRequests/'.$requestId.'/approval', $body, $as);
+        return $this->callOperationFromRead('POST', '/api/v1/eventChangeRequests/'.$requestId.'/approve', $body, $as);
     }
 
     /**

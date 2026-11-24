@@ -34,8 +34,8 @@ final class PersonCheckRacesTest extends PeopleOperationsTestCase
     public function test_two_admins_suspending_each_other_at_once_take_turns(): void
     {
         for ($round = 0; $round < self::ROUNDS; $round++) {
-            $lower = $this->staff(Level::Manage, [Permission::MembersPersonSuspend]);
-            $higher = $this->staff(Level::Manage, [Permission::MembersPersonSuspend]);
+            $lower = $this->staff(Level::Manage, [Permission::MembersPersonSuspend, Permission::MembersPersonReinstate]);
+            $higher = $this->staff(Level::Manage, [Permission::MembersPersonSuspend, Permission::MembersPersonReinstate]);
             $this->assertLessThan($higher->id, $lower->id);
 
             [$first, $second] = $this->meet(

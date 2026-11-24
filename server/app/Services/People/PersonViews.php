@@ -168,12 +168,12 @@ final readonly class PersonViews
         $beyond = $asStudent && $this->students->studentsAmong($caller, [$person]) !== [] ? ['hasPhoto', 'photoKeptAt', 'privatePhoto'] : [];
         // Asked only of a caller who does not see the legal name anyway, so a read stamps no role as used for it.
         if (! in_array(VisibilityClass::Profile, $visible, true)
-            && $this->permissions->forRecord($caller, Permission::MembersIdentityCheckRecord, $person) === true) {
+            && $this->permissions->forRecord($caller, Permission::MembersIdentityCheckCreate, $person) === true) {
             $beyond[] = 'legalName';
         }
         // Whoever may set the private photo is told whether one is on record, so nobody is offered to set one over a photo they cannot see; asked only where it is not given anyway, and without stamping a role as used or noting a course, since working out what to show is no use.
         if (! in_array(VisibilityClass::SignIn, $visible, true) && ! in_array('privatePhoto', $beyond, true)
-            && $this->reach->forRecordUnstamped($caller, Permission::MembersPrivatePhotoSet, $person) === true) {
+            && $this->reach->forRecordUnstamped($caller, Permission::MembersPrivatePhotoEdit, $person) === true) {
             $beyond[] = 'privatePhoto';
         }
         // A field a course the caller teaches the person in lists is given alone, and nothing else of its class (EVT-1).

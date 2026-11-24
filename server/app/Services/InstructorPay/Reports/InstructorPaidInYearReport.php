@@ -136,11 +136,13 @@ final readonly class InstructorPaidInYearReport implements ReportDefinition
 
     /**
      * The permission that reads instructor pay.
+     *
+     * @return list<Permission>
      */
     #[\Override]
-    public function permission(): Permission
+    public function permissions(): array
     {
-        return Permission::MoneyInstructorPayView;
+        return [Permission::MoneyInstructorPaymentView, Permission::MoneyInstructorPaymentMineView];
     }
 
     /**

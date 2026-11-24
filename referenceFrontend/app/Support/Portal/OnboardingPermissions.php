@@ -18,11 +18,11 @@ final readonly class OnboardingPermissions
 {
     /** The permissions the steps act with. */
     public const array STEPS = [
-        PermissionKey::MembersIdentityCheckRecord,
-        PermissionKey::MembersPrivatePhotoSet,
-        PermissionKey::MembersCourseFieldSet,
-        PermissionKey::AccessAccessCardAssign,
-        PermissionKey::CertificationsHoldingGrant,
+        PermissionKey::MembersIdentityCheckCreate,
+        PermissionKey::MembersPrivatePhotoEdit,
+        PermissionKey::MembersCourseFieldEdit,
+        PermissionKey::AccessAccessCardCreate,
+        PermissionKey::CertificationsCertificationHoldingCreate,
     ];
 
     /**
@@ -50,7 +50,7 @@ final readonly class OnboardingPermissions
     public static function actsOnThePerson(CurrentPerson $caller): bool
     {
         foreach (self::STEPS as $permission) {
-            if ($permission !== PermissionKey::CertificationsHoldingGrant && $caller->holds($permission)) {
+            if ($permission !== PermissionKey::CertificationsCertificationHoldingCreate && $caller->holds($permission)) {
                 return true;
             }
         }

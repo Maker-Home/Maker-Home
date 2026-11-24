@@ -241,7 +241,7 @@ final class QueuesTest extends AdminTestCase
 
     public function test_an_item_about_a_record_leads_to_the_screen_that_fixes_it_for_a_person_who_may_open_it(): void
     {
-        $this->holding(PermissionKey::SystemIntegrationKeyView, PermissionKey::SystemLogView, PermissionKey::SystemJobView, PermissionKey::SystemWebhookDeliveryView);
+        $this->holding(PermissionKey::SystemIntegrationKeyView, PermissionKey::SystemLogEntryView, PermissionKey::SystemJobView, PermissionKey::SystemScheduledJobView, PermissionKey::SystemWebhookDeliveryView);
         $faults = '/api/v1/queues/systemFaults/items';
         $about = static fn (string $type, string $id): array => self::item(['id' => $id, 'etag' => '"r7027e88cd07ec97da4cb8061c42ea879"', 'queueKey' => 'systemFaults', 'record' => ['type' => $type, 'id' => $id, 'etag' => '"r7027e88cd07ec97da4cb8061c42ea879"'], 'person' => null]);
         $this->api->answer('GET', $faults, 200, self::page([
@@ -313,7 +313,7 @@ final class QueuesTest extends AdminTestCase
 
     public function test_an_item_of_requests_from_instructors_says_what_was_asked_of_which_class_and_opens_the_request(): void
     {
-        $this->holding(PermissionKey::EventsChangeRequestView);
+        $this->holding(PermissionKey::EventsEventChangeRequestView, PermissionKey::EventsEventChangeRequestMineView);
         $requestId = 'RequestRequestRequest01';
         $eventId = 'EventEventEventEventEv01';
         $starts = CarbonImmutable::now('UTC')->startOfDay()->addDays(9)->setTime(14, 0);
@@ -355,7 +355,7 @@ final class QueuesTest extends AdminTestCase
 
     public function test_a_plugins_fault_leads_to_its_plugin_and_the_backup_watchs_line_to_backups(): void
     {
-        $this->holding(PermissionKey::SystemLogView, PermissionKey::SystemPluginView, PermissionKey::SystemBackupView);
+        $this->holding(PermissionKey::SystemLogEntryView, PermissionKey::SystemPluginFaultView, PermissionKey::SystemPluginSettingView, PermissionKey::SystemBackupView);
         $faults = '/api/v1/queues/systemFaults/items';
         $about = static fn (string $type, string $id, array $fields): array => self::item(['id' => $id, 'etag' => '"r7027e88cd07ec97da4cb8061c42ea879"', 'queueKey' => 'systemFaults', 'record' => ['type' => $type, 'id' => $id, 'etag' => '"r7027e88cd07ec97da4cb8061c42ea879"'], 'person' => null, ...$fields]);
         $this->api->answer('GET', $faults, 200, self::page([
@@ -423,7 +423,7 @@ final class QueuesTest extends AdminTestCase
 
     public function test_a_security_event_is_read_by_its_id_and_leads_a_holder_of_blocking_to_the_blocked_addresses(): void
     {
-        $this->holding(PermissionKey::SystemRateLimitView, PermissionKey::SystemAddressBlock);
+        $this->holding(PermissionKey::SystemBlockedAddressView, PermissionKey::SystemSecurityEventView, PermissionKey::SystemBlockedAddressCreate, PermissionKey::SystemBlockedAddressDelete);
         $this->api->answer('GET', '/api/v1/securityEvents/EventEventEventEvent01', 200, [
             'id' => 'EventEventEventEvent01',
             'etag' => '"r5e016d2b1e04cc76999d6001786662e4"', 'type' => 'overLimit', 'rateLimitClass' => 'signIn', 'countedBy' => 'address', 'subject' => '192.0.2.10',
@@ -455,7 +455,7 @@ final class QueuesTest extends AdminTestCase
 
         self::assertControlDisabled($page, 'blockedAddresses');
         $page->assertDontSee('href="http://localhost/admin/limits/blocked"', false);
-        $this->assertControlsDisabledNotLeftOut('/admin/queues/securityEvents/events/EventEventEventEvent01', [PermissionKey::SystemRateLimitView], function () use ($event): void {
+        $this->assertControlsDisabledNotLeftOut('/admin/queues/securityEvents/events/EventEventEventEvent01', [PermissionKey::SystemBlockedAddressView, PermissionKey::SystemSecurityEventView], function () use ($event): void {
             $this->api->answer('GET', '/api/v1/securityEvents/EventEventEventEvent01', 200, $event);
         });
     }
@@ -503,7 +503,7 @@ final class QueuesTest extends AdminTestCase
 
     public function test_a_queues_settings_show_its_roles_and_posting_and_send_only_what_was_changed(): void
     {
-        $this->holding(PermissionKey::SystemQueueManage, PermissionKey::SystemRoleView, PermissionKey::SystemPluginView);
+        $this->holding(PermissionKey::SystemQueueEdit, PermissionKey::SystemQueueView, PermissionKey::SystemRoleView, PermissionKey::SystemRoleMineView, PermissionKey::SystemPluginFaultView, PermissionKey::SystemPluginSettingView);
         $path = '/api/v1/queues/guardianMissing';
         $this->api->always('GET', $path, 200, self::queue('guardianMissing', ['roleIds' => ['RoleRoleRoleRoleRole01']]));
         $this->api->answer('GET', '/api/v1/roles', 200, self::page([self::role('RoleRoleRoleRoleRole01', 'Membership'), self::role('RoleRoleRoleRoleRole02', 'Board member')]));
@@ -546,7 +546,7 @@ final class QueuesTest extends AdminTestCase
             'drawn' => ['roleIds' => ['RoleRoleRoleRoleRole01'], 'mode' => 'eachItem', 'places' => [['pluginId' => 'ChatChatChatChatChat01', 'place' => 'adminChannel']]],
         ])->assertSessionHas('admin.done', 'Nothing was changed.');
         $this->assertCount(0, $this->api->callsTo('PATCH', $path));
-        $this->assertControlsDisabledNotLeftOut('/admin/queues/guardianMissing/settings', [PermissionKey::SystemQueueManage], function () use ($path, $queue): void {
+        $this->assertControlsDisabledNotLeftOut('/admin/queues/guardianMissing/settings', [PermissionKey::SystemQueueEdit, PermissionKey::SystemQueueView], function () use ($path, $queue): void {
             $this->api->always('GET', $path, 200, $queue);
             $this->api->answer('GET', '/api/v1/roles', 200, self::page([self::role('RoleRoleRoleRoleRole01', 'Membership')]));
             $this->api->answer('GET', '/api/v1/plugins', 200, self::page([self::transport('ChatChatChatChatChat01', 'Sample chat')]));

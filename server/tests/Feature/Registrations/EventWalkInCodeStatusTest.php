@@ -74,7 +74,7 @@ final class EventWalkInCodeStatusTest extends EventWalkInCodesTestCase
         [, $as] = $this->signedIn(person: $submitter);
         $running = $this->press($third, $as)->assertStatus(201);
         $this->assertSame('open', $this->statusOf($running), 'A code works after the class has started.');
-        $this->callOperationFromRead('POST', '/api/v1/events/'.$third->public_id.'/attendanceSubmission', headers: $as)->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/events/'.$third->public_id.'/submitAttendance', headers: $as)->assertStatus(200);
         $this->assertSame('ended', $this->statusOf($running), 'Attendance submitted.');
         $this->travelBack();
     }
@@ -107,8 +107,8 @@ final class EventWalkInCodeStatusTest extends EventWalkInCodesTestCase
         $code = $this->stored(EventWalkInCode::class)->where('public_id', (string) $made->json('id'))->sole();
         $registration = $this->registered($event);
         $this->byHand(Registration::class, $registration->id, ['event_walk_in_code_id' => $code->id]);
-        [, $blind] = $this->signedIn([Permission::EventsRosterView]);
-        [, $seeing] = $this->signedIn([Permission::EventsRosterView, Permission::MembersPersonView]);
+        [, $blind] = $this->signedIn([Permission::EventsEventRosterView]);
+        [, $seeing] = $this->signedIn([Permission::EventsEventRosterView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
 
         $this->assertSame([], $this->callOperation('GET', '/api/v1/events/'.$event->public_id.'/registrations', headers: $blind)->assertStatus(200)->json('items'), 'The roster gives this admin nobody.');
         $this->listed($event, $blind)->assertStatus(200)->assertJsonPath('items.0.status', 'used')->assertJsonMissingPath('items.0.registration');

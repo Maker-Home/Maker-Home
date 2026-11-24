@@ -18,22 +18,22 @@ final class IntegrationKeyRecordTest extends TestCase
 {
     public function test_a_stored_permission_the_catalogue_no_longer_holds_is_left_out(): void
     {
-        $key = new IntegrationKey(['permissions' => ['system.renamedLongAgo', 'system.job.view']]);
+        $key = new IntegrationKey(['permissions' => ['system.renamedLongAgo', 'system.job.view', 'system.scheduledJob.view']]);
 
-        $this->assertSame([Permission::SystemJobView], $key->givenPermissions());
+        $this->assertSame([Permission::SystemJobView, Permission::SystemScheduledJobView], $key->givenPermissions());
         $this->assertSame(IntegrationKeyType::General, $key->type());
     }
 
     public function test_the_type_follows_from_the_permissions(): void
     {
         $this->assertSame(IntegrationKeyType::Frontend, (new IntegrationKey(['permissions' => ['system.callerAddress.state']]))->type());
-        $this->assertSame(IntegrationKeyType::General, (new IntegrationKey(['permissions' => ['system.job.view']]))->type());
+        $this->assertSame(IntegrationKeyType::General, (new IntegrationKey(['permissions' => ['system.job.view', 'system.scheduledJob.view']]))->type());
     }
 
     public function test_permissions_that_fit_no_type_are_never_a_type(): void
     {
         $this->expectException(\LogicException::class);
 
-        (new IntegrationKey(['permissions' => ['system.callerAddress.state', 'system.job.view']]))->type();
+        (new IntegrationKey(['permissions' => ['system.callerAddress.state', 'system.job.view', 'system.scheduledJob.view']]))->type();
     }
 }

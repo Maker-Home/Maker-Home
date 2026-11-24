@@ -29,7 +29,7 @@ final class KeyDocumentVersionTest extends SignedDocumentsTestCase
 
     public function test_a_keys_versions_name_the_key_and_no_person_and_a_repeat_writes_once(): void
     {
-        $made = KeysAlone::make($this->app, $this->people, [Permission::MessagesDocumentManage]);
+        $made = KeysAlone::make($this->app, $this->people, [Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate]);
         $headers = KeysAlone::headers($made);
         $person = $this->people->person();
 
@@ -56,12 +56,12 @@ final class KeyDocumentVersionTest extends SignedDocumentsTestCase
 
     public function test_the_key_that_made_a_version_is_given_only_to_a_reader_who_may_see_integration_keys(): void
     {
-        $made = KeysAlone::make($this->app, $this->people, [Permission::MessagesDocumentManage]);
+        $made = KeysAlone::make($this->app, $this->people, [Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate]);
         $document = $this->documents->document();
         $path = self::pathOf($document);
         $this->publish($path, ['title' => 'By a key', 'body' => "Key.\n"], ['MH-Integration-Key' => $made->text->text()])->assertStatus(201);
-        [, $seeing] = $this->signedIn([Permission::MessagesDocumentViewAll, Permission::SystemIntegrationKeyView]);
-        [, $unseeing] = $this->signedIn([Permission::MessagesDocumentViewAll]);
+        [, $seeing] = $this->signedIn([Permission::MessagesDocumentView, Permission::SystemIntegrationKeyView]);
+        [, $unseeing] = $this->signedIn([Permission::MessagesDocumentView]);
 
         $this->callOperation('GET', $path.'/versions/2', headers: $seeing)->assertStatus(200)
             ->assertJsonPath('madeByPersonId', null)->assertJsonPath('madeByIntegrationKeyId', $made->key->public_id);
@@ -75,9 +75,9 @@ final class KeyDocumentVersionTest extends SignedDocumentsTestCase
     {
         $document = $this->documents->document();
         $path = self::pathOf($document);
-        [$admin, $as] = $this->signedIn([Permission::MessagesDocumentManage]);
-        [$owner, $token] = $this->signedInWithPersonalToken([Permission::MessagesDocumentManage], $this->withFactor());
-        $unable = KeysAlone::make($this->app, $this->people, [Permission::MessagesDocumentViewAll]);
+        [$admin, $as] = $this->signedIn([Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate]);
+        [$owner, $token] = $this->signedInWithPersonalToken([Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate], $this->withFactor());
+        $unable = KeysAlone::make($this->app, $this->people, [Permission::MessagesDocumentView]);
 
         $this->publish($path, ['title' => 'Refused', 'body' => "No.\n"], ['MH-Integration-Key' => $unable->text->text()])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->publish($path, ['title' => 'By a person', 'body' => "One.\n"], $as)->assertStatus(201);
@@ -90,11 +90,11 @@ final class KeyDocumentVersionTest extends SignedDocumentsTestCase
 
     public function test_while_the_column_is_pending_a_key_is_refused_and_a_persons_version_is_taken(): void
     {
-        $made = KeysAlone::make($this->app, $this->people, [Permission::MessagesDocumentManage]);
-        [$admin, $as] = $this->signedIn([Permission::MessagesDocumentManage]);
+        $made = KeysAlone::make($this->app, $this->people, [Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate]);
+        [$admin, $as] = $this->signedIn([Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate]);
         $document = $this->documents->document();
         $path = self::pathOf($document);
-        [, $viewer] = $this->signedIn([Permission::MessagesDocumentViewAll, Permission::SystemIntegrationKeyView]);
+        [, $viewer] = $this->signedIn([Permission::MessagesDocumentView, Permission::SystemIntegrationKeyView]);
         DB::beginTransaction();
         try {
             $this->app->make(MigrationWindow::class)->during(static function (): void {
@@ -119,7 +119,7 @@ final class KeyDocumentVersionTest extends SignedDocumentsTestCase
     public function test_the_migration_that_keeps_the_key_changes_no_row(): void
     {
         $document = $this->documents->document();
-        $this->publish(self::pathOf($document), ['title' => 'Kept', 'body' => "Kept.\n"], $this->signedIn([Permission::MessagesDocumentManage])[1])->assertStatus(201);
+        $this->publish(self::pathOf($document), ['title' => 'Kept', 'body' => "Kept.\n"], $this->signedIn([Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate])[1])->assertStatus(201);
         DB::beginTransaction();
         try {
             $before = DB::table('document_versions')->orderBy('id')->get(['id', 'number', 'title', 'body', 'made_by_person_id'])->map(static fn (object $row): array => (array) $row)->all();

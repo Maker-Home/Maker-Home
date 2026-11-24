@@ -176,7 +176,7 @@ final class InstructorPaymentOperationsTest extends InstructorPaymentsTestCase
         $teacher = $this->people->withSignIn();
         [, $line] = $this->taughtLine($teacher);
         [, $as] = $this->treasurer();
-        [, $viewer] = $this->signedIn([Permission::MoneyInstructorPayView, Permission::MembersPersonView]);
+        [, $viewer] = $this->signedIn([Permission::MoneyInstructorEarningView, Permission::MoneyInstructorPaymentView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $this->reauthentications->given = false;
 
         $this->record($teacher, [$line], $as)->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
@@ -215,7 +215,7 @@ final class InstructorPaymentOperationsTest extends InstructorPaymentsTestCase
         [, $line] = $this->taughtLine($teacher);
         [, $as] = $this->treasurer();
         $paymentId = (string) $this->record($teacher, [$line], $as)->assertStatus(201)->json('id');
-        [, $member] = $this->signedIn([Permission::MembersPersonView], person: $this->member(null));
+        [, $member] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView], person: $this->member(null));
 
         $this->callOperation('GET', '/api/v1/instructorPayments', headers: $member)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('GET', '/api/v1/instructorPaymentsDue', headers: $member)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');

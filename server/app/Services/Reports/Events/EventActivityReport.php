@@ -202,7 +202,7 @@ final readonly class EventActivityReport implements ReportDefinition
             new ReportColumn('checkedIn', 'Checked in', ReportColumnType::Integer, totaled: true),
             new ReportColumn('completed', 'Completed', ReportColumnType::Integer, totaled: true),
             new ReportColumn('noShows', 'No-shows', ReportColumnType::Integer, totaled: true),
-            new ReportColumn(self::INCOME, 'Income', ReportColumnType::Money, totaled: true, shownWith: Permission::MoneyPaymentList),
+            new ReportColumn(self::INCOME, 'Income', ReportColumnType::Money, totaled: true, shownWith: Permission::MoneyPaymentView),
             new ReportColumn('notMeetingDemand', 'Not meeting demand', ReportColumnType::Boolean, shownWith: Permission::EventsDemandView),
         ];
     }
@@ -227,11 +227,13 @@ final readonly class EventActivityReport implements ReportDefinition
 
     /**
      * The permission that reads every event as admins see it, as the demand by course asks.
+     *
+     * @return list<Permission>
      */
     #[\Override]
-    public function permission(): Permission
+    public function permissions(): array
     {
-        return Permission::EventsEventViewAll;
+        return [Permission::EventsEventView];
     }
 
     /**

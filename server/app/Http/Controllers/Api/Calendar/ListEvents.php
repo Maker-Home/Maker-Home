@@ -83,7 +83,7 @@ final readonly class ListEvents
         $caller = Caller::of($request);
         $filter = $request->filter($this->ranges);
         if ($filter->firstOfRunId !== null) {
-            $held = $this->permissions->holdsForEveryRecord($caller, Permission::EventsEventViewAll);
+            $held = $this->permissions->holdsForEveryRecord($caller, Permission::EventsEventView);
             if ($held !== true) {
                 $this->after->run(function () use ($caller): void {
                     $this->refusals->refusedPermission($caller->logName());

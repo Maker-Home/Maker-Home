@@ -61,7 +61,7 @@ final class RegistrationAccessReaderTest extends EventPurchasesTestCase
         [, $as] = $this->signedIn(person: $person);
         $started = $this->buy($event, [], $as)->assertStatus(201);
         $id = (string) $started->json('purchase.id');
-        $this->callOperationFromRead('POST', '/api/v1/purchases/'.$id.'/completion', ['secret' => (string) $started->json('secret')], [...$as, 'Idempotency-Key' => 'complete-'.$this->unknownId()->value])->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/purchases/'.$id.'/complete', ['secret' => (string) $started->json('secret')], [...$as, 'Idempotency-Key' => 'complete-'.$this->unknownId()->value])->assertStatus(200);
         $signedIn = $this->stored(Registration::class)->where('purchase_id', $this->purchase($id)->id)->sole();
         $this->assertInstanceOf(Registration::class, $signedIn);
         [, $signedOut] = $this->bought();
@@ -151,7 +151,7 @@ final class RegistrationAccessReaderTest extends EventPurchasesTestCase
         $event = $this->openClass(seats: 5, nonmember: 0, member: 0);
         $started = $this->buy($event, $this->nonmember())->assertStatus(201);
         $id = (string) $started->json('purchase.id');
-        $this->callOperationFromRead('POST', '/api/v1/purchases/'.$id.'/completion', ['secret' => (string) $started->json('secret')], ['Idempotency-Key' => 'complete-'.$this->unknownId()->value])->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/purchases/'.$id.'/complete', ['secret' => (string) $started->json('secret')], ['Idempotency-Key' => 'complete-'.$this->unknownId()->value])->assertStatus(200);
         $this->assertSame(1, $this->runConfirmations($id));
         $registration = $this->stored(Registration::class)->where('purchase_id', $this->purchase($id)->id)->sole();
         $this->assertInstanceOf(Registration::class, $registration);

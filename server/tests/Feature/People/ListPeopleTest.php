@@ -151,7 +151,7 @@ final class ListPeopleTest extends PeopleOperationsTestCase
 
     public function test_a_filter_or_an_order_on_a_field_the_caller_may_not_see_is_refused_naming_the_permission(): void
     {
-        [$narrow, $listOnly] = $this->keysHolding([Permission::MembersPersonList, Permission::MembersPersonView], [Permission::MembersPersonList]);
+        [$narrow, $listOnly] = $this->keysHolding([Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView], [Permission::MembersPersonIdentify, Permission::MembersPersonListView]);
         $countedBefore = (int) DB::table('security_events')->where('type', 'permissionRefused')->sum('count');
 
         $this->callOperation('GET', '/api/v1/people?standing=good', headers: $narrow)->assertStatus(403)

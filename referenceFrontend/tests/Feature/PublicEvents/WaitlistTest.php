@@ -234,14 +234,14 @@ final class WaitlistTest extends PortalTestCase
         $this->signInAsMember();
         $purchaseId = A::id('purchase');
         $this->api->answer('POST', '/api/v1/eventWaitlistEntries/'.$this->entryId.'/purchases', 201, ['purchase' => self::purchase($purchaseId, $this->eventId), 'secret' => self::SECRET]);
-        $this->api->answer('POST', '/api/v1/purchases/'.$purchaseId.'/completion', 200, self::purchase($purchaseId, $this->eventId, ['state' => 'completed', 'completedAt' => A::MOMENT]));
+        $this->api->answer('POST', '/api/v1/purchases/'.$purchaseId.'/complete', 200, self::purchase($purchaseId, $this->eventId, ['state' => 'completed', 'completedAt' => A::MOMENT]));
 
         $this->post($this->path().'/waitlistEntries/'.$this->entryId.'/purchases', ['idempotencyKey' => str_repeat('d', 32)])->assertRedirect('http://localhost'.$this->path());
 
         $accept = $this->api->callsTo('POST', '/api/v1/eventWaitlistEntries/'.$this->entryId.'/purchases')[0];
         $this->assertSame([], $accept['body'], 'The person is on record: nothing typed is sent.');
         $this->assertSame(str_repeat('d', 32), $accept['headers']['Idempotency-Key'] ?? null);
-        $this->assertSame(['secret' => self::SECRET], $this->api->callsTo('POST', '/api/v1/purchases/'.$purchaseId.'/completion')[0]['body']);
+        $this->assertSame(['secret' => self::SECRET], $this->api->callsTo('POST', '/api/v1/purchases/'.$purchaseId.'/complete')[0]['body']);
         $this->assertSame($purchaseId, $this->app->make(HeldPurchases::class)->find($this->eventId)['purchaseId'] ?? null, 'Kept, as a seat held for another card is.');
     }
 

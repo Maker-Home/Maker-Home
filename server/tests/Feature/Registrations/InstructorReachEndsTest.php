@@ -93,7 +93,7 @@ final class InstructorReachEndsTest extends AttendanceTestCase
         $listed = $this->callOperation('GET', '/api/v1/events?from='.$this->days($last->starts_at).'&until='.$this->days($last->starts_at).'&instructorId='.$teacher->public_id, headers: $as)->assertStatus(200);
         $this->assertSame([self::iso($closes)], array_column(array_filter((array) $listed->json('items'), static fn (array $item): bool => $item['id'] === $event->public_id), 'teachingClosedAt'), 'The calendar still lists the class the person teaches, and says it closed.');
 
-        [, $manager] = $this->signedIn([Permission::EventsEventManage, Permission::EventsAttendanceTake, Permission::EventsRegistrationViewAll, Permission::MembersPersonView], person: $this->member(null));
+        [, $manager] = $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventSubmitAttendance, Permission::EventsEventAttendanceEdit, Permission::EventsEventCheckInDelete, Permission::EventsEventCheckInEdit, Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView], person: $this->member(null));
         $this->assertArrayNotHasKey('teachingClosedAt', (array) $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $manager)->json(), 'Told to its instructors alone.');
         foreach ($this->operations($event, $teacher, false) as $name => [$call, $status]) {
             $this->answered($call($manager), $status, $name.', for an admin who manages events');
@@ -209,7 +209,7 @@ final class InstructorReachEndsTest extends AttendanceTestCase
                 'listEventWalkInCodes' => [fn (array $as): TestResponse => $this->callOperation('GET', '/api/v1/events/'.$event->public_id.'/walkInCodes', headers: $as), 200],
             ]];
             $last = $meetings[count($meetings) - 1];
-            $operations['startClass'] = [fn (array $as): TestResponse => $this->callOperationFromRead('PUT', '/api/v1/eventMeetings/'.$last->public_id.'/timeEntries/'.$teacher->public_id.'/start', ['allowEarly' => true], $as), 422];
+            $operations['startClass'] = [fn (array $as): TestResponse => $this->callOperationFromRead('POST', '/api/v1/eventMeetings/'.$last->public_id.'/timeEntries/'.$teacher->public_id.'/start', ['allowEarly' => true], $as), 422];
         }
 
         return $operations;
@@ -239,7 +239,7 @@ final class InstructorReachEndsTest extends AttendanceTestCase
      */
     private function submit(Event $event, array $as): TestResponse
     {
-        return $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/attendanceSubmission', headers: [...$as, 'Idempotency-Key' => 'submit-'.$this->unknownId()->value]);
+        return $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/submitAttendance', headers: [...$as, 'Idempotency-Key' => 'submit-'.$this->unknownId()->value]);
     }
 
     /**

@@ -94,7 +94,7 @@ abstract class CalendarFeedsTestCase extends RegistrationsTestCase
     protected function addressOf(Person $person): array
     {
         [, $as] = $this->signedIn(person: $person);
-        $address = (string) $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/calendarFeedAddresses', headers: $as)->assertStatus(201)->json('address');
+        $address = (string) $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/calendarFeed/resetAddress', headers: $as)->assertStatus(201)->json('address');
         $path = (string) parse_url($address, PHP_URL_PATH);
         $query = (string) parse_url($address, PHP_URL_QUERY);
 

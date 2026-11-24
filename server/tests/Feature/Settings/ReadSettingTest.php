@@ -19,7 +19,7 @@ final class ReadSettingTest extends SystemTestCase
     public function test_a_setting_reads_its_default_until_a_value_is_stored(): void
     {
         $setting = $this->declareSetting(SettingType::Integer, 7);
-        [$adminId, $as] = $this->person([Permission::SystemSettingView, Permission::SystemSettingManage]);
+        [$adminId, $as] = $this->person([Permission::SystemSettingView, Permission::SystemSettingDelete, Permission::SystemSettingEdit]);
         $this->permissions->reachSetting($adminId, $setting->name);
 
         $default = $this->callOperation('GET', '/api/v1/settings/'.$setting->name, headers: $as);

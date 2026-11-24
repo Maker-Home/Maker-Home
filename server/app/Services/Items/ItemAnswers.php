@@ -61,7 +61,7 @@ final readonly class ItemAnswers
      */
     public function wholeFor(Caller $caller): bool
     {
-        return $this->permissions->holdsForEveryRecord($caller, Permission::MoneyItemManage) === true;
+        return $this->permissions->holdsForEveryRecord($caller, Permission::MembersItemEdit) === true;
     }
 
     /**

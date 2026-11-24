@@ -18,7 +18,7 @@ final class PluginChangedHookTest extends IntegrationsTestCase
     public function test_the_first_change_installs_the_plugin_and_a_secret_given_is_a_change_of_its_keys(): void
     {
         $plugin = $this->plugin($this->placePlugin());
-        [$adminId, $as] = $this->person([Permission::SystemPluginChangeKeys]);
+        [$adminId, $as] = $this->person([Permission::SystemPluginSettingEdit]);
         $this->permissions->reach($adminId, $plugin->id);
         $secret = 'hook-secret-'.$this->ids->next()->value;
 
@@ -39,7 +39,7 @@ final class PluginChangedHookTest extends IntegrationsTestCase
         $plugin = $this->plugin($this->placePlugin());
         // Another transport in use carries email, so email does not depend on this one (INT-13).
         $this->enable($this->placePlugin());
-        [$adminId, $as] = $this->person([Permission::SystemPluginManage]);
+        [$adminId, $as] = $this->person([Permission::SystemPluginDisable, Permission::SystemPluginEnable, Permission::SystemPluginTest]);
         $this->permissions->reach($adminId, $plugin->id);
 
         $this->callOperationFromRead('PUT', '/api/v1/plugins/'.$plugin->id->value.'/state', ['state' => 'inUse'], $as)->assertStatus(200);
@@ -53,7 +53,7 @@ final class PluginChangedHookTest extends IntegrationsTestCase
     public function test_a_save_or_a_state_that_changes_nothing_announces_nothing(): void
     {
         $plugin = $this->plugin($this->placePlugin());
-        [$adminId, $as] = $this->person([Permission::SystemPluginManage, Permission::SystemPluginChangeKeys]);
+        [$adminId, $as] = $this->person([Permission::SystemPluginDisable, Permission::SystemPluginEnable, Permission::SystemPluginTest, Permission::SystemPluginSettingEdit]);
         $this->permissions->reach($adminId, $plugin->id);
         $secret = 'same-secret-'.$this->ids->next()->value;
         $settings = ['settings' => ['signingSecret' => $secret, 'fromName' => 'Front desk']];
@@ -77,7 +77,7 @@ final class PluginChangedHookTest extends IntegrationsTestCase
     public function test_a_refused_change_announces_nothing(): void
     {
         $plugin = $this->plugin($this->placePlugin(['contractVersion' => '9']));
-        [$adminId, $as] = $this->person([Permission::SystemPluginManage, Permission::SystemPluginChangeKeys]);
+        [$adminId, $as] = $this->person([Permission::SystemPluginDisable, Permission::SystemPluginEnable, Permission::SystemPluginTest, Permission::SystemPluginSettingEdit]);
         $this->permissions->reach($adminId, $plugin->id);
 
         $this->callOperationFromRead('PUT', '/api/v1/plugins/'.$plugin->id->value.'/state', ['state' => 'inUse'], $as)->assertStatus(422);

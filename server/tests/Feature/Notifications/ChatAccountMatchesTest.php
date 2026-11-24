@@ -275,7 +275,7 @@ final class ChatAccountMatchesTest extends NotificationsTestCase
     public function test_an_account_untied_by_hand_is_not_tied_again_by_a_run_or_a_new_sign_in_address_until_tied_by_hand(): void
     {
         $chat = $this->finder();
-        [$admin, $as] = $this->signedIn([Permission::MessagesChatAccountTie]);
+        [$admin, $as] = $this->signedIn([Permission::MessagesChatAccountCreate, Permission::MessagesChatAccountDelete, Permission::MessagesChatTransportView]);
         $person = $this->knownPerson();
         $this->permissions->reach($admin->publicId(), $person->public_id);
         $account = $this->accountFor($person);

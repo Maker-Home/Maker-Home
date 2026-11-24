@@ -78,7 +78,7 @@ final class PresentedClassDocumentsTest extends AttendanceTestCase
     {
         $person = $this->member(null);
         $asMember = $this->callers->signedIn($person)['headers'];
-        [, $admin] = $this->signedIn([Permission::EventsEventViewAll]);
+        [, $admin] = $this->signedIn([Permission::EventsEventView, Permission::EventsEventPublisherView]);
         $days = 3;
         $make = function (int $count) use ($person, &$days): void {
             for ($made = 0; $made < $count; $made++) {

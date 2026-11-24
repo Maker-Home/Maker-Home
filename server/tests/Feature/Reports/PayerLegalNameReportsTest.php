@@ -48,10 +48,10 @@ final class PayerLegalNameReportsTest extends ReportsTestCase
 
     /** The five reports, each with the permission it is run with. */
     private const array REPORTS = [
-        'invoiceList' => Permission::MoneyInvoiceList,
+        'invoiceList' => Permission::MoneyInvoiceView,
         'paymentList' => Permission::MoneyPaymentList,
-        'accountingExport' => Permission::MoneyAccountingExport,
-        'agedReceivables' => Permission::MoneyInvoiceList,
+        'accountingExport' => Permission::MoneyAccountingExportView,
+        'agedReceivables' => Permission::MoneyInvoiceView,
         'refundsAndDisputes' => Permission::MoneyPaymentList,
     ];
 
@@ -72,8 +72,8 @@ final class PayerLegalNameReportsTest extends ReportsTestCase
     {
         ['payer' => $payer, 'adult' => $adult] = $this->people->household();
         $payer = $this->payerOfRecord($payer);
-        $admin = $this->signedIn([Permission::ReportsReportRun, ...array_values(self::REPORTS), Permission::MoneyAccountView, Permission::MembersPersonView])[1];
-        [, $household] = $this->signedIn([Permission::ReportsReportRun, ...array_values(self::REPORTS), Permission::MoneyAccountView], person: $adult);
+        $admin = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, ...array_values(self::REPORTS), Permission::MoneyAccountView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView])[1];
+        [, $household] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, ...array_values(self::REPORTS), Permission::MoneyAccountView], person: $adult);
 
         foreach (array_keys(self::REPORTS) as $key) {
             $seen = $this->rowsOf($this->runReport($key, $admin), $payer);
@@ -99,8 +99,8 @@ final class PayerLegalNameReportsTest extends ReportsTestCase
         $this->storage();
         ['payer' => $payer, 'adult' => $adult] = $this->people->household();
         $this->payerOfRecord($payer);
-        $permissions = [Permission::ReportsReportRun, Permission::ReportsPersonalDataExport, Permission::MoneyAccountingExport, Permission::MoneyAccountView];
-        [, $admin] = $this->signedIn([...$permissions, Permission::MembersPersonView]);
+        $permissions = [Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::ReportsReportRunExportPersonalData, Permission::MoneyAccountingExportView, Permission::MoneyAccountView];
+        [, $admin] = $this->signedIn([...$permissions, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         [, $household] = $this->signedIn($permissions, person: $adult);
 
         $seen = $this->exported($this->runReport('accountingExport', $admin), $admin);
@@ -116,7 +116,7 @@ final class PayerLegalNameReportsTest extends ReportsTestCase
     public function test_a_run_kept_before_the_column_was_added_reads_with_it_empty(): void
     {
         $payer = $this->payerOfRecord($this->people->person());
-        [, $admin] = $this->signedIn([Permission::ReportsReportRun, Permission::MoneyPaymentList, Permission::MoneyAccountView, Permission::MembersPersonView]);
+        [, $admin] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MoneyChargeView, Permission::MoneyPaymentView, Permission::MoneyRefundOrderView, Permission::MoneyAccountView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $runId = (string) $this->runReport('paymentList', $admin)->json('id');
         $result = json_decode((string) DB::table('report_runs')->where('public_id', $runId)->value('result'), true, 64, JSON_THROW_ON_ERROR);
         $this->assertIsArray($result);
@@ -205,6 +205,6 @@ final class PayerLegalNameReportsTest extends ReportsTestCase
      */
     private function exported(TestResponse $run, array $headers): string
     {
-        return (string) $this->callOperation('POST', '/api/v1/reportRuns/'.$run->json('id').'/personalExports', null, $headers)->assertStatus(200)->streamedContent();
+        return (string) $this->callOperation('POST', '/api/v1/reportRuns/'.$run->json('id').'/exportPersonalData', null, $headers)->assertStatus(200)->streamedContent();
     }
 }

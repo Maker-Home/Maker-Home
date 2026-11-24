@@ -133,11 +133,13 @@ final readonly class ClassPayReport implements WholeReport
 
     /**
      * The permission that reads instructor pay, which it asks for everyone.
+     *
+     * @return list<Permission>
      */
     #[\Override]
-    public function permission(): Permission
+    public function permissions(): array
     {
-        return Permission::MoneyInstructorPayView;
+        return [Permission::MoneyInstructorEarningView];
     }
 
     /**

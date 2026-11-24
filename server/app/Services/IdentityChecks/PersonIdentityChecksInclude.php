@@ -70,11 +70,13 @@ final readonly class PersonIdentityChecksInclude implements RecordInclude
 
     /**
      * The list's own permission.
+     *
+     * @return list<Permission>
      */
     #[\Override]
-    public function permission(): Permission
+    public function permissions(): array
     {
-        return Permission::MembersIdentityCheckView;
+        return [Permission::MembersIdentityCheckView, Permission::MembersIdentityCheckMineView];
     }
 
     /**

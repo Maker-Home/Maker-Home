@@ -42,7 +42,7 @@ final class KeyHoldsWhatItsMakerGivesTest extends IntegrationKeysTestCase
     public function test_a_key_given_permissions_once_kept_for_a_person_sets_a_tax_class_changes_a_setting_and_registers_a_client_recorded_as_the_key(): void
     {
         $admin = $this->admin([Area::System->value => Level::Manage, Area::Money->value => Level::Manage]);
-        $made = $this->makeKey($admin['headers'], [Permission::MoneyTaxTableManage->value, Permission::SystemSettingManage->value, Permission::SystemClientManage->value]);
+        $made = $this->makeKey($admin['headers'], [Permission::MoneyTaxClassEdit->value, Permission::SystemSettingDelete, Permission::SystemSettingEdit->value, Permission::SystemClientCreate, Permission::SystemClientDelete, Permission::SystemClientEdit->value]);
         $key = $this->withKey($made['key']);
         // Each of the three asks a standing reauthentication, which nobody has given: the key stands for one.
         $this->reauthentications->given = false;
@@ -62,12 +62,12 @@ final class KeyHoldsWhatItsMakerGivesTest extends IntegrationKeysTestCase
     public function test_a_maker_gives_nothing_they_do_not_hold_and_nobody_gives_what_only_a_relationship_or_good_standing_gives(): void
     {
         $plain = $this->admin();
-        $global = $this->admin(apart: [Permission::SystemGlobalAdmin, Permission::ReportsPersonalDataExport]);
+        $global = $this->admin(apart: [Permission::SystemGlobalAdmin, Permission::ReportsReportRunExportPersonalData]);
         $before = DB::table('integration_keys')->count();
 
-        $this->callOperation('POST', '/api/v1/integrationKeys', ['name' => 'Taxes', 'permissions' => [Permission::MoneyTaxTableManage->value]], $plain['headers'])
+        $this->callOperation('POST', '/api/v1/integrationKeys', ['name' => 'Taxes', 'permissions' => [Permission::MoneyTaxClassEdit->value]], $plain['headers'])
             ->assertStatus(422)->assertJsonPath('error.code', 'permissionNotHeld');
-        foreach ([Permission::EventsRegistrationRegister, Permission::MembersWebsiteDirectorySearch, Permission::MembersSignInOwn] as $byNoRole) {
+        foreach ([Permission::EventsRegistrationRegister, Permission::MembersWebsiteDirectoryView, Permission::MembersSignInOwn] as $byNoRole) {
             $this->callOperation('POST', '/api/v1/integrationKeys', ['name' => 'Own', 'permissions' => [$byNoRole->value], 'expiresAt' => now()->addDay()->utc()->format('Y-m-d\TH:i:s\Z')], $global['headers'])
                 ->assertStatus(422)->assertJsonPath('error.code', 'permissionNotHeld');
         }
@@ -85,7 +85,7 @@ final class KeyHoldsWhatItsMakerGivesTest extends IntegrationKeysTestCase
         $money = $this->app->make(RoleService::class)->create(new RoleDefinition('Taxes '.$this->ids->next()->value, new AreaLevels($levels), []));
         $taxes = $this->app->make(RoleGrantService::class)->give($maker['person'], $money, null, ActedBy::system());
         $this->assertInstanceOf(RoleGrant::class, $taxes);
-        $key = $this->withKey($this->makeKey($maker['headers'], [Permission::MoneyTaxTableManage->value, Permission::SystemSettingManage->value])['key']);
+        $key = $this->withKey($this->makeKey($maker['headers'], [Permission::MoneyTaxClassEdit->value, Permission::SystemSettingDelete, Permission::SystemSettingEdit->value])['key']);
         $setting = '/api/v1/settings/'.SystemSettings::ORGANIZATION_NAME;
         $this->callOperation('PUT', '/api/v1/taxClasses/goods'.$this->ids->next()->value, ['name' => 'Goods', 'taxed' => false], $key)->assertStatus(200);
 
@@ -108,7 +108,7 @@ final class KeyHoldsWhatItsMakerGivesTest extends IntegrationKeysTestCase
         $all = [Permission::SystemGlobalAdmin->value];
         $end = now()->addDay()->utc()->format('Y-m-d\TH:i:s\Z');
 
-        $this->callOperation('POST', '/api/v1/integrationKeys', ['name' => 'People', 'permissions' => [Permission::MembersPersonList->value], 'expiresAt' => $end], $reader['headers'])
+        $this->callOperation('POST', '/api/v1/integrationKeys', ['name' => 'People', 'permissions' => [Permission::MembersPersonIdentify, Permission::MembersPersonListView->value], 'expiresAt' => $end], $reader['headers'])
             ->assertStatus(422)->assertJsonPath('error.code', 'exportPermissionNeeded');
 
         $this->callOperation('POST', '/api/v1/integrationKeys', ['name' => 'All', 'permissions' => $all], $global['headers'])
@@ -127,7 +127,7 @@ final class KeyHoldsWhatItsMakerGivesTest extends IntegrationKeysTestCase
         $admin = $this->admin(apart: [Permission::SystemGlobalAdmin]);
         $global = $this->makeKey($admin['headers'], [Permission::SystemGlobalAdmin->value], ['expiresAt' => now()->addDay()->utc()->format('Y-m-d\TH:i:s\Z')]);
         $frontend = $this->makeKey($admin['headers'], [Permission::SystemCallerAddressState->value]);
-        $target = $this->makeKey($admin['headers'], [Permission::SystemJobView->value]);
+        $target = $this->makeKey($admin['headers'], [Permission::SystemJobView, Permission::SystemScheduledJobView->value]);
         $stated = ['MH-Caller-Address' => '198.51.100.77'];
 
         $this->callOperation('PATCH', '/api/v1/integrationKeys/'.$target['id'], ['name' => 'By the key alone'], $this->withTagOf('/api/v1/integrationKeys/'.$target['id'], [...$this->withKey($global['key']), ...$stated]))->assertStatus(200);
@@ -149,14 +149,14 @@ final class KeyHoldsWhatItsMakerGivesTest extends IntegrationKeysTestCase
     {
         $this->app->instance(HostResolver::class, new FixedHostResolver(['listener.example.org' => ['93.184.215.14']]));
         $this->app->instance(OutboundHttp::class, new FakeOutboundHttp);
-        $exporter = $this->admin([Area::System->value => Level::Manage], [Permission::ReportsPersonalDataExport]);
-        $both = [Permission::SystemWebhookSubscriptionManage->value, Permission::ReportsPersonalDataExport->value];
+        $exporter = $this->admin([Area::System->value => Level::Manage], [Permission::ReportsReportRunExportPersonalData]);
+        $both = [Permission::SystemWebhookSubscriptionCreate, Permission::SystemWebhookSubscriptionDelete, Permission::SystemWebhookSubscriptionEdit->value, Permission::ReportsReportRunExportPersonalData->value];
 
         $this->callOperation('POST', '/api/v1/integrationKeys', ['name' => 'Hooks', 'permissions' => $both], $exporter['headers'])
             ->assertStatus(422)->assertJsonPath('error.code', 'endDateNeeded');
         $made = $this->makeKey($exporter['headers'], $both, ['expiresAt' => now()->addDay()->utc()->format('Y-m-d\TH:i:s\Z')]);
         $this->callOperation('GET', '/api/v1/integrationKeys/'.$made['id'], headers: $exporter['headers'])->assertStatus(200)->assertJsonPath('readsPersonalData', true);
-        $manager = $this->withKey($this->makeKey($exporter['headers'], [Permission::SystemWebhookSubscriptionManage->value])['key']);
+        $manager = $this->withKey($this->makeKey($exporter['headers'], [Permission::SystemWebhookSubscriptionCreate, Permission::SystemWebhookSubscriptionDelete, Permission::SystemWebhookSubscriptionEdit->value])['key']);
         $before = DB::table('webhook_subscriptions')->count();
 
         $this->callOperation('POST', '/api/v1/webhookSubscriptions', ['address' => 'https://listener.example.org/hooks/'.$this->ids->next()->value, 'hooks' => ['membership.lapsed'], 'carriesPersonalData' => true], $manager)
@@ -176,7 +176,7 @@ final class KeyHoldsWhatItsMakerGivesTest extends IntegrationKeysTestCase
     public function test_a_key_alone_stands_for_a_reauthentication_and_a_persons_token_is_asked_one_as_before(): void
     {
         $admin = $this->admin();
-        $key = $this->withKey($this->makeKey($admin['headers'], [Permission::SystemSettingManage->value])['key']);
+        $key = $this->withKey($this->makeKey($admin['headers'], [Permission::SystemSettingDelete, Permission::SystemSettingEdit->value])['key']);
         // The real records of reauthentications, in which this admin has given none.
         $this->app->instance(ReauthenticationVerifier::class, $this->app->make(ReauthenticationService::class));
         $setting = '/api/v1/settings/'.SystemSettings::ORGANIZATION_NAME;
@@ -187,16 +187,16 @@ final class KeyHoldsWhatItsMakerGivesTest extends IntegrationKeysTestCase
 
     public function test_a_key_alone_is_refused_each_of_the_twelve_operations_that_change_how_a_person_signs_in_or_make_a_credential_and_changes_nothing(): void
     {
-        $maker = $this->admin(apart: [Permission::SystemGlobalAdmin, Permission::ReportsPersonalDataExport]);
-        $made = $this->makeKey($maker['headers'], [Permission::SystemGlobalAdmin->value, Permission::SystemIntegrationKeyManage->value], ['expiresAt' => now()->addDay()->utc()->format('Y-m-d\TH:i:s\Z')]);
+        $maker = $this->admin(apart: [Permission::SystemGlobalAdmin, Permission::ReportsReportRunExportPersonalData]);
+        $made = $this->makeKey($maker['headers'], [Permission::SystemGlobalAdmin->value, Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace->value], ['expiresAt' => now()->addDay()->utc()->format('Y-m-d\TH:i:s\Z')]);
         $key = $this->withKey($made['key']);
         $person = '/api/v1/people/'.$maker['personId'];
         $before = $this->credentialsOnFile($maker['person']->id);
 
         foreach ([
             ['POST', $person.'/personalTokens', ['name' => 'A script'], 'scopeExcludes'],
-            ['POST', '/api/v1/integrationKeys', ['name' => 'Another', 'permissions' => [Permission::SystemJobView->value]], 'scopeExcludes'],
-            ['POST', '/api/v1/integrationKeys/'.$made['id'].'/replacements', null, 'scopeExcludes'],
+            ['POST', '/api/v1/integrationKeys', ['name' => 'Another', 'permissions' => [Permission::SystemJobView, Permission::SystemScheduledJobView->value]], 'scopeExcludes'],
+            ['POST', '/api/v1/integrationKeys/'.$made['id'].'/replace', null, 'scopeExcludes'],
             ['PUT', $person.'/password', ['password' => 'a new password for the test'], 'permissionMissing'],
             ['POST', $person.'/ownSignInAddressChanges', ['email' => 'changed@example.org'], 'permissionMissing'],
             ['POST', $person.'/authenticatorSetUps', null, 'permissionMissing'],
@@ -211,7 +211,7 @@ final class KeyHoldsWhatItsMakerGivesTest extends IntegrationKeysTestCase
         }
 
         $this->assertSame($before, $this->credentialsOnFile($maker['person']->id));
-        $this->callOperation('GET', '/api/v1/integrationKeys/current', headers: $key)->assertStatus(200)->assertJsonPath('permissionsHeld', [Permission::SystemGlobalAdmin->value, Permission::SystemIntegrationKeyManage->value]);
+        $this->callOperation('GET', '/api/v1/integrationKeys/current', headers: $key)->assertStatus(200)->assertJsonPath('permissionsHeld', [Permission::SystemGlobalAdmin->value, Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace->value]);
     }
 
     public function test_a_key_of_fixed_shape_gains_nothing_from_a_maker_who_holds_everything(): void

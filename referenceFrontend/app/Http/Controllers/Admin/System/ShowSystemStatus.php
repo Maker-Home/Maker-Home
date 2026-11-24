@@ -110,7 +110,7 @@ final readonly class ShowSystemStatus
         $statusRefused = $status instanceof Refusal ? $this->refusals->forPerson($status, 'readSystemStatus') : null;
         $migrations = $this->migrations->page($query);
         $listRefused = $migrations instanceof Refusal ? $this->refusals->forPerson($migrations, MigrationList::OPERATION) : null;
-        $search = $this->access->holds(PermissionKey::SystemSearchView) ? $this->api->readSearchState() : null;
+        $search = $this->access->holds(PermissionKey::SystemSearchStateView) ? $this->api->readSearchState() : null;
         $backups = $this->access->holds(PermissionKey::SystemBackupView) ? $this->api->readBackupStatus() : null;
         $rows = $migrations instanceof Refusal ? [] : $migrations->items;
         $refusal = $this->feedback->refusal();
@@ -121,7 +121,7 @@ final readonly class ShowSystemStatus
         return new Response($this->views->make('admin.system.index', [
             'status' => $status instanceof Refusal ? null : $status,
             'statusRefusal' => $statusRefused,
-            'maySearch' => $this->access->holds(PermissionKey::SystemSearchView),
+            'maySearch' => $this->access->holds(PermissionKey::SystemSearchStateView),
             'search' => $search instanceof Refusal ? null : $search,
             'searchRefusal' => $search instanceof Refusal ? $this->refusals->forPerson($search, 'readSearchState') : null,
             'mayBackups' => $this->access->holds(PermissionKey::SystemBackupView),

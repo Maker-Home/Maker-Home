@@ -163,11 +163,13 @@ final readonly class CourseListReport implements ListReport, WholeReport
 
     /**
      * The permission that views courses.
+     *
+     * @return list<Permission>
      */
     #[\Override]
-    public function permission(): Permission
+    public function permissions(): array
     {
-        return Permission::EventsCourseView;
+        return [Permission::EventsCourseView];
     }
 
     /**

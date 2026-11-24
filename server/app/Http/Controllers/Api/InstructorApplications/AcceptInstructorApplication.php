@@ -62,7 +62,7 @@ final readonly class AcceptInstructorApplication
     public function __invoke(AcceptInstructorApplicationRequest $request, InstructorApplicationRecord $instructorApplicationId): InstructorApplication|Refusal
     {
         $caller = Caller::of($request);
-        $manages = $this->permissions->forOperation($caller, Permission::EventsCourseManage);
+        $manages = $this->permissions->forOperation($caller, Permission::EventsCourseInstructorCreate);
         if ($manages instanceof Refusal) {
             return $manages;
         }

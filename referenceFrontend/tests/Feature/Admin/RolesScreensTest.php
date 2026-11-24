@@ -263,7 +263,7 @@ final class RolesScreensTest extends AdminScreenTestCase
 
     public function test_a_person_is_found_by_the_apis_search(): void
     {
-        $this->signInHolding(['system.role.view', 'members.person.list']);
+        $this->signInHolding(['system.role.view', 'members.person.identify', 'members.personList.view']);
         $this->api->answer('GET', '/api/v1/people', 200, A::list([A::person('sam', 'Sample Holder')]));
 
         $page = $this->get('/admin/roles/people?search=Sample');
@@ -354,7 +354,7 @@ final class RolesScreensTest extends AdminScreenTestCase
 
     public function test_people_found_to_give_a_role_are_told_apart_by_their_email(): void
     {
-        $this->signInHolding(['system.role.view', 'members.person.list']);
+        $this->signInHolding(['system.role.view', 'members.person.identify', 'members.personList.view']);
         $this->api->answer('GET', '/api/v1/people', 200, A::list([
             ['id' => A::id('first'), 'etag' => '"r440836e3ba9a933a31b25907bdbccb9b"', 'displayName' => 'Sample Holder', 'email' => 'first@example.org'],
             ['id' => A::id('second'), 'etag' => '"ra8aed7832bb16832c05630116719ff4c"', 'displayName' => 'Sample Holder', 'email' => 'second@example.org'],
@@ -546,7 +546,7 @@ final class RolesScreensTest extends AdminScreenTestCase
 
     public function test_the_report_shows_who_has_a_shell_beside_every_system_admin_and_those_listed_who_are_not_one_now(): void
     {
-        $this->signInHolding(['system.role.view', 'system.setting.view', 'system.setting.manage']);
+        $this->signInHolding(['system.role.view', 'system.setting.view', 'system.setting.delete', 'system.setting.edit']);
         $this->api->answer('GET', '/api/v1/givenRoles', 200, A::list([]));
         $this->api->answer('GET', '/api/v1/settings/shellAccessPersonIds', 200, self::shellSetting([A::id('sam'), A::id('gone')]));
         $this->api->answer('GET', '/api/v1/permissions/system.globalAdmin/holders', 200, A::list([
@@ -554,7 +554,7 @@ final class RolesScreensTest extends AdminScreenTestCase
             ['etag' => '"r87db82ed1a57ef5aad3ebb7b11c0ae3c"', 'person' => A::personSummary('alex', 'Another Holder'), 'roles' => [A::roleSummary('admin', 'System admin')], 'certifications' => [], 'limitedTo' => []],
         ]));
 
-        $this->api->answer('GET', '/api/v1/people/'.A::id('gone').'/permissions', 200, A::list([A::personPermission('system.role.view')]));
+        $this->api->answer('GET', '/api/v1/people/'.A::id('gone').'/permissions', 200, A::list([A::personPermission('system.role.view', 'system.role.mine.view')]));
 
         $page = $this->get('/admin/roles/holdings');
 
@@ -572,13 +572,13 @@ final class RolesScreensTest extends AdminScreenTestCase
 
     public function test_the_shell_card_reads_every_page_of_holders_and_never_calls_a_person_it_may_not_see_no_longer_an_admin(): void
     {
-        $this->signInHolding(['system.role.view', 'system.setting.view', 'system.setting.manage']);
+        $this->signInHolding(['system.role.view', 'system.setting.view', 'system.setting.delete', 'system.setting.edit']);
         $this->api->answer('GET', '/api/v1/givenRoles', 200, A::list([]));
         $this->api->answer('GET', '/api/v1/settings/shellAccessPersonIds', 200, self::shellSetting([A::id('second'), A::id('hidden'), A::id('gone')]));
         $this->api->answer('GET', '/api/v1/permissions/system.globalAdmin/holders', 200, A::list([['etag' => '"rb40a305994ee80a0eab54576f134527f"', 'person' => A::personSummary('first', 'First Holder'), 'roles' => [], 'certifications' => [], 'limitedTo' => []]], 'pageTwo'));
         $this->api->answer('GET', '/api/v1/permissions/system.globalAdmin/holders', 200, A::list([['etag' => '"r1171bd101080fc784c41b86d550f50f1"', 'person' => A::personSummary('second', 'Second Holder'), 'roles' => [], 'certifications' => [], 'limitedTo' => []]]));
         $this->api->answer('GET', '/api/v1/people/'.A::id('hidden').'/permissions', 404, A::refusal('notFound', 'There is no such person.'));
-        $this->api->answer('GET', '/api/v1/people/'.A::id('gone').'/permissions', 200, A::list([A::personPermission('system.role.view')], 'more'));
+        $this->api->answer('GET', '/api/v1/people/'.A::id('gone').'/permissions', 200, A::list([A::personPermission('system.role.view', 'system.role.mine.view')], 'more'));
         $this->api->answer('GET', '/api/v1/people/'.A::id('gone').'/permissions', 200, A::list([]));
 
         $page = $this->get('/admin/roles/holdings');
@@ -611,7 +611,7 @@ final class RolesScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['system.role.view', 'system.integrationKey.view', 'system.webhookSubscription.view']);
         $this->api->answer('GET', '/api/v1/givenRoles', 200, A::list([]));
-        $this->api->answer('GET', '/api/v1/integrationKeys', 200, A::list([['readsPersonalData' => true] + A::integrationKey('reader', 'Member reader', ['members.person.list'])], 'moreReading'));
+        $this->api->answer('GET', '/api/v1/integrationKeys', 200, A::list([['readsPersonalData' => true] + A::integrationKey('reader', 'Member reader', ['members.person.identify', 'members.personList.view'])], 'moreReading'));
         $this->api->answer('GET', '/api/v1/integrationKeys', 200, A::list([['outlivesMaker' => true] + A::integrationKey('orphan', 'Orphaned script')]));
         $this->api->answer('GET', '/api/v1/webhookSubscriptions', 200, A::list([
             ['id' => A::id('hook'), 'etag' => '"rb0ac208a4832a20a6cd94e84089c2328"', 'address' => 'https://hooks.example.org/in', 'hooks' => ['person.updated'], 'carriesPersonalData' => true, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT, 'lastDeliveredAt' => null],
@@ -692,7 +692,7 @@ final class RolesScreensTest extends AdminScreenTestCase
 
     public function test_saving_who_has_a_shell_sends_the_changed_ticks_as_a_patch_through_a_reauthentication(): void
     {
-        $this->signInHolding(['system.role.view', 'system.setting.view', 'system.setting.manage']);
+        $this->signInHolding(['system.role.view', 'system.setting.view', 'system.setting.delete', 'system.setting.edit']);
         $input = ['shellAccess' => [A::id('sam'), A::id('alex'), A::id('sam')], 'shellAccessListed' => [A::id('sam'), A::id('gone')], 'etag' => self::SHELL_TAG];
 
         $answer = $this->sendThroughReauthentication('PATCH', '/api/v1/settings/shellAccessPersonIds', 200, self::shellSetting([A::id('sam'), A::id('alex')]), '/admin/roles/holdings', 'PUT', '/admin/roles/shellAccess', $input, 'changeSetting', ['settingKey' => 'shellAccessPersonIds']);
@@ -755,7 +755,7 @@ final class RolesScreensTest extends AdminScreenTestCase
 
     public function test_saving_who_has_a_shell_acts_in_place_redrawing_its_card(): void
     {
-        $this->signInHolding(['system.role.view', 'system.setting.view', 'system.setting.manage']);
+        $this->signInHolding(['system.role.view', 'system.setting.view', 'system.setting.delete', 'system.setting.edit']);
         $this->api->answer('PATCH', '/api/v1/settings/shellAccessPersonIds', 200, self::shellSetting([A::id('sam')]));
         $this->api->answer('GET', '/api/v1/givenRoles', 200, A::list([]));
         $this->api->answer('GET', '/api/v1/settings/shellAccessPersonIds', 200, self::shellSetting([A::id('sam')]));
@@ -776,7 +776,7 @@ final class RolesScreensTest extends AdminScreenTestCase
 
     public function test_two_admins_saving_one_after_the_other_from_one_drawn_list_each_keep_their_change(): void
     {
-        $this->signInHolding(['system.role.view', 'system.setting.manage']);
+        $this->signInHolding(['system.role.view', 'system.setting.delete', 'system.setting.edit']);
         $drawn = [A::id('sam'), A::id('gone')];
         $this->api->answer('PATCH', '/api/v1/settings/shellAccessPersonIds', 200, self::shellSetting([A::id('sam')]));
         $this->api->answer('PATCH', '/api/v1/settings/shellAccessPersonIds', 200, self::shellSetting([A::id('sam'), A::id('alex')]));
@@ -792,7 +792,7 @@ final class RolesScreensTest extends AdminScreenTestCase
 
     public function test_unticking_everyone_takes_each_listed_person_off(): void
     {
-        $this->signInHolding(['system.role.view', 'system.setting.manage']);
+        $this->signInHolding(['system.role.view', 'system.setting.delete', 'system.setting.edit']);
         $this->api->answer('PATCH', '/api/v1/settings/shellAccessPersonIds', 200, self::shellSetting([]));
 
         $this->put('/admin/roles/shellAccess', ['shellAccessListed' => [A::id('sam')], 'etag' => self::SHELL_TAG])->assertRedirect('/admin/roles/holdings');
@@ -828,7 +828,7 @@ final class RolesScreensTest extends AdminScreenTestCase
         $catalogue = [
             ...A::catalogue(),
             ['etag' => '"r001a08315126e37745dd6feedffda0d2"', ...A::permission('members.person.view', 'members', 'view', 'Read one person\'s record.'), 'relationships' => ['own', 'payer', 'guardian'], 'relationshipsUnder18' => ['guardian']],
-            ['etag' => '"r96767ecc3be369d0246418f9bf0ac827"', ...A::permission('messages.record.view', 'messages', 'view', 'Read the messages sent to a person.'), 'relationships' => ['own', 'child', 'householdUnder18'], 'relationshipsUnder18' => ['child', 'householdUnder18']],
+            ['etag' => '"r96767ecc3be369d0246418f9bf0ac827"', ...A::permission('messages.message.view', 'messages.message.mine.view', 'messages', 'view', 'Read the messages sent to a person.'), 'relationships' => ['own', 'child', 'householdUnder18'], 'relationshipsUnder18' => ['child', 'householdUnder18']],
         ];
         $this->api->answer('GET', '/api/v1/permissions', 200, A::list($catalogue));
         $this->api->answer('GET', '/api/v1/settings/ageBands', 200, ['key' => 'ageBands', 'etag' => '"rdc4b743c65abadc80205e495bb7bcca7"', 'secret' => false, 'isSet' => true, 'type' => 'structured', 'keyed' => false, 'value' => [0, 13, 16, 17, 18], 'updatedAt' => A::MOMENT, 'default' => [0, 18]]);
@@ -840,7 +840,7 @@ final class RolesScreensTest extends AdminScreenTestCase
         $start = 'New devices, areas and courses start at: ';
         $page->assertSeeInOrder(['Under 13', $start.'Not at all', '13 to 15', $start.'Alone', '16', $start.'With a guardian', '17', $start.'Alone', '18 and over', $start.'Alone']);
         $page->assertSee('href="http://localhost/admin/settings/ageBandDefaultLines"', false);
-        $page->assertSeeInOrder(['members.person.view', 'A guardian, for their child under 18', 'messages.record.view', 'A child under 18, for their guardian', 'A household member under 18, or with no date of birth on record']);
+        $page->assertSeeInOrder(['members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view', 'A guardian, for their child under 18', 'messages.message.view', 'A child under 18, for their guardian', 'A household member under 18, or with no date of birth on record']);
         $page->assertDontSee('<code>members.person.list</code>', false);
         $page->assertSee('href="http://localhost/admin/settings/ageBands"', false)->assertDontSee('type="checkbox"', false)->assertDontSee('type="number"', false);
     }

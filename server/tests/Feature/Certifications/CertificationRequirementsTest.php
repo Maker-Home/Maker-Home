@@ -265,7 +265,7 @@ final class CertificationRequirementsTest extends CertificationsTestCase
         $allowed = $scan();
         $this->assertSame([true, 'Go ahead'], [$allowed->json('allowed'), $allowed->json('line2')]);
 
-        $this->callOperationFromRead('PUT', '/api/v1/certificationHoldings/'.$holding.'/revocation', ['reason' => 'Left the doors propped open.'], $admin['headers'])->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/certificationHoldings/'.$holding.'/revoke', ['reason' => 'Left the doors propped open.'], $admin['headers'])->assertStatus(200);
         $this->travel(20)->seconds();
         $this->assertSame('certificationMissing', $scan()->json('reason'), 'A revocation stops it at the next check (CERT-9).');
     }
@@ -335,7 +335,7 @@ final class CertificationRequirementsTest extends CertificationsTestCase
         foreach ([$onRoom, $onTool] as $id) {
             $holding = (string) $this->grant($admin['headers'], $member, $id)->assertStatus(200)->json('id');
             $this->assertTrue($scan()->json('allowed'), 'One attached inside the shop lets its holder in.');
-            $this->callOperationFromRead('PUT', '/api/v1/certificationHoldings/'.$holding.'/revocation', ['reason' => 'Granted to try the door.'], $admin['headers'])->assertStatus(200);
+            $this->callOperationFromRead('POST', '/api/v1/certificationHoldings/'.$holding.'/revoke', ['reason' => 'Granted to try the door.'], $admin['headers'])->assertStatus(200);
         }
         $this->assertFalse($scan()->json('allowed'));
     }

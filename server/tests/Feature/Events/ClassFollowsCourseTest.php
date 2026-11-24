@@ -57,7 +57,7 @@ final class ClassFollowsCourseTest extends EventsTestCase
 
     public function test_a_change_on_the_course_is_read_on_its_published_class_at_once_and_nothing_of_it_is_kept_on_the_class(): void
     {
-        [, $courses] = $this->signedIn([Permission::EventsCourseManage, Permission::EventsCourseView]);
+        [, $courses] = $this->signedIn([Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete, Permission::EventsCourseView]);
         $course = $this->ground->twoPriceCourse($this->money(1000), $this->money(2000), $this->money(300));
         $category = $this->ground->category();
         $class = $this->events->event('A class', [$category], self::elsewhere(), $this->at(5), ['courseId' => $course->id]);
@@ -80,7 +80,7 @@ final class ClassFollowsCourseTest extends EventsTestCase
     public function test_a_meeting_sent_with_no_end_takes_the_courses_length_at_that_moment_and_a_later_change_moves_no_meeting(): void
     {
         [, $as] = $this->admin();
-        [, $courses] = $this->signedIn([Permission::EventsCourseManage, Permission::EventsCourseView]);
+        [, $courses] = $this->signedIn([Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete, Permission::EventsCourseView]);
         $course = $this->ground->twoPriceCourse($this->money(1000), $this->money(2000), $this->money(0));
         $made = $this->callOperationFromRead('POST', '/api/v1/events', ['courseId' => $course->id, 'meetings' => [['startsAt' => self::iso($this->at(6, 10))]]], [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])
             ->assertStatus(201)->assertJsonPath('meetings.0.endsAt', self::iso($this->at(6, 13)))->assertJsonPath('lengthSeconds', 10800);
@@ -127,7 +127,7 @@ final class ClassFollowsCourseTest extends EventsTestCase
 
         $started = $this->callOperationFromRead('POST', '/api/v1/events', ['fromEventId' => $class->public_id, 'meetings' => [['startsAt' => self::iso($this->at(40, 10))]]], [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])
             ->assertStatus(201)->assertJsonPath('type', 'class')->assertJsonPath('prices.member.amount', 1000)->assertJsonPath('meetings.0.endsAt', self::iso($this->at(40, 13)));
-        $repeats = (array) $this->callOperationFromRead('POST', '/api/v1/events/'.$class->public_id.'/repeats', ['recurrence' => ['frequency' => 'weekly', 'count' => 3]], [...$as, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])
+        $repeats = (array) $this->callOperationFromRead('POST', '/api/v1/events/'.$class->public_id.'/repeat', ['recurrence' => ['frequency' => 'weekly', 'count' => 3]], [...$as, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])
             ->assertStatus(201)->json('items');
         $ids = [(string) $started->json('id'), ...array_map(static fn (array $item): string => (string) $item['id'], $repeats)];
         $this->assertCount(3, $ids);
@@ -183,7 +183,7 @@ final class ClassFollowsCourseTest extends EventsTestCase
 
     public function test_a_course_keeps_a_price_a_published_class_still_to_come_needs(): void
     {
-        [, $courses] = $this->signedIn([Permission::EventsCourseManage, Permission::EventsCourseView]);
+        [, $courses] = $this->signedIn([Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete, Permission::EventsCourseView]);
         $course = $this->ground->twoPriceCourse($this->money(1000), $this->money(2000), $this->money(0));
         $currency = $this->money(0)->currency;
         $path = '/api/v1/courses/'.$course->id;
@@ -202,7 +202,7 @@ final class ClassFollowsCourseTest extends EventsTestCase
         $this->assertNull($this->fresh($draft)->member_price_amount);
 
         $this->travelTo($this->at(7));
-        [, $courses] = $this->signedIn([Permission::EventsCourseManage, Permission::EventsCourseView]);
+        [, $courses] = $this->signedIn([Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete, Permission::EventsCourseView]);
         $this->callOperationFromRead('PATCH', $path, ['memberPrice' => null], $courses)->assertStatus(200)->assertJsonPath('memberPrice', null);
     }
 
@@ -213,7 +213,7 @@ final class ClassFollowsCourseTest extends EventsTestCase
         $this->ground->changeCourse($course, 'No price yet.', null, 4);
         $class = $this->events->event('A class', [$this->ground->category()], self::elsewhere(), $this->at(5), ['courseId' => $course->id], publish: false, instructors: [$this->people->person()]);
 
-        $this->callOperationFromRead('POST', '/api/v1/events/'.$class->public_id.'/publication', null, $as)->assertStatus(422)->assertJsonPath('error.code', 'eventIncomplete')
+        $this->callOperationFromRead('POST', '/api/v1/events/'.$class->public_id.'/publish', null, $as)->assertStatus(422)->assertJsonPath('error.code', 'eventIncomplete')
             ->assertJsonPath('error.fields', ['prices.member' => 'People register here, so it needs a member\'s price, zero where it is free. Set it on the course.']);
     }
 

@@ -35,12 +35,12 @@ abstract class InstructorApplicationsTestCase extends CoursesTestCase
     /** What deciding an application asks, beside seeing the person's name. */
     protected const array DECIDING = [
         Permission::EventsInstructorApplicationView,
-        Permission::EventsInstructorApplicationDecide,
-        Permission::EventsCourseManage,
+        Permission::EventsInstructorApplicationAccept, Permission::EventsInstructorApplicationDecline,
+        Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete,
         Permission::EventsCourseView,
         Permission::CertificationsCertificationView,
-        Permission::CertificationsCertificationManage,
-        Permission::CertificationsHoldingGrant,
+        Permission::CertificationsCertificationCreate, Permission::CertificationsCertificationDelete, Permission::CertificationsCertificationEdit, Permission::CertificationsCertificationDocumentCreate,
+        Permission::CertificationsCertificationHoldingCreate,
     ];
 
     /** The form requests the operations called here bind, forgotten after each call. */
@@ -140,7 +140,7 @@ abstract class InstructorApplicationsTestCase extends CoursesTestCase
      */
     protected function accept(string $id, array $as, ?string $key = null): TestResponse
     {
-        return $this->callOperationFromRead('POST', '/api/v1/instructorApplications/'.$id.'/acceptance', null, [...$as, 'Idempotency-Key' => $key ?? 'accept-'.$this->unknownId()->value]);
+        return $this->callOperationFromRead('POST', '/api/v1/instructorApplications/'.$id.'/accept', null, [...$as, 'Idempotency-Key' => $key ?? 'accept-'.$this->unknownId()->value]);
     }
 
     /**
@@ -176,7 +176,7 @@ abstract class InstructorApplicationsTestCase extends CoursesTestCase
      */
     protected function eventsAdmin(): array
     {
-        return $this->signedIn([...self::DECIDING, Permission::MembersPersonView]);
+        return $this->signedIn([...self::DECIDING, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
     }
 
     /**
@@ -259,7 +259,7 @@ abstract class InstructorApplicationsTestCase extends CoursesTestCase
      */
     protected function key(array $permissions): array
     {
-        [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyManage, Permission::ReportsPersonalDataExport, ...$permissions]);
+        [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace, Permission::ReportsReportRunExportPersonalData, ...$permissions]);
         $key = $this->callOperation('POST', '/api/v1/integrationKeys', [
             'name' => 'Key '.$this->unknownId()->value,
             'expiresAt' => CarbonImmutable::now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z'),

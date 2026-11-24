@@ -41,7 +41,7 @@ use Illuminate\Support\Facades\DB;
  */
 final class RosterCourseCompletedTest extends AttendanceTestCase
 {
-    private const array ROSTER = [Permission::EventsRosterView, Permission::EventsRegistrationViewAll, Permission::MembersPersonView];
+    private const array ROSTER = [Permission::EventsEventRosterView, Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView];
 
     #[\Override]
     protected function setUp(): void
@@ -53,7 +53,7 @@ final class RosterCourseCompletedTest extends AttendanceTestCase
     public function test_a_reader_of_the_holdings_reads_who_completed_the_course(): void
     {
         [$event, $granted, $people] = $this->ground();
-        [, $as] = $this->signedIn([...self::ROSTER, Permission::CertificationsHoldingView]);
+        [, $as] = $this->signedIn([...self::ROSTER, Permission::CertificationsCertificationHoldingView]);
 
         $this->assertSame(['completed' => true, 'lacking' => false], $this->read($event, $people, $as));
         $this->holds($people['lacking'], $granted);
@@ -102,7 +102,7 @@ final class RosterCourseCompletedTest extends AttendanceTestCase
         $alone = $this->aClass(courseId: $this->courseOf($event)->public_id);
         $one = [$this->registered($alone)];
         $four = array_values($this->stored(Registration::class)->where('event_id', $event->id)->orderBy('id')->get()->all());
-        [$reader] = $this->signedIn([...self::ROSTER, Permission::CertificationsHoldingView]);
+        [$reader] = $this->signedIn([...self::ROSTER, Permission::CertificationsCertificationHoldingView]);
         $caller = $this->callers->caller($reader);
         $answers = $this->app->make(RegistrationAnswers::class);
         $answers->registrants($event, $four, true, $caller);

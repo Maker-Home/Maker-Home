@@ -370,7 +370,7 @@ final class EventPayWithTest extends CheckoutTestCase
             'brand' => 'visa', 'lastFour' => '4242', 'expiryMonth' => 12, 'expiryYear' => 2040, 'savedAt' => A::MOMENT, 'runsOutBeforeNextRenewal' => false,
         ]]));
         $money = C::money(16000);
-        $this->api->answer('POST', '/api/v1/priceQuotes', 200, CreditAnswers::off($money, [
+        $this->api->answer('POST', '/api/v1/quotePrice', 200, CreditAnswers::off($money, [
             'lines' => [['type' => 'classSeat', 'forId' => $this->eventId, 'words' => 'A seat', 'listPrice' => $money, 'adjustments' => [], 'beforeTax' => $money, 'taxes' => [], 'total' => $money]],
             'beforeTax' => $money, 'tax' => C::money(0), 'total' => $money,
         ]));

@@ -51,7 +51,7 @@ final readonly class ChangeWebhookSubscription
     public function __invoke(ChangeWebhookSubscriptionRequest $request, WebhookSubscriptionRecord $webhookSubscriptionId): ChangedWebhookSubscription|Refusal
     {
         $carries = $request->carriesPersonalData();
-        $mayExport = $this->permissions->forOperation(Caller::of($request), Permission::ReportsPersonalDataExport) === true;
+        $mayExport = $this->permissions->forOperation(Caller::of($request), Permission::ReportsReportRunExportPersonalData) === true;
         if (($carries ?? $webhookSubscriptionId->carries_personal_data) && ! $mayExport) {
             return WebhookSubscriptions::exportPermissionNeeded();
         }

@@ -51,7 +51,7 @@ final class CourseFieldReadTest extends CourseFieldsTestCase
         $this->assertArrayNotHasKey('dateOfBirth', $read, 'The course does not list it.');
         $this->readPerson($stranger, $as)->assertStatus(404);
 
-        [, $admin] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonList, Permission::MembersPersonViewAge]);
+        [, $admin] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersDateOfBirthView]);
         $whole = (array) $this->readPerson($student, $admin)->assertStatus(200)->json();
         foreach (['dateOfBirth', 'under18', 'phone', 'email', 'emergencyContact', 'postalAddress', 'profileFields'] as $field) {
             $this->assertArrayHasKey($field, $whole, "An admin is given {$field}.");

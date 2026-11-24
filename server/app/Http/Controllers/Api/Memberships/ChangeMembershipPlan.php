@@ -113,8 +113,8 @@ final readonly class ChangeMembershipPlan
         if ($plan === null) {
             return new Refusal(RefusalCode::UnknownReference, 'That plan is not offered.', 'planId names no plan.', ['planId' => 'No such plan.']);
         }
-        $anyPlan = $this->permissions->holdsForEveryRecord($caller, Permission::MembersMembershipAssign) === true;
-        $mayMoveDown = $this->permissions->holdsForEveryRecord($caller, Permission::MembersMembershipChange);
+        $anyPlan = $this->permissions->holdsForEveryRecord($caller, Permission::MembersMembershipCreate) === true;
+        $mayMoveDown = $this->permissions->holdsForEveryRecord($caller, Permission::MembersMembershipPlanChangeCreate);
         $preview = $this->changes->preview($membershipId, $plan, $anyPlan, $mayMoveDown);
         if ($preview instanceof Refusal) {
             return $preview;

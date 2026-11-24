@@ -63,7 +63,7 @@ final class RunLockOrderTest extends EventsTestCase
         [, $as] = $this->admin();
         $calls = [];
         foreach ([$run[1], $run[2]] as $index => $event) {
-            $path = '/api/v1/events/'.$event->public_id.'/cancellation';
+            $path = '/api/v1/events/'.$event->public_id.'/cancel';
             $body = ['reason' => 'The room is closed.', 'range' => 'allEvents'];
             $calls[] = ['path' => $path, 'method' => 'POST', 'body' => $body, 'headers' => $this->withTagOfWritten('POST', $path, $body, $as), 'address' => '2001:db8:57:ff::'.dechex($index + 1)];
         }
@@ -84,7 +84,7 @@ final class RunLockOrderTest extends EventsTestCase
     {
         $run = $this->runOf(3);
         [, $as] = $this->admin();
-        $repeat = ['path' => '/api/v1/events/'.$run[2]->public_id.'/repeats', 'method' => 'POST', 'body' => ['recurrence' => ['frequency' => 'weekly', 'count' => 2]], 'headers' => [...$as, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value], 'address' => '2001:db8:56:ff::2'];
+        $repeat = ['path' => '/api/v1/events/'.$run[2]->public_id.'/repeat', 'method' => 'POST', 'body' => ['recurrence' => ['frequency' => 'weekly', 'count' => 2]], 'headers' => [...$as, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value], 'address' => '2001:db8:56:ff::2'];
 
         // The move waits first, so that it takes the run's first event first when it is let go.
         [$answers, $written] = $this->together([$this->move($run[1], 1, '2001:db8:56:ff::1'), $repeat], $run[0], true);
@@ -101,10 +101,10 @@ final class RunLockOrderTest extends EventsTestCase
     {
         $run = $this->runOf(3);
         [, $as] = $this->admin();
-        $path = '/api/v1/events/'.$run[1]->public_id.'/cancellation';
+        $path = '/api/v1/events/'.$run[1]->public_id.'/cancel';
         $body = ['reason' => 'The room is closed.', 'range' => 'allEvents'];
         $cancel = ['path' => $path, 'method' => 'POST', 'body' => $body, 'headers' => $this->withTagOfWritten('POST', $path, $body, $as), 'address' => '2001:db8:58:ff::1'];
-        $repeat = ['path' => '/api/v1/events/'.$run[2]->public_id.'/repeats', 'method' => 'POST', 'body' => ['recurrence' => ['frequency' => 'weekly', 'count' => 2]], 'headers' => [...$as, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value], 'address' => '2001:db8:58:ff::2'];
+        $repeat = ['path' => '/api/v1/events/'.$run[2]->public_id.'/repeat', 'method' => 'POST', 'body' => ['recurrence' => ['frequency' => 'weekly', 'count' => 2]], 'headers' => [...$as, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value], 'address' => '2001:db8:58:ff::2'];
 
         // The cancel waits first, so that it takes the run's first event first when it is let go.
         [$answers, $written] = $this->together([$cancel, $repeat], $run[0], true);
@@ -286,7 +286,7 @@ final class RunLockOrderTest extends EventsTestCase
     {
         [, $as] = $this->admin();
         $first = $this->events->event('Run lock night', [$this->ground->category()], self::elsewhere(), $this->at(2), ['registration' => EventRegistration::None]);
-        $this->callOperation('POST', '/api/v1/events/'.$first->public_id.'/repeats', ['recurrence' => ['frequency' => 'weekly', 'count' => $count]], [...$as, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])->assertStatus(201);
+        $this->callOperation('POST', '/api/v1/events/'.$first->public_id.'/repeat', ['recurrence' => ['frequency' => 'weekly', 'count' => $count]], [...$as, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])->assertStatus(201);
 
         return [$this->fresh($first), ...$this->stored(Event::class)->where('first_of_run_event_id', $first->id)->orderBy('id')->get()->all()];
     }

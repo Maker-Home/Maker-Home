@@ -31,7 +31,7 @@ use Tests\Support\IntegrationKeys\KeysAlone;
 final class KeyWithdrawClassRequestTest extends ClassRequestsTestCase
 {
     /** What a key holds to close any request and read it. */
-    private const array CLOSES = [Permission::EventsClassRequestView, Permission::EventsClassRequestManage, Permission::MembersPersonView];
+    private const array CLOSES = [Permission::EventsClassRequestView, Permission::EventsClassRequestDelete, Permission::EventsClassRequestEdit, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView];
 
     public function test_a_key_closes_a_request_with_a_reason_its_person_is_told_and_the_request_names_the_key_once(): void
     {
@@ -58,7 +58,7 @@ final class KeyWithdrawClassRequestTest extends ClassRequestsTestCase
         $this->freezeTime();
         [$person, $as] = $this->signedIn();
         $id = $this->asked($person, $as);
-        $unable = KeysAlone::make($this->app, $this->people, [Permission::EventsClassRequestView, Permission::MembersPersonView]);
+        $unable = KeysAlone::make($this->app, $this->people, [Permission::EventsClassRequestView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
 
         $this->withdraw($id, KeysAlone::headers($unable), 'No.')->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->assertNull($this->request($id)->ended_at, 'The request stays open.');

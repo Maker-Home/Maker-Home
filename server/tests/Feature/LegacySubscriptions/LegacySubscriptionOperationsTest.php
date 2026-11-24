@@ -104,7 +104,7 @@ final class LegacySubscriptionOperationsTest extends LegacySubscriptionsTestCase
         ['person' => $person, 'email' => $email] = $this->member();
         $this->send($this->paymentReport('I-SUB-LIST', 'PAY-LIST-1', 2500, $email));
         $subscription = $this->subscription('I-SUB-LIST');
-        [, $admin] = $this->signedIn([Permission::MoneyLegacySubscriptionView, Permission::MembersPersonView, Permission::MoneyAccountView]);
+        [, $admin] = $this->signedIn([Permission::MoneyLegacySubscriptionView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MoneyAccountView]);
         [, $unnaming] = $this->signedIn([Permission::MoneyLegacySubscriptionView]);
         [, $member] = $this->signedIn(person: $person);
         $mine = '/api/v1/legacySubscriptions?personId='.$person->public_id;
@@ -121,7 +121,7 @@ final class LegacySubscriptionOperationsTest extends LegacySubscriptionsTestCase
         $this->callOperation('GET', $mine.'&late=1', headers: $admin)->assertStatus(400);
 
         $this->travel(40)->days();
-        [, $admin] = $this->signedIn([Permission::MoneyLegacySubscriptionView, Permission::MembersPersonView]);
+        [, $admin] = $this->signedIn([Permission::MoneyLegacySubscriptionView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $this->callOperation('GET', $mine.'&paymentLate=true', headers: $admin)->assertStatus(200)->assertJsonCount(1, 'items')->assertJsonPath('items.0.paymentLate', true);
     }
 
@@ -147,7 +147,7 @@ final class LegacySubscriptionOperationsTest extends LegacySubscriptionsTestCase
     public function test_an_admin_makes_a_subscription_once_for_a_key_and_its_first_payment_matches_by_its_id(): void
     {
         ['person' => $person, 'membership' => $membership] = $this->member();
-        [, $as] = $this->signedIn([Permission::MoneyLegacySubscriptionManage, Permission::MoneyLegacySubscriptionView, Permission::MembersPersonView]);
+        [, $as] = $this->signedIn([Permission::MoneyLegacySubscriptionCreate, Permission::MoneyLegacySubscriptionEdit, Permission::MoneyLegacySubscriptionEnd, Permission::MoneyLegacySubscriptionView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $body = ['pluginId' => $this->plugin->id->value, 'membershipId' => $membership->public_id, 'companyReference' => 'I-SUB-MADE', 'payerEmail' => 'other-'.$this->ids->next()->value.'@example.org', 'amount' => ['amount' => 2000, 'currency' => self::CURRENCY], 'intervalMonths' => 1];
         $headers = [...$as, 'Idempotency-Key' => 'make-'.$this->unknownId()->value];
 
@@ -165,8 +165,8 @@ final class LegacySubscriptionOperationsTest extends LegacySubscriptionsTestCase
     public function test_making_a_subscription_refuses_what_names_nothing_an_ended_membership_a_member_and_an_undeclared_field(): void
     {
         ['person' => $person, 'membership' => $membership] = $this->member();
-        [, $as] = $this->signedIn([Permission::MoneyLegacySubscriptionManage, Permission::MembersPersonView]);
-        [, $blind] = $this->signedIn([Permission::MoneyLegacySubscriptionManage]);
+        [, $as] = $this->signedIn([Permission::MoneyLegacySubscriptionCreate, Permission::MoneyLegacySubscriptionEdit, Permission::MoneyLegacySubscriptionEnd, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $blind] = $this->signedIn([Permission::MoneyLegacySubscriptionCreate, Permission::MoneyLegacySubscriptionEdit, Permission::MoneyLegacySubscriptionEnd]);
         [, $member] = $this->signedIn(person: $person);
         $body = ['pluginId' => $this->plugin->id->value, 'membershipId' => $membership->public_id];
         $before = $this->stored(LegacySubscription::class)->where('membership_id', $membership->id)->count();
@@ -190,7 +190,7 @@ final class LegacySubscriptionOperationsTest extends LegacySubscriptionsTestCase
         ['person' => $second, 'membership' => $other] = $this->member();
         $this->send($this->paymentReport('I-SUB-RELINK', 'PAY-RELINK-1', 2500, $email));
         $subscription = $this->subscription('I-SUB-RELINK');
-        [, $as] = $this->signedIn([Permission::MoneyLegacySubscriptionManage, Permission::MembersPersonView]);
+        [, $as] = $this->signedIn([Permission::MoneyLegacySubscriptionCreate, Permission::MoneyLegacySubscriptionEdit, Permission::MoneyLegacySubscriptionEnd, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $path = '/api/v1/legacySubscriptions/'.$subscription->public_id.'/membership';
         $before = (string) $this->paidThrough($other);
 
@@ -211,7 +211,7 @@ final class LegacySubscriptionOperationsTest extends LegacySubscriptionsTestCase
         $now = $this->app->make(ClockInterface::class)->now();
         $this->send($this->paymentReport('I-SUB-HANDEND', 'PAY-HANDEND-1', 2500, $email, $now->modify('-3 days')));
         $subscription = $this->subscription('I-SUB-HANDEND');
-        [, $as] = $this->signedIn([Permission::MoneyLegacySubscriptionManage, Permission::MoneyLegacySubscriptionView, Permission::MembersPersonView]);
+        [, $as] = $this->signedIn([Permission::MoneyLegacySubscriptionCreate, Permission::MoneyLegacySubscriptionEdit, Permission::MoneyLegacySubscriptionEnd, Permission::MoneyLegacySubscriptionView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         [, $member] = $this->signedIn(person: $person);
         $path = '/api/v1/legacySubscriptions/'.$subscription->public_id.'/end';
         $days = $this->app->make(MembershipDays::class);
@@ -241,7 +241,7 @@ final class LegacySubscriptionOperationsTest extends LegacySubscriptionsTestCase
         $before = (string) $this->paidThrough($membership);
         $this->send($this->paymentReport('I-SUB-HELD', 'PAY-HELD-1', 2500, 'nobody-'.$this->ids->next()->value.'@example.org'));
         $held = $this->stored(HeldPayment::class)->where('payment_reference', 'PAY-HELD-1')->sole();
-        [, $as] = $this->signedIn([Permission::MoneyHeldPaymentView, Permission::MoneyHeldPaymentAssign, Permission::MembersPersonView]);
+        [, $as] = $this->signedIn([Permission::MoneyHeldPaymentView, Permission::MoneyHeldPaymentAssign, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         [, $viewer] = $this->signedIn([Permission::MoneyHeldPaymentView]);
         $path = '/api/v1/heldPayments/'.$held->public_id;
 
@@ -249,13 +249,13 @@ final class LegacySubscriptionOperationsTest extends LegacySubscriptionsTestCase
             ->assertJsonPath('id', $held->public_id)->assertJsonPath('paymentReference', 'PAY-HELD-1')->assertJsonPath('reason', 'matchesNobody')
             ->assertJsonPath('amount.amount', 2500)->assertJsonPath('assignment', null)->assertJsonPath('givenBackAt', null);
         $this->callOperation('GET', '/api/v1/heldPayments/'.$this->unknownId()->value, headers: $viewer)->assertStatus(404);
-        $this->callOperationFromRead('POST', $path.'/assignments', ['membershipId' => $membership->public_id], $viewer)->assertStatus(403)->assertJsonPath('error.permission', 'money.heldPayment.assign');
+        $this->callOperationFromRead('POST', $path.'/assign', ['membershipId' => $membership->public_id], $viewer)->assertStatus(403)->assertJsonPath('error.permission', 'money.heldPayment.assign');
         $headers = [...$as, 'Idempotency-Key' => 'assign-'.$this->unknownId()->value];
 
-        $assigned = $this->callOperationFromRead('POST', $path.'/assignments', ['membershipId' => $membership->public_id], $headers)->assertStatus(200)->assertHeader('Cache-Control', 'no-store')
+        $assigned = $this->callOperationFromRead('POST', $path.'/assign', ['membershipId' => $membership->public_id], $headers)->assertStatus(200)->assertHeader('Cache-Control', 'no-store')
             ->assertJsonPath('assignment.membershipId', $membership->public_id);
-        $this->callOperationFromRead('POST', $path.'/assignments', ['membershipId' => $membership->public_id], $headers)->assertStatus(200)->assertJsonPath('assignment.paymentId', $assigned->json('assignment.paymentId'));
-        $this->callOperationFromRead('POST', $path.'/assignments', ['membershipId' => $membership->public_id], $as)->assertStatus(409)->assertJsonPath('error.code', 'alreadyAssigned');
+        $this->callOperationFromRead('POST', $path.'/assign', ['membershipId' => $membership->public_id], $headers)->assertStatus(200)->assertJsonPath('assignment.paymentId', $assigned->json('assignment.paymentId'));
+        $this->callOperationFromRead('POST', $path.'/assign', ['membershipId' => $membership->public_id], $as)->assertStatus(409)->assertJsonPath('error.code', 'alreadyAssigned');
         $this->assertContains(['recent', 'assignHeldPayment'], array_map(static fn (array $asked): array => [$asked[0]->value, $asked[1]], $this->reauthentications->asked));
 
         $this->assertSame(1, $this->stored(Payment::class)->where('reference', LegacySubscriptionPayments::reference($this->plugin, 'PAY-HELD-1'))->count(), 'It is recorded once.');
@@ -273,10 +273,10 @@ final class LegacySubscriptionOperationsTest extends LegacySubscriptionsTestCase
         ['membership' => $membership] = $this->member();
         $this->send($this->paymentReport('I-SUB-HELD-NO', 'PAY-HELD-NO', 2500, 'nobody-'.$this->ids->next()->value.'@example.org'));
         $held = $this->stored(HeldPayment::class)->where('payment_reference', 'PAY-HELD-NO')->sole();
-        [, $as] = $this->signedIn([Permission::MoneyHeldPaymentAssign, Permission::MembersPersonView]);
+        [, $as] = $this->signedIn([Permission::MoneyHeldPaymentAssign, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         [, $blind] = $this->signedIn([Permission::MoneyHeldPaymentAssign]);
         $ended = $this->endedMembership();
-        $path = '/api/v1/heldPayments/'.$held->public_id.'/assignments';
+        $path = '/api/v1/heldPayments/'.$held->public_id.'/assign';
 
         $this->callOperationFromRead('POST', $path, ['membershipId' => $this->unknownId()->value], $as)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
         $this->callOperationFromRead('POST', $path, ['membershipId' => $membership->public_id], $blind)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');

@@ -31,19 +31,19 @@ use App\Http\Middleware\RequireIfMatch;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/plugins', [ListPlugins::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::SystemPluginPageView),
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::get('/plugins/{pluginId}', [ReadPlugin::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::SystemPluginPageView),
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::patch('/plugins/{pluginId}/settings', [ChangePluginSettings::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::SystemPluginChangeKeys),
+    CheckPermission::byPath(resource: 'pluginSetting'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
@@ -58,8 +58,8 @@ Route::put('/plugins/{pluginId}/state', [ChangePluginState::class, '__invoke'])-
     DeclareRefusals::using(RefusalCode::StillDependedOn, RefusalCode::InterfaceVersionMismatch, RefusalCode::RealSystemInDevelopment, RefusalCode::SettingsNeeded),
     RequireIfMatch::of('pluginId'),
 ]);
-Route::post('/plugins/{pluginId}/tests', [TestPlugin::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::SystemPluginManage),
+Route::post('/plugins/{pluginId}/test', [TestPlugin::class, '__invoke'])->middleware([
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -68,7 +68,7 @@ Route::post('/plugins/{pluginId}/tests', [TestPlugin::class, '__invoke'])->middl
     RequireIfMatch::none(NoIfMatch::SafeToRepeat),
 ]);
 Route::get('/plugins/{pluginId}/faults', [ListPluginFaults::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::SystemPluginView),
+    CheckPermission::byPath(resource: 'pluginFault'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),

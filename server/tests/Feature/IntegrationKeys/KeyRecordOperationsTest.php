@@ -20,7 +20,7 @@ final class KeyRecordOperationsTest extends IntegrationKeysTestCase
     public function test_a_key_is_read_and_an_id_that_names_no_key_is_not_found_whoever_it_names(): void
     {
         $admin = $this->admin();
-        $made = $this->makeKey($admin['headers'], ['system.job.view'], ['heartbeatIntervalSeconds' => 600]);
+        $made = $this->makeKey($admin['headers'], ['system.job.view', 'system.scheduledJob.view'], ['heartbeatIntervalSeconds' => 600]);
         $person = $this->app->make(PersonFixture::class)->person();
 
         $read = $this->callOperation('GET', '/api/v1/integrationKeys/'.$made['id'], headers: $admin['headers']);
@@ -34,17 +34,17 @@ final class KeyRecordOperationsTest extends IntegrationKeysTestCase
         $this->assertSame($unknown->json('error'), $maker->json('error'));
         $this->callOperation('PATCH', '/api/v1/integrationKeys/'.$person->public_id, ['name' => 'No'], $this->withTagOf('/api/v1/integrationKeys/'.$person->public_id, $admin['headers']))->assertStatus(404);
         $this->callOperation('DELETE', '/api/v1/integrationKeys/'.$person->public_id, headers: $this->withTagOf('/api/v1/integrationKeys/'.$person->public_id, $admin['headers']))->assertStatus(404);
-        $this->callOperation('POST', '/api/v1/integrationKeys/'.$person->public_id.'/replacements', headers: $admin['headers'])->assertStatus(404);
+        $this->callOperation('POST', '/api/v1/integrationKeys/'.$person->public_id.'/replace', headers: $admin['headers'])->assertStatus(404);
     }
 
     public function test_a_change_is_audited_and_changes_only_what_was_sent(): void
     {
         $admin = $this->admin();
-        $made = $this->makeKey($admin['headers'], ['system.job.view'], ['heartbeatIntervalSeconds' => 600]);
+        $made = $this->makeKey($admin['headers'], ['system.job.view', 'system.scheduledJob.view'], ['heartbeatIntervalSeconds' => 600]);
         $path = '/api/v1/integrationKeys/'.$made['id'];
 
         $this->callOperation('PATCH', $path, ['name' => 'Renamed'], $this->withTagOf($path, $admin['headers']))
-            ->assertStatus(200)->assertJsonPath('name', 'Renamed')->assertJsonPath('heartbeatIntervalSeconds', 600)->assertJsonPath('permissions', ['system.job.view']);
+            ->assertStatus(200)->assertJsonPath('name', 'Renamed')->assertJsonPath('heartbeatIntervalSeconds', 600)->assertJsonPath('permissions', ['system.job.view', 'system.scheduledJob.view']);
         $this->callOperation('PATCH', $path, ['heartbeatIntervalSeconds' => null], $this->withTagOf($path, $admin['headers']))
             ->assertStatus(200)->assertJsonPath('name', 'Renamed')->assertJsonPath('heartbeatIntervalSeconds', null);
         $this->callOperation('PATCH', $path, ['heartbeatIntervalSeconds' => 120], $this->withTagOf($path, $admin['headers']))->assertStatus(200)->assertJsonPath('heartbeatIntervalSeconds', 120);
@@ -56,14 +56,14 @@ final class KeyRecordOperationsTest extends IntegrationKeysTestCase
     public function test_an_empty_change_an_undeclared_field_and_a_changed_permission_are_refused(): void
     {
         $admin = $this->admin();
-        $made = $this->makeKey($admin['headers'], ['system.job.view']);
+        $made = $this->makeKey($admin['headers'], ['system.job.view', 'system.scheduledJob.view']);
         $path = '/api/v1/integrationKeys/'.$made['id'];
 
         $this->callOperation('PATCH', $path, [], $this->withTagOf($path, $admin['headers']))->assertStatus(400)->assertJsonPath('error.code', 'malformed');
         $this->callOperation('PATCH', $path, ['name' => 'Wider', 'permissions' => ['system.integrationKey.view']], $this->withTagOf($path, $admin['headers']))
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['permissions.0']]]);
         $this->callOperation('PATCH', $path, ['name' => ''], $this->withTagOf($path, $admin['headers']))->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['name']]]);
-        $this->callOperation('POST', $path.'/replacements', ['key' => 'mine'], $admin['headers'])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperation('POST', $path.'/replace', ['key' => 'mine'], $admin['headers'])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
         $this->callOperation('DELETE', $path, ['now' => true], $this->withTagOf($path, $admin['headers']))->assertStatus(400)->assertJsonPath('error.code', 'malformed');
 
         $this->assertSame(0, $this->entries($made['id'], 'updated'));
@@ -72,7 +72,7 @@ final class KeyRecordOperationsTest extends IntegrationKeysTestCase
     public function test_revoking_is_one_step_announced_once_and_a_revoked_key_is_read_but_never_changed_or_replaced(): void
     {
         $admin = $this->admin();
-        $made = $this->makeKey($admin['headers'], ['system.job.view']);
+        $made = $this->makeKey($admin['headers'], ['system.job.view', 'system.scheduledJob.view']);
         $path = '/api/v1/integrationKeys/'.$made['id'];
 
         $this->callOperation('DELETE', $path, headers: $this->withTagOf($path, $admin['headers']))->assertStatus(200);
@@ -83,19 +83,19 @@ final class KeyRecordOperationsTest extends IntegrationKeysTestCase
         $read = $this->callOperation('GET', $path, headers: $admin['headers'])->assertStatus(200);
         $this->assertNotNull($read->json('revokedAt'));
         $this->callOperation('PATCH', $path, ['name' => 'Back'], $this->withTagOf($path, $admin['headers']))->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        $this->callOperation('POST', $path.'/replacements', headers: $admin['headers'])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->callOperation('POST', $path.'/replace', headers: $admin['headers'])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->assertSame(1, $this->entries($made['id'], 'updated'));
     }
 
     public function test_revoking_and_replacing_ask_for_their_reauthentications(): void
     {
         $admin = $this->admin();
-        $made = $this->makeKey($admin['headers'], ['system.job.view']);
+        $made = $this->makeKey($admin['headers'], ['system.job.view', 'system.scheduledJob.view']);
         $path = '/api/v1/integrationKeys/'.$made['id'];
         $this->reauthentications->given = false;
         $this->reauthentications->asked = [];
 
-        $this->callOperation('POST', $path.'/replacements', headers: $admin['headers'])->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
+        $this->callOperation('POST', $path.'/replace', headers: $admin['headers'])->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
         $this->callOperation('DELETE', $path, headers: $this->withTagOf($path, $admin['headers']))->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
 
         $this->assertSame([['recent', 'replaceIntegrationKey', [$made['id']]], ['recent', 'revokeIntegrationKey', [$made['id']]]],
@@ -107,9 +107,9 @@ final class KeyRecordOperationsTest extends IntegrationKeysTestCase
     {
         $admin = $this->admin();
         $this->travelTo(now()->startOfMinute());
-        $quiet = $this->makeKey($admin['headers'], ['system.job.view'], ['heartbeatIntervalSeconds' => 60]);
-        $calling = $this->makeKey($admin['headers'], ['system.job.view'], ['heartbeatIntervalSeconds' => 3600]);
-        $revoked = $this->makeKey($admin['headers'], ['system.job.view']);
+        $quiet = $this->makeKey($admin['headers'], ['system.job.view', 'system.scheduledJob.view'], ['heartbeatIntervalSeconds' => 60]);
+        $calling = $this->makeKey($admin['headers'], ['system.job.view', 'system.scheduledJob.view'], ['heartbeatIntervalSeconds' => 3600]);
+        $revoked = $this->makeKey($admin['headers'], ['system.job.view', 'system.scheduledJob.view']);
         $this->callOperation('DELETE', '/api/v1/integrationKeys/'.$revoked['id'], headers: $this->withTagOf('/api/v1/integrationKeys/'.$revoked['id'], $admin['headers']))->assertStatus(200);
         $this->travel(5)->minutes();
 
@@ -136,7 +136,7 @@ final class KeyRecordOperationsTest extends IntegrationKeysTestCase
     public function test_the_operations_refuse_what_their_declarations_refuse(): void
     {
         $admin = $this->admin();
-        $made = $this->makeKey($admin['headers'], ['system.job.view']);
+        $made = $this->makeKey($admin['headers'], ['system.job.view', 'system.scheduledJob.view']);
         $member = $this->callers->signedIn();
         $personal = $this->callers->withPersonalToken();
         $path = '/api/v1/integrationKeys/'.$made['id'];

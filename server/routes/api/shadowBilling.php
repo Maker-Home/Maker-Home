@@ -8,7 +8,6 @@
 
 declare(strict_types=1);
 
-use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\TokenScope;
@@ -21,7 +20,7 @@ use Illuminate\Support\Facades\Route;
 
 // A row whose payer the caller may not be given, by name and money, is left out of the list (R129).
 Route::get('/shadowCharges', [ListShadowCharges::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MoneySwitchView),
+    CheckPermission::byPath(resource: 'billerSwitch'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),

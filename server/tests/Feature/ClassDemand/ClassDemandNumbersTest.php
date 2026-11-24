@@ -222,7 +222,7 @@ final class ClassDemandNumbersTest extends ClassDemandTestCase
      */
     private function keeperOf(): array
     {
-        return $this->signedIn([Permission::CertificationsCertificationManage, Permission::CertificationsCertificationView, Permission::CertificationsHoldingGrant, Permission::EventsCourseView, Permission::MembersPersonView])[1];
+        return $this->signedIn([Permission::CertificationsCertificationCreate, Permission::CertificationsCertificationDelete, Permission::CertificationsCertificationEdit, Permission::CertificationsCertificationDocumentCreate, Permission::CertificationsCertificationView, Permission::CertificationsCertificationHoldingCreate, Permission::EventsCourseView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView])[1];
     }
 
     /**

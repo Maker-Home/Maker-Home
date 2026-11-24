@@ -126,7 +126,7 @@ final class StoreIncludedTest extends CheckoutTestCase
      */
     private static function renewals(): string
     {
-        return '/api/v1/recurringItems/'.A::id('holding').'/renewals';
+        return '/api/v1/recurringItems/'.A::id('holding').'/renew';
     }
 
     public function test_the_page_that_buys_says_a_unit_included_with_the_plan_charges_nothing_and_draws_nothing_of_a_card(): void

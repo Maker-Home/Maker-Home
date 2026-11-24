@@ -20,7 +20,7 @@ final class RosterTypeInForceTest extends AttendanceTestCase
     {
         $class = $this->aClass();
         $this->rosterTypeOf($class, 'onboarding');
-        [, $reader] = $this->signedIn([Permission::EventsEventViewAll, Permission::EventsRosterView], person: $this->member(null));
+        [, $reader] = $this->signedIn([Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::EventsEventRosterView], person: $this->member(null));
         [, $member] = $this->signedIn(person: $this->member(null));
 
         $this->callOperation('GET', '/api/v1/events/'.$class->public_id, headers: $reader)->assertStatus(200)->assertJsonPath('rosterType', 'onboarding');
@@ -34,7 +34,7 @@ final class RosterTypeInForceTest extends AttendanceTestCase
         $class = $this->aClass();
         $this->rosterTypeOf($class, 'goneAway');
         $general = $this->events->publicMeetups($this->ground->area(), $this->category, $this->at(4), 1)[0];
-        [, $reader] = $this->signedIn([Permission::EventsEventViewAll, Permission::EventsRosterView], person: $this->member(null));
+        [, $reader] = $this->signedIn([Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::EventsEventRosterView], person: $this->member(null));
 
         $this->callOperation('GET', '/api/v1/events/'.$class->public_id, headers: $reader)->assertStatus(200)->assertJsonPath('rosterType', 'standard');
         $this->callOperation('GET', '/api/v1/events/'.$general->public_id, headers: $reader)->assertStatus(200)->assertJsonPath('rosterType', 'standard');

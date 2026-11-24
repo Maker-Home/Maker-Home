@@ -36,7 +36,7 @@ final class PersonReferralsTest extends AdminTestCase
 
     public function test_the_memberships_card_shows_who_referred_them_and_how_many_they_referred(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersMembershipList);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersMembershipView, PermissionKey::MembersReferralView);
         $this->api->answer('GET', self::PERSON, 200, self::personWith([
             'referrals' => ['pending' => 1, 'rewarded' => 2, 'noReward' => 0],
             'referredBy' => ['referralId' => 'ReferralReferralRefer1', 'referrer' => ['id' => self::REFERRER, 'etag' => '"r00000000000000000000000000000000"', 'name' => 'Sample Referrer'], 'status' => 'rewarded'],
@@ -61,7 +61,7 @@ final class PersonReferralsTest extends AdminTestCase
 
     public function test_a_person_who_was_referred_by_nobody_and_referred_nobody_shows_neither(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersMembershipList);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersMembershipView, PermissionKey::MembersReferralView);
         $this->api->answer('GET', self::PERSON, 200, self::personWith(['referrals' => ['pending' => 0, 'rewarded' => 0, 'noReward' => 0], 'referredBy' => null]));
 
         $page = $this->get(self::PAGE)->assertOk();

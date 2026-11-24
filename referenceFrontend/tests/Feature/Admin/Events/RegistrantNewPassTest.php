@@ -22,7 +22,7 @@ final class RegistrantNewPassTest extends EventsScreenTestCase
 {
     public function test_the_box_is_on_each_row_with_a_working_pass_and_on_none_without_or_canceled(): void
     {
-        $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsRegistrationViewAll, PermissionKey::EventsRegistrationReissuePass);
+        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventPurchaseView, PermissionKey::EventsEventRegistrationView, PermissionKey::EventsEventWaitlistEntryView, PermissionKey::EventsEventRegistrationReissuePass, PermissionKey::EventsEventRegistrationMineReissuePass);
         $this->scriptPage();
 
         $html = (string) $this->get('/admin/events/'.self::EVENT)->assertOk()->getContent();
@@ -36,14 +36,14 @@ final class RegistrantNewPassTest extends EventsScreenTestCase
 
     public function test_the_box_is_drawn_disabled_for_an_admin_who_may_not_send_a_pass(): void
     {
-        $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsRegistrationViewAll);
+        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventPurchaseView, PermissionKey::EventsEventRegistrationView, PermissionKey::EventsEventWaitlistEntryView);
         $this->scriptPage();
 
         $page = $this->get('/admin/events/'.self::EVENT)->assertOk();
 
         self::assertControlDisabled($page, 'registrantNewPass');
         $page->assertDontSee('/passes"', false);
-        $this->assertControlsDisabledNotLeftOut('/admin/events/'.self::EVENT, [PermissionKey::EventsEventViewAll, PermissionKey::EventsRegistrationViewAll], function (): void {
+        $this->assertControlsDisabledNotLeftOut('/admin/events/'.self::EVENT, [PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventPurchaseView, PermissionKey::EventsEventRegistrationView, PermissionKey::EventsEventWaitlistEntryView], function (): void {
             $this->scriptPage();
             $this->api->fallback('GET', '/api/v1/courses/'.self::COURSE.'/instructors', 200, A::list([['etag' => '"r7891c37ecae50b56d02402d1089c57ec"', 'person' => A::personSummary('blake', 'Blake Example'), 'active' => true]]));
         });
@@ -51,14 +51,14 @@ final class RegistrantNewPassTest extends EventsScreenTestCase
 
     public function test_send_asks_for_a_new_pass_with_its_key_and_redraws_the_row_saying_it_is_on_its_way(): void
     {
-        $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsRegistrationViewAll, PermissionKey::EventsRegistrationReissuePass);
+        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventPurchaseView, PermissionKey::EventsEventRegistrationView, PermissionKey::EventsEventWaitlistEntryView, PermissionKey::EventsEventRegistrationReissuePass, PermissionKey::EventsEventRegistrationMineReissuePass);
         $id = A::id('first');
-        $this->api->answer('POST', '/api/v1/eventRegistrations/'.$id.'/passes', 202, self::registration());
+        $this->api->answer('POST', '/api/v1/eventRegistrations/'.$id.'/reissuePass', 202, self::registration());
         $page = url('/admin/events/'.self::EVENT);
 
         $this->call('POST', '/admin/events/'.self::EVENT.'/registrations/'.$id.'/passes', ['idempotencyKey' => str_repeat('ab', 16)], [], [], InPlace::pressed('registrantsList', $page))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
-        $this->assertSame(str_repeat('ab', 16), $this->api->callsTo('POST', '/api/v1/eventRegistrations/'.$id.'/passes')[0]['headers']['Idempotency-Key']);
+        $this->assertSame(str_repeat('ab', 16), $this->api->callsTo('POST', '/api/v1/eventRegistrations/'.$id.'/reissuePass')[0]['headers']['Idempotency-Key']);
 
         $this->scriptPage();
         $html = (string) $this->get('/admin/events/'.self::EVENT, InPlace::read('registrantsList'))->assertOk()->getContent();
@@ -82,9 +82,9 @@ final class RegistrantNewPassTest extends EventsScreenTestCase
     #[DataProvider('refusals')]
     public function test_a_refusal_is_drawn_on_its_row_in_the_servers_words(int $status, string $code, string $words): void
     {
-        $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsRegistrationViewAll, PermissionKey::EventsRegistrationReissuePass);
+        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventPurchaseView, PermissionKey::EventsEventRegistrationView, PermissionKey::EventsEventWaitlistEntryView, PermissionKey::EventsEventRegistrationReissuePass, PermissionKey::EventsEventRegistrationMineReissuePass);
         $id = A::id('first');
-        $this->api->answer('POST', '/api/v1/eventRegistrations/'.$id.'/passes', $status, A::refusal($code, $words));
+        $this->api->answer('POST', '/api/v1/eventRegistrations/'.$id.'/reissuePass', $status, A::refusal($code, $words));
         $this->call('POST', '/admin/events/'.self::EVENT.'/registrations/'.$id.'/passes', ['idempotencyKey' => str_repeat('cd', 16)], [], [], InPlace::pressed('registrantsList', url('/admin/events/'.self::EVENT)))->assertStatus(303);
 
         $this->scriptPage();

@@ -34,8 +34,8 @@ final class PrivatePhotoRoleMigrationTest extends PermissionsTestCase
             array_filter(StartingRoles::all(), static fn (RoleDefinition $role): bool => in_array($permission, $role->gives(), true)),
         ));
 
-        $this->assertSame($gives(Permission::MembersIdentityCheckRecord), $gives(Permission::MembersPrivatePhotoSet));
-        $this->assertSame([StartingRoles::SYSTEM_ADMIN, StartingRoles::BOARD, StartingRoles::MEMBERSHIP, 'Employee'], $gives(Permission::MembersPrivatePhotoSet));
+        $this->assertSame($gives(Permission::MembersIdentityCheckCreate), $gives(Permission::MembersPrivatePhotoEdit));
+        $this->assertSame([StartingRoles::SYSTEM_ADMIN, StartingRoles::BOARD, StartingRoles::MEMBERSHIP, 'Employee'], $gives(Permission::MembersPrivatePhotoEdit));
     }
 
     public function test_a_starting_role_that_records_a_check_is_given_it_whatever_it_is_called_now_and_one_that_does_not_is_not(): void
@@ -44,15 +44,15 @@ final class PrivatePhotoRoleMigrationTest extends PermissionsTestCase
         $treasurer = $this->starting('Treasurer');
         $asMade = [$employee->name, $this->apart($employee)];
         try {
-            $this->changeApart($employee, array_values(array_filter($asMade[1], static fn (Permission $permission): bool => $permission !== Permission::MembersPrivatePhotoSet)), 'Renamed by an admin');
-            $this->assertNotContains(Permission::MembersPrivatePhotoSet, $this->apart($employee));
+            $this->changeApart($employee, array_values(array_filter($asMade[1], static fn (Permission $permission): bool => $permission !== Permission::MembersPrivatePhotoEdit)), 'Renamed by an admin');
+            $this->assertNotContains(Permission::MembersPrivatePhotoEdit, $this->apart($employee));
             $last = (int) DB::table('audit_entries')->max('id');
 
             (require database_path(self::MIGRATION))->up();
 
-            $this->assertContains(Permission::MembersPrivatePhotoSet, $this->apart($employee));
-            $this->assertContains(Permission::MembersSignInAddressChangeForAnother, $this->apart($employee), 'What it carried stays.');
-            $this->assertNotContains(Permission::MembersPrivatePhotoSet, $this->apart($treasurer), 'A role that records no check is passed over.');
+            $this->assertContains(Permission::MembersPrivatePhotoEdit, $this->apart($employee));
+            $this->assertContains(Permission::MembersPersonChangeSignInAddress, $this->apart($employee), 'What it carried stays.');
+            $this->assertNotContains(Permission::MembersPrivatePhotoEdit, $this->apart($treasurer), 'A role that records no check is passed over.');
             $entries = DB::table('audit_entries')->where('id', '>', $last)->get(['actor_type', 'cause']);
             $this->assertNotEmpty($entries, 'The change is on the audit path.');
             foreach ($entries as $entry) {

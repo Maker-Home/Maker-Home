@@ -39,8 +39,8 @@ final class DocumentPropertiesPendingTest extends DocumentsTestCase
     {
         [, $member] = $this->memberSignedIn(fn (): Membership => $this->fixture->inGoodStanding());
         [, $lapsed] = $this->memberSignedIn(fn (): Membership => $this->fixture->lapsed());
-        [, $as] = $this->signedIn([Permission::MessagesDocumentManage]);
-        [, $viewer] = $this->signedIn([Permission::MessagesDocumentViewAll]);
+        [, $as] = $this->signedIn([Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate]);
+        [, $viewer] = $this->signedIn([Permission::MessagesDocumentView]);
         $document = $this->documents->document(new PeopleSetChoice(PeopleSetKey::GoodStanding));
         $open = $this->documents->document();
         $retired = $this->documents->document(new PeopleSetChoice(PeopleSetKey::GoodStanding));

@@ -53,7 +53,7 @@ final class CourseAgreementPurchaseTest extends EventPurchasesTestCase
             $this->callOperation('POST', '/api/v1/purchases/'.$id.'/agreementSignatures', ['secret' => $secret, 'documentId' => $one['documentId'], 'versionNumber' => $one['versionNumber'], 'nameAsSigned' => $body['name'], 'attendee' => $one['attendee']], ['Idempotency-Key' => 'sign-'.$this->unknownId()->value])->assertStatus(200);
         }
 
-        $this->callOperationFromRead('POST', '/api/v1/purchases/'.$id.'/completion', ['secret' => $secret], ['Idempotency-Key' => 'complete-'.$this->unknownId()->value])->assertStatus(200)->assertJsonPath('state', 'completed');
+        $this->callOperationFromRead('POST', '/api/v1/purchases/'.$id.'/complete', ['secret' => $secret], ['Idempotency-Key' => 'complete-'.$this->unknownId()->value])->assertStatus(200)->assertJsonPath('state', 'completed');
 
         $purchase = $this->purchase($id);
         $parent = $this->stored(Person::class)->whereKey($purchase->buyer_person_id)->sole();

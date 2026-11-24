@@ -161,11 +161,13 @@ final readonly class AccountingExportReport implements DownloadableReport, RowPe
 
     /**
      * The permission to export the accounts.
+     *
+     * @return list<Permission>
      */
     #[\Override]
-    public function permission(): Permission
+    public function permissions(): array
     {
-        return Permission::MoneyAccountingExport;
+        return [Permission::MoneyAccountingExportView];
     }
 
     /**

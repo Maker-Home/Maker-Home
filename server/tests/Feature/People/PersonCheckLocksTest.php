@@ -23,7 +23,7 @@ final class PersonCheckLocksTest extends PeopleOperationsTestCase
 {
     public function test_the_check_holds_the_caller_and_the_person_in_key_order_when_the_caller_comes_first(): void
     {
-        $caller = $this->staff(Level::Manage, [Permission::MembersPersonSuspend]);
+        $caller = $this->staff(Level::Manage, [Permission::MembersPersonSuspend, Permission::MembersPersonReinstate]);
         $person = $this->person();
 
         $this->assertSame([[$caller->id, 'for share'], [$person->id, 'for no key update']], $this->locksTaken($person, $caller));
@@ -32,7 +32,7 @@ final class PersonCheckLocksTest extends PeopleOperationsTestCase
     public function test_the_check_holds_the_caller_and_the_person_in_key_order_when_the_person_comes_first(): void
     {
         $person = $this->person();
-        $caller = $this->staff(Level::Manage, [Permission::MembersPersonSuspend]);
+        $caller = $this->staff(Level::Manage, [Permission::MembersPersonSuspend, Permission::MembersPersonReinstate]);
 
         $this->assertSame([[$person->id, 'for no key update'], [$caller->id, 'for share']], $this->locksTaken($person, $caller));
     }

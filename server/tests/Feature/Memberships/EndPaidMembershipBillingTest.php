@@ -36,14 +36,14 @@ final class EndPaidMembershipBillingTest extends BillingTestCase
     private const array LEDGER_TABLES = ['invoices', 'invoice_lines', 'invoice_adjustments', 'invoice_line_taxes', 'invoice_line_price_changes', 'payments', 'payment_allocations', 'credits', 'refunds', 'refund_lines'];
 
     /** What an admin who ends memberships and reads why a renewal is held holds. */
-    private const array ADMIN = [Permission::MembersMembershipAssign, Permission::MembersMembershipView, Permission::MembersPersonView, Permission::MoneyBillingRun];
+    private const array ADMIN = [Permission::MembersFreeMonthGrantCreate, Permission::MembersFreeMonthGrantDelete, Permission::MembersMembershipCreate, Permission::MembersMembershipEnd, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MoneyAccountChargeDue, Permission::MoneyMembershipRenewalDelete, Permission::MoneyMembershipRenewalEdit];
 
     #[Group('slow')]
     public function test_a_term_refunded_whole_then_the_membership_ended_writes_no_ledger_row_and_nothing_is_raised_that_hour_or_the_next_day(): void
     {
         [$payer, $membership, $due] = $this->renewed();
         $payment = $this->stored(Payment::class)->where('reference', $this->stored(Charge::class)->where('person_id', $payer->id)->orderByDesc('id')->firstOrFail()->public_id)->sole();
-        [$refunder] = $this->signedIn([Permission::MoneyPaymentRefund]);
+        [$refunder] = $this->signedIn([Permission::MoneyPaymentRefund, Permission::MoneyPaymentEdit, Permission::MoneyPaymentRecordOutsideRefund, Permission::MoneyRefundOrderConfirm, Permission::MoneyRefundOrderSettle]);
         $orders = $this->app->make(RefundOrders::class);
         $order = $orders->order($payment, new Money(2500, self::CURRENCY), null, 'Charged by mistake.', ActedBy::person($refunder), true);
         $this->assertInstanceOf(RefundOrder::class, $order);
@@ -55,7 +55,7 @@ final class EndPaidMembershipBillingTest extends BillingTestCase
         $ledger = $this->ledgerRows();
         $charges = $this->stored(Charge::class)->where('person_id', $payer->id)->count();
 
-        $this->callOperationFromRead('PUT', '/api/v1/memberships/'.$membership->public_id.'/end', ['reason' => 'Not coming back.'], $as)->assertStatus(200)
+        $this->callOperationFromRead('POST', '/api/v1/memberships/'.$membership->public_id.'/end', ['reason' => 'Not coming back.'], $as)->assertStatus(200)
             ->assertJsonPath('standing', 'ended')->assertJsonPath('endReason', 'Not coming back.')->assertJsonPath('renewalHoldReasons', []);
         $this->assertSame($ledger, $this->ledgerRows(), 'Ending writes no row on the ledger.');
 
@@ -74,7 +74,7 @@ final class EndPaidMembershipBillingTest extends BillingTestCase
         $billingDay = new BillingDay($today);
         $membership = $this->paidMembership($payer, $this->planOf(), $today, MembershipTermDays::lastOf($billingDay, $today));
         [, $as] = $this->signedIn(self::ADMIN);
-        $this->callOperationFromRead('PUT', '/api/v1/memberships/'.$membership->public_id.'/end', ['reason' => 'Ended for cause.'], $as)->assertStatus(200)->assertJsonPath('standing', 'ended');
+        $this->callOperationFromRead('POST', '/api/v1/memberships/'.$membership->public_id.'/end', ['reason' => 'Ended for cause.'], $as)->assertStatus(200)->assertJsonPath('standing', 'ended');
 
         $this->onDay($billingDay->monthsAfter($today, 1));
         $this->runHour();

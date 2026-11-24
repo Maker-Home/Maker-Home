@@ -28,7 +28,7 @@ use Tests\Support\Admin\ContractAnswers as A;
 final class DocumentEditPageTest extends AdminScreenTestCase
 {
     /** The permissions of a person who looks after documents. */
-    private const array MANAGER = ['messages.document.viewAll', 'messages.document.manage'];
+    private const array MANAGER = ['messages.document.view', 'messages.document.create', 'messages.document.delete', 'messages.document.edit', 'messages.documentVersion.create'];
 
     /** The version tag of the document as the API answers it. */
     private const string TAG = '"rfc7b2ede966456b3d0dbb0385a735411"';
@@ -40,7 +40,7 @@ final class DocumentEditPageTest extends AdminScreenTestCase
     private const string CHANGED = '"r00000000000000000000000000000005"';
 
     /** The permissions of a steward of a certification, whom a document may name as one who may change it, and whose roles manage no document. */
-    private const array STEWARD = ['certifications.certification.view', 'certifications.certification.manage'];
+    private const array STEWARD = ['certifications.certification.view', 'certifications.certification.create', 'certifications.certification.delete', 'certifications.certification.edit', 'certifications.certificationDocument.create'];
 
     /** The idempotency key the form was drawn with. */
     private const string KEY = '0123456789abcdef0123456789abcdef';
@@ -257,7 +257,7 @@ final class DocumentEditPageTest extends AdminScreenTestCase
 
     public function test_who_can_read_an_agreement_posted_by_hand_and_a_missing_audience_are_not_sent(): void
     {
-        $this->signInHolding([...self::MANAGER, 'members.agreement.manage']);
+        $this->signInHolding([...self::MANAGER, 'messages.documentSigning.delete', 'messages.documentSigning.edit']);
         $agreement = self::document(['audience' => null, 'inMenu' => false, 'signing' => ['holdsMembershipsFrom' => null, 'signatureLifetimeDays' => 365]]);
         $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, $agreement);
         $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::document(['etag' => self::PUBLISHED]));

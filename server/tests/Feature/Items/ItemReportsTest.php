@@ -133,7 +133,7 @@ final class ItemReportsTest extends ItemWaitlistsTestCase
     {
         $item = $this->fullItem();
         $this->joined($item, $this->member());
-        $key = $this->key([Permission::ReportsReportRun, Permission::MembersItemUnitView, Permission::ReportsPersonalDataExport]);
+        $key = $this->key([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersItemUnitView, Permission::ReportsReportRunExportPersonalData]);
         $run = (string) $this->callOperation('POST', '/api/v1/reports/itemUnitsByItem/runs', [], $key)->assertStatus(202)->json('id');
         $row = DB::table('report_runs')->where('public_id', $run)->sole();
         $result = json_decode((string) $row->result, true, 16, JSON_THROW_ON_ERROR);
@@ -164,8 +164,8 @@ final class ItemReportsTest extends ItemWaitlistsTestCase
 
     public function test_a_run_for_a_past_day_gives_a_holder_only_to_a_caller_who_sees_their_account(): void
     {
-        $sees = $this->key([Permission::ReportsReportRun, Permission::MembersRecurringItemList, Permission::MembersPersonView, Permission::ReportsPersonalDataExport, Permission::MembersMembershipView]);
-        $blind = $this->key([Permission::ReportsReportRun, Permission::MembersRecurringItemList, Permission::MembersPersonView, Permission::ReportsPersonalDataExport]);
+        $sees = $this->key([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersItemWaitlistEntryView, Permission::MembersRecurringItemView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::ReportsReportRunExportPersonalData, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView]);
+        $blind = $this->key([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersItemWaitlistEntryView, Permission::MembersRecurringItemView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::ReportsReportRunExportPersonalData]);
         $holder = $this->holderId($this->expired);
 
         $given = $this->callOperation('POST', '/api/v1/reports/expiredItemUnits/runs', ['on' => $this->pastDay], $sees)->assertStatus(202);
@@ -184,7 +184,7 @@ final class ItemReportsTest extends ItemWaitlistsTestCase
 
     public function test_the_four_reports_are_in_the_catalogue(): void
     {
-        [, $admin] = $this->signedIn([Permission::ReportsReportRun, Permission::MembersRecurringItemList, Permission::MembersItemUnitView]);
+        [, $admin] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersItemWaitlistEntryView, Permission::MembersRecurringItemView, Permission::MembersItemUnitView]);
         $keys = array_column((array) $this->callOperation('GET', '/api/v1/reports', null, $admin)->assertStatus(200)->json('items'), 'key');
 
         foreach (['recurringItemsByState', 'expiredItemUnits', 'itemsExpiringSoon', 'itemUnitsByItem'] as $key) {
@@ -262,7 +262,7 @@ final class ItemReportsTest extends ItemWaitlistsTestCase
     private function key(array $permissions): array
     {
         $held = [];
-        foreach ([Permission::SystemIntegrationKeyManage, ...$permissions] as $permission) {
+        foreach ([Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace, ...$permissions] as $permission) {
             $held[$permission->value] = $permission;
         }
         [, $admin] = $this->signedIn(array_values($held));

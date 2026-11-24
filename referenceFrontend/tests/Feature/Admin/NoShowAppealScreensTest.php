@@ -41,7 +41,7 @@ final class NoShowAppealScreensTest extends EventsScreenTestCase
     private const string API_APPEAL = '/api/v1/noShowAppeals/'.self::APPEAL;
 
     /** Every permission the page asks for. */
-    private const array EVERY = [PermissionKey::EventsRegistrationBlockView, PermissionKey::EventsRegistrationBlockDecide];
+    private const array EVERY = [PermissionKey::EventsRegistrationBlockView, PermissionKey::EventsNoShowAppealView, PermissionKey::EventsEventRegistrationClearNoShowExcuse, PermissionKey::EventsEventRegistrationExcuseNoShow, PermissionKey::EventsNoShowAppealDecline, PermissionKey::EventsRegistrationBlockApprove, PermissionKey::EventsRegistrationBlockDecline, PermissionKey::EventsRegistrationBlockEnd];
 
     public function test_an_appeal_that_waits_shows_its_facts_the_tables_and_excuse_end_block_and_decline(): void
     {
@@ -126,8 +126,8 @@ final class NoShowAppealScreensTest extends EventsScreenTestCase
     public function test_excuse_and_end_block_act_in_place_and_say_the_appeal_is_granted(): void
     {
         $this->holding(...self::EVERY);
-        $this->api->answer('PUT', '/api/v1/eventRegistrations/'.self::NO_SHOW.'/noShowExcuse', 200, self::excusedRegistration());
-        $this->api->answer('PUT', '/api/v1/registrationBlocks/'.self::BLOCK.'/end', 200, self::endedBlock());
+        $this->api->answer('POST', '/api/v1/eventRegistrations/'.self::NO_SHOW.'/excuseNoShow', 200, self::excusedRegistration());
+        $this->api->answer('POST', '/api/v1/registrationBlocks/'.self::BLOCK.'/end', 200, self::endedBlock());
         $from = 'http://localhost'.self::PAGE;
         $sent = ['reason' => 'Their car broke down.', 'noShowAppealId' => self::APPEAL, 'grantsAppeal' => '1', 'etag' => '"r0a0b0c0d0e0f00112233445566778899"'];
 
@@ -192,7 +192,7 @@ final class NoShowAppealScreensTest extends EventsScreenTestCase
 
     public function test_the_page_drawn_with_the_view_permission_alone_leaves_out_no_control(): void
     {
-        $this->assertControlsDisabledNotLeftOut(self::PAGE, [PermissionKey::EventsRegistrationBlockView], function (): void {
+        $this->assertControlsDisabledNotLeftOut(self::PAGE, [PermissionKey::EventsRegistrationBlockView, PermissionKey::EventsNoShowAppealView], function (): void {
             $this->scriptAppeal(self::appeal());
         });
     }

@@ -8,10 +8,10 @@
 
 declare(strict_types=1);
 
-use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\RecurringItems\AssignItem;
@@ -23,6 +23,7 @@ use App\Http\Controllers\Api\RecurringItems\ReadItemUnit;
 use App\Http\Controllers\Api\RecurringItems\ReadRecurringItem;
 use App\Http\Controllers\Api\RecurringItems\RenewRecurringItem;
 use App\Http\Controllers\Api\RecurringItems\TakeItem;
+use App\Http\Middleware\AlsoAsks;
 use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
@@ -36,14 +37,14 @@ use App\Services\Items\RecurringItemAnswers;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/recurringItems', [ListRecurringItems::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MembersRecurringItemList),
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::UnknownReference),
 ]);
 Route::post('/recurringItems', [AssignItem::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MembersRecurringItemAssign),
+    CheckPermission::byPath(), AlsoAsks::using('money.invoice.adjust', 'money.invoice.pay'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
@@ -58,21 +59,21 @@ Route::post('/recurringItems', [AssignItem::class, '__invoke'])->middleware([
 ]);
 // A monthly donation's stop link reaches that one recurring item: read and ended, with no sign-in (PAY-18, SEC-32).
 Route::get('/recurringItems/{recurringItemId}', [ReadRecurringItem::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MembersRecurringItemView),
+    CheckPermission::byPath(alsoFor: [Relationship::HouseholdAdult, Relationship::Own, Relationship::Payer, Relationship::ScopeSubject]),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything, TokenScope::StopDonationLink),
 ]);
-Route::put('/recurringItems/{recurringItemId}/ending', [EndRecurringItem::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MembersRecurringItemTake),
+Route::post('/recurringItems/{recurringItemId}/end', [EndRecurringItem::class, '__invoke'])->middleware([
+    CheckPermission::byPath(onlyFor: [Relationship::Own, Relationship::Payer, Relationship::ScopeSubject]),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(...RecurringItemAnswers::ENDING_SCOPES),
     RequireIfMatch::of('recurringItemId'),
 ]);
 // A holding of a person the caller may not see by name is answered not found, as an id that names nothing (R129).
-Route::post('/recurringItems/{recurringItemId}/renewals', [RenewRecurringItem::class, '__invoke'])->middleware([
-    CheckPermission::namingPerson(Permission::MembersRecurringItemTake),
+Route::post('/recurringItems/{recurringItemId}/renew', [RenewRecurringItem::class, '__invoke'])->middleware([
+    CheckPermission::byPath(onlyFor: [Relationship::Own, Relationship::Payer, Relationship::ScopeSubject]),
     // Its callers are always signed in, or a key, so each is counted as itself, never by the address (SEC-7).
     RateLimit::using(RateLimitClass::SignedInMember),
     // Only a caller who is not the holder and does not pay for them is asked a recent reauthentication.
@@ -89,21 +90,21 @@ Route::post('/recurringItems/{recurringItemId}/renewals', [RenewRecurringItem::c
 ]);
 // A person whose name the caller may not see is answered not found, as an id that names nobody (R129).
 Route::get('/people/{personId}/recurringItems', [ListPersonRecurringItems::class, '__invoke'])->middleware([
-    CheckPermission::namingPerson(Permission::MembersRecurringItemView),
+    CheckPermission::byPath(alsoFor: [Relationship::HouseholdAdult, Relationship::Own, Relationship::Payer, Relationship::ScopeSubject], namingPerson: []),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
-Route::post('/people/{personId}/itemTakePreviews', [PreviewItemTake::class, '__invoke'])->middleware([
-    CheckPermission::namingPerson(Permission::MembersRecurringItemTake),
+Route::post('/people/{personId}/recurringItems/previewTake', [PreviewItemTake::class, '__invoke'])->middleware([
+    CheckPermission::byPath(onlyFor: [Relationship::Own, Relationship::Payer, Relationship::ScopeSubject], namingPerson: []),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::NotInGoodStanding, RefusalCode::PriceUnavailable, RefusalCode::CurrencyRefused),
     RequireIfMatch::none(NoIfMatch::SafeToRepeat),
 ]);
-Route::post('/people/{personId}/itemTakes', [TakeItem::class, '__invoke'])->middleware([
-    CheckPermission::namingPerson(Permission::MembersRecurringItemTake),
+Route::post('/people/{personId}/recurringItems/take', [TakeItem::class, '__invoke'])->middleware([
+    CheckPermission::byPath(onlyFor: [Relationship::Own, Relationship::Payer, Relationship::ScopeSubject], namingPerson: []), AlsoAsks::using('money.invoice.adjust', 'money.invoice.pay'),
     // Its callers are always signed in, so each is counted as the person, never by the address (SEC-7).
     RateLimit::using(RateLimitClass::SignedInMember),
     // Only a caller who is not the holder and does not pay for them is asked a recent reauthentication.
@@ -117,7 +118,7 @@ Route::post('/people/{personId}/itemTakes', [TakeItem::class, '__invoke'])->midd
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::get('/itemUnits/{itemUnitId}', [ReadItemUnit::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MembersItemUnitView),
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),

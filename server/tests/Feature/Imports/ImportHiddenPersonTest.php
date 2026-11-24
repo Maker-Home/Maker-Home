@@ -28,7 +28,7 @@ final class ImportHiddenPersonTest extends ImportsTestCase
     public function test_each_operation_about_a_person_the_caller_may_not_name_is_answered_as_for_an_unknown_id_and_leaves_nothing(): void
     {
         $source = $this->source();
-        [$adminId, $as] = $this->signedIn([Permission::MembersPersonRefresh, Permission::SystemImportRun]);
+        [$adminId, $as] = $this->signedIn([Permission::MembersImportRefreshCreate, Permission::MembersImportRefreshView, Permission::SystemImportLinkCreate, Permission::SystemImportLinkDelete, Permission::SystemImportRunCreate, Permission::SystemImportRunSettleGoneRecord]);
         $this->held->hold($source->name(), self::personRecord('h1', 'Hidden Sample'), self::personRecord('h2', 'Second Sample'));
         $run = $this->importFrom($source);
         $hidden = $this->linked($source, 'h1');
@@ -63,8 +63,8 @@ final class ImportHiddenPersonTest extends ImportsTestCase
     public function test_a_run_names_the_person_it_refreshed_and_who_started_it_only_to_a_caller_who_may_see_their_names(): void
     {
         $source = $this->source();
-        [$adminId, $as] = $this->signedIn([Permission::MembersPersonRefresh]);
-        [, $reader] = $this->signedIn([Permission::SystemImportView]);
+        [$adminId, $as] = $this->signedIn([Permission::MembersImportRefreshCreate, Permission::MembersImportRefreshView]);
+        [, $reader] = $this->signedIn([Permission::SystemImportRunView]);
         $this->held->hold($source->name(), self::personRecord('r1', 'Refreshed Sample'));
         $this->importFrom($source);
         $refreshed = $this->linked($source, 'r1');

@@ -72,7 +72,7 @@ final class KeySignInAddressChangeTest extends KeyActsTestCase
     {
         // The maker holds a role, so the key holds the global admin permission too, which a change of a
         // role holder's address asks.
-        $made = $this->key([Permission::MembersSignInAddressChangeForAnother, Permission::MembersPersonView, Permission::SystemGlobalAdmin]);
+        $made = $this->key([Permission::MembersPersonChangeSignInAddress, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::SystemGlobalAdmin]);
         $maker = $this->makerOf($made);
         $other = $this->people->withSignIn();
 
@@ -86,7 +86,7 @@ final class KeySignInAddressChangeTest extends KeyActsTestCase
 
     public function test_a_key_without_the_permission_is_refused_and_nothing_is_kept(): void
     {
-        $made = $this->key([Permission::MembersPersonView]);
+        $made = $this->key([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $person = $this->people->withSignIn();
 
         $this->change($person, KeysAlone::headers($made))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
@@ -96,7 +96,7 @@ final class KeySignInAddressChangeTest extends KeyActsTestCase
 
     public function test_a_person_a_personal_token_and_the_frontends_key_beside_a_persons_token_each_name_the_person(): void
     {
-        $permissions = [Permission::MembersSignInAddressChangeForAnother, Permission::MembersPersonView];
+        $permissions = [Permission::MembersPersonChangeSignInAddress, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView];
         [$admin, $as] = $this->signedIn($permissions);
         [$owner, $token] = $this->withPersonalToken($permissions);
         [$beside, $besideHeaders] = $this->besideFrontendKey($permissions);
@@ -116,7 +116,7 @@ final class KeySignInAddressChangeTest extends KeyActsTestCase
     public function test_while_the_column_is_pending_a_key_is_refused_and_a_persons_change_is_taken(): void
     {
         $made = $this->addressKey();
-        [$admin, $as] = $this->signedIn([Permission::MembersSignInAddressChangeForAnother, Permission::MembersPersonView]);
+        [$admin, $as] = $this->signedIn([Permission::MembersPersonChangeSignInAddress, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $person = $this->people->withSignIn();
         $other = $this->people->withSignIn();
 
@@ -134,7 +134,7 @@ final class KeySignInAddressChangeTest extends KeyActsTestCase
      */
     private function addressKey(): MadeKey
     {
-        return $this->key([Permission::MembersSignInAddressChangeForAnother, Permission::MembersPersonView]);
+        return $this->key([Permission::MembersPersonChangeSignInAddress, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
     }
 
     /**
@@ -147,7 +147,7 @@ final class KeySignInAddressChangeTest extends KeyActsTestCase
      */
     private function change(Person $person, array $headers, ?string $address = null): TestResponse
     {
-        return $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/signInAddressChanges', ['newAddress' => $address ?? 'new-'.bin2hex(random_bytes(4)).'@example.org', 'idTypeSeen' => 'Passport'], $headers);
+        return $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/changeSignInAddress', ['newAddress' => $address ?? 'new-'.bin2hex(random_bytes(4)).'@example.org', 'idTypeSeen' => 'Passport'], $headers);
     }
 
     /**

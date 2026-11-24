@@ -64,7 +64,7 @@ final class CheckDuringDemonstrationTest extends AccessTestCase
         $this->check($this->codeOf($member), $reader['headers'])->assertStatus(200)->assertJsonPath('allowed', true)->assertJsonPath('line1', 'Sample Member Two');
         $this->demonstrate($reader['id'], ['name' => 'laserFree'], $admin['headers'])->assertStatus(200);
         $this->check($this->codeOf($member), $reader['headers'])->assertStatus(200)->assertJsonPath('reason', 'keyInDemonstration');
-        $this->callOperationFromRead('DELETE', '/api/v1/hardware/'.$reader['id'].'/demonstration', headers: $admin['headers'])->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/hardware/'.$reader['id'].'/endDemonstration', headers: $admin['headers'])->assertStatus(200);
         $this->check($this->codeOf($member), $reader['headers'])->assertStatus(200)->assertJsonPath('allowed', true);
     }
 
@@ -78,6 +78,6 @@ final class CheckDuringDemonstrationTest extends AccessTestCase
      */
     private function demonstrate(string $id, array $body, array $as): TestResponse
     {
-        return $this->callOperationFromRead('PUT', '/api/v1/hardware/'.$id.'/demonstration', $body, $as);
+        return $this->callOperationFromRead('POST', '/api/v1/hardware/'.$id.'/startDemonstration', $body, $as);
     }
 }

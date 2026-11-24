@@ -157,11 +157,13 @@ final readonly class BroadcastResultsReport implements WholeReport
 
     /**
      * The permission that reads broadcasts.
+     *
+     * @return list<Permission>
      */
     #[\Override]
-    public function permission(): Permission
+    public function permissions(): array
     {
-        return Permission::MessagesBroadcastView;
+        return [Permission::MessagesBroadcastView];
     }
 
     /**

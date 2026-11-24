@@ -47,8 +47,8 @@ final class WallDisplayTypeTest extends TestCase
         $this->assertSame([], HardwareType::WallDisplay->shapeShowing(''));
         $this->assertSame([], HardwareType::WallDisplay->shapeShowing('WhosHere'), 'A name in another case is not the layout.');
         $this->assertSame([], HardwareType::WallDisplay->shapeShowing('welcome'));
-        $this->assertSame([Permission::AccessCheckStart], HardwareType::Reader->shapeShowing('whosHere'), 'A reader states no layout, so a screen named as one gives it nothing.');
-        $this->assertSame([Permission::EventsCheckInMake, Permission::EventsSignatureRequestMake], HardwareType::CheckInTablet->shapeShowing('whosHere'));
+        $this->assertSame([Permission::AccessAccessCheck, Permission::AccessToolSessionEnd], HardwareType::Reader->shapeShowing('whosHere'), 'A reader states no layout, so a screen named as one gives it nothing.');
+        $this->assertSame([Permission::EventsCheckInSignatureRequestCreate, Permission::EventsCheckInTabletCreate, Permission::EventsCheckInTabletDelete, Permission::EventsCheckInTabletView, Permission::EventsEventCheckInCreate, Permission::EventsEventRegistrationSearchView, Permission::EventsSignatureRequestCreate], HardwareType::CheckInTablet->shapeShowing('whosHere'));
     }
 
     public function test_its_key_is_given_every_layouts_permissions_and_holds_its_screens_alone(): void
@@ -57,7 +57,7 @@ final class WallDisplayTypeTest extends TestCase
         $standing = static fn (string $layout, IntegrationKeyState $state = IntegrationKeyState::Working): KeyStanding => KeyStanding::of($state, IntegrationKeyType::General, $given, null, HardwareType::WallDisplay, $layout);
 
         $this->assertSame([Permission::AccessPresenceView], $given);
-        $this->assertSame([Permission::AccessCheckStart], HardwareType::Reader->givenAtMaking());
+        $this->assertSame([Permission::AccessAccessCheck, Permission::AccessToolSessionEnd], HardwareType::Reader->givenAtMaking());
         $this->assertSame([Permission::AccessPresenceView], $standing('whosHere')->held);
         $this->assertSame([], $standing('upcomingEvents')->held);
         $this->assertSame([], $standing('')->held);
@@ -67,7 +67,7 @@ final class WallDisplayTypeTest extends TestCase
 
     public function test_a_key_tied_to_it_given_more_holds_its_screens_alone_and_a_readers_holds_what_it_was_given(): void
     {
-        $more = [Permission::AccessPresenceView, Permission::EventsEventViewAll, Permission::AccessCheckStart];
+        $more = [Permission::AccessPresenceView, Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::AccessAccessCheck, Permission::AccessToolSessionEnd];
 
         $this->assertSame([Permission::AccessPresenceView], KeyStanding::of(IntegrationKeyState::Working, IntegrationKeyType::General, $more, null, HardwareType::WallDisplay, 'whosHere')->held);
         $this->assertSame($more, KeyStanding::of(IntegrationKeyState::Working, IntegrationKeyType::General, $more, null, HardwareType::Reader)->held, 'A reader states no layouts, so its key holds what it was given.');

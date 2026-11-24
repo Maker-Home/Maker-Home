@@ -20,7 +20,7 @@ final class SystemStatusPluginsTest extends IntegrationsTestCase
 {
     public function test_a_plugin_in_use_whose_folder_is_missing_and_a_setting_naming_a_plugin_that_cannot_take_its_work_are_counted(): void
     {
-        [, $as] = $this->person([Permission::SystemJobView, Permission::SystemPluginView]);
+        [, $as] = $this->person([Permission::SystemJobView, Permission::SystemScheduledJobView, Permission::SystemPluginFaultView, Permission::SystemPluginSettingView]);
         $before = $this->callOperation('GET', '/api/v1/systemStatus', headers: $as);
         $removed = $this->enable($this->placePlugin());
         $folder = $this->folders->root.'/'.$removed->name();

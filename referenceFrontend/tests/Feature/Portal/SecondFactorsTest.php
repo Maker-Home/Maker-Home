@@ -74,7 +74,7 @@ final class SecondFactorsTest extends PortalTestCase
         $answer->assertSee('data-testid="recoveryCodes"', false)->assertSee(self::RECOVERY_CODE)->assertSee('b3Zn-8vLc-4hQe')->assertSee('Phone is now set up as a second factor.');
         $answer->assertSee('href="'.route('portal.secondFactors.done').'"', false);
         $this->assertSame(['setUpId' => self::SET_UP_ID, 'name' => 'Phone', 'code' => self::CODE], $this->api->callsTo('POST', $this->path('authenticators'))[0]['body']);
-        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/reauthenticationRequests'), 'Confirming asks no reauthentication.');
+        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/tokens/current/requestReauthentication'), 'Confirming asks no reauthentication.');
         $this->assertNothingKept([self::RECOVERY_CODE, self::CODE], $log);
         $this->get('/portal/security/signIn')->assertDontSee(self::RECOVERY_CODE);
     }
@@ -100,7 +100,7 @@ final class SecondFactorsTest extends PortalTestCase
         $answer = $this->post('/portal/security/secondFactors/authenticators', ['setUpId' => self::SET_UP_ID, 'name' => 'Phone', 'code' => self::CODE]);
 
         $answer->assertRedirect(route('portal.secondFactors.confirmForm', ['setUpId' => self::SET_UP_ID]));
-        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/reauthenticationRequests'));
+        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/tokens/current/requestReauthentication'));
         $this->assertNothingKept([self::CODE], $log);
         $page = $this->get('/portal/security/secondFactors/authenticatorSetUps/'.self::SET_UP_ID);
         self::assertPortalPage($page);

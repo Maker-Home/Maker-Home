@@ -67,11 +67,11 @@ final class IdentityCheckOperationsTest extends IdentityChecksTestCase
 
         // On a person's page only a role gives the permission, so a caller without it is told so, ahead of the path.
         $this->callOperation('POST', $this->checksOf($person), $body, $this->signedIn($this->staff(Level::View)))
-            ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'members.identityCheck.record');
+            ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'members.identityCheck.create');
         $this->callOperation('POST', $this->checksOf($person), $body, $this->signedIn($person))
             ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('POST', $this->checksOf($person), $body, $this->key([Permission::MembersPersonView]))
-            ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'members.identityCheck.record');
+        $this->callOperation('POST', $this->checksOf($person), $body, $this->key([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]))
+            ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'members.identityCheck.create');
         $this->callOperation('POST', $this->checksOf($person), $body)->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
 
         $this->assertSame(0, $this->stored(IdentityCheck::class)->where('person_id', $person->id)->count());
@@ -153,7 +153,7 @@ final class IdentityCheckOperationsTest extends IdentityChecksTestCase
             $hidden = $this->callOperation('GET', $this->checksOf($subject), headers: $this->signedIn($caller))->assertStatus(404);
             $this->assertSame($missing->json(), $hidden->json(), $case);
         }
-        $this->callOperation('GET', $this->checksOf($payer), headers: $this->key([Permission::MembersPersonView]))
-            ->assertStatus(403)->assertJsonPath('error.permission', 'members.identityCheck.view');
+        $this->callOperation('GET', $this->checksOf($payer), headers: $this->key([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]))
+            ->assertStatus(403)->assertJsonPath('error.permission', 'members.identityCheck.view', 'members.identityCheck.mine.view');
     }
 }

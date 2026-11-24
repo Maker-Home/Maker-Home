@@ -57,7 +57,7 @@ final class SignUpTest extends MailingListsTestCase
     {
         $list = $this->lists->subscribed();
         $closed = $this->lists->subscribed(openToPublic: false);
-        $path = "/api/v1/mailingLists/{$list->public_id}/subscriptionRequests";
+        $path = "/api/v1/mailingLists/{$list->public_id}/subscribe";
 
         $this->callOperationFromRead('POST', $path, ['address' => $this->lists->newAddress()])->assertStatus(400)->assertJsonPath('error.code', 'idempotencyKeyNeeded');
         $this->askToJoin($closed->public_id, $this->lists->newAddress())->assertStatus(404)->assertJsonPath('error.code', 'notFound');
@@ -133,11 +133,11 @@ final class SignUpTest extends MailingListsTestCase
         $token = $this->exchanged($this->secretSentTo($address));
         $this->assertSame(0, DB::table('list_subscriptions')->where('mailing_list_id', $list->id)->count(), 'Opening the link changes nothing.');
 
-        $first = $this->callOperation('POST', '/api/v1/listSubscriptionConfirmations', [], $token)->assertStatus(200);
+        $first = $this->callOperation('POST', '/api/v1/addressSubscriptions/confirm', [], $token)->assertStatus(200);
         $first->assertJsonPath('mailingListId', $list->public_id)->assertJsonPath('name', $list->name);
         $this->assertSame('no-store', $first->headers->get('Cache-Control'));
         // The request stops standing in the press's own transaction, so its token stops with it.
-        $this->callOperation('POST', '/api/v1/listSubscriptionConfirmations', [], $token)->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
+        $this->callOperation('POST', '/api/v1/addressSubscriptions/confirm', [], $token)->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
 
         $record = (new MessageAddress)->newQuery()->where('address', $address)->sole();
         $this->assertSame(1, DB::table('list_subscriptions')->where('mailing_list_id', $list->id)->where('message_address_id', $record->id)->count());
@@ -155,10 +155,10 @@ final class SignUpTest extends MailingListsTestCase
 
         $this->callOperation('GET', '/api/v1/addressSubscriptions', headers: $token)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
         $this->callOperation('GET', '/api/v1/mailingLists/'.$list->public_id, headers: $token)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
-        $this->callOperation('POST', '/api/v1/listSubscriptionConfirmations', ['mailingListId' => $list->public_id], $token)->assertStatus(400);
-        $this->callOperation('POST', '/api/v1/listSubscriptionConfirmations', [])->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
+        $this->callOperation('POST', '/api/v1/addressSubscriptions/confirm', ['mailingListId' => $list->public_id], $token)->assertStatus(400);
+        $this->callOperation('POST', '/api/v1/addressSubscriptions/confirm', [])->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
         [, $member] = $this->signedIn();
-        $this->callOperation('POST', '/api/v1/listSubscriptionConfirmations', [], $member)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
+        $this->callOperation('POST', '/api/v1/addressSubscriptions/confirm', [], $member)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
     }
 
     public function test_a_request_that_ran_out_or_whose_list_closed_is_confirmed_by_nobody(): void
@@ -168,14 +168,14 @@ final class SignUpTest extends MailingListsTestCase
         $token = $this->exchanged($secret);
         $this->travel($this->settings->integer(SinglePurposeLinkSettings::lifetime(SinglePurposeLinkType::ConfirmSubscription)) + 1)->seconds();
 
-        $this->callOperation('POST', '/api/v1/listSubscriptionConfirmations', [], $token)->assertStatus(401);
-        $this->callOperation('POST', '/api/v1/linkExchanges', ['secret' => $secret])->assertStatus(401)->assertJsonPath('error.code', 'linkRefused');
+        $this->callOperation('POST', '/api/v1/addressSubscriptions/confirm', [], $token)->assertStatus(401);
+        $this->callOperation('POST', '/api/v1/linkSessions', ['secret' => $secret])->assertStatus(401)->assertJsonPath('error.code', 'linkRefused');
 
         $closing = $this->lists->subscribed();
         [, $closingSecret] = $this->lists->signUp($closing);
         $closingToken = $this->exchanged($closingSecret);
         $this->assertInstanceOf(MailingList::class, $this->app->make(MailingListBook::class)->change($closing, new MailingListChange(openToPublic: false)));
-        $this->callOperation('POST', '/api/v1/listSubscriptionConfirmations', [], $closingToken)->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
+        $this->callOperation('POST', '/api/v1/addressSubscriptions/confirm', [], $closingToken)->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
         $this->assertSame(0, (new ListSubscription)->newQuery()->whereIn('mailing_list_id', [$list->id, $closing->id])->count());
     }
 }

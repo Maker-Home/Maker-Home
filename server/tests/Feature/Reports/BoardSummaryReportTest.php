@@ -53,7 +53,7 @@ use Tests\Feature\ClassDemand\ClassDemandTestCase;
 final class BoardSummaryReportTest extends ClassDemandTestCase
 {
     /** What a reader of every section holds. */
-    private const array READER = [Permission::ReportsReportRun, Permission::MembersMembershipList, Permission::MoneyPaymentList, Permission::MoneyRecoveryList, Permission::EventsEventViewAll, Permission::EventsDemandView];
+    private const array READER = [Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersMembershipView, Permission::MembersReferralView, Permission::MoneyChargeView, Permission::MoneyPaymentView, Permission::MoneyRefundOrderView, Permission::MoneyRecoveryCaseView, Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::EventsDemandView];
 
     /** @var list<string> The months the tests of the run started in, `Y-m`. */
     private static array $months = [];
@@ -126,8 +126,8 @@ final class BoardSummaryReportTest extends ClassDemandTestCase
         $this->ledgerRows->pay($this->ledgerRows->invoice($this->people->person(), [2500], InvoiceLineType::Donation, forId: $this->unknownId()->value));
         $today = $this->app->make(MembershipDays::class)->today();
         $period = ['from' => $today, 'to' => $today];
-        [, $noPayments] = $this->signedIn([Permission::ReportsReportRun, Permission::MembersMembershipList, Permission::EventsEventViewAll]);
-        $noEvents = $this->key([Permission::ReportsReportRun, Permission::MembersMembershipList, Permission::MoneyPaymentList]);
+        [, $noPayments] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersMembershipView, Permission::MembersReferralView, Permission::EventsEventView, Permission::EventsEventPublisherView]);
+        $noEvents = $this->key([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersMembershipView, Permission::MembersReferralView, Permission::MoneyChargeView, Permission::MoneyPaymentView, Permission::MoneyRefundOrderView]);
 
         $withoutPayments = $this->cellsOf($this->runBoard($period, $noPayments));
         $withoutEvents = $this->cellsOf($this->runBoard($period, $noEvents));
@@ -154,7 +154,7 @@ final class BoardSummaryReportTest extends ClassDemandTestCase
         $today = $this->app->make(MembershipDays::class)->today();
         $period = ['from' => $today, 'to' => $today];
         // A role's level of an area gives its lists together; a key is given each permission apart.
-        $without = $this->key([Permission::ReportsReportRun, Permission::MembersMembershipList]);
+        $without = $this->key([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersMembershipView, Permission::MembersReferralView]);
         [, $with] = $this->signedIn(self::READER);
 
         $told = $this->lines($this->runBoard($period, $without));
@@ -169,7 +169,7 @@ final class BoardSummaryReportTest extends ClassDemandTestCase
 
     public function test_a_steward_kept_to_one_area_is_refused(): void
     {
-        [$person, $headers] = $this->signedIn([Permission::ReportsReportRun]);
+        [$person, $headers] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView]);
         $levels = [];
         foreach (Area::cases() as $area) {
             $levels[$area->value] = $area === Area::Access ? Level::View : Level::None;
@@ -345,7 +345,7 @@ final class BoardSummaryReportTest extends ClassDemandTestCase
      */
     private function key(array $permissions): array
     {
-        [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyManage, Permission::ReportsPersonalDataExport, ...$permissions]);
+        [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace, Permission::ReportsReportRunExportPersonalData, ...$permissions]);
         $key = $this->callOperation('POST', '/api/v1/integrationKeys', [
             'name' => 'Key '.$this->ids->next()->value,
             'expiresAt' => now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z'),

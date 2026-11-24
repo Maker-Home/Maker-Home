@@ -25,7 +25,7 @@ trait ShownTotals
     protected function shownTake(string $personId, array $body, array $headers): array
     {
         unset($headers['Idempotency-Key']);
-        $total = $this->callOperation('POST', '/api/v1/people/'.$personId.'/itemTakePreviews', $body, $headers)->json('amountDue');
+        $total = $this->callOperation('POST', '/api/v1/people/'.$personId.'/recurringItems/previewTake', $body, $headers)->json('amountDue');
 
         return [...$body, 'expectedTotal' => is_array($total) ? $total : ['amount' => 0, 'currency' => 'USD']];
     }

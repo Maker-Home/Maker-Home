@@ -124,7 +124,7 @@ final readonly class SaveItem
      */
     private function taxClassToSet(Request $request, Item $item): ?SetItemTaxClassRequest
     {
-        if ($item->donation || ! $request->has(self::TAX_CLASS) || ! $this->access->holds(PermissionKey::MoneyTaxTableManage)) {
+        if ($item->donation || ! $request->has(self::TAX_CLASS) || ! $this->access->holds(PermissionKey::MoneyTaxClassEdit)) {
             return null;
         }
         $chosen = FormInput::filled($request, self::TAX_CLASS);

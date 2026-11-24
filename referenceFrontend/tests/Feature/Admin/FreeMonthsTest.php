@@ -28,7 +28,7 @@ final class FreeMonthsTest extends AdminTestCase
 
     public function test_giving_free_months_sends_months_and_reason_once_under_the_key_the_page_drew_through_a_reauthentication(): void
     {
-        $this->holding(PermissionKey::MembersMembershipView, PermissionKey::MembersMembershipAssign);
+        $this->holding(PermissionKey::MembersMembershipView, PermissionKey::MembersFreeMonthGrantView, PermissionKey::MembersFreeMonthGrantCreate, PermissionKey::MembersFreeMonthGrantDelete, PermissionKey::MembersMembershipCreate, PermissionKey::MembersMembershipEnd);
         $path = '/api/v1/memberships/'.self::MEMBERSHIP;
         $this->api->always('GET', $path, 200, self::membership(self::MEMBERSHIP));
         $this->api->answer('POST', $path.'/freeMonthGrants', 403, self::refusal('reauthenticationNeeded', 'Prove it is you first.'));
@@ -57,7 +57,7 @@ final class FreeMonthsTest extends AdminTestCase
 
     public function test_after_a_give_whose_outcome_is_not_known_the_box_keeps_its_key_so_a_second_press_gives_nothing_twice(): void
     {
-        $this->holding(PermissionKey::MembersMembershipView, PermissionKey::MembersMembershipAssign);
+        $this->holding(PermissionKey::MembersMembershipView, PermissionKey::MembersFreeMonthGrantView, PermissionKey::MembersFreeMonthGrantCreate, PermissionKey::MembersFreeMonthGrantDelete, PermissionKey::MembersMembershipCreate, PermissionKey::MembersMembershipEnd);
         $path = '/api/v1/memberships/'.self::MEMBERSHIP;
         $this->api->always('GET', $path, 200, self::membership(self::MEMBERSHIP));
         $this->api->answer('POST', $path.'/freeMonthGrants', 503, self::refusal('unavailable', 'The system cannot answer just now. Try again in a minute.'));
@@ -71,7 +71,7 @@ final class FreeMonthsTest extends AdminTestCase
 
     public function test_months_that_are_not_a_whole_number_are_marked_on_their_field_and_nothing_is_sent(): void
     {
-        $this->holding(PermissionKey::MembersMembershipView, PermissionKey::MembersMembershipAssign);
+        $this->holding(PermissionKey::MembersMembershipView, PermissionKey::MembersFreeMonthGrantView, PermissionKey::MembersFreeMonthGrantCreate, PermissionKey::MembersFreeMonthGrantDelete, PermissionKey::MembersMembershipCreate, PermissionKey::MembersMembershipEnd);
         $this->api->always('GET', '/api/v1/memberships/'.self::MEMBERSHIP, 200, self::membership(self::MEMBERSHIP));
 
         $this->post('/admin/memberships/'.self::MEMBERSHIP.'/freeMonths', ['months' => 'two', 'reason' => 'A thank you.', 'idempotencyKey' => str_repeat('ab', 16)]);
@@ -98,7 +98,7 @@ final class FreeMonthsTest extends AdminTestCase
     #[DataProvider('giveRefusals')]
     public function test_a_refusal_of_giving_is_drawn_in_its_box_in_place_in_the_servers_words(int $status, string $code, string $message): void
     {
-        $this->holding(PermissionKey::MembersMembershipView, PermissionKey::MembersMembershipAssign);
+        $this->holding(PermissionKey::MembersMembershipView, PermissionKey::MembersFreeMonthGrantView, PermissionKey::MembersFreeMonthGrantCreate, PermissionKey::MembersFreeMonthGrantDelete, PermissionKey::MembersMembershipCreate, PermissionKey::MembersMembershipEnd);
         $path = '/api/v1/memberships/'.self::MEMBERSHIP;
         $page = '/admin/memberships/'.self::MEMBERSHIP;
         $this->api->always('GET', $path, 200, self::membership(self::MEMBERSHIP));
@@ -147,7 +147,7 @@ final class FreeMonthsTest extends AdminTestCase
     #[DataProvider('notGivable')]
     public function test_give_free_months_is_drawn_disabled_with_the_servers_sentence_where_it_would_refuse(array $fields, string $words): void
     {
-        $this->holding(PermissionKey::MembersMembershipView, PermissionKey::MembersMembershipAssign);
+        $this->holding(PermissionKey::MembersMembershipView, PermissionKey::MembersFreeMonthGrantView, PermissionKey::MembersFreeMonthGrantCreate, PermissionKey::MembersFreeMonthGrantDelete, PermissionKey::MembersMembershipCreate, PermissionKey::MembersMembershipEnd);
         $this->api->always('GET', '/api/v1/memberships/'.self::MEMBERSHIP, 200, self::membership(self::MEMBERSHIP, $fields));
         // The plan is read for its people only where the membership's read names them.
         $this->api->always('GET', '/api/v1/plans/PlanPlanPlanPlanPlan01', 200, self::plan('PlanPlanPlanPlanPlan01', ['peopleCovered' => 4]));
@@ -159,7 +159,7 @@ final class FreeMonthsTest extends AdminTestCase
 
     public function test_the_grants_are_drawn_newest_first_with_who_gave_them_only_where_the_answer_names_them(): void
     {
-        $this->holding(PermissionKey::MembersMembershipView, PermissionKey::MembersMembershipAssign);
+        $this->holding(PermissionKey::MembersMembershipView, PermissionKey::MembersFreeMonthGrantView, PermissionKey::MembersFreeMonthGrantCreate, PermissionKey::MembersFreeMonthGrantDelete, PermissionKey::MembersMembershipCreate, PermissionKey::MembersMembershipEnd);
         $this->api->always('GET', '/api/v1/memberships/'.self::MEMBERSHIP, 200, self::membership(self::MEMBERSHIP, ['freeMonthsLeft' => 3]));
         $this->api->answer('GET', '/api/v1/memberships/'.self::MEMBERSHIP.'/freeMonthGrants', 200, self::page([
             self::grant(['reason' => 'Ran the open night.', 'months' => 2, 'givenBy' => ['id' => self::OTHER, 'etag' => '"r3b6283bef362957fe54c678be3180eab"', 'name' => 'Sample Giver'], 'givenByIntegrationKeyId' => null, 'takenBackBy' => null, 'takenBackByIntegrationKeyId' => null]),
@@ -177,7 +177,7 @@ final class FreeMonthsTest extends AdminTestCase
 
     public function test_take_back_sends_the_grants_tag_and_draws_the_servers_refusal_in_the_grants_row_in_place(): void
     {
-        $this->holding(PermissionKey::MembersMembershipView, PermissionKey::MembersMembershipAssign);
+        $this->holding(PermissionKey::MembersMembershipView, PermissionKey::MembersFreeMonthGrantView, PermissionKey::MembersFreeMonthGrantCreate, PermissionKey::MembersFreeMonthGrantDelete, PermissionKey::MembersMembershipCreate, PermissionKey::MembersMembershipEnd);
         $page = '/admin/memberships/'.self::MEMBERSHIP;
         $this->api->always('GET', '/api/v1/memberships/'.self::MEMBERSHIP, 200, self::membership(self::MEMBERSHIP, ['freeMonthsLeft' => 1]));
         $this->api->answer('DELETE', '/api/v1/freeMonthGrants/'.self::GRANT, 409, self::refusal('freeMonthsUsed', "You can't take these free months back: a renewal has used one."));

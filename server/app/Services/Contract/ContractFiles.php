@@ -70,6 +70,14 @@ final readonly class ContractFiles
     }
 
     /**
+     * The folder of the catalogue enums, where the two enums of the permissions are generated.
+     */
+    public function enumsFolder(): string
+    {
+        return $this->repositoryRoot.'/server/app/Enums/Catalogue';
+    }
+
+    /**
      * The folder of the reference frontend's generated client.
      */
     public function clientFolder(): string

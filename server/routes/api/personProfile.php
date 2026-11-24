@@ -10,12 +10,13 @@
 
 declare(strict_types=1);
 
-use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Contract\NoIfMatch;
+use App\Enums\Permissions\BuiltInHolder;
 use App\Http\Controllers\Api\People\ChangeProfileField;
 use App\Http\Controllers\Api\People\CreateProfileField;
 use App\Http\Controllers\Api\People\ListProfileFields;
@@ -45,7 +46,7 @@ use App\Support\WebsiteDirectory\WebsiteDirectorySettings;
 use Illuminate\Support\Facades\Route;
 
 $manage = [
-    CheckPermission::using(Permission::MembersProfileFieldManage),
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -53,7 +54,7 @@ $manage = [
 $personal = [TokenScope::Everything];
 // The website directory: a member in good standing or grace, with a token that carries their roles (DIR-2).
 $websiteDirectory = [
-    CheckPermission::using(Permission::MembersWebsiteDirectorySearch),
+    CheckPermission::byPath(resource: 'websiteDirectory', onlyFor: [BuiltInHolder::GoodStanding]),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -77,7 +78,7 @@ Route::patch('/profileFields/{profileFieldKey}', [ChangeProfileField::class, '__
 Route::delete('/profileFields/{profileFieldKey}', [RetireProfileField::class, '__invoke'])->middleware([...$manage, RequireIfMatch::of('profileFieldKey')]);
 
 Route::put('/people/{personId}/profileFields', [SetPersonProfileFields::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MembersPersonUpdate),
+    CheckPermission::byPath(resource: 'person', alsoFor: [Relationship::Guardian, Relationship::Own]),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(...$personal),
@@ -85,7 +86,7 @@ Route::put('/people/{personId}/profileFields', [SetPersonProfileFields::class, '
 ]);
 
 Route::put('/people/{personId}/photo', [SetPersonPhoto::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MembersPersonUpdate),
+    CheckPermission::byPath(resource: 'person', alsoFor: [Relationship::Guardian, Relationship::Own]),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -94,14 +95,14 @@ Route::put('/people/{personId}/photo', [SetPersonPhoto::class, '__invoke'])->mid
 ]);
 // A person whose name the caller may not see is answered not found, as an id that names nobody (R129).
 Route::delete('/people/{personId}/photo', [RemovePersonPhoto::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MembersPersonUpdate),
+    CheckPermission::partOf('person', alsoFor: [Relationship::Guardian, Relationship::Own]),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     RequireIfMatch::of('personId'),
 ]);
 Route::get('/people/{personId}/photo', [ReadPersonPhoto::class, '__invoke'])->middleware([
-    CheckPermission::namingPerson(Permission::MembersPersonView),
+    CheckPermission::byPath(resource: 'personPhoto', alsoFor: [Relationship::Guardian, Relationship::Own, Relationship::Student], namingPerson: []),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -112,7 +113,7 @@ Route::get('/people/{personId}/photo', [ReadPersonPhoto::class, '__invoke'])->mi
 // course that lists it (members.courseField.set within that course), and never by the person themselves; nothing removes it.
 // Its answer is the person's record, given only to a caller who may see their name.
 Route::put('/people/{personId}/privatePhoto', [SetPersonPrivatePhoto::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MembersPrivatePhotoSet),
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -121,7 +122,7 @@ Route::put('/people/{personId}/privatePhoto', [SetPersonPrivatePhoto::class, '__
 ]);
 // The person's own, or an admin's who sees their record; anyone else is answered not found (R129).
 Route::get('/people/{personId}/privatePhoto', [ReadPersonPrivatePhoto::class, '__invoke'])->middleware([
-    CheckPermission::namingPerson(Permission::MembersPersonView),
+    CheckPermission::byPath(alsoFor: [Relationship::Own, Relationship::Student], namingPerson: []),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -129,13 +130,13 @@ Route::get('/people/{personId}/privatePhoto', [ReadPersonPrivatePhoto::class, '_
 ]);
 
 Route::get('/people/{personId}/websiteDirectoryListing', [ReadWebsiteDirectoryListing::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MembersWebsiteDirectoryOwn),
+    CheckPermission::byPath(onlyFor: [Relationship::Own]),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(...$personal),
 ]);
 Route::put('/people/{personId}/websiteDirectoryListing', [ChangeWebsiteDirectoryListing::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MembersWebsiteDirectoryOwn),
+    CheckPermission::byPath(onlyFor: [Relationship::Own]),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(...$personal),

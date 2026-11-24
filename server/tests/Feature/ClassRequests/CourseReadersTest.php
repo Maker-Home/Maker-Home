@@ -108,10 +108,10 @@ final class CourseReadersTest extends ClassRequestsTestCase
         $key = new Caller(CredentialType::IntegrationKey, integrationKeyId: $this->unknownId());
 
         foreach ([$link, $key] as $caller) {
-            $this->assertNotTrue($permissions->forRecord($caller, Permission::EventsCourseView, $record));
-            $this->assertSame([], $permissions->reachedThrough($caller, Permission::EventsCourseView, $record));
+            $this->assertNotTrue($permissions->forRecord($caller, Permission::EventsCourseView, Permission::EventsCourseMineView, $record));
+            $this->assertSame([], $permissions->reachedThrough($caller, Permission::EventsCourseView, Permission::EventsCourseMineView, $record));
         }
-        $this->assertTrue($permissions->forRecord($this->app->make(CallerFixture::class)->caller($person), Permission::EventsCourseView, $record));
+        $this->assertTrue($permissions->forRecord($this->app->make(CallerFixture::class)->caller($person), Permission::EventsCourseView, Permission::EventsCourseMineView, $record));
         $keyHeaders = $this->key([]);
         $this->callOperation('GET', '/api/v1/courses', headers: $keyHeaders)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('GET', '/api/v1/courses/'.$course->id, headers: $keyHeaders)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
@@ -204,7 +204,7 @@ final class CourseReadersTest extends ClassRequestsTestCase
 
     public function test_a_page_of_ten_courses_is_read_in_the_statements_of_a_page_of_three(): void
     {
-        [, $admin] = $this->signedIn([Permission::EventsCourseView, Permission::EventsCourseManage]);
+        [, $admin] = $this->signedIn([Permission::EventsCourseView, Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete]);
         [$person, $as] = $this->signedIn();
         // The twelve share a word of their own, and the pages are searched by it, so they hold this test's
         // courses alone whatever courses other tests of the run left, and none of them leads another's list.
@@ -276,7 +276,7 @@ final class CourseReadersTest extends ClassRequestsTestCase
     public function test_a_reader_by_the_relationship_is_told_what_a_course_requires_and_grants_as_a_class_of_it_names_them(): void
     {
         $course = $this->course();
-        [, $keeper] = $this->signedIn([Permission::CertificationsCertificationManage, Permission::CertificationsCertificationView, Permission::EventsCourseManage, Permission::EventsCourseView]);
+        [, $keeper] = $this->signedIn([Permission::CertificationsCertificationCreate, Permission::CertificationsCertificationDelete, Permission::CertificationsCertificationEdit, Permission::CertificationsCertificationDocumentCreate, Permission::CertificationsCertificationView, Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete, Permission::EventsCourseView]);
         $shop = (string) $this->callOperationFromRead('POST', '/api/v1/certifications', ['name' => 'Shop safety '.$this->unknownId()->value], $keeper)->assertStatus(201)->json('id');
         $saw = (string) $this->callOperationFromRead('POST', '/api/v1/certifications', ['name' => 'Saw '.$this->unknownId()->value, 'courseId' => $course->id], $keeper)->assertStatus(201)->json('id');
         $gone = (string) $this->callOperationFromRead('POST', '/api/v1/certifications', ['name' => 'Gone '.$this->unknownId()->value, 'courseId' => $course->id], $keeper)->assertStatus(201)->json('id');
@@ -300,7 +300,7 @@ final class CourseReadersTest extends ClassRequestsTestCase
     {
         $course = $this->course();
 
-        $changed = $this->callOperationFromRead('PATCH', '/api/v1/courses/'.$course->id, ['name' => 'Renamed '.$this->unknownId()->value], $this->key([Permission::EventsCourseManage]))->assertStatus(200);
+        $changed = $this->callOperationFromRead('PATCH', '/api/v1/courses/'.$course->id, ['name' => 'Renamed '.$this->unknownId()->value], $this->key([Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete]))->assertStatus(200);
 
         $this->assertArrayHasKey('access', (array) $changed->json());
         $this->assertArrayHasKey('instructorCertification', (array) $changed->json());
@@ -400,11 +400,11 @@ final class CourseReadersTest extends ClassRequestsTestCase
      */
     private function key(array $permissions): array
     {
-        [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyManage, Permission::EventsCourseView, Permission::EventsCourseManage, Permission::EventsEventViewAll]);
+        [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace, Permission::EventsCourseView, Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete, Permission::EventsEventView, Permission::EventsEventPublisherView]);
         $key = $this->callOperationFromRead('POST', '/api/v1/integrationKeys', [
             'name' => 'Key '.$this->ids->next()->value,
             'expiresAt' => CarbonImmutable::now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z'),
-            'permissions' => array_map(static fn (Permission $permission): string => $permission->value, $permissions === [] ? [Permission::EventsEventViewAll] : $permissions),
+            'permissions' => array_map(static fn (Permission $permission): string => $permission->value, $permissions === [] ? [Permission::EventsEventView, Permission::EventsEventPublisherView] : $permissions),
         ], $admin)->assertStatus(201)->json('key');
 
         return ['MH-Integration-Key' => (string) $key];

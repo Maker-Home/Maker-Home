@@ -28,7 +28,7 @@ final class KeyInstructorApplicationTest extends InstructorApplicationsTestCase
     {
         $this->freezeTime();
         [$id, $person, , $course] = $this->opened();
-        $made = KeysAlone::make($this->app, $this->people, [...self::DECIDING, Permission::MembersPersonView]);
+        $made = KeysAlone::make($this->app, $this->people, [...self::DECIDING, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $headers = KeysAlone::headers($made);
 
         $first = $this->accept($id, $headers, $headers['Idempotency-Key'])->assertStatus(200)->assertJsonPath('status', 'accepted');
@@ -51,7 +51,7 @@ final class KeyInstructorApplicationTest extends InstructorApplicationsTestCase
     {
         $this->freezeTime();
         [$id, $person] = $this->opened();
-        $made = KeysAlone::make($this->app, $this->people, [Permission::EventsInstructorApplicationDecide, Permission::MembersPersonView]);
+        $made = KeysAlone::make($this->app, $this->people, [Permission::EventsInstructorApplicationAccept, Permission::EventsInstructorApplicationDecline, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $headers = KeysAlone::headers($made);
 
         $first = $this->callOperationFromRead('POST', '/api/v1/instructorApplications/'.$id.'/decline', ['reason' => 'We need a year at the machine.'], $headers)->assertStatus(200)->assertJsonPath('status', 'declined');
@@ -69,7 +69,7 @@ final class KeyInstructorApplicationTest extends InstructorApplicationsTestCase
         $this->freezeTime();
         [$id] = $this->opened();
         [$other] = $this->opened();
-        $unable = KeysAlone::make($this->app, $this->people, [Permission::MembersPersonView]);
+        $unable = KeysAlone::make($this->app, $this->people, [Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         [$admin, $as] = $this->eventsAdmin();
 
         $this->accept($id, KeysAlone::headers($unable))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
@@ -88,8 +88,8 @@ final class KeyInstructorApplicationTest extends InstructorApplicationsTestCase
         $this->freezeTime();
         [$first] = $this->opened();
         [$second] = $this->opened();
-        [$holder, $token] = $this->signedInWithPersonalToken([Permission::EventsInstructorApplicationDecide, Permission::MembersPersonView], $this->personWithFactor());
-        [$beside, $as] = $this->signedIn([Permission::EventsInstructorApplicationDecide, Permission::MembersPersonView]);
+        [$holder, $token] = $this->signedInWithPersonalToken([Permission::EventsInstructorApplicationAccept, Permission::EventsInstructorApplicationDecline, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView], $this->personWithFactor());
+        [$beside, $as] = $this->signedIn([Permission::EventsInstructorApplicationAccept, Permission::EventsInstructorApplicationDecline, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
 
         $this->decline($first, ['reason' => 'Not this year.'], $token)->assertStatus(200);
         $this->decline($second, ['reason' => 'Not this year.'], $this->besideFrontendKey($as))->assertStatus(200);
@@ -103,7 +103,7 @@ final class KeyInstructorApplicationTest extends InstructorApplicationsTestCase
         $this->freezeTime();
         [$first] = $this->opened();
         [$second] = $this->opened();
-        $made = KeysAlone::make($this->app, $this->people, [Permission::EventsInstructorApplicationDecide, Permission::MembersPersonView]);
+        $made = KeysAlone::make($this->app, $this->people, [Permission::EventsInstructorApplicationAccept, Permission::EventsInstructorApplicationDecline, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         [$admin, $as] = $this->eventsAdmin();
 
         $this->whileColumnPending('instructor_applications', 'ended_by_integration_key_id', function () use ($first, $second, $made, $as, $admin): void {

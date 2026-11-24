@@ -41,7 +41,7 @@ use Tests\Support\FakeActorContext;
 final class CancelMembershipTest extends BillingTestCase
 {
     /** What an admin who cancels for a member holds, with the classes that read the answer whole. */
-    private const array ADMIN = [Permission::MembersMembershipChange, Permission::MembersMembershipView, Permission::MembersPersonView];
+    private const array ADMIN = [Permission::MembersMembershipCancel, Permission::MembersMembershipReactivate, Permission::MembersMembershipPlanChangeCreate, Permission::MembersMembershipPlanChangeDelete, Permission::MembersMembershipPlanChangePreview, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView];
 
     /** The tables of the ledger, which canceling never writes. */
     private const array LEDGER_TABLES = ['invoices', 'invoice_lines', 'invoice_adjustments', 'payments', 'payment_allocations', 'credits', 'refunds', 'refund_lines'];

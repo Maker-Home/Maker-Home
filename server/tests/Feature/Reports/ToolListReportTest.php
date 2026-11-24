@@ -58,10 +58,10 @@ final class ToolListReportTest extends ReportsTestCase
         $own = $this->tool($manager, 'B marked '.$this->ids->next()->value, $top);
         $inherited = $this->tool($manager, 'C inside '.$this->ids->next()->value, $inside);
         $retired = $this->tool($manager, 'D retired '.$this->ids->next()->value, $top);
-        $this->callOperationFromRead('PUT', '/api/v1/tools/'.$own['id'].'/outOfServiceMark', ['reason' => 'Blade being replaced'], $manager)->assertStatus(200);
-        $this->callOperationFromRead('PUT', '/api/v1/areas/'.$inside.'/outOfServiceMark', ['reason' => 'Room being painted'], $manager)->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/tools/'.$own['id'].'/takeOutOfService', ['reason' => 'Blade being replaced'], $manager)->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/areas/'.$inside.'/takeOutOfService', ['reason' => 'Room being painted'], $manager)->assertStatus(200);
         $this->callOperationFromRead('DELETE', '/api/v1/tools/'.$retired['id'], null, $manager)->assertStatus(200);
-        [, $admin] = $this->signedIn([Permission::ReportsReportRun, Permission::AccessToolView]);
+        [, $admin] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::AccessToolView]);
 
         foreach ([['areaId' => $top], ['areaId' => $top, 'inService' => 'false'], ['areaId' => $top, 'inService' => 'true'], ['areaId' => $inside]] as $filters) {
             $listed = (array) $this->callOperation('GET', '/api/v1/tools?'.http_build_query([...$filters, 'limit' => 200]), null, $admin)->assertStatus(200)->json('items');
@@ -89,7 +89,7 @@ final class ToolListReportTest extends ReportsTestCase
         $early = $this->tool($manager, 'Early '.$this->ids->next()->value, $area);
         $this->travel(2)->days();
         $this->tool($this->manager(), 'Late '.$this->ids->next()->value, $area);
-        [, $admin] = $this->signedIn([Permission::ReportsReportRun, Permission::AccessToolView]);
+        [, $admin] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::AccessToolView]);
         $yesterday = now()->subDay()->format('Y-m-d');
 
         $past = $this->callOperation('POST', '/api/v1/reports/toolList/runs', ['on' => $yesterday, 'parameters' => ['areaId' => $area]], $admin)->assertStatus(202);
@@ -101,7 +101,7 @@ final class ToolListReportTest extends ReportsTestCase
     {
         $manager = $this->manager();
         $this->tool($manager, 'Any '.$this->ids->next()->value);
-        [, $admin] = $this->signedIn([Permission::ReportsReportRun, Permission::AccessToolView]);
+        [, $admin] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::AccessToolView]);
 
         $this->callOperation('GET', '/api/v1/tools?areaId=not-an-id', null, $admin)->assertStatus(400);
         $this->assertSame([], $this->rows($this->runReport(['areaId' => 'not-an-id'], $admin)));
@@ -147,7 +147,7 @@ final class ToolListReportTest extends ReportsTestCase
             ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'access.tool.view');
         $this->callOperation('POST', '/api/v1/savedViews', ['reportKey' => 'toolList', 'name' => 'Tools'], [...$steward, 'Idempotency-Key' => $this->ids->next()->value])
             ->assertStatus(403)->assertJsonPath('error.permission', 'access.tool.view');
-        $this->callOperation('POST', '/api/v1/reportSchedules', ['reportKey' => 'toolList', 'frequency' => 'daily', 'roleId' => $this->role([Permission::ReportsReportRun])->public_id], [...$steward, 'Idempotency-Key' => $this->ids->next()->value])
+        $this->callOperation('POST', '/api/v1/reportSchedules', ['reportKey' => 'toolList', 'frequency' => 'daily', 'roleId' => $this->role([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView])->public_id], [...$steward, 'Idempotency-Key' => $this->ids->next()->value])
             ->assertStatus(403)->assertJsonPath('error.permission', 'access.tool.view');
     }
 
@@ -156,12 +156,12 @@ final class ToolListReportTest extends ReportsTestCase
         $manager = $this->manager();
         $area = $this->area($manager);
         $tool = $this->tool($manager, 'Keyed '.$this->ids->next()->value, $area);
-        [, $reportsAlone] = $this->signedIn([Permission::ReportsReportRun]);
+        [, $reportsAlone] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView]);
 
         $this->callOperation('GET', '/api/v1/tools', null, $reportsAlone)->assertStatus(403);
         $this->callOperation('POST', '/api/v1/reports/toolList/runs', [], $reportsAlone)
             ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'access.tool.view');
-        $key = $this->key([Permission::ReportsReportRun, Permission::AccessToolView]);
+        $key = $this->key([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::AccessToolView]);
         $this->assertSame([$tool['name']], array_column($this->rows($this->runReport(['areaId' => $area], $key)), 'name'));
     }
 
@@ -192,7 +192,7 @@ final class ToolListReportTest extends ReportsTestCase
      */
     private function manager(): array
     {
-        [, $headers] = $this->signedIn([Permission::AccessToolManage, Permission::AccessAreaManage, Permission::AccessOutOfServiceMark]);
+        [, $headers] = $this->signedIn([Permission::AccessToolCreate, Permission::AccessToolDelete, Permission::AccessToolEdit, Permission::AccessAreaCreate, Permission::AccessAreaDelete, Permission::AccessAreaEdit, Permission::AccessAreaReturnToService, Permission::AccessAreaTakeOutOfService, Permission::AccessToolReturnToService, Permission::AccessToolTakeOutOfService]);
 
         return $headers;
     }
@@ -206,7 +206,7 @@ final class ToolListReportTest extends ReportsTestCase
      */
     private function steward(string $areaId): array
     {
-        [$person, $headers] = $this->signedIn([Permission::ReportsReportRun, Permission::ReportsScheduleManage]);
+        [$person, $headers] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::ReportsReportScheduleCreate, Permission::ReportsReportScheduleDelete, Permission::ReportsReportScheduleView]);
         $levels = [];
         foreach (Area::cases() as $area) {
             $levels[$area->value] = $area === Area::Access ? Level::View : Level::None;

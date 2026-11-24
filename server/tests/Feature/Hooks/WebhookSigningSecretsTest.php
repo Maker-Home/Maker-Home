@@ -47,7 +47,7 @@ final class WebhookSigningSecretsTest extends HooksTestCase
         $retired = MasterKey::fromText('7:'.bin2hex(random_bytes(MasterKey::BYTES)));
         $current = MasterKey::fromText('8:'.bin2hex(random_bytes(MasterKey::BYTES)));
         $random = $this->app->make(RandomSource::class);
-        [$adminId, $admin] = $this->person([Permission::SystemWebhookSubscriptionManage]);
+        [$adminId, $admin] = $this->person([Permission::SystemWebhookSubscriptionCreate, Permission::SystemWebhookSubscriptionDelete, Permission::SystemWebhookSubscriptionEdit]);
         $this->useKeyring(new Keyring($retired, [], $random));
         [$first, $firstSecret] = $this->subscribe($adminId, $admin, [HookName::PersonCreated]);
         [$second] = $this->subscribe($adminId, $admin, [HookName::RoleEnded], address: $this->otherListener);

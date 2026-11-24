@@ -27,7 +27,7 @@ final class CheckInTabletPointedAtTest extends CheckInTabletTestCase
         $tablet = $this->hardwareOf();
         $idle = $this->hardwareOf();
         $reader = $this->hardwareOf(HardwareType::Reader);
-        [, $admin] = $this->signedIn([Permission::AccessHardwareView]);
+        [, $admin] = $this->signedIn([Permission::AccessHardwareView, Permission::AccessHardwareReleaseView]);
         $this->point($at['event'], $tablet['hardware']->public_id, $at['teacher'])->assertStatus(200);
         $named = ['eventId' => $at['event']->public_id, 'title' => $at['event']->title];
 
@@ -48,7 +48,7 @@ final class CheckInTabletPointedAtTest extends CheckInTabletTestCase
     {
         $at = $this->classAtItsStart();
         $tablet = $this->hardwareOf();
-        [, $admin] = $this->signedIn([Permission::AccessHardwareView]);
+        [, $admin] = $this->signedIn([Permission::AccessHardwareView, Permission::AccessHardwareReleaseView]);
         $this->point($at['event'], $tablet['hardware']->public_id, $at['teacher'])->assertStatus(200);
 
         DB::beginTransaction();

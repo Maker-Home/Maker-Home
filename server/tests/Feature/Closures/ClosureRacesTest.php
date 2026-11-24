@@ -25,8 +25,8 @@ final class ClosureRacesTest extends ClosuresTestCase
     public function test_two_declarations_at_once_over_one_event_cancel_it_once(): void
     {
         $event = $this->aClass(5);
-        [$first] = $this->signedIn([Permission::EventsClosureDeclare]);
-        [$second] = $this->signedIn([Permission::EventsClosureDeclare]);
+        [$first] = $this->signedIn([Permission::EventsClosureCreate, Permission::EventsClosureLift]);
+        [$second] = $this->signedIn([Permission::EventsClosureCreate, Permission::EventsClosureLift]);
         $gate = 'test.gate:closure-'.bin2hex(random_bytes(4));
         $this->declaredElsewhere([$event->public_id]);
 

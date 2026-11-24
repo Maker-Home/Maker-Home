@@ -68,7 +68,7 @@ final readonly class GrantCertification
     public function __invoke(GrantCertificationRequest $request, Person $personId): CertificationHolding|Refusal
     {
         $caller = Caller::of($request);
-        $certification = $this->references->certification($caller, Permission::CertificationsHoldingGrant, $request->certificationId(), 'certificationId');
+        $certification = $this->references->certification($caller, Permission::CertificationsCertificationHoldingCreate, $request->certificationId(), 'certificationId');
         if ($certification instanceof Refusal) {
             return $certification;
         }

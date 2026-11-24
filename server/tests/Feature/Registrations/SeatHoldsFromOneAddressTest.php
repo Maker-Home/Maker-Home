@@ -35,7 +35,7 @@ final class SeatHoldsFromOneAddressTest extends EventPurchasesTestCase
         $event = $this->openClass(seats: 20);
         for ($hold = 0; $hold < 5; $hold++) {
             $started = $this->buy($event, $this->nonmember())->assertStatus(201);
-            $this->callOperationFromRead('POST', '/api/v1/purchases/'.$started->json('purchase.id').'/cancellation', ['secret' => (string) $started->json('secret')])->assertStatus(200);
+            $this->callOperationFromRead('POST', '/api/v1/purchases/'.$started->json('purchase.id').'/cancel', ['secret' => (string) $started->json('secret')])->assertStatus(200);
         }
 
         $this->buy($event, $this->nonmember())->assertStatus(429)->assertJsonPath('error.code', 'overLimit');
@@ -50,7 +50,7 @@ final class SeatHoldsFromOneAddressTest extends EventPurchasesTestCase
         for ($hold = 0; $hold < 5; $hold++) {
             $started = $this->buy($event, $this->nonmember())->assertStatus(201);
             $this->callOperation('POST', '/api/v1/purchases/'.$started->json('purchase.id').'/checkouts', ['secret' => (string) $started->json('secret'), 'pluginId' => $this->plugin->id->value, 'expectedTotal' => ShownPurchaseTotal::of($this->app, $started->json('purchase.id'))], ['Idempotency-Key' => 'pay-'.$this->unknownId()->value])->assertStatus(201);
-            $this->callOperationFromRead('POST', '/api/v1/purchases/'.$started->json('purchase.id').'/cancellation', ['secret' => (string) $started->json('secret')])->assertStatus(200);
+            $this->callOperationFromRead('POST', '/api/v1/purchases/'.$started->json('purchase.id').'/cancel', ['secret' => (string) $started->json('secret')])->assertStatus(200);
         }
 
         $this->buy($event, $this->nonmember())->assertStatus(201);
@@ -63,7 +63,7 @@ final class SeatHoldsFromOneAddressTest extends EventPurchasesTestCase
         $held = $this->buy($event, $this->nonmember())->assertStatus(201);
         $elsewhere = $this->buy($other, $this->nonmember())->assertStatus(201);
         $id = (string) $held->json('purchase.id');
-        [, $asAdmin] = $this->signedIn([Permission::EventsRegistrationViewAll, Permission::EventsRegistrationManage]);
+        [, $asAdmin] = $this->signedIn([Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView, Permission::EventsEventPurchaseDelete, Permission::EventsEventRegistrationCreate]);
         [, $asMember] = $this->signedIn(person: $this->member());
         $this->buy($event, $this->nonmember())->assertStatus(409)->assertJsonPath('error.code', 'eventFull');
 
@@ -93,7 +93,7 @@ final class SeatHoldsFromOneAddressTest extends EventPurchasesTestCase
         $id = (string) $started->json('purchase.id');
         $begun = $this->callOperation('POST', '/api/v1/purchases/'.$id.'/checkouts', ['secret' => (string) $started->json('secret'), 'pluginId' => $this->plugin->id->value, 'expectedTotal' => ShownPurchaseTotal::of($this->app, $id)], ['Idempotency-Key' => 'pay-'.$this->unknownId()->value])->assertStatus(201);
         $this->completeCheckout((string) $begun->json('checkout.id'), (string) $begun->json('secret'))->assertStatus(202);
-        [, $asAdmin] = $this->signedIn([Permission::EventsRegistrationViewAll, Permission::EventsRegistrationManage]);
+        [, $asAdmin] = $this->signedIn([Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView, Permission::EventsEventPurchaseDelete, Permission::EventsEventRegistrationCreate]);
 
         $this->callOperation('GET', '/api/v1/events/'.$event->public_id.'/purchases', headers: $asAdmin)->assertJsonPath('items.0.paymentUnderWay', true);
         $this->callOperation('DELETE', '/api/v1/events/'.$event->public_id.'/purchases/'.$id, headers: $asAdmin)->assertStatus(409)->assertJsonPath('error.code', 'paymentUnderWay');

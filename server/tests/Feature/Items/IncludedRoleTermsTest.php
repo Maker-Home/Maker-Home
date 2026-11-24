@@ -162,7 +162,7 @@ final class IncludedRoleTermsTest extends IncludedSourcesTestCase
         $this->assertInstanceOf(RecurringItem::class, $holding);
         $paidThrough = $this->paidThroughOf($holding);
         $this->setRows($item, []);
-        [, $as] = $this->signedIn([Permission::MembersRecurringItemList, Permission::MembersPersonView, Permission::MembersMembershipView, Permission::MoneyAccountView]);
+        [, $as] = $this->signedIn([Permission::MembersItemWaitlistEntryView, Permission::MembersRecurringItemView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MoneyAccountView]);
 
         $this->assertFalse($this->rowOf($item, 'role_id')->offered, 'Kept, as no longer offered.');
         $this->callOperation('GET', '/api/v1/recurringItems/'.$holding->public_id, headers: $as)->assertStatus(200)->assertJsonPath('includedWith.role.id', $role->public_id)->assertJsonPath('paidThrough', $paidThrough);
@@ -207,7 +207,7 @@ final class IncludedRoleTermsTest extends IncludedSourcesTestCase
         $this->assertSame('An item still includes units with this certification. Take it off the item\'s included units first.', $refused->message);
 
         $this->assertTrue($this->app->make(RoleService::class)->retire($role, ActedBy::system()));
-        [, $as] = $this->signedIn([Permission::MoneyItemManage]);
+        [, $as] = $this->signedIn([Permission::MembersItemCreate, Permission::MembersItemEdit]);
         $this->callOperationFromRead('PATCH', '/api/v1/items/'.$item->public_id, ['includedUnits' => [['type' => 'role', 'roleId' => $role->public_id, 'units' => 2]]], $as)
             ->assertStatus(200)->assertJsonPath('includedUnits.0.role.id', $role->public_id)->assertJsonCount(1, 'includedUnits');
         $this->callOperationFromRead('PATCH', '/api/v1/items/'.$item->public_id, ['includedUnits' => [['type' => 'role', 'roleId' => $role->public_id, 'units' => 3]]], $as)

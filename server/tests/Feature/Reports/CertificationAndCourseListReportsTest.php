@@ -65,7 +65,7 @@ final class CertificationAndCourseListReportsTest extends ReportsTestCase
 
     public function test_the_certifications_report_gives_the_rows_the_list_gives_under_each_filter(): void
     {
-        [, $keeper] = $this->signedIn([Permission::CertificationsCertificationManage, Permission::AccessAreaManage]);
+        [, $keeper] = $this->signedIn([Permission::CertificationsCertificationCreate, Permission::CertificationsCertificationDelete, Permission::CertificationsCertificationEdit, Permission::CertificationsCertificationDocumentCreate, Permission::AccessAreaCreate, Permission::AccessAreaDelete, Permission::AccessAreaEdit]);
         $word = $this->word();
         $area = (string) $this->callOperation('POST', '/api/v1/areas', ['name' => 'Bench room '.$word], $keeper)->assertStatus(201)->json('id');
         $required = $this->certification($keeper, ['name' => "Alpha {$word}", 'areaId' => $area, 'validityDays' => 365]);
@@ -79,7 +79,7 @@ final class CertificationAndCourseListReportsTest extends ReportsTestCase
             $record->save();
         });
         $this->callOperationFromRead('DELETE', '/api/v1/certifications/'.$deleted, null, $keeper)->assertStatus(200);
-        [, $admin] = $this->signedIn([Permission::ReportsReportRun, Permission::CertificationsCertificationView]);
+        [, $admin] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::CertificationsCertificationView]);
 
         foreach ([[], ['requiredToEnter' => 'true'], ['requiredToEnter' => 'false'], ['carriesPermissions' => 'true'], ['carriesPermissions' => 'false']] as $filter) {
             $filters = ['search' => $word, ...$filter];
@@ -111,7 +111,7 @@ final class CertificationAndCourseListReportsTest extends ReportsTestCase
         $this->callOperation('POST', '/api/v1/people/'.$asker->public_id.'/classRequests', ['courseId' => $wanted->public_id], [...$askerHeaders, 'Idempotency-Key' => $this->ids->next()->value])->assertStatus(201);
         $teacher = $this->people->withSignIn();
         $this->assertTrue($this->app->make(CourseInstructors::class)->add(null, $quiet, $teacher));
-        [, $admin] = $this->signedIn([Permission::ReportsReportRun, Permission::EventsCourseView, Permission::EventsDemandView, Permission::EventsCourseInstructorView]);
+        [, $admin] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::EventsCourseView, Permission::EventsDemandView, Permission::EventsCourseInstructorView]);
 
         $filters = [[], ['scheduled' => 'true'], ['scheduled' => 'false'], ['needsTeacher' => 'true'], ['needsTeacher' => 'false'], ['notMeetingDemand' => 'true'], ['notMeetingDemand' => 'false'], ['needsMoreInstructors' => 'true'], ['needsMoreInstructors' => 'false'], ['instructorId' => $teacher->public_id]];
         foreach ($filters as $filter) {
@@ -132,10 +132,10 @@ final class CertificationAndCourseListReportsTest extends ReportsTestCase
 
     public function test_a_filter_the_list_would_refuse_finds_nothing(): void
     {
-        [, $keeper] = $this->signedIn([Permission::CertificationsCertificationManage]);
+        [, $keeper] = $this->signedIn([Permission::CertificationsCertificationCreate, Permission::CertificationsCertificationDelete, Permission::CertificationsCertificationEdit, Permission::CertificationsCertificationDocumentCreate]);
         $this->certification($keeper, ['name' => 'Ab '.$this->word()]);
         $this->course('Ab '.$this->word(), 0, 3600);
-        [, $admin] = $this->signedIn([Permission::ReportsReportRun, Permission::CertificationsCertificationView, Permission::EventsCourseView, Permission::EventsCourseInstructorView]);
+        [, $admin] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::CertificationsCertificationView, Permission::EventsCourseView, Permission::EventsCourseInstructorView]);
 
         $this->callOperation('GET', '/api/v1/certifications?search=a', null, $admin)->assertStatus(400);
         $this->assertSame([], $this->rows($this->runReport('certificationList', ['search' => 'a'], $admin)));
@@ -150,12 +150,12 @@ final class CertificationAndCourseListReportsTest extends ReportsTestCase
         $word = $this->word();
         $this->course("Alpha {$word}", 0, 3600);
         // A role that views courses views their demand too; a key holds the permissions it is given alone.
-        $headers = $this->key([Permission::ReportsReportRun, Permission::EventsCourseView]);
+        $headers = $this->key([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::EventsCourseView]);
         $teacher = $this->people->withSignIn();
 
         foreach (['needsTeacher' => 'true', 'notMeetingDemand' => 'false'] as $name => $value) {
             $this->callOperation('POST', '/api/v1/reports/courseList/runs', ['parameters' => [$name => $value]], $headers)
-                ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'events.demand.view');
+                ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'events.demand.view', 'events.demand.mine.view');
         }
         $this->callOperation('POST', '/api/v1/reports/courseList/runs', ['parameters' => ['instructorId' => $teacher->public_id]], $headers)
             ->assertStatus(403)->assertJsonPath('error.permission', 'events.courseInstructor.view');
@@ -165,18 +165,18 @@ final class CertificationAndCourseListReportsTest extends ReportsTestCase
 
     public function test_a_steward_of_one_area_and_a_member_may_not_run_them(): void
     {
-        [, $keeper] = $this->signedIn([Permission::AccessAreaManage]);
+        [, $keeper] = $this->signedIn([Permission::AccessAreaCreate, Permission::AccessAreaDelete, Permission::AccessAreaEdit]);
         $area = (string) $this->callOperation('POST', '/api/v1/areas', ['name' => 'Bench room '.$this->word()], $keeper)->assertStatus(201)->json('id');
         $steward = $this->steward($area);
         $holder = $this->stored(Person::class)->whereKey($this->fixture->inGoodStanding()->person_id)->firstOrFail();
-        [, $member] = $this->signedIn([Permission::ReportsReportRun], person: $holder);
+        [, $member] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView], person: $holder);
 
         $this->callOperation('GET', '/api/v1/certifications', null, $steward)->assertStatus(200);
         $this->callOperation('POST', '/api/v1/reports/certificationList/runs', [], $steward)
             ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'certifications.certification.view');
         $this->callOperation('GET', '/api/v1/courses', null, $member)->assertStatus(200);
         $this->callOperation('POST', '/api/v1/reports/courseList/runs', [], $member)
-            ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'events.course.view');
+            ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'events.course.view', 'events.course.mine.view');
     }
 
     public function test_a_run_costs_the_same_statements_for_one_row_as_for_fifty_one(): void
@@ -282,7 +282,7 @@ final class CertificationAndCourseListReportsTest extends ReportsTestCase
      */
     private function steward(string $areaId): array
     {
-        [$person, $headers] = $this->signedIn([Permission::ReportsReportRun]);
+        [$person, $headers] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView]);
         $levels = [];
         foreach (Area::cases() as $area) {
             $levels[$area->value] = $area === Area::Certifications ? Level::View : Level::None;

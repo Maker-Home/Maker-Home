@@ -33,12 +33,12 @@ use App\Support\Contract\ShownWith;
 #[Filter('planId', reads: 'plan')]
 #[Filter('suspended')]
 #[Filter('hasSignIn', reads: 'signInAddress')]
-#[Filter('savedMethod', shownWith: new ShownWith(Permission::MoneyPaymentMethodView))]
-#[Filter('holdsCertificationsToEnter', shownWith: new ShownWith(Permission::CertificationsHoldingView))]
+#[Filter('savedMethod', shownWith: new ShownWith(Permission::MoneyPaymentMethodView, Permission::MoneyPaymentMethodMineView))]
+#[Filter('holdsCertificationsToEnter', shownWith: new ShownWith(Permission::CertificationsCertificationHoldingView, Permission::CertificationsCertificationHoldingMineView))]
 #[Filter('registeredForCourseId', reads: 'id')]
-#[Filter('completedCourseId', shownWith: new ShownWith(Permission::CertificationsHoldingView))]
-#[Filter('notCompletedCourseId', shownWith: new ShownWith(Permission::CertificationsHoldingView))]
-#[Filter('hasComingRegistration', shownWith: new ShownWith(Permission::EventsRegistrationViewAll))]
+#[Filter('completedCourseId', shownWith: new ShownWith(Permission::CertificationsCertificationHoldingView, Permission::CertificationsCertificationHoldingMineView))]
+#[Filter('notCompletedCourseId', shownWith: new ShownWith(Permission::CertificationsCertificationHoldingView, Permission::CertificationsCertificationHoldingMineView))]
+#[Filter('hasComingRegistration', shownWith: new ShownWith(Permission::EventsEventRegistrationView))]
 final class ListPeopleRequest extends ApiRequest
 {
     use PagedRequest;

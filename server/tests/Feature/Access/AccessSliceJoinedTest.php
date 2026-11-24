@@ -149,14 +149,14 @@ final class AccessSliceJoinedTest extends AccessTestCase
 
         $read->assertStatus(200);
         $this->assertSame(['etag', 'name', 'permissionsHeld', 'heartbeatIntervalSeconds', 'expiresAt', 'hardware'], array_keys((array) $read->json()));
-        $read->assertJsonPath('name', 'Sample reader')->assertJsonPath('permissionsHeld', ['access.check.start'])->assertJsonPath('hardware.name', 'Sample reader')
+        $read->assertJsonPath('name', 'Sample reader')->assertJsonPath('permissionsHeld', ['access.access.check', 'access.toolSession.end'])->assertJsonPath('hardware.name', 'Sample reader')
             ->assertJsonPath('hardware.type', 'reader')->assertJsonPath('hardware.state', 'online')->assertJsonPath('hardware.demonstration', null);
         $this->assertStringContainsString(self::BENCH_SCREEN, (string) $read->getContent(), 'The bench reader, with its sample words.');
         $benchId = (string) DB::table('integration_keys')->where('name', AccessBenchFixture::KEY_NAME)->whereNull('revoked_at')->orderByDesc('id')->value('public_id');
         $this->callOperation('GET', '/api/v1/integrationKeys/'.$benchId, headers: $admin['headers'])->assertStatus(200)
             ->assertJsonPath('clientName', 'makerhome-reader')->assertJsonPath('clientVersion', '1.4.0');
 
-        $plain = $this->callOperation('POST', '/api/v1/integrationKeys', ['name' => 'Sample reader', 'permissions' => ['access.check.start']], $admin['headers'])->assertStatus(201);
+        $plain = $this->callOperation('POST', '/api/v1/integrationKeys', ['name' => 'Sample reader', 'permissions' => ['access.access.check', 'access.toolSession.end']], $admin['headers'])->assertStatus(201);
         $plainKey = ['MH-Integration-Key' => (string) $plain->json('key')];
         $this->assertSame(json_decode(self::NO_HARDWARE, true), self::withoutTags($this->callOperation('GET', '/api/v1/integrationKeys/current', headers: $plainKey)->assertStatus(200)->json()), 'A key that stands for no hardware.');
         $reader = $this->setUpReader($admin['headers']);

@@ -50,7 +50,7 @@ final class BackupsScreenTest extends SystemScreenTestCase
 
     public function test_a_person_the_api_refuses_sees_its_words_beside_the_health_and_no_menu_entry(): void
     {
-        $this->signInHolding(PermissionKey::SystemLogView);
+        $this->signInHolding(PermissionKey::SystemLogEntryView);
         $this->organizationIn();
         $this->answer('GET', '/api/v1/health', 200, ['etag' => '"r0fb84d4a2823d5ca10b948e8e10d808d"', 'status' => 'ok']);
         $this->refuse('GET', '/api/v1/backups/status', 403, 'permissionMissing', 'You may not see the backups.');

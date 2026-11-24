@@ -99,7 +99,7 @@ final class AskAccessTest extends ToolSessionsTestCase
 
         $marked = $this->tool();
         $atMarked = $this->readerAt($marked);
-        $this->callOperationFromRead('PUT', '/api/v1/tools/'.$marked.'/outOfServiceMark', ['reason' => 'Lens cleaning'], $this->manager['headers'])->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/tools/'.$marked.'/takeOutOfService', ['reason' => 'Lens cleaning'], $this->manager['headers'])->assertStatus(200);
         $person = $this->states->inGoodStanding();
         $outOfService = $this->askAbout($person, $asker, ['toolId' => $marked]);
         $this->assertSame(self::decided($this->scan($person, $atMarked)), self::decided($outOfService));
@@ -108,7 +108,7 @@ final class AskAccessTest extends ToolSessionsTestCase
 
         $shown = $this->setUpReader($this->manager['headers']);
         $endsAt = CarbonImmutable::now('UTC')->addMinutes(20)->format('Y-m-d\TH:i:s\Z');
-        $this->callOperationFromRead('PUT', '/api/v1/hardware/'.$shown['id'].'/demonstration', ['name' => 'frontDoor', 'endsAt' => $endsAt], $this->manager['headers'])->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/hardware/'.$shown['id'].'/startDemonstration', ['name' => 'frontDoor', 'endsAt' => $endsAt], $this->manager['headers'])->assertStatus(200);
         $inDemonstration = $this->askByCode($this->codeOf($person), $shown['headers']);
         $this->assertSame(self::decided($this->check($this->codeOf($person), $shown['headers'])), self::decided($inDemonstration));
         $this->assertSame('keyInDemonstration', $inDemonstration->json('reason'));
@@ -260,7 +260,7 @@ final class AskAccessTest extends ToolSessionsTestCase
     {
         $toolId = $this->tool();
         $person = $this->states->inGoodStanding();
-        $accountOnly = $this->asker([Permission::AccessCheckStart, Permission::MembersMembershipView]);
+        $accountOnly = $this->asker([Permission::AccessAccessCheck, Permission::AccessToolSessionEnd, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView]);
         $nobody = $this->callOperation('POST', '/api/v1/access/check', ['personId' => $this->ids->next()->value, 'action' => 'ask', 'toolId' => $toolId], $accountOnly)->assertStatus(422);
         $before = $this->lastRecord();
 
@@ -302,9 +302,9 @@ final class AskAccessTest extends ToolSessionsTestCase
      * @param  list<Permission>  $permissions  What it is given.
      * @return array<string, string> The header that presents it.
      */
-    private function asker(array $permissions = [Permission::AccessCheckStart, Permission::MembersMembershipView, Permission::MembersPersonViewAge]): array
+    private function asker(array $permissions = [Permission::AccessAccessCheck, Permission::AccessToolSessionEnd, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MembersDateOfBirthView]): array
     {
-        $maker = $this->admin([Area::System->value => Level::Manage, Area::Access->value => Level::Manage, Area::Members->value => Level::Manage], [Permission::ReportsPersonalDataExport]);
+        $maker = $this->admin([Area::System->value => Level::Manage, Area::Access->value => Level::Manage, Area::Members->value => Level::Manage], [Permission::ReportsReportRunExportPersonalData]);
         $made = $this->callOperation('POST', '/api/v1/integrationKeys', [
             'name' => 'Sample booking tool '.$this->ids->next()->value,
             'permissions' => array_map(static fn (Permission $permission): string => $permission->value, $permissions),

@@ -72,7 +72,7 @@ final class PlanChangeRefundTest extends BillingTestCase
     use TermsPaidThroughAPlugin;
 
     /** What an admin who moves a plan down now with a refund holds, with the classes that read the answer whole. */
-    private const array ADMIN = [Permission::MembersMembershipChange, Permission::MembersMembershipView, Permission::MembersPersonView, Permission::MoneyPaymentRefund];
+    private const array ADMIN = [Permission::MembersMembershipCancel, Permission::MembersMembershipReactivate, Permission::MembersMembershipPlanChangeCreate, Permission::MembersMembershipPlanChangeDelete, Permission::MembersMembershipPlanChangePreview, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MoneyPaymentRefund, Permission::MoneyPaymentEdit, Permission::MoneyPaymentRecordOutsideRefund, Permission::MoneyRefundOrderConfirm, Permission::MoneyRefundOrderSettle];
 
     #[\Override]
     protected function setUp(): void
@@ -210,7 +210,7 @@ final class PlanChangeRefundTest extends BillingTestCase
         $reader = $this->app->make(LedgerReader::class);
         foreach ($ways as $way => $paid) {
             $term = $paid();
-            [, $as] = $this->signedIn([Permission::MembersMembershipChange, Permission::MembersMembershipView, Permission::MembersPersonView]);
+            [, $as] = $this->signedIn([Permission::MembersMembershipCancel, Permission::MembersMembershipReactivate, Permission::MembersMembershipPlanChangeCreate, Permission::MembersMembershipPlanChangeDelete, Permission::MembersMembershipPlanChangePreview, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
             $before = $reader->balance($term['payer'])->inCredit->amount;
             $preview = $this->preview($term, $as)->assertJsonPath('now.refundTo', 'credit')->assertJsonPath('now.refundAmount.amount', 0);
             $difference = (int) $preview->json('now.amount.amount');
@@ -260,7 +260,7 @@ final class PlanChangeRefundTest extends BillingTestCase
     public function test_the_refund_asks_its_permission_and_a_recent_reauthentication_on_an_admin_s_own_membership_too_and_neither_where_nothing_is_refunded(): void
     {
         $term = $this->paidThroughPlugin();
-        [$admin, $as] = $this->signedIn([Permission::MembersMembershipChange, Permission::MembersMembershipView, Permission::MembersPersonView]);
+        [$admin, $as] = $this->signedIn([Permission::MembersMembershipCancel, Permission::MembersMembershipReactivate, Permission::MembersMembershipPlanChangeCreate, Permission::MembersMembershipPlanChangeDelete, Permission::MembersMembershipPlanChangePreview, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $difference = (int) $this->preview($term, $as)->json('now.refundAmount.amount');
 
         $this->moveDownNow($term, $difference, $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'money.payment.refund');
@@ -277,7 +277,7 @@ final class PlanChangeRefundTest extends BillingTestCase
         $this->assertContains(['recent', 'changeMembershipPlan'], array_map(static fn (array $asked): array => [$asked[0]->value, $asked[1]], $this->reauthentications->asked));
 
         $cash = $this->paidOutside();
-        [, $asOwnCash] = $this->signedIn([Permission::MembersMembershipChange, Permission::MembersMembershipView, Permission::MembersPersonView], person: $cash['payer']);
+        [, $asOwnCash] = $this->signedIn([Permission::MembersMembershipCancel, Permission::MembersMembershipReactivate, Permission::MembersMembershipPlanChangeCreate, Permission::MembersMembershipPlanChangeDelete, Permission::MembersMembershipPlanChangePreview, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView], person: $cash['payer']);
         $this->reauthentications->given = false;
         $this->reauthentications->asked = [];
         $this->moveDownNow($cash, 0, $asOwnCash)->assertStatus(202)->assertJsonPath('refundOrderId', null);
@@ -290,7 +290,7 @@ final class PlanChangeRefundTest extends BillingTestCase
         $term = $this->paidThroughPlugin();
         [, $admin] = $this->signedIn(self::ADMIN);
         $difference = (int) $this->preview($term, $admin)->json('now.refundAmount.amount');
-        $unable = KeysAlone::make($this->app, $this->people, [Permission::MembersMembershipChange, Permission::MembersMembershipView, Permission::MembersPersonView]);
+        $unable = KeysAlone::make($this->app, $this->people, [Permission::MembersMembershipCancel, Permission::MembersMembershipReactivate, Permission::MembersMembershipPlanChangeCreate, Permission::MembersMembershipPlanChangeDelete, Permission::MembersMembershipPlanChangePreview, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $made = KeysAlone::make($this->app, $this->people, self::ADMIN);
         $headers = KeysAlone::headers($made);
 
@@ -441,7 +441,7 @@ final class PlanChangeRefundTest extends BillingTestCase
      */
     private function preview(array $term, array $as): TestResponse
     {
-        return $this->callOperationFromRead('POST', '/api/v1/memberships/'.$term['membership']->public_id.'/planChangePreviews', ['planId' => $term['to']->public_id], $as)->assertStatus(200);
+        return $this->callOperationFromRead('POST', '/api/v1/memberships/'.$term['membership']->public_id.'/planChanges/preview', ['planId' => $term['to']->public_id], $as)->assertStatus(200);
     }
 
     /**

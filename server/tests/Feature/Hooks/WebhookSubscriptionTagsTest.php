@@ -30,7 +30,7 @@ final class WebhookSubscriptionTagsTest extends HooksTestCase
 
     public function test_each_write_of_a_subscription_is_refused_without_the_tag_and_from_a_stale_one_and_taken_from_the_current_one(): void
     {
-        [$adminId, $as] = $this->person([Permission::SystemWebhookSubscriptionManage, Permission::SystemWebhookSubscriptionView]);
+        [$adminId, $as] = $this->person([Permission::SystemWebhookSubscriptionCreate, Permission::SystemWebhookSubscriptionDelete, Permission::SystemWebhookSubscriptionEdit, Permission::SystemWebhookSubscriptionView]);
 
         $this->assertRefusedWithoutTag($this->writes($adminId, $as), $as);
         $this->assertStaleRefusedAndCurrentTaken($this->writes($adminId, $as), $as);
@@ -42,7 +42,7 @@ final class WebhookSubscriptionTagsTest extends HooksTestCase
 
     public function test_a_delivery_taken_leaves_the_subscriptions_tag(): void
     {
-        [$adminId, $as] = $this->person([Permission::SystemWebhookSubscriptionManage, Permission::SystemWebhookSubscriptionView]);
+        [$adminId, $as] = $this->person([Permission::SystemWebhookSubscriptionCreate, Permission::SystemWebhookSubscriptionDelete, Permission::SystemWebhookSubscriptionEdit, Permission::SystemWebhookSubscriptionView]);
         [$id] = $this->subscribe($adminId, $as, [HookName::RoleGranted]);
         $read = '/api/v1/webhookSubscriptions/'.$id;
         $before = $this->callOperation('GET', $read, headers: $as)->assertStatus(200);

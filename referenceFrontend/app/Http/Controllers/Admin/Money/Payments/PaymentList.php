@@ -47,7 +47,7 @@ final readonly class PaymentList
             operation: 'listPayments',
             report: self::REPORT,
             filters: [
-                ListFilter::record(self::PAYER, 'Payer', null, PermissionKey::MoneyAccountView)->setElsewhere(),
+                ListFilter::record(self::PAYER, 'Payer', null, PermissionKey::MoneyAccountView, PermissionKey::MoneyAccountMineView)->setElsewhere(),
             ],
         );
     }

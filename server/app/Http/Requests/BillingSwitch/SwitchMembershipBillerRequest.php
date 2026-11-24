@@ -16,7 +16,7 @@ use Illuminate\Validation\Rule;
  */
 #[Describes('Who bills the membership from today: this system (`here`), or the import source (`importSource`), which hands it back.', field: 'billedBy')]
 #[Describes('Why, as the admin writes it. Needed to hand a membership back; to switch one here, it lets a payer with no card saved be switched. Kept with the membership.', field: 'reason')]
-final class SetMembershipBillerRequest extends ApiRequest
+final class SwitchMembershipBillerRequest extends ApiRequest
 {
     /**
      * The fields.

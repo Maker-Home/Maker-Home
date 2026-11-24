@@ -56,7 +56,7 @@ final readonly class AddRecoveryCaseNote
     {
         $by = $this->actors->of(Caller::of($request));
         if ($by === null) {
-            return StandardRefusals::permissionMissing(Permission::MoneyRecoveryWork);
+            return StandardRefusals::permissionMissing(Permission::MoneyRecoveryCaseEdit);
         }
         $pending = $this->keyColumns->refusal($by, 'write notes on recovery cases', ['recovery_case_notes.written_by_integration_key_id']);
         if ($pending !== null) {

@@ -100,7 +100,7 @@ final readonly class KeyStanding
     public static function personalDataPermissions(): array
     {
         return array_values(array_filter(Permission::cases(), static fn (Permission $permission): bool => $permission->readsPersonalData()
-            || in_array($permission, [Permission::SystemGlobalAdmin, Permission::ReportsPersonalDataExport], true)));
+            || in_array($permission, [Permission::SystemGlobalAdmin, Permission::ReportsReportRunExportPersonalData], true)));
     }
 
     /**

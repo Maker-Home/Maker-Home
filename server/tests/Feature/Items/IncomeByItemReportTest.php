@@ -143,10 +143,10 @@ final class IncomeByItemReportTest extends RecurringItemsTestCase
         $this->travelBack();
         $period = ['from' => $day, 'to' => $day];
 
-        $this->callOperation('POST', '/api/v1/reports/incomeByItem/runs', $period, $this->key([Permission::ReportsReportRun]))
+        $this->callOperation('POST', '/api/v1/reports/incomeByItem/runs', $period, $this->key([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView]))
             ->assertStatus(403)->assertJsonPath('error.permission', Permission::MoneyPaymentList->value);
 
-        $key = $this->key([Permission::ReportsReportRun, Permission::MoneyPaymentList]);
+        $key = $this->key([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MoneyChargeView, Permission::MoneyPaymentView, Permission::MoneyRefundOrderView]);
         $keys = array_column((array) $this->callOperation('GET', '/api/v1/reports', null, $key)->assertStatus(200)->json('items'), 'key');
         $this->assertContains('incomeByItem', $keys);
         $given = $this->callOperation('POST', '/api/v1/reports/incomeByItem/runs', $period, $key)->assertStatus(202);
@@ -363,7 +363,7 @@ final class IncomeByItemReportTest extends RecurringItemsTestCase
     private function key(array $permissions): array
     {
         $held = [];
-        foreach ([Permission::SystemIntegrationKeyManage, Permission::ReportsPersonalDataExport, ...$permissions] as $permission) {
+        foreach ([Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace, Permission::ReportsReportRunExportPersonalData, ...$permissions] as $permission) {
             $held[$permission->value] = $permission;
         }
         [, $admin] = $this->signedIn(array_values($held));

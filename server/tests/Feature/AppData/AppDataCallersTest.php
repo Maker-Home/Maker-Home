@@ -125,7 +125,7 @@ final class AppDataCallersTest extends AppDataTestCase
     public function test_every_key_alone_is_refused_for_the_missing_permission_a_links_token_by_its_scope_and_no_credential_as_such(): void
     {
         [$person, , $client] = $this->throughApp();
-        $general = KeysAlone::headers($this->key([Permission::MembersPersonView, Permission::MembersPersonUpdate]));
+        $general = KeysAlone::headers($this->key([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersPersonEdit, Permission::MembersPersonSendEmailConfirmationLink]));
         [, $frontend] = $this->besideFrontendKey([]);
         $keys = ['a general key' => $general, 'a frontend\'s key' => ['MH-Integration-Key' => $frontend['MH-Integration-Key']], 'a hardware\'s key' => $this->hardwareKey()];
 
@@ -158,7 +158,7 @@ final class AppDataCallersTest extends AppDataTestCase
     private function hardwareKey(): array
     {
         $this->settings->set(IntegrationKeySettings::BUILDING_NETWORK_RANGES, ['127.0.0.0/8', '::1', '2001:db8:68::/48']);
-        [$person, $admin] = $this->signedIn([Permission::AccessHardwareManage]);
+        [$person, $admin] = $this->signedIn([Permission::AccessHardwareCreate, Permission::AccessHardwareDelete, Permission::AccessHardwareEdit, Permission::AccessHardwareEndDemonstration, Permission::AccessHardwareInstallRelease, Permission::AccessHardwareStartDemonstration, Permission::AccessHardwareReleaseCreate, Permission::AccessHardwareReleaseDelete]);
         $added = $this->callOperation('POST', '/api/v1/hardware', ['name' => 'Reader '.bin2hex(random_bytes(4)), 'type' => 'reader'], $admin)->assertStatus(201);
 
         return ['MH-Integration-Key' => DeviceKeys::make($this->app, (new Hardware)->newQuery()->where('public_id', (string) $added->json('id'))->sole(), $person->publicId())->text->text()];
@@ -182,6 +182,6 @@ final class AppDataCallersTest extends AppDataTestCase
         $secret = $this->app->make(SinglePurposeLinks::class)->issue(SinglePurposeLinkType::PayOverdue, $person->public_id);
         $this->assertIsString($secret);
 
-        return ['Authorization' => 'Bearer '.$this->callOperation('POST', '/api/v1/linkExchanges', ['secret' => $secret])->assertStatus(201)->json('token')];
+        return ['Authorization' => 'Bearer '.$this->callOperation('POST', '/api/v1/linkSessions', ['secret' => $secret])->assertStatus(201)->json('token')];
     }
 }

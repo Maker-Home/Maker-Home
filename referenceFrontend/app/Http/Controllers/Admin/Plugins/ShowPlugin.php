@@ -110,7 +110,7 @@ final readonly class ShowPlugin
             'faultsRefusal' => $faults instanceof Refusal ? $this->refusals->forPerson($faults, 'listPluginFaults') : null,
             'firstFaults' => $page,
             'nextFaults' => $faults instanceof PluginFaultList && $faults->nextCursor !== null ? $page.'?'.http_build_query(['cursor' => $faults->nextCursor]) : null,
-            'mayChangeSettings' => $this->permissions->holds(PermissionKey::SystemPluginChangeKeys),
+            'mayChangeSettings' => $this->permissions->holds(PermissionKey::SystemPluginSettingEdit),
             'mayManage' => $this->permissions->holds(PermissionKey::SystemPluginManage),
             'testKey' => $this->keys->forForm($request, TestPlugin::FORM),
             'refusal' => $this->feedback->refusal(),

@@ -21,7 +21,7 @@ final class ListWebhookSubscriptionsTest extends HooksTestCase
         $this->app->instance(OutboundHttp::class, new FakeOutboundHttp);
         // The delivery's time is read against the clock's, so the clock stands still across the work.
         $this->freezeSecond();
-        [$adminId, $as] = $this->person([Permission::SystemWebhookSubscriptionManage, Permission::SystemWebhookSubscriptionView]);
+        [$adminId, $as] = $this->person([Permission::SystemWebhookSubscriptionCreate, Permission::SystemWebhookSubscriptionDelete, Permission::SystemWebhookSubscriptionEdit, Permission::SystemWebhookSubscriptionView]);
         [$first] = $this->subscribe($adminId, $as, [HookName::IntegrationQuiet]);
         [$removed] = $this->subscribe($adminId, $as, [HookName::IntegrationQuiet]);
         [$last] = $this->subscribe($adminId, $as, [HookName::IntegrationHeard]);
@@ -45,7 +45,7 @@ final class ListWebhookSubscriptionsTest extends HooksTestCase
     public function test_the_list_is_filtered_by_whether_a_subscription_carries_personal_data(): void
     {
         $this->app->instance(OutboundHttp::class, new FakeOutboundHttp);
-        [$adminId, $as] = $this->person([Permission::SystemWebhookSubscriptionManage, Permission::SystemWebhookSubscriptionView]);
+        [$adminId, $as] = $this->person([Permission::SystemWebhookSubscriptionCreate, Permission::SystemWebhookSubscriptionDelete, Permission::SystemWebhookSubscriptionEdit, Permission::SystemWebhookSubscriptionView]);
         [$carries] = $this->subscribe($adminId, $as, [HookName::IntegrationQuiet], true);
         [$plain] = $this->subscribe($adminId, $as, [HookName::IntegrationQuiet]);
 

@@ -117,8 +117,8 @@ final class EventLinksSetTest extends InstructorClassActsTestCase
         // Its meeting has ended, so only the submitted attendance ends the instructor's reach before the organization's days pass.
         $this->travelTo($this->meetings($class)[0]->ends_at->addMinutes(5));
         $this->setLinks($class, self::TWO, $this->signedIn(person: $teacher)[1])->assertStatus(200);
-        [, $admin] = $this->signedIn([Permission::EventsEventManage, Permission::EventsEventViewAll, Permission::EventsRosterView, Permission::EventsAttendanceTake]);
-        $this->callOperationFromRead('POST', '/api/v1/events/'.$class->public_id.'/attendanceSubmission', headers: $admin)->assertStatus(200);
+        [, $admin] = $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::EventsEventRosterView, Permission::EventsEventSubmitAttendance, Permission::EventsEventAttendanceEdit, Permission::EventsEventCheckInDelete, Permission::EventsEventCheckInEdit]);
+        $this->callOperationFromRead('POST', '/api/v1/events/'.$class->public_id.'/submitAttendance', headers: $admin)->assertStatus(200);
         // Signed in again, so the second factor is live after the days travelled.
         $this->assertNotFound($class, $this->signedIn(person: $teacher)[1], 'after attendance is submitted', 2);
         $this->setLinks($class, [self::TWO[0]], $admin)->assertStatus(200)->assertJsonPath('links', [self::TWO[0]]);
@@ -132,7 +132,7 @@ final class EventLinksSetTest extends InstructorClassActsTestCase
         $this->assertNotInstanceOf(Refusal::class, $this->app->make(EventBook::class)->cancel($class, 'The room flooded.'));
 
         $this->assertNotFound($class, $as, 'the instructor of a canceled class', 2);
-        [, $admin] = $this->signedIn([Permission::EventsEventManage, Permission::EventsEventViewAll]);
+        [, $admin] = $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView]);
         $this->setLinks($class, [], $admin)->assertStatus(409)->assertJsonPath('error.code', 'eventCanceled');
         $this->assertSame(['Slides', 'Safety video'], $this->titles($class), 'They are kept.');
     }
@@ -140,7 +140,7 @@ final class EventLinksSetTest extends InstructorClassActsTestCase
     public function test_the_events_role_a_personal_token_of_the_instructor_and_a_key_each_set_them_and_a_lapsed_second_factor_is_asked_again(): void
     {
         [$event, $teacher] = $this->taughtEvent();
-        [, $admin] = $this->signedIn([Permission::EventsEventManage, Permission::EventsEventViewAll]);
+        [, $admin] = $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView]);
         $this->setLinks($event, [self::TWO[0]], $admin)->assertStatus(200)->assertJsonPath('links', [self::TWO[0]]);
 
         $lapsed = $this->callers->signedIn($teacher, secondFactor: false)['headers'];
@@ -160,8 +160,8 @@ final class EventLinksSetTest extends InstructorClassActsTestCase
     public function test_a_range_is_set_only_where_the_instructor_teaches_every_event_of_it_and_one_refusal_sets_none(): void
     {
         [$event, $teacher] = $this->taughtEvent();
-        [, $admin] = $this->signedIn([Permission::EventsEventManage, Permission::EventsEventViewAll]);
-        $made = (array) $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/repeats', ['recurrence' => ['frequency' => 'weekly', 'count' => 3]], [...$admin, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])->assertStatus(201)->json('items');
+        [, $admin] = $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView]);
+        $made = (array) $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/repeat', ['recurrence' => ['frequency' => 'weekly', 'count' => 3]], [...$admin, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])->assertStatus(201)->json('items');
         $run = [$event, ...array_map(fn (array $one): Event => $this->stored(Event::class)->where('public_id', $one['id'])->sole(), $made)];
         $this->assertCount(3, $run);
         $this->assertTrue($this->app->make(EventInstructors::class)->set($run[2], [$this->people->withSignIn()]));
@@ -184,11 +184,11 @@ final class EventLinksSetTest extends InstructorClassActsTestCase
     {
         [$event, $teacher] = $this->taughtEvent();
         [$other] = $this->taughtEvent(12);
-        [, $admin] = $this->signedIn([Permission::EventsEventManage, Permission::EventsEventViewAll]);
+        [, $admin] = $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView]);
         $this->setLinks($event, self::TWO, $admin)->assertStatus(200);
         $this->setLinks($other, [self::TWO[1]], $admin)->assertStatus(200);
 
-        $made = (array) $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/repeats', ['recurrence' => ['frequency' => 'weekly', 'count' => 3]], [...$admin, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])->assertStatus(201)->json('items');
+        $made = (array) $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/repeat', ['recurrence' => ['frequency' => 'weekly', 'count' => 3]], [...$admin, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])->assertStatus(201)->json('items');
         $this->assertSame([self::TWO, self::TWO], array_map(static fn (array $one): mixed => $one['links'], $made), 'Each repeat lists the links of the event it copies.');
         $this->assertSame(['Safety video'], $this->titles($other), 'Another event is left as it is.');
 

@@ -98,7 +98,7 @@ final class SeatsFilledMetricTest extends EventsTestCase
 
     public function test_it_is_left_out_without_the_permission_to_view_every_event(): void
     {
-        [, $both] = $this->signedIn([Permission::ReportsMetricView, Permission::EventsEventViewAll]);
+        [, $both] = $this->signedIn([Permission::ReportsMetricView, Permission::EventsEventView, Permission::EventsEventPublisherView]);
         [, $metricsOnly] = $this->signedIn([Permission::ReportsMetricView]);
         $path = '/api/v1/metrics?key='.EventMetrics::SEATS_FILLED;
 

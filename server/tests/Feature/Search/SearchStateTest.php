@@ -21,7 +21,7 @@ final class SearchStateTest extends SearchTestCase
 {
     public function test_the_state_answers_each_group_s_records_and_documents_in_the_fixed_order(): void
     {
-        [, $admin] = $this->signedIn([Permission::SystemSearchView]);
+        [, $admin] = $this->signedIn([Permission::SystemSearchStateView]);
         foreach (['Ada Counted', 'Bea Counted'] as $name) {
             $this->peopleSource->offer($this->people->person(name: $name));
         }
@@ -40,7 +40,7 @@ final class SearchStateTest extends SearchTestCase
 
     public function test_a_collection_not_yet_made_holds_no_document_and_a_down_engine_is_an_answer_with_no_documents(): void
     {
-        [, $admin] = $this->signedIn([Permission::SystemSearchView]);
+        [, $admin] = $this->signedIn([Permission::SystemSearchStateView]);
         $this->peopleSource->offer($this->people->person(name: 'Dee Unmade'));
 
         $unmade = $this->callOperation('GET', '/api/v1/searchState', null, $admin)->assertStatus(200);
@@ -54,12 +54,12 @@ final class SearchStateTest extends SearchTestCase
 
     public function test_where_search_is_not_set_up_the_state_says_so_and_a_rebuild_is_refused_and_nothing_is_pushed(): void
     {
-        [, $admin] = $this->signedIn([Permission::SystemSearchView, Permission::SystemSearchManage]);
+        [, $admin] = $this->signedIn([Permission::SystemSearchStateView, Permission::SystemSearchStateRebuild]);
         $this->bindNoEngine();
         $before = $this->waiting();
 
         $state = $this->callOperation('GET', '/api/v1/searchState', null, $admin)->assertStatus(200);
-        $rebuild = $this->callOperation('POST', '/api/v1/searchRebuilds', [], $admin)->assertStatus(503);
+        $rebuild = $this->callOperation('POST', '/api/v1/searchState/rebuild', [], $admin)->assertStatus(503);
 
         $this->assertSame([false, false, false], [$state->json('setUp'), $state->json('working'), $state->json('rebuilding')]);
         $this->assertSame([null, null], array_column((array) $state->json('groups'), 'documents'));
@@ -69,13 +69,13 @@ final class SearchStateTest extends SearchTestCase
 
     public function test_a_rebuild_is_answered_at_once_with_what_was_ordered_and_one_job_rebuilds_the_copy(): void
     {
-        [, $admin] = $this->signedIn([Permission::SystemSearchManage]);
+        [, $admin] = $this->signedIn([Permission::SystemSearchStateRebuild]);
         $person = $this->people->person(name: 'Eli Rebuilt');
         $this->peopleSource->offer($person);
         $this->eventsSource->write('evtRebuilt1', 'Rebuilt evening');
         $before = $this->waiting();
 
-        $one = $this->callOperation('POST', '/api/v1/searchRebuilds', ['group' => 'people'], $admin)->assertStatus(202);
+        $one = $this->callOperation('POST', '/api/v1/searchState/rebuild', ['group' => 'people'], $admin)->assertStatus(202);
 
         $this->assertSame($before + 1, $this->waiting(), 'One job is pushed.');
         $this->assertSame('people', $one->json('group'));
@@ -86,7 +86,7 @@ final class SearchStateTest extends SearchTestCase
         $this->assertSame([$person->public_id], array_keys($this->engine->documents('testPeople')));
         $this->assertSame([], $this->engine->documents('testEvents'), 'Only the group ordered is rebuilt.');
 
-        $all = $this->callOperation('POST', '/api/v1/searchRebuilds', [], $admin)->assertStatus(202);
+        $all = $this->callOperation('POST', '/api/v1/searchState/rebuild', [], $admin)->assertStatus(202);
         $this->assertNull($all->json('group'), 'Nothing named is every group.');
         $this->drain();
         $this->assertSame(['evtRebuilt1'], array_keys($this->engine->documents('testEvents')));
@@ -94,14 +94,14 @@ final class SearchStateTest extends SearchTestCase
 
     public function test_while_a_run_holds_the_claim_the_state_says_so_and_a_rebuild_is_a_conflict(): void
     {
-        [, $admin] = $this->signedIn([Permission::SystemSearchView, Permission::SystemSearchManage]);
+        [, $admin] = $this->signedIn([Permission::SystemSearchStateView, Permission::SystemSearchStateRebuild]);
         $before = $this->waiting();
         config(['database.connections.anotherRun' => config('database.connections.'.config('database.default'))]);
         $another = DB::connection('anotherRun');
         $another->select('SELECT pg_advisory_lock(hashtextextended(?, 0))', [SearchCopy::RUN_LOCK]);
         try {
             $state = $this->callOperation('GET', '/api/v1/searchState', null, $admin)->assertStatus(200);
-            $refused = $this->callOperation('POST', '/api/v1/searchRebuilds', [], $admin)->assertStatus(409);
+            $refused = $this->callOperation('POST', '/api/v1/searchState/rebuild', [], $admin)->assertStatus(409);
         } finally {
             $another->select('SELECT pg_advisory_unlock(hashtextextended(?, 0))', [SearchCopy::RUN_LOCK]);
             $another->disconnect();
@@ -132,21 +132,21 @@ final class SearchStateTest extends SearchTestCase
 
     public function test_each_asks_its_own_permission_and_the_widest_scope(): void
     {
-        [, $viewer] = $this->signedIn([Permission::SystemSearchView]);
+        [, $viewer] = $this->signedIn([Permission::SystemSearchStateView]);
         [, $member] = $this->signedIn();
-        [$admin] = $this->signedIn([Permission::SystemSearchView, Permission::SystemSearchManage]);
+        [$admin] = $this->signedIn([Permission::SystemSearchStateView, Permission::SystemSearchStateRebuild]);
 
-        $this->callOperation('POST', '/api/v1/searchRebuilds', [], $viewer)->assertStatus(403)->assertJsonPath('error.permission', 'system.search.manage');
-        $this->callOperation('GET', '/api/v1/searchState', null, $member)->assertStatus(403)->assertJsonPath('error.permission', 'system.search.view');
+        $this->callOperation('POST', '/api/v1/searchState/rebuild', [], $viewer)->assertStatus(403)->assertJsonPath('error.permission', 'system.searchState.rebuild');
+        $this->callOperation('GET', '/api/v1/searchState', null, $member)->assertStatus(403)->assertJsonPath('error.permission', 'system.searchState.view');
     }
 
     public function test_a_field_not_declared_a_group_that_is_none_and_a_blank_group_are_refused(): void
     {
-        [, $admin] = $this->signedIn([Permission::SystemSearchManage]);
+        [, $admin] = $this->signedIn([Permission::SystemSearchStateRebuild]);
         $before = $this->waiting();
 
         foreach ([['groups' => 'people'], ['group' => 'nothing'], ['group' => ''], ['group' => null]] as $body) {
-            $this->callOperation('POST', '/api/v1/searchRebuilds', $body, $admin)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+            $this->callOperation('POST', '/api/v1/searchState/rebuild', $body, $admin)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
         }
 
         $this->assertSame($before, $this->waiting());

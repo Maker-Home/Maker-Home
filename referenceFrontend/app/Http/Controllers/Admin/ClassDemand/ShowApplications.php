@@ -53,7 +53,7 @@ final readonly class ShowApplications
      */
     public function __invoke(Request $request): Response
     {
-        $unopened = $this->pages->unlessRoleGives(PermissionKey::EventsInstructorApplicationView, ClassDemandTabs::TITLE);
+        $unopened = $this->pages->unlessRoleGives(PermissionKey::EventsInstructorApplicationView, PermissionKey::EventsInstructorApplicationMineView, ClassDemandTabs::TITLE);
         if ($unopened !== null) {
             return $unopened;
         }

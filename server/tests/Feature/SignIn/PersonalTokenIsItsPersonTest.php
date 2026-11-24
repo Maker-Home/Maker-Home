@@ -35,8 +35,8 @@ final class PersonalTokenIsItsPersonTest extends SignInTestCase
         $keys = DB::table('integration_keys')->count();
         $calls = [
             ['POST', '/api/v1/people/'.$person->public_id.'/personalTokens', ['name' => 'Another script']],
-            ['POST', '/api/v1/integrationKeys', ['name' => 'A key', 'permissions' => ['members.person.view']]],
-            ['POST', '/api/v1/integrationKeys/'.$this->unknownId().'/replacements', null],
+            ['POST', '/api/v1/integrationKeys', ['name' => 'A key', 'permissions' => ['members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view']]],
+            ['POST', '/api/v1/integrationKeys/'.$this->unknownId().'/replace', null],
         ];
 
         foreach ($calls as [$method, $path, $body]) {
@@ -99,7 +99,7 @@ final class PersonalTokenIsItsPersonTest extends SignInTestCase
         $signedIn = $this->callers->signedIn();
         $person = $signedIn['person'];
         $personal = $this->callers->withPersonalToken($person);
-        $path = '/api/v1/people/'.$person->public_id.'/calendarFeedAddresses';
+        $path = '/api/v1/people/'.$person->public_id.'/calendarFeed/resetAddress';
 
         $this->callOperation('POST', $path, headers: $signedIn['headers'])->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
         $this->callOperation('POST', $path, headers: $personal['headers'])->assertStatus(201);

@@ -26,7 +26,7 @@ final class NotificationPreferenceOperationsTest extends NotificationChoicesTest
     {
         $optional = $this->declareNotification(canBeTurnedOff: true);
         $posted = $this->declareNotification(audience: Audience::Channel);
-        [$person, $own] = $this->signedInWithPersonalToken([Permission::MessagesPreferenceView]);
+        [$person, $own] = $this->signedInWithPersonalToken([Permission::MessagesNotificationPreferenceView, Permission::MessagesTextConsentView]);
 
         $answer = $this->callOperation('GET', "/api/v1/people/{$person->public_id}/notificationPreferences?limit=200", headers: $own);
 
@@ -40,7 +40,7 @@ final class NotificationPreferenceOperationsTest extends NotificationChoicesTest
 
     public function test_a_notice_about_a_failed_payment_is_listed_as_going_everywhere(): void
     {
-        [$person, $own] = $this->signedInWithPersonalToken([Permission::MessagesPreferenceView]);
+        [$person, $own] = $this->signedInWithPersonalToken([Permission::MessagesNotificationPreferenceView, Permission::MessagesTextConsentView]);
 
         $items = array_column((array) $this->callOperation('GET', "/api/v1/people/{$person->public_id}/notificationPreferences?limit=200", headers: $own)->assertStatus(200)->json('items'), null, 'notificationKey');
 
@@ -53,7 +53,7 @@ final class NotificationPreferenceOperationsTest extends NotificationChoicesTest
         $plugin = $this->transport(['carriesEmail', 'carriesChat']);
         $notice = $this->declareNotification(canBeTurnedOff: true);
         $person = $this->knownPerson();
-        [, $own] = $this->signedIn([Permission::MessagesPreferenceChange, Permission::MessagesPreferenceView], person: $person);
+        [, $own] = $this->signedIn([Permission::MessagesNotificationPreferenceMineEdit, Permission::MessagesNotificationPreferenceView, Permission::MessagesTextConsentView], person: $person);
         $account = $this->tieChat($person, $plugin);
 
         $changed = $this->callOperation('PUT', "/api/v1/people/{$person->public_id}/notificationPreferences/{$notice->key}", ['channels' => ['chatDirectMessage', 'email']], $this->withRowTagOf("/api/v1/people/{$person->public_id}/notificationPreferences?limit=200", 'notificationKey', $notice->key, $own));
@@ -72,7 +72,7 @@ final class NotificationPreferenceOperationsTest extends NotificationChoicesTest
         $optional = $this->declareNotification(canBeTurnedOff: true);
         $kept = $this->declareNotification(canBeTurnedOff: false);
         $person = $this->knownPerson();
-        [, $own] = $this->signedIn([Permission::MessagesPreferenceChange], person: $person);
+        [, $own] = $this->signedIn([Permission::MessagesNotificationPreferenceMineEdit], person: $person);
 
         $this->callOperation('PUT', "/api/v1/people/{$person->public_id}/notificationPreferences/{$optional->key}", ['channels' => []], $own)
             ->assertStatus(200)->assertJsonPath('wanted', false)->assertJsonPath('chosenChannels', []);
@@ -90,7 +90,7 @@ final class NotificationPreferenceOperationsTest extends NotificationChoicesTest
         $this->transport();
         $kept = $this->declareNotification(canBeTurnedOff: false);
         $person = $this->knownPerson();
-        [, $own] = $this->signedIn([Permission::MessagesPreferenceChange], person: $person);
+        [, $own] = $this->signedIn([Permission::MessagesNotificationPreferenceMineEdit], person: $person);
 
         $this->callOperation('PUT', "/api/v1/people/{$person->public_id}/notificationPreferences/{$kept->key}", ['channels' => ['chatDirectMessage']], $own)->assertStatus(200);
         $this->sendTo($kept, $person);
@@ -104,7 +104,7 @@ final class NotificationPreferenceOperationsTest extends NotificationChoicesTest
         $kept = $this->declareNotification(canBeTurnedOff: false);
         $optional = $this->declareNotification(canBeTurnedOff: true);
         $person = $this->knownPerson();
-        [, $own] = $this->signedIn([Permission::MessagesPreferenceChange], person: $person);
+        [, $own] = $this->signedIn([Permission::MessagesNotificationPreferenceMineEdit], person: $person);
         $this->outbox->refused[] = $this->tieChat($person, $plugin);
         foreach ([$kept, $optional] as $notice) {
             $this->callOperation('PUT', "/api/v1/people/{$person->public_id}/notificationPreferences/{$notice->key}", ['channels' => ['chatDirectMessage']], $own)->assertStatus(200);
@@ -122,7 +122,7 @@ final class NotificationPreferenceOperationsTest extends NotificationChoicesTest
         $texted = $this->declareTextNotice();
         $mailed = $this->declareNotification(canBeTurnedOff: true);
         $person = $this->knownPerson();
-        [, $own] = $this->signedIn([Permission::MessagesPreferenceChange], person: $person);
+        [, $own] = $this->signedIn([Permission::MessagesNotificationPreferenceMineEdit], person: $person);
         $path = "/api/v1/people/{$person->public_id}/notificationPreferences/{$texted->key}";
 
         $this->callOperation('PUT', $path, ['channels' => ['text']], $own)
@@ -142,8 +142,8 @@ final class NotificationPreferenceOperationsTest extends NotificationChoicesTest
         $notice = $this->declareNotification(canBeTurnedOff: true);
         $posted = $this->declareNotification(audience: Audience::Channel);
         $subject = $this->people->person();
-        [, $asStranger] = $this->signedIn([Permission::MessagesPreferenceView, Permission::MessagesPreferenceChange]);
-        [$admin, $asAdmin] = $this->signedIn([Permission::MessagesPreferenceView, Permission::MessagesPreferenceChange]);
+        [, $asStranger] = $this->signedIn([Permission::MessagesNotificationPreferenceView, Permission::MessagesTextConsentView, Permission::MessagesNotificationPreferenceMineEdit]);
+        [$admin, $asAdmin] = $this->signedIn([Permission::MessagesNotificationPreferenceView, Permission::MessagesTextConsentView, Permission::MessagesNotificationPreferenceMineEdit]);
         $this->permissions->reach($admin->publicId(), $subject->public_id);
         $base = "/api/v1/people/{$subject->public_id}/notificationPreferences";
 
@@ -165,7 +165,7 @@ final class NotificationPreferenceOperationsTest extends NotificationChoicesTest
 
     public function test_listing_refuses_what_its_declarations_refuse(): void
     {
-        [$person, $as] = $this->signedIn([Permission::MessagesPreferenceView]);
+        [$person, $as] = $this->signedIn([Permission::MessagesNotificationPreferenceView, Permission::MessagesTextConsentView]);
         $path = "/api/v1/people/{$person->public_id}/notificationPreferences";
 
         $this->callOperation('GET', $path)->assertStatus(401);

@@ -65,7 +65,7 @@ final readonly class ChangeRequestItems
             }
             $shown[$item->id] = [
                 'line' => self::line($request, $events[$eventId]),
-                'link' => $this->access->holds(PermissionKey::EventsChangeRequestView)
+                'link' => $this->access->holds(PermissionKey::EventsEventChangeRequestView, PermissionKey::EventsEventChangeRequestMineView)
                     ? ['label' => 'The request', 'address' => $this->urls->route('admin.events.changeRequests.show', ['eventId' => $eventId, 'eventChangeRequestId' => $request->id])]
                     : null,
             ];

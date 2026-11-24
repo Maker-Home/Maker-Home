@@ -43,7 +43,7 @@ final class DoubleBookingFormsTest extends EventsScreenTestCase
 
     public function test_times_that_clash_in_edit_save_nothing_after_and_save_anyway_sends_the_form_again_with_the_double_booking_allowed(): void
     {
-        $this->holding(PermissionKey::EventsEventManage, PermissionKey::EventsEventViewAll);
+        $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->scriptChoices();
         $event = self::managed();
         $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, $event);
@@ -70,14 +70,14 @@ final class DoubleBookingFormsTest extends EventsScreenTestCase
 
     public function test_a_repeat_that_clashes_after_the_times_were_saved_comes_back_with_the_times_as_saved_and_save_anyway_sends_the_repeat_alone(): void
     {
-        $this->holding(PermissionKey::EventsEventManage, PermissionKey::EventsEventViewAll);
+        $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->scriptChoices();
         $event = self::managed();
         $meeting = $event['meetings'][0];
         $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, $event);
         $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/meetings', 200, $event);
-        $this->api->answer('POST', '/api/v1/events/'.self::EVENT.'/repeats', 409, self::refused('areaClash', self::WORDS, ['recurrence' => self::WORDS]));
-        $this->api->answer('POST', '/api/v1/events/'.self::EVENT.'/repeats', 201, ['items' => [self::managed()]]);
+        $this->api->answer('POST', '/api/v1/events/'.self::EVENT.'/repeat', 409, self::refused('areaClash', self::WORDS, ['recurrence' => self::WORDS]));
+        $this->api->answer('POST', '/api/v1/events/'.self::EVENT.'/repeat', 201, ['items' => [self::managed()]]);
         $repeat = ['repeat' => 'weekly', 'recurrence' => ['count' => '2'], 'ends' => 'after'];
         $moved = [...self::unchangedEdit($event), 'idempotencyKey' => self::KEY, ...$repeat];
         $moved['meetings'][0]['startsAt'] = self::typed(self::at('+3 days'));
@@ -96,7 +96,7 @@ final class DoubleBookingFormsTest extends EventsScreenTestCase
         $this->assertMatchesRegularExpression('/name="recurrence\[count\]" value="2"/', (string) $page->getContent(), 'The rule is kept as sent.');
         $this->assertNotSame(self::KEY, $key[1] ?? self::KEY, 'Save anyway sends a key of its own.');
         $this->assertCount(1, $this->api->callsTo('PUT', '/api/v1/events/'.self::EVENT.'/meetings'), 'The times were saved once, and Save anyway moves nothing.');
-        $call = $this->api->callsTo('POST', '/api/v1/events/'.self::EVENT.'/repeats')[1];
+        $call = $this->api->callsTo('POST', '/api/v1/events/'.self::EVENT.'/repeat')[1];
         $weekday = strtoupper(substr((new \DateTimeImmutable($meeting['startsAt']))->setTimezone(new \DateTimeZone(self::ZONE))->format('D'), 0, 2));
         $this->assertSame(['recurrence' => ['frequency' => 'weekly', 'interval' => 1, 'byDay' => [$weekday], 'count' => 2], 'allowDoubleBooking' => true], $call['body']);
     }

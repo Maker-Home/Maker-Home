@@ -146,8 +146,8 @@ final class HooksRealPermissionsTest extends ApiTestCase
         $headers = [...$manager, 'Idempotency-Key' => 'replayWebhookDelivery-'.$deliveryId];
         $queued = DB::table('jobs')->count();
 
-        $first = $this->callOperation('POST', '/api/v1/webhookDeliveries/'.$deliveryId.'/replays', headers: $headers)->assertStatus(202);
-        $again = $this->callOperation('POST', '/api/v1/webhookDeliveries/'.$deliveryId.'/replays', headers: $headers)->assertStatus(202);
+        $first = $this->callOperation('POST', '/api/v1/webhookDeliveries/'.$deliveryId.'/replay', headers: $headers)->assertStatus(202);
+        $again = $this->callOperation('POST', '/api/v1/webhookDeliveries/'.$deliveryId.'/replay', headers: $headers)->assertStatus(202);
 
         $this->assertSame($first->json(), $again->json());
         $this->assertSame($queued + 1, DB::table('jobs')->count(), 'One sending queued, however often the same press is sent.');
@@ -172,14 +172,14 @@ final class HooksRealPermissionsTest extends ApiTestCase
 
         $this->callOperation('GET', '/api/v1/webhookDeliveries?webhookSubscriptionId='.$id, headers: $viewer)->assertStatus(200)->assertJsonPath('items.0.id', $deliveryId);
         $this->callOperation('GET', '/api/v1/webhookDeliveries/'.$deliveryId, headers: $viewer)->assertStatus(200)->assertJsonPath('state', 'delivered');
-        $this->callOperation('POST', '/api/v1/webhookDeliveries/'.$deliveryId.'/replays', headers: $viewer)->assertStatus(403);
-        $this->callOperation('POST', '/api/v1/webhookDeliveries/'.$deliveryId.'/replays', headers: $manager)->assertStatus(202)->assertJsonPath('state', 'waiting');
+        $this->callOperation('POST', '/api/v1/webhookDeliveries/'.$deliveryId.'/replay', headers: $viewer)->assertStatus(403);
+        $this->callOperation('POST', '/api/v1/webhookDeliveries/'.$deliveryId.'/replay', headers: $manager)->assertStatus(202)->assertJsonPath('state', 'waiting');
 
         // The delivery log reads personal data, so a key to it comes from a holder of the export permission, with an end (PRM-12).
-        $replayKey = $this->makeKey($this->withRole(Level::Manage, [Permission::ReportsPersonalDataExport]), ['system.webhookDelivery.replay']);
+        $replayKey = $this->makeKey($this->withRole(Level::Manage, [Permission::ReportsReportRunExportPersonalData]), ['system.webhookDelivery.replay']);
         $viewKey = $this->makeKey($manager, ['system.webhookSubscription.view']);
         $this->app->make(WebhookSender::class)->attempt($deliveryId, 1);
-        $this->callOperation('POST', '/api/v1/webhookDeliveries/'.$deliveryId.'/replays', headers: $replayKey)->assertStatus(202);
+        $this->callOperation('POST', '/api/v1/webhookDeliveries/'.$deliveryId.'/replay', headers: $replayKey)->assertStatus(202);
         $this->callOperation('POST', '/api/v1/webhookSubscriptions', ['address' => $this->listener, 'hooks' => ['role.ended'], 'carriesPersonalData' => false], $viewKey)->assertStatus(403);
         $this->callOperationFromRead('DELETE', '/api/v1/webhookSubscriptions/'.$id, headers: $viewKey)->assertStatus(403);
         $this->callOperationFromRead('DELETE', '/api/v1/webhookSubscriptions/'.$id, headers: $replayKey)->assertStatus(403);

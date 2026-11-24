@@ -46,7 +46,7 @@ final class KeyRegistrationsTest extends AttendanceTestCase
 {
     public function test_a_key_registers_a_person_and_the_registration_and_its_audit_entry_name_the_key(): void
     {
-        $made = $this->key([Permission::EventsRegistrationManage, Permission::MembersPersonView, Permission::SystemIntegrationKeyView]);
+        $made = $this->key([Permission::EventsEventPurchaseDelete, Permission::EventsEventRegistrationCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::SystemIntegrationKeyView]);
         $member = $this->member();
         $event = $this->membersClass(price: 2500);
         $headers = ['MH-Integration-Key' => $made->text->text(), 'Idempotency-Key' => 'key-'.$this->unknownId()->value];
@@ -66,8 +66,8 @@ final class KeyRegistrationsTest extends AttendanceTestCase
 
     public function test_the_key_that_registered_is_given_only_to_a_reader_who_may_see_integration_keys(): void
     {
-        $seeing = $this->key([Permission::EventsRegistrationManage, Permission::MembersPersonView, Permission::SystemIntegrationKeyView]);
-        $unseeing = $this->key([Permission::EventsRegistrationManage, Permission::MembersPersonView]);
+        $seeing = $this->key([Permission::EventsEventPurchaseDelete, Permission::EventsEventRegistrationCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::SystemIntegrationKeyView]);
+        $unseeing = $this->key([Permission::EventsEventPurchaseDelete, Permission::EventsEventRegistrationCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $event = $this->aClass();
         $teacher = $this->member(null);
         $this->teach($event, [$teacher]);
@@ -77,13 +77,13 @@ final class KeyRegistrationsTest extends AttendanceTestCase
         $this->register($event, [...$body, 'personId' => $member->public_id], $this->as($seeing))->assertStatus(201)->assertJsonPath('registrations.0.registeredByIntegrationKeyId', $seeing->key->public_id);
         $this->register($event, [...$body, 'personId' => $other->public_id], $this->as($unseeing))->assertStatus(201)->assertJsonMissingPath('registrations.0.registeredByIntegrationKeyId');
         $stored = $this->stored(Registration::class)->where('person_id', $member->id)->sole();
-        [, $admin] = $this->signedIn([Permission::EventsRegistrationManage, Permission::MembersPersonView, Permission::SystemIntegrationKeyView]);
+        [, $admin] = $this->signedIn([Permission::EventsEventPurchaseDelete, Permission::EventsEventRegistrationCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::SystemIntegrationKeyView]);
         [, $own] = $this->signedIn(person: $member);
         [, $instructor] = $this->signedIn(person: $teacher);
 
         $this->callOperation('GET', '/api/v1/eventRegistrations/'.$stored->public_id, headers: $own)->assertStatus(200)->assertJsonPath('registeredBy', null)->assertJsonMissingPath('registeredByIntegrationKeyId');
         $roster = $this->callOperation('GET', '/api/v1/events/'.$event->public_id.'/registrations', headers: $instructor)->assertStatus(200)->assertJsonCount(2, 'items');
-        $this->callOperationFromRead('POST', '/api/v1/eventRegistrations/'.$stored->public_id.'/cancellation', ['reason' => 'Moved to another night.'], $admin)->assertStatus(200)
+        $this->callOperationFromRead('POST', '/api/v1/eventRegistrations/'.$stored->public_id.'/cancel', ['reason' => 'Moved to another night.'], $admin)->assertStatus(200)
             ->assertJsonPath('registration.registeredByIntegrationKeyId', $seeing->key->public_id);
         foreach ([0, 1] as $row) {
             $roster->assertJsonMissingPath("items.{$row}.registeredByIntegrationKeyId");
@@ -92,8 +92,8 @@ final class KeyRegistrationsTest extends AttendanceTestCase
 
     public function test_a_key_without_the_permission_is_refused_and_one_that_may_not_see_the_person_is_told_of_nobody(): void
     {
-        $unable = $this->key([Permission::MembersPersonView]);
-        $blind = $this->key([Permission::EventsRegistrationManage]);
+        $unable = $this->key([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        $blind = $this->key([Permission::EventsEventPurchaseDelete, Permission::EventsEventRegistrationCreate]);
         $member = $this->member();
         $event = $this->membersClass();
         $body = ['personId' => $member->public_id, 'reason' => 'A sample reason.', 'withoutCharge' => true];
@@ -106,7 +106,7 @@ final class KeyRegistrationsTest extends AttendanceTestCase
 
     public function test_a_key_is_held_to_the_audience_the_seats_and_the_age_line(): void
     {
-        $made = $this->key([Permission::EventsRegistrationManage, Permission::MembersPersonView]);
+        $made = $this->key([Permission::EventsEventPurchaseDelete, Permission::EventsEventRegistrationCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $full = $this->membersClass(seats: 1, price: 0);
         $this->registrations->registered($full, $this->member());
         $start = $this->at(10);
@@ -127,7 +127,7 @@ final class KeyRegistrationsTest extends AttendanceTestCase
 
     public function test_with_a_price_a_key_leaves_the_person_an_invoice_and_charges_nobody(): void
     {
-        $made = $this->key([Permission::EventsRegistrationManage, Permission::MembersPersonView]);
+        $made = $this->key([Permission::EventsEventPurchaseDelete, Permission::EventsEventRegistrationCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $member = $this->member();
         $event = $this->membersClass(price: 2500);
 
@@ -141,7 +141,7 @@ final class KeyRegistrationsTest extends AttendanceTestCase
 
     public function test_an_event_canceled_by_no_person_cancels_a_keys_registrations_naming_nobody_and_refunds_and_tells_the_person(): void
     {
-        $made = $this->key([Permission::EventsRegistrationManage, Permission::MembersPersonView]);
+        $made = $this->key([Permission::EventsEventPurchaseDelete, Permission::EventsEventRegistrationCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $paid = $this->member();
         $owing = $this->member();
         $event = $this->membersClass(price: 2500);
@@ -175,8 +175,8 @@ final class KeyRegistrationsTest extends AttendanceTestCase
 
     public function test_a_persons_token_registers_as_its_owner_a_key_beside_it_as_that_person_and_a_personal_token_is_shut_out(): void
     {
-        [$admin, $as] = $this->signedIn([Permission::EventsRegistrationManage, Permission::MembersPersonView]);
-        $made = $this->key([Permission::EventsRegistrationManage, Permission::MembersPersonView]);
+        [$admin, $as] = $this->signedIn([Permission::EventsEventPurchaseDelete, Permission::EventsEventRegistrationCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        $made = $this->key([Permission::EventsEventPurchaseDelete, Permission::EventsEventRegistrationCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $first = $this->member();
         $second = $this->member();
         $event = $this->membersClass();
@@ -195,8 +195,8 @@ final class KeyRegistrationsTest extends AttendanceTestCase
 
     public function test_while_the_column_is_pending_a_key_is_refused_and_a_persons_registration_is_taken(): void
     {
-        $made = $this->key([Permission::EventsRegistrationManage, Permission::MembersPersonView]);
-        [$admin, $as] = $this->signedIn([Permission::EventsRegistrationManage, Permission::MembersPersonView]);
+        $made = $this->key([Permission::EventsEventPurchaseDelete, Permission::EventsEventRegistrationCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [$admin, $as] = $this->signedIn([Permission::EventsEventPurchaseDelete, Permission::EventsEventRegistrationCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $first = $this->member();
         $second = $this->member();
         $event = $this->membersClass();
@@ -227,7 +227,7 @@ final class KeyRegistrationsTest extends AttendanceTestCase
     private function key(array $permissions): MadeKey
     {
         $maker = $this->people->person();
-        $this->give($maker, [Permission::SystemIntegrationKeyManage, ...$permissions]);
+        $this->give($maker, [Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace, ...$permissions]);
 
         return DB::transaction(fn (): MadeKey => $this->app->make(IntegrationKeyService::class)->make('Registrations key '.$this->unknownId()->value, $permissions, null, null, $maker->publicId()));
     }

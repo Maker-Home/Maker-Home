@@ -311,7 +311,7 @@ final readonly class AccessCheck
     public function stateRead(IntegrationKey $key, Hardware $hardware, \DateTimeImmutable $at): ?AccessUnlock
     {
         $place = $this->hardware->locationOf($hardware);
-        if (! $place instanceof Area || ! in_array(Permission::AccessCheckStart, $this->keys->standingOf($key)->held, true)) {
+        if (! $place instanceof Area || ! in_array(Permission::AccessAccessCheck, $this->keys->standingOf($key)->held, true)) {
             // Only an area is ever unlocked, and only a key that writes the entry is told to hold a latch.
             return null;
         }

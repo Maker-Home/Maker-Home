@@ -17,6 +17,7 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\Billing\ChargeAccountNow;
@@ -26,6 +27,7 @@ use App\Http\Controllers\Api\Billing\ListUpcomingRenewals;
 use App\Http\Controllers\Api\Billing\ReadAccount;
 use App\Http\Controllers\Api\Billing\ResumeRenewal;
 use App\Http\Controllers\Api\Billing\SetRenewalByInvoice;
+use App\Http\Middleware\AlsoAsks;
 use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
@@ -38,26 +40,26 @@ use App\Http\Middleware\RequireIfMatch;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/people/{personId}/account', [ReadAccount::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MoneyAccountView),
+    CheckPermission::byPath(alsoFor: [Relationship::HouseholdAdult, Relationship::Own, Relationship::Payer]),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::get('/upcomingRenewals', [ListUpcomingRenewals::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MoneyBillingView),
+    CheckPermission::byPath(resource: 'billingRun'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::get('/billingRuns', [ListBillingRuns::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MoneyBillingView),
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 // A person whose name the caller may not see is answered not found, as an id that names nobody (R129).
-Route::post('/people/{personId}/dueCharges', [ChargeAccountNow::class, '__invoke'])->middleware([
-    CheckPermission::namingPerson(Permission::MoneyBillingRun),
+Route::post('/people/{personId}/account/chargeDue', [ChargeAccountNow::class, '__invoke'])->middleware([
+    CheckPermission::byPath(namingPerson: []), AlsoAsks::using('money.invoice.adjust', 'money.invoice.pay'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
@@ -69,21 +71,21 @@ Route::post('/people/{personId}/dueCharges', [ChargeAccountNow::class, '__invoke
     RequireIfMatch::none(NoIfMatch::SafeToRepeat),
 ]);
 Route::put('/memberships/{membershipId}/renewalByInvoice', [SetRenewalByInvoice::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MoneyBillingRun),
+    CheckPermission::byPath(resource: 'membershipRenewal'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     RequireIfMatch::of('membershipId'),
 ]);
 Route::delete('/memberships/{membershipId}/renewalByInvoice', [ClearRenewalByInvoice::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MoneyBillingRun),
+    CheckPermission::byPath(resource: 'membershipRenewal'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     RequireIfMatch::of('membershipId'),
 ]);
 Route::delete('/memberships/{membershipId}/renewalHold', [ResumeRenewal::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MoneyBillingRun),
+    CheckPermission::byPath(resource: 'membershipRenewal'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),

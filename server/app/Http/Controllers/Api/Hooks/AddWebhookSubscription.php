@@ -49,7 +49,7 @@ final readonly class AddWebhookSubscription
     public function __invoke(AddWebhookSubscriptionRequest $request): AddedWebhookSubscription|Refusal
     {
         $carries = $request->carriesPersonalData();
-        if ($carries && $this->permissions->forOperation(Caller::of($request), Permission::ReportsPersonalDataExport) !== true) {
+        if ($carries && $this->permissions->forOperation(Caller::of($request), Permission::ReportsReportRunExportPersonalData) !== true) {
             return self::exportPermissionNeeded();
         }
         $address = $request->address();

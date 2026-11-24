@@ -121,11 +121,13 @@ final readonly class ItemsExpiringSoonReport implements ReportDefinition
 
     /**
      * The permission that lists the holdings.
+     *
+     * @return list<Permission>
      */
     #[\Override]
-    public function permission(): Permission
+    public function permissions(): array
     {
-        return Permission::MembersRecurringItemList;
+        return [Permission::MembersRecurringItemView];
     }
 
     /**

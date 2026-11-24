@@ -7,9 +7,9 @@ namespace App\Http\Controllers\Admin\Hardware;
 use App\ApiClient\ApiClient;
 use App\ApiClient\Hardware;
 use App\ApiClient\HardwareRelease;
+use App\ApiClient\InstallHardwareReleaseRequest;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
-use App\ApiClient\SetHardwareReleaseRequest;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\FormOutcome;
 use App\Services\Admin\HardwareReads;
@@ -26,7 +26,7 @@ use Psr\Clock\ClockInterface;
 
 /**
  * `POST /admin/hardware/updates`: Update all orders the release chosen onto each piece it fits
- * (docs/design.md HW-15), one `setHardwareRelease` for each, with the version tag and the version stated
+ * (docs/design.md HW-15), one `installHardwareRelease` for each, with the version tag and the version stated
  * that the form was drawn with for that piece ({@see ShowUpdateAllHardware}, one read of the list): each
  * piece the form named that is of the release's type, holds a working key, was seen in the last
  * {@see SEEN_WITHIN_HOURS} hours and is among those the list gives the person now. A piece that states a
@@ -113,16 +113,16 @@ final readonly class UpdateAllHardware
             if ($tag === null) {
                 continue;
             }
-            $answer = $this->api->setHardwareRelease($piece->id, new SetHardwareReleaseRequest($release->id, $this->stated($request, $piece->id)), $tag);
+            $answer = $this->api->installHardwareRelease($piece->id, new InstallHardwareReleaseRequest($release->id, $this->stated($request, $piece->id)), $tag);
             if (! $answer instanceof Refusal) {
                 $ordered++;
 
                 continue;
             }
             if ($ordered === 0 && $refused === [] && in_array(RefusalCode::tryFrom($answer->error->code), self::ASKS_THE_DIALOG, true)) {
-                return $this->outcome->refused($request, $answer, 'setHardwareRelease', self::FORM, $backTo, ['hardwareId' => $piece->id]);
+                return $this->outcome->refused($request, $answer, 'installHardwareRelease', self::FORM, $backTo, ['hardwareId' => $piece->id]);
             }
-            $refused[] = [$piece->name, $this->refusals->forPerson($answer, 'setHardwareRelease')];
+            $refused[] = [$piece->name, $this->refusals->forPerson($answer, 'installHardwareRelease')];
         }
         $said = $this->said($release, $ordered, count($pieces), $higher, $already);
         if ($refused !== []) {

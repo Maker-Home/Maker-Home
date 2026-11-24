@@ -49,9 +49,9 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
     private const string MADE = 'EventEventEventEvent09';
 
     /** Every permission the pages ask for. */
-    private const array EVERY = [PermissionKey::EventsDemandView, PermissionKey::EventsCourseView, PermissionKey::EventsEventViewAll, PermissionKey::EventsEventManage,
-        PermissionKey::EventsClassRequestView, PermissionKey::EventsClassRequestManage, PermissionKey::EventsTeachingOfferView, PermissionKey::EventsTeachingOfferDecide,
-        PermissionKey::EventsInstructorApplicationView, PermissionKey::EventsInstructorApplicationDecide];
+    private const array EVERY = [PermissionKey::EventsDemandView, PermissionKey::EventsCourseView, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit,
+        PermissionKey::EventsClassRequestView, PermissionKey::EventsClassRequestDelete, PermissionKey::EventsClassRequestEdit, PermissionKey::EventsTeachingOfferView, PermissionKey::EventsTeachingOfferAccept, PermissionKey::EventsTeachingOfferDecline,
+        PermissionKey::EventsInstructorApplicationView, PermissionKey::EventsInstructorApplicationAccept, PermissionKey::EventsInstructorApplicationDecline];
 
     /**
      * A course's demand as the API answers it.
@@ -215,7 +215,7 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
             $this->api->answer('GET', '/api/v1/courses', 200, A::list([['etag' => '"rfc998e1e5d19dd79ae6da556e9002fa8"', ...self::course(self::COURSE, 'Sample course'), 'demand' => self::demand(), 'nextClass' => $next]]));
         };
         $this->assertControlsDisabledNotLeftOut('/admin/classDemand', [PermissionKey::EventsDemandView], $script);
-        $this->holding(PermissionKey::EventsDemandView);
+        $this->holding(PermissionKey::EventsDemandView, PermissionKey::EventsDemandMineView);
         $script();
 
         $page = $this->get('/admin/classDemand')->assertOk();
@@ -283,7 +283,7 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
 
     public function test_the_tab_the_person_is_led_to_and_the_role_check_come_before_an_address_is_mended(): void
     {
-        $this->holding(PermissionKey::EventsTeachingOfferView);
+        $this->holding(PermissionKey::EventsTeachingOfferView, PermissionKey::EventsTeachingOfferMineView);
 
         $this->get('/admin/classDemand?needsTeacher=maybe')->assertStatus(302)->assertRedirect('http://localhost/admin/classDemand/offers');
     }
@@ -312,7 +312,7 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
 
     public function test_the_people_interested_in_a_course_are_drawn_under_demand_with_its_days_and_times_and_schedule_a_class(): void
     {
-        $this->holding(...[...self::EVERY, PermissionKey::MembersPersonView]);
+        $this->holding(...[...self::EVERY, PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView]);
         $this->api->answer('GET', '/api/v1/courses/'.self::COURSE, 200, ['etag' => '"rfc998e1e5d19dd79ae6da556e9002fa8"', ...self::course(self::COURSE, 'Sample course'), 'demand' => self::demand(['weekdays' => ['monday' => 2, 'saturday' => 1]])]);
         $this->api->answer('GET', '/api/v1/classRequests', 200, A::list([self::asked(), array_diff_key(self::asked(['id' => 'RequestRequestRequest02', 'etag' => '"rfd4a6a10786506b62a479e146e26f289"', 'weekdays' => [], 'timesOfDay' => []]), ['person' => true])]));
 
@@ -367,7 +367,7 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
 
     public function test_the_offers_tab_draws_each_open_offer_each_row_its_own_anchor(): void
     {
-        $this->holding(...[...self::EVERY, PermissionKey::MembersPersonView]);
+        $this->holding(...[...self::EVERY, PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView]);
         $this->api->answer('GET', '/api/v1/teachingOffers', 200, A::list([self::offer(), self::classOffer()]));
 
         $page = $this->get('/admin/classDemand/offers');
@@ -442,12 +442,12 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
     public function test_accept_of_an_application_sends_nothing_but_its_key_and_the_tab_says_who_now_teaches(): void
     {
         $this->holding(...self::EVERY);
-        $this->api->answer('POST', '/api/v1/instructorApplications/'.self::APPLICATION.'/acceptance', 200, self::application(['status' => 'accepted', 'endedAt' => self::at('now')]));
+        $this->api->answer('POST', '/api/v1/instructorApplications/'.self::APPLICATION.'/accept', 200, self::application(['status' => 'accepted', 'endedAt' => self::at('now')]));
 
         $this->from('/admin/classDemand/applications')->post('/admin/classDemand/applications/'.self::APPLICATION.'/acceptance', ['etag' => self::TAG, 'idempotencyKey' => str_repeat('e', 32)])
             ->assertRedirect('http://localhost/admin/classDemand/applications');
 
-        $call = $this->api->callsTo('POST', '/api/v1/instructorApplications/'.self::APPLICATION.'/acceptance')[0];
+        $call = $this->api->callsTo('POST', '/api/v1/instructorApplications/'.self::APPLICATION.'/accept')[0];
         $this->assertNull($call['body']);
         $this->assertSame(str_repeat('e', 32), $call['headers']['Idempotency-Key'] ?? null);
         $this->api->answer('GET', '/api/v1/instructorApplications', 200, A::list([]));
@@ -460,7 +460,7 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
         $drawn = '"r3410f8af538b913e14668a4ba7c3b873"';
         $tab = 'http://localhost/admin/classDemand/applications';
         $this->api->answer('GET', '/api/v1/instructorApplications', 200, A::list([self::application()]));
-        $this->api->answer('POST', '/api/v1/instructorApplications/'.self::APPLICATION.'/acceptance', 412, self::refused('changedSinceRead', 'Someone changed this since you opened it. Open it again and make your change there.'));
+        $this->api->answer('POST', '/api/v1/instructorApplications/'.self::APPLICATION.'/accept', 412, self::refused('changedSinceRead', 'Someone changed this since you opened it. Open it again and make your change there.'));
         $this->api->answer('GET', '/api/v1/instructorApplications', 200, A::list([self::application(['etag' => '"r0000000000000000000000000000beef"'])]));
         $accept = '#action="[^"]*/admin/classDemand/applications/'.self::APPLICATION.'/acceptance".*?name="etag" value="([^"]*)"#s';
 
@@ -470,7 +470,7 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
         preg_match($accept, $again, $kept);
 
         $this->assertSame($drawn, html_entity_decode($first[1] ?? ''));
-        $this->assertSame($drawn, $this->api->callsTo('POST', '/api/v1/instructorApplications/'.self::APPLICATION.'/acceptance')[0]['headers']['If-Match'] ?? null);
+        $this->assertSame($drawn, $this->api->callsTo('POST', '/api/v1/instructorApplications/'.self::APPLICATION.'/accept')[0]['headers']['If-Match'] ?? null);
         $this->assertStringContainsString('Someone changed this since you opened it. Open it again and make your change there.', $again);
         $this->assertSame($drawn, html_entity_decode($kept[1] ?? ''), 'The refused row keeps the tag it sent.');
     }
@@ -478,7 +478,7 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
     public function test_a_refused_accept_of_an_application_is_shown_at_the_top_of_its_tab(): void
     {
         $this->holding(...self::EVERY);
-        $this->api->answer('POST', '/api/v1/instructorApplications/'.self::APPLICATION.'/acceptance', 409, self::refused('applicationEnded', 'This application was already answered.'));
+        $this->api->answer('POST', '/api/v1/instructorApplications/'.self::APPLICATION.'/accept', 409, self::refused('applicationEnded', 'This application was already answered.'));
 
         $this->from('/admin/classDemand/applications')->post('/admin/classDemand/applications/'.self::APPLICATION.'/acceptance', ['etag' => self::TAG, 'idempotencyKey' => str_repeat('f', 32)])
             ->assertRedirect('http://localhost/admin/classDemand/applications');
@@ -491,7 +491,7 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
     {
         $this->holding(...self::EVERY);
         $words = 'You can\'t accept your own application: the course\'s instructor certification carries permissions. Another person who may grant it can.';
-        $this->api->answer('POST', '/api/v1/instructorApplications/'.self::APPLICATION.'/acceptance', 422, self::refused('ownRecord', $words));
+        $this->api->answer('POST', '/api/v1/instructorApplications/'.self::APPLICATION.'/accept', 422, self::refused('ownRecord', $words));
 
         $this->from('/admin/classDemand/applications')->post('/admin/classDemand/applications/'.self::APPLICATION.'/acceptance', ['etag' => self::TAG, 'idempotencyKey' => str_repeat('h', 32)])
             ->assertRedirect('http://localhost/admin/classDemand/applications');
@@ -524,7 +524,7 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
         $this->assertControlsDisabledNotLeftOut('/admin/classDemand/applications?courseId='.self::COURSE, [PermissionKey::EventsInstructorApplicationView], function (): void {
             $this->api->answer('GET', '/api/v1/instructorApplications', 200, A::list([self::application()]));
         });
-        $this->holding(PermissionKey::EventsInstructorApplicationView);
+        $this->holding(PermissionKey::EventsInstructorApplicationView, PermissionKey::EventsInstructorApplicationMineView);
         $this->api->answer('GET', '/api/v1/instructorApplications', 200, A::list([self::application()]));
 
         $page = $this->get('/admin/classDemand/applications')->assertOk();
@@ -536,7 +536,7 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
 
     public function test_without_the_permission_to_view_applications_their_tab_is_drawn_disabled(): void
     {
-        $this->holding(PermissionKey::EventsTeachingOfferView);
+        $this->holding(PermissionKey::EventsTeachingOfferView, PermissionKey::EventsTeachingOfferMineView);
         $this->api->answer('GET', '/api/v1/teachingOffers', 200, A::list([]));
 
         $this->get('/admin/classDemand/offers')->assertOk()
@@ -546,7 +546,7 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
 
     public function test_the_menu_entry_opens_on_the_applications_tab_for_a_person_who_may_view_applications_alone(): void
     {
-        $this->holding(PermissionKey::EventsInstructorApplicationView);
+        $this->holding(PermissionKey::EventsInstructorApplicationView, PermissionKey::EventsInstructorApplicationMineView);
         $this->api->answer('GET', '/api/v1/queues', 200, A::list([]));
 
         $this->get('/admin')->assertOk()->assertSee('href="http://localhost/admin/classDemand"', false);
@@ -648,12 +648,12 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
     public function test_accept_for_a_class_sends_nothing_but_its_key_and_the_tab_says_so(): void
     {
         $this->holding(...self::EVERY);
-        $this->api->answer('POST', '/api/v1/teachingOffers/'.self::CLASS_OFFER.'/acceptance', 200, ['etag' => '"r3442c5e84bf2a233de448acc3ba1263f"', ...self::classOffer(), 'status' => 'accepted']);
+        $this->api->answer('POST', '/api/v1/teachingOffers/'.self::CLASS_OFFER.'/accept', 200, ['etag' => '"r3442c5e84bf2a233de448acc3ba1263f"', ...self::classOffer(), 'status' => 'accepted']);
 
         $this->from('/admin/classDemand/offers')->post('/admin/classDemand/offers/'.self::CLASS_OFFER.'/acceptance', ['etag' => self::TAG, 'idempotencyKey' => str_repeat('a', 32)])
             ->assertRedirect('http://localhost/admin/classDemand/offers');
 
-        $call = $this->api->callsTo('POST', '/api/v1/teachingOffers/'.self::CLASS_OFFER.'/acceptance')[0];
+        $call = $this->api->callsTo('POST', '/api/v1/teachingOffers/'.self::CLASS_OFFER.'/accept')[0];
         $this->assertSame([], $call['body']);
         $this->assertSame(str_repeat('a', 32), $call['headers']['Idempotency-Key'] ?? null);
         $this->api->answer('GET', '/api/v1/teachingOffers', 200, A::list([]));
@@ -666,7 +666,7 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
         $this->api->answer('GET', '/api/v1/courses/'.self::COURSE, 200, ['etag' => '"rfc998e1e5d19dd79ae6da556e9002fa8"', ...self::course(self::COURSE, 'Sample course'), 'demand' => self::demand(['weekdays' => ['monday' => 1, 'saturday' => 4, 'sunday' => 3]])]);
         $this->scriptChoices();
         $this->api->answer('GET', '/api/v1/teachingOffers', 200, A::list([self::offer()]));
-        $this->api->answer('POST', '/api/v1/teachingOffers/'.self::COURSE_OFFER.'/acceptance', 200, ['etag' => '"r9a95218036f3ea58d0d6eeadbb39684d"', ...self::offer(), 'status' => 'accepted', 'event' => ['id' => self::MADE, 'etag' => '"r9bf8a2f8e8ca141fa16213e5e8fd9329"', 'title' => 'Sample course', 'startsAt' => self::at('+17 days')]]);
+        $this->api->answer('POST', '/api/v1/teachingOffers/'.self::COURSE_OFFER.'/accept', 200, ['etag' => '"r9a95218036f3ea58d0d6eeadbb39684d"', ...self::offer(), 'status' => 'accepted', 'event' => ['id' => self::MADE, 'etag' => '"r9bf8a2f8e8ca141fa16213e5e8fd9329"', 'title' => 'Sample course', 'startsAt' => self::at('+17 days')]]);
         $form = '/admin/classDemand/offers/'.self::COURSE_OFFER.'/accept';
 
         $page = $this->get($form);
@@ -677,7 +677,7 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
         $this->from($form)->post('/admin/classDemand/offers/'.self::COURSE_OFFER.'/acceptance', ['etag' => self::TAG, 'idempotencyKey' => str_repeat('b', 32), 'start' => $chosen, 'endsAt' => '', 'areaId' => self::AREA])
             ->assertRedirect('http://localhost/admin/events/'.self::MADE);
 
-        $call = $this->api->callsTo('POST', '/api/v1/teachingOffers/'.self::COURSE_OFFER.'/acceptance')[0];
+        $call = $this->api->callsTo('POST', '/api/v1/teachingOffers/'.self::COURSE_OFFER.'/accept')[0];
         $this->assertSame(['startsAt' => self::at('+17 days'), 'areaId' => self::AREA], $call['body']);
         $this->assertSame(str_repeat('b', 32), $call['headers']['Idempotency-Key'] ?? null);
     }
@@ -686,7 +686,7 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
     {
         $this->holding(...self::EVERY);
         $clash = 'Area one is held then by Open night, from 6:00 pm to 9:00 pm.';
-        $acceptance = '/api/v1/teachingOffers/'.self::COURSE_OFFER.'/acceptance';
+        $acceptance = '/api/v1/teachingOffers/'.self::COURSE_OFFER.'/accept';
         $this->api->answer('POST', $acceptance, 409, self::refused('areaClash', $clash));
         $this->api->answer('POST', $acceptance, 200, ['etag' => '"r9a95218036f3ea58d0d6eeadbb39684d"', ...self::offer(), 'status' => 'accepted', 'event' => ['id' => self::MADE, 'etag' => '"r9bf8a2f8e8ca141fa16213e5e8fd9329"', 'title' => 'Sample course', 'startsAt' => self::at('+20 days')]]);
         $form = '/admin/classDemand/offers/'.self::COURSE_OFFER.'/accept';
@@ -736,7 +736,7 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $suggestions);
 
         $applications = 'http://localhost/admin/classDemand/applications';
-        $this->api->answer('POST', '/api/v1/instructorApplications/'.self::APPLICATION.'/acceptance', 409, self::refused('applicationEnded', 'This application was already answered.'));
+        $this->api->answer('POST', '/api/v1/instructorApplications/'.self::APPLICATION.'/accept', 409, self::refused('applicationEnded', 'This application was already answered.'));
         $this->call('POST', $applications.'/'.self::APPLICATION.'/acceptance', ['etag' => self::TAG, 'idempotencyKey' => str_repeat('f', 32)], [], [], InPlace::pressed('applicationsList', $applications))
             ->assertRedirect($applications);
         $this->api->answer('GET', '/api/v1/instructorApplications', 200, A::list([self::application()]));
@@ -762,7 +762,7 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
         $this->assertControlsDisabledNotLeftOut('/admin/classDemand/offers', [PermissionKey::EventsTeachingOfferView], function (): void {
             $this->api->answer('GET', '/api/v1/teachingOffers', 200, A::list([self::offer(), self::classOffer()]));
         });
-        $this->holding(PermissionKey::EventsTeachingOfferView, PermissionKey::EventsCourseView);
+        $this->holding(PermissionKey::EventsTeachingOfferView, PermissionKey::EventsTeachingOfferMineView, PermissionKey::EventsCourseView, PermissionKey::EventsCourseMineView);
         $this->api->answer('GET', '/api/v1/teachingOffers', 200, A::list([self::offer(), self::classOffer()]));
 
         $page = $this->get('/admin/classDemand/offers')->assertOk();
@@ -782,7 +782,7 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
             $this->api->answer('GET', '/api/v1/classRequests', 200, A::list([self::asked()]));
             $this->api->answer('GET', '/api/v1/courses/'.self::COURSE, 200, ['etag' => '"rfc998e1e5d19dd79ae6da556e9002fa8"', ...self::course(self::COURSE, 'Sample course'), 'demand' => self::demand()]);
         });
-        $this->holding(PermissionKey::EventsClassRequestView);
+        $this->holding(PermissionKey::EventsClassRequestView, PermissionKey::EventsClassRequestMineView);
         $this->api->answer('GET', '/api/v1/classRequests', 200, A::list([self::suggestion()]));
 
         $page = $this->get('/admin/classDemand/suggestions')->assertOk();
@@ -794,7 +794,7 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
 
     public function test_a_tab_the_person_may_not_open_is_drawn_disabled_and_the_page_opens_on_the_first_they_may(): void
     {
-        $this->holding(PermissionKey::EventsTeachingOfferView);
+        $this->holding(PermissionKey::EventsTeachingOfferView, PermissionKey::EventsTeachingOfferMineView);
         $this->api->answer('GET', '/api/v1/teachingOffers', 200, A::list([]));
 
         $this->get('/admin/classDemand')->assertRedirect('http://localhost/admin/classDemand/offers');
@@ -858,7 +858,7 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
 
     public function test_a_courses_page_shows_its_demand_and_its_interested_fact_leads_to_its_people(): void
     {
-        $this->holding(PermissionKey::EventsCourseView, PermissionKey::EventsDemandView, PermissionKey::EventsClassRequestView);
+        $this->holding(PermissionKey::EventsCourseView, PermissionKey::EventsCourseMineView, PermissionKey::EventsDemandView, PermissionKey::EventsDemandMineView, PermissionKey::EventsClassRequestView, PermissionKey::EventsClassRequestMineView);
         $this->api->answer('GET', '/api/v1/courses/'.self::COURSE, 200, ['etag' => '"rfc998e1e5d19dd79ae6da556e9002fa8"', ...self::course(self::COURSE, 'Sample course'), 'demand' => self::demand(['openOfferCount' => 2])]);
 
         $page = $this->get('/admin/courses/'.self::COURSE);
@@ -874,7 +874,7 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
 
     public function test_a_retired_courses_page_still_draws_its_demand(): void
     {
-        $this->holding(PermissionKey::EventsCourseView, PermissionKey::EventsDemandView, PermissionKey::EventsClassRequestView);
+        $this->holding(PermissionKey::EventsCourseView, PermissionKey::EventsCourseMineView, PermissionKey::EventsDemandView, PermissionKey::EventsDemandMineView, PermissionKey::EventsClassRequestView, PermissionKey::EventsClassRequestMineView);
         $this->api->answer('GET', '/api/v1/courses/'.self::COURSE, 200, ['etag' => '"rfc998e1e5d19dd79ae6da556e9002fa8"', ...self::course(self::COURSE, 'Sample course'), 'retiredAt' => self::at('-1 day'), 'demand' => self::demand()]);
 
         $this->get('/admin/courses/'.self::COURSE)->assertOk()->assertSee('data-testid="courseDemand"', false)

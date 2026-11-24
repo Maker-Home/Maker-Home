@@ -80,7 +80,7 @@ final readonly class ShowEditCourse
      */
     public function __invoke(Request $request, string $courseId): Response
     {
-        $unopened = $this->pages->unlessRoleGives(PermissionKey::EventsCourseView, 'Edit the course');
+        $unopened = $this->pages->unlessRoleGives(PermissionKey::EventsCourseView, PermissionKey::EventsCourseMineView, 'Edit the course');
         if ($unopened !== null) {
             return $unopened;
         }

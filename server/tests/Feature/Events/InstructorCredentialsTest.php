@@ -74,7 +74,7 @@ final class InstructorCredentialsTest extends EventsTestCase
         $other = $this->aClass(5);
         $teacher = $this->people->withSignIn();
         $this->teach($own, [$teacher]);
-        [$admin] = $this->signedIn([Permission::EventsAttendanceTake]);
+        [$admin] = $this->signedIn([Permission::EventsEventSubmitAttendance, Permission::EventsEventAttendanceEdit, Permission::EventsEventCheckInDelete, Permission::EventsEventCheckInEdit]);
 
         $this->assertSame([$own], $this->taught->offered($this->callers->caller($teacher), Permission::EventsAttendanceTake, [$own, $other]));
         $this->assertSame([], $this->taught->offered($this->callers->caller($teacher, secondFactor: false), Permission::EventsAttendanceTake, [$own, $other]));
@@ -86,7 +86,7 @@ final class InstructorCredentialsTest extends EventsTestCase
     public function test_the_answer_for_a_list_stamps_no_role_as_used(): void
     {
         $own = $this->aClass();
-        [$admin] = $this->signedIn([Permission::EventsAttendanceTake]);
+        [$admin] = $this->signedIn([Permission::EventsEventSubmitAttendance, Permission::EventsEventAttendanceEdit, Permission::EventsEventCheckInDelete, Permission::EventsEventCheckInEdit]);
         $before = DB::table('role_grant_uses')->count();
 
         $this->assertSame([$own], $this->taught->offered($this->callers->caller($admin), Permission::EventsAttendanceTake, [$own]));

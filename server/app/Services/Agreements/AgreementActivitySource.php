@@ -37,11 +37,13 @@ final readonly class AgreementActivitySource implements ActivitySource
 
     /**
      * The permission that shows its lines: seeing the person's agreements.
+     *
+     * @return list<Permission>
      */
     #[\Override]
-    public function permission(): Permission
+    public function permissions(): array
     {
-        return Permission::MembersAgreementView;
+        return [Permission::MembersAgreementSignatureView, Permission::MembersAgreementSignatureMineView];
     }
 
     /**

@@ -38,11 +38,13 @@ final readonly class CertificationActivitySource implements ActivitySource
 
     /**
      * The permission that shows its lines: seeing the person's certifications.
+     *
+     * @return list<Permission>
      */
     #[\Override]
-    public function permission(): Permission
+    public function permissions(): array
     {
-        return Permission::CertificationsHoldingView;
+        return [Permission::CertificationsCertificationHoldingView, Permission::CertificationsCertificationHoldingMineView];
     }
 
     /**

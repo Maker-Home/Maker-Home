@@ -121,11 +121,13 @@ final readonly class ItemUnitsByItemReport implements ReportDefinition
 
     /**
      * The permission that reads the units and who has each.
+     *
+     * @return list<Permission>
      */
     #[\Override]
-    public function permission(): Permission
+    public function permissions(): array
     {
-        return Permission::MembersItemUnitView;
+        return [Permission::MembersItemUnitView];
     }
 
     /**

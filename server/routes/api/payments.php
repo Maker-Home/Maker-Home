@@ -11,12 +11,11 @@
 
 declare(strict_types=1);
 
-use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
-use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\Payments\ListCharges;
 use App\Http\Controllers\Api\Payments\ListPersonPaymentMethods;
@@ -37,21 +36,21 @@ use Illuminate\Support\Facades\Route;
 
 // A person whose name the caller may not see is answered not found, as an id that names nobody (R129).
 Route::get('/people/{personId}/paymentMethods', [ListPersonPaymentMethods::class, '__invoke'])->middleware([
-    CheckPermission::namingPerson(Permission::MoneyPaymentMethodView),
+    CheckPermission::byPath(alsoFor: [Relationship::HouseholdAdult, Relationship::Own, Relationship::Payer], namingPerson: []),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::delete('/people/{personId}/paymentMethods/{paymentMethodId}', [RemovePaymentMethod::class, '__invoke'])->middleware([
-    CheckPermission::namingPerson(Permission::MoneyPaymentMethodChange),
+    CheckPermission::byPath(onlyFor: [Relationship::Own, Relationship::ScopeSubject], namingPerson: []),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
     RequireIfMatch::none(NoIfMatch::SetMember),
 ]);
-Route::post('/invoices/{invoiceId}/savedMethodCharges', [PayInvoiceWithSavedMethod::class, '__invoke'])->middleware([
+Route::post('/invoices/{invoiceId}/pay', [PayInvoiceWithSavedMethod::class, '__invoke'])->middleware([
     // Its answer may hold no charge, so it names the payer the charge's fields are seen for.
-    CheckPermission::namingPerson(Permission::MoneyInvoicePay, VisibilityClass::Money, VisibilityClass::Name),
+    CheckPermission::byPath(alsoFor: [Relationship::Own, Relationship::ScopeSubject]),
     // Its callers are always signed in, so each is counted as the person, never by the address (SEC-7).
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::RecentForOthers),
@@ -64,19 +63,19 @@ Route::post('/invoices/{invoiceId}/savedMethodCharges', [PayInvoiceWithSavedMeth
     RequireIfMatch::of('invoiceId'),
 ]);
 Route::get('/charges', [ListCharges::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MoneyPaymentList),
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::get('/charges/{chargeId}', [ReadCharge::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MoneyPaymentView),
+    CheckPermission::byPath(alsoFor: [Relationship::HouseholdAdult, Relationship::Own, Relationship::Payer]),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
-Route::post('/charges/{chargeId}/handSettlements', [SettleChargeByHand::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MoneyChargeSettleByHand),
+Route::post('/charges/{chargeId}/settle', [SettleChargeByHand::class, '__invoke'])->middleware([
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),

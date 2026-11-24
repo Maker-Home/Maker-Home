@@ -53,7 +53,7 @@ final readonly class EventChangeRequestAnswers
      */
     public function read(EventChangeRequest $request, Caller $caller): ?EventChangeRequestAnswer
     {
-        if ($this->permissions->holdsForEveryRecord($caller, Permission::EventsChangeRequestView) !== true) {
+        if ($this->permissions->holdsForEveryRecord($caller, Permission::EventsEventChangeRequestView) !== true) {
             $signedIn = $caller->signedInPersonId();
             $person = $signedIn === null ? null : $this->people->find($signedIn->value);
             if ($person === null || $person->id !== $request->requested_by_person_id) {

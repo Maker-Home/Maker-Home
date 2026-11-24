@@ -32,7 +32,7 @@ use Tests\Support\IntegrationKeys\KeysAlone;
 final class KeyDisputeNoteTest extends PaymentReportsTestCase
 {
     /** What a key that notes disputes and reads the dispute back is given. */
-    private const array WORKS = [Permission::MoneyDisputeWork, Permission::MoneyDisputeView, Permission::MoneyAccountView, Permission::MembersPersonView];
+    private const array WORKS = [Permission::MoneyDisputeEdit, Permission::MoneyDisputeView, Permission::MoneyAccountView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView];
 
     public function test_a_key_notes_a_dispute_once_and_the_note_names_the_key(): void
     {
@@ -50,8 +50,8 @@ final class KeyDisputeNoteTest extends PaymentReportsTestCase
         $this->assertSame([null, $made->key->id], [$note->written_by_person_id, $note->written_by_integration_key_id]);
         KeyActorChecks::assertActorIsTheKey($this, $note->public_id, $made);
         KeyColumnChecks::assertHeld($this, $this->app, 'dispute_notes', $note->id, 'written', $this->people->person()->id);
-        [, $seeing] = $this->signedIn([Permission::MoneyDisputeView, Permission::MoneyAccountView, Permission::MembersPersonView, Permission::SystemIntegrationKeyView]);
-        [, $unseeing] = $this->signedIn([Permission::MoneyDisputeView, Permission::MoneyAccountView, Permission::MembersPersonView]);
+        [, $seeing] = $this->signedIn([Permission::MoneyDisputeView, Permission::MoneyAccountView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::SystemIntegrationKeyView]);
+        [, $unseeing] = $this->signedIn([Permission::MoneyDisputeView, Permission::MoneyAccountView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $this->callOperation('GET', '/api/v1/disputes/'.$dispute->public_id, headers: $seeing)->assertStatus(200)->assertJsonPath('notes.0.writtenByIntegrationKeyId', $made->key->public_id);
         $this->callOperation('GET', '/api/v1/disputes/'.$dispute->public_id, headers: $unseeing)->assertStatus(200)->assertJsonMissingPath('notes.0.writtenByIntegrationKeyId');
     }
@@ -60,7 +60,7 @@ final class KeyDisputeNoteTest extends PaymentReportsTestCase
     {
         $this->freezeTime();
         $dispute = $this->dispute();
-        $unable = KeysAlone::make($this->app, $this->people, [Permission::MoneyDisputeView, Permission::MoneyAccountView, Permission::MembersPersonView]);
+        $unable = KeysAlone::make($this->app, $this->people, [Permission::MoneyDisputeView, Permission::MoneyAccountView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         [$admin, $as] = $this->signedIn(self::WORKS);
 
         $this->note($dispute, KeysAlone::headers($unable))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');

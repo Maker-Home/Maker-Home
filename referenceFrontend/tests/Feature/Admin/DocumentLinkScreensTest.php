@@ -20,7 +20,7 @@ use Tests\Support\InPlace;
 final class DocumentLinkScreensTest extends AdminScreenTestCase
 {
     /** The permissions of a person who looks after documents. */
-    private const array MANAGER = ['messages.document.viewAll', 'messages.document.manage'];
+    private const array MANAGER = ['messages.document.view', 'messages.document.create', 'messages.document.delete', 'messages.document.edit', 'messages.documentVersion.create'];
 
     /** The version tag of the link as the API answers it. */
     private const string TAG = '"r3a1b2c3d4e5f60718293a4b5c6d7e8f9"';
@@ -128,7 +128,7 @@ final class DocumentLinkScreensTest extends AdminScreenTestCase
 
     public function test_a_person_who_may_not_change_the_link_is_shown_edit_disabled(): void
     {
-        $this->signInHolding(['messages.document.viewAll']);
+        $this->signInHolding(['messages.document.view']);
         $this->api->answer('GET', '/api/v1/documents/'.A::id('laserVideo'), 200, self::link(['yours' => ['mayChange' => false]]));
 
         $page = $this->get(self::page());

@@ -7,6 +7,7 @@ namespace App\Support\Api;
 use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
+use App\Support\Permissions\RoutePermission;
 use App\Support\PublicId;
 use App\Support\Refusal;
 
@@ -20,25 +21,25 @@ final readonly class RefusingPermissionAnswer implements PermissionAnswer
      * Refused.
      *
      * @param  Caller  $caller  Who is calling.
-     * @param  Permission  $permission  What the operation requires.
-     * @return Refusal Always `permissionMissing`.
+     * @param  Permission  ...$permissions  What the operation requires: one key, or the every-record key first.
+     * @return Refusal Always `permissionMissing`, naming the first key.
      */
     #[\Override]
-    public function forOperation(Caller $caller, Permission $permission): Refusal
+    public function forOperation(Caller $caller, Permission ...$permissions): Refusal
     {
-        return StandardRefusals::permissionMissing($permission);
+        return StandardRefusals::permissionMissing($permissions[0] ?? RoutePermission::ALL_PERMISSIONS);
     }
 
     /**
      * Not found, as the layer answers a record that is not the caller's.
      *
      * @param  Caller  $caller  Who is calling.
-     * @param  Permission  $permission  What the operation requires.
+     * @param  Permission|list<Permission>  $permission  What the operation requires.
      * @param  object  $record  The record.
      * @return Refusal Always `notFound`.
      */
     #[\Override]
-    public function forRecord(Caller $caller, Permission $permission, object $record): Refusal
+    public function forRecord(Caller $caller, Permission|array $permission, object $record): Refusal
     {
         return StandardRefusals::notFound();
     }

@@ -44,7 +44,7 @@ final readonly class RefundReauthenticationWords
         $order = $this->orders->find($orderId);
         $payment = $order === null ? null : Payment::query()->whereKey($order->payment_id)->first();
         $payer = $payment === null ? null : Person::query()->whereKey($payment->payer_person_id)->first();
-        if ($order === null || $payer === null || $this->permissions->forRecord($caller, Permission::MoneyPaymentRefund, $order) !== true || ! $this->sight->shows($caller, $payer->publicId())) {
+        if ($order === null || $payer === null || $this->permissions->forRecord($caller, Permission::MoneyRefundOrderConfirm, $order) !== true || ! $this->sight->shows($caller, $payer->publicId())) {
             return null;
         }
 

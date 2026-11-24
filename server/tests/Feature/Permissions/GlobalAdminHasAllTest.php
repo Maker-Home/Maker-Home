@@ -64,11 +64,11 @@ final class GlobalAdminHasAllTest extends PermissionsTestCase
                 break;
             }
         }
-        foreach ([Permission::MembersPersonSuspend, Permission::ReportsPersonalDataExport, Permission::SystemPluginChangeKeys] as $apart) {
+        foreach ([Permission::MembersPersonSuspend, Permission::MembersPersonReinstate, Permission::ReportsReportRunExportPersonalData, Permission::SystemPluginSettingEdit] as $apart) {
             $this->assertTrue($answers->forRecord($caller, $apart, $other), $apart->value);
         }
         $this->assertTrue($answers->forOperation($caller, Permission::MoneyPlanManage));
-        $this->assertTrue($answers->forOperation($caller, Permission::MoneyInvoiceRaise));
+        $this->assertTrue($answers->forOperation($caller, Permission::MoneyInvoiceCreate));
         $this->assertRefused('permissionMissing', $answers->holdsForEveryRecord($caller, Permission::ReportsSavedViewOwn), 'A permission no role gives is reached through its relationship alone.');
     }
 
@@ -92,7 +92,7 @@ final class GlobalAdminHasAllTest extends PermissionsTestCase
         }
 
         $holdings = $this->app->make(RoleHoldings::class);
-        foreach ([Permission::MembersPersonSuspend, Permission::MoneyPlanManage, Permission::SystemJobSchedule] as $permission) {
+        foreach ([Permission::MembersPersonSuspend, Permission::MembersPersonReinstate, Permission::MembersPlanCreate, Permission::MembersPlanEdit, Permission::SystemScheduledJobCreate, Permission::SystemScheduledJobDelete] as $permission) {
             $mine = array_values(array_filter($holdings->holders($permission), static fn (PermissionHolding $holding): bool => $holding->person->id === $admin->id));
             $this->assertCount(1, $mine, $permission->value);
             $this->assertSame([$role->id], array_map(static fn (Role $given): int => $given->id, $mine[0]->roles), $permission->value);
@@ -170,7 +170,7 @@ final class GlobalAdminHasAllTest extends PermissionsTestCase
         $this->give($admin, $this->role([], [Permission::SystemGlobalAdmin]));
         $rules = $this->app->make(KeyGrantRules::class);
 
-        $this->assertSame(IntegrationKeyType::General, $rules->typeForNamedMaker($admin, [Permission::MoneyPlanManage, Permission::SystemJobView, Permission::MembersPersonSuspend], null));
+        $this->assertSame(IntegrationKeyType::General, $rules->typeForNamedMaker($admin, [Permission::MembersPlanCreate, Permission::MembersPlanEdit, Permission::SystemJobView, Permission::SystemScheduledJobView, Permission::MembersPersonSuspend, Permission::MembersPersonReinstate], null));
         $refused = $rules->typeForNamedMaker($admin, [Permission::EventsRegistrationRegister], null);
         $this->assertInstanceOf(Refusal::class, $refused);
         $this->assertSame('permissionNotHeld', $refused->code->value);

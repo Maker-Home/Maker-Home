@@ -7,12 +7,13 @@
 
 declare(strict_types=1);
 
-use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Contract\NoIfMatch;
+use App\Enums\Permissions\BuiltInHolder;
 use App\Http\Controllers\Api\Queues\AddQueueItemNote;
 use App\Http\Controllers\Api\Queues\ChangeQueue;
 use App\Http\Controllers\Api\Queues\ListQueueItems;
@@ -31,19 +32,19 @@ use App\Http\Middleware\RequireIfMatch;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/queues', [ListQueues::class, '__invoke'])->middleware([
-    CheckPermission::ownRecords(Permission::SystemQueueWork),
+    CheckPermission::byPath(resource: 'queueItem', onlyFor: [BuiltInHolder::SignedIn], ownRecords: true),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::get('/queues/{queueKey}', [ReadQueue::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::SystemQueueManage),
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::patch('/queues/{queueKey}', [ChangeQueue::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::SystemQueueManage),
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -51,21 +52,21 @@ Route::patch('/queues/{queueKey}', [ChangeQueue::class, '__invoke'])->middleware
     RequireIfMatch::of('queueKey'),
 ]);
 Route::get('/queues/{queueKey}/items', [ListQueueItems::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::SystemQueueWork),
+    CheckPermission::byPath(resource: 'queueItem', onlyFor: [Relationship::QueueRole]),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
-Route::put('/queues/{queueKey}/items/{queueItemId}/taker', [TakeQueueItem::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::SystemQueueWork),
+Route::post('/queues/{queueKey}/items/{queueItemId}/take', [TakeQueueItem::class, '__invoke'])->middleware([
+    CheckPermission::byPath(resource: 'queueItem', onlyFor: [Relationship::QueueRole]),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::TakenByAnother),
     RequireIfMatch::of('queueItemId'),
 ]);
-Route::delete('/queues/{queueKey}/items/{queueItemId}/taker', [ReleaseQueueItem::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::SystemQueueWork),
+Route::post('/queues/{queueKey}/items/{queueItemId}/release', [ReleaseQueueItem::class, '__invoke'])->middleware([
+    CheckPermission::byPath(resource: 'queueItem', onlyFor: [Relationship::QueueRole]),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -73,7 +74,7 @@ Route::delete('/queues/{queueKey}/items/{queueItemId}/taker', [ReleaseQueueItem:
     RequireIfMatch::of('queueItemId'),
 ]);
 Route::post('/queues/{queueKey}/items/{queueItemId}/notes', [AddQueueItemNote::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::SystemQueueWork),
+    CheckPermission::partOf('queueItem', onlyFor: [Relationship::QueueRole]),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),

@@ -43,7 +43,7 @@ final class IncludesContractTest extends TestCase
         $this->assertIsArray($schemas);
 
         $this->assertSame(['messages', 'agreements', 'identityChecks', 'accessCards', 'certificationHoldings', 'signatureRequests'], array_keys($includable), 'In the order of the enum.');
-        $this->assertSame(['type' => 'list', 'permission' => 'messages.record.view', 'reauthentication' => 'none', 'scopes' => ['everything'], 'statements' => 3, 'size' => 10, 'continuedBy' => 'listPersonMessages'], $includable['messages']);
+        $this->assertSame(['type' => 'list', 'permission' => 'messages.message.view', 'messages.message.mine.view', 'reauthentication' => 'none', 'scopes' => ['everything'], 'statements' => 3, 'size' => 10, 'continuedBy' => 'listPersonMessages'], $includable['messages']);
         $this->assertSame([
             'messages' => ['$ref' => '#/components/schemas/messageRecordList'],
             'agreements' => ['$ref' => '#/components/schemas/personAgreementList'],
@@ -67,7 +67,7 @@ final class IncludesContractTest extends TestCase
     public function test_an_object_include_is_its_resource_whole_and_has_no_size_and_no_list(): void
     {
         $includes = new RecordIncludes;
-        $includes->add(PersonInclude::Messages, static fn (): RecordInclude => new SampleRecordInclude(PersonInclude::Messages, Permission::MessagesRecordView, static fn (): object => new SampleIncludedObject('A note.'), continuedBy: null, size: null, resource: SampleIncludedObject::class));
+        $includes->add(PersonInclude::Messages, static fn (): RecordInclude => new SampleRecordInclude(PersonInclude::Messages, Permission::MessagesMessageView, Permission::MessagesMessageMineView, static fn (): object => new SampleIncludedObject('A note.'), continuedBy: null, size: null, resource: SampleIncludedObject::class));
         $includes->add(PersonInclude::Agreements, fn (): RecordInclude => $this->app->make(PersonAgreementsInclude::class));
         $includes->add(PersonInclude::IdentityChecks, fn (): RecordInclude => $this->app->make(PersonIdentityChecksInclude::class));
         $includes->add(PersonInclude::AccessCards, fn (): RecordInclude => $this->app->make(AccessCardsInclude::class));
@@ -82,7 +82,7 @@ final class IncludesContractTest extends TestCase
         $schemas = $contract['components']['schemas'] ?? null;
         $this->assertIsArray($schemas);
 
-        $this->assertSame(['type' => 'object', 'permission' => 'messages.record.view', 'reauthentication' => 'none', 'scopes' => ['everything'], 'statements' => 1], $read['x-includable']['messages'] ?? null);
+        $this->assertSame(['type' => 'object', 'permission' => 'messages.message.view', 'messages.message.mine.view', 'reauthentication' => 'none', 'scopes' => ['everything'], 'statements' => 1], $read['x-includable']['messages'] ?? null);
         $this->assertSame(['$ref' => '#/components/schemas/sampleIncludedObject'], $schemas['personIncluded']['properties']['messages'] ?? null);
         $this->assertSame(['note'], $schemas['sampleIncludedObject']['required'] ?? null);
     }
@@ -90,7 +90,7 @@ final class IncludesContractTest extends TestCase
     public function test_the_contract_stops_at_a_case_no_part_added_a_list_continued_by_no_operation_and_a_read_and_its_include_field_that_disagree(): void
     {
         $includes = new RecordIncludes;
-        $includes->add(PersonInclude::Messages, static fn (): RecordInclude => new SampleRecordInclude(PersonInclude::Messages, Permission::MessagesRecordView, static fn (): object => new \stdClass, continuedBy: 'listNothingAtAll'));
+        $includes->add(PersonInclude::Messages, static fn (): RecordInclude => new SampleRecordInclude(PersonInclude::Messages, Permission::MessagesMessageView, Permission::MessagesMessageMineView, static fn (): object => new \stdClass, continuedBy: 'listNothingAtAll'));
 
         $this->assertSame([
             'readPerson: the include agreements of App\Enums\People\PersonInclude is added by no part',

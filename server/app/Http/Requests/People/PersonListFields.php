@@ -40,8 +40,8 @@ trait PersonListFields
     /** The permission each filter asks for everyone, where it is on what no visibility class shows. */
     private const array FILTER_PERMISSIONS = [
         'savedMethod' => Permission::MoneyPaymentMethodView,
-        'holdsCertificationsToEnter' => Permission::CertificationsHoldingView,
-        'hasComingRegistration' => Permission::EventsRegistrationViewAll,
+        'holdsCertificationsToEnter' => Permission::CertificationsCertificationHoldingView,
+        'hasComingRegistration' => Permission::EventsEventRegistrationView,
     ];
 
     /**

@@ -130,11 +130,13 @@ final readonly class FailedJobsReport implements WholeReport
 
     /**
      * The permission that reads the job queue.
+     *
+     * @return list<Permission>
      */
     #[\Override]
-    public function permission(): Permission
+    public function permissions(): array
     {
-        return Permission::SystemJobView;
+        return [Permission::SystemJobView];
     }
 
     /**

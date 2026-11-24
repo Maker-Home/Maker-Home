@@ -35,7 +35,7 @@ final class KeyLeaveEventWaitlistTest extends WaitlistTestCase
         [$event] = $this->fullClass();
         $member = $this->member();
         $id = $this->joinAs($event, $member);
-        $made = $this->key([Permission::EventsWaitlistLeave]);
+        $made = $this->key([Permission::EventsEventWaitlistEntryDelete]);
         $headers = KeysAlone::headers($made);
 
         $first = $this->leave($id, $headers)->assertStatus(200)->assertHeader('Cache-Control', 'no-store')->assertJsonPath('state', 'left');
@@ -92,7 +92,7 @@ final class KeyLeaveEventWaitlistTest extends WaitlistTestCase
         $other = $this->member();
         $first = $this->joinAs($event, $member);
         $second = $this->joinAs($event, $other);
-        $made = $this->key([Permission::EventsWaitlistLeave]);
+        $made = $this->key([Permission::EventsEventWaitlistEntryDelete]);
         [, $as] = $this->signedIn(person: $other);
         DB::beginTransaction();
         try {
@@ -134,7 +134,7 @@ final class KeyLeaveEventWaitlistTest extends WaitlistTestCase
      */
     private function key(array $permissions): MadeKey
     {
-        return KeysAlone::make($this->app, $this->people, [...$permissions, Permission::MembersPersonView]);
+        return KeysAlone::make($this->app, $this->people, [...$permissions, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
     }
 
     /**

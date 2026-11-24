@@ -24,7 +24,7 @@ final class BroadcastPermissionRenameTest extends BroadcastsTestCase
 
     public function test_a_role_and_a_key_that_hold_the_old_name_hold_the_new_one_after_the_rename(): void
     {
-        [$person] = $this->signedIn([Permission::AccessBadgeEnrollmentRevoke]);
+        [$person] = $this->signedIn([Permission::AccessBadgeEnrollmentDelete]);
         $roleIds = DB::table('role_grants')->where('person_id', $person->id)->pluck('role_id')->all();
         $key = KeysAlone::make($this->app, $this->people, [Permission::MessagesBroadcastView]);
         $files = glob(base_path(self::MIGRATION));
@@ -35,7 +35,7 @@ final class BroadcastPermissionRenameTest extends BroadcastsTestCase
         try {
             $migration = require $files[0];
             $this->app->make(MigrationWindow::class)->during(function () use ($migration, $roleIds, $key): void {
-                DB::table('role_permissions_apart')->whereIn('role_id', $roleIds)->where('permission', Permission::AccessBadgeEnrollmentRevoke->value)->update(['permission' => 'messages.blast.view']);
+                DB::table('role_permissions_apart')->whereIn('role_id', $roleIds)->where('permission', Permission::AccessBadgeEnrollmentDelete, Permission::AccessBadgeEnrollmentMineDelete->value)->update(['permission' => 'messages.blast.view']);
                 DB::update('UPDATE integration_keys SET permissions = replace(permissions::text, ?, ?)::jsonb WHERE id = ?', ['"'.Permission::MessagesBroadcastView->value.'"', '"messages.blast.view"', $key->key->id]);
                 $migration->up();
             });

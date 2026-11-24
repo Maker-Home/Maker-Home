@@ -32,7 +32,7 @@ final class OnboardingTest extends PortalTestCase
     private const string CODE = 'MHB1.Tq8Lr2TzKc6Nv4Yb9Jd3Hs5Fx7Gm1Pa0Ue.k3Vt9Rz2Qw6Ly8Nc4Bd1Hf5Xs7Jm0Gp';
 
     /** What a person who onboards holds: record an ID check, and view holdings. */
-    private const array ONBOARDS = ['members.person.list', 'members.person.view', 'members.identityCheck.record', 'certifications.holding.view'];
+    private const array ONBOARDS = ['members.person.identify', 'members.personList.view', 'members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view', 'members.identityCheck.create', 'certifications.certificationHolding.view'];
 
     /**
      * A person as the list of people answers them.
@@ -69,7 +69,7 @@ final class OnboardingTest extends PortalTestCase
 
     public function test_the_home_draws_no_utilities_card_for_a_person_who_may_use_neither_button(): void
     {
-        $this->signInAsMember(permissions: ['members.person.list', 'members.person.view', 'certifications.holding.view']);
+        $this->signInAsMember(permissions: ['members.person.identify', 'members.personList.view', 'members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view', 'certifications.certificationHolding.view']);
         $this->api->fallback('GET', '/api/v1/queues', 200, A::list([]));
 
         $this->get('/portal')->assertOk()->assertDontSee('data-testid="utilitiesCard"', false)->assertDontSeeText('Utilities');
@@ -77,7 +77,7 @@ final class OnboardingTest extends PortalTestCase
 
     public function test_without_the_permission_to_record_an_id_check_the_controls_are_disabled_and_nothing_is_called(): void
     {
-        $this->signInAsMember(permissions: ['members.person.list', 'members.person.view', 'certifications.holding.view']);
+        $this->signInAsMember(permissions: ['members.person.identify', 'members.personList.view', 'members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view', 'certifications.certificationHolding.view']);
 
         $page = $this->get(self::PAGE.'?q=Sample');
         self::assertPortalPage($page);
@@ -137,7 +137,7 @@ final class OnboardingTest extends PortalTestCase
 
     public function test_without_the_permission_to_view_holdings_a_name_is_read_once_and_waiting_says_why_it_is_not_drawn(): void
     {
-        $this->signInAsMember(permissions: ['members.person.list', 'members.person.view', 'members.identityCheck.record']);
+        $this->signInAsMember(permissions: ['members.person.identify', 'members.personList.view', 'members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view', 'members.identityCheck.create']);
         $this->api->answer('GET', self::PEOPLE, 200, A::list([self::row('newMember', 'Sam')]));
 
         $page = $this->get(self::PAGE.'?q=Sam')->assertOk();
@@ -186,19 +186,19 @@ final class OnboardingTest extends PortalTestCase
     public function test_a_scan_that_finds_a_person_goes_to_their_page_and_keeps_no_code(): void
     {
         $this->signInAsMember(permissions: self::ONBOARDS);
-        $this->api->answer('POST', '/api/v1/people/identifications', 200, self::row('newMember', 'Sam'));
+        $this->api->answer('POST', '/api/v1/people/identify', 200, self::row('newMember', 'Sam'));
 
         $this->call('POST', self::PAGE.'/scan', ['credential' => self::CODE], [], [], InPlace::pressed(ShowOnboarding::SCAN, self::PAGE))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/portal/onboarding/'.A::id('newMember'));
 
-        $this->assertSame(['code' => self::CODE], $this->api->callsTo('POST', '/api/v1/people/identifications')[0]['body']);
+        $this->assertSame(['code' => self::CODE], $this->api->callsTo('POST', '/api/v1/people/identify')[0]['body']);
         $this->assertStringNotContainsString(self::CODE, (string) json_encode($this->app->make(Store::class)->all()), 'The code is kept nowhere in the session.');
     }
 
     public function test_a_scan_refused_draws_the_servers_words_in_the_panel_in_place_and_keeps_no_code(): void
     {
         $this->signInAsMember(permissions: self::ONBOARDS);
-        $this->api->answer('POST', '/api/v1/people/identifications', 422, ['error' => A::refusal('credentialNotAccepted', 'This code is not known.')['error'] + ['reason' => 'credentialUnknown']]);
+        $this->api->answer('POST', '/api/v1/people/identify', 422, ['error' => A::refusal('credentialNotAccepted', 'This code is not known.')['error'] + ['reason' => 'credentialUnknown']]);
 
         $this->call('POST', self::PAGE.'/scan', ['credential' => self::CODE], [], [], InPlace::pressed(ShowOnboarding::SCAN, self::PAGE))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/portal/onboarding');

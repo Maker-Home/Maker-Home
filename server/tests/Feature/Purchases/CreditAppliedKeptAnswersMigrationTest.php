@@ -20,7 +20,7 @@ final class CreditAppliedKeptAnswersMigrationTest extends TestCase
     private const string MIGRATION = 'database/migrations/2026_11_19_703101_forget_the_kept_answers_without_the_credit_applied.php';
 
     /** The operations whose answer gained the fields. */
-    private const array FORGOTTEN = ['acceptWaitlistOffer', 'assignItem', 'completePurchase', 'confirmUnitEmpty', 'payInvoiceWithSavedMethod', 'renewRecurringItem', 'setRecurringItemBiller', 'signPurchaseAgreement', 'startEventPurchase', 'startItemPurchase', 'startMembershipPurchase', 'takeItem'];
+    private const array FORGOTTEN = ['acceptWaitlistOffer', 'assignItem', 'completePurchase', 'confirmUnitEmpty', 'payInvoiceWithSavedMethod', 'renewRecurringItem', 'switchRecurringItemBiller', 'signPurchaseAgreement', 'startEventPurchase', 'startItemPurchase', 'startMembershipPurchase', 'takeItem'];
 
     public function test_the_kept_answers_that_gained_the_credit_are_removed_and_the_rest_kept(): void
     {

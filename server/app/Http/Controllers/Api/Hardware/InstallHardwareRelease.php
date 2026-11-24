@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Hardware;
 
-use App\Http\Requests\Hardware\SetHardwareReleaseRequest;
+use App\Http\Requests\Hardware\InstallHardwareReleaseRequest;
 use App\Http\Resources\Hardware\Hardware;
 use App\Models\Hardware\Hardware as HardwareRecord;
 use App\Services\Hardware\HardwareAnswers;
@@ -27,7 +27,7 @@ use App\Support\Refusal;
  * changed since it was read, and is made again. Each order is written to the audit trail with the version
  * it goes back from. A retired piece is answered as not found.
  */
-final readonly class SetHardwareRelease
+final readonly class InstallHardwareRelease
 {
     /**
      * @param  HardwareReleaseOrders  $orders  Makes the order.
@@ -43,13 +43,13 @@ final readonly class SetHardwareRelease
     /**
      * Order it.
      *
-     * @param  SetHardwareReleaseRequest  $request  The release, and the version the form showed.
+     * @param  InstallHardwareReleaseRequest  $request  The release, and the version the form showed.
      * @param  HardwareRecord  $hardwareId  The piece the path named.
      * @return Hardware|Refusal A refusal with code `notFound` for a piece that is retired, `unknownReference`
      *                          for a release not on file or of another type, or `changedSinceRead` where the
      *                          piece now states another version than the form showed.
      */
-    public function __invoke(SetHardwareReleaseRequest $request, HardwareRecord $hardwareId): Hardware|Refusal
+    public function __invoke(InstallHardwareReleaseRequest $request, HardwareRecord $hardwareId): Hardware|Refusal
     {
         $caller = Caller::of($request);
         $by = $this->actors->of($caller);

@@ -77,7 +77,7 @@ final class PurchasePaymentTest extends PurchasesTestCase
         $this->assertSame(PurchaseState::Open, $this->app->make(Purchases::class)->stateOf($purchase));
         $this->assertNotNull($this->app->make(PurchaseDetailsStore::class)->of($purchase), 'What was typed waits for a second try.');
 
-        $this->callOperationFromRead('POST', '/api/v1/checkouts/'.$id.'/retries', ['secret' => $secret])->assertStatus(200)->assertJsonPath('state', 'open');
+        $this->callOperationFromRead('POST', '/api/v1/checkouts/'.$id.'/retry', ['secret' => $secret])->assertStatus(200)->assertJsonPath('state', 'open');
         $this->complete($id, $secret)->assertStatus(202);
         $this->work();
 

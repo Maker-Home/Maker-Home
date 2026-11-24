@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\BillingSwitch;
 
-use App\Http\Requests\BillingSwitch\SetMembershipBillerRequest;
+use App\Http\Requests\BillingSwitch\SwitchMembershipBillerRequest;
 use App\Http\Resources\BillingSwitch\BillerSwitch;
 use App\Models\Memberships\Membership;
 use App\Services\BillingSwitch\BillerSwitches;
@@ -28,7 +28,7 @@ use App\Support\Refusal;
  * the move. An integration key given the permission switches as an admin does, and the trail names the
  * key.
  */
-final readonly class SetMembershipBiller
+final readonly class SwitchMembershipBiller
 {
     /**
      * @param  BillerSwitches  $switches  Makes the switch.
@@ -44,7 +44,7 @@ final readonly class SetMembershipBiller
     /**
      * Switch it.
      *
-     * @param  SetMembershipBillerRequest  $request  Who bills it from today, and why.
+     * @param  SwitchMembershipBillerRequest  $request  Who bills it from today, and why.
      * @param  Membership  $membershipId  The membership the path named.
      * @return BillerSwitch|Refusal A refusal: `notFound` for a membership whose payer or holder the caller
      *                              may not see, as for one that does not exist; `unavailable` while a billing
@@ -53,7 +53,7 @@ final readonly class SetMembershipBiller
      *                              to this system; `malformed` naming `reason` or `membership`,
      *                              `sourceRecordStale` or `runInProgress`, back to the source.
      */
-    public function __invoke(SetMembershipBillerRequest $request, Membership $membershipId): BillerSwitch|Refusal
+    public function __invoke(SwitchMembershipBillerRequest $request, Membership $membershipId): BillerSwitch|Refusal
     {
         $caller = Caller::of($request);
         if ($this->actors->of($caller) === null) {

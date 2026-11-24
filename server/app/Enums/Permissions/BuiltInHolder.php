@@ -22,4 +22,15 @@ enum BuiltInHolder: string
      * for the caller's own record, as a member's own referrals.
      */
     case GoodStanding = 'goodStanding';
+
+    /**
+     * The words a screen shows for the holder of a built-in permission.
+     */
+    public function title(): string
+    {
+        return match ($this) {
+            self::SignedIn => 'Any signed-in person',
+            self::GoodStanding => 'A member in good standing',
+        };
+    }
 }

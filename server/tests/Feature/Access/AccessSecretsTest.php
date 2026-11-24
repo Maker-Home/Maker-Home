@@ -71,7 +71,7 @@ final class AccessSecretsTest extends AccessTestCase
         }
         $this->assertSame([true, false, true, false], array_map(static fn (TestResponse $answer): mixed => $answer->json('allowed'), $answers), 'Opened, scanned off, opened again, and a code nobody holds.');
         $sessionId = (string) $answers[2]->json('sessionId');
-        $answers[] = $this->callOperationFromRead('PUT', '/api/v1/toolSessions/'.$sessionId.'/end', ['reason' => 'done'], $reader['headers'])->assertStatus(204);
+        $answers[] = $this->callOperationFromRead('POST', '/api/v1/toolSessions/'.$sessionId.'/end', ['reason' => 'done'], $reader['headers'])->assertStatus(204);
         $answers[] = $this->callOperation('GET', '/api/v1/toolSessions?toolId='.$tool, headers: $admin['headers'])->assertStatus(200)->assertJsonCount(2, 'items');
 
         $this->assertTrue($this->log->has('info', 'Tool session opened'));

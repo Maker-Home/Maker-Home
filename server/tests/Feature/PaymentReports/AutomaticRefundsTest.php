@@ -112,11 +112,11 @@ final class AutomaticRefundsTest extends PaymentReportsTestCase
     {
         ['charge' => $charge] = $this->voidedWhileOut();
         $this->travel(PaymentsSettings::DEFAULT_STUCK_AFTER_SECONDS + 1)->seconds();
-        [$admin, $as] = $this->signedIn([Permission::MoneyChargeSettleByHand, Permission::MoneyPaymentView, Permission::MembersPersonView]);
+        [$admin, $as] = $this->signedIn([Permission::MoneyChargeSettle, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $this->reauthentications->given = true;
         $companyId = (string) $this->company->charges[$charge->public_id]->companyReference;
 
-        $this->callOperationFromRead('POST', '/api/v1/charges/'.$charge->public_id.'/handSettlements', ['outcome' => 'taken', 'companyReference' => $companyId, 'takenOn' => $this->ledgerRows->day(-1)], [...$as, 'Idempotency-Key' => 'hand-'.$this->unknownId()->value])
+        $this->callOperationFromRead('POST', '/api/v1/charges/'.$charge->public_id.'/settle', ['outcome' => 'taken', 'companyReference' => $companyId, 'takenOn' => $this->ledgerRows->day(-1)], [...$as, 'Idempotency-Key' => 'hand-'.$this->unknownId()->value])
             ->assertStatus(200)->assertJsonPath('state', 'succeeded');
         $this->work();
 

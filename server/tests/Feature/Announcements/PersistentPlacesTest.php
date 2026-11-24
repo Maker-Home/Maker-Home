@@ -349,7 +349,7 @@ final class PersistentPlacesTest extends AnnouncementsTestCase
     public function test_the_texts_of_a_place_reach_no_audit_entry_and_no_answer(): void
     {
         [, $as] = $this->signedIn(self::ADMIN);
-        [, $auditor] = $this->signedIn([Permission::SystemAuditView]);
+        [, $auditor] = $this->signedIn([Permission::SystemAuditEntryView]);
         $plugin = $this->keeper();
         $before = 'Board text '.$this->unknownId()->value;
         $place = $this->board($before);

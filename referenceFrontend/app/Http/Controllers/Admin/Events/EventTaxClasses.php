@@ -78,15 +78,15 @@ final readonly class EventTaxClasses
      */
     public function choices(): array
     {
-        if (! $this->access->holds(PermissionKey::MoneyTaxTableManage) && ! $this->access->holds(PermissionKey::MoneyTaxTableView)) {
-            return ['classes' => [], 'refusal' => null, 'mayTax' => $this->access->holds(PermissionKey::MoneyTaxTableManage)];
+        if (! $this->access->holds(PermissionKey::MoneyTaxClassEdit) && ! $this->access->holds(PermissionKey::MoneyTaxTableView)) {
+            return ['classes' => [], 'refusal' => null, 'mayTax' => $this->access->holds(PermissionKey::MoneyTaxClassEdit)];
         }
         $table = $this->api->readTaxTable();
         if ($table instanceof Refusal) {
-            return ['classes' => null, 'refusal' => $this->refusals->forPerson($table, 'readTaxTable'), 'mayTax' => $this->access->holds(PermissionKey::MoneyTaxTableManage)];
+            return ['classes' => null, 'refusal' => $this->refusals->forPerson($table, 'readTaxTable'), 'mayTax' => $this->access->holds(PermissionKey::MoneyTaxClassEdit)];
         }
 
-        return ['classes' => array_any($table->classes, static fn (TaxClass $class): bool => $class->taxed) ? $table->classes : null, 'refusal' => null, 'mayTax' => $this->access->holds(PermissionKey::MoneyTaxTableManage)];
+        return ['classes' => array_any($table->classes, static fn (TaxClass $class): bool => $class->taxed) ? $table->classes : null, 'refusal' => null, 'mayTax' => $this->access->holds(PermissionKey::MoneyTaxClassEdit)];
     }
 
     /**
@@ -225,7 +225,7 @@ final readonly class EventTaxClasses
      */
     public function choseApart(Request $request): bool
     {
-        if (! $this->access->holds(PermissionKey::MoneyTaxTableManage)) {
+        if (! $this->access->holds(PermissionKey::MoneyTaxClassEdit)) {
             return false;
         }
         $chosen = FormInput::named($request, self::FIELD);
@@ -294,7 +294,7 @@ final readonly class EventTaxClasses
     private function toSet(?array $current, Request $request): array
     {
         $chosen = FormInput::named($request, self::FIELD);
-        if ($current === null || $chosen === [] || ! $this->access->holds(PermissionKey::MoneyTaxTableManage)) {
+        if ($current === null || $chosen === [] || ! $this->access->holds(PermissionKey::MoneyTaxClassEdit)) {
             return [];
         }
         $advisedBy = FormInput::filled($request, self::ADVISED_BY);

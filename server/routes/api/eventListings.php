@@ -9,7 +9,6 @@
 
 declare(strict_types=1);
 
-use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
@@ -26,13 +25,13 @@ use App\Http\Middleware\RequireIfMatch;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/eventPublishers', [ListEventPublishers::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::EventsEventViewAll),
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything, TokenScope::EventsRead),
 ]);
 Route::put('/eventPublishers/{publisherId}/defaults', [SetEventPublisherDefaults::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::EventsEventManage),
+    CheckPermission::byPath(resource: 'eventPublisher'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything, TokenScope::EventsChange),
@@ -40,8 +39,8 @@ Route::put('/eventPublishers/{publisherId}/defaults', [SetEventPublisherDefaults
     // Made from the place's row of the places an event can be posted to (API-26).
     RequireIfMatch::of('publisherId'),
 ]);
-Route::put('/events/{eventId}/listings/{publisherId}/posting', [MarkEventListingPosted::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::EventsEventManage),
+Route::post('/events/{eventId}/listings/{publisherId}/markPosted', [MarkEventListingPosted::class, '__invoke'])->middleware([
+    CheckPermission::byPath(resource: 'event'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything, TokenScope::EventsChange),

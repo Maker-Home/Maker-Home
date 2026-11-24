@@ -47,9 +47,9 @@ final class KeyMakersTest extends IntegrationKeysTestCase
     public function test_a_key_that_can_no_longer_be_used_has_outlived_nobody(): void
     {
         $maker = $this->admin();
-        $revoked = $this->makeKey($maker['headers'], ['system.job.view']);
-        $ending = $this->makeKey($maker['headers'], ['system.job.view'], ['expiresAt' => now()->addDays(2)->utc()->format('Y-m-d\TH:i:s\Z')]);
-        $working = $this->makeKey($maker['headers'], ['system.job.view']);
+        $revoked = $this->makeKey($maker['headers'], ['system.job.view', 'system.scheduledJob.view']);
+        $ending = $this->makeKey($maker['headers'], ['system.job.view', 'system.scheduledJob.view'], ['expiresAt' => now()->addDays(2)->utc()->format('Y-m-d\TH:i:s\Z')]);
+        $working = $this->makeKey($maker['headers'], ['system.job.view', 'system.scheduledJob.view']);
         $this->assertTrue($this->app->make(RoleGrantService::class)->end($maker['grant'], ActedBy::system()));
         $this->assertSame([$working['id'], $ending['id'], $revoked['id']], array_values(array_intersect($this->outliving(), [$revoked['id'], $ending['id'], $working['id']])));
 
@@ -73,14 +73,14 @@ final class KeyMakersTest extends IntegrationKeysTestCase
     {
         $this->travelTo(now());
         $maker = $this->admin();
-        $this->makeKey($maker['headers'], ['system.job.view']);
+        $this->makeKey($maker['headers'], ['system.job.view', 'system.scheduledJob.view']);
         $this->assertTrue($this->app->make(RoleGrantService::class)->end($maker['grant'], ActedBy::system()));
         $this->outliving();
         $oneKey = $this->statementsOf('/api/v1/integrationKeys?outlivesMaker=true&limit=200');
         $again = $this->app->make(RoleGrantService::class)->give($maker['person'], $maker['role'], null, ActedBy::system());
         $this->assertInstanceOf(RoleGrant::class, $again);
-        $this->makeKey($maker['headers'], ['system.job.view']);
-        $this->makeKey($maker['headers'], ['system.job.view']);
+        $this->makeKey($maker['headers'], ['system.job.view', 'system.scheduledJob.view']);
+        $this->makeKey($maker['headers'], ['system.job.view', 'system.scheduledJob.view']);
         $this->assertTrue($this->app->make(RoleGrantService::class)->end($again, ActedBy::system()));
         $this->outliving();
 
@@ -95,7 +95,7 @@ final class KeyMakersTest extends IntegrationKeysTestCase
     public function test_revoke_replace_and_change_decide_from_the_key_read_again_under_their_lock(): void
     {
         $admin = $this->admin();
-        $made = $this->makeKey($admin['headers'], ['system.job.view']);
+        $made = $this->makeKey($admin['headers'], ['system.job.view', 'system.scheduledJob.view']);
         $keys = $this->app->make(IntegrationKeyService::class);
         $stale = $keys->find($made['id']);
         $this->assertInstanceOf(IntegrationKey::class, $stale);
@@ -116,11 +116,11 @@ final class KeyMakersTest extends IntegrationKeysTestCase
 
     public function test_a_replacement_is_refused_to_an_admin_who_could_not_have_made_the_key(): void
     {
-        $maker = $this->admin([Area::System->value => Level::Manage, Area::Members->value => Level::View], [Permission::ReportsPersonalDataExport]);
-        $made = $this->makeKey($maker['headers'], ['members.person.list'], ['expiresAt' => now()->addDays(10)->utc()->format('Y-m-d\TH:i:s\Z')]);
+        $maker = $this->admin([Area::System->value => Level::Manage, Area::Members->value => Level::View], [Permission::ReportsReportRunExportPersonalData]);
+        $made = $this->makeKey($maker['headers'], ['members.person.identify', 'members.personList.view'], ['expiresAt' => now()->addDays(10)->utc()->format('Y-m-d\TH:i:s\Z')]);
         $systemOnly = $this->admin();
         $withoutExport = $this->admin([Area::System->value => Level::Manage, Area::Members->value => Level::View]);
-        $path = '/api/v1/integrationKeys/'.$made['id'].'/replacements';
+        $path = '/api/v1/integrationKeys/'.$made['id'].'/replace';
 
         $this->callOperation('POST', $path, headers: $systemOnly['headers'])->assertStatus(422)->assertJsonPath('error.code', 'permissionNotHeld');
         $this->callOperation('POST', $path, headers: $withoutExport['headers'])->assertStatus(422)->assertJsonPath('error.code', 'exportPermissionNeeded');
@@ -133,13 +133,13 @@ final class KeyMakersTest extends IntegrationKeysTestCase
     public function test_a_key_past_its_end_is_not_replaced(): void
     {
         $maker = $this->admin();
-        $made = $this->makeKey($maker['headers'], ['system.job.view'], ['expiresAt' => now()->addDay()->utc()->format('Y-m-d\TH:i:s\Z')]);
+        $made = $this->makeKey($maker['headers'], ['system.job.view', 'system.scheduledJob.view'], ['expiresAt' => now()->addDay()->utc()->format('Y-m-d\TH:i:s\Z')]);
         $key = $this->app->make(IntegrationKeyService::class)->find($made['id']);
         $this->assertInstanceOf(IntegrationKey::class, $key);
         $this->travel(2)->days();
         $other = $this->admin();
 
-        $this->callOperation('POST', '/api/v1/integrationKeys/'.$made['id'].'/replacements', headers: $other['headers'])
+        $this->callOperation('POST', '/api/v1/integrationKeys/'.$made['id'].'/replace', headers: $other['headers'])
             ->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $late = $this->app->make(IntegrationKeyService::class)->replace($key, $other['person']->publicId());
 
@@ -152,19 +152,19 @@ final class KeyMakersTest extends IntegrationKeysTestCase
     public function test_a_replacement_makes_the_replacer_the_maker_and_is_announced(): void
     {
         $maker = $this->admin();
-        $made = $this->makeKey($maker['headers'], ['system.job.view']);
+        $made = $this->makeKey($maker['headers'], ['system.job.view', 'system.scheduledJob.view']);
         $other = $this->admin([Area::System->value => Level::Manage, Area::Members->value => Level::View]);
 
-        $replaced = $this->callOperation('POST', '/api/v1/integrationKeys/'.$made['id'].'/replacements', headers: $other['headers']);
+        $replaced = $this->callOperation('POST', '/api/v1/integrationKeys/'.$made['id'].'/replace', headers: $other['headers']);
 
-        $replaced->assertStatus(201)->assertJsonPath('integrationKey.madeBy', ['id' => $other['personId'], 'name' => $other['person']->display_name])->assertJsonPath('integrationKey.permissions', ['system.job.view']);
+        $replaced->assertStatus(201)->assertJsonPath('integrationKey.madeBy', ['id' => $other['personId'], 'name' => $other['person']->display_name])->assertJsonPath('integrationKey.permissions', ['system.job.view', 'system.scheduledJob.view']);
         $this->assertSame([['integrationKeyId' => $made['id'], 'readsPersonalData' => false, 'madeByPersonId' => $other['personId']]], $this->announced(HookName::IntegrationKeyReplaced));
     }
 
     public function test_the_revoked_hook_names_the_keys_maker_and_not_who_revoked_it(): void
     {
         $maker = $this->admin();
-        $made = $this->makeKey($maker['headers'], ['system.job.view']);
+        $made = $this->makeKey($maker['headers'], ['system.job.view', 'system.scheduledJob.view']);
         $other = $this->admin();
 
         $this->callOperation('DELETE', '/api/v1/integrationKeys/'.$made['id'], headers: $this->withTagOf('/api/v1/integrationKeys/'.$made['id'], $other['headers']))->assertStatus(200);
@@ -253,7 +253,7 @@ final class KeyMakersTest extends IntegrationKeysTestCase
         $before = DB::table('integration_keys')->count();
 
         try {
-            $keys->make('Mixed', [Permission::SystemCallerAddressState, Permission::SystemJobView], null, null, $this->ids->next());
+            $keys->make('Mixed', [Permission::SystemCallerAddressState, Permission::SystemJobView, Permission::SystemScheduledJobView], null, null, $this->ids->next());
             $this->fail('A key that fits no type is never stored.');
         } catch (\InvalidArgumentException) {
         }

@@ -51,7 +51,7 @@ final class ItemPictureTest extends PersonProfileTestCase
         $this->settings->set(SystemSettings::ORGANIZATION_CURRENCY, 'USD');
         $this->app->forgetInstance(Items::class);
         $this->items = $this->app->make(ItemFixture::class);
-        [, $this->admin] = $this->signedIn([Permission::MoneyItemManage]);
+        [, $this->admin] = $this->signedIn([Permission::MembersItemCreate, Permission::MembersItemEdit]);
     }
 
     /**

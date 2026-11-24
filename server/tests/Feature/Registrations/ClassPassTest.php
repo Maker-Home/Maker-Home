@@ -133,7 +133,7 @@ final class ClassPassTest extends EventPurchasesTestCase
         $this->assertStringStartsWith(RegistrationNotices::CONFIRM_WORDS.' '.self::FRONTEND.RegistrationLinks::CONFIRM_ADDRESS_PATH.'?secret=', $sentence);
         $this->assertArrayNotHasKey(RegistrationNotices::CONFIRM, $sent->parameters, 'The link is a secret value, never a plain one.');
         $token = $this->exchanged($this->secretIn($sentence, RegistrationLinks::CONFIRM_ADDRESS_PATH));
-        $path = '/api/v1/eventRegistrations/'.$registration->public_id.'/addressConfirmation';
+        $path = '/api/v1/eventRegistrations/'.$registration->public_id.'/confirmAddress';
         $reader = $this->app->make(AccessRegistrations::class);
         $this->assertFalse($reader->confirmedAround($person, $this->at(10))[0]->addressProven ?? true, 'Not before the press.');
 
@@ -145,7 +145,7 @@ final class ClassPassTest extends EventPurchasesTestCase
         $this->assertSame($proven->address_confirmed_at->format('Y-m-d\\TH:i:s'), substr((string) $first->json('confirmedAt'), 0, 19));
         $this->assertTrue($reader->confirmedAround($person, $this->at(10))[0]->addressProven ?? false);
         $this->callOperationFromRead('PUT', $path, null, $token)->assertStatus(200)->assertJsonPath('confirmedAt', $first->json('confirmedAt'));
-        $this->callOperationFromRead('PUT', '/api/v1/eventRegistrations/'.$this->registrations->byAdmin($this->twoPriceClass(), $this->people->person(), $this->people->person())->public_id.'/addressConfirmation', null, $token)->assertStatus(404);
+        $this->callOperationFromRead('POST', '/api/v1/eventRegistrations/'.$this->registrations->byAdmin($this->twoPriceClass(), $this->people->person(), $this->people->person())->public_id.'/confirmAddress', null, $token)->assertStatus(404);
         $this->assertTrue($this->app->make(RegistrationNotices::class)->send(RegistrationNotices::REGISTERED, $registration->public_id, 'again'));
         $this->assertSame('', $this->sentOf(RegistrationNotices::REGISTERED, $registration->public_id)->secrets[RegistrationNotices::CONFIRM] ?? null, 'Once proven, a confirmation sent again carries no button.');
     }
@@ -155,7 +155,7 @@ final class ClassPassTest extends EventPurchasesTestCase
         $log = $this->recordedLog();
         [$registration, $email] = $this->bought();
         [$old] = $this->passesOf($registration);
-        [, $asAdmin] = $this->signedIn([Permission::EventsRegistrationReissuePass, Permission::MembersPersonView]);
+        [, $asAdmin] = $this->signedIn([Permission::EventsEventRegistrationReissuePass, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $this->travel(5)->minutes();
 
         $ordered = $this->callOperationFromRead('POST', $this->passesPath($registration), [], [...$asAdmin, 'Idempotency-Key' => 'pass-'.$this->unknownId()->value]);
@@ -185,7 +185,7 @@ final class ClassPassTest extends EventPurchasesTestCase
     public function test_a_new_pass_sent_again_replaces_nothing_more_and_a_repeat_of_the_call_orders_it_once(): void
     {
         [$registration] = $this->bought();
-        [, $asAdmin] = $this->signedIn([Permission::EventsRegistrationReissuePass, Permission::MembersPersonView]);
+        [, $asAdmin] = $this->signedIn([Permission::EventsEventRegistrationReissuePass, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $headers = [...$asAdmin, 'Idempotency-Key' => 'pass-'.$this->unknownId()->value];
 
         $first = $this->callOperationFromRead('POST', $this->passesPath($registration), [], $headers)->assertStatus(202);
@@ -210,10 +210,10 @@ final class ClassPassTest extends EventPurchasesTestCase
         [, $as] = $this->signedIn(person: $person);
         $key = fn (): array => ['Idempotency-Key' => 'pass-'.$this->unknownId()->value];
 
-        $unknown = $this->callOperationFromRead('POST', '/api/v1/eventRegistrations/'.$this->unknownId()->value.'/passes', [], [...$as, ...$key()])->assertStatus(404);
+        $unknown = $this->callOperationFromRead('POST', '/api/v1/eventRegistrations/'.$this->unknownId()->value.'/reissuePass', [], [...$as, ...$key()])->assertStatus(404);
         $this->callOperationFromRead('POST', $this->passesPath($theirs), [], [...$as, ...$key()])->assertStatus(404)->assertJsonPath('error', $unknown->json('error'));
         $this->callOperationFromRead('POST', $this->passesPath($mine), ['address' => 'other@example.org'], [...$as, ...$key()])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['address']]]);
-        [, $noRole] = $this->signedIn([Permission::EventsRegistrationViewAll]);
+        [, $noRole] = $this->signedIn([Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView]);
         $this->callOperationFromRead('POST', $this->passesPath($mine), [], [...$noRole, ...$key()])->assertStatus(404);
         $this->assertSame(0, $this->jobsOf(SendNewClassPass::class, $mine->public_id) + $this->jobsOf(SendNewClassPass::class, $theirs->public_id));
 
@@ -227,7 +227,7 @@ final class ClassPassTest extends EventPurchasesTestCase
     public function test_each_new_pass_is_counted_against_the_mail_to_its_address(): void
     {
         [$registration] = $this->bought();
-        [, $asAdmin] = $this->signedIn([Permission::EventsRegistrationReissuePass, Permission::MembersPersonView]);
+        [, $asAdmin] = $this->signedIn([Permission::EventsEventRegistrationReissuePass, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         // Buying the seat counted one mail to the address typed, and each new pass counts one more.
         $this->settings->set(RateLimitSettings::TYPED_ADDRESS_PER_TARGET, 2);
 
@@ -240,9 +240,9 @@ final class ClassPassTest extends EventPurchasesTestCase
 
     public function test_a_wording_that_leaves_the_pass_the_button_and_what_is_still_to_sign_out_still_carries_them(): void
     {
-        [, $as] = $this->signedIn([Permission::MessagesNotificationManage]);
+        [, $as] = $this->signedIn([Permission::MessagesNotificationEdit, Permission::MessagesNotificationPreview, Permission::MessagesNotificationSendTest]);
 
-        $previewed = $this->callOperationFromRead('POST', '/api/v1/notifications/'.RegistrationNotices::REGISTERED.'/previews', ['version' => 'long', 'longVersion' => ['subject' => 'Registered', 'body' => 'Hello {name}. See you at {event}.']], $as);
+        $previewed = $this->callOperationFromRead('POST', '/api/v1/notifications/'.RegistrationNotices::REGISTERED.'/preview', ['version' => 'long', 'longVersion' => ['subject' => 'Registered', 'body' => 'Hello {name}. See you at {event}.']], $as);
 
         $previewed->assertStatus(200);
         $this->assertSame('Hello Sample Person. See you at Sample class. '.ClassPassSentences::SAMPLE.' '.RegistrationNotices::CONFIRM_WORDS.' '.self::FRONTEND.RegistrationLinks::CONFIRM_ADDRESS_PATH.'?secret=sample '."\n\n".RegistrationNotices::TO_SIGN_SAMPLE, $previewed->json('body'), 'And the button that proves the address, and what is still to sign in a paragraph of its own.');
@@ -276,7 +276,7 @@ final class ClassPassTest extends EventPurchasesTestCase
     {
         [$registration] = $this->bought();
         $before = (string) $this->rosterRowOf($registration)['passIssuedAt'];
-        [, $asAdmin] = $this->signedIn([Permission::EventsRegistrationReissuePass, Permission::MembersPersonView]);
+        [, $asAdmin] = $this->signedIn([Permission::EventsEventRegistrationReissuePass, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $this->travel(5)->minutes();
         $this->callOperationFromRead('POST', $this->passesPath($registration), [], [...$asAdmin, 'Idempotency-Key' => 'pass-'.$this->unknownId()->value])->assertStatus(202);
         $this->runJobs(SendNewClassPass::class, $registration->public_id);
@@ -314,7 +314,7 @@ final class ClassPassTest extends EventPurchasesTestCase
      */
     private function rosterRowOf(Registration $registration): array
     {
-        [, $as] = $this->signedIn([Permission::EventsRosterView, Permission::EventsRegistrationViewAll, Permission::MembersPersonView]);
+        [, $as] = $this->signedIn([Permission::EventsEventRosterView, Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $event = $this->stored(Event::class)->whereKey($registration->event_id)->value('public_id');
         foreach ((array) $this->callOperation('GET', '/api/v1/events/'.$event.'/registrations', headers: $as)->assertStatus(200)->json('items') as $item) {
             if (is_array($item) && ($item['id'] ?? null) === $registration->public_id) {
@@ -380,7 +380,7 @@ final class ClassPassTest extends EventPurchasesTestCase
         $body = $this->nonmember($more);
         $started = $this->buy($this->openClass(seats: 5, nonmember: 0, member: 0), $body)->assertStatus(201);
         $id = (string) $started->json('purchase.id');
-        $this->callOperationFromRead('POST', '/api/v1/purchases/'.$id.'/completion', ['secret' => (string) $started->json('secret')], ['Idempotency-Key' => 'complete-'.$this->unknownId()->value])->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/purchases/'.$id.'/complete', ['secret' => (string) $started->json('secret')], ['Idempotency-Key' => 'complete-'.$this->unknownId()->value])->assertStatus(200);
         $this->assertSame(1, $this->runConfirmations($id));
         $registrations = array_values($this->stored(Registration::class)->where('purchase_id', $this->purchase($id)->id)->orderBy('id')->get()->all());
         $this->assertCount($seats, $registrations);
@@ -429,7 +429,7 @@ final class ClassPassTest extends EventPurchasesTestCase
      */
     private function passesPath(Registration $registration): string
     {
-        return '/api/v1/eventRegistrations/'.$registration->public_id.'/passes';
+        return '/api/v1/eventRegistrations/'.$registration->public_id.'/reissuePass';
     }
 
     /**

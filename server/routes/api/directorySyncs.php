@@ -10,7 +10,6 @@
 
 declare(strict_types=1);
 
-use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
@@ -32,21 +31,21 @@ use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIfMatch;
 use Illuminate\Support\Facades\Route;
 
-$admin = static fn (Permission $permission, Reauthentication $reauthentication = Reauthentication::None): array => [
-    CheckPermission::using($permission),
+$admin = static fn (string $permission, Reauthentication $reauthentication = Reauthentication::None): array => [
+    $permission,
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using($reauthentication),
     CheckScope::using(TokenScope::Everything),
 ];
 
 Route::get('/chatChannels', [ListChatChannels::class, '__invoke'])->middleware([
-    ...$admin(Permission::MessagesDirectorySyncManage),
+    ...$admin(CheckPermission::byPath()),
     DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::Unavailable),
 ]);
-Route::get('/directorySyncTransports', [ListDirectorySyncTransports::class, '__invoke'])->middleware($admin(Permission::MessagesDirectorySyncView));
-Route::get('/directorySyncs', [ListDirectorySyncs::class, '__invoke'])->middleware($admin(Permission::MessagesDirectorySyncView));
+Route::get('/directorySyncTransports', [ListDirectorySyncTransports::class, '__invoke'])->middleware($admin(CheckPermission::byPath(resource: 'directorySync')));
+Route::get('/directorySyncs', [ListDirectorySyncs::class, '__invoke'])->middleware($admin(CheckPermission::byPath()));
 Route::post('/directorySyncs', [CreateDirectorySync::class, '__invoke'])->middleware([
-    ...$admin(Permission::MessagesDirectorySyncManage, Reauthentication::Recent),
+    ...$admin(CheckPermission::byPath(), Reauthentication::Recent),
     DeclareRefusals::using(
         RefusalCode::UnknownReference,
         RefusalCode::ChatTransportOff,
@@ -59,5 +58,5 @@ Route::post('/directorySyncs', [CreateDirectorySync::class, '__invoke'])->middle
     AnswerStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
-Route::get('/directorySyncs/{directorySyncId}', [ReadDirectorySync::class, '__invoke'])->middleware($admin(Permission::MessagesDirectorySyncView));
-Route::delete('/directorySyncs/{directorySyncId}', [RemoveDirectorySync::class, '__invoke'])->middleware([...$admin(Permission::MessagesDirectorySyncManage), RequireIfMatch::of('directorySyncId')]);
+Route::get('/directorySyncs/{directorySyncId}', [ReadDirectorySync::class, '__invoke'])->middleware($admin(CheckPermission::byPath()));
+Route::delete('/directorySyncs/{directorySyncId}', [RemoveDirectorySync::class, '__invoke'])->middleware([...$admin(CheckPermission::byPath()), RequireIfMatch::of('directorySyncId')]);

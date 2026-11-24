@@ -9,10 +9,10 @@
 
 declare(strict_types=1);
 
-use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\TeachingOffers\AcceptTeachingOffer;
@@ -21,6 +21,7 @@ use App\Http\Controllers\Api\TeachingOffers\ListPersonTeachingOffers;
 use App\Http\Controllers\Api\TeachingOffers\ListTeachingOffers;
 use App\Http\Controllers\Api\TeachingOffers\OfferToTeach;
 use App\Http\Controllers\Api\TeachingOffers\WithdrawTeachingOffer;
+use App\Http\Middleware\AlsoAsks;
 use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
@@ -33,7 +34,7 @@ use Illuminate\Support\Facades\Route;
 
 // A person the caller may not be given is answered not found, as an id that names nobody (R129).
 Route::post('/people/{personId}/teachingOffers', [OfferToTeach::class, '__invoke'])->middleware([
-    CheckPermission::namingPerson(Permission::EventsTeachingOfferOffer),
+    CheckPermission::byPath(onlyFor: [Relationship::Own], namingPerson: []),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -44,21 +45,21 @@ Route::post('/people/{personId}/teachingOffers', [OfferToTeach::class, '__invoke
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::get('/people/{personId}/teachingOffers', [ListPersonTeachingOffers::class, '__invoke'])->middleware([
-    CheckPermission::namingPerson(Permission::EventsTeachingOfferView),
+    CheckPermission::byPath(alsoFor: [Relationship::Own], namingPerson: []),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::get('/teachingOffers', [ListTeachingOffers::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::EventsTeachingOfferView),
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 // An offer of a person the caller may not reach is answered not found, as an id that names nothing. It is
 // decided by a caller who also holds what making the class or naming its instructor itself asks.
-Route::post('/teachingOffers/{teachingOfferId}/acceptance', [AcceptTeachingOffer::class, '__invoke'])->middleware([
-    CheckPermission::namingPerson(Permission::EventsTeachingOfferDecide),
+Route::post('/teachingOffers/{teachingOfferId}/accept', [AcceptTeachingOffer::class, '__invoke'])->middleware([
+    CheckPermission::byPath(), AlsoAsks::using('events.event.create'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -70,7 +71,7 @@ Route::post('/teachingOffers/{teachingOfferId}/acceptance', [AcceptTeachingOffer
 // An admin who decides offers declines one with a reason; one of a person the caller may not reach is
 // answered not found. A key's decline records the key.
 Route::post('/teachingOffers/{teachingOfferId}/decline', [DeclineTeachingOffer::class, '__invoke'])->middleware([
-    CheckPermission::namingPerson(Permission::EventsTeachingOfferDecide),
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -80,7 +81,7 @@ Route::post('/teachingOffers/{teachingOfferId}/decline', [DeclineTeachingOffer::
 ]);
 // Its instructor alone withdraws their own; another person's offer is answered as one that is not there.
 Route::delete('/teachingOffers/{teachingOfferId}', [WithdrawTeachingOffer::class, '__invoke'])->middleware([
-    CheckPermission::namingPerson(Permission::EventsTeachingOfferManage),
+    CheckPermission::byPath(onlyFor: [Relationship::Own]),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),

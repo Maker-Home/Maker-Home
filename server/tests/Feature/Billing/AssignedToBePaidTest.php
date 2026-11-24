@@ -104,9 +104,9 @@ final class AssignedToBePaidTest extends CheckoutsTestCase
         $this->savedFake($holder, $plugin);
         $membership = $this->membership((string) $this->assign($holder, $this->fixture->plan(), $as)->assertStatus(201)->json('id'));
         $invoice = $this->firstInvoice($membership);
-        [, $desk] = $this->signedIn([Permission::MoneyPaymentRecordOutside, Permission::MembersPersonView]);
+        [, $desk] = $this->signedIn([Permission::MoneyInvoiceRecordOutsidePayment, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
 
-        $this->callOperationFromRead('POST', '/api/v1/invoices/'.$invoice->public_id.'/outsidePayments', ['amount' => ['amount' => 2500, 'currency' => self::CURRENCY], 'method' => 'cash', 'receivedOn' => $this->ledgerRows->day(0)], $desk)->assertStatus(201);
+        $this->callOperationFromRead('POST', '/api/v1/invoices/'.$invoice->public_id.'/recordOutsidePayment', ['amount' => ['amount' => 2500, 'currency' => self::CURRENCY], 'method' => 'cash', 'receivedOn' => $this->ledgerRows->day(0)], $desk)->assertStatus(201);
 
         $line = $this->stored(InvoiceLine::class)->where('invoice_id', $invoice->id)->sole();
         $this->assertSame(Standing::Good, $this->app->make(MembershipStandings::class)->personNow($holder)->standing);
@@ -153,8 +153,8 @@ final class AssignedToBePaidTest extends CheckoutsTestCase
         $this->assertSame(LedgerInvoiceState::Open, $this->app->make(LedgerReader::class)->view($invoice)->state(), 'On the grace\'s last day it can still be paid.');
 
         $this->travel(1)->days();
-        [, $desk] = $this->signedIn([Permission::MoneyPaymentRecordOutside, Permission::MembersPersonView]);
-        $this->callOperationFromRead('POST', '/api/v1/invoices/'.$invoice->public_id.'/outsidePayments', ['amount' => ['amount' => 2500, 'currency' => self::CURRENCY], 'method' => 'cash', 'receivedOn' => $this->ledgerRows->day(0)], $desk)
+        [, $desk] = $this->signedIn([Permission::MoneyInvoiceRecordOutsidePayment, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        $this->callOperationFromRead('POST', '/api/v1/invoices/'.$invoice->public_id.'/recordOutsidePayment', ['amount' => ['amount' => 2500, 'currency' => self::CURRENCY], 'method' => 'cash', 'receivedOn' => $this->ledgerRows->day(0)], $desk)
             ->assertStatus(409)->assertJsonPath('error.code', 'termEnded');
         $this->runVoids();
         $this->runVoids();
@@ -253,9 +253,9 @@ final class AssignedToBePaidTest extends CheckoutsTestCase
 
         $this->assertInstanceOf(Membership::class, $memberships->end($ended, null, 'Assigned by mistake.', ActedBy::person($admin)));
         $this->assertInstanceOf(Membership::class, $memberships->cancel($canceled, ActedBy::person($canceledHolder)));
-        [, $desk] = $this->signedIn([Permission::MoneyPaymentRecordOutside, Permission::MembersPersonView]);
+        [, $desk] = $this->signedIn([Permission::MoneyInvoiceRecordOutsidePayment, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         foreach ([$ended, $canceled] as $membership) {
-            $this->callOperationFromRead('POST', '/api/v1/invoices/'.$this->firstInvoice($membership)->public_id.'/outsidePayments', ['amount' => ['amount' => 2500, 'currency' => self::CURRENCY], 'method' => 'cash', 'receivedOn' => $this->ledgerRows->day(0)], $desk)
+            $this->callOperationFromRead('POST', '/api/v1/invoices/'.$this->firstInvoice($membership)->public_id.'/recordOutsidePayment', ['amount' => ['amount' => 2500, 'currency' => self::CURRENCY], 'method' => 'cash', 'receivedOn' => $this->ledgerRows->day(0)], $desk)
                 ->assertStatus(409)->assertJsonPath('error.code', 'termEnded');
         }
         $this->travel(1)->days();
@@ -375,7 +375,7 @@ final class AssignedToBePaidTest extends CheckoutsTestCase
      */
     private function admin(): array
     {
-        return $this->signedIn([Permission::MembersMembershipAssign, Permission::MembersMembershipView, Permission::MembersPersonView]);
+        return $this->signedIn([Permission::MembersFreeMonthGrantCreate, Permission::MembersFreeMonthGrantDelete, Permission::MembersMembershipCreate, Permission::MembersMembershipEnd, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
     }
 
     /**

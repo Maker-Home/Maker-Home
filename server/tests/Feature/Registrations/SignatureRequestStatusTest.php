@@ -48,7 +48,7 @@ final class SignatureRequestStatusTest extends SignatureRequestsTestCase
     public function test_an_admins_role_ended_ends_theirs(): void
     {
         $at = $this->arrivedWaiting();
-        [$admin, $as] = $this->signedIn([Permission::EventsAttendanceTake, Permission::EventsRosterView, Permission::MembersPersonView]);
+        [$admin, $as] = $this->signedIn([Permission::EventsEventSubmitAttendance, Permission::EventsEventAttendanceEdit, Permission::EventsEventCheckInDelete, Permission::EventsEventCheckInEdit, Permission::EventsEventRosterView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $made = $this->press($at['checkInId'], $as)->assertStatus(201);
         $this->assertSame('open', $this->statusOf($made));
 
@@ -74,11 +74,11 @@ final class SignatureRequestStatusTest extends SignatureRequestsTestCase
     {
         $at = $this->arrivedWaiting();
         $made = $this->press($at['checkInId'], $at['as'])->assertStatus(201);
-        $this->callOperationFromRead('POST', '/api/v1/events/'.$at['event']->public_id.'/attendanceSubmission', headers: $at['as'])->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/events/'.$at['event']->public_id.'/submitAttendance', headers: $at['as'])->assertStatus(200);
         $this->assertSame('ended', $this->statusOf($made), 'Submitted.');
 
         $canceled = $this->arrivedWaiting();
-        [, $admin] = $this->signedIn([Permission::EventsAttendanceTake, Permission::EventsRosterView, Permission::MembersPersonView]);
+        [, $admin] = $this->signedIn([Permission::EventsEventSubmitAttendance, Permission::EventsEventAttendanceEdit, Permission::EventsEventCheckInDelete, Permission::EventsEventCheckInEdit, Permission::EventsEventRosterView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $code = $this->press($canceled['checkInId'], $admin)->assertStatus(201);
         $this->assertInstanceOf(Event::class, $this->app->make(EventBook::class)->cancel($this->stored(Event::class)->whereKey($canceled['event']->id)->sole(), 'The room flooded.'));
         $this->assertSame('ended', $this->statusOf($code), 'Canceled.');

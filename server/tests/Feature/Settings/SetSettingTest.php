@@ -24,7 +24,7 @@ final class SetSettingTest extends SystemTestCase
     public function test_a_value_is_stored_audited_and_answered(): void
     {
         $setting = $this->declareSetting(SettingType::Text, 'before');
-        [$adminId, $as] = $this->person([Permission::SystemSettingManage]);
+        [$adminId, $as] = $this->person([Permission::SystemSettingDelete, Permission::SystemSettingEdit]);
         $this->permissions->reachSetting($adminId, $setting->name);
 
         $response = $this->callOperation('PUT', '/api/v1/settings/'.$setting->name, ['value' => 'after'], $this->withTagOf('/api/v1/settings/'.$setting->name, $as));
@@ -42,7 +42,7 @@ final class SetSettingTest extends SystemTestCase
     public function test_a_secret_is_stored_encrypted_never_answered_and_audited_without_its_value(): void
     {
         $setting = $this->declareSetting(SettingType::Text, '', true);
-        [$adminId, $as] = $this->person([Permission::SystemSettingManage]);
+        [$adminId, $as] = $this->person([Permission::SystemSettingDelete, Permission::SystemSettingEdit]);
         $this->permissions->reachSetting($adminId, $setting->name);
         $secret = 'plugin-key-'.$this->ids->next()->value;
 
@@ -62,7 +62,7 @@ final class SetSettingTest extends SystemTestCase
     public function test_a_setting_once_encrypted_stays_encrypted_on_every_later_change(): void
     {
         $setting = $this->declareSetting(SettingType::Text, 'plain');
-        [$adminId, $as] = $this->person([Permission::SystemSettingManage]);
+        [$adminId, $as] = $this->person([Permission::SystemSettingDelete, Permission::SystemSettingEdit]);
         $this->permissions->reachSetting($adminId, $setting->name);
 
         $this->callOperation('PUT', '/api/v1/settings/'.$setting->name, ['value' => 'first', 'secret' => true], $this->withTagOf('/api/v1/settings/'.$setting->name, $as))->assertStatus(200)->assertJson(['secret' => true]);
@@ -78,7 +78,7 @@ final class SetSettingTest extends SystemTestCase
     public function test_a_value_of_another_type_or_one_its_part_refuses_is_refused_and_nothing_is_stored(): void
     {
         $setting = $this->declareSetting(SettingType::Integer, 5);
-        [$adminId, $as] = $this->person([Permission::SystemSettingManage]);
+        [$adminId, $as] = $this->person([Permission::SystemSettingDelete, Permission::SystemSettingEdit]);
         $this->permissions->reachSetting($adminId, $setting->name);
         $this->permissions->reachSetting($adminId, SystemSettings::ORGANIZATION_CURRENCY);
 
@@ -93,7 +93,7 @@ final class SetSettingTest extends SystemTestCase
     public function test_the_secret_flag_is_a_json_true_or_false_and_nothing_else_so_a_secret_is_never_stored_in_the_clear(): void
     {
         $setting = $this->declareSetting(SettingType::Text, 'plain');
-        [$adminId, $as] = $this->person([Permission::SystemSettingManage]);
+        [$adminId, $as] = $this->person([Permission::SystemSettingDelete, Permission::SystemSettingEdit]);
         $this->permissions->reachSetting($adminId, $setting->name);
         $secret = 'plugin-key-'.$this->ids->next()->value;
         $uri = '/api/v1/settings/'.$setting->name;
@@ -114,7 +114,7 @@ final class SetSettingTest extends SystemTestCase
     {
         $text = $this->declareSetting(SettingType::Text, 'a header');
         $structured = $this->declareSetting(SettingType::Structured, ['a' => 1]);
-        [$adminId, $as] = $this->person([Permission::SystemSettingManage]);
+        [$adminId, $as] = $this->person([Permission::SystemSettingDelete, Permission::SystemSettingEdit]);
         $this->permissions->reachSetting($adminId, $text->name);
         $this->permissions->reachSetting($adminId, $structured->name);
 
@@ -135,7 +135,7 @@ final class SetSettingTest extends SystemTestCase
     public function test_an_object_is_stored_and_answered_as_an_object_empty_keyed_by_numbers_or_nested(): void
     {
         $structured = $this->declareSetting(SettingType::Structured, ['a' => 1]);
-        [$adminId, $as] = $this->person([Permission::SystemSettingManage, Permission::SystemSettingView]);
+        [$adminId, $as] = $this->person([Permission::SystemSettingDelete, Permission::SystemSettingEdit, Permission::SystemSettingView]);
         $this->permissions->reachSetting($adminId, $structured->name);
         $uri = '/api/v1/settings/'.$structured->name;
         $values = ['{}', '{"0":1}', '{"people":{},"list":[{}]}', '[]', '[1,2]'];
@@ -155,7 +155,7 @@ final class SetSettingTest extends SystemTestCase
     {
         $keyed = new SettingDeclaration('sample'.$this->ids->next()->value, SettingType::Structured, [], keyed: true);
         $this->app->make(SettingDeclarations::class)->declare($keyed);
-        [$adminId, $as] = $this->person([Permission::SystemSettingManage, Permission::SystemSettingView]);
+        [$adminId, $as] = $this->person([Permission::SystemSettingDelete, Permission::SystemSettingEdit, Permission::SystemSettingView]);
         $this->permissions->reachSetting($adminId, $keyed->name);
         $uri = '/api/v1/settings/'.$keyed->name;
         $first = $this->ids->next()->value;
@@ -175,7 +175,7 @@ final class SetSettingTest extends SystemTestCase
     public function test_a_setting_the_caller_cannot_reach_is_answered_as_one_that_does_not_exist(): void
     {
         $setting = $this->declareSetting(SettingType::Text, 'kept');
-        [, $as] = $this->person([Permission::SystemSettingManage]);
+        [, $as] = $this->person([Permission::SystemSettingDelete, Permission::SystemSettingEdit]);
 
         $notReached = $this->callOperation('PUT', '/api/v1/settings/'.$setting->name, ['value' => 'changed'], $this->withTagOf('/api/v1/settings/'.$setting->name, $as));
         $missing = $this->callOperation('PUT', '/api/v1/settings/noSuchSetting'.$this->ids->next()->value, ['value' => 'changed'], $as);
@@ -189,7 +189,7 @@ final class SetSettingTest extends SystemTestCase
     public function test_an_undeclared_input_field_is_refused_and_what_is_inside_the_value_is_the_values_own(): void
     {
         $setting = $this->declareSetting(SettingType::Structured, []);
-        [$adminId, $as] = $this->person([Permission::SystemSettingManage]);
+        [$adminId, $as] = $this->person([Permission::SystemSettingDelete, Permission::SystemSettingEdit]);
         $this->permissions->reachSetting($adminId, $setting->name);
 
         $this->callOperation('PUT', '/api/v1/settings/'.$setting->name, ['value' => ['a' => 1], 'reason' => 'none'], $this->withTagOf('/api/v1/settings/'.$setting->name, $as))
@@ -201,7 +201,7 @@ final class SetSettingTest extends SystemTestCase
     public function test_the_operation_refuses_what_its_declarations_refuse(): void
     {
         $setting = $this->declareSetting(SettingType::Text, 'kept');
-        [$adminId, $as] = $this->person([Permission::SystemSettingManage]);
+        [$adminId, $as] = $this->person([Permission::SystemSettingDelete, Permission::SystemSettingEdit]);
         $this->permissions->reachSetting($adminId, $setting->name);
         [, $plain] = $this->person([Permission::SystemSettingView]);
         $uri = '/api/v1/settings/'.$setting->name;

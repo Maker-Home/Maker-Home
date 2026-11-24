@@ -55,7 +55,7 @@ use Tests\Support\FakeActorContext;
 final class RecoveryReportsTest extends RecoveryTestCase
 {
     /** Who runs the reports and sees each payer's name and money. */
-    private const array ADMIN = [Permission::ReportsReportRun, Permission::MoneyRecoveryList, Permission::MembersPersonView, Permission::MoneyAccountView];
+    private const array ADMIN = [Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MoneyRecoveryCaseView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MoneyAccountView];
 
     /** @var list<string> The months the tests of the run started in, `Y-m`. */
     private static array $months = [];
@@ -71,9 +71,9 @@ final class RecoveryReportsTest extends RecoveryTestCase
         }
 
         $this->assertSame([
-            'recoveryCaseList' => [Permission::MoneyRecoveryList, true, false, false],
-            'recoveryResults' => [Permission::MoneyRecoveryList, false, false, true],
-            'recoveryByStep' => [Permission::MoneyRecoveryList, false, false, false],
+            'recoveryCaseList' => [Permission::MoneyRecoveryCaseView, true, false, false],
+            'recoveryResults' => [Permission::MoneyRecoveryCaseView, false, false, true],
+            'recoveryByStep' => [Permission::MoneyRecoveryCaseView, false, false, false],
         ], ApiTestCase::withoutTags($found));
     }
 
@@ -239,13 +239,13 @@ final class RecoveryReportsTest extends RecoveryTestCase
         $payer = $this->people->person();
         $this->donationCase(900, $payer);
         $this->travel(1)->days();
-        [, $reportsAlone] = $this->signedIn([Permission::ReportsReportRun]);
-        [, $noNames] = $this->signedIn([Permission::ReportsReportRun, Permission::MoneyRecoveryList]);
+        [, $reportsAlone] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView]);
+        [, $noNames] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MoneyRecoveryCaseView]);
         [, $admin] = $this->signedIn(self::ADMIN);
 
         foreach (['recoveryCaseList' => ['on' => $day], 'recoveryResults' => ['from' => $day, 'to' => $day], 'recoveryByStep' => ['from' => $day, 'to' => $day]] as $key => $body) {
             $this->callOperation('POST', '/api/v1/reports/'.$key.'/runs', $body, $reportsAlone)
-                ->assertStatus(403)->assertJsonPath('error.permission', Permission::MoneyRecoveryList->value);
+                ->assertStatus(403)->assertJsonPath('error.permission', Permission::MoneyRecoveryCaseView->value);
         }
         $seen = $this->callOperation('POST', '/api/v1/reports/recoveryCaseList/runs', ['on' => $day], $admin)->assertStatus(202);
         $this->assertAnswersAsDeclared($seen);

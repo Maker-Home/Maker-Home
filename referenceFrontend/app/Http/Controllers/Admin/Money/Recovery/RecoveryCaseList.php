@@ -73,11 +73,11 @@ final readonly class RecoveryCaseList
             routeName: self::ROUTE,
             operation: 'listRecoveryCases',
             filters: [
-                ListFilter::choice('standing', 'Status', $standings, PermissionKey::MoneyAccountView)->shownFromStart(),
-                ListFilter::choice('type', 'Type', $types, PermissionKey::MoneyAccountView)->shownFromStart(),
-                ListFilter::days('from', 'until', 'First due', PermissionKey::MoneyAccountView)->throughLastDay()->withPreset('datePreset')->shownFromStart(),
+                ListFilter::choice('standing', 'Status', $standings, PermissionKey::MoneyAccountView, PermissionKey::MoneyAccountMineView)->shownFromStart(),
+                ListFilter::choice('type', 'Type', $types, PermissionKey::MoneyAccountView, PermissionKey::MoneyAccountMineView)->shownFromStart(),
+                ListFilter::days('from', 'until', 'First due', PermissionKey::MoneyAccountView, PermissionKey::MoneyAccountMineView)->throughLastDay()->withPreset('datePreset')->shownFromStart(),
                 ListFilter::yesOrNo('contacted', 'Contact logged', PermissionKey::MembersPersonView)->shownFromStart(),
-                ListFilter::yesOrNo('held', 'On hold', PermissionKey::MoneyAccountView)->shownFromStart(),
+                ListFilter::yesOrNo('held', 'On hold', PermissionKey::MoneyAccountView, PermissionKey::MoneyAccountMineView)->shownFromStart(),
             ],
             views: $views,
         );

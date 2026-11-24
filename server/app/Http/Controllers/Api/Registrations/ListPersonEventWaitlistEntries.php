@@ -44,6 +44,6 @@ final readonly class ListPersonEventWaitlistEntries
             return $page;
         }
 
-        return new WaitlistEntryList($this->answers->of($page->items, true, $this->permissions->holdsForEveryRecord(Caller::of($request), Permission::EventsRegistrationViewAll) === true), $page->nextCursor);
+        return new WaitlistEntryList($this->answers->of($page->items, true, $this->permissions->holdsForEveryRecord(Caller::of($request), Permission::EventsEventWaitlistEntryView) === true), $page->nextCursor);
     }
 }

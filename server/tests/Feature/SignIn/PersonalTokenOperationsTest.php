@@ -155,7 +155,7 @@ final class PersonalTokenOperationsTest extends SignInTestCase
      */
     private function prove(array $caller): void
     {
-        $asked = $this->callOperation('POST', '/api/v1/reauthenticationRequests', [
+        $asked = $this->callOperation('POST', '/api/v1/tokens/current/requestReauthentication', [
             'operationId' => 'makePersonalToken',
             'pathParameters' => (object) ['personId' => $caller['person']->public_id],
             'returnAddress' => $caller['client']->redirect_uris[0],

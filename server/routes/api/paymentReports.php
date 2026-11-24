@@ -9,10 +9,10 @@
 
 declare(strict_types=1);
 
-use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\PaymentReports\AddDisputeNote;
@@ -38,15 +38,15 @@ use Illuminate\Support\Facades\Route;
 // The payment company's id for the charge of a payment the old system took, read from the company and held
 // to the payment before it is kept (PAY-10, D217). A PUT: the same id twice is the same as once.
 Route::put('/payments/{paymentId}/companyReference', [SetPaymentCompanyReference::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MoneyPaymentRefund),
+    CheckPermission::byPath(resource: 'payment'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::NotRefundableHere, RefusalCode::PluginNotOffered, RefusalCode::ChargeNotMatched, RefusalCode::Unavailable, RefusalCode::RefundUnderWay),
     RequireIfMatch::of('paymentId'),
 ]);
-Route::post('/payments/{paymentId}/refundOrders', [OrderRefund::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MoneyPaymentRefund),
+Route::post('/payments/{paymentId}/refund', [OrderRefund::class, '__invoke'])->middleware([
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -58,19 +58,19 @@ Route::post('/payments/{paymentId}/refundOrders', [OrderRefund::class, '__invoke
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::get('/refundOrders', [ListRefundOrders::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MoneyPaymentList),
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::get('/refundOrders/{refundOrderId}', [ReadRefundOrder::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MoneyPaymentView),
+    CheckPermission::byPath(alsoFor: [Relationship::HouseholdAdult, Relationship::Own, Relationship::Payer]),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
-Route::post('/refundOrders/{refundOrderId}/confirmations', [ConfirmRefundOrder::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MoneyPaymentRefund),
+Route::post('/refundOrders/{refundOrderId}/confirm', [ConfirmRefundOrder::class, '__invoke'])->middleware([
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
@@ -81,8 +81,8 @@ Route::post('/refundOrders/{refundOrderId}/confirmations', [ConfirmRefundOrder::
     AnswerStatus::using(202),
     RequireIfMatch::of('refundOrderId'),
 ]);
-Route::post('/refundOrders/{refundOrderId}/handSettlements', [SettleRefundByHand::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MoneyPaymentRefund),
+Route::post('/refundOrders/{refundOrderId}/settle', [SettleRefundByHand::class, '__invoke'])->middleware([
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
@@ -93,19 +93,19 @@ Route::post('/refundOrders/{refundOrderId}/handSettlements', [SettleRefundByHand
     RequireIfMatch::of('refundOrderId'),
 ]);
 Route::get('/disputes', [ListDisputes::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MoneyDisputeView),
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::get('/disputes/{disputeId}', [ReadDispute::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MoneyDisputeView),
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::post('/disputes/{disputeId}/notes', [AddDisputeNote::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MoneyDisputeWork),
+    CheckPermission::partOf('dispute'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),

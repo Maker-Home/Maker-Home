@@ -160,7 +160,7 @@ final class DocumentForCourseRegistrantsTest extends RegistrationsTestCase
         $registered = $this->member(null);
         $this->registrations->byAdmin($class, $registered, $this->people->withSignIn());
         [, $asRegistered] = $this->signedIn(person: $registered);
-        [, $asReader] = $this->signedIn([Permission::MessagesDocumentViewAll]);
+        [, $asReader] = $this->signedIn([Permission::MessagesDocumentView]);
 
         $refused = $this->callOperation('GET', '/api/v1/documents/'.$document->public_id, headers: $asRegistered)->assertStatus(403)->assertJsonPath('error.code', 'audienceExcludes');
         $this->assertSame('This is for the people registered for a class of its course.', $refused->json('error.message'));

@@ -76,11 +76,11 @@ enum VisibilityClass: string
         return match ($this) {
             self::Name => Permission::MembersPersonView,
             self::Profile => Permission::MembersPersonView,
-            self::Age => Permission::MembersPersonViewAge,
+            self::Age => Permission::MembersDateOfBirthView,
             self::Account => Permission::MembersMembershipView,
             self::SignIn => Permission::MembersPersonView,
             self::Roles => Permission::SystemRoleView,
-            self::Messages => Permission::MessagesRecordView,
+            self::Messages => Permission::MessagesMessageView,
             self::Admin => Permission::MembersPersonView,
             // The ledger part.
             self::Money => Permission::MoneyAccountView,

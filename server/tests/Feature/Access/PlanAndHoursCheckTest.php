@@ -520,7 +520,7 @@ final class PlanAndHoursCheckTest extends CertificationsTestCase
         $answer = $this->callOperation('POST', '/api/v1/access/check', ['credential' => $this->badges->codeOf($person), 'action' => 'start'], $this->withKey($key))->assertStatus(200);
         // A check allowed at a tool opens a session, which its reader ends at once, so each scan is decided afresh.
         if ($answer->json('sessionId') !== '') {
-            $this->callOperationFromRead('PUT', '/api/v1/toolSessions/'.$answer->json('sessionId').'/end', [], $this->withKey($key))->assertStatus(204);
+            $this->callOperationFromRead('POST', '/api/v1/toolSessions/'.$answer->json('sessionId').'/end', [], $this->withKey($key))->assertStatus(204);
         }
 
         return $answer;

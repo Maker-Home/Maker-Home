@@ -52,7 +52,7 @@ final readonly class RosterReach implements PersonReach
      */
     public function whole(Caller $caller): bool
     {
-        return $this->permissions->holdsForEveryRecord($caller, Permission::EventsRegistrationViewAll) === true;
+        return $this->permissions->holdsForEveryRecord($caller, Permission::EventsEventRegistrationView) === true;
     }
 
     /**
@@ -63,7 +63,7 @@ final readonly class RosterReach implements PersonReach
      */
     public function manages(Caller $caller, Event $event): bool
     {
-        return $this->permissions->forRecord($caller, Permission::EventsEventManage, $event) === true;
+        return $this->permissions->forRecord($caller, Permission::EventsEventEdit, $event) === true;
     }
 
     /**
@@ -83,8 +83,8 @@ final readonly class RosterReach implements PersonReach
      */
     public function shown(Caller $caller, Event $event, array $registrations): array
     {
-        if ($registrations === [] || in_array(Relationship::Instructor, $this->reach->reachedThrough($caller, Permission::EventsRosterView, $event), true)
-            || $this->reach->pointedAt($caller, Permission::EventsCheckInMake, $event)) {
+        if ($registrations === [] || in_array(Relationship::Instructor, $this->reach->reachedThrough($caller, [Permission::EventsEventRosterView, Permission::EventsEventRosterMineView], $event), true)
+            || $this->reach->pointedAt($caller, Permission::EventsEventRegistrationSearchView, $event)) {
             return $registrations;
         }
         $people = Person::query()->whereKey(array_values(array_unique(array_map(static fn (Registration $registration): int => $registration->person_id, $registrations))))->get()->keyBy('id')->all();
@@ -107,7 +107,7 @@ final readonly class RosterReach implements PersonReach
      */
     public function givesPerson(Caller $caller, Event $event, Person $person): bool
     {
-        if (in_array(Relationship::Instructor, $this->reach->reachedThrough($caller, Permission::EventsRosterView, $event), true)) {
+        if (in_array(Relationship::Instructor, $this->reach->reachedThrough($caller, [Permission::EventsEventRosterView, Permission::EventsEventRosterMineView], $event), true)) {
             return true;
         }
 

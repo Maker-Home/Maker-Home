@@ -65,7 +65,7 @@ final class QuietKeysTest extends IntegrationKeysTestCase
     {
         $admin = $this->admin();
         $this->travelTo(now()->startOfMinute());
-        $key = $this->makeKey($admin['headers'], ['system.job.view'], ['heartbeatIntervalSeconds' => 600]);
+        $key = $this->makeKey($admin['headers'], ['system.job.view', 'system.scheduledJob.view'], ['heartbeatIntervalSeconds' => 600]);
 
         $this->travel(12)->minutes();
         $this->runJob();
@@ -77,9 +77,9 @@ final class QuietKeysTest extends IntegrationKeysTestCase
     {
         $admin = $this->admin();
         $this->travelTo(now()->startOfMinute());
-        $unexpected = $this->makeKey($admin['headers'], ['system.job.view']);
-        $revoked = $this->makeKey($admin['headers'], ['system.job.view'], ['heartbeatIntervalSeconds' => 60]);
-        $cleared = $this->makeKey($admin['headers'], ['system.job.view'], ['heartbeatIntervalSeconds' => 60]);
+        $unexpected = $this->makeKey($admin['headers'], ['system.job.view', 'system.scheduledJob.view']);
+        $revoked = $this->makeKey($admin['headers'], ['system.job.view', 'system.scheduledJob.view'], ['heartbeatIntervalSeconds' => 60]);
+        $cleared = $this->makeKey($admin['headers'], ['system.job.view', 'system.scheduledJob.view'], ['heartbeatIntervalSeconds' => 60]);
         $this->callOperation('DELETE', '/api/v1/integrationKeys/'.$revoked['id'], headers: $this->withTagOf('/api/v1/integrationKeys/'.$revoked['id'], $admin['headers']))->assertStatus(200);
         $this->travel(5)->minutes();
         $this->runJob();

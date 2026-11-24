@@ -44,7 +44,7 @@ final readonly class CreateTool
     public function __invoke(CreateToolRequest $request): Tool|Refusal
     {
         $caller = Caller::of($request);
-        $area = $this->places->areaOrNone($caller, Permission::AccessToolManage, $request->areaId(), 'areaId');
+        $area = $this->places->areaOrNone($caller, Permission::AccessToolCreate, $request->areaId(), 'areaId');
         if ($area instanceof Refusal) {
             return $area;
         }

@@ -114,7 +114,7 @@ final class CardAtReaderTest extends AccessCardsTestCase
         $this->callOperationFromRead('PUT', '/api/v1/areas/'.$door.'/requirements', ['certifications' => [['certificationId' => $certification, 'required' => true]]], $this->keeper['headers'])->assertStatus(200);
         $this->assertSame('certificationMissing', $this->check($number, $reader['headers'])->json('reason'), 'Uncertified.');
 
-        $this->callOperationFromRead('PUT', '/api/v1/areas/'.$door.'/outOfServiceMark', ['reason' => 'Lock being replaced'], $this->keeper['headers'])->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/areas/'.$door.'/takeOutOfService', ['reason' => 'Lock being replaced'], $this->keeper['headers'])->assertStatus(200);
         $this->assertSame(['outOfService', 'Out of service'], $this->reasonAndLine($this->check($number, $reader['headers'])));
     }
 

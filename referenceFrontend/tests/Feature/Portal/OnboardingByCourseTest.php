@@ -33,7 +33,7 @@ final class OnboardingByCourseTest extends PortalTestCase
     private const string CODE = 'MHB1.Tq8Lr2TzKc6Nv4Yb9Jd3Hs5Fx7Gm1Pa0Ue.k3Vt9Rz2Qw6Ly8Nc4Bd1Hf5Xs7Jm0Gp';
 
     /** What a guide holds by their instructor certification: the steps' permissions, within its course. */
-    private const array GUIDE = ['members.identityCheck.record', 'members.courseField.set', 'certifications.holding.grant'];
+    private const array GUIDE = ['members.identityCheck.create', 'members.courseField.edit', 'certifications.certificationHolding.create'];
 
     /**
      * An Onboarding course that shows its instructors members who have not completed it.
@@ -111,7 +111,7 @@ final class OnboardingByCourseTest extends PortalTestCase
     public function test_a_scan_by_an_instructor_of_one_such_course_opens_the_person_with_the_course(): void
     {
         $this->signInAsMember(permissions: self::GUIDE);
-        $this->api->answer('POST', '/api/v1/people/identifications', 200, self::student('newMember', 'Sam'));
+        $this->api->answer('POST', '/api/v1/people/identify', 200, self::student('newMember', 'Sam'));
         $this->api->answer('GET', '/api/v1/courses', 200, A::list([self::onboardingCourse('orientation', 'New member orientation'), CourseAnswers::course('lathe', ['rosterType' => 'onboarding'])]));
 
         $this->call('POST', self::PAGE.'/scan', ['credential' => self::CODE], [], [], InPlace::pressed(ShowOnboarding::SCAN, self::PAGE))
@@ -123,7 +123,7 @@ final class OnboardingByCourseTest extends PortalTestCase
     public function test_a_scan_by_an_instructor_of_two_such_courses_opens_the_person_with_a_link_for_each(): void
     {
         $this->signInAsMember(permissions: self::GUIDE);
-        $this->api->answer('POST', '/api/v1/people/identifications', 200, self::student('newMember', 'Sam'));
+        $this->api->answer('POST', '/api/v1/people/identify', 200, self::student('newMember', 'Sam'));
         $this->api->answer('GET', '/api/v1/courses', 200, A::list([self::onboardingCourse('orientation', 'New member orientation'), self::onboardingCourse('woodshop', 'Woodshop orientation')]));
         $person = 'http://localhost/portal/onboarding/'.A::id('newMember');
 
@@ -169,7 +169,7 @@ final class OnboardingByCourseTest extends PortalTestCase
 
     public function test_the_page_is_disabled_for_a_person_who_holds_none_of_them(): void
     {
-        $this->signInAsMember(permissions: ['members.person.view']);
+        $this->signInAsMember(permissions: ['members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view']);
         $page = $this->get(self::PAGE);
 
         $page->assertSee('data-testid="onboardingNoPermission">'.NoPermission::WORDS.'</p>', false);

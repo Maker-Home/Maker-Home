@@ -7,7 +7,6 @@
 
 declare(strict_types=1);
 
-use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\TokenScope;
@@ -20,13 +19,13 @@ use App\Http\Middleware\RateLimit;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/auditEntries', [ListAuditEntries::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::SystemAuditView),
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::get('/logEntries', [ListLogEntries::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::SystemLogView),
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),

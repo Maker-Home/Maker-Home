@@ -45,10 +45,10 @@ final class EventRangesAtOnceTest extends RegistrationsTestCase
             $registrations[] = $this->registrations->registered($event, $people[$index])->registrations[0];
         }
         $this->work();
-        [, $as] = $this->signedIn([Permission::EventsEventManage, Permission::EventsEventViewAll]);
+        [, $as] = $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView]);
         $calls = [];
         foreach ([$run[0], $run[2]] as $index => $event) {
-            $path = '/api/v1/events/'.$event->public_id.'/cancellation';
+            $path = '/api/v1/events/'.$event->public_id.'/cancel';
             $body = ['reason' => 'The room is closed.', 'range' => 'allEvents'];
             $calls[] = ['path' => $path, 'method' => 'POST', 'body' => $body, 'headers' => $this->withTagOfWritten('POST', $path, $body, $as), 'address' => '2001:db8:53:ff::'.dechex($index + 1)];
         }
@@ -71,7 +71,7 @@ final class EventRangesAtOnceTest extends RegistrationsTestCase
     {
         [$run, $place] = $this->classRun(3);
         $meetings = array_map(fn (Event $event): EventMeeting => $this->stored(EventMeeting::class)->where('event_id', $event->id)->sole(), $run);
-        [, $as] = $this->signedIn([Permission::EventsEventManage, Permission::EventsEventViewAll]);
+        [, $as] = $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView]);
         $calls = [];
         foreach ([[$run[0], $meetings[0], 'allEvents', 1], [$run[2], $meetings[2], 'thisEvent', 2]] as $index => [$event, $meeting, $range, $hours]) {
             $path = '/api/v1/events/'.$event->public_id.'/meetings';
@@ -105,8 +105,8 @@ final class EventRangesAtOnceTest extends RegistrationsTestCase
         $area = $this->ground->area('Range shop');
         $course = $this->ground->membersCourse($this->money(2500), 4);
         $first = $this->events->event('Range class', [$this->category], new EventPlaceInput(EventPlaceType::Area, areaId: $area->id), CarbonImmutable::now()->addDays(2)->startOfHour()->toDateTimeImmutable(), ['courseId' => $course->id, 'audience' => EventAudience::Members]);
-        [, $as] = $this->signedIn([Permission::EventsEventManage, Permission::EventsEventViewAll]);
-        $this->callOperation('POST', '/api/v1/events/'.$first->public_id.'/repeats', ['recurrence' => ['frequency' => 'weekly', 'count' => $count]], [...$as, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])->assertStatus(201);
+        [, $as] = $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView]);
+        $this->callOperation('POST', '/api/v1/events/'.$first->public_id.'/repeat', ['recurrence' => ['frequency' => 'weekly', 'count' => $count]], [...$as, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])->assertStatus(201);
 
         return [[$first, ...$this->stored(Event::class)->where('first_of_run_event_id', $first->id)->orderBy('id')->get()->all()], $area];
     }

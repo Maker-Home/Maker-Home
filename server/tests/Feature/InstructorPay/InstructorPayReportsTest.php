@@ -239,7 +239,7 @@ final class InstructorPayReportsTest extends InstructorPaymentsTestCase
         $this->later(5);
         [, $as] = $this->treasurer();
         $this->record($teacher, [$line], $as)->assertStatus(201);
-        $key = $this->key([Permission::ReportsReportRun, Permission::ReportsPersonalDataExport, Permission::MoneyInstructorPayView, Permission::MembersPersonView, Permission::MoneyAccountView]);
+        $key = $this->key([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::ReportsReportRunExportPersonalData, Permission::MoneyInstructorEarningView, Permission::MoneyInstructorPaymentView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MoneyAccountView]);
 
         foreach (self::KEYS as $report) {
             $this->callOperationFromRead('POST', '/api/v1/reports/'.$report.'/runs', $this->runBody($report), $key)->assertStatus(202);
@@ -261,7 +261,7 @@ final class InstructorPayReportsTest extends InstructorPaymentsTestCase
         [, $as] = $this->treasurer();
         $this->record($teacher, [$line], $as)->assertStatus(201);
         $this->record($other, [$otherLine], $as)->assertStatus(201);
-        [, $own] = $this->signedIn([Permission::ReportsReportRun], person: $teacher);
+        [, $own] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView], person: $teacher);
 
         foreach (['instructorActivity' => 'earned', 'instructorPaidInYear' => 'totalPaid'] as $report => $column) {
             $given = $this->callOperationFromRead('POST', '/api/v1/reports/'.$report.'/runs', $this->runBody($report), $own)->assertStatus(202);
@@ -278,7 +278,7 @@ final class InstructorPayReportsTest extends InstructorPaymentsTestCase
         $this->taughtLine($teacher, 5000);
         $this->later(5);
         $scheduleRole = $this->emptyRole();
-        [, $own] = $this->signedIn([Permission::ReportsReportRun, Permission::ReportsScheduleManage, Permission::ReportsPersonalDataExport], person: $teacher);
+        [, $own] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::ReportsReportScheduleCreate, Permission::ReportsReportScheduleDelete, Permission::ReportsReportScheduleView, Permission::ReportsReportRunExportPersonalData], person: $teacher);
 
         $listed = array_column((array) $this->callOperation('GET', '/api/v1/reports', null, $own)->assertStatus(200)->json('items'), 'key');
         $this->assertContains('instructorPayOwed', $listed);
@@ -291,10 +291,10 @@ final class InstructorPayReportsTest extends InstructorPaymentsTestCase
                 ->assertStatus(403)->assertJsonPath('error.permission', Permission::MoneyInstructorPayView->value);
         }
 
-        [$treasurer, $as] = $this->signedIn([Permission::ReportsReportRun, Permission::ReportsPersonalDataExport, Permission::MembersPersonView]);
+        [$treasurer, $as] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::ReportsReportRunExportPersonalData, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $grants = $this->app->make(RoleGrantService::class);
         $before = $this->stored(RoleGrant::class)->where('person_id', $treasurer->id)->pluck('id')->all();
-        $this->give($treasurer, [Permission::MoneyInstructorPayView]);
+        $this->give($treasurer, [Permission::MoneyInstructorEarningView, Permission::MoneyInstructorPaymentView]);
         $runId = (string) $this->callOperationFromRead('POST', '/api/v1/reports/classPay/runs', $this->runBody('classPay'), $as)->assertStatus(202)->json('id');
         foreach ($this->stored(RoleGrant::class)->where('person_id', $treasurer->id)->whereNotIn('id', $before)->get()->all() as $grant) {
             $this->assertTrue($grants->end($grant, ActedBy::system()));
@@ -311,13 +311,13 @@ final class InstructorPayReportsTest extends InstructorPaymentsTestCase
         $this->taughtLine($other, 3000);
         $this->later(5);
 
-        $without = $this->key([Permission::ReportsReportRun, Permission::ReportsPersonalDataExport, Permission::MembersPersonView]);
+        $without = $this->key([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::ReportsReportRunExportPersonalData, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         foreach (self::KEYS as $key) {
             $this->callOperationFromRead('POST', '/api/v1/reports/'.$key.'/runs', $this->runBody($key), $without)
                 ->assertStatus(403)->assertJsonPath('error.permission', Permission::MoneyInstructorPayView->value);
         }
 
-        [, $own] = $this->signedIn([Permission::ReportsReportRun], person: $teacher);
+        [, $own] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView], person: $teacher);
         $given = $this->callOperationFromRead('POST', '/api/v1/reports/instructorPayOwed/runs', $this->runBody('instructorPayOwed'), $own)->assertStatus(202);
         $this->assertSame([$teacher->public_id], array_values(array_unique(array_column((array) $given->json('result.rows'), 'personId'))), 'Only their own rows.');
         $this->assertStringNotContainsString($other->display_name, (string) $given->getContent());
@@ -336,7 +336,7 @@ final class InstructorPayReportsTest extends InstructorPaymentsTestCase
         [, $as] = $this->treasurer();
         $this->record($teacher, [$line], $as)->assertStatus(201);
         $definitions = $this->app->make(ReportDefinitions::class);
-        [, $reader] = $this->signedIn([Permission::ReportsReportRun, Permission::ReportsPersonalDataExport, Permission::MoneyInstructorPayView, Permission::MembersPersonView]);
+        [, $reader] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::ReportsReportRunExportPersonalData, Permission::MoneyInstructorEarningView, Permission::MoneyInstructorPaymentView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
 
         foreach (self::KEYS as $key) {
             $this->assertInstanceOf(ReportDefinition::class, $definitions->find($key), $key);
@@ -436,7 +436,7 @@ final class InstructorPayReportsTest extends InstructorPaymentsTestCase
      */
     private function key(array $permissions): array
     {
-        [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyManage, ...$permissions]);
+        [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace, ...$permissions]);
         $key = $this->callOperationFromRead('POST', '/api/v1/integrationKeys', [
             'name' => 'Key '.$this->ids->next()->value,
             'expiresAt' => now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z'),

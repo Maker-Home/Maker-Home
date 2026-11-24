@@ -32,7 +32,7 @@ use Illuminate\Support\Facades\Route;
 // Good standing gives the permission for one's own record alone, which the permission function asks of the
 // person the path names: another person is answered not found unless a role or a key gives it (SEC-10).
 Route::put('/people/{personId}/referralCode', [SetReferralCode::class, '__invoke'])->middleware([
-    CheckPermission::namingPerson(Permission::MembersReferralOwn),
+    CheckPermission::byPath(inGoodStanding: true, namingPerson: []),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -41,19 +41,19 @@ Route::put('/people/{personId}/referralCode', [SetReferralCode::class, '__invoke
     RequireIfMatch::none(NoIfMatch::SafeToRepeat),
 ]);
 Route::get('/people/{personId}/referrals', [ListPersonReferrals::class, '__invoke'])->middleware([
-    CheckPermission::namingPerson(Permission::MembersReferralOwn),
+    CheckPermission::byPath(resource: 'personReferral', inGoodStanding: true, namingPerson: []),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::get('/referrals', [ListReferrals::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MembersMembershipList),
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::get('/referrals/{referralId}', [ReadReferral::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MembersMembershipList),
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),

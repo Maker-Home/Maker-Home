@@ -9,6 +9,7 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
+use App\Enums\Permissions\BuiltInHolder;
 use App\Http\Middleware\CheckScope;
 use App\Support\Refusal;
 
@@ -173,14 +174,17 @@ final readonly class TokenChoice
      * Whether only a person's roles or certifications give a permission to a person who has no students: no
      * relationship gives it but `queueRole`, `agreementManager` and `certificationSteward`, which only a role or a
      * certification held gives, and `student`, which only an instructor holds, and nobody holds it by being in good
-     * standing.
+     * standing. A resource's keys are read together: an every-record key is read with the people its mine twin is
+     * built in for, which are the people the operations of the resource name (one key, one set of holders).
      *
      * @param  Permission  $permission  The permission.
      */
     public static function needsRolePowers(Permission $permission): bool
     {
-        return ! $permission->heldInGoodStanding()
-            && array_filter($permission->relationships(), static fn (Relationship $relationship): bool => ! in_array($relationship, [Relationship::QueueRole, Relationship::AgreementManager, Relationship::CertificationSteward, Relationship::Student], true)) === [];
+        $mine = $permission->isMine() ? $permission : $permission->mine();
+
+        return ! $permission->heldInGoodStanding() && ! ($mine?->builtInForHolder(BuiltInHolder::GoodStanding->value) ?? false)
+            && array_filter(self::builtInRelationshipsOf($permission), static fn (Relationship $relationship): bool => ! in_array($relationship, [Relationship::QueueRole, Relationship::AgreementManager, Relationship::CertificationSteward, Relationship::Student], true)) === [];
     }
 
     /**
@@ -191,7 +195,19 @@ final readonly class TokenChoice
      */
     public static function givenToStudents(Permission $permission): bool
     {
-        return in_array(Relationship::Student, $permission->relationships(), true);
+        return in_array(Relationship::Student, self::builtInRelationshipsOf($permission), true);
+    }
+
+    /**
+     * The relationships a resource's mine key is built in for, read for one of its keys: a mine key's own, or an
+     * every-record key's mine twin's; none where it has no mine twin.
+     *
+     * @param  Permission  $permission  The key.
+     * @return list<Relationship>
+     */
+    public static function builtInRelationshipsOf(Permission $permission): array
+    {
+        return ($permission->isMine() ? $permission : $permission->mine())?->builtInRelationships() ?? [];
     }
 
     /**

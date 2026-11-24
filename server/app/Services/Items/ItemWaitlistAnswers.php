@@ -44,7 +44,7 @@ final readonly class ItemWaitlistAnswers
         if ($entries === []) {
             return [];
         }
-        $managed = $this->permissions->holdsForEveryRecord($caller, Permission::MembersRecurringItemList) === true;
+        $managed = $this->permissions->holdsForEveryRecord($caller, Permission::MembersItemWaitlistEntryView) === true;
         /** @var array<int, Item> $items */
         $items = Item::query()->whereIn('id', array_unique(array_map(static fn (ItemWaitlistEntry $entry): int => $entry->item_id, $entries)))->get()->keyBy('id')->all();
         /** @var array<int, Person> $people */

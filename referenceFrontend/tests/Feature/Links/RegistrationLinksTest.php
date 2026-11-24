@@ -57,16 +57,16 @@ final class RegistrationLinksTest extends PortalTestCase
     #[DataProvider('landings')]
     public function test_a_landing_exchanges_the_secret_and_goes_on_to_an_address_without_it(string $landing, string $type, string $after): void
     {
-        $this->api->answer('POST', '/api/v1/linkExchanges', 201, $this->exchanged($type));
+        $this->api->answer('POST', '/api/v1/linkSessions', 201, $this->exchanged($type));
 
         $landed = $this->get($landing.'?secret='.self::LINK_SECRET);
 
         $landed->assertStatus(303)->assertRedirect('/registrations/'.$this->registrationId.$after)->assertHeader('Referrer-Policy', 'no-referrer');
-        $this->assertSame(['secret' => self::LINK_SECRET], $this->api->callsTo('POST', '/api/v1/linkExchanges')[0]['body']);
+        $this->assertSame(['secret' => self::LINK_SECRET], $this->api->callsTo('POST', '/api/v1/linkSessions')[0]['body']);
         $session = (string) json_encode($this->app->make(Session::class)->all());
         $this->assertStringContainsString(self::LINK_TOKEN, $session, 'The token is kept.');
         $this->assertStringNotContainsString(self::LINK_SECRET, $session, 'The secret is kept nowhere.');
-        $this->assertSame([], $this->api->callsTo('PUT', '/api/v1/eventRegistrations/'.$this->registrationId.'/addressConfirmation'), 'Opening the link does nothing more.');
+        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/eventRegistrations/'.$this->registrationId.'/confirmAddress'), 'Opening the link does nothing more.');
     }
 
     /**
@@ -88,7 +88,7 @@ final class RegistrationLinksTest extends PortalTestCase
     {
         $landings = ['manageRegistration' => '/registrations/manage', 'confirmRegistrationAddress' => '/registrations/confirmAddress'];
         foreach ($types as $type) {
-            $this->api->answer('POST', '/api/v1/linkExchanges', 201, $this->exchanged($type));
+            $this->api->answer('POST', '/api/v1/linkSessions', 201, $this->exchanged($type));
         }
         foreach ($types as $type) {
             $this->get($landings[$type].'?secret='.self::LINK_SECRET)->assertStatus(303)->assertHeader('Location', $type === 'manageRegistration' ? '/registrations/'.$this->registrationId : '/registrations/'.$this->registrationId.'/addressConfirmation');
@@ -102,18 +102,18 @@ final class RegistrationLinksTest extends PortalTestCase
 
     public function test_a_link_of_the_other_type_and_a_landing_with_no_secret_lead_to_the_page_that_says_it_does_not_work(): void
     {
-        $this->api->answer('POST', '/api/v1/linkExchanges', 201, $this->exchanged('confirmRegistrationAddress'));
+        $this->api->answer('POST', '/api/v1/linkSessions', 201, $this->exchanged('confirmRegistrationAddress'));
 
         $this->get('/registrations/manage?secret='.self::LINK_SECRET)->assertRedirect('/registrations/notWorking');
         $this->get('/registrations/confirmAddress')->assertRedirect('/registrations/notWorking');
 
-        $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/linkExchanges'));
+        $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/linkSessions'));
         $this->assertNull(session(LinkTokens::SESSION));
     }
 
     public function test_a_link_that_does_not_work_says_so_in_the_servers_words_and_offers_to_sign_in(): void
     {
-        $this->api->answer('POST', '/api/v1/linkExchanges', 401, A::refusal('linkRefused', 'This link does not work any more.'));
+        $this->api->answer('POST', '/api/v1/linkSessions', 401, A::refusal('linkRefused', 'This link does not work any more.'));
 
         $this->get('/registrations/manage?secret='.self::LINK_SECRET)->assertRedirect('/registrations/notWorking');
 
@@ -136,10 +136,10 @@ final class RegistrationLinksTest extends PortalTestCase
             'Your seat is released, and everything you paid is refunded to the payment method you used. What cannot go back that way is added to your credit.', 'Keep my registration'], false);
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people/'.$this->personId));
 
-        $this->api->answer('POST', '/api/v1/eventRegistrations/'.$this->registrationId.'/cancellation', 200, ['registration' => $this->registration('canceled'), 'givenBack' => C::money(3500), 'refundOrderId' => null]);
+        $this->api->answer('POST', '/api/v1/eventRegistrations/'.$this->registrationId.'/cancel', 200, ['registration' => $this->registration('canceled'), 'givenBack' => C::money(3500), 'refundOrderId' => null]);
         $this->post('/registrations/'.$this->registrationId.'/cancellation', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'idempotencyKey' => str_repeat('d', 32)])->assertRedirect('/registrations/'.$this->registrationId);
 
-        $call = $this->api->callsTo('POST', '/api/v1/eventRegistrations/'.$this->registrationId.'/cancellation')[0];
+        $call = $this->api->callsTo('POST', '/api/v1/eventRegistrations/'.$this->registrationId.'/cancel')[0];
         $this->assertSame(str_repeat('d', 32), $call['headers']['Idempotency-Key'] ?? null);
         $after = $this->get('/registrations/'.$this->registrationId)->assertOk();
         $after->assertSeeInOrder(['Your registration is canceled. $35.00 is being refunded to the payment method you used.', 'This registration is canceled.'], false);
@@ -165,7 +165,7 @@ final class RegistrationLinksTest extends PortalTestCase
         $this->holdToken('manageRegistration');
         $back = $givenBack === null ? null : C::money($givenBack);
         $held = $credit === null ? null : C::money($credit);
-        $this->api->answer('POST', '/api/v1/eventRegistrations/'.$this->registrationId.'/cancellation', 200, [
+        $this->api->answer('POST', '/api/v1/eventRegistrations/'.$this->registrationId.'/cancel', 200, [
             'registration' => $this->registration('canceled'), 'givenBack' => $back, 'refundOrderId' => null, 'heldAsCredit' => $held,
             'canceled' => [['registrationId' => $this->registrationId, 'eventTitle' => 'Sample class', 'givenBack' => $back, 'refundOrderId' => null, 'heldAsCredit' => $held]],
         ]);
@@ -224,7 +224,7 @@ final class RegistrationLinksTest extends PortalTestCase
     public function test_a_refused_cancel_comes_back_in_the_servers_words_with_the_box_open(): void
     {
         $this->holdToken('manageRegistration');
-        $this->api->answer('POST', '/api/v1/eventRegistrations/'.$this->registrationId.'/cancellation', 409, A::refusal('paymentUnderWay', 'The payment for this is still going through. Try again in a minute.'));
+        $this->api->answer('POST', '/api/v1/eventRegistrations/'.$this->registrationId.'/cancel', 409, A::refusal('paymentUnderWay', 'The payment for this is still going through. Try again in a minute.'));
         $this->post('/registrations/'.$this->registrationId.'/cancellation', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'idempotencyKey' => str_repeat('d', 32)])->assertRedirect('/registrations/'.$this->registrationId);
         $this->api->answer('GET', '/api/v1/eventRegistrations/'.$this->registrationId, 200, $this->registration('confirmed'));
         $this->scriptEvent();
@@ -249,11 +249,11 @@ final class RegistrationLinksTest extends PortalTestCase
         ], false);
 
         $this->api->answer('GET', '/api/v1/eventRegistrations/'.$this->registrationId, 200, ['etag' => '"rd8a43359c2aef49430fd57c969e6ad0c"', ...$this->registration('confirmed'), 'heldUp' => [$later]]);
-        $this->api->answer('POST', '/api/v1/eventRegistrations/'.$this->registrationId.'/cancellation', 200, ['registration' => $this->registration('canceled'), 'givenBack' => null, 'refundOrderId' => null]);
+        $this->api->answer('POST', '/api/v1/eventRegistrations/'.$this->registrationId.'/cancel', 200, ['registration' => $this->registration('canceled'), 'givenBack' => null, 'refundOrderId' => null]);
         $this->post('/registrations/'.$this->registrationId.'/cancellation', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'idempotencyKey' => str_repeat('e', 32), 'cancelLater' => '1'])->assertRedirect('/registrations/'.$this->registrationId)
             ->assertSessionHas('admin.done', 'Your registration is canceled. Your registration for Router Table on '.$laterStarts->format('l, F j').' is canceled too.');
 
-        $call = $this->api->callsTo('POST', '/api/v1/eventRegistrations/'.$this->registrationId.'/cancellation')[0];
+        $call = $this->api->callsTo('POST', '/api/v1/eventRegistrations/'.$this->registrationId.'/cancel')[0];
         $this->assertSame(['cancelLater' => true], $call['body']);
         $this->assertSame(str_repeat('e', 32), $call['headers']['Idempotency-Key'] ?? null);
     }
@@ -284,7 +284,7 @@ final class RegistrationLinksTest extends PortalTestCase
         $this->post('/registrations/'.$this->registrationId.'/cancellation', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'idempotencyKey' => str_repeat('d', 32)])->assertRedirect('/registrations/'.$this->registrationId);
 
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/eventRegistrations/'.$this->registrationId));
-        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/eventRegistrations/'.$this->registrationId.'/cancellation'));
+        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/eventRegistrations/'.$this->registrationId.'/cancel'));
     }
 
     public function test_a_registration_the_server_no_longer_gives_says_so_and_to_open_the_link_again(): void
@@ -304,12 +304,12 @@ final class RegistrationLinksTest extends PortalTestCase
         $page->assertOk()->assertHeader('Cache-Control', 'no-store, private');
         $page->assertSeeInOrder(['Confirm your email address', 'Press the button to show that this email address is yours. If you did not register for a class, do nothing: someone typed your address by mistake.', 'action="http://localhost/registrations/'.$this->registrationId.'/addressConfirmation"', 'Confirm my email address</button>'], false);
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/eventRegistrations/'.$this->registrationId), 'It reads nothing.');
-        $this->assertSame([], $this->api->callsTo('PUT', '/api/v1/eventRegistrations/'.$this->registrationId.'/addressConfirmation'), 'Opening it changes nothing.');
+        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/eventRegistrations/'.$this->registrationId.'/confirmAddress'), 'Opening it changes nothing.');
 
-        $this->api->answer('PUT', '/api/v1/eventRegistrations/'.$this->registrationId.'/addressConfirmation', 200, ['confirmedAt' => A::MOMENT, 'account' => 'created']);
+        $this->api->answer('POST', '/api/v1/eventRegistrations/'.$this->registrationId.'/confirmAddress', 200, ['confirmedAt' => A::MOMENT, 'account' => 'created']);
         $this->post('/registrations/'.$this->registrationId.'/addressConfirmation')->assertRedirect('/registrations/'.$this->registrationId.'/addressConfirmation');
 
-        $this->assertCount(1, $this->api->callsTo('PUT', '/api/v1/eventRegistrations/'.$this->registrationId.'/addressConfirmation'));
+        $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/eventRegistrations/'.$this->registrationId.'/confirmAddress'));
         $done = $this->get('/registrations/'.$this->registrationId.'/addressConfirmation')->assertOk();
         $done->assertSeeInOrder([ConfirmAddress::DONE, 'You can now sign in with a link sent to this address.', 'Send me a sign-in link'], false);
         $done->assertDontSee('Confirm my email address</button>', false);
@@ -338,7 +338,7 @@ final class RegistrationLinksTest extends PortalTestCase
     public function test_once_pressed_the_page_says_what_the_server_answered_it_gave(array $answer, array $seen, string $unseen): void
     {
         $this->holdToken('confirmRegistrationAddress');
-        $this->api->answer('PUT', '/api/v1/eventRegistrations/'.$this->registrationId.'/addressConfirmation', 200, $answer);
+        $this->api->answer('POST', '/api/v1/eventRegistrations/'.$this->registrationId.'/confirmAddress', 200, $answer);
 
         $this->post('/registrations/'.$this->registrationId.'/addressConfirmation')->assertRedirect('/registrations/'.$this->registrationId.'/addressConfirmation');
 
@@ -351,7 +351,7 @@ final class RegistrationLinksTest extends PortalTestCase
     public function test_a_refused_press_is_drawn_in_the_servers_words_above_the_button(): void
     {
         $this->holdToken('confirmRegistrationAddress');
-        $this->api->answer('PUT', '/api/v1/eventRegistrations/'.$this->registrationId.'/addressConfirmation', 403, A::refusal('permissionMissing', 'This link cannot do that.', [], 'events.registration.confirmAddress'));
+        $this->api->answer('POST', '/api/v1/eventRegistrations/'.$this->registrationId.'/confirmAddress', 403, A::refusal('permissionMissing', 'This link cannot do that.', [], 'events.eventRegistration.mine.confirmAddress'));
 
         $this->post('/registrations/'.$this->registrationId.'/addressConfirmation')->assertRedirect('/registrations/'.$this->registrationId.'/addressConfirmation');
 
@@ -364,7 +364,7 @@ final class RegistrationLinksTest extends PortalTestCase
         $this->assertStringNotContainsString('<form', (string) strstr((string) strstr($page, '<main'), '</main>', true), 'The page draws no form; the header\'s theme menu is the shell\'s.');
         $this->post('/registrations/'.$this->registrationId.'/addressConfirmation')->assertRedirect('/registrations/'.$this->registrationId.'/addressConfirmation');
 
-        $this->assertSame([], $this->api->callsTo('PUT', '/api/v1/eventRegistrations/'.$this->registrationId.'/addressConfirmation'));
+        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/eventRegistrations/'.$this->registrationId.'/confirmAddress'));
     }
 
     /**

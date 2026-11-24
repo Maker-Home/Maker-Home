@@ -14,10 +14,10 @@
 
 declare(strict_types=1);
 
-use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\Registrations\AcceptWaitlistOffer;
@@ -61,6 +61,7 @@ use App\Http\Controllers\Api\Registrations\SetRegistrationCompletion;
 use App\Http\Controllers\Api\Registrations\SignSignatureRequestAgreement;
 use App\Http\Controllers\Api\Registrations\StartEventPurchase;
 use App\Http\Controllers\Api\Registrations\SubmitEventAttendance;
+use App\Http\Middleware\AlsoAsks;
 use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
@@ -74,7 +75,7 @@ use Illuminate\Support\Facades\Route;
 
 // A person the caller may not be given is answered not found, as an id that names nobody (R129).
 Route::post('/people/{personId}/eventRegistrations', [RegisterForEvent::class, '__invoke'])->middleware([
-    CheckPermission::namingPerson(Permission::EventsRegistrationRegister),
+    CheckPermission::byPath(onlyFor: [Relationship::Guardian, Relationship::Own], namingPerson: []), AlsoAsks::using('money.invoice.adjust', 'money.invoice.pay'),
     // Its callers are always signed in, so each is counted as the person, never by the address (SEC-7).
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
@@ -88,7 +89,7 @@ Route::post('/people/{personId}/eventRegistrations', [RegisterForEvent::class, '
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::get('/people/{personId}/eventRegistrations', [ListPersonEventRegistrations::class, '__invoke'])->middleware([
-    CheckPermission::namingPerson(Permission::EventsRegistrationView),
+    CheckPermission::byPath(alsoFor: [Relationship::Guardian, Relationship::HouseholdAdult, Relationship::Own, Relationship::Payer, Relationship::ScopeSubject], namingPerson: []),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -96,13 +97,13 @@ Route::get('/people/{personId}/eventRegistrations', [ListPersonEventRegistration
 // The link that manages one registration reaches it alone, read and canceled; the link that appeals a
 // no-show reads that one registration and its no-show (SEC-32).
 Route::get('/eventRegistrations/{eventRegistrationId}', [ReadEventRegistration::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::EventsRegistrationView),
+    CheckPermission::byPath(alsoFor: [Relationship::Guardian, Relationship::HouseholdAdult, Relationship::Own, Relationship::Payer, Relationship::ScopeSubject]),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything, TokenScope::ManageRegistrationLink, TokenScope::NoShowAppealLink),
 ]);
-Route::post('/eventRegistrations/{eventRegistrationId}/cancellation', [CancelEventRegistration::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::EventsRegistrationCancel),
+Route::post('/eventRegistrations/{eventRegistrationId}/cancel', [CancelEventRegistration::class, '__invoke'])->middleware([
+    CheckPermission::byPath(alsoFor: [Relationship::Guardian, Relationship::Own, Relationship::ScopeSubject]),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything, TokenScope::ManageRegistrationLink),
@@ -113,8 +114,8 @@ Route::post('/eventRegistrations/{eventRegistrationId}/cancellation', [CancelEve
 ]);
 // A new class pass in place of a lost one, sent to the address the confirmation went to and counted
 // against the limit of mail to it (R57, R278). A repeat with the same key sends nothing more.
-Route::post('/eventRegistrations/{eventRegistrationId}/passes', [ReissueRegistrationPass::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::EventsRegistrationReissuePass),
+Route::post('/eventRegistrations/{eventRegistrationId}/reissuePass', [ReissueRegistrationPass::class, '__invoke'])->middleware([
+    CheckPermission::byPath(alsoFor: [Relationship::Guardian, Relationship::Own]),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -125,7 +126,7 @@ Route::post('/eventRegistrations/{eventRegistrationId}/passes', [ReissueRegistra
 ]);
 // A registrant the caller may not see is left out of the list (R129). An instructor of the class reads it too.
 Route::get('/events/{eventId}/registrations', [ListEventRegistrations::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::EventsRosterView),
+    CheckPermission::byPath(resource: 'eventRoster', alsoFor: [Relationship::Instructor]),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -134,14 +135,14 @@ Route::get('/events/{eventId}/registrations', [ListEventRegistrations::class, '_
 // event through the relationship alone. A person the roster does not give the caller is answered not found
 // before the query is read.
 Route::get('/eventRegistrations/{eventRegistrationId}/photo', [ReadEventRegistrationPhoto::class, '__invoke'])->middleware([
-    CheckPermission::namingPerson(Permission::EventsRosterView),
+    CheckPermission::byPath(resource: 'eventRoster', alsoFor: [Relationship::Instructor]), AlsoAsks::using('members.privatePhoto.view'),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::Unavailable),
 ]);
 Route::post('/events/{eventId}/registrations', [RegisterPersonForEvent::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::EventsRegistrationManage),
+    CheckPermission::byPath(resource: 'eventRegistration'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -155,8 +156,8 @@ Route::post('/events/{eventId}/registrations', [RegisterPersonForEvent::class, '
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 // The person, or their guardian, acknowledges the warning for a missed class (EVT-21). A repeat changes nothing.
-Route::put('/eventRegistrations/{eventRegistrationId}/noShowAcknowledgment', [AcknowledgeNoShow::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::EventsRegistrationRegister),
+Route::post('/eventRegistrations/{eventRegistrationId}/acknowledgeNoShow', [AcknowledgeNoShow::class, '__invoke'])->middleware([
+    CheckPermission::byPath(onlyFor: [Relationship::Guardian, Relationship::Own]),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -165,8 +166,8 @@ Route::put('/eventRegistrations/{eventRegistrationId}/noShowAcknowledgment', [Ac
 ]);
 // The press on the page the link in a purchase's confirmation opens, with that link's token alone (SEC-32).
 // That token reads no registration, so it is asked no tag; a second press answers the first and changes nothing.
-Route::put('/eventRegistrations/{eventRegistrationId}/addressConfirmation', [ConfirmRegistrationAddress::class, '__invoke'])->middleware([
-    CheckPermission::namingPerson(Permission::EventsRegistrationConfirmAddress),
+Route::post('/eventRegistrations/{eventRegistrationId}/confirmAddress', [ConfirmRegistrationAddress::class, '__invoke'])->middleware([
+    CheckPermission::byPath(onlyFor: [Relationship::ScopeSubject]),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::ConfirmRegistrationAddressLink),
@@ -187,14 +188,14 @@ Route::post('/events/{eventId}/purchases', [StartEventPurchase::class, '__invoke
 ]);
 // The holds of seats at an event, which an admin sees and lets go (SEC-13). A purchase names nobody.
 Route::get('/events/{eventId}/purchases', [ListEventPurchases::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::EventsRegistrationViewAll),
+    CheckPermission::byPath(resource: 'eventPurchase'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 // A purchase of another event's is not found, as an id that names nothing.
 Route::delete('/events/{eventId}/purchases/{purchaseId}', [CancelEventPurchase::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::EventsRegistrationManage),
+    CheckPermission::byPath(resource: 'eventPurchase'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -215,13 +216,13 @@ Route::post('/events/{eventId}/waitlistEntries', [JoinEventWaitlist::class, '__i
 ]);
 // A place's link reaches that one place: read, left, and its offered seat taken (SEC-32).
 Route::get('/eventWaitlistEntries/{eventWaitlistEntryId}', [ReadEventWaitlistEntry::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::EventsWaitlistView),
+    CheckPermission::byPath(alsoFor: [Relationship::Own, Relationship::ScopeSubject]),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything, TokenScope::WaitlistEntryLink),
 ]);
 Route::delete('/eventWaitlistEntries/{eventWaitlistEntryId}', [LeaveEventWaitlist::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::EventsWaitlistLeave),
+    CheckPermission::byPath(alsoFor: [Relationship::Own, Relationship::ScopeSubject]),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything, TokenScope::WaitlistEntryLink),
@@ -229,7 +230,7 @@ Route::delete('/eventWaitlistEntries/{eventWaitlistEntryId}', [LeaveEventWaitlis
     RequireIfMatch::of('eventWaitlistEntryId'),
 ]);
 Route::post('/eventWaitlistEntries/{eventWaitlistEntryId}/purchases', [AcceptWaitlistOffer::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::EventsWaitlistAccept),
+    CheckPermission::byPath(resource: 'waitlistPurchase', alsoFor: [Relationship::Own, Relationship::ScopeSubject]),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything, TokenScope::WaitlistEntryLink),
@@ -239,13 +240,13 @@ Route::post('/eventWaitlistEntries/{eventWaitlistEntryId}/purchases', [AcceptWai
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::get('/events/{eventId}/waitlistEntries', [ListEventWaitlistEntries::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::EventsRegistrationViewAll),
+    CheckPermission::byPath(resource: 'eventWaitlistEntry'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::get('/people/{personId}/eventWaitlistEntries', [ListPersonEventWaitlistEntries::class, '__invoke'])->middleware([
-    CheckPermission::namingPerson(Permission::EventsWaitlistView),
+    CheckPermission::byPath(alsoFor: [Relationship::Own, Relationship::ScopeSubject], namingPerson: []),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -254,7 +255,7 @@ Route::get('/people/{personId}/eventWaitlistEntries', [ListPersonEventWaitlistEn
 // check-in tablet pointed at the class (EVT-9, HW-11). A tap on a name or a scan of a code, counted in a
 // class of its own (POR-12).
 Route::post('/events/{eventId}/checkIns', [CheckInRegistration::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::EventsCheckInMake),
+    CheckPermission::byPath(resource: 'eventCheckIn', alsoFor: [Relationship::Instructor]),
     RateLimit::using(RateLimitClass::CheckIn),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -266,13 +267,13 @@ Route::post('/events/{eventId}/checkIns', [CheckInRegistration::class, '__invoke
 // Finding a person registered for a class by a typed name, at most five, for a tap that checks them in: a
 // check-in tablet's way to a name without the roster (EVT-9, HW-11), counted in the check-in's class.
 Route::get('/events/{eventId}/registrationSearch', [SearchEventRegistrations::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::EventsCheckInMake),
+    CheckPermission::byPath(resource: 'eventRegistrationSearch', alsoFor: [Relationship::Instructor]),
     RateLimit::using(RateLimitClass::CheckIn),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything, TokenScope::EventsRead),
 ]);
 Route::get('/events/{eventId}/checkIns', [ListEventCheckIns::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::EventsRosterView),
+    CheckPermission::byPath(resource: 'eventRoster', alsoFor: [Relationship::Instructor]),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -280,7 +281,7 @@ Route::get('/events/{eventId}/checkIns', [ListEventCheckIns::class, '__invoke'])
 // A change of a check-in or a mark: a person the roster does not give the caller is answered not found
 // before the body is read.
 Route::patch('/eventCheckIns/{eventCheckInId}', [ChangeEventCheckIn::class, '__invoke'])->middleware([
-    CheckPermission::namingPerson(Permission::EventsAttendanceTake),
+    CheckPermission::byPath(alsoFor: [Relationship::Instructor]),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -288,7 +289,7 @@ Route::patch('/eventCheckIns/{eventCheckInId}', [ChangeEventCheckIn::class, '__i
     RequireIfMatch::of('eventCheckInId'),
 ]);
 Route::delete('/eventCheckIns/{eventCheckInId}', [RemoveEventCheckIn::class, '__invoke'])->middleware([
-    CheckPermission::namingPerson(Permission::EventsAttendanceTake),
+    CheckPermission::byPath(alsoFor: [Relationship::Instructor]),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -296,7 +297,7 @@ Route::delete('/eventCheckIns/{eventCheckInId}', [RemoveEventCheckIn::class, '__
     RequireIfMatch::of('eventCheckInId'),
 ]);
 Route::put('/eventRegistrations/{eventRegistrationId}/noShows/{meetingId}', [MarkRegistrationNoShow::class, '__invoke'])->middleware([
-    CheckPermission::namingPerson(Permission::EventsAttendanceTake),
+    CheckPermission::byPath(resource: 'eventAttendance', alsoFor: [Relationship::Instructor]),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -304,7 +305,7 @@ Route::put('/eventRegistrations/{eventRegistrationId}/noShows/{meetingId}', [Mar
     RequireIfMatch::none(NoIfMatch::SetMember),
 ]);
 Route::delete('/eventRegistrations/{eventRegistrationId}/noShows/{meetingId}', [ClearRegistrationNoShow::class, '__invoke'])->middleware([
-    CheckPermission::namingPerson(Permission::EventsAttendanceTake),
+    CheckPermission::partOf('eventAttendance', alsoFor: [Relationship::Instructor]),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -314,7 +315,7 @@ Route::delete('/eventRegistrations/{eventRegistrationId}/noShows/{meetingId}', [
 // A mark of completion, and its clearing, take the tag of any shape of the registration the caller is given, the
 // person's row of the roster among them, which an instructor of the class is given as an admin is, and answer that row.
 Route::put('/eventRegistrations/{eventRegistrationId}/completion', [SetRegistrationCompletion::class, '__invoke'])->middleware([
-    CheckPermission::namingPerson(Permission::EventsAttendanceTake),
+    CheckPermission::byPath(resource: 'eventAttendance', alsoFor: [Relationship::Instructor]),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -322,7 +323,7 @@ Route::put('/eventRegistrations/{eventRegistrationId}/completion', [SetRegistrat
     RequireIfMatch::of('eventRegistrationId'),
 ]);
 Route::delete('/eventRegistrations/{eventRegistrationId}/completion', [ClearRegistrationCompletion::class, '__invoke'])->middleware([
-    CheckPermission::namingPerson(Permission::EventsAttendanceTake),
+    CheckPermission::partOf('eventAttendance', alsoFor: [Relationship::Instructor]),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -330,8 +331,8 @@ Route::delete('/eventRegistrations/{eventRegistrationId}/completion', [ClearRegi
     RequireIfMatch::of('eventRegistrationId'),
 ]);
 // A repeat is answered as it stands and changes nothing.
-Route::post('/events/{eventId}/attendanceSubmission', [SubmitEventAttendance::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::EventsAttendanceTake),
+Route::post('/events/{eventId}/submitAttendance', [SubmitEventAttendance::class, '__invoke'])->middleware([
+    CheckPermission::byPath(alsoFor: [Relationship::Instructor]),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -342,7 +343,7 @@ Route::post('/events/{eventId}/attendanceSubmission', [SubmitEventAttendance::cl
 // An event walk-in code: an instructor of the event makes one, through the relationship alone while their
 // second factor is live, counted a code made and never a refused call (EVT-40).
 Route::post('/events/{eventId}/walkInCodes', [CreateEventWalkInCode::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::EventsWalkInCodeMake),
+    CheckPermission::byPath(resource: 'eventWalkInCode', onlyFor: [Relationship::Instructor]),
     RateLimit::using(RateLimitClass::EventWalkInCode),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -354,7 +355,7 @@ Route::post('/events/{eventId}/walkInCodes', [CreateEventWalkInCode::class, '__i
 ]);
 // An event's codes, to its instructors and an admin who reads its roster.
 Route::get('/events/{eventId}/walkInCodes', [ListEventWalkInCodes::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::EventsRosterView),
+    CheckPermission::byPath(resource: 'eventRoster', alsoFor: [Relationship::Instructor]),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -373,7 +374,7 @@ Route::get('/eventWalkInCodes/{eventWalkInCodeId}', [ReadEventWalkInCode::class,
 // answered not found before the body is read. An address typed is counted by the operation, as for joining
 // a waitlist (SEC-14).
 Route::post('/eventCheckIns/{eventCheckInId}/signatureRequests', [CreateSignatureRequest::class, '__invoke'])->middleware([
-    CheckPermission::namingPerson(Permission::EventsCheckInMake),
+    CheckPermission::byPath(resource: 'checkInSignatureRequest', alsoFor: [Relationship::Instructor]),
     RateLimit::using(RateLimitClass::CheckIn),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -388,7 +389,7 @@ Route::post('/eventCheckIns/{eventCheckInId}/signatureRequests', [CreateSignatur
 ]);
 // A class's signature requests, to its instructors and an admin who reads its roster.
 Route::get('/events/{eventId}/signatureRequests', [ListEventSignatureRequests::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::EventsRosterView),
+    CheckPermission::byPath(resource: 'eventRoster', alsoFor: [Relationship::Instructor]),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -415,7 +416,7 @@ Route::post('/signatureRequests/{signatureRequestId}/agreementSignatures', [Sign
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::get('/events/{eventId}/accessRecords', [ListEventAccessRecords::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::EventsRegistrationViewAll),
+    CheckPermission::byPath(resource: 'eventRegistration'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
@@ -425,7 +426,7 @@ Route::get('/events/{eventId}/accessRecords', [ListEventAccessRecords::class, '_
 // the key in the check-in class, shared with its check-ins, and a repeat answers the first request and its
 // secret.
 Route::post('/hardware/current/signatureRequests', [CreateHardwareSignatureRequest::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::EventsSignatureRequestMake),
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::CheckIn),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -437,14 +438,14 @@ Route::post('/hardware/current/signatureRequests', [CreateHardwareSignatureReque
 // The check-in tablets a class's page points (HW-11): asked of the class, by whoever checks people in to it,
 // and the tablet in the path is resolved under the class, so seeing hardware is not asked.
 Route::get('/events/{eventId}/checkInTablets', [ListEventCheckInTablets::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::EventsCheckInMake),
+    CheckPermission::byPath(alsoFor: [Relationship::Instructor]),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything, TokenScope::EventsRead),
 ]);
 // Pointing a tablet already pointed here changes nothing, so a repeat is answered as it stands.
-Route::put('/events/{eventId}/checkInTablets/{hardwareId}', [PointCheckInTablet::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::EventsCheckInMake),
+Route::post('/events/{eventId}/checkInTablets', [PointCheckInTablet::class, '__invoke'])->middleware([
+    CheckPermission::byPath(alsoFor: [Relationship::Instructor]),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything, TokenScope::EventsChange),
@@ -453,7 +454,7 @@ Route::put('/events/{eventId}/checkInTablets/{hardwareId}', [PointCheckInTablet:
 ]);
 // A tablet that does not reach this class is answered the same, and nothing is written.
 Route::delete('/events/{eventId}/checkInTablets/{hardwareId}', [ReleaseCheckInTablet::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::EventsCheckInMake),
+    CheckPermission::byPath(alsoFor: [Relationship::Instructor]),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything, TokenScope::EventsChange),

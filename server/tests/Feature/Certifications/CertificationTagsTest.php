@@ -142,7 +142,7 @@ final class CertificationTagsTest extends KeyActsTestCase
             ],
             'revokeCertificationHolding' => [
                 'record' => fn (): string => $this->holding($other),
-                'write' => fn (string $read, array $headers): TestResponse => $this->callOperation('PUT', $read.'/revocation', ['reason' => 'Ran the saw without its guard.'], $headers),
+                'write' => fn (string $read, array $headers): TestResponse => $this->callOperation('POST', $read.'/revoke', ['reason' => 'Ran the saw without its guard.'], $headers),
                 'meanwhile' => $renameItsCertification,
                 'stored' => $stored,
             ],

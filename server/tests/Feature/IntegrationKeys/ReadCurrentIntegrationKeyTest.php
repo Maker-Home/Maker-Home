@@ -41,7 +41,7 @@ final class ReadCurrentIntegrationKeyTest extends IntegrationKeysTestCase
     public function test_a_key_that_stands_for_no_hardware_is_answered_its_state_and_null_byte_for_byte(): void
     {
         $admin = $this->admin([Area::System->value => Level::Manage, Area::Access->value => Level::Manage]);
-        $made = $this->makeKey($admin['headers'], ['access.check.start'], ['name' => 'Sample reader']);
+        $made = $this->makeKey($admin['headers'], ['access.access.check', 'access.toolSession.end'], ['name' => 'Sample reader']);
 
         $read = $this->callOperation('GET', self::PATH, headers: $this->withKey($made['key']));
 
@@ -71,7 +71,7 @@ final class ReadCurrentIntegrationKeyTest extends IntegrationKeysTestCase
     {
         $admin = $this->admin();
         $expiresAt = now()->addDays(3)->utc()->startOfSecond();
-        $made = $this->makeKey($admin['headers'], ['system.job.view'], ['heartbeatIntervalSeconds' => 120, 'expiresAt' => $expiresAt->format('Y-m-d\TH:i:s\Z')]);
+        $made = $this->makeKey($admin['headers'], ['system.job.view', 'system.scheduledJob.view'], ['heartbeatIntervalSeconds' => 120, 'expiresAt' => $expiresAt->format('Y-m-d\TH:i:s\Z')]);
 
         $read = $this->callOperation('GET', self::PATH, headers: $this->withKey($made['key']))->assertStatus(200);
 
@@ -81,25 +81,25 @@ final class ReadCurrentIntegrationKeyTest extends IntegrationKeysTestCase
 
     public function test_a_key_whose_maker_lost_a_role_reads_what_it_was_given(): void
     {
-        $maker = $this->admin(apart: [Permission::ReportsPersonalDataExport]);
+        $maker = $this->admin(apart: [Permission::ReportsReportRunExportPersonalData]);
         $levels = [];
         foreach (Area::cases() as $area) {
             $levels[$area->value] = $area === Area::Members ? Level::View : Level::None;
         }
         $members = $this->app->make(RoleGrantService::class)->give($maker['person'], $this->app->make(RoleService::class)->create(new RoleDefinition('Role '.$this->ids->next()->value, new AreaLevels($levels), [])), null, ActedBy::system());
         $this->assertInstanceOf(RoleGrant::class, $members);
-        $made = $this->makeKey($maker['headers'], ['system.job.view', 'members.person.list'], ['expiresAt' => now()->addDays(10)->utc()->format('Y-m-d\TH:i:s\Z')]);
-        $this->callOperation('GET', self::PATH, headers: $this->withKey($made['key']))->assertStatus(200)->assertJsonPath('permissionsHeld', ['system.job.view', 'members.person.list']);
+        $made = $this->makeKey($maker['headers'], ['system.job.view', 'system.scheduledJob.view', 'members.person.identify', 'members.personList.view'], ['expiresAt' => now()->addDays(10)->utc()->format('Y-m-d\TH:i:s\Z')]);
+        $this->callOperation('GET', self::PATH, headers: $this->withKey($made['key']))->assertStatus(200)->assertJsonPath('permissionsHeld', ['system.job.view', 'system.scheduledJob.view', 'members.person.identify', 'members.personList.view']);
 
         $this->assertTrue($this->app->make(RoleGrantService::class)->end($members, ActedBy::system()));
 
-        $this->callOperation('GET', self::PATH, headers: $this->withKey($made['key']))->assertStatus(200)->assertJsonPath('permissionsHeld', ['system.job.view', 'members.person.list']);
+        $this->callOperation('GET', self::PATH, headers: $this->withKey($made['key']))->assertStatus(200)->assertJsonPath('permissionsHeld', ['system.job.view', 'system.scheduledJob.view', 'members.person.identify', 'members.personList.view']);
     }
 
     public function test_no_key_a_revoked_key_and_a_persons_token_alone_are_each_refused_as_no_credential(): void
     {
         $admin = $this->admin();
-        $made = $this->makeKey($admin['headers'], ['system.job.view']);
+        $made = $this->makeKey($admin['headers'], ['system.job.view', 'system.scheduledJob.view']);
         $member = $this->callers->signedIn();
         $personal = $this->callers->withPersonalToken();
 
@@ -129,7 +129,7 @@ final class ReadCurrentIntegrationKeyTest extends IntegrationKeysTestCase
     public function test_current_is_never_read_as_an_id_and_a_key_is_still_read_by_its_id(): void
     {
         $admin = $this->admin();
-        $made = $this->makeKey($admin['headers'], ['system.job.view'], ['name' => 'Read by its id']);
+        $made = $this->makeKey($admin['headers'], ['system.job.view', 'system.scheduledJob.view'], ['name' => 'Read by its id']);
 
         $this->callOperation('GET', self::PATH, headers: $admin['headers'])->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
         $this->callOperation('GET', '/api/v1/integrationKeys/'.$made['id'], headers: $admin['headers'])->assertStatus(200)->assertJsonPath('id', $made['id'])->assertJsonPath('name', 'Read by its id');
@@ -139,8 +139,8 @@ final class ReadCurrentIntegrationKeyTest extends IntegrationKeysTestCase
     public function test_the_answer_names_nobody_and_nothing_of_another_key_and_takes_no_input(): void
     {
         $admin = $this->admin();
-        $made = $this->makeKey($admin['headers'], ['system.job.view']);
-        $this->makeKey($admin['headers'], ['system.job.view'], ['name' => 'Another key']);
+        $made = $this->makeKey($admin['headers'], ['system.job.view', 'system.scheduledJob.view']);
+        $this->makeKey($admin['headers'], ['system.job.view', 'system.scheduledJob.view'], ['name' => 'Another key']);
         $schemas = json_decode((string) file_get_contents(base_path('../api/openapi.json')), true);
         $this->assertIsArray($schemas);
 
@@ -160,7 +160,7 @@ final class ReadCurrentIntegrationKeyTest extends IntegrationKeysTestCase
     public function test_a_read_with_a_key_is_heard_from_as_any_call_with_a_key_is(): void
     {
         $admin = $this->admin();
-        $made = $this->makeKey($admin['headers'], ['system.job.view'], ['heartbeatIntervalSeconds' => 600]);
+        $made = $this->makeKey($admin['headers'], ['system.job.view', 'system.scheduledJob.view'], ['heartbeatIntervalSeconds' => 600]);
         $this->assertNull(DB::table('key_activity')->join('integration_keys', 'integration_keys.id', '=', 'key_activity.integration_key_id')->where('integration_keys.public_id', $made['id'])->value('last_used_at'));
 
         $this->callOperation('GET', self::PATH, headers: $this->withKey($made['key']))->assertStatus(200);

@@ -74,7 +74,7 @@ final readonly class SignAgreement
             return new Refusal(RefusalCode::UnknownReference, 'That agreement has no version with that number.', 'versionNumber names no version of the agreement.', ['versionNumber' => 'The agreement has no such version.']);
         }
         $caller = Caller::of($request);
-        $through = $this->reach->reachedThrough($caller, Permission::MembersAgreementSign, $personId);
+        $through = $this->reach->reachedThrough($caller, Permission::MembersAgreementSignatureMineCreate, $personId);
         $guardian = null;
         $place = AgreementSigningPlace::Portal;
         if (in_array(Relationship::ScopeSubject, $through, true)) {

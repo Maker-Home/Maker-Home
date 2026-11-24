@@ -106,7 +106,7 @@ abstract class EventListingsTestCase extends EventsTestCase
      */
     protected function markListing(Event $event, InstalledPlugin $publisher, array $body, array $headers): TestResponse
     {
-        return $this->callOperationFromRead('PUT', '/api/v1/events/'.$event->public_id.'/listings/'.$publisher->id->value.'/posting', $body, $headers);
+        return $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/listings/'.$publisher->id->value.'/markPosted', $body, $headers);
     }
 
     /**

@@ -26,7 +26,7 @@ final class CheckoutGuardTagsTest extends MembershipsTestCase
     use GuardedWrites;
 
     /** What an admin of public checkout holds. */
-    private const array ADMIN = [Permission::SystemCheckoutManage];
+    private const array ADMIN = [Permission::SystemCheckoutStatePause, Permission::SystemCheckoutStateResume];
 
     #[\Override]
     protected function setUp(): void

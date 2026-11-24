@@ -96,7 +96,7 @@ final class VersionPdfTest extends PortalTestCase
     public function test_a_refusal_is_drawn_in_the_apis_words_with_its_status_and_no_bytes(): void
     {
         $this->api->answer('GET', self::api(), 404, A::refusal('notFound', 'There is no such agreement.'));
-        $this->api->answer('GET', self::api(), 403, A::refusal('permissionMissing', 'You do not have permission to read this.', permission: 'messages.document.viewAll'));
+        $this->api->answer('GET', self::api(), 403, A::refusal('permissionMissing', 'You do not have permission to read this.', permission: 'messages.document.view'));
 
         $missing = $this->get(self::address());
         $forbidden = $this->get(self::address());

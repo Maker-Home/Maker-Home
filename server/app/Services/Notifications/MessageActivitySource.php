@@ -54,11 +54,13 @@ final readonly class MessageActivitySource implements ActivitySource
 
     /**
      * The permission that shows its lines: seeing the person's messages.
+     *
+     * @return list<Permission>
      */
     #[\Override]
-    public function permission(): Permission
+    public function permissions(): array
     {
-        return Permission::MessagesRecordView;
+        return [Permission::MessagesMessageView, Permission::MessagesMessageMineView];
     }
 
     /**

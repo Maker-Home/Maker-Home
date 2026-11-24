@@ -435,7 +435,7 @@ final class ImportAccessCardsTest extends ImportsTestCase
         $this->held->hold($source->name(), self::personRecord('s1', 'Saffron Sample', [ImportFields::ACCESS_CARD => $later]), self::personRecord('s2', 'Sumac Sample', [ImportFields::ACCESS_CARD => $unreadable.'!']));
         $dry = $this->importFrom($source, true);
         $run = $this->importFrom($source);
-        [, $reader] = $this->signedIn([Permission::SystemImportView]);
+        [, $reader] = $this->signedIn([Permission::SystemImportRunView]);
         $answers = '';
         foreach ([$dry, $run] as $each) {
             $answers .= $this->callOperation('GET', '/api/v1/importRuns/'.$each->publicId->value, headers: $reader)->assertStatus(200)->getContent();

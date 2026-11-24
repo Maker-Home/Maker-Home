@@ -42,7 +42,7 @@ final class PersonTagsTest extends KeyActsTestCase
     private ?array $other = null;
 
     /** What the caller who reads and writes people holds. */
-    private const array WRITER = [Permission::MembersPersonView, Permission::MembersPersonUpdate, Permission::MembersPersonCorrect, Permission::MembersPersonSuspend, Permission::MembersPersonMerge, Permission::MembersPersonMergeWithSignIn];
+    private const array WRITER = [Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersPersonEdit, Permission::MembersPersonSendEmailConfirmationLink, Permission::MembersDateOfBirthEdit, Permission::MembersLegalNameEdit, Permission::MembersPersonSuspend, Permission::MembersPersonReinstate, Permission::MembersPersonMerge, Permission::MembersPersonMergeWithSignIn];
 
     /**
      * @return list<class-string>
@@ -71,7 +71,7 @@ final class PersonTagsTest extends KeyActsTestCase
     public function test_a_personal_token_and_an_integration_key_are_held_to_the_tag_as_a_person_is(): void
     {
         [, $token] = $this->withPersonalToken(self::WRITER);
-        $key = $this->key([Permission::MembersPersonView, Permission::MembersPersonUpdate]);
+        $key = $this->key([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersPersonEdit, Permission::MembersPersonSendEmailConfirmationLink]);
 
         $this->assertGuardedFor($this->writes()['changePerson'], $token, 'A personal token');
         $this->assertGuardedFor($this->writes()['changePerson'], ['MH-Integration-Key' => $key->text->text()], 'An integration key');
@@ -79,7 +79,7 @@ final class PersonTagsTest extends KeyActsTestCase
 
     public function test_a_caller_not_shown_a_persons_age_is_refused_it_and_the_age_kept(): void
     {
-        $key = ['MH-Integration-Key' => $this->key([Permission::MembersPersonView, Permission::MembersPersonUpdate, Permission::MembersPersonCorrect])->text->text()];
+        $key = ['MH-Integration-Key' => $this->key([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersPersonEdit, Permission::MembersPersonSendEmailConfirmationLink, Permission::MembersDateOfBirthEdit, Permission::MembersLegalNameEdit])->text->text()];
         $person = $this->people->person();
         $read = '/api/v1/people/'.$person->public_id;
         $born = $person->date_of_birth;
@@ -91,7 +91,7 @@ final class PersonTagsTest extends KeyActsTestCase
 
     public function test_a_caller_who_may_not_save_an_age_is_told_the_permission_before_whether_they_are_shown_it(): void
     {
-        $key = ['MH-Integration-Key' => $this->key([Permission::MembersPersonView, Permission::MembersPersonUpdate])->text->text()];
+        $key = ['MH-Integration-Key' => $this->key([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersPersonEdit, Permission::MembersPersonSendEmailConfirmationLink])->text->text()];
         $person = $this->people->person();
         $read = '/api/v1/people/'.$person->public_id;
 
@@ -101,7 +101,7 @@ final class PersonTagsTest extends KeyActsTestCase
 
     public function test_a_membership_and_a_charge_of_the_person_leave_the_tag(): void
     {
-        [, $as] = $this->signedIn([...self::WRITER, Permission::MembersMembershipView, Permission::MoneyAccountView]);
+        [, $as] = $this->signedIn([...self::WRITER, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MoneyAccountView]);
         $changes = [
             'a membership' => fn (Person $person): mixed => $this->app->make(MembershipFixture::class)->inGoodStanding(holder: $person),
             'a charge' => fn (Person $person): mixed => $this->app->make(LedgerFixture::class)->invoice($person),
@@ -140,14 +140,14 @@ final class PersonTagsTest extends KeyActsTestCase
             'changePerson' => $this->write($person, fn (string $read, array $headers): TestResponse => $this->callOperation('PATCH', $read, ['phone' => '+15555550142'], $headers)),
             'setPersonLegalName' => $this->write($person, fn (string $read, array $headers): TestResponse => $this->callOperation('PUT', $read.'/legalName', ['legalName' => 'Corrected Name'], $headers)),
             'changePersonDateOfBirth' => $this->write($person, fn (string $read, array $headers): TestResponse => $this->callOperation('PUT', $read.'/dateOfBirth', ['dateOfBirth' => '1980-02-03'], $headers)),
-            'suspendPerson' => $this->write($person, fn (string $read, array $headers): TestResponse => $this->callOperation('PUT', $read.'/suspension', ['reason' => 'Left the door propped open.'], $headers)),
-            'reinstatePerson' => $this->write(fn (): string => '/api/v1/people/'.$this->people->suspended()->public_id, fn (string $read, array $headers): TestResponse => $this->callOperation('DELETE', $read.'/suspension', headers: $headers)),
+            'suspendPerson' => $this->write($person, fn (string $read, array $headers): TestResponse => $this->callOperation('POST', $read.'/suspend', ['reason' => 'Left the door propped open.'], $headers)),
+            'reinstatePerson' => $this->write(fn (): string => '/api/v1/people/'.$this->people->suspended()->public_id, fn (string $read, array $headers): TestResponse => $this->callOperation('POST', $read.'/reinstate', headers: $headers)),
             'mergePeople' => $this->write(fn (): string => $kept(false), function (string $read, array $headers) use (&$merged): TestResponse {
                 // A refused merge leaves the person merged in as they were, for the next one.
-                return $this->callOperation('POST', $read.'/merges', ['mergedPersonId' => $merged[$read]], $headers);
+                return $this->callOperation('POST', $read.'/merge', ['mergedPersonId' => $merged[$read]], $headers);
             }),
             'mergePeopleWithSignIn' => $this->write(fn (): string => $kept(true), function (string $read, array $headers) use (&$merged): TestResponse {
-                return $this->callOperation('POST', $read.'/signInMerges', ['mergedPersonId' => $merged[$read], 'keepSignInOfPersonId' => basename($read)], $headers);
+                return $this->callOperation('POST', $read.'/mergeWithSignIn', ['mergedPersonId' => $merged[$read], 'keepSignInOfPersonId' => basename($read)], $headers);
             }),
         ];
     }

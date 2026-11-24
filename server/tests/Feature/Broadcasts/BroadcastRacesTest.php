@@ -73,7 +73,7 @@ final class BroadcastRacesTest extends BroadcastsTestCase
         $broadcast = $this->broadcasts->draft([$mine]);
         $this->changedAfterRead(new BroadcastChange(listIds: [$mine->public_id, $theirs->public_id]));
 
-        $this->callOperationFromRead('PUT', '/api/v1/broadcasts/'.$broadcast->public_id.'/send', ['sendAt' => null], $as)->assertStatus(403)->assertJsonPath('error.permission', 'messages.broadcast.send');
+        $this->callOperationFromRead('POST', '/api/v1/broadcasts/'.$broadcast->public_id.'/send', ['sendAt' => null], $as)->assertStatus(403)->assertJsonPath('error.permission', 'messages.broadcast.send');
 
         $this->assertNull(DB::table('broadcasts')->where('id', $broadcast->id)->value('send_at'), 'No send is set to a list beyond the limit.');
         $this->assertSame(2, DB::table('broadcast_lists')->where('broadcast_id', $broadcast->id)->count(), 'The change beside it stands.');
@@ -86,7 +86,7 @@ final class BroadcastRacesTest extends BroadcastsTestCase
         $this->changedAfterRead(new BroadcastChange(changesLongVersion: true, longVersion: null));
 
         // The send was asked from the version read before the change, so its tag no longer holds.
-        $this->callOperationFromRead('PUT', '/api/v1/broadcasts/'.$broadcast->public_id.'/send', ['sendAt' => null], $as)->assertStatus(412)->assertJsonPath('error.code', 'changedSinceRead');
+        $this->callOperationFromRead('POST', '/api/v1/broadcasts/'.$broadcast->public_id.'/send', ['sendAt' => null], $as)->assertStatus(412)->assertJsonPath('error.code', 'changedSinceRead');
 
         $this->assertNull(DB::table('broadcasts')->where('id', $broadcast->id)->value('send_at'), 'No email is set to go without its long version.');
     }
@@ -94,12 +94,12 @@ final class BroadcastRacesTest extends BroadcastsTestCase
     public function test_a_change_beside_a_send_by_a_sender_who_may_not_view_broadcasts_is_judged_with_the_send(): void
     {
         // A role that gives the send gives the view beside it; a key is given the send alone.
-        $as = KeysAlone::headers(KeysAlone::make($this->app, $this->people, [Permission::MessagesBroadcastSend]));
+        $as = KeysAlone::headers(KeysAlone::make($this->app, $this->people, [Permission::MessagesBroadcastSend, Permission::MessagesAnnouncementCreate, Permission::MessagesAnnouncementDelete, Permission::MessagesAnnouncementEdit, Permission::MessagesBroadcastCancelSend]));
         $broadcast = $this->broadcasts->draft([$this->lists->subscribed()]);
         $this->changedAfterRead(new BroadcastChange(changesLongVersion: true, longVersion: null));
 
         // The sender drew no version and is asked no tag, so the send's own check under the broadcast's lock judges it.
-        $this->callOperationFromRead('PUT', '/api/v1/broadcasts/'.$broadcast->public_id.'/send', ['sendAt' => null], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['longVersion']]]);
+        $this->callOperationFromRead('POST', '/api/v1/broadcasts/'.$broadcast->public_id.'/send', ['sendAt' => null], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['longVersion']]]);
 
         $this->assertNull(DB::table('broadcasts')->where('id', $broadcast->id)->value('send_at'), 'No email is set to go without its long version.');
         $this->assertSame([], $this->messagesOf($broadcast), 'Nothing is sent.');

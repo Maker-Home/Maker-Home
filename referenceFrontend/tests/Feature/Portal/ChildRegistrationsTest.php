@@ -191,15 +191,15 @@ final class ChildRegistrationsTest extends PortalTestCase
         $this->assertStringContainsString('action="'.$action.'" class="mt-1" data-mh-target="'.ShowChildRegistrations::LIST.'"', $part);
         $this->assertSame(1, substr_count($part, 'data-testid="earlierAcknowledge"'), 'Only the first missed class is a warning to acknowledge.');
         $acknowledged = self::registration('missed', 'A missed class', self::noShow(['acknowledgedAt' => A::MOMENT]));
-        $this->api->answer('PUT', '/api/v1/eventRegistrations/'.A::id('missed').'/noShowAcknowledgment', 200, $acknowledged);
+        $this->api->answer('POST', '/api/v1/eventRegistrations/'.A::id('missed').'/acknowledgeNoShow', 200, $acknowledged);
 
         $rowTag = $missed['etag'];
         $this->assertStringContainsString('<input type="hidden" name="etag" value="'.e($rowTag).'">', $part, 'Acknowledge carries the tag of the registration\'s row of the list.');
         $this->call('PUT', $action, ['etag' => $rowTag], [], [], InPlace::pressed(ShowChildRegistrations::LIST, url($page)))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url($page));
 
-        $this->assertCount(1, $this->api->callsTo('PUT', '/api/v1/eventRegistrations/'.A::id('missed').'/noShowAcknowledgment'));
-        $this->assertSame($rowTag, $this->api->callsTo('PUT', '/api/v1/eventRegistrations/'.A::id('missed').'/noShowAcknowledgment')[0]['headers']['If-Match'] ?? null);
+        $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/eventRegistrations/'.A::id('missed').'/acknowledgeNoShow'));
+        $this->assertSame($rowTag, $this->api->callsTo('POST', '/api/v1/eventRegistrations/'.A::id('missed').'/acknowledgeNoShow')[0]['headers']['If-Match'] ?? null);
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/eventRegistrations/'.A::id('missed')), 'No registration is read for its tag.');
         $this->drawAfresh();
         $this->signInAsGuardian();
@@ -215,7 +215,7 @@ final class ChildRegistrationsTest extends PortalTestCase
         $page = '/portal/profile/children/'.$child.'/registrations';
         $missed = self::registration('missed', 'A missed class', self::noShow());
         $this->api->fallback('GET', '/api/v1/people/'.$child.'/eventRegistrations', 200, A::list([$missed]));
-        $this->api->answer('PUT', '/api/v1/eventRegistrations/'.A::id('missed').'/noShowAcknowledgment', 422, A::refusal('notANoShow', 'This class is no longer marked as missed, so there is nothing to acknowledge.'));
+        $this->api->answer('POST', '/api/v1/eventRegistrations/'.A::id('missed').'/acknowledgeNoShow', 422, A::refusal('notANoShow', 'This class is no longer marked as missed, so there is nothing to acknowledge.'));
         $action = 'http://localhost'.$page.'/'.A::id('missed').'/noShowAcknowledgment';
 
         $this->call('PUT', $action, ['etag' => $missed['etag']], [], [], InPlace::pressed(ShowChildRegistrations::LIST, url($page)))

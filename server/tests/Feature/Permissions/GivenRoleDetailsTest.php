@@ -49,15 +49,15 @@ final class GivenRoleDetailsTest extends RoleNeedsTestCase
         [$giver, $giverAs] = $this->signedIn([Permission::SystemGlobalAdmin]);
         ['guardian' => $guardian, 'minor' => $holder] = $this->people->guardianAndMinor(15);
         // A role that shows its holder nobody's name.
-        $role = $this->roleNeeding([Permission::EventsCategoryManage], []);
+        $role = $this->roleNeeding([Permission::EventsEventCategoryCreate, Permission::EventsEventCategoryDelete, Permission::EventsEventCategoryEdit], []);
         $grant = $this->giveAs($holder, $role, ActedBy::person($giver));
         $named = ['id' => $giver->public_id, 'name' => $giver->display_name];
 
         $this->assertSame($named, ApiTestCase::withoutTags($this->givenRole($holder, $grant, $giverAs)['givenBy']), 'A system admin.');
-        [, $lesser] = $this->signedIn([Permission::SystemRoleView, Permission::MembersPersonView]);
+        [, $lesser] = $this->signedIn([Permission::SystemRoleView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $this->assertSame($named, ApiTestCase::withoutTags($this->givenRole($holder, $grant, $lesser)['givenBy']), 'An admin who may see roles and names.');
         $this->assertSame($named, ApiTestCase::withoutTags($this->givenRole($holder, $grant, $this->callers->withPersonalToken($giver)['headers'])['givenBy']), 'A personal token, as its person.');
-        $key = $this->key([Permission::SystemRoleView, Permission::MembersPersonView]);
+        $key = $this->key([Permission::SystemRoleView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $this->assertSame($named, ApiTestCase::withoutTags($this->givenRole($holder, $grant, KeysAlone::headers($key))['givenBy']), 'An integration key that may see names.');
 
         $own = $this->givenRole($holder, $grant, $this->callers->signedIn($holder)['headers']);
@@ -73,7 +73,7 @@ final class GivenRoleDetailsTest extends RoleNeedsTestCase
     public function test_a_role_a_key_or_the_command_line_gave_names_nobody(): void
     {
         [, $as] = $this->signedIn([Permission::SystemGlobalAdmin]);
-        $role = $this->roleNeeding([Permission::MembersPersonList], []);
+        $role = $this->roleNeeding([Permission::MembersPersonIdentify, Permission::MembersPersonListView], []);
         $byKey = $this->people->person();
         $made = $this->key([Permission::SystemGlobalAdmin]);
         $this->callOperation('POST', '/api/v1/people/'.$byKey->public_id.'/givenRoles', ['roleId' => $role->public_id], KeysAlone::headers($made))->assertStatus(201)->assertJsonPath('givenBy', null);
@@ -95,9 +95,9 @@ final class GivenRoleDetailsTest extends RoleNeedsTestCase
         $later = $this->expiring();
         $sameDay = $this->expiring();
         $lasting = $this->carrying([]);
-        $one = $this->roleNeeding([Permission::MembersPersonList], [$soonest, $later]);
-        $two = $this->roleNeeding([Permission::MembersPersonList], [$soonest, $sameDay, $later]);
-        $none = $this->roleNeeding([Permission::MembersPersonList], [$lasting]);
+        $one = $this->roleNeeding([Permission::MembersPersonIdentify, Permission::MembersPersonListView], [$soonest, $later]);
+        $two = $this->roleNeeding([Permission::MembersPersonIdentify, Permission::MembersPersonListView], [$soonest, $sameDay, $later]);
+        $none = $this->roleNeeding([Permission::MembersPersonIdentify, Permission::MembersPersonListView], [$lasting]);
         foreach ([$one, $two, $none] as $role) {
             $this->giveRole($holder, $role);
         }
@@ -129,7 +129,7 @@ final class GivenRoleDetailsTest extends RoleNeedsTestCase
         $revoked = $this->expiring();
         $neverHeld = $this->expiring();
         $deleted = $this->expiring();
-        $role = $this->roleNeeding([Permission::MembersPersonList], [$lapsed, $expired, $revoked, $neverHeld, $deleted]);
+        $role = $this->roleNeeding([Permission::MembersPersonIdentify, Permission::MembersPersonListView], [$lapsed, $expired, $revoked, $neverHeld, $deleted]);
         $this->giveRole($holder, $role);
         $this->grantTo($holder, $lapsed);
         $this->travelTo($start->addDays(self::RENEWABLE_DAYS));
@@ -158,7 +158,7 @@ final class GivenRoleDetailsTest extends RoleNeedsTestCase
     public function test_a_key_that_may_not_see_people_is_given_no_giver_and_a_narrowed_token_the_giver_its_person_sees(): void
     {
         [$giver] = $this->signedIn([Permission::SystemGlobalAdmin]);
-        $role = $this->roleNeeding([Permission::EventsCategoryManage], []);
+        $role = $this->roleNeeding([Permission::EventsEventCategoryCreate, Permission::EventsEventCategoryDelete, Permission::EventsEventCategoryEdit], []);
         $this->giveAs($this->people->person(), $role, ActedBy::person($giver));
         [$admin] = $this->signedIn([Permission::SystemGlobalAdmin]);
         $named = ['id' => $giver->public_id, 'name' => $giver->display_name];
@@ -177,10 +177,10 @@ final class GivenRoleDetailsTest extends RoleNeedsTestCase
 
     public function test_naming_the_givers_of_a_list_of_holdings_asks_nothing_more_than_whether_each_may_be_named(): void
     {
-        [$viewer, $as] = $this->signedIn([Permission::SystemRoleView, Permission::MembersPersonView]);
+        [$viewer, $as] = $this->signedIn([Permission::SystemRoleView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $counts = [];
         foreach ([1, 3] as $givers) {
-            $role = $this->roleNeeding([Permission::EventsCategoryManage], []);
+            $role = $this->roleNeeding([Permission::EventsEventCategoryCreate, Permission::EventsEventCategoryDelete, Permission::EventsEventCategoryEdit], []);
             $who = [];
             for ($i = 0; $i < $givers; $i++) {
                 $who[] = $this->signedIn([Permission::SystemGlobalAdmin])[0];
@@ -214,7 +214,7 @@ final class GivenRoleDetailsTest extends RoleNeedsTestCase
         $holder = $this->people->person();
         $raced = $this->expiring();
         $neverHeld = $this->expiring();
-        $role = $this->roleNeeding([Permission::EventsCategoryManage], [$raced, $neverHeld]);
+        $role = $this->roleNeeding([Permission::EventsEventCategoryCreate, Permission::EventsEventCategoryDelete, Permission::EventsEventCategoryEdit], [$raced, $neverHeld]);
         $grant = $this->giveRole($holder, $role);
         $this->grantTo($holder, $raced);
         DB::transaction(static function () use ($neverHeld): void {
@@ -233,7 +233,7 @@ final class GivenRoleDetailsTest extends RoleNeedsTestCase
         [, $as] = $this->signedIn([Permission::SystemGlobalAdmin]);
         $holder = $this->people->person();
         $imported = $this->expiring();
-        $role = $this->roleNeeding([Permission::EventsCategoryManage], [$imported]);
+        $role = $this->roleNeeding([Permission::EventsEventCategoryCreate, Permission::EventsEventCategoryDelete, Permission::EventsEventCategoryEdit], [$imported]);
         $this->giveRole($holder, $role);
         $startsOn = now()->toImmutable()->subDays(self::VALIDITY_DAYS + 5)->format('Y-m-d');
         $this->assertTrue($this->app->make(CertificationHoldings::class)->grantFromImport($holder, $imported, $startsOn));

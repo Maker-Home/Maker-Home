@@ -65,7 +65,7 @@ final class SignatureRequestPermissionsTest extends SignatureRequestsTestCase
     public function test_an_admin_who_takes_every_classes_attendance_makes_one(): void
     {
         $at = $this->arrivedWaiting();
-        [$admin, $as] = $this->signedIn([Permission::EventsAttendanceTake, Permission::EventsRosterView, Permission::MembersPersonView]);
+        [$admin, $as] = $this->signedIn([Permission::EventsEventSubmitAttendance, Permission::EventsEventAttendanceEdit, Permission::EventsEventCheckInDelete, Permission::EventsEventCheckInEdit, Permission::EventsEventRosterView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
 
         $made = $this->press($at['checkInId'], $as)->assertStatus(201)->assertJsonPath('status', 'open');
         $this->assertSame($admin->id, $this->stored(SignatureRequest::class)->where('public_id', (string) $made->json('id'))->sole()->made_by_person_id);
@@ -104,10 +104,10 @@ final class SignatureRequestPermissionsTest extends SignatureRequestsTestCase
 
         $canceled = $this->arrivedWaiting();
         $this->assertInstanceOf(Event::class, $this->app->make(EventBook::class)->cancel($this->stored(Event::class)->whereKey($canceled['event']->id)->sole(), 'The room flooded.'));
-        $this->assertSame('eventCanceled', $this->press($canceled['checkInId'], $this->signedIn([Permission::EventsAttendanceTake, Permission::MembersPersonView])[1])->json('error.code'));
+        $this->assertSame('eventCanceled', $this->press($canceled['checkInId'], $this->signedIn([Permission::EventsEventSubmitAttendance, Permission::EventsEventAttendanceEdit, Permission::EventsEventCheckInDelete, Permission::EventsEventCheckInEdit, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView])[1])->json('error.code'));
 
         $submitted = $this->arrivedWaiting();
-        $this->callOperationFromRead('POST', '/api/v1/events/'.$submitted['event']->public_id.'/attendanceSubmission', headers: $submitted['as'])->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/events/'.$submitted['event']->public_id.'/submitAttendance', headers: $submitted['as'])->assertStatus(200);
         $this->answered($this->press($submitted['checkInId'], $submitted['as']), 409, 'submitted')->assertJsonPath('error.code', 'attendanceSubmitted');
 
         $this->assertSame(0, $this->stored(SignatureRequest::class)->whereIn('event_check_in_id', [$this->checkInNow($at['checkInId'])->id, $this->checkInNow($canceled['checkInId'])->id, $this->checkInNow($submitted['checkInId'])->id])->count(), 'Nothing refused is stored.');

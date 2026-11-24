@@ -12,6 +12,7 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\Memberships\AddMembershipPerson;
@@ -39,6 +40,7 @@ use App\Http\Controllers\Api\Memberships\RevokeFreeMonthGrant;
 use App\Http\Controllers\Api\Memberships\SendMembershipPersonSetUpLink;
 use App\Http\Controllers\Api\Memberships\SetMembershipInvitationResponse;
 use App\Http\Controllers\Api\Memberships\StartMembershipPurchase;
+use App\Http\Middleware\AlsoAsks;
 use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
@@ -62,7 +64,7 @@ Route::get('/plans', [ListPlans::class, '__invoke'])->middleware([
 // A plan's facts, the areas it grants and its weekly hours among them (ACC-16), are made and changed by
 // whoever may change a plan.
 Route::post('/plans', [CreatePlan::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MoneyPlanManage),
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -96,7 +98,7 @@ Route::post('/plans/{planId}/purchases', [StartMembershipPurchase::class, '__inv
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::patch('/plans/{planId}', [ChangePlan::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MoneyPlanManage),
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -104,13 +106,13 @@ Route::patch('/plans/{planId}', [ChangePlan::class, '__invoke'])->middleware([
     RequireIfMatch::of('planId'),
 ]);
 Route::get('/memberships', [ListMemberships::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MembersMembershipList),
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::post('/memberships', [AssignMembership::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MembersMembershipAssign),
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
@@ -124,7 +126,7 @@ Route::post('/memberships', [AssignMembership::class, '__invoke'])->middleware([
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::get('/memberships/{membershipId}', [ReadMembership::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MembersMembershipView),
+    CheckPermission::byPath(alsoFor: [Relationship::HouseholdAdult, Relationship::Own, Relationship::Payer]),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -132,13 +134,13 @@ Route::get('/memberships/{membershipId}', [ReadMembership::class, '__invoke'])->
 // A membership's place in the list of memberships, read as the list is; one whose holder the caller may not
 // name is answered not found, as an id that names nothing (R129).
 Route::get('/memberships/{membershipId}/neighbors', [ReadMembershipNeighbors::class, '__invoke'])->middleware([
-    CheckPermission::namingPerson(Permission::MembersMembershipList),
+    CheckPermission::byPath(resource: 'membership'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
-Route::put('/memberships/{membershipId}/end', [EndMembership::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MembersMembershipAssign),
+Route::post('/memberships/{membershipId}/end', [EndMembership::class, '__invoke'])->middleware([
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
@@ -149,7 +151,7 @@ Route::put('/memberships/{membershipId}/end', [EndMembership::class, '__invoke']
 // written for the member, and takes back a grant none of whose months is used. Nobody gives their own
 // membership free months. Its payer and holder list them, and an admin who reads memberships does.
 Route::post('/memberships/{membershipId}/freeMonthGrants', [GiveFreeMonths::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MembersMembershipAssign),
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
@@ -162,13 +164,13 @@ Route::post('/memberships/{membershipId}/freeMonthGrants', [GiveFreeMonths::clas
 ]);
 // A membership whose holder the caller may not name is answered not found, as an id that names nothing (R129).
 Route::get('/memberships/{membershipId}/freeMonthGrants', [ListFreeMonthGrants::class, '__invoke'])->middleware([
-    CheckPermission::namingPerson(Permission::MembersMembershipView),
+    CheckPermission::byPath(alsoFor: [Relationship::HouseholdAdult, Relationship::Own, Relationship::Payer]),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::delete('/freeMonthGrants/{freeMonthGrantId}', [RevokeFreeMonthGrant::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MembersMembershipAssign),
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -177,16 +179,16 @@ Route::delete('/freeMonthGrants/{freeMonthGrantId}', [RevokeFreeMonthGrant::clas
 ]);
 // Canceling and keeping a membership (MEM-9): its payer, or an admin acting for them, who alone is asked a
 // recent reauthentication. Another adult on the account reaches it not, and is answered not found (PRM-15).
-Route::put('/memberships/{membershipId}/cancellation', [CancelMembership::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MembersMembershipChange),
+Route::post('/memberships/{membershipId}/cancel', [CancelMembership::class, '__invoke'])->middleware([
+    CheckPermission::byPath(alsoFor: [Relationship::Own, Relationship::Payer]),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::RecentForOthers),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::InChargeElsewhere, RefusalCode::MembershipEnded, RefusalCode::NotRenewing, RefusalCode::Unavailable),
     RequireIfMatch::of('membershipId'),
 ]);
-Route::delete('/memberships/{membershipId}/cancellation', [ReactivateMembership::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MembersMembershipChange),
+Route::post('/memberships/{membershipId}/reactivate', [ReactivateMembership::class, '__invoke'])->middleware([
+    CheckPermission::byPath(alsoFor: [Relationship::Own, Relationship::Payer]),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::RecentForOthers),
     CheckScope::using(TokenScope::Everything),
@@ -199,8 +201,8 @@ Route::delete('/memberships/{membershipId}/cancellation', [ReactivateMembership:
 // of an admin moving their own membership as well, which the operation asks itself. A move down is refused
 // permissionMissing to a caller who may not change another person's membership. A change waiting is removed
 // by whoever may ask for one. Another adult on the account reaches none of it, and is answered not found (PRM-15).
-Route::post('/memberships/{membershipId}/planChangePreviews', [PreviewMembershipPlanChange::class, '__invoke'])->middleware([
-    CheckPermission::namingPerson(Permission::MembersMembershipChange),
+Route::post('/memberships/{membershipId}/planChanges/preview', [PreviewMembershipPlanChange::class, '__invoke'])->middleware([
+    CheckPermission::byPath(resource: 'membershipPlanChange', alsoFor: [Relationship::Own, Relationship::Payer]), AlsoAsks::using('members.membership.create', 'money.invoice.pay', 'money.payment.refund'),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -208,7 +210,7 @@ Route::post('/memberships/{membershipId}/planChangePreviews', [PreviewMembership
     RequireIfMatch::none(NoIfMatch::SafeToRepeat),
 ]);
 Route::post('/memberships/{membershipId}/planChanges', [ChangeMembershipPlan::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MembersMembershipChange),
+    CheckPermission::byPath(resource: 'membershipPlanChange', alsoFor: [Relationship::Own, Relationship::Payer]), AlsoAsks::using('members.membership.create', 'money.invoice.pay', 'money.payment.refund'),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::RecentForOthers),
     CheckScope::using(TokenScope::Everything),
@@ -223,7 +225,7 @@ Route::post('/memberships/{membershipId}/planChanges', [ChangeMembershipPlan::cl
     RequireIfMatch::of('membershipId'),
 ]);
 Route::delete('/memberships/{membershipId}/planChanges/{planChangeId}', [RemoveMembershipPlanChange::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MembersMembershipChange),
+    CheckPermission::byPath(resource: 'membershipPlanChange', alsoFor: [Relationship::Own, Relationship::Payer]),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -235,7 +237,7 @@ Route::delete('/memberships/{membershipId}/planChanges/{planChangeId}', [RemoveM
 // Another adult on the account reaches none of it, and is answered not found (PRM-15). An address typed is
 // counted against its own limit by the operation, under the count every mail to a typed address shares (SEC-14).
 Route::post('/memberships/{membershipId}/people', [AddMembershipPerson::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MembersHouseholdManage),
+    CheckPermission::byPath(resource: 'membershipPerson', alsoFor: [Relationship::Payer]),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::RecentForOthers),
     CheckScope::using(TokenScope::Everything),
@@ -244,7 +246,7 @@ Route::post('/memberships/{membershipId}/people', [AddMembershipPerson::class, '
     RequireIfMatch::none(NoIfMatch::SetMember),
 ]);
 Route::delete('/memberships/{membershipId}/people/{personId}', [RemoveMembershipPerson::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MembersHouseholdManage),
+    CheckPermission::byPath(resource: 'membershipPerson', alsoFor: [Relationship::Payer]),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::RecentForOthers),
     CheckScope::using(TokenScope::Everything),
@@ -252,8 +254,8 @@ Route::delete('/memberships/{membershipId}/people/{personId}', [RemoveMembership
     DeclareRefusals::using(RefusalCode::InChargeElsewhere, RefusalCode::NotFound, RefusalCode::StillDependedOn),
     RequireIfMatch::none(NoIfMatch::SetMember),
 ]);
-Route::post('/memberships/{membershipId}/people/{personId}/setUpLinks', [SendMembershipPersonSetUpLink::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MembersHouseholdManage),
+Route::post('/memberships/{membershipId}/people/{personId}/sendSetUpLink', [SendMembershipPersonSetUpLink::class, '__invoke'])->middleware([
+    CheckPermission::byPath(resource: 'membershipPerson', alsoFor: [Relationship::Payer]),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::RecentForOthers),
     CheckScope::using(TokenScope::Everything),
@@ -262,7 +264,7 @@ Route::post('/memberships/{membershipId}/people/{personId}/setUpLinks', [SendMem
     RequireIfMatch::none(NoIfMatch::SafeToRepeat),
 ]);
 Route::delete('/membershipInvitations/{membershipInvitationId}', [CancelMembershipInvitation::class, '__invoke'])->middleware([
-    CheckPermission::namingPerson(Permission::MembersHouseholdManage),
+    CheckPermission::byPath(alsoFor: [Relationship::Payer]),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -271,7 +273,7 @@ Route::delete('/membershipInvitations/{membershipInvitationId}', [CancelMembersh
 ]);
 // An invitation's link reaches that one invitation: read, and accepted or declined once (SEC-32).
 Route::get('/membershipInvitations/{membershipInvitationId}', [ReadMembershipInvitation::class, '__invoke'])->middleware([
-    CheckPermission::namingPerson(Permission::MembersMembershipInvitationRespond),
+    CheckPermission::byPath(onlyFor: [Relationship::ScopeSubject]),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::MembershipInvitationLink),
@@ -288,7 +290,7 @@ Route::put('/membershipInvitations/{membershipInvitationId}/response', [SetMembe
 ]);
 // A person whose name the caller may not see is answered not found, as an id that names nobody (R129).
 Route::get('/people/{personId}/memberships', [ListPersonMemberships::class, '__invoke'])->middleware([
-    CheckPermission::namingPerson(Permission::MembersMembershipView),
+    CheckPermission::byPath(alsoFor: [Relationship::HouseholdAdult, Relationship::Own, Relationship::Payer], namingPerson: []),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),

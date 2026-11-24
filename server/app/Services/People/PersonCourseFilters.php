@@ -91,9 +91,9 @@ final readonly class PersonCourseFilters
                 continue;
             }
             foreach ($this->certifications->grantedOf([$course->id])[$course->id] ?? [] as $certification) {
-                $may = $this->permissions->forRecord($caller, Permission::CertificationsHoldingView, $certification);
+                $may = $this->permissions->forRecord($caller, Permission::CertificationsCertificationHoldingView, $certification);
                 if ($may !== true) {
-                    return $may->code === RefusalCode::SecondFactorNeeded ? $may : StandardRefusals::permissionMissing(Permission::CertificationsHoldingView);
+                    return $may->code === RefusalCode::SecondFactorNeeded ? $may : StandardRefusals::permissionMissing(Permission::CertificationsCertificationHoldingView);
                 }
             }
         }

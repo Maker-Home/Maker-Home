@@ -52,7 +52,7 @@ final readonly class CreateCertification
      */
     public function __invoke(CreateCertificationRequest $request): Certification|Refusal
     {
-        $area = $this->places->areaOrNone(Caller::of($request), Permission::CertificationsCertificationManage, $request->areaId(), 'areaId');
+        $area = $this->places->areaOrNone(Caller::of($request), Permission::CertificationsCertificationCreate, $request->areaId(), 'areaId');
         if ($area instanceof Refusal) {
             return $area;
         }

@@ -12,10 +12,10 @@
 declare(strict_types=1);
 
 use App\Enums\Catalogue\CredentialChange;
-use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\FrontendSecurity\ChangeOwnPassword;
@@ -33,7 +33,7 @@ use Illuminate\Support\Facades\Route;
 
 // A person's own sign-in, named in the path and checked against it.
 $own = static fn (Reauthentication $reauthentication): array => [
-    CheckPermission::using(Permission::MembersSignInOwn),
+    CheckPermission::byPath(resource: 'signIn', onlyFor: [Relationship::Own]),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using($reauthentication),
     CheckScope::using(TokenScope::Everything),

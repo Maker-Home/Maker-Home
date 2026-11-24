@@ -50,7 +50,7 @@ final readonly class ListPossibleDuplicates
     public function __invoke(PagedListRequest $request, Person $personId): Page|Refusal
     {
         $caller = Caller::of($request);
-        $everyone = $this->permissions->holdsForEveryRecord($caller, Permission::MembersPersonList);
+        $everyone = $this->permissions->holdsForEveryRecord($caller, Permission::MembersPersonListView);
         if ($everyone !== true) {
             return $everyone;
         }

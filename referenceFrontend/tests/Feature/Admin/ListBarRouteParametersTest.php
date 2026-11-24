@@ -28,11 +28,11 @@ final class ListBarRouteParametersTest extends AdminScreenTestCase
     private const string CODE = 'Kq7mZx2Nv8Rt4Lp6Wd3Hs9Jb';
 
     /** Who opens an item's recurring items, with their fields, and runs reports. */
-    private const array LISTS = ['members.recurringItem.list', 'members.membership.view', 'reports.report.run'];
+    private const array LISTS = ['members.itemWaitlistEntry.view', 'members.recurringItem.view', 'members.membership.view', 'members.freeMonthGrant.view', 'reports.report.view', 'reports.reportRun.create', 'reports.reportRun.view'];
 
     public function test_every_address_the_bar_builds_carries_the_routes_parameters(): void
     {
-        $this->signInHolding(['money.discountCode.view']);
+        $this->signInHolding(['money.discountCode.view', 'money.discountCodeClaim.view']);
         $list = new ListDeclaration('admin.discountCodes.claims', 'listDiscountCodeClaims', filters: [
             ListFilter::record('discountCodeId', 'Discount code', null)->setElsewhere(),
             ListFilter::choice('state', 'Status', ['counts' => 'Counts', 'released' => 'Released'])->shownFromStart(),

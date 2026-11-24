@@ -51,7 +51,7 @@ final class ChargeMattersTest extends PaymentsTestCase
     private const string TREASURER = 'money.billing.run';
 
     /** The permission to raise an invoice by hand. */
-    private const string RAISE = 'money.invoice.raise';
+    private const string RAISE = 'money.invoice.create';
 
     #[\Override]
     protected function setUp(): void
@@ -154,9 +154,9 @@ final class ChargeMattersTest extends PaymentsTestCase
         }
 
         $this->assertSame([
-            'chargeAccountNow' => ['money.billing.run', 'Treasurer'],
-            'resumeRenewal' => ['money.billing.run', 'Treasurer'],
-            'assignItem' => ['members.recurringItem.assign', StartingRoles::MEMBERSHIP],
+            'chargeAccountNow' => ['money.account.chargeDue', 'money.membershipRenewal.delete', 'money.membershipRenewal.edit', 'Treasurer'],
+            'resumeRenewal' => ['money.account.chargeDue', 'money.membershipRenewal.delete', 'money.membershipRenewal.edit', 'Treasurer'],
+            'assignItem' => ['members.recurringItem.create', StartingRoles::MEMBERSHIP],
             // A member's own: no role gives it, and an admin it charges another person's method for asks the
             // item's matter beside it, as the items' own test of a household shows.
             'takeItem' => ['members.recurringItem.take'],

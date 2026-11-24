@@ -24,7 +24,7 @@ final class CertificationRequirementsScreensTest extends AdminScreenTestCase
     private const string TAG = '"r5d0e9f1a2b3c4d5e6f708192a3b4c5d6"';
 
     /** The permissions of a person who manages certifications. */
-    private const array MANAGER = ['certifications.certification.view', 'certifications.certification.manage'];
+    private const array MANAGER = ['certifications.certification.view', 'certifications.certification.create', 'certifications.certification.delete', 'certifications.certification.edit', 'certifications.certificationDocument.create'];
 
     public function test_the_form_draws_the_certifications_requirements_in_order_with_the_agreements_that_may_be_chosen(): void
     {

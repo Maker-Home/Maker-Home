@@ -38,7 +38,7 @@ final readonly class ProfileField
         public ?array $choices,
         public ProfileFieldVisibility $visibility,
         public bool $inWebsiteDirectory,
-        #[ShownWith(Permission::MembersProfileFieldManage)] #[MayBeLeftOut] #[Derived] public ?int $valueCount,
+        #[ShownWith(Permission::MembersProfileFieldEdit, Permission::MembersProfileFieldDelete)] #[MayBeLeftOut] #[Derived] public ?int $valueCount,
         public \DateTimeInterface $createdAt,
         public \DateTimeInterface $updatedAt,
     ) {}

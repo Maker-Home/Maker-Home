@@ -81,20 +81,20 @@ final class CertificationPermissionsSetTest extends CertificationSourcesTestCase
         // One no relationship gives, so only what the certification carries gives it.
         $seen = array_values(array_filter(LevelPermissions::includedBy(PermissionArea::Members, Level::View), static fn (Permission $permission): bool => $permission->relationships() === []))[0];
 
-        $answer = $this->set($certification, ['members' => 'view'], [Permission::MembersSignInAddressChangeForAnother], 'everywhere', $as)->assertStatus(200);
-        $this->assertSame(['view', [Permission::MembersSignInAddressChangeForAnother->value], 'everywhere'], [$answer->json('levels.members'), $answer->json('permissionsApart'), $answer->json('permissionsWithin')]);
+        $answer = $this->set($certification, ['members' => 'view'], [Permission::MembersPersonChangeSignInAddress], 'everywhere', $as)->assertStatus(200);
+        $this->assertSame(['view', [Permission::MembersPersonChangeSignInAddress->value], 'everywhere'], [$answer->json('levels.members'), $answer->json('permissionsApart'), $answer->json('permissionsWithin')]);
         $this->assertTrue($this->answers()->forOperation($this->callerNow($holder), $seen), 'The holder holds its level at the next call.');
-        $this->assertTrue($this->answers()->forOperation($this->callerNow($holder), Permission::MembersSignInAddressChangeForAnother), 'And the permission apart, one of account recovery.');
+        $this->assertTrue($this->answers()->forOperation($this->callerNow($holder), Permission::MembersPersonChangeSignInAddress), 'And the permission apart, one of account recovery.');
         $read = $this->callOperation('GET', '/api/v1/certifications/'.$certification->public_id, headers: $as)->assertStatus(200);
         $this->assertSame('view', $read->json('levels.members'), 'The read shows what it carries.');
 
         $this->set($certification, ['access' => 'view'], [], 'area', $as)->assertStatus(200)->assertJsonPath('permissionsWithin', 'area');
         $this->assertRefusedWith('permissionMissing', $this->answers()->forOperation($this->callerNow($holder), $seen), 'What it no longer carries is gone at the next call.');
-        $this->assertRefusedWith('permissionMissing', $this->answers()->forOperation($this->callerNow($holder), Permission::MembersSignInAddressChangeForAnother));
+        $this->assertRefusedWith('permissionMissing', $this->answers()->forOperation($this->callerNow($holder), Permission::MembersPersonChangeSignInAddress));
         $this->assertSame([[HoldingLimitType::Area, $area->public_id]], $this->limitsOf($holder, Permission::AccessAreaView), 'Within its area, it gives under the area.');
 
         $this->set($certification, ['certifications' => 'view'], [], 'course', $as)->assertStatus(200)->assertJsonPath('permissionsWithin', 'course');
-        $this->assertSame(HoldingLimitType::Course, $this->limitsOf($holder, Permission::CertificationsHoldingView)[0][0] ?? null, 'Within its course, it gives under the course.');
+        $this->assertSame(HoldingLimitType::Course, $this->limitsOf($holder, Permission::CertificationsCertificationHoldingView, Permission::CertificationsCertificationHoldingMineView)[0][0] ?? null, 'Within its course, it gives under the course.');
         $stored = $this->stored(Certification::class)->whereKey($certification->id)->sole();
         $this->assertSame(['view', 'none', PermissionsWithin::Course->value], [$stored->certifications_level, $stored->access_level, $stored->permissions_within]);
         $this->assertSame(0, $this->stored(CertificationPermissionApart::class)->where('certification_id', $certification->id)->count(), 'A set is whole: the permission apart left out is removed.');
@@ -118,13 +118,13 @@ final class CertificationPermissionsSetTest extends CertificationSourcesTestCase
     {
         [, $as] = $this->signedIn([Permission::SystemGlobalAdmin]);
         $certification = $this->carrying([]);
-        $this->set($certification, ['events' => 'view'], [Permission::AccessAccessCardAssign], 'everywhere', $as)->assertStatus(200);
+        $this->set($certification, ['events' => 'view'], [Permission::AccessAccessCardCreate], 'everywhere', $as)->assertStatus(200);
         $announced = count($this->announced($certification));
         $audited = DB::table('audit_entries')->count();
         $updatedAt = $this->stored(Certification::class)->whereKey($certification->id)->sole()->updated_at->toIso8601String();
         $this->travel(1)->minutes();
 
-        $this->set($certification, ['events' => 'view'], [Permission::AccessAccessCardAssign], 'everywhere', $as)->assertStatus(200);
+        $this->set($certification, ['events' => 'view'], [Permission::AccessAccessCardCreate], 'everywhere', $as)->assertStatus(200);
 
         $this->assertCount($announced, $this->announced($certification), 'Nobody is told again.');
         $this->assertSame($audited, DB::table('audit_entries')->count(), 'Nothing is audited.');
@@ -164,7 +164,7 @@ final class CertificationPermissionsSetTest extends CertificationSourcesTestCase
         [, $as] = $this->signedIn([Permission::SystemGlobalAdmin]);
         $certification = $this->carrying([]);
 
-        $this->set($certification, [], [Permission::MembersPersonView], 'everywhere', $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed')
+        $this->set($certification, [], [Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView], 'everywhere', $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed')
             ->assertJsonStructure(['error' => ['fields' => ['permissionsApart.0']]]);
         $this->set($certification, ['members' => 'everything'], [], 'everywhere', $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['levels.members']]]);
         $this->callOperationFromRead('PUT', $this->pathOf($certification).'/permissions', ['levels' => $this->levels([]), 'permissionsApart' => [], 'within' => 'everywhere', 'carries' => true], $as)
@@ -175,7 +175,7 @@ final class CertificationPermissionsSetTest extends CertificationSourcesTestCase
     {
         [$admin, $as] = $this->signedIn([Permission::SystemGlobalAdmin]);
         $area = $this->area();
-        $certification = $this->carrying([Permission::EventsEventViewAll, Permission::AccessAreaView], PermissionsWithin::Area, $area);
+        $certification = $this->carrying([Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::AccessAreaView], PermissionsWithin::Area, $area);
         $this->grantTo($admin, $certification);
 
         $this->set($certification, ['events' => 'manage', 'access' => 'view'], [], 'area', $as)->assertStatus(422)->assertJsonPath('error.code', 'ownRoles')
@@ -213,7 +213,7 @@ final class CertificationPermissionsSetTest extends CertificationSourcesTestCase
         $headers = ['MH-Integration-Key' => $made->text->text()];
         $certification = $this->carrying([]);
 
-        $this->set($certification, ['events' => 'view'], [Permission::EventsRegistrationBlockDecide], 'everywhere', $headers)->assertStatus(200);
+        $this->set($certification, ['events' => 'view'], [Permission::EventsEventRegistrationClearNoShowExcuse, Permission::EventsEventRegistrationExcuseNoShow, Permission::EventsNoShowAppealDecline, Permission::EventsRegistrationBlockApprove, Permission::EventsRegistrationBlockDecline, Permission::EventsRegistrationBlockEnd], 'everywhere', $headers)->assertStatus(200);
 
         $this->assertActorIsTheKey($certification->public_id, $made);
         $row = $this->stored(CertificationPermissionApart::class)->where('certification_id', $certification->id)->sole();
@@ -226,13 +226,13 @@ final class CertificationPermissionsSetTest extends CertificationSourcesTestCase
 
     public function test_a_key_without_the_global_admin_permission_is_refused(): void
     {
-        $made = $this->key([Permission::CertificationsCertificationManage]);
+        $made = $this->key([Permission::CertificationsCertificationCreate, Permission::CertificationsCertificationDelete, Permission::CertificationsCertificationEdit, Permission::CertificationsCertificationDocumentCreate]);
         $certification = $this->carrying([]);
         $headers = ['MH-Integration-Key' => $made->text->text()];
 
         $this->set($certification, ['events' => 'view'], [], 'everywhere', $headers)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->preview($certification, ['events' => 'view'], [], 'everywhere', $headers)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        [, $manager] = $this->signedIn([Permission::CertificationsCertificationManage]);
+        [, $manager] = $this->signedIn([Permission::CertificationsCertificationCreate, Permission::CertificationsCertificationDelete, Permission::CertificationsCertificationEdit, Permission::CertificationsCertificationDocumentCreate]);
         $this->set($certification, ['events' => 'view'], [], 'everywhere', $manager)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
 
         $this->assertSame('none', $this->stored(Certification::class)->whereKey($certification->id)->sole()->events_level);
@@ -242,7 +242,7 @@ final class CertificationPermissionsSetTest extends CertificationSourcesTestCase
     {
         [, $as] = $this->signedIn([Permission::SystemGlobalAdmin]);
         $area = $this->area();
-        $certification = $this->carrying([Permission::EventsEventViewAll], null, $area);
+        $certification = $this->carrying([Permission::EventsEventView, Permission::EventsEventPublisherView], null, $area);
         $this->courseTaughtBy($certification);
         foreach ([1, 2] as $each) {
             [$holder] = $this->signedIn();
@@ -276,13 +276,13 @@ final class CertificationPermissionsSetTest extends CertificationSourcesTestCase
         [$admin, $as] = $this->signedIn([Permission::SystemGlobalAdmin]);
         $certification = $this->carrying([], null, $this->area());
 
-        $this->set($certification, ['access' => 'edit'], [Permission::AccessAccessCardAssign], 'area', $as)->assertStatus(200);
+        $this->set($certification, ['access' => 'edit'], [Permission::AccessAccessCardCreate], 'area', $as)->assertStatus(200);
 
         $changes = $this->changesOf($certification->public_id);
         $this->assertSame(['none', 'edit'], [$changes['accessLevel']['before'] ?? 'missing', $changes['accessLevel']['after'] ?? 'missing']);
         $this->assertSame('area', $changes['permissionsWithin']['after'] ?? 'missing');
         $row = $this->stored(CertificationPermissionApart::class)->where('certification_id', $certification->id)->sole();
-        $this->assertSame(Permission::AccessAccessCardAssign->value, $this->changesOf($row->public_id)['permission']['after'] ?? 'missing');
+        $this->assertSame(Permission::AccessAccessCardCreate->value, $this->changesOf($row->public_id)['permission']['after'] ?? 'missing');
         $entry = DB::table('audit_entries')->where('record_public_id', $certification->public_id)->orderByDesc('sequence')->first();
         $this->assertNotNull($entry);
         $this->assertSame([$admin->public_id, 'setCertificationPermissions'], [$entry->actor_person_id, $entry->operation_id]);
@@ -348,7 +348,7 @@ final class CertificationPermissionsSetTest extends CertificationSourcesTestCase
 
     public function test_while_the_migration_is_pending_a_change_of_how_long_it_lasts_is_taken_and_its_answer_carries_nothing(): void
     {
-        [$person] = $this->signedIn([Permission::CertificationsCertificationManage]);
+        [$person] = $this->signedIn([Permission::CertificationsCertificationCreate, Permission::CertificationsCertificationDelete, Permission::CertificationsCertificationEdit, Permission::CertificationsCertificationDocumentCreate]);
         $certification = $this->carrying([], null, null, self::VALIDITY_DAYS);
         $caller = $this->callerNow($person);
         $pending = [CertificationSources::class, HeldCertificationSources::class, PermissionsColumns::class, CertificationPermissions::class, Certifications::class, CertificationAnswers::class, RoleHoldings::class];
@@ -409,7 +409,7 @@ final class CertificationPermissionsSetTest extends CertificationSourcesTestCase
      */
     private function preview(Certification $certification, array $levels, array $apart, string $within, array $headers): TestResponse
     {
-        return $this->callOperationFromRead('POST', $this->pathOf($certification).'/permissionsPreviews', ['levels' => $this->levels($levels), 'permissionsApart' => $this->keys($apart), 'within' => $within], $headers);
+        return $this->callOperationFromRead('POST', $this->pathOf($certification).'/permissions/preview', ['levels' => $this->levels($levels), 'permissionsApart' => $this->keys($apart), 'within' => $within], $headers);
     }
 
     /**
@@ -565,7 +565,7 @@ final class CertificationPermissionsSetTest extends CertificationSourcesTestCase
      */
     private function steward(Area $area): array
     {
-        [$steward, $headers] = $this->signedIn([Permission::MembersPersonView]);
+        [$steward, $headers] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $levels = $this->levelsOf(['certifications' => Level::Manage]);
         $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Steward '.bin2hex(random_bytes(4)), new AreaLevels($levels), []));
         $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($steward, $role, null, ActedBy::system(), new HoldingLimit(HoldingLimitType::Area, $area->public_id)));

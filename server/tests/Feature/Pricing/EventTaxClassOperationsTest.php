@@ -67,7 +67,7 @@ final class EventTaxClassOperationsTest extends EventWalkInsTestCase
     {
         $event = $this->openClass(materials: 800);
         $class = $this->pricing->taxClass(['Sales tax' => self::SEAT_RATE]);
-        [$treasurer, $as] = $this->signedIn([Permission::MoneyTaxTableManage]);
+        [$treasurer, $as] = $this->signedIn([Permission::MoneyTaxClassEdit]);
 
         foreach (['classSeat' => ['seat_tax_class_key', 'seat_tax_class_advised_by', 'seatTaxClassKey', 'seatTaxClassAdvisedBy'], 'materialsFee' => ['materials_fee_tax_class_key', 'materials_fee_tax_class_advised_by', 'materialsFeeTaxClassKey', 'materialsFeeTaxClassAdvisedBy']] as $type => [$keyColumn, $adviceColumn, $keyField, $adviceField]) {
             $path = $this->eventPath($event, $type);
@@ -102,7 +102,7 @@ final class EventTaxClassOperationsTest extends EventWalkInsTestCase
     {
         [$class, $course] = $this->classOfCourse();
         $taxed = $this->pricing->taxClass(['Sales tax' => self::SEAT_RATE]);
-        [$treasurer, $as] = $this->signedIn([Permission::MoneyTaxTableManage]);
+        [$treasurer, $as] = $this->signedIn([Permission::MoneyTaxClassEdit]);
 
         foreach (['classSeat' => ['seat_tax_class_key', 'seat_tax_class_advised_by'], 'materialsFee' => ['materials_fee_tax_class_key', 'materials_fee_tax_class_advised_by']] as $type => [$keyColumn, $adviceColumn]) {
             $path = $this->coursePath($course, $type);
@@ -137,7 +137,7 @@ final class EventTaxClassOperationsTest extends EventWalkInsTestCase
         $event = $this->openClass(materials: 800);
         [$class, $course] = $this->classOfCourse();
         $untaxed = $this->pricing->taxClass(taxed: false);
-        [, $as] = $this->signedIn([Permission::MoneyTaxTableManage]);
+        [, $as] = $this->signedIn([Permission::MoneyTaxClassEdit]);
         $seat = $this->eventPath($event, 'classSeat');
 
         $this->callOperationFromRead('PUT', $seat, ['taxClassKey' => 'noSuchClass'], $this->withEventTag($event, $as))
@@ -169,20 +169,20 @@ final class EventTaxClassOperationsTest extends EventWalkInsTestCase
         $event = $this->openClass();
         [, $course] = $this->classOfCourse();
         $class = $this->pricing->taxClass(taxed: false);
-        [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyManage, Permission::EventsEventManage, Permission::EventsCourseManage]);
-        $keyBody = ['name' => 'Key '.$this->ids->next()->value, 'expiresAt' => now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z'), 'permissions' => [Permission::EventsEventManage->value, Permission::EventsCourseManage->value]];
+        [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace, Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete]);
+        $keyBody = ['name' => 'Key '.$this->ids->next()->value, 'expiresAt' => now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z'), 'permissions' => [Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit->value, Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete->value]];
         $key = ['MH-Integration-Key' => (string) $this->callOperationFromRead('POST', '/api/v1/integrationKeys', $keyBody, $admin)->assertStatus(201)->json('key')];
         [, $viewer] = $this->signedIn([Permission::MoneyTaxTableView]);
-        [$holder] = $this->signedIn([Permission::MoneyTaxTableManage]);
+        [$holder] = $this->signedIn([Permission::MoneyTaxClassEdit]);
         $narrowed = $this->callers->withPersonalToken($holder, [TokenScope::MoneyRead, TokenScope::RolePowers])['headers'];
-        [, $as] = $this->signedIn([Permission::MoneyTaxTableManage]);
+        [, $as] = $this->signedIn([Permission::MoneyTaxClassEdit]);
         $body = ['taxClassKey' => $class->key];
 
         foreach ([$this->eventPath($event, 'classSeat'), $this->coursePath($course, 'classSeat')] as $path) {
             $this->callOperationFromRead('PUT', $path, $body)->assertStatus(401);
             foreach (['a key that manages events and courses' => $key, 'a reader of the tax table' => $viewer, 'an events admin' => $admin] as $who => $headers) {
                 $this->callOperationFromRead('PUT', $path, $body, $headers)
-                    ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'money.taxTable.manage');
+                    ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'money.taxClass.edit');
             }
             $this->callOperationFromRead('PUT', $path, $body, $narrowed)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
             $this->reauthentications->given = false;
@@ -204,10 +204,10 @@ final class EventTaxClassOperationsTest extends EventWalkInsTestCase
         $this->byHand($membersCourse, ['audience' => EventAudience::Members]);
         $class = $this->pricing->taxClass(taxed: false);
         $other = $this->pricing->taxClass(taxed: false);
-        [, $eventReader] = $this->signedIn([Permission::MoneyTaxTableManage, Permission::EventsEventViewAll]);
+        [, $eventReader] = $this->signedIn([Permission::MoneyTaxClassEdit, Permission::EventsEventView, Permission::EventsEventPublisherView]);
         // A nonmember who keeps the tax table reads a course for everyone, and neither every event nor a
         // course for members.
-        [, $treasurer] = $this->signedIn([Permission::MoneyTaxTableManage]);
+        [, $treasurer] = $this->signedIn([Permission::MoneyTaxClassEdit]);
         $records = [
             'the event' => [$this->eventPath($event, 'classSeat'), $this->eventPath($event, 'materialsFee'), '/api/v1/events/'.$event->public_id, $eventReader],
             'the course' => [$this->coursePath($course, 'classSeat'), $this->coursePath($course, 'materialsFee'), '/api/v1/courses/'.$course->public_id, $treasurer],
@@ -259,7 +259,7 @@ final class EventTaxClassOperationsTest extends EventWalkInsTestCase
         $this->assertSame(3536, $charged->json('charge.amount.amount'), 'the saved method is charged the taxed seat and fee');
         $this->assertSame([[$seatClass->key, 188], [$feeClass->key, 48]], $this->pricedLinesOf($this->stored(Registration::class)->where('event_id', $event->id)->where('person_id', $member->id)->sole()), 'the charged invoice keeps each line\'s class and tax');
 
-        [, $admin] = $this->signedIn([Permission::EventsRegistrationManage, Permission::MembersPersonView]);
+        [, $admin] = $this->signedIn([Permission::EventsEventPurchaseDelete, Permission::EventsEventRegistrationCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/registrations', ['personId' => $visitor->public_id, 'reason' => 'Registered at the desk.', 'withoutCharge' => false], [...$admin, 'Idempotency-Key' => 'admin-'.$this->unknownId()->value])->assertStatus(201);
         $this->assertSame([[$seatClass->key, 300], [$feeClass->key, 48]], $this->pricedLinesOf($this->stored(Registration::class)->where('event_id', $event->id)->where('person_id', $visitor->id)->sole()), 'an admin\'s registration is invoiced at each line\'s class');
     }
@@ -269,7 +269,7 @@ final class EventTaxClassOperationsTest extends EventWalkInsTestCase
         [$class, $course] = $this->classOfCourse();
         $seatClass = $this->pricing->taxClass(['Sales tax' => self::SEAT_RATE]);
         $feeClass = $this->pricing->taxClass(['Use tax' => self::FEE_RATE]);
-        [, $as] = $this->signedIn([Permission::MoneyTaxTableManage]);
+        [, $as] = $this->signedIn([Permission::MoneyTaxClassEdit]);
         $this->callOperationFromRead('PUT', $this->coursePath($course, 'classSeat'), ['taxClassKey' => $seatClass->key, 'advisedBy' => self::ADVICE], $this->withCourseTag($course, $as))->assertStatus(200);
         $this->callOperationFromRead('PUT', $this->coursePath($course, 'materialsFee'), ['taxClassKey' => $feeClass->key, 'advisedBy' => self::ADVICE], $this->withCourseTag($course, $as))->assertStatus(200);
         $member = $this->member();
@@ -293,13 +293,13 @@ final class EventTaxClassOperationsTest extends EventWalkInsTestCase
         $registration = $this->stored(Registration::class)->where('event_id', $event->id)->where('person_id', $member->id)->sole();
         $this->work();
 
-        [, $as] = $this->signedIn([Permission::MoneyTaxTableManage]);
+        [, $as] = $this->signedIn([Permission::MoneyTaxClassEdit]);
         $this->callOperationFromRead('PUT', $this->eventPath($event, 'classSeat'), ['taxClassKey' => null], $this->withEventTag($event, $as))->assertStatus(200);
         $this->callOperationFromRead('PUT', $this->eventPath($event, 'materialsFee'), ['taxClassKey' => null], $this->withEventTag($event, $as))->assertStatus(200);
 
         $this->quote('classSeat', $event)->assertJsonPath('lines.0.taxes', []);
         $this->assertSame([[$seatClass->key, 188], [$feeClass->key, 48]], $this->pricedLinesOf($registration), 'the invoice keeps the class and the tax each line was priced with');
-        $canceled = $this->callOperationFromRead('POST', '/api/v1/eventRegistrations/'.$registration->public_id.'/cancellation', ['reason' => 'I cannot come after all.'], $this->signedIn(person: $member)[1])->assertStatus(200);
+        $canceled = $this->callOperationFromRead('POST', '/api/v1/eventRegistrations/'.$registration->public_id.'/cancel', ['reason' => 'I cannot come after all.'], $this->signedIn(person: $member)[1])->assertStatus(200);
         $this->assertSame(3536, $canceled->json('givenBack.amount'), 'The cancel gives back the tax at the rates it was charged.');
     }
 
@@ -324,10 +324,10 @@ final class EventTaxClassOperationsTest extends EventWalkInsTestCase
         $event = $this->openClass(materials: 800);
         [$class, $course] = $this->classOfCourse();
         [$seatClass, $feeClass] = $this->setApart($event);
-        [, $as] = $this->signedIn([Permission::MoneyTaxTableManage]);
+        [, $as] = $this->signedIn([Permission::MoneyTaxClassEdit]);
         $this->callOperationFromRead('PUT', $this->coursePath($course, 'materialsFee'), ['taxClassKey' => $feeClass->key, 'advisedBy' => self::ADVICE], $this->withCourseTag($course, $as))->assertStatus(200);
-        [, $taxReader] = $this->signedIn([Permission::EventsEventViewAll, Permission::EventsCourseView, Permission::MoneyTaxTableView]);
-        [, $eventsAdmin] = $this->signedIn([Permission::EventsEventViewAll, Permission::EventsCourseView]);
+        [, $taxReader] = $this->signedIn([Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::EventsCourseView, Permission::MoneyTaxTableView]);
+        [, $eventsAdmin] = $this->signedIn([Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::EventsCourseView]);
         $plain = $this->callOperation('GET', '/api/v1/events/'.$this->openClass()->public_id, headers: $taxReader)->assertStatus(200);
 
         $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $taxReader)->assertStatus(200)
@@ -352,7 +352,7 @@ final class EventTaxClassOperationsTest extends EventWalkInsTestCase
     {
         $seatClass = $this->pricing->taxClass(['Sales tax' => self::SEAT_RATE]);
         $feeClass = $this->pricing->taxClass(['Use tax' => self::FEE_RATE]);
-        [, $as] = $this->signedIn([Permission::MoneyTaxTableManage]);
+        [, $as] = $this->signedIn([Permission::MoneyTaxClassEdit]);
         $this->callOperationFromRead('PUT', $this->eventPath($event, 'classSeat'), ['taxClassKey' => $seatClass->key, 'advisedBy' => self::ADVICE], $this->withEventTag($event, $as))->assertStatus(200);
         $this->callOperationFromRead('PUT', $this->eventPath($event, 'materialsFee'), ['taxClassKey' => $feeClass->key, 'advisedBy' => self::ADVICE], $this->withEventTag($event, $as))->assertStatus(200);
 
@@ -431,7 +431,7 @@ final class EventTaxClassOperationsTest extends EventWalkInsTestCase
      */
     private function quote(string $type, Event $event): TestResponse
     {
-        return $this->callOperationFromRead('POST', '/api/v1/priceQuotes', ['type' => $type, 'thingId' => $event->public_id])->assertStatus(200);
+        return $this->callOperationFromRead('POST', '/api/v1/quotePrice', ['type' => $type, 'thingId' => $event->public_id])->assertStatus(200);
     }
 
     /**

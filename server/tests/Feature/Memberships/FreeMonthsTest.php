@@ -52,7 +52,7 @@ use Tests\Support\MemoryLogger;
 final class FreeMonthsTest extends LedgerTestCase
 {
     /** What an admin who gives free months holds, with the classes that read the answer whole. */
-    private const array ADMIN = [Permission::MembersMembershipAssign, Permission::MembersMembershipView, Permission::MembersPersonView];
+    private const array ADMIN = [Permission::MembersFreeMonthGrantCreate, Permission::MembersFreeMonthGrantDelete, Permission::MembersMembershipCreate, Permission::MembersMembershipEnd, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView];
 
     /** The reason given. */
     private const string REASON = 'Thank you for running the open house.';
@@ -96,7 +96,7 @@ final class FreeMonthsTest extends LedgerTestCase
     {
         $membership = $this->fixture->inGoodStanding();
         [, $as] = $this->signedIn(self::ADMIN);
-        [, $unable] = $this->signedIn([Permission::MembersMembershipView, Permission::MembersPersonView]);
+        [, $unable] = $this->signedIn([Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         [, $holder] = $this->signedIn(person: $this->holderOf($membership));
 
         $this->giveMonths($membership, 1, $unable)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
@@ -238,7 +238,7 @@ final class FreeMonthsTest extends LedgerTestCase
         [, $as] = $this->signedIn(self::ADMIN);
         $grantId = (string) $this->giveMonths($membership, 1, $as)->json('id');
         [, $holder] = $this->signedIn(person: $this->holderOf($membership));
-        [, $viewer] = $this->signedIn([Permission::MembersMembershipView, Permission::MembersPersonView]);
+        [, $viewer] = $this->signedIn([Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
 
         $this->callOperation('DELETE', $this->grantPath($grantId), null, [...$holder, 'If-Match' => $this->tagOf($membership, $grantId, $holder)])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('DELETE', $this->grantPath($grantId), null, [...$viewer, 'If-Match' => $this->tagOf($membership, $grantId, $viewer)])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
@@ -336,7 +336,7 @@ final class FreeMonthsTest extends LedgerTestCase
 
     public function test_the_statements_of_a_memberships_read_and_of_a_page_of_memberships_do_not_grow_with_their_grants(): void
     {
-        [, $as] = $this->signedIn([...self::ADMIN, Permission::MembersMembershipList]);
+        [, $as] = $this->signedIn([...self::ADMIN, Permission::MembersMembershipView, Permission::MembersReferralView]);
         $memberships = [$this->fixture->inGoodStanding(), $this->fixture->inGoodStanding(), $this->fixture->inGoodStanding(), $this->fixture->inGoodStanding()];
         $first = $memberships[0];
         $this->giveMonths($first, 1, $as)->assertStatus(201);

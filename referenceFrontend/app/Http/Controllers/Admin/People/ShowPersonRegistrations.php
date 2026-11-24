@@ -78,7 +78,7 @@ final readonly class ShowPersonRegistrations
             return $this->pages->refusedPage($person, 'readPerson', 'Registrations');
         }
         $registrations = null;
-        if ($this->access->holds(PermissionKey::EventsRegistrationView)) {
+        if ($this->access->holds(PermissionKey::EventsEventRegistrationView, PermissionKey::EventsEventRegistrationMineView)) {
             $read = $this->api->listPersonEventRegistrations($personId, sort: RegistrationSort::MinusCreatedAt, cursor: FormInput::query($request, self::CURSOR), limit: self::PAGE);
             $registrations = $read instanceof Refusal ? $this->refusals->forPerson($read, 'listPersonEventRegistrations') : $read;
         }

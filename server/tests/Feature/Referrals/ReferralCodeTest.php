@@ -95,8 +95,8 @@ final class ReferralCodeTest extends MembershipsTestCase
     {
         $member = $this->member();
         $stranger = $this->people->person();
-        [, $asRole] = $this->signedIn([Permission::MembersReferralOwn, Permission::MembersPersonView]);
-        $made = KeysAlone::make($this->app, $this->people, [Permission::MembersReferralOwn, Permission::MembersPersonView]);
+        [, $asRole] = $this->signedIn([Permission::MembersPersonReferralView, Permission::MembersReferralCodeEdit, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        $made = KeysAlone::make($this->app, $this->people, [Permission::MembersPersonReferralView, Permission::MembersReferralCodeEdit, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
 
         $this->setCode($member, $asRole)->assertStatus(200);
         $this->setCode($stranger, KeysAlone::headers($made))->assertStatus(200);

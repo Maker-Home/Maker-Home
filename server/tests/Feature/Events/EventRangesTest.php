@@ -41,7 +41,7 @@ final class EventRangesTest extends EventsTestCase
         $run = $this->runOf(4);
         $this->hooks->announced = [];
 
-        $this->callOperationFromRead('POST', '/api/v1/events/'.$run[1]->public_id.'/cancellation', ['reason' => 'The room is closed.', 'range' => 'thisAndFollowing'], $as)
+        $this->callOperationFromRead('POST', '/api/v1/events/'.$run[1]->public_id.'/cancel', ['reason' => 'The room is closed.', 'range' => 'thisAndFollowing'], $as)
             ->assertStatus(200)
             ->assertJsonPath('id', $run[1]->public_id)
             ->assertJsonPath('recurrence.count', null)
@@ -55,13 +55,13 @@ final class EventRangesTest extends EventsTestCase
     {
         [, $as] = $this->admin();
         $run = $this->runOf(4);
-        $this->callOperationFromRead('POST', '/api/v1/events/'.$run[2]->public_id.'/cancellation', ['reason' => 'The room is closed.'], $as)->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/events/'.$run[2]->public_id.'/cancel', ['reason' => 'The room is closed.'], $as)->assertStatus(200);
         $this->travelTo($this->firstStart($run[0])->modify('+1 hour'));
         // Signed in again, after the time travelled.
         [, $as] = $this->admin();
         $this->hooks->announced = [];
 
-        $this->callOperationFromRead('POST', '/api/v1/events/'.$run[3]->public_id.'/cancellation', ['reason' => 'The season is over.', 'range' => 'allEvents'], $as)->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/events/'.$run[3]->public_id.'/cancel', ['reason' => 'The season is over.', 'range' => 'allEvents'], $as)->assertStatus(200);
 
         $this->assertSame([false, true, true, true], array_map(fn (Event $event): bool => $this->fresh($event)->canceled_at !== null, $run));
         $this->assertSame('The room is closed.', $this->fresh($run[2])->cancel_reason, 'An event canceled already is left as it is.');
@@ -75,15 +75,15 @@ final class EventRangesTest extends EventsTestCase
         $run = $this->runOf(4);
         $kept = $this->fresh($run[0])->recurrence;
 
-        $this->callOperationFromRead('POST', '/api/v1/events/'.$run[1]->public_id.'/cancellation', ['reason' => 'The room is closed.', 'range' => 'thisEvent'], $as)->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/events/'.$run[1]->public_id.'/cancel', ['reason' => 'The room is closed.', 'range' => 'thisEvent'], $as)->assertStatus(200);
         $this->assertSame($kept, $this->fresh($run[0])->recurrence);
         $this->assertStringContainsString('COUNT=4', (string) $kept);
 
-        $this->callOperationFromRead('POST', '/api/v1/events/'.$run[2]->public_id.'/cancellation', ['reason' => 'The room is closed.', 'range' => 'thisAndFollowing'], $as)->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/events/'.$run[2]->public_id.'/cancel', ['reason' => 'The room is closed.', 'range' => 'thisAndFollowing'], $as)->assertStatus(200);
         $ended = $this->fresh($run[0])->recurrence;
         $this->assertSame([null, $this->dayBefore($run[2])], $this->rule($run[0]));
 
-        $this->callOperationFromRead('POST', '/api/v1/events/'.$run[3]->public_id.'/cancellation', ['reason' => 'The room is closed.', 'range' => 'thisAndFollowing'], $as)
+        $this->callOperationFromRead('POST', '/api/v1/events/'.$run[3]->public_id.'/cancel', ['reason' => 'The room is closed.', 'range' => 'thisAndFollowing'], $as)
             ->assertStatus(200)->assertJsonPath('cancellation.reason', 'The room is closed.');
         $this->assertSame($ended, $this->fresh($run[0])->recurrence, 'The end the rule has is earlier, and kept.');
         $this->assertNull($this->fresh($run[0])->canceled_at);
@@ -97,7 +97,7 @@ final class EventRangesTest extends EventsTestCase
         $move = ['meetings' => [['id' => $meeting->public_id, 'startsAt' => self::iso($meeting->starts_at->addHour()), 'endsAt' => self::iso($meeting->ends_at->addHour())]], 'place' => ['type' => 'elsewhere', 'words' => 'The back yard'], 'reason' => 'The room is closed.'];
 
         foreach (['thisAndFollowing', 'allEvents'] as $range) {
-            $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/cancellation', ['reason' => 'The room is closed.', 'range' => $range], $as)
+            $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/cancel', ['reason' => 'The room is closed.', 'range' => $range], $as)
                 ->assertStatus(400)->assertJsonPath('error.fields', ['range' => 'This event is not part of a run.']);
             $this->callOperationFromRead('PUT', '/api/v1/events/'.$event->public_id.'/meetings', [...$move, 'range' => $range], $as)
                 ->assertStatus(400)->assertJsonPath('error.fields', ['range' => 'This event is not part of a run.']);
@@ -170,7 +170,7 @@ final class EventRangesTest extends EventsTestCase
         [, $as] = $this->admin();
         $run = $this->runOf(3);
         $before = array_map(fn (Event $event): EventMeeting => $this->meetings($event)[0], $run);
-        $this->callOperationFromRead('POST', '/api/v1/events/'.$run[1]->public_id.'/cancellation', ['reason' => 'The room is closed.'], $as)->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/events/'.$run[1]->public_id.'/cancel', ['reason' => 'The room is closed.'], $as)->assertStatus(200);
         $start = $before[1]->starts_at->toDateTimeImmutable()->modify('+1 day');
         $this->hooks->announced = [];
 
@@ -386,7 +386,7 @@ final class EventRangesTest extends EventsTestCase
     {
         [, $as] = $this->admin();
         $run = $this->runOf(4);
-        $this->callOperationFromRead('POST', '/api/v1/events/'.$run[3]->public_id.'/cancellation', ['reason' => 'The room is closed.'], $as)->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/events/'.$run[3]->public_id.'/cancel', ['reason' => 'The room is closed.'], $as)->assertStatus(200);
         $alone = $this->events->event('Range evening', [$this->ground->category()], self::elsewhere(), $this->at(3), ['registration' => EventRegistration::None]);
         [, $member] = $this->signedIn();
 
@@ -413,7 +413,7 @@ final class EventRangesTest extends EventsTestCase
                 'reason' => 'The room is being painted.',
                 'range' => 'allEvents',
             ], $as)->assertStatus(200));
-            $canceled = $this->statements(fn (): mixed => $this->callOperationFromRead('POST', '/api/v1/events/'.$run[0]->public_id.'/cancellation', ['reason' => 'The room is closed.', 'range' => 'allEvents'], $as)->assertStatus(200));
+            $canceled = $this->statements(fn (): mixed => $this->callOperationFromRead('POST', '/api/v1/events/'.$run[0]->public_id.'/cancel', ['reason' => 'The room is closed.', 'range' => 'allEvents'], $as)->assertStatus(200));
             $costs[$count] = [$canceled, $moved];
         }
 
@@ -441,7 +441,7 @@ final class EventRangesTest extends EventsTestCase
             }
         });
 
-        $this->callOperationFromRead('POST', '/api/v1/events/'.$first->public_id.'/cancellation', ['reason' => 'The room is closed.', 'range' => 'allEvents'], $as)
+        $this->callOperationFromRead('POST', '/api/v1/events/'.$first->public_id.'/cancel', ['reason' => 'The room is closed.', 'range' => 'allEvents'], $as)
             ->assertStatus(400)->assertJsonPath('error.fields', ['range' => 'That would change more than 400 events at once. Choose a later event and This and following events.']);
 
         $this->assertNull($this->fresh($first)->canceled_at);
@@ -472,7 +472,7 @@ final class EventRangesTest extends EventsTestCase
 
         $this->assertSame($days->dayOf($start), RecurrenceRule::fromText((string) $this->fresh($first)->recurrence)->start->format('Y-m-d'), 'The rule starts again on the day the event named moved to, read past a year of days.');
         [, $as] = $this->admin();
-        $this->callOperationFromRead('POST', '/api/v1/events/'.$later[0]->public_id.'/cancellation', ['reason' => 'The season is over.', 'range' => 'allEvents'], $as)->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/events/'.$later[0]->public_id.'/cancel', ['reason' => 'The season is over.', 'range' => 'allEvents'], $as)->assertStatus(200);
     }
 
     /**
@@ -486,7 +486,7 @@ final class EventRangesTest extends EventsTestCase
     {
         [, $as] = $this->admin();
         $first = $this->events->event('Range night', [$this->ground->category()], self::elsewhere(), $start, ['registration' => EventRegistration::None]);
-        $this->callOperation('POST', '/api/v1/events/'.$first->public_id.'/repeats', ['recurrence' => $recurrence], [...$as, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])->assertStatus(201);
+        $this->callOperation('POST', '/api/v1/events/'.$first->public_id.'/repeat', ['recurrence' => $recurrence], [...$as, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])->assertStatus(201);
 
         return [$this->fresh($first), ...$this->stored(Event::class)->where('first_of_run_event_id', $first->id)->orderBy('id')->get()->all()];
     }
@@ -570,7 +570,7 @@ final class EventRangesTest extends EventsTestCase
     {
         [, $as] = $this->admin();
         $first = $this->events->event('Range night', [$this->ground->category()], $place ?? self::elsewhere(), $this->at(2), ['registration' => EventRegistration::None]);
-        $this->callOperation('POST', '/api/v1/events/'.$first->public_id.'/repeats', ['recurrence' => ['frequency' => 'weekly', 'count' => $count]], [...$as, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])->assertStatus(201);
+        $this->callOperation('POST', '/api/v1/events/'.$first->public_id.'/repeat', ['recurrence' => ['frequency' => 'weekly', 'count' => $count]], [...$as, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])->assertStatus(201);
 
         return [$this->fresh($first), ...$this->stored(Event::class)->where('first_of_run_event_id', $first->id)->orderBy('id')->get()->all()];
     }

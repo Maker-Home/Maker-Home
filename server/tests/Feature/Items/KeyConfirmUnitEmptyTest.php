@@ -29,7 +29,7 @@ use Tests\Support\IntegrationKeys\KeysAlone;
 final class KeyConfirmUnitEmptyTest extends RecurringItemsTestCase
 {
     /** What a key, or an admin, who confirms units empty is given. */
-    private const array CONFIRMS = [Permission::MembersItemUnitManage, Permission::MembersPersonView, Permission::MembersMembershipView];
+    private const array CONFIRMS = [Permission::MembersItemUnitConfirmEmpty, Permission::MembersItemUnitCreate, Permission::MembersItemUnitDelete, Permission::MembersItemUnitEdit, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView];
 
     #[\Override]
     protected function setUp(): void
@@ -56,7 +56,7 @@ final class KeyConfirmUnitEmptyTest extends RecurringItemsTestCase
     public function test_a_key_without_the_permission_is_refused_and_the_unit_stays_held(): void
     {
         $unit = $this->expiredUnit();
-        $made = KeysAlone::make($this->app, $this->people, [Permission::MembersPersonView, Permission::MembersMembershipView]);
+        $made = KeysAlone::make($this->app, $this->people, [Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView]);
 
         $this->confirm($unit, KeysAlone::headers($made))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
 
@@ -128,6 +128,6 @@ final class KeyConfirmUnitEmptyTest extends RecurringItemsTestCase
      */
     private function confirm(ItemUnit $unit, array $headers): TestResponse
     {
-        return $this->callOperationFromRead('POST', '/api/v1/itemUnits/'.$unit->public_id.'/releases', null, $headers);
+        return $this->callOperationFromRead('POST', '/api/v1/itemUnits/'.$unit->public_id.'/confirmEmpty', null, $headers);
     }
 }

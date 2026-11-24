@@ -29,12 +29,12 @@ final class RegistrationShapeTagsTest extends NoShowAppealsTestCase
 {
     /** What the admin who decides no-shows holds. */
     private const array DECIDING = [
-        Permission::EventsRegistrationBlockDecide, Permission::EventsRegistrationBlockView, Permission::MembersPersonView,
+        Permission::EventsEventRegistrationClearNoShowExcuse, Permission::EventsEventRegistrationExcuseNoShow, Permission::EventsNoShowAppealDecline, Permission::EventsRegistrationBlockApprove, Permission::EventsRegistrationBlockDecline, Permission::EventsRegistrationBlockEnd, Permission::EventsRegistrationBlockView, Permission::EventsNoShowAppealView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView,
     ];
 
     /** What the admin who cancels from the roster holds: not the registration's read. */
     private const array ROSTER = [
-        Permission::EventsRosterView, Permission::EventsRegistrationCancel, Permission::MembersPersonView,
+        Permission::EventsEventRosterView, Permission::EventsEventRegistrationCancel, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView,
     ];
 
     public function test_each_write_is_taken_from_each_shape_its_caller_is_given_with_no_read_between(): void
@@ -98,7 +98,7 @@ final class RegistrationShapeTagsTest extends NoShowAppealsTestCase
         $summary = (string) ($row['registration']['etag'] ?? '');
         $this->assertNotSame('', $summary, 'The no-show names its registration by a summary that carries a tag.');
 
-        $this->callOperation('PUT', '/api/v1/eventRegistrations/'.$registration->public_id.'/noShowExcuse', ['reason' => 'The class moved.'], [...$as, 'If-Match' => $summary])
+        $this->callOperation('POST', '/api/v1/eventRegistrations/'.$registration->public_id.'/excuseNoShow', ['reason' => 'The class moved.'], [...$as, 'If-Match' => $summary])
             ->assertStatus(412)->assertJsonPath('error.code', 'changedSinceRead');
 
         $this->assertNull($this->stored(Registration::class)->whereKey($registration->id)->value('no_show_excused_at'));
@@ -119,7 +119,7 @@ final class RegistrationShapeTagsTest extends NoShowAppealsTestCase
             return [$person, $class, $this->registered($class, $person), $this->signedIn(person: $person)[1]];
         };
         $cancel = static fn (Registration $registration, array $as, \Closure $tag, \Closure $meanwhile, ?array $body = null): array => [
-            'registration' => $registration, 'method' => 'POST', 'uri' => '/api/v1/eventRegistrations/'.$registration->public_id.'/cancellation',
+            'registration' => $registration, 'method' => 'POST', 'uri' => '/api/v1/eventRegistrations/'.$registration->public_id.'/cancel',
             'body' => $body ?? [], 'as' => $as, 'tag' => $tag, 'meanwhile' => $meanwhile,
         ];
         $ofNoShow = static fn (Registration $registration, string $method, string $suffix, ?array $body, array $as, \Closure $tag, \Closure $meanwhile): array => [
@@ -155,7 +155,7 @@ final class RegistrationShapeTagsTest extends NoShowAppealsTestCase
                 [, $as] = $this->signedIn(person: $person);
                 $class = $this->stored(Event::class)->whereKey($registration->event_id)->sole();
 
-                return $ofNoShow($registration, 'PUT', '/noShowAcknowledgment', null, $as, fn (): string => $this->yoursTag($class, $as), function () use ($person): void {
+                return $ofNoShow($registration, 'POST', '/acknowledgeNoShow', null, $as, fn (): string => $this->yoursTag($class, $as), function () use ($person): void {
                     $this->rename($person);
                 });
             },
@@ -163,7 +163,7 @@ final class RegistrationShapeTagsTest extends NoShowAppealsTestCase
                 [$person, $registration] = $this->missedOne();
                 [, $as] = $this->signedIn(person: $person);
 
-                return $ofNoShow($registration, 'PUT', '/noShowAcknowledgment', null, $as, fn (): string => $this->listTag($person, $registration, $as), function () use ($person): void {
+                return $ofNoShow($registration, 'POST', '/acknowledgeNoShow', null, $as, fn (): string => $this->listTag($person, $registration, $as), function () use ($person): void {
                     $this->rename($person);
                 });
             },
@@ -171,7 +171,7 @@ final class RegistrationShapeTagsTest extends NoShowAppealsTestCase
                 [$person, $registration] = $this->missedOne();
                 [, $as] = $this->signedIn(self::DECIDING);
 
-                return $ofNoShow($registration, 'PUT', '/noShowExcuse', ['reason' => 'The class moved.'], $as, fn (): string => (string) $this->noShowRow($person, $registration, $as)['etag'], function () use ($registration): void {
+                return $ofNoShow($registration, 'POST', '/excuseNoShow', ['reason' => 'The class moved.'], $as, fn (): string => (string) $this->noShowRow($person, $registration, $as)['etag'], function () use ($registration): void {
                     $this->acknowledged($registration);
                 });
             },
@@ -180,7 +180,7 @@ final class RegistrationShapeTagsTest extends NoShowAppealsTestCase
                 [, $as] = $this->signedIn(self::DECIDING);
                 $this->excuse($registration, $this->member());
 
-                return $ofNoShow($registration, 'DELETE', '/noShowExcuse', null, $as, fn (): string => (string) $this->noShowRow($person, $registration, $as)['etag'], function () use ($registration): void {
+                return $ofNoShow($registration, 'POST', '/clearNoShowExcuse', null, $as, fn (): string => (string) $this->noShowRow($person, $registration, $as)['etag'], function () use ($registration): void {
                     $this->acknowledged($registration);
                 });
             },

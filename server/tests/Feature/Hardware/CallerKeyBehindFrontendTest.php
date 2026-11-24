@@ -98,7 +98,7 @@ final class CallerKeyBehindFrontendTest extends HardwareTestCase
         $revoked = $this->screen($admin['headers']);
         $this->callOperationFromRead('DELETE', '/api/v1/integrationKeys/'.$this->keyIdOf($revoked['id']), headers: $admin['headers'])->assertStatus(200);
         $frontend = $this->frontendKey();
-        $general = $this->makeKey($admin['headers'], ['access.check.start']);
+        $general = $this->makeKey($admin['headers'], ['access.access.check', 'access.toolSession.end']);
         $signedIn = $this->callers->signedIn()['headers'];
         BuildingNetwork::set([self::RANGE]);
 
@@ -119,15 +119,15 @@ final class CallerKeyBehindFrontendTest extends HardwareTestCase
     {
         $admin = $this->admin([Area::System->value => Level::Manage, Area::Access->value => Level::Manage]);
         $frontend = $this->frontendKey();
-        $general = $this->makeKey($admin['headers'], ['system.job.view'], ['allowedNetworks' => ['buildingNetwork' => false, 'ranges' => ['203.0.113.0/24']]]);
-        $anywhere = $this->makeKey($admin['headers'], ['system.job.view']);
+        $general = $this->makeKey($admin['headers'], ['system.job.view', 'system.scheduledJob.view'], ['allowedNetworks' => ['buildingNetwork' => false, 'ranges' => ['203.0.113.0/24']]]);
+        $anywhere = $this->makeKey($admin['headers'], ['system.job.view', 'system.scheduledJob.view']);
 
         $current = $this->asBrowser('GET', '/api/v1/integrationKeys/current', $anywhere['key'], $frontend, self::OUTSIDE)->assertStatus(200);
         $this->asBrowser('GET', '/api/v1/schedulableJobs', $anywhere['key'], $frontend, self::OUTSIDE)->assertStatus(200);
         $this->asBrowser('GET', '/api/v1/schedulableJobs', $general['key'], $frontend, '203.0.113.9')->assertStatus(200);
         $this->asBrowser('GET', '/api/v1/schedulableJobs', $general['key'], $frontend, self::OUTSIDE)->assertStatus(403)->assertJsonPath('error.code', 'addressNotAllowed');
 
-        $this->assertSame([['system.job.view'], null], [$current->json('permissionsHeld'), $current->json('hardware')], 'The carried key is the caller.');
+        $this->assertSame([['system.job.view', 'system.scheduledJob.view'], null], [$current->json('permissionsHeld'), $current->json('hardware')], 'The carried key is the caller.');
         $this->assertSame(1, $this->counted(SecurityEventType::KeyAddressNotAllowed, $general['id'].' '.self::OUTSIDE), 'The carried key is held to its networks against the address stated for it.');
     }
 
@@ -151,7 +151,7 @@ final class CallerKeyBehindFrontendTest extends HardwareTestCase
         BuildingNetwork::set([self::RANGE, $this->address.'/128']);
         $key = $this->stored(IntegrationKey::class)->where('public_id', $this->keyIdOf($screen['id']))->firstOrFail();
         DB::transaction(static function () use ($key): void {
-            $key->permissions = ['access.presence.view', 'access.check.start', 'members.person.view'];
+            $key->permissions = ['access.presence.view', 'access.access.check', 'access.toolSession.end', 'members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view'];
             $key->save();
         });
 

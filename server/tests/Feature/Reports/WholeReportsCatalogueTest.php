@@ -34,13 +34,13 @@ final class WholeReportsCatalogueTest extends ReportsTestCase
 
     public function test_a_report_of_every_record_is_left_out_for_a_caller_who_holds_its_permission_for_some_records_alone(): void
     {
-        [, $keeper] = $this->signedIn([Permission::AccessAreaManage]);
+        [, $keeper] = $this->signedIn([Permission::AccessAreaCreate, Permission::AccessAreaDelete, Permission::AccessAreaEdit]);
         $area = (string) $this->callOperation('POST', '/api/v1/areas', ['name' => 'Area '.$this->ids->next()->value], $keeper)->assertStatus(201)->json('id');
         $this->app->forgetInstance(CreateAreaRequest::class);
         $course = $this->app->make(CourseFixture::class)->forMembers()->public_id;
-        [, $admin] = $this->signedIn([Permission::ReportsReportRun, Permission::AccessToolView, Permission::AccessRecordView, Permission::CertificationsHoldingView, Permission::CertificationsCertificationView, Permission::EventsCourseView]);
+        [, $admin] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::AccessToolView, Permission::AccessAccessRecordView, Permission::AccessToolSessionView, Permission::CertificationsCertificationHoldingView, Permission::CertificationsCertificationView, Permission::EventsCourseView]);
         $holder = $this->stored(Person::class)->whereKey($this->fixture->inGoodStanding()->person_id)->firstOrFail();
-        [, $memberHeaders] = $this->signedIn([Permission::ReportsReportRun], person: $holder);
+        [, $memberHeaders] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView], person: $holder);
 
         $stewardHeaders = $this->limited([Area::Access, Area::Certifications], HoldingLimitType::Area, $area);
         $instructorHeaders = $this->limited([Area::Certifications], HoldingLimitType::Course, $course);
@@ -84,7 +84,7 @@ final class WholeReportsCatalogueTest extends ReportsTestCase
      */
     private function limited(array $viewed, HoldingLimitType $type, string $recordId): array
     {
-        [$person, $headers] = $this->signedIn([Permission::ReportsReportRun]);
+        [$person, $headers] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView]);
         $levels = [];
         foreach (Area::cases() as $area) {
             $levels[$area->value] = in_array($area, $viewed, true) ? Level::View : Level::None;

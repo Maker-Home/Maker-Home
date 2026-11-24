@@ -19,7 +19,7 @@ use Tests\Support\Admin\MoneyAnswers as M;
 final class ListBarPresetsTest extends AdminScreenTestCase
 {
     /** Who works with invoices, and runs their report. */
-    private const array TREASURER = ['money.invoice.list', 'money.invoice.view', 'money.account.view', 'reports.report.run'];
+    private const array TREASURER = ['money.invoice.view', 'money.invoice.view', 'money.account.view', 'reports.report.view', 'reports.reportRun.create', 'reports.reportRun.view'];
 
     /** The list of invoices. */
     private const string INVOICES = '/admin/invoices';
@@ -119,7 +119,7 @@ final class ListBarPresetsTest extends AdminScreenTestCase
 
     public function test_the_access_record_and_the_audit_trail_call_the_server_with_their_preset(): void
     {
-        $this->signInHolding(['access.record.view', 'system.audit.view']);
+        $this->signInHolding(['access.accessRecord.view', 'access.toolSession.view', 'system.auditEntry.view']);
         $this->api->answer('GET', '/api/v1/accessRecords', 200, ['items' => [], 'nextCursor' => null]);
         $this->api->answer('GET', '/api/v1/auditEntries', 200, [...A::list([]), 'recordsNotFollowed' => 0]);
 

@@ -108,15 +108,15 @@ final readonly class ShowEditDetails
             'mayCorrectName' => $this->access->holds(PermissionKey::MembersPersonCorrect),
             'mayChangeName' => $this->access->holds(PermissionKey::MembersPersonUpdate),
             'mayCorrectBirth' => $this->access->holds(PermissionKey::MembersPersonCorrect),
-            'birthShown' => $this->access->holds(PermissionKey::MembersPersonViewAge),
+            'birthShown' => $this->access->holds(PermissionKey::MembersDateOfBirthView),
             'mayChangeContact' => $this->access->holds(PermissionKey::MembersPersonUpdate),
             'ownFields' => $this->ownFields($person),
             'othersSaved' => SeveralCallSave::othersSaved($this->feedback),
             'mayChangePhoto' => $this->access->holds(PermissionKey::MembersPersonUpdate),
             'photo' => $this->access->holds(PermissionKey::MembersPersonUpdate) && $person->contactPoints !== null ? $this->pictures->photo($person) : null,
             'photoRemovable' => $this->access->holds(PermissionKey::MembersPersonUpdate) && $person->hasPhoto === true,
-            'maySetPrivatePhoto' => $this->access->holds(PermissionKey::MembersPrivatePhotoSet),
-            'privatePhoto' => $this->access->holds(PermissionKey::MembersPrivatePhotoSet) ? $this->pictures->privatePhoto($person) : null,
+            'maySetPrivatePhoto' => $this->access->holds(PermissionKey::MembersPrivatePhotoEdit),
+            'privatePhoto' => $this->access->holds(PermissionKey::MembersPrivatePhotoEdit) ? $this->pictures->privatePhoto($person) : null,
         ])->render());
     }
 

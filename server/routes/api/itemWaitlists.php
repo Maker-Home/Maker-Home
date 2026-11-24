@@ -8,10 +8,10 @@
 
 declare(strict_types=1);
 
-use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\ItemWaitlists\JoinItemWaitlist;
@@ -31,7 +31,7 @@ use Illuminate\Support\Facades\Route;
 
 // The answer is the person's own entry, so one the caller may not see is answered not found (R129).
 Route::post('/people/{personId}/itemWaitlistEntries', [JoinItemWaitlist::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MembersItemWaitlistJoin),
+    CheckPermission::byPath(onlyFor: [Relationship::Own, Relationship::Payer]),
     // Its callers are always signed in, so each is counted as the person, never by the address (SEC-7).
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
@@ -42,25 +42,25 @@ Route::post('/people/{personId}/itemWaitlistEntries', [JoinItemWaitlist::class, 
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::get('/people/{personId}/itemWaitlistEntries', [ListPersonItemWaitlistEntries::class, '__invoke'])->middleware([
-    CheckPermission::namingPerson(Permission::MembersItemWaitlistView),
+    CheckPermission::byPath(alsoFor: [Relationship::HouseholdAdult, Relationship::Own, Relationship::Payer], namingPerson: []),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::get('/items/{itemId}/waitlistEntries', [ListItemWaitlistEntries::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MembersRecurringItemList),
+    CheckPermission::byPath(resource: 'itemWaitlistEntry'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::get('/itemWaitlistEntries/{itemWaitlistEntryId}', [ReadItemWaitlistEntry::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MembersItemWaitlistView),
+    CheckPermission::byPath(alsoFor: [Relationship::HouseholdAdult, Relationship::Own, Relationship::Payer]),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::delete('/itemWaitlistEntries/{itemWaitlistEntryId}', [LeaveItemWaitlist::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MembersItemWaitlistLeave),
+    CheckPermission::byPath(alsoFor: [Relationship::Own, Relationship::Payer]),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),

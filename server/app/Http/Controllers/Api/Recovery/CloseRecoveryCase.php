@@ -54,7 +54,7 @@ final readonly class CloseRecoveryCase
         $caller = Caller::of($request);
         $by = $this->actors->of($caller);
         if ($by === null) {
-            return StandardRefusals::permissionMissing(Permission::MoneyRecoveryWork);
+            return StandardRefusals::permissionMissing(Permission::MoneyRecoveryCaseClose);
         }
         $pending = $this->keyColumns->refusal($by, 'close recovery cases', ['recovery_closures.closed_by_integration_key_id']);
         if ($pending !== null) {

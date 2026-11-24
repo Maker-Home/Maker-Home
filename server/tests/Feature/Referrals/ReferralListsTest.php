@@ -25,7 +25,7 @@ use Tests\Feature\Memberships\MembershipsTestCase;
 final class ReferralListsTest extends MembershipsTestCase
 {
     /** What an admin who reads referrals holds: a role that carries the permission to refer gives it for every person. */
-    private const array ADMIN = [Permission::MembersMembershipList, Permission::MembersMembershipView, Permission::MembersPersonView, Permission::MembersPersonList, Permission::MembersReferralOwn];
+    private const array ADMIN = [Permission::MembersReferralView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonReferralView, Permission::MembersReferralCodeEdit];
 
     public function test_a_member_lists_their_referrals_newest_first_and_is_never_told_who_joined_and_an_admin_is(): void
     {

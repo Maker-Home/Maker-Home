@@ -107,7 +107,7 @@ final readonly class ShowReport
             'run' => $run,
             'done' => $done,
             'choices' => $choices,
-            'mayExportPersonalData' => $this->access->holds(PermissionKey::ReportsPersonalDataExport),
+            'mayExportPersonalData' => $this->access->holds(PermissionKey::ReportsReportRunExportPersonalData),
             'checkAgainSeconds' => self::CHECK_AGAIN_SECONDS,
             'here' => $this->here($reportKey, $view, $run),
             'viewQuery' => $choices->query(),

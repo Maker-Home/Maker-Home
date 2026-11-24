@@ -28,8 +28,8 @@ final class NoShowTagsTest extends NoShowAppealsTestCase
 
     /** What the admin who makes each write holds. */
     private const array ADMIN = [
-        Permission::EventsRegistrationBlockDecide, Permission::EventsRegistrationBlockView, Permission::EventsRegistrationView,
-        Permission::EventsRegistrationViewAll, Permission::MembersPersonView,
+        Permission::EventsEventRegistrationClearNoShowExcuse, Permission::EventsEventRegistrationExcuseNoShow, Permission::EventsNoShowAppealDecline, Permission::EventsRegistrationBlockApprove, Permission::EventsRegistrationBlockDecline, Permission::EventsRegistrationBlockEnd, Permission::EventsRegistrationBlockView, Permission::EventsNoShowAppealView, Permission::EventsEventRegistrationView,
+        Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView,
     ];
 
     public function test_each_write_of_a_block_an_appeal_and_a_no_show_is_refused_from_a_stale_tag_and_taken_from_the_current_one(): void
@@ -48,7 +48,7 @@ final class NoShowTagsTest extends NoShowAppealsTestCase
         $read = '/api/v1/eventRegistrations/'.$missed[1]->public_id;
         $before = $this->callOperation('GET', $read, headers: $as)->assertStatus(200);
 
-        $this->callOperationFromRead('PUT', '/api/v1/eventRegistrations/'.$missed[0]->public_id.'/noShowExcuse', ['reason' => 'The class moved.'], $as)->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/eventRegistrations/'.$missed[0]->public_id.'/excuseNoShow', ['reason' => 'The class moved.'], $as)->assertStatus(200);
 
         $after = $this->callOperation('GET', $read, headers: $as)->assertStatus(200);
         $this->assertSame([2, 1], [$before->json('noShow.step'), $after->json('noShow.step')], 'The no-show before it was excused.');
@@ -87,7 +87,7 @@ final class NoShowTagsTest extends NoShowAppealsTestCase
             [$person, $registration] = $this->missedOne();
             [, $as] = $this->signedIn(self::ADMIN);
             if ($excused) {
-                $this->callOperationFromRead('PUT', '/api/v1/eventRegistrations/'.$registration->public_id.'/noShowExcuse', ['reason' => 'The class moved.'], $as)->assertStatus(200);
+                $this->callOperationFromRead('POST', '/api/v1/eventRegistrations/'.$registration->public_id.'/excuseNoShow', ['reason' => 'The class moved.'], $as)->assertStatus(200);
             }
 
             return [
@@ -106,9 +106,9 @@ final class NoShowTagsTest extends NoShowAppealsTestCase
             'approveRegistrationBlock' => $ofBlock('/approval', null),
             'declineRegistrationBlock' => $ofBlock('/decline', ['reason' => 'The classes were moved.']),
             'endRegistrationBlock' => $ofBlock('/end', ['reason' => 'They wrote to us.'], true),
-            'excuseNoShow' => $ofNoShow('PUT', '/noShowExcuse', ['reason' => 'The class moved.']),
-            'clearNoShowExcuse' => $ofNoShow('DELETE', '/noShowExcuse', null, true),
-            'acknowledgeNoShow' => $ofNoShow('PUT', '/noShowAcknowledgment', null, byPerson: true),
+            'excuseNoShow' => $ofNoShow('POST', '/excuseNoShow', ['reason' => 'The class moved.']),
+            'clearNoShowExcuse' => $ofNoShow('POST', '/clearNoShowExcuse', null, true),
+            'acknowledgeNoShow' => $ofNoShow('POST', '/acknowledgeNoShow', null, byPerson: true),
             'declineNoShowAppeal' => function (): array {
                 [$person, $registration] = $this->missedOne();
                 $this->appeal($registration, $this->signedIn(person: $person)[1])->assertStatus(201);

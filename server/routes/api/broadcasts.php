@@ -26,6 +26,7 @@ use App\Http\Controllers\Api\Broadcasts\ReadBroadcast;
 use App\Http\Controllers\Api\Broadcasts\RemoveBroadcast;
 use App\Http\Controllers\Api\Broadcasts\SendBroadcast;
 use App\Http\Controllers\Api\Broadcasts\SendBroadcastTest;
+use App\Http\Middleware\AlsoAsks;
 use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
@@ -38,13 +39,13 @@ use App\Http\Middleware\RequireIfMatch;
 use Illuminate\Support\Facades\Route;
 
 $view = [
-    CheckPermission::using(Permission::MessagesBroadcastView),
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ];
 $write = [
-    CheckPermission::using(Permission::MessagesBroadcastWrite),
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -71,16 +72,16 @@ Route::delete('/broadcasts/{broadcastId}', [RemoveBroadcast::class, '__invoke'])
     DeclareRefusals::using(RefusalCode::AlreadySent, RefusalCode::BroadcastOfAnnouncement),
     RequireIfMatch::of('broadcastId'),
 ]);
-Route::post('/broadcasts/{broadcastId}/previews', [PreviewBroadcast::class, '__invoke'])->middleware([...$write, RequireIfMatch::none(NoIfMatch::SafeToRepeat)]);
-Route::post('/broadcasts/{broadcastId}/tests', [SendBroadcastTest::class, '__invoke'])->middleware([
-    ...$write,
+Route::post('/broadcasts/{broadcastId}/preview', [PreviewBroadcast::class, '__invoke'])->middleware([...$write, RequireIfMatch::none(NoIfMatch::SafeToRepeat)]);
+Route::post('/broadcasts/{broadcastId}/sendTest', [SendBroadcastTest::class, '__invoke'])->middleware([
+    ...$write, AlsoAsks::using('messages.broadcast.send'),
     KeepIdempotency::class,
     DeclareRefusals::using(RefusalCode::NoWorkingChannel, RefusalCode::Unavailable, RefusalCode::UnknownReference),
     AnswerStatus::using(202),
     RequireIfMatch::none(NoIfMatch::SafeToRepeat),
 ]);
-Route::put('/broadcasts/{broadcastId}/send', [SendBroadcast::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MessagesBroadcastSend),
+Route::post('/broadcasts/{broadcastId}/send', [SendBroadcast::class, '__invoke'])->middleware([
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
@@ -88,8 +89,8 @@ Route::put('/broadcasts/{broadcastId}/send', [SendBroadcast::class, '__invoke'])
     AnswerStatus::using(202),
     RequireIfMatch::of('broadcastId'),
 ]);
-Route::delete('/broadcasts/{broadcastId}/send', [CancelBroadcastSend::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MessagesBroadcastSend),
+Route::post('/broadcasts/{broadcastId}/cancelSend', [CancelBroadcastSend::class, '__invoke'])->middleware([
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),

@@ -27,7 +27,7 @@ final class TwoVolumeJudgesAtOnceTest extends IntegrationKeysTestCase
         // The judges run on the real clock: the key calls twice a day for eight days, then 21 times yesterday.
         $today = now()->utc()->startOfDay();
         $this->travelTo($today->copy()->subDays(9)->addHours(9));
-        $key = $this->app->make(IntegrationKeyService::class)->make('Key '.$this->ids->next()->value, [Permission::SystemJobView], null, null, $this->ids->next())->key;
+        $key = $this->app->make(IntegrationKeyService::class)->make('Key '.$this->ids->next()->value, [Permission::SystemJobView, Permission::SystemScheduledJobView], null, null, $this->ids->next())->key;
         $addresses = $this->app->make(KeyAddresses::class);
         for ($back = 9; $back >= 1; $back--) {
             $this->travelTo($today->copy()->subDays($back)->addHours(9));

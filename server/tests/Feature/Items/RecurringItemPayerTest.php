@@ -52,16 +52,16 @@ final class RecurringItemPayerTest extends RecurringItemsTestCase
         $this->assertSame($unknownPerson, $this->callOperation('GET', '/api/v1/people/'.$adult->public_id, headers: $asPayer)->assertStatus(404)->getContent(), 'The payer is not given the holder\'s own record.');
         $this->callOperation('GET', '/api/v1/people/'.$adult->public_id.'/recurringItems', headers: $asPayer)->assertStatus(404);
         $this->callOperation('GET', '/api/v1/recurringItems/'.$ownItem->public_id, headers: $asPayer)->assertStatus(404);
-        $this->callOperationFromRead('PUT', '/api/v1/recurringItems/'.$ownItem->public_id.'/ending', null, $asPayer)->assertStatus(404);
+        $this->callOperationFromRead('POST', '/api/v1/recurringItems/'.$ownItem->public_id.'/end', null, $asPayer)->assertStatus(404);
         $this->assertNull($this->stored(RecurringItem::class)->whereKey($ownItem->id)->sole()->ending_asked_at);
 
         [, $asOther] = $this->signedIn();
         $notFound = $this->callOperation('GET', $path, headers: $asOther)->assertStatus(404)->getContent();
         $this->assertSame($notFound, $this->callOperation('GET', '/api/v1/recurringItems/'.$this->unknownId()->value, headers: $asOther)->assertStatus(404)->getContent());
-        $this->callOperationFromRead('PUT', $path.'/ending', null, $asOther)->assertStatus(404);
+        $this->callOperationFromRead('POST', $path.'/end', null, $asOther)->assertStatus(404);
         $this->assertNull($this->stored(RecurringItem::class)->whereKey($holding->id)->sole()->ending_asked_at, 'Nobody else ends it.');
 
-        $this->callOperationFromRead('PUT', $path.'/ending', null, $asPayer)->assertStatus(200)->assertJsonPath('id', $holding->public_id);
+        $this->callOperationFromRead('POST', $path.'/end', null, $asPayer)->assertStatus(200)->assertJsonPath('id', $holding->public_id);
         $this->assertNotNull($this->stored(RecurringItem::class)->whereKey($holding->id)->sole()->ending_asked_at);
         $this->assertSame([], $this->dueFor($payer, $next), 'Ended, it is charged no more.');
     }

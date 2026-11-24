@@ -179,7 +179,7 @@ final class EventWalkInPaymentTest extends EventWalkInsTestCase
         $second = $this->code($event);
         $opened = $this->buyWith($event, $second);
         $this->answered($opened, 201, 'a visitor at a free class');
-        $this->callOperationFromRead('POST', '/api/v1/purchases/'.$opened->json('purchase.id').'/completion', ['secret' => (string) $opened->json('secret')], ['Idempotency-Key' => 'complete-'.$this->unknownId()->value])->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/purchases/'.$opened->json('purchase.id').'/complete', ['secret' => (string) $opened->json('secret')], ['Idempotency-Key' => 'complete-'.$this->unknownId()->value])->assertStatus(200);
         $this->assertNotNull($this->stored(Registration::class)->where('purchase_id', $this->purchaseOf($opened)->id)->sole()->confirmed_at);
         $this->assertSame('used', $this->statusOf($second));
     }
@@ -212,7 +212,7 @@ final class EventWalkInPaymentTest extends EventWalkInsTestCase
         $before = $this->registrations->registered($event, $this->member())->registrations[0];
         $walkIn = $this->registerWith($this->member(), $event, $this->code($event, $teacher))->assertStatus(201);
         $walkInId = (string) $walkIn->json('registrations.0.id');
-        [, $admin] = $this->signedIn([Permission::EventsRosterView, Permission::EventsRegistrationViewAll, Permission::MembersPersonView], person: $this->member(null));
+        [, $admin] = $this->signedIn([Permission::EventsEventRosterView, Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView], person: $this->member(null));
 
         $rows = [];
         foreach ((array) $this->callOperation('GET', '/api/v1/events/'.$event->public_id.'/registrations', headers: $admin)->assertStatus(200)->json('items') as $row) {

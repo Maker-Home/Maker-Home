@@ -52,7 +52,7 @@ final class EventFormsTest extends EventsScreenTestCase
 
     public function test_both_forms_that_place_an_event_ask_the_events_list_of_areas_and_never_the_areas_list(): void
     {
-        $this->holding(PermissionKey::EventsEventManage, PermissionKey::EventsEventViewAll);
+        $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->scriptChoices();
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['state' => 'published']));
 
@@ -77,7 +77,7 @@ final class EventFormsTest extends EventsScreenTestCase
 
     public function test_start_from_this_one_names_the_event_and_chooses_nothing_so_the_server_fills_it(): void
     {
-        $this->holding(PermissionKey::EventsEventManage, PermissionKey::EventsEventViewAll);
+        $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->scriptChoices();
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed());
 
@@ -223,7 +223,7 @@ final class EventFormsTest extends EventsScreenTestCase
 
     public function test_a_classs_change_form_asks_only_what_is_its_own_and_draws_its_courses_facts_read_only(): void
     {
-        $this->holding(PermissionKey::EventsEventManage, PermissionKey::EventsEventViewAll);
+        $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->scriptChoices();
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed());
         $this->api->answer('PATCH', '/api/v1/events/'.self::EVENT, 200, self::managed());
@@ -250,7 +250,7 @@ final class EventFormsTest extends EventsScreenTestCase
 
     public function test_a_general_events_change_form_draws_who_can_come_as_one_section_and_sends_it_only_where_changed(): void
     {
-        $this->holding(PermissionKey::EventsEventManage, PermissionKey::EventsEventViewAll);
+        $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->scriptChoices();
         $general = self::managed([], ['type' => 'generalEvent', 'course' => null, 'title' => 'Open evening', 'whoCanCome' => ['audience' => 'everyone', 'ageLines' => [['fromAge' => 0, 'untilAge' => 18, 'line' => 'withGuardian'], ['fromAge' => 18, 'untilAge' => null, 'line' => 'alone']]]]);
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, $general);
@@ -271,7 +271,7 @@ final class EventFormsTest extends EventsScreenTestCase
 
     public function test_the_change_form_asks_the_guests_each_person_may_bring_and_sends_them_only_where_changed(): void
     {
-        $this->holding(PermissionKey::EventsEventManage, PermissionKey::EventsEventViewAll);
+        $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->scriptChoices();
         $general = self::managed([], ['type' => 'generalEvent', 'course' => null, 'title' => 'Open evening', 'guestLimit' => 2]);
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, $general);
@@ -291,7 +291,7 @@ final class EventFormsTest extends EventsScreenTestCase
 
     public function test_when_a_seat_frees_is_offered_with_the_organizations_default_chosen_sent_only_where_changed_and_said_on_the_page(): void
     {
-        $this->holding(PermissionKey::EventsEventManage, PermissionKey::EventsEventViewAll);
+        $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->scriptChoices();
         $this->api->answer('POST', '/api/v1/events', 201, self::managed());
         $general = self::managed([], ['type' => 'generalEvent', 'course' => null, 'title' => 'Open evening', 'waitlistMode' => 'inTurn']);
@@ -319,7 +319,7 @@ final class EventFormsTest extends EventsScreenTestCase
 
     public function test_a_published_event_is_not_offered_private_keeps_its_course_and_a_refusal_comes_back_to_the_form(): void
     {
-        $this->holding(PermissionKey::EventsEventManage, PermissionKey::EventsEventViewAll);
+        $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->scriptChoices();
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['state' => 'published', 'publishedAt' => self::at('-1 day')]));
         $this->api->answer('PATCH', '/api/v1/events/'.self::EVENT, 422, self::refused('privateNotPublished', 'A published event is never made private.', ['private' => 'Cancel it instead.']));
@@ -333,16 +333,16 @@ final class EventFormsTest extends EventsScreenTestCase
 
     public function test_publishing_an_event_that_lacks_something_draws_what_it_lacks_on_its_page(): void
     {
-        $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsEventManage);
+        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed());
-        $this->api->answer('POST', '/api/v1/events/'.self::EVENT.'/publication', 422, self::refused('eventIncomplete', 'This event lacks what publishing it needs.', [
+        $this->api->answer('POST', '/api/v1/events/'.self::EVENT.'/publish', 422, self::refused('eventIncomplete', 'This event lacks what publishing it needs.', [
             'meetings' => 'It needs a meeting.', 'prices.nonmember' => 'It is for everyone and people register here, so it needs a nonmember\'s price, zero where it is free.',
         ]));
 
         $this->post('/admin/events/'.self::EVENT.'/publication', ['etag' => self::EVENT_TAG, 'idempotencyKey' => self::KEY])->assertRedirect('http://localhost/admin/events/'.self::EVENT);
         $page = $this->get('/admin/events/'.self::EVENT)->assertOk();
 
-        $this->assertSame(self::KEY, $this->api->callsTo('POST', '/api/v1/events/'.self::EVENT.'/publication')[0]['headers']['Idempotency-Key']);
+        $this->assertSame(self::KEY, $this->api->callsTo('POST', '/api/v1/events/'.self::EVENT.'/publish')[0]['headers']['Idempotency-Key']);
         $page->assertSee('data-testid="publishRefused"', false)->assertSee('This event lacks what publishing it needs.')->assertSee('It needs a meeting.');
         $page->assertSee('so it needs a nonmember&#039;s price', false);
     }
@@ -350,7 +350,7 @@ final class EventFormsTest extends EventsScreenTestCase
     public function test_publishing_goes_back_to_the_event_and_says_it_is_on_the_calendar(): void
     {
         $this->holding(PermissionKey::EventsEventManage);
-        $this->api->answer('POST', '/api/v1/events/'.self::EVENT.'/publication', 200, self::managed(['state' => 'published']));
+        $this->api->answer('POST', '/api/v1/events/'.self::EVENT.'/publish', 200, self::managed(['state' => 'published']));
 
         $this->post('/admin/events/'.self::EVENT.'/publication', ['etag' => self::EVENT_TAG, 'idempotencyKey' => self::KEY])
             ->assertRedirect('http://localhost/admin/events/'.self::EVENT)->assertSessionHas('admin.done', 'The event was published. It is on the calendar now.');
@@ -358,16 +358,16 @@ final class EventFormsTest extends EventsScreenTestCase
 
     public function test_canceling_sends_its_reason_and_a_refusal_opens_the_box_again_with_it(): void
     {
-        $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsEventManage);
-        $this->api->answer('POST', '/api/v1/events/'.self::EVENT.'/cancellation', 200, self::managed(['state' => 'canceled'], ['cancellation' => ['canceledAt' => self::at('now'), 'reason' => 'The instructor is ill.']]));
-        $this->api->answer('POST', '/api/v1/events/'.self::EVENT.'/cancellation', 409, self::refused('eventEnded', 'This event is over, so it is not canceled.'));
+        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
+        $this->api->answer('POST', '/api/v1/events/'.self::EVENT.'/cancel', 200, self::managed(['state' => 'canceled'], ['cancellation' => ['canceledAt' => self::at('now'), 'reason' => 'The instructor is ill.']]));
+        $this->api->answer('POST', '/api/v1/events/'.self::EVENT.'/cancel', 409, self::refused('eventEnded', 'This event is over, so it is not canceled.'));
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed());
 
         $this->post('/admin/events/'.self::EVENT.'/cancellation', ['etag' => self::EVENT_TAG, 'idempotencyKey' => self::KEY, 'reason' => 'The instructor is ill.'])->assertSessionHas('admin.done', 'The event was canceled.');
         $this->post('/admin/events/'.self::EVENT.'/cancellation', ['etag' => self::EVENT_TAG, 'idempotencyKey' => self::KEY, 'reason' => 'Again.'])->assertRedirect('http://localhost/admin/events/'.self::EVENT);
         $page = $this->get('/admin/events/'.self::EVENT)->assertOk();
 
-        $this->assertSame(['reason' => 'The instructor is ill.'], $this->api->callsTo('POST', '/api/v1/events/'.self::EVENT.'/cancellation')[0]['body']);
+        $this->assertSame(['reason' => 'The instructor is ill.'], $this->api->callsTo('POST', '/api/v1/events/'.self::EVENT.'/cancel')[0]['body']);
         $page->assertSee('This event is over, so it is not canceled.')->assertSee('id="cancelEvent" data-mh-confirm-action  data-testid="cancelBox"   open', false);
     }
 }

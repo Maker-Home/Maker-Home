@@ -46,7 +46,7 @@ final readonly class ChangeTool
     public function __invoke(ChangeToolRequest $request, ToolRecord $toolId): Tool|Refusal
     {
         $caller = Caller::of($request);
-        $area = $request->changesArea() ? $this->places->areaOrNone($caller, Permission::AccessToolManage, $request->areaId(), 'areaId') : null;
+        $area = $request->changesArea() ? $this->places->areaOrNone($caller, Permission::AccessToolEdit, $request->areaId(), 'areaId') : null;
         if ($area instanceof Refusal) {
             return $area;
         }

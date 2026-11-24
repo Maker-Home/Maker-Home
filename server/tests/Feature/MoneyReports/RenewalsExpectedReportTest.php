@@ -48,14 +48,14 @@ final class RenewalsExpectedReportTest extends BillingTestCase
     use LocalStorageInTest;
 
     /** The permissions of a reader who sees every payer and their money. */
-    private const array READER = [Permission::ReportsReportRun, Permission::MoneyBillingView, Permission::MembersPersonView, Permission::MoneyAccountView];
+    private const array READER = [Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MoneyBillingRunView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MoneyAccountView];
 
     public function test_the_catalogue_holds_it_with_the_permission_of_the_list_it_reads(): void
     {
         $definition = $this->app->make(ReportDefinitions::class)->find('renewalsExpected');
 
         $this->assertInstanceOf(RenewalsExpectedReport::class, $definition);
-        $this->assertSame([Permission::MoneyBillingView, true, true], [$definition->permission(), $definition->holdsPersonalData(), $definition->isHeavy()]);
+        $this->assertSame([Permission::MoneyBillingRunView, true, true], [$definition->permission(), $definition->holdsPersonalData(), $definition->isHeavy()]);
     }
 
     #[Group('slow')]
@@ -120,10 +120,10 @@ final class RenewalsExpectedReportTest extends BillingTestCase
         $renewing = $this->renewing($this->namedPayer('Hollowmere'), MembershipTermDays::after($today, 3));
         $payer = $this->stored(Person::class)->findOrFail($renewing->payer_person_id);
 
-        [, $without] = $this->signedIn([Permission::ReportsReportRun, Permission::MembersPersonView]);
-        $this->runReport([], $without)->assertStatus(403)->assertJsonPath('error.permission', Permission::MoneyBillingView->value);
+        [, $without] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        $this->runReport([], $without)->assertStatus(403)->assertJsonPath('error.permission', Permission::MoneyBillingRunView->value);
 
-        [, $blind] = $this->signedIn([Permission::ReportsReportRun, Permission::MoneyBillingView]);
+        [, $blind] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MoneyBillingRunView]);
         $response = $this->ran([], $blind);
         $this->assertNotContains($payer->public_id, array_column($this->rowsOf($response), 'personId'));
         $this->assertStringNotContainsString($payer->display_name, (string) $response->getContent());

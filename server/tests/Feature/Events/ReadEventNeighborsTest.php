@@ -33,7 +33,7 @@ final class ReadEventNeighborsTest extends EventsTestCase
 
     public function test_the_events_on_either_side_are_those_beside_it_on_the_lists_own_pages_a_draft_and_a_private_event_among_them(): void
     {
-        [, $as] = $this->signedIn([Permission::EventsEventViewAll]);
+        [, $as] = $this->signedIn([Permission::EventsEventView, Permission::EventsEventPublisherView]);
         $category = $this->ground->category();
         foreach ([['Later', 4], ['Soonest', 1], ['Same one', 3], ['Same two', 3]] as [$title, $days]) {
             $this->events->event($title, [$category], EventFixture::area($this->ground->area()), $this->at($days), self::FREE);
@@ -58,7 +58,7 @@ final class ReadEventNeighborsTest extends EventsTestCase
 
     public function test_an_event_the_filter_no_longer_keeps_keeps_its_place_and_a_category_not_on_file_keeps_nothing(): void
     {
-        [, $as] = $this->signedIn([Permission::EventsEventViewAll]);
+        [, $as] = $this->signedIn([Permission::EventsEventView, Permission::EventsEventPublisherView]);
         $category = $this->ground->category();
         $area = EventFixture::area($this->ground->area());
         $first = $this->events->event('First', [$category], $area, $this->at(1), self::FREE);
@@ -80,7 +80,7 @@ final class ReadEventNeighborsTest extends EventsTestCase
         $yesterday = $this->events->event('Yesterday', [$category], $area, $this->at(3), self::FREE);
         $this->events->event('Later', [$category], $area, $this->at(10), self::FREE);
         $this->travel(4)->days();
-        [, $as] = $this->signedIn([Permission::EventsEventViewAll]);
+        [, $as] = $this->signedIn([Permission::EventsEventView, Permission::EventsEventPublisherView]);
         $days = $this->app->make(OrganizationDays::class);
         $query = 'categoryId='.$category->id.'&'.self::EVERY_STATE;
 
@@ -100,7 +100,7 @@ final class ReadEventNeighborsTest extends EventsTestCase
         $first = $this->events->event('First', [$category], $area, $this->at(10), self::FREE);
         $middle = $this->events->event('Middle', [$category], $area, $this->at(200), self::FREE);
         $last = $this->events->event('Last', [$category], $area, $this->at(300), self::FREE);
-        [, $as] = $this->signedIn([Permission::EventsEventViewAll]);
+        [, $as] = $this->signedIn([Permission::EventsEventView, Permission::EventsEventPublisherView]);
         $query = 'categoryId='.$category->id.'&from='.$this->at(0)->format('Y-m-d').'&until='.$this->at(365)->format('Y-m-d');
 
         $this->assertSame([$first->public_id, $middle->public_id, $last->public_id], $this->listedIds('/api/v1/events?'.$query, $as));
@@ -113,7 +113,7 @@ final class ReadEventNeighborsTest extends EventsTestCase
         [, $as] = $this->admin();
         $category = $this->ground->category();
         $first = $this->events->event('Run night', [$category], self::elsewhere(), $this->at(3), self::FREE);
-        $this->callOperation('POST', '/api/v1/events/'.$first->public_id.'/repeats', ['recurrence' => ['frequency' => 'daily', 'count' => 3]], [...$as, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])->assertStatus(201);
+        $this->callOperation('POST', '/api/v1/events/'.$first->public_id.'/repeat', ['recurrence' => ['frequency' => 'daily', 'count' => 3]], [...$as, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])->assertStatus(201);
         $this->events->event('Not of the run', [$category], self::elsewhere(), $this->at(4), self::FREE);
         $run = [$first->public_id, ...array_map(static fn (Event $event): string => (string) $event->public_id, $this->stored(Event::class)->where('first_of_run_event_id', $first->id)->orderBy('id')->get()->all())];
         $query = 'firstOfRunId='.$first->public_id;
@@ -131,7 +131,7 @@ final class ReadEventNeighborsTest extends EventsTestCase
         [, $as] = $this->admin();
         $category = $this->ground->category();
         $forMembers = $this->events->event('Members run night', [$category], self::elsewhere(), $this->at(3), ['audience' => EventAudience::Members, ...self::FREE]);
-        $this->callOperation('POST', '/api/v1/events/'.$forMembers->public_id.'/repeats', ['recurrence' => ['frequency' => 'daily', 'count' => 2]], [...$as, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])->assertStatus(201);
+        $this->callOperation('POST', '/api/v1/events/'.$forMembers->public_id.'/repeat', ['recurrence' => ['frequency' => 'daily', 'count' => 2]], [...$as, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])->assertStatus(201);
         $draft = $this->events->event('Draft run night', [$category], null, $this->at(2), publish: false);
         $private = $this->events->event('Private run night', [$category], EventFixture::area($this->ground->area()), $this->at(5), ['private' => true, ...self::FREE], publish: false);
         [, $nonmember] = $this->signedIn();
@@ -149,7 +149,7 @@ final class ReadEventNeighborsTest extends EventsTestCase
 
     public function test_the_call_refuses_what_the_list_refuses_and_a_caller_who_does_not_read_every_event(): void
     {
-        [, $as] = $this->signedIn([Permission::EventsEventViewAll]);
+        [, $as] = $this->signedIn([Permission::EventsEventView, Permission::EventsEventPublisherView]);
         [, $member] = $this->signedIn();
         $event = $this->events->event('Guarded', [$this->ground->category()], null, $this->at(5), publish: false);
         $path = "/api/v1/events/{$event->public_id}/neighbors";
@@ -163,7 +163,7 @@ final class ReadEventNeighborsTest extends EventsTestCase
 
     public function test_the_old_paths_of_the_admins_read_and_neighbors_are_no_operations(): void
     {
-        [, $as] = $this->signedIn([Permission::EventsEventViewAll]);
+        [, $as] = $this->signedIn([Permission::EventsEventView, Permission::EventsEventPublisherView]);
         $event = $this->events->event('Old', [$this->ground->category()], null, $this->at(5), publish: false);
 
         foreach (["/api/v1/managedEvents/{$event->public_id}", "/api/v1/managedEvents/{$event->public_id}/neighbors"] as $path) {

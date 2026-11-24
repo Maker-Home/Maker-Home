@@ -211,7 +211,7 @@ final class RegisterForEventTest extends RegistrationsTestCase
 
         $this->callOperation('GET', '/api/v1/people/'.$member->public_id.'/eventRegistrations', headers: $personal)->assertStatus(200)->assertJsonPath('items.0.id', $registration->public_id);
         $this->callOperation('GET', '/api/v1/eventRegistrations/'.$registration->public_id, headers: $personal)->assertStatus(200);
-        $this->callOperationFromRead('POST', '/api/v1/eventRegistrations/'.$registration->public_id.'/cancellation', [], [...$personal, 'Idempotency-Key' => 'cancel-'.$this->unknownId()->value])->assertSuccessful();
+        $this->callOperationFromRead('POST', '/api/v1/eventRegistrations/'.$registration->public_id.'/cancel', [], [...$personal, 'Idempotency-Key' => 'cancel-'.$this->unknownId()->value])->assertSuccessful();
         $this->assertNotNull($this->stored(Registration::class)->whereKey($registration->id)->value('canceled_at'));
     }
 

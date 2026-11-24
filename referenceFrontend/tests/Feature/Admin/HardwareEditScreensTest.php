@@ -42,7 +42,7 @@ final class HardwareEditScreensTest extends AdminScreenTestCase
     private const string TAG_THREE = '"r2d3e4f5061728394a5b6c7d8e9f0a1b2"';
 
     /** Everything a person who runs the hardware holds. */
-    private const array MANAGER = ['access.hardware.view', 'access.hardware.manage', 'access.tool.view', 'access.area.view'];
+    private const array MANAGER = ['access.hardware.view', 'access.hardwareRelease.view', 'access.hardware.create', 'access.hardware.delete', 'access.hardware.edit', 'access.hardware.endDemonstration', 'access.hardware.installRelease', 'access.hardware.startDemonstration', 'access.hardwareRelease.create', 'access.hardwareRelease.delete', 'access.tool.view', 'access.area.view'];
 
     #[\Override]
     protected function setUp(): void
@@ -335,7 +335,7 @@ final class HardwareEditScreensTest extends AdminScreenTestCase
 
     public function test_without_the_permission_to_manage_hardware_edit_and_every_group_are_drawn_disabled_and_nothing_is_sent(): void
     {
-        $this->signInHolding(['access.hardware.view', 'access.tool.view', 'access.area.view']);
+        $this->signInHolding(['access.hardware.view', 'access.hardwareRelease.view', 'access.tool.view', 'access.area.view']);
         $this->api->answer('GET', '/api/v1/hardware', 200, A::list([self::piece()]));
         PlaceScreensTest::assertDrawnDisabled($this->get('/admin/hardware')->assertOk(), 'editHardware');
         $this->api->answer('GET', '/api/v1/hardware/'.A::id('front'), 200, self::piece());
@@ -356,7 +356,7 @@ final class HardwareEditScreensTest extends AdminScreenTestCase
 
     public function test_without_the_permissions_to_see_tools_and_areas_location_alone_is_disabled_and_carried_unchanged(): void
     {
-        $this->signInHolding(['access.hardware.view', 'access.hardware.manage']);
+        $this->signInHolding(['access.hardware.view', 'access.hardwareRelease.view', 'access.hardware.create', 'access.hardware.delete', 'access.hardware.edit', 'access.hardware.endDemonstration', 'access.hardware.installRelease', 'access.hardware.startDemonstration', 'access.hardwareRelease.create', 'access.hardwareRelease.delete']);
         $this->api->answer('GET', '/api/v1/hardware/'.A::id('front'), 200, self::piece());
         $html = (string) $this->get(self::edit())->assertOk()->getContent();
         $this->assertTrue(self::element($html, '[data-testid="hardwareLocationGroup"]')->hasAttribute('disabled'));

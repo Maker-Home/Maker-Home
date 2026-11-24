@@ -176,7 +176,7 @@ final readonly class ReportSchedules
         if ($role !== null && $definition->holdsPersonalData() && ! $this->exports->mayExportPersonalData($caller)) {
             return ReportEngine::exportPermissionNeeded();
         }
-        if ($view !== null && ($view->report_key !== $definition->key() || $this->permissions->forRecord($caller, Permission::ReportsSavedViewOwn, $view) !== true)) {
+        if ($view !== null && ($view->report_key !== $definition->key() || $this->permissions->forRecord($caller, Permission::ReportsSavedViewMineView, $view) !== true)) {
             return self::unknownReference('savedViewId');
         }
         $asked = $this->engine->mayAsk($caller, $definition, $view->parameters ?? [], $this->lastDaySent(), $view?->sort);
@@ -492,11 +492,11 @@ final readonly class ReportSchedules
             return false;
         }
         $definition ??= $this->definitions->find($schedule->report_key);
-        $needed = [Permission::ReportsScheduleManage];
+        $needed = [Permission::ReportsReportScheduleCreate];
         if ($definition !== null) {
-            $needed[] = $definition->permission();
+            $needed[] = $definition->permissions()[0];
             if ($schedule->role_id !== null && $definition->holdsPersonalData()) {
-                $needed[] = Permission::ReportsPersonalDataExport;
+                $needed[] = Permission::ReportsReportRunExportPersonalData;
             }
             foreach ($this->engine->permissionsAsked($definition, $schedule->parameters, $this->lastDaySent(), $schedule->sort) as $permission) {
                 $needed[] = $permission;

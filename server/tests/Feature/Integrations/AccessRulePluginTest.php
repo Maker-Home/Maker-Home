@@ -412,7 +412,7 @@ final class AccessRulePluginTest extends IntegrationsTestCase
     public function test_the_answer_of_a_plugin_that_brings_only_a_rule_has_no_capability_and_lists_the_ability(): void
     {
         $plugin = $this->enable($this->placeRule(), PluginState::Off);
-        [$adminId, $as] = $this->person([Permission::SystemPluginPageView, Permission::SystemPluginView]);
+        [$adminId, $as] = $this->person([Permission::SystemPluginView, Permission::SystemPluginFaultView, Permission::SystemPluginSettingView]);
         $this->permissions->reach($adminId, $plugin->id);
 
         $response = $this->callOperation('GET', '/api/v1/plugins/'.$plugin->id->value, headers: $as);

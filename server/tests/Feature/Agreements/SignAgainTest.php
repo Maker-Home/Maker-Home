@@ -32,7 +32,7 @@ final class SignAgainTest extends AgreementsTestCase
 {
     public function test_a_day_is_kept_and_answered_on_the_version_the_agreement_and_the_hook_and_none_is_null(): void
     {
-        [, $as] = $this->signedIn([Permission::MembersAgreementManage]);
+        [, $as] = $this->signedIn([Permission::MessagesDocumentSigningDelete, Permission::MessagesDocumentSigningEdit]);
         $agreement = $this->agreement();
         $day = $this->dayAhead(7);
         $path = "/api/v1/documents/{$agreement->public_id}/versions";
@@ -57,7 +57,7 @@ final class SignAgainTest extends AgreementsTestCase
     public function test_a_day_of_today_a_day_past_and_a_malformed_day_are_refused_and_making_an_agreement_does_not_take_one(): void
     {
         $this->organizationBehindUtc();
-        [, $as] = $this->signedIn([Permission::MembersAgreementManage, Permission::MessagesDocumentManage]);
+        [, $as] = $this->signedIn([Permission::MessagesDocumentSigningDelete, Permission::MessagesDocumentSigningEdit, Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate]);
         $agreement = $this->agreement();
 
         foreach ([$this->dayAhead(0), $this->dayAhead(-1), '2-1-1', 'tomorrow', $this->dayAhead(1).'T00:00:00'] as $refused) {
@@ -76,8 +76,8 @@ final class SignAgainTest extends AgreementsTestCase
     public function test_publishing_with_a_day_is_refused_without_the_permission_to_a_personal_token_and_to_a_key_without_it(): void
     {
         $agreement = $this->agreement();
-        [, $viewer] = $this->signedIn([Permission::MembersAgreementView]);
-        $key = $this->key([Permission::MembersAgreementView]);
+        [, $viewer] = $this->signedIn([Permission::MembersAgreementSignatureView]);
+        $key = $this->key([Permission::MembersAgreementSignatureView]);
         $more = ['signAgainBy' => $this->dayAhead(3)];
 
         $this->publishText($agreement, 'Refused.', $viewer, $more)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
@@ -118,7 +118,7 @@ final class SignAgainTest extends AgreementsTestCase
         $this->assertTrue($this->signatures->isCurrent($minor, $agreement, $this->now()));
 
         $this->travelTo(CarbonImmutable::now()->addDays(2));
-        [, $as] = $this->signedIn([Permission::MembersAgreementRecordPaper]);
+        [, $as] = $this->signedIn([Permission::MembersAgreementSignatureEdit, Permission::MembersPaperSignatureCreate, Permission::MembersSignatureRequestCreate, Permission::MembersSignatureRequestView]);
         $this->callOperation('POST', "/api/v1/people/{$onPaper->public_id}/paperSignatures", ['documentId' => $agreement->public_id, 'versionNumber' => 1, 'signedOn' => $day, 'nameAsSigned' => 'Paper Signer'], $as)->assertStatus(201);
 
         $this->assertFalse($this->signatures->isCurrent($minor, $agreement, $this->now()), 'The guardian\'s and the child\'s signatures of the earlier version no longer count.');
@@ -240,7 +240,7 @@ final class SignAgainTest extends AgreementsTestCase
         $this->sign($agreement, $newer);
         $thirdDay = $this->dayAhead(8);
         $this->book->publish($agreement, 'The third text.', $thirdDay);
-        [, $admin] = $this->signedIn([Permission::MembersAgreementView, Permission::MembersPersonView]);
+        [, $admin] = $this->signedIn([Permission::MembersAgreementSignatureView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
 
         $this->assertSame(['current' => false, 'signAgainBy' => null], ApiTestCase::withoutTags($this->listed($nothing, $agreement, $admin)));
         $this->assertSame(['current' => true, 'signAgainBy' => $secondDay], ApiTestCase::withoutTags($this->listed($earlier, $agreement, $admin)), 'Of two days ahead, the earlier.');
@@ -251,7 +251,7 @@ final class SignAgainTest extends AgreementsTestCase
         $this->callOperation('GET', "/api/v1/people/{$earlier->public_id}/agreements", headers: $stranger)->assertStatus(404);
 
         $this->travelTo($this->edgeOf($secondDay)['first']);
-        [, $admin] = $this->signedIn([Permission::MembersAgreementView, Permission::MembersPersonView]);
+        [, $admin] = $this->signedIn([Permission::MembersAgreementSignatureView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $this->assertSame(['current' => false, 'signAgainBy' => $secondDay], ApiTestCase::withoutTags($this->listed($earlier, $agreement, $admin)), 'The day is given after it has come.');
         $this->assertSame(['current' => true, 'signAgainBy' => $thirdDay], ApiTestCase::withoutTags($this->listed($newer, $agreement, $admin)));
         $this->sign($agreement, $earlier);
@@ -370,7 +370,7 @@ final class SignAgainTest extends AgreementsTestCase
      */
     private function key(array $permissions): array
     {
-        [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyManage, Permission::ReportsPersonalDataExport, ...$permissions]);
+        [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace, Permission::ReportsReportRunExportPersonalData, ...$permissions]);
         $made = $this->callOperation('POST', '/api/v1/integrationKeys', [
             'name' => 'Key '.bin2hex(random_bytes(4)),
             'permissions' => array_map(static fn (Permission $permission): string => $permission->value, $permissions),

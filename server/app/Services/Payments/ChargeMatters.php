@@ -25,7 +25,7 @@ use App\Support\Refusal;
 final readonly class ChargeMatters
 {
     /** What stands for every matter. */
-    private const Permission EVERY_MATTER = Permission::MoneyBillingRun;
+    private const Permission EVERY_MATTER = Permission::MoneyAccountChargeDue;
 
     /**
      * @param  PermissionAnswer  $permissions  Whether the caller holds a matter's permission for every record.
@@ -43,9 +43,9 @@ final readonly class ChargeMatters
             InvoiceLineType::MembershipTerm,
             InvoiceLineType::ItemTerm,
             InvoiceLineType::PlanChangeCharge,
-            InvoiceLineType::PlanChangeCredit => Permission::MembersMembershipAssign,
+            InvoiceLineType::PlanChangeCredit => Permission::MembersMembershipCreate,
             InvoiceLineType::ClassSeat,
-            InvoiceLineType::MaterialsFee => Permission::EventsRegistrationManage,
+            InvoiceLineType::MaterialsFee => Permission::EventsEventRegistrationCreate,
             InvoiceLineType::Donation,
             InvoiceLineType::Fee => self::EVERY_MATTER,
         };

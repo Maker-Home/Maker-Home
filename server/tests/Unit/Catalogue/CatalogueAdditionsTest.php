@@ -126,7 +126,7 @@ final class CatalogueAdditionsTest extends TestCase
     public function test_running_a_report_and_the_accounting_export_read_personal_data_and_a_refund_is_for_a_person_at_manage(): void
     {
         $this->assertTrue(Permission::ReportsReportRun->readsPersonalData());
-        $this->assertTrue(Permission::MoneyAccountingExport->readsPersonalData());
+        $this->assertTrue(Permission::MoneyAccountingExportView->readsPersonalData());
         $this->assertSame(Level::Manage, Permission::MoneyPaymentRefund->level());
         $this->assertSame(Level::Edit, Permission::MoneyHeldPaymentAssign->level(), 'Giving a held payment to its member stays at edit; refunding it is asked under the refund.');
     }
@@ -144,8 +144,8 @@ final class CatalogueAdditionsTest extends TestCase
             if ($permission->heldInGoodStanding() && $permission->readsPersonalData()) {
             }
         }
-        $this->assertTrue($permissions[Permission::MembersWebsiteDirectorySearch->value]['heldInGoodStanding'] ?? false);
-        $this->assertSame(['mailingList'], $permissions[Permission::MessagesBroadcastSend->value]['mayBeLimitedTo'] ?? null);
+        $this->assertTrue($permissions[Permission::MembersWebsiteDirectoryView->value]['heldInGoodStanding'] ?? false);
+        $this->assertSame(['mailingList'], $permissions[Permission::MessagesBroadcastSend, Permission::MessagesAnnouncementCreate, Permission::MessagesAnnouncementDelete, Permission::MessagesAnnouncementEdit, Permission::MessagesBroadcastCancelSend->value]['mayBeLimitedTo'] ?? null);
     }
 
     public function test_money_is_seen_by_its_payer_and_the_adults_of_the_account_and_never_by_a_child(): void
@@ -153,7 +153,7 @@ final class CatalogueAdditionsTest extends TestCase
         $this->assertSame([Relationship::Own, Relationship::Payer, Relationship::HouseholdAdult], VisibilityClass::Money->seenThrough());
         $this->assertNotContains(Relationship::HouseholdUnder18, VisibilityClass::Money->seenThrough());
         $this->assertNotContains(Relationship::Child, VisibilityClass::Money->seenThrough());
-        $this->assertSame(Permission::MoneyAccountView, VisibilityClass::Money->seenWith());
+        $this->assertSame(Permission::MoneyAccountView, Permission::MoneyAccountMineView, VisibilityClass::Money->seenWith());
     }
 
     public function test_the_scope_of_a_link_or_a_hand_over_carries_no_roles_reaches_nobody_else_and_gives_no_reauthentication(): void

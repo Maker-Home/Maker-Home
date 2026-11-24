@@ -164,7 +164,7 @@ final readonly class ClassRequests
     public function change(ClassRequest $request, ClassRequestChange $change, bool $byRole): ClassRequest|Refusal
     {
         if ($change->courseId !== null && ! $byRole) {
-            return StandardRefusals::permissionMissing(Permission::EventsClassRequestManage);
+            return StandardRefusals::permissionMissing(Permission::EventsClassRequestEdit);
         }
         try {
             return $this->connections->connection()->transaction(function () use ($request, $change): ClassRequest|Refusal {

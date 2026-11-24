@@ -38,7 +38,7 @@ use Tests\Support\IntegrationKeys\KeyActsTestCase;
 final class KeyMakersOwnRecordTest extends KeyActsTestCase
 {
     /** What the key, and its maker, are given. */
-    private const array CORRECTS = [Permission::MembersPersonCorrect, Permission::MembersPersonView, Permission::MembersPersonViewAge, Permission::MembersPersonUpdate, Permission::MembersPersonMerge, Permission::MembersPersonMergeWithSignIn];
+    private const array CORRECTS = [Permission::MembersDateOfBirthEdit, Permission::MembersLegalNameEdit, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersDateOfBirthView, Permission::MembersPersonEdit, Permission::MembersPersonSendEmailConfirmationLink, Permission::MembersPersonMerge, Permission::MembersPersonMergeWithSignIn];
 
     /**
      * The form requests the operations of this test bind.
@@ -100,7 +100,7 @@ final class KeyMakersOwnRecordTest extends KeyActsTestCase
         $this->merge($maker, $other, $this->as($made))->assertStatus(422)->assertJsonPath('error.code', 'ownRecord')
             ->assertJsonPath('error.message', 'You cannot merge your own record. Another admin does.');
         $this->merge($other, $maker, $this->as($made))->assertStatus(422)->assertJsonPath('error.code', 'ownRecord');
-        $this->callOperation('POST', '/api/v1/people/'.$other->public_id.'/signInMerges', ['mergedPersonId' => $maker->public_id, 'keepSignInOfPersonId' => $other->public_id], $this->withTagOf('/api/v1/people/'.$other->public_id, $this->as($made)))
+        $this->callOperation('POST', '/api/v1/people/'.$other->public_id.'/mergeWithSignIn', ['mergedPersonId' => $maker->public_id, 'keepSignInOfPersonId' => $other->public_id], $this->withTagOf('/api/v1/people/'.$other->public_id, $this->as($made)))
             ->assertStatus(422)->assertJsonPath('error.code', 'ownRecord');
         $this->assertNull($this->fresh($maker)->merged_into_person_id);
         $this->assertNull($this->fresh($other)->merged_into_person_id);
@@ -209,7 +209,7 @@ final class KeyMakersOwnRecordTest extends KeyActsTestCase
      */
     private function merge(Person $kept, Person $merged, array $headers): TestResponse
     {
-        return $this->callOperation('POST', '/api/v1/people/'.$kept->public_id.'/merges', ['mergedPersonId' => $merged->public_id], $this->withTagOf('/api/v1/people/'.$kept->public_id, $headers));
+        return $this->callOperation('POST', '/api/v1/people/'.$kept->public_id.'/merge', ['mergedPersonId' => $merged->public_id], $this->withTagOf('/api/v1/people/'.$kept->public_id, $headers));
     }
 
     /**

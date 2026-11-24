@@ -71,7 +71,7 @@ final class RetireAreaAccessTest extends CertificationsTestCase
             $answer = $this->callOperation('POST', '/api/v1/access/check', ['credential' => $phone->code($member->public_id, $enrollment->public_id, CarbonImmutable::now()->getTimestamp() - 1), 'action' => 'start'], $this->withKey($key))->assertStatus(200);
             // A check allowed at a tool opens a session, which its reader ends at once, so each scan here is decided afresh.
             if ($answer->json('sessionId') !== '') {
-                $this->callOperationFromRead('PUT', '/api/v1/toolSessions/'.$answer->json('sessionId').'/end', [], $this->withKey($key))->assertStatus(204);
+                $this->callOperationFromRead('POST', '/api/v1/toolSessions/'.$answer->json('sessionId').'/end', [], $this->withKey($key))->assertStatus(204);
             }
 
             return $answer;
@@ -87,7 +87,7 @@ final class RetireAreaAccessTest extends CertificationsTestCase
             $this->assertSame([false, 'certificationMissing', 'Annex walk-through'], [$refused->json('allowed'), $refused->json('reason'), $refused->json('line2')], 'What the area that took it requires now counts.');
         }
         $this->grant($admin['headers'], $member, $targetOrientation)->assertStatus(200);
-        $this->callOperationFromRead('PUT', '/api/v1/certificationHoldings/'.$shopHolding.'/revocation', ['reason' => 'Granted to try the door.'], $admin['headers'])->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/certificationHoldings/'.$shopHolding.'/revoke', ['reason' => 'Granted to try the door.'], $admin['headers'])->assertStatus(200);
         foreach ([$atRoom, $atTool] as $reader) {
             $this->assertTrue($scan($reader['key'])->json('allowed'), 'What the retired area required no longer counts.');
         }

@@ -20,7 +20,7 @@ final class ItemOperationsTest extends ItemsTestCase
 {
     public function test_an_item_is_made_with_its_terms_audited_and_answered_as_declared(): void
     {
-        [$admin, $as] = $this->signedIn([Permission::MoneyItemManage]);
+        [$admin, $as] = $this->signedIn([Permission::MembersItemCreate, Permission::MembersItemEdit]);
 
         $response = $this->callOperation('POST', '/api/v1/items', [
             'name' => 'Storage bin',
@@ -45,7 +45,7 @@ final class ItemOperationsTest extends ItemsTestCase
 
     public function test_an_item_is_refused_a_price_with_a_currency_a_tax_class_and_a_term_twice(): void
     {
-        [, $as] = $this->signedIn([Permission::MoneyItemManage]);
+        [, $as] = $this->signedIn([Permission::MembersItemCreate, Permission::MembersItemEdit]);
         $body = ['name' => 'Shelf', 'prices' => [['term' => 'yearly', 'price' => 6000]], 'numbered' => false, 'takenBy' => 'membersInGoodStanding', 'gracePeriodSeconds' => 0];
         $before = DB::table('items')->count();
 
@@ -67,7 +67,7 @@ final class ItemOperationsTest extends ItemsTestCase
 
     public function test_an_undeclared_input_field_is_refused_and_nothing_is_made(): void
     {
-        [, $as] = $this->signedIn([Permission::MoneyItemManage]);
+        [, $as] = $this->signedIn([Permission::MembersItemCreate, Permission::MembersItemEdit]);
         $before = DB::table('items')->count();
 
         $this->callOperation('POST', '/api/v1/items', ['name' => 'Shelf', 'prices' => [['term' => 'yearly', 'price' => 6000]], 'numbered' => false, 'takenBy' => 'membersInGoodStanding', 'gracePeriodSeconds' => 0, 'freeUnits' => 9], $as)
@@ -123,7 +123,7 @@ final class ItemOperationsTest extends ItemsTestCase
         $monthly = $this->items->term($offered, PlanTerm::Monthly);
         $yearly = $this->items->term($offered, PlanTerm::Yearly);
         $withdrawn = $this->items->item(taxClassKey: $class->key);
-        [, $admin] = $this->signedIn([Permission::MoneyItemManage]);
+        [, $admin] = $this->signedIn([Permission::MembersItemCreate, Permission::MembersItemEdit]);
         $this->callOperationFromRead('PATCH', '/api/v1/items/'.$offered->public_id, ['prices' => [['term' => 'yearly', 'price' => 6000]]], $admin)->assertStatus(200);
         $this->callOperationFromRead('PATCH', '/api/v1/items/'.$withdrawn->public_id, ['offered' => false], $admin)->assertStatus(200);
         [, $member] = $this->signedIn();
@@ -151,7 +151,7 @@ final class ItemOperationsTest extends ItemsTestCase
 
     public function test_an_unknown_item_is_not_found_to_anyone(): void
     {
-        [, $as] = $this->signedIn([Permission::MoneyItemManage]);
+        [, $as] = $this->signedIn([Permission::MembersItemCreate, Permission::MembersItemEdit]);
 
         $unknown = $this->callOperation('GET', '/api/v1/items/'.$this->unknownId()->value)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->assertSame($unknown->getContent(), $this->callOperation('GET', '/api/v1/items/notAnId')->assertStatus(404)->getContent());
@@ -163,7 +163,7 @@ final class ItemOperationsTest extends ItemsTestCase
         $item = $this->items->item(monthly: 600);
         $monthly = $this->items->term($item, PlanTerm::Monthly);
         $class = $this->pricing->taxClass(['Sales tax' => 75000]);
-        [, $as] = $this->signedIn([Permission::MoneyItemManage]);
+        [, $as] = $this->signedIn([Permission::MembersItemCreate, Permission::MembersItemEdit]);
         $path = '/api/v1/items/'.$item->public_id;
         $this->callOperationFromRead('PATCH', $path, ['taxClassKey' => $class->key], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['taxClassKey']]]);
 

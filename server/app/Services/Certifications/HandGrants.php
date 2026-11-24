@@ -66,7 +66,7 @@ final readonly class HandGrants implements CertificationGrants
     #[\Override]
     public function mayDefineAndGrant(Caller $caller): true|Refusal
     {
-        foreach ([Permission::CertificationsCertificationManage, Permission::CertificationsHoldingGrant] as $permission) {
+        foreach ([Permission::CertificationsCertificationCreate, Permission::CertificationsCertificationHoldingCreate] as $permission) {
             $may = $this->permissions->holdsForEveryRecord($caller, $permission);
             if ($may !== true) {
                 return $may->code === RefusalCode::SecondFactorNeeded ? $may : StandardRefusals::permissionMissing($permission);
@@ -115,9 +115,9 @@ final readonly class HandGrants implements CertificationGrants
     {
         $by = ActedBy::system();
         if ($caller !== null) {
-            $may = $this->permissions->forRecord($caller, Permission::CertificationsHoldingGrant, $certification);
+            $may = $this->permissions->forRecord($caller, Permission::CertificationsCertificationHoldingCreate, $certification);
             if ($may !== true) {
-                return self::refused($may, Permission::CertificationsHoldingGrant);
+                return self::refused($may, Permission::CertificationsCertificationHoldingCreate);
             }
             $by = $this->actors->of($caller);
             if ($by === null) {
@@ -151,9 +151,9 @@ final readonly class HandGrants implements CertificationGrants
         if ($holding === null || $this->holdersAmong($certification->id, [$person->id]) === []) {
             return false;
         }
-        $may = $this->permissions->forRecord($caller, Permission::CertificationsHoldingRevoke, $holding);
+        $may = $this->permissions->forRecord($caller, Permission::CertificationsCertificationHoldingRevoke, $holding);
         if ($may !== true) {
-            return self::refused($may, Permission::CertificationsHoldingRevoke);
+            return self::refused($may, Permission::CertificationsCertificationHoldingRevoke);
         }
         $by = $this->actors->of($caller);
         if ($by === null) {

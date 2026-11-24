@@ -68,7 +68,7 @@ final readonly class ShowSearchEngine
 
         return new Response($this->views->make('admin.searchEngine.index', [
             'state' => $state,
-            'mayRebuild' => $this->access->holds(PermissionKey::SystemSearchManage),
+            'mayRebuild' => $this->access->holds(PermissionKey::SystemSearchStateRebuild),
             'done' => $this->feedback->notice(),
             'refusal' => $besideRow === null ? $refusal : null,
             'rowRefusal' => $besideRow === null ? null : $refusal,

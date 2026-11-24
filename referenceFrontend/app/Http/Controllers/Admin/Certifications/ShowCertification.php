@@ -114,7 +114,7 @@ final readonly class ShowCertification
         $list = $this->lists->named(CertificationHoldingList::ROUTE);
         $query = null;
         $bar = null;
-        if ($this->access->holds(PermissionKey::CertificationsHoldingView)) {
+        if ($this->access->holds(PermissionKey::CertificationsCertificationHoldingView, PermissionKey::CertificationsCertificationHoldingMineView)) {
             $query = $this->bars->shownOnly($list, ListReader::read($list, $request->query->all(), [CertificationHoldingList::PARAMETER => $certificationId]));
             $asked = FormInput::query($request, ListDeclaration::VIEW);
             $view = $asked !== null && $this->bars->namesView($list, $asked) ? $asked : null;
@@ -151,10 +151,10 @@ final readonly class ShowCertification
             'cursor' => $query?->get(ListDeclaration::CURSOR),
             'kept' => $query === null ? [] : [CertificationHoldingList::PARAMETER => $certificationId, ...$query->withoutPage()],
             'mayManage' => $this->access->holds(PermissionKey::CertificationsCertificationManage),
-            'mayGrant' => $this->access->holds(PermissionKey::CertificationsHoldingGrant),
-            'mayRevoke' => $this->access->holds(PermissionKey::CertificationsHoldingRevoke),
+            'mayGrant' => $this->access->holds(PermissionKey::CertificationsCertificationHoldingCreate),
+            'mayRevoke' => $this->access->holds(PermissionKey::CertificationsCertificationHoldingRevoke),
             'mayEditPermissions' => $this->access->holds(PermissionKey::SystemGlobalAdmin),
-            'meanings' => $certification->permissionsApart !== [] && $this->access->holds(PermissionKey::SystemRoleView)
+            'meanings' => $certification->permissionsApart !== [] && $this->access->holds(PermissionKey::SystemRoleView, PermissionKey::SystemRoleMineView)
                 ? PermissionMeanings::of($this->catalogue->all()) : [],
             'zone' => $this->time->zone(),
         ])->render());

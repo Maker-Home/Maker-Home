@@ -141,7 +141,7 @@ final class AccessReportsTest extends ReportsTestCase
             $marks ? $this->mark($places[$what]) : $this->lift($places[$what]);
         }
         $this->travelTo($now);
-        [, $admin] = $this->signedIn([Permission::ReportsReportRun, Permission::AccessToolView]);
+        [, $admin] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::AccessToolView]);
 
         $rows = [];
         foreach ($this->rows($this->runReport('toolTimeOutOfService', ['from' => $this->day(-3), 'to' => $this->day(0)], $admin)) as $row) {
@@ -288,7 +288,7 @@ final class AccessReportsTest extends ReportsTestCase
      */
     private function recordReader(): array
     {
-        [, $headers] = $this->signedIn([Permission::ReportsReportRun, Permission::AccessRecordView, Permission::AccessAreaView]);
+        [, $headers] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::AccessAccessRecordView, Permission::AccessToolSessionView, Permission::AccessAreaView]);
 
         return $headers;
     }
@@ -301,7 +301,7 @@ final class AccessReportsTest extends ReportsTestCase
      */
     private function steward(string $areaId): array
     {
-        [$person, $headers] = $this->signedIn([Permission::ReportsReportRun]);
+        [$person, $headers] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView]);
         $levels = [];
         foreach (CatalogueArea::cases() as $area) {
             $levels[$area->value] = $area === CatalogueArea::Access ? Level::View : Level::None;

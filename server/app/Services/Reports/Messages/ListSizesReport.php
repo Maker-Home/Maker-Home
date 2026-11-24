@@ -140,11 +140,13 @@ final readonly class ListSizesReport implements WholeReport
 
     /**
      * The permission that reads mailing lists.
+     *
+     * @return list<Permission>
      */
     #[\Override]
-    public function permission(): Permission
+    public function permissions(): array
     {
-        return Permission::MessagesListView;
+        return [Permission::MessagesMailingListView];
     }
 
     /**

@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Hardware;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\InstallHardwareReleaseRequest;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
-use App\ApiClient\SetHardwareReleaseRequest;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
@@ -19,7 +19,7 @@ use Illuminate\Http\Request;
 
 /**
  * `PUT /admin/hardware/{hardwareId}/release`: order a piece to run the release chosen (docs/design.md
- * HW-15), with `setHardwareRelease`, the piece's version tag and the version the form showed it stating,
+ * HW-15), with `installHardwareRelease`, the piece's version tag and the version the form showed it stating,
  * and back to the Hardware page, which says so. A refusal, as where the piece states another version by
  * now (`changedSinceRead`), draws the form again in the server's words, from the piece as it now stands.
  * Ordering asks a recent reauthentication: the person may first confirm it is them, and the order is then
@@ -60,7 +60,7 @@ final readonly class UpdateHardware
         $backTo = $this->urls->route('admin.hardware.update', ['hardwareId' => $hardwareId]);
         $etag = RecordTags::sent($request);
         if ($etag === null) {
-            return $this->outcome->untagged($request, 'setHardwareRelease', self::FORM, $backTo);
+            return $this->outcome->untagged($request, 'installHardwareRelease', self::FORM, $backTo);
         }
         $releaseId = FormInput::filled($request, self::RELEASE_FIELD);
         if ($releaseId === null) {
@@ -68,9 +68,9 @@ final readonly class UpdateHardware
 
             return new RedirectResponse($backTo, 303);
         }
-        $ordered = $this->api->setHardwareRelease($hardwareId, new SetHardwareReleaseRequest($releaseId, FormInput::filled($request, self::STATED_FIELD)), $etag);
+        $ordered = $this->api->installHardwareRelease($hardwareId, new InstallHardwareReleaseRequest($releaseId, FormInput::filled($request, self::STATED_FIELD)), $etag);
         if ($ordered instanceof Refusal) {
-            return $this->outcome->refused($request, $ordered, 'setHardwareRelease', self::FORM, $backTo, ['hardwareId' => $hardwareId]);
+            return $this->outcome->refused($request, $ordered, 'installHardwareRelease', self::FORM, $backTo, ['hardwareId' => $hardwareId]);
         }
 
         return $this->outcome->done($request, $this->urls->route('admin.hardware.index'), $ordered->release === null

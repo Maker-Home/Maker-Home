@@ -27,7 +27,7 @@ final class MembershipRecordTagsTest extends AdminTestCase
 
     public function test_cancel_sends_the_tag_the_page_was_drawn_with_and_a_change_made_since_is_drawn_in_its_box_with_the_membership_as_it_stands(): void
     {
-        $this->holding(PermissionKey::MembersMembershipView, PermissionKey::MembersMembershipChange);
+        $this->holding(PermissionKey::MembersMembershipView, PermissionKey::MembersFreeMonthGrantView, PermissionKey::MembersMembershipCancel, PermissionKey::MembersMembershipReactivate, PermissionKey::MembersMembershipPlanChangeCreate, PermissionKey::MembersMembershipPlanChangeDelete, PermissionKey::MembersMembershipPlanChangePreview);
         $path = '/api/v1/memberships/'.self::MEMBERSHIP;
         $page = '/admin/memberships/'.self::MEMBERSHIP;
         $drawn = self::membership(self::MEMBERSHIP);

@@ -26,9 +26,9 @@ final class TokenChoiceTest extends TestCase
         $read = self::token([TokenScope::EventsRead]);
         $change = self::token([TokenScope::EventsChange]);
 
-        $this->assertTrue(TokenChoice::admits($read, Permission::EventsRegistrationView, false));
+        $this->assertTrue(TokenChoice::admits($read, Permission::EventsEventRegistrationView, Permission::EventsEventRegistrationMineView, false));
         $this->assertFalse(TokenChoice::admits($read, Permission::EventsRegistrationRegister, true));
-        $this->assertTrue(TokenChoice::admits($change, Permission::EventsRegistrationView, false), 'Changing includes reading.');
+        $this->assertTrue(TokenChoice::admits($change, Permission::EventsEventRegistrationView, Permission::EventsEventRegistrationMineView, false), 'Changing includes reading.');
         $this->assertTrue(TokenChoice::admits($change, Permission::EventsRegistrationRegister, true));
         $this->assertFalse(TokenChoice::admits($change, Permission::MoneyInvoicePay, true));
         $this->assertFalse(TokenChoice::admits($change, Permission::MembersPersonView, false), 'Another area is not given.');
@@ -36,18 +36,18 @@ final class TokenChoiceTest extends TestCase
 
     public function test_a_permission_only_a_role_gives_asks_the_admin_work_beside_its_area_and_the_refusal_says_which_is_missing(): void
     {
-        $area = TokenChoice::refusal(self::token([TokenScope::MembersRead]), Permission::MembersPersonViewAge, false);
-        $none = TokenChoice::refusal(self::token([TokenScope::RolePowers]), Permission::MembersPersonViewAge, false);
+        $area = TokenChoice::refusal(self::token([TokenScope::MembersRead]), Permission::MembersDateOfBirthView, false);
+        $none = TokenChoice::refusal(self::token([TokenScope::RolePowers]), Permission::MembersDateOfBirthView, false);
 
         $this->assertSame(RefusalCode::ScopeExcludes, $area?->code);
         $this->assertSame('This token was not given your admin work. Make a new token that includes it.', $area->message);
         $this->assertSame("The token's scopes do not include rolePowers, which this operation needs beside membersRead (API-24).", $area->devMessage);
         $this->assertSame('This token was not given Members: read. Make a new token that includes it.', $none?->message);
-        $this->assertNull(TokenChoice::refusal(self::token([TokenScope::MembersRead, TokenScope::RolePowers]), Permission::MembersPersonViewAge, false));
+        $this->assertNull(TokenChoice::refusal(self::token([TokenScope::MembersRead, TokenScope::RolePowers]), Permission::MembersDateOfBirthView, false));
         $this->assertNull(TokenChoice::refusal(self::token([TokenScope::MembersRead]), Permission::MembersPersonView, false), 'A relationship gives it, so no role is asked.');
-        $this->assertTrue(TokenChoice::needsRolePowers(Permission::MembersPersonViewAge));
+        $this->assertTrue(TokenChoice::needsRolePowers(Permission::MembersDateOfBirthView));
         $this->assertTrue(TokenChoice::needsRolePowers(Permission::SystemQueueWork), 'Only a role held gives queueRole.');
-        $this->assertFalse(TokenChoice::needsRolePowers(Permission::MembersWebsiteDirectorySearch), 'Good standing is the person\'s.');
+        $this->assertFalse(TokenChoice::needsRolePowers(Permission::MembersWebsiteDirectoryView), 'Good standing is the person\'s.');
         $this->assertFalse(TokenChoice::needsRolePowers(Permission::EventsRegistrationRegister));
     }
 

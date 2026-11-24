@@ -96,7 +96,7 @@ final readonly class QuotePrice
             $for = $asked['personId'] === null ? $signedIn : $this->people->find($asked['personId']);
             // A person named is the caller or one they may register, as registering asks; anyone else is
             // answered as nobody, so the price tells nothing of another person's standing.
-            if ($asked['personId'] !== null && ($for === null || ($for->id !== $signedIn?->id && $this->permissions->forRecord($caller, Permission::EventsRegistrationRegister, $for) !== true))) {
+            if ($asked['personId'] !== null && ($for === null || ($for->id !== $signedIn?->id && $this->permissions->forRecord($caller, Permission::EventsEventRegistrationMineCreate, $for) !== true))) {
                 return new Refusal(RefusalCode::UnknownReference, 'That person is not one you can price a seat for.', 'personId names nobody the caller is or may register.', ["items.{$position}.personId" => 'Not a person you can register.']);
             }
             $item = $this->things->find($asked['type'], new QuoteAsk($asked['thingId'], $asked['amount'], $day, $for));

@@ -35,13 +35,13 @@ final class PeopleListBarTest extends AdminTestCase
 
     /** Every permission that shows a field of the list. */
     private const array SEES_ALL = [
-        PermissionKey::MembersPersonList, PermissionKey::MembersPersonView, PermissionKey::MembersMembershipView,
+        PermissionKey::MembersPersonIdentify, PermissionKey::MembersPersonListView, PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersMembershipView, PermissionKey::MembersFreeMonthGrantView,
         PermissionKey::MembersPlanView, PermissionKey::MoneyPaymentMethodView,
     ];
 
     /** The permissions that list courses, show whether one was completed and show coming registrations. */
     private const array SEES_COURSES = [
-        PermissionKey::EventsCourseView, PermissionKey::CertificationsHoldingView, PermissionKey::EventsRegistrationViewAll,
+        PermissionKey::EventsCourseView, PermissionKey::CertificationsCertificationHoldingView, PermissionKey::EventsEventPurchaseView, PermissionKey::EventsEventRegistrationView, PermissionKey::EventsEventWaitlistEntryView,
     ];
 
     private const string COURSE = 'CourseCourseCourseCou01';
@@ -106,7 +106,7 @@ final class PeopleListBarTest extends AdminTestCase
 
     public function test_add_filter_holds_the_filters_not_shown_with_their_own_fields_and_a_set_one_is_a_pill_with_remove_filter(): void
     {
-        $this->holding(...[...self::SEES_ALL, PermissionKey::EventsRegistrationViewAll]);
+        $this->holding(...[...self::SEES_ALL, PermissionKey::EventsEventPurchaseView, PermissionKey::EventsEventRegistrationView, PermissionKey::EventsEventWaitlistEntryView]);
         $this->api->always('GET', self::PEOPLE, 200, self::page([self::person(self::OTHER)]));
         $this->api->always('GET', '/api/v1/plans', 200, self::page([]));
 
@@ -201,7 +201,7 @@ final class PeopleListBarTest extends AdminTestCase
 
     public function test_an_address_that_carries_a_filter_the_caller_may_not_use_is_redirected_without_it(): void
     {
-        $this->holding(PermissionKey::MembersPersonList, PermissionKey::MembersPersonView);
+        $this->holding(PermissionKey::MembersPersonIdentify, PermissionKey::MembersPersonListView, PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView);
 
         $this->get('/admin/people?search=ada&standing=lapsed&sort=-legalName')->assertStatus(303)->assertRedirect(self::LIST.'?search=ada&sort=-legalName');
         $this->assertSame([], $this->api->callsTo('GET', self::PEOPLE));
@@ -250,7 +250,7 @@ final class PeopleListBarTest extends AdminTestCase
 
     public function test_the_servers_refusal_of_a_course_is_drawn_in_place_of_the_list(): void
     {
-        $this->holding(PermissionKey::MembersPersonList, PermissionKey::MembersPersonView);
+        $this->holding(PermissionKey::MembersPersonIdentify, PermissionKey::MembersPersonListView, PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView);
         $this->api->answer('GET', self::PEOPLE, 422, self::refusal('unknownReference', 'That course is not on record.'));
 
         $page = (string) $this->get('/admin/people?registeredForCourseId='.self::COURSE)->assertStatus(422)->getContent();
@@ -493,7 +493,7 @@ final class PeopleListBarTest extends AdminTestCase
      */
     private function openablePerson(): void
     {
-        $this->holding(PermissionKey::MembersPersonList, PermissionKey::MembersPersonView, PermissionKey::MembersMembershipView);
+        $this->holding(PermissionKey::MembersPersonIdentify, PermissionKey::MembersPersonListView, PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersMembershipView, PermissionKey::MembersFreeMonthGrantView);
         $this->api->always('GET', self::PEOPLE.'/'.self::OTHER, 200, self::person(self::OTHER, ['roles' => [], 'memberships' => []]));
     }
 

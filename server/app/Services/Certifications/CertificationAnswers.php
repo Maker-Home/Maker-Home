@@ -182,7 +182,7 @@ final readonly class CertificationAnswers
     private function documentsOf(array $certifications, Caller $caller): array
     {
         $keys = array_map(static fn (Certification $certification): int => $certification->id, $certifications);
-        $managed = $this->within($caller, Permission::CertificationsCertificationManage);
+        $managed = $this->within($caller, Permission::CertificationsCertificationEdit);
         $whole = $managed === null ? $keys : array_values(array_map(
             static fn (Certification $certification): int => $certification->id,
             array_filter($certifications, static fn (Certification $certification): bool => $certification->area_id !== null && in_array($certification->area_id, $managed, true)),
@@ -394,7 +394,7 @@ final readonly class CertificationAnswers
         }
 
         // A token its person narrowed away from the events area is given no course, as its choice keeps it.
-        $audiences = ! TokenChoice::givesAreaOf($caller, Permission::EventsCourseView) ? [] : ($everyCourse ? null : $this->audiencesOf($caller));
+        $audiences = ! TokenChoice::givesAreaOf($caller, Permission::EventsCourseView, Permission::EventsCourseMineView) ? [] : ($everyCourse ? null : $this->audiencesOf($caller));
         $courses = [];
         if ($audiences !== []) {
             $query = Course::query()->whereNull('retired_at')->whereIn('id', CourseRequiredCertification::query()->where('certification_id', $certification->id)->select('course_id'));
@@ -433,12 +433,12 @@ final readonly class CertificationAnswers
      */
     private function readsEveryCourse(Caller $caller): bool
     {
-        if (! TokenChoice::givesAreaOf($caller, Permission::EventsCourseView)) {
+        if (! TokenChoice::givesAreaOf($caller, Permission::EventsCourseView, Permission::EventsCourseMineView)) {
             return false;
         }
 
         return $this->permissions->holdsForEveryRecord($caller, Permission::EventsCourseView) === true
-            || $this->permissions->holdsForEveryRecord($caller, Permission::EventsCourseManage) === true;
+            || $this->permissions->holdsForEveryRecord($caller, Permission::EventsCourseEdit) === true;
     }
 
     /**
@@ -450,7 +450,7 @@ final readonly class CertificationAnswers
      */
     private function audiencesOf(Caller $caller): array
     {
-        return array_values(array_filter(EventAudience::cases(), fn (EventAudience $audience): bool => $this->permissions->forRecord($caller, Permission::EventsCourseView, new CoursesFor($audience)) === true));
+        return array_values(array_filter(EventAudience::cases(), fn (EventAudience $audience): bool => $this->permissions->forRecord($caller, [Permission::EventsCourseView, Permission::EventsCourseMineView], new CoursesFor($audience)) === true));
     }
 
     /**
@@ -491,7 +491,7 @@ final readonly class CertificationAnswers
 
                 continue;
             }
-            $mayGrant[$holding->certification_id] ??= $this->reach->forRecordUnstamped($caller, Permission::CertificationsHoldingGrant, $holding->certification) === true;
+            $mayGrant[$holding->certification_id] ??= $this->reach->forRecordUnstamped($caller, Permission::CertificationsCertificationHoldingCreate, $holding->certification) === true;
             if ($mayGrant[$holding->certification_id]) {
                 $shown[$grant->id] = true;
             }

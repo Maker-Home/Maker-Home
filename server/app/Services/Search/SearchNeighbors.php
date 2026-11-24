@@ -72,7 +72,7 @@ final readonly class SearchNeighbors
         }
         $source = $this->sources->source($group);
         // A personal token its person narrowed is asked only the groups of the areas it was given (API-18).
-        if ($source === null || ! TokenChoice::givesAreaOf($caller, $source->permission())) {
+        if ($source === null || ! TokenChoice::givesAreaOf($caller, ...$source->permissions())) {
             return StandardRefusals::notFound();
         }
         $asks = [];

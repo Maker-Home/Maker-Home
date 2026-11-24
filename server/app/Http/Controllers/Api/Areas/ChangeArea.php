@@ -51,7 +51,7 @@ final readonly class ChangeArea
         $parent = null;
         if ($request->changesParent()) {
             $this->areas->lockTree();
-            $parent = $this->places->areaOrNone($caller, Permission::AccessAreaManage, $request->parentId(), 'parentId');
+            $parent = $this->places->areaOrNone($caller, Permission::AccessAreaEdit, $request->parentId(), 'parentId');
             if ($parent instanceof Refusal) {
                 return $parent;
             }

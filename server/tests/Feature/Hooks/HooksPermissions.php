@@ -29,7 +29,7 @@ final class HooksPermissions implements PermissionAnswer
     private array $reached = [];
 
     /** @var list<Permission> The permissions for a person only, which no key alone holds (PRM-14). */
-    private const array PERSON_ONLY = [Permission::SystemWebhookSubscriptionManage];
+    private const array PERSON_ONLY = [Permission::SystemWebhookSubscriptionCreate, Permission::SystemWebhookSubscriptionDelete, Permission::SystemWebhookSubscriptionEdit];
 
     /**
      * Give a person or a key a permission.

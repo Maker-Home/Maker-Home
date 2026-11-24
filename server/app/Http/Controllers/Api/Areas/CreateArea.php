@@ -48,7 +48,7 @@ final readonly class CreateArea
         if ($request->parentId() !== null) {
             $this->areas->lockTree();
         }
-        $parent = $this->places->areaOrNone($caller, Permission::AccessAreaManage, $request->parentId(), 'parentId');
+        $parent = $this->places->areaOrNone($caller, Permission::AccessAreaCreate, $request->parentId(), 'parentId');
         if ($parent instanceof Refusal) {
             return $parent;
         }

@@ -31,15 +31,15 @@ final class AccessCardRoleMigrationTest extends AccessCardsTestCase
         $this->assertInstanceOf(Role::class, $role);
         $asMade = [$role->name, $holdings->apartOf([$role])[$role->id] ?? []];
         try {
-            $installed = $this->app->make(RoleService::class)->change($role, 'Renamed by an admin', null, [Permission::MembersSignInAddressChangeForAnother], ActedBy::system());
+            $installed = $this->app->make(RoleService::class)->change($role, 'Renamed by an admin', null, [Permission::MembersPersonChangeSignInAddress], ActedBy::system());
             $this->assertNotInstanceOf(Refusal::class, $installed);
-            $this->assertSame([Permission::MembersSignInAddressChangeForAnother], $holdings->apartOf([$role])[$role->id] ?? []);
+            $this->assertSame([Permission::MembersPersonChangeSignInAddress], $holdings->apartOf([$role])[$role->id] ?? []);
             $last = (int) DB::table('audit_entries')->max('id');
 
             (require database_path(self::MIGRATION))->up();
 
             $carried = $holdings->apartOf([$role])[$role->id];
-            foreach ([Permission::MembersSignInAddressChangeForAnother, Permission::AccessAccessCardAssign, Permission::AccessAccessCardUnassign] as $permission) {
+            foreach ([Permission::MembersPersonChangeSignInAddress, Permission::AccessAccessCardCreate, Permission::AccessAccessCardDelete] as $permission) {
                 $this->assertContains($permission, $carried, $permission->value);
             }
             $entries = DB::table('audit_entries')->where('id', '>', $last)->get(['actor_type', 'cause']);

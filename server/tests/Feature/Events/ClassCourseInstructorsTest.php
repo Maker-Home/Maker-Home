@@ -69,7 +69,7 @@ final class ClassCourseInstructorsTest extends EventsTestCase
         $expired = $this->people->person(name: 'Dana Ruiz');
         $this->onList($course, [$expired]);
         $certification = $this->stored(Certification::class)->whereKey($this->stored(Course::class)->whereKey($course->key)->value('instructor_certification_id'))->firstOrFail();
-        [, $certifier] = $this->signedIn([Permission::CertificationsCertificationManage, Permission::CertificationsCertificationView]);
+        [, $certifier] = $this->signedIn([Permission::CertificationsCertificationCreate, Permission::CertificationsCertificationDelete, Permission::CertificationsCertificationEdit, Permission::CertificationsCertificationDocumentCreate, Permission::CertificationsCertificationView]);
         $this->callOperationFromRead('PATCH', '/api/v1/certifications/'.$certification->public_id, ['validityDays' => 10, 'renewalOpensDays' => 0], $certifier)->assertStatus(200);
         $this->travelTo(now()->addDays(12));
         [, $as] = $this->namingAdmin();
@@ -86,7 +86,7 @@ final class ClassCourseInstructorsTest extends EventsTestCase
      */
     private function namingAdmin(): array
     {
-        return $this->signedIn([Permission::EventsEventManage, Permission::EventsEventViewAll, Permission::MembersPersonView]);
+        return $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
     }
 
     /**

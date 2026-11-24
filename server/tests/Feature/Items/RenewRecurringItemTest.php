@@ -68,7 +68,7 @@ final class RenewRecurringItemTest extends IncludedUnitsTestCase
     private const int YEARLY = 6000;
 
     /** What an admin who would renew it for a member holds. */
-    private const array ADMIN = [Permission::MembersRecurringItemTake, Permission::MoneyInvoicePay, Permission::MembersMembershipAssign, Permission::MembersPersonView, Permission::MembersMembershipView, Permission::MoneyAccountView];
+    private const array ADMIN = [Permission::MembersRecurringItemTake, Permission::MoneyInvoicePay, Permission::MoneyCheckoutCreate, Permission::MembersFreeMonthGrantCreate, Permission::MembersFreeMonthGrantDelete, Permission::MembersMembershipCreate, Permission::MembersMembershipEnd, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MoneyAccountView];
 
     public function test_a_holding_no_longer_included_is_renewed_in_grace_charged_to_the_day_before_its_next_billing_day_and_then_billed_by_the_schedule(): void
     {
@@ -176,10 +176,10 @@ final class RenewRecurringItemTest extends IncludedUnitsTestCase
         [$byPayer, $byAdult] = $held;
         [, $other] = $this->signedIn(person: $this->member());
         [, $admin] = $this->signedIn(self::ADMIN);
-        $made = KeysAlone::make($this->app, $this->people, [Permission::MoneyInvoicePay, Permission::MembersMembershipAssign, Permission::MembersPersonView, Permission::MembersMembershipView, Permission::MoneyAccountView]);
+        $made = KeysAlone::make($this->app, $this->people, [Permission::MoneyInvoicePay, Permission::MoneyCheckoutCreate, Permission::MembersFreeMonthGrantCreate, Permission::MembersFreeMonthGrantDelete, Permission::MembersMembershipCreate, Permission::MembersMembershipEnd, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MoneyAccountView]);
 
         $notFound = $this->renew($byPayer, $other)->assertStatus(404);
-        $this->assertSame($notFound->getContent(), $this->callOperationFromRead('POST', '/api/v1/recurringItems/'.$this->unknownId()->value.'/renewals', null, $other)->assertStatus(404)->getContent());
+        $this->assertSame($notFound->getContent(), $this->callOperationFromRead('POST', '/api/v1/recurringItems/'.$this->unknownId()->value.'/renew', null, $other)->assertStatus(404)->getContent());
         foreach (['an admin' => $admin, 'a key' => KeysAlone::headers($made)] as $who => $headers) {
             $this->assertContains($this->renew($byPayer, $headers)->getStatusCode(), [403, 404], "No role gives the take permission, so {$who} renews nothing.");
         }
@@ -328,7 +328,7 @@ final class RenewRecurringItemTest extends IncludedUnitsTestCase
         $this->read($holding, $own)->assertJsonPath('state', 'active')->assertJsonPath('renewable', false)->assertJsonPath('yours.renewal', null);
 
         $this->onDay(25);
-        [, $viewer] = $this->signedIn([Permission::MembersRecurringItemView, Permission::MembersPersonView, Permission::MembersMembershipView, Permission::MoneyAccountView]);
+        [, $viewer] = $this->signedIn([Permission::MembersRecurringItemView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MoneyAccountView]);
         $this->read($holding, $own)->assertJsonPath('state', 'grace')->assertJsonPath('renewable', true)->assertJsonPath('yours.renewal.charges', true);
         $this->read($holding, $personal)->assertJsonPath('yours.renewal.charges', true);
         $this->read($holding, $viewer)->assertJsonPath('renewable', true)->assertJsonPath('yours.renewal', null)->assertJsonPath('yours.mayEnd', false);
@@ -521,7 +521,7 @@ final class RenewRecurringItemTest extends IncludedUnitsTestCase
      */
     private function renew(RecurringItem $holding, array $headers, ?array $body = null): TestResponse
     {
-        return $this->callOperationFromRead('POST', '/api/v1/recurringItems/'.$holding->public_id.'/renewals', $body ?? $this->shownRenewal($holding->public_id, $headers), $headers);
+        return $this->callOperationFromRead('POST', '/api/v1/recurringItems/'.$holding->public_id.'/renew', $body ?? $this->shownRenewal($holding->public_id, $headers), $headers);
     }
 
     /**

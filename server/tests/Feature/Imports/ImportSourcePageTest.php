@@ -30,7 +30,7 @@ final class ImportSourcePageTest extends ImportsTestCase
         $source = $this->source();
         $this->held->hold($source->name(), self::personRecord('p1', 'Waiting Sample', [ImportFields::EMAIL => $this->typedEmail('Typed Sample')]));
         $run = $this->importFrom($source);
-        [, $as] = $this->signedIn([Permission::SystemPluginPageView, Permission::SystemImportView]);
+        [, $as] = $this->signedIn([Permission::SystemPluginView, Permission::SystemImportRunView]);
 
         $page = $this->callOperation('GET', '/api/v1/plugins/'.$source->id->value, headers: $as);
 
@@ -56,7 +56,7 @@ final class ImportSourcePageTest extends ImportsTestCase
         $this->held->hold($source->name(), self::personRecord('p2', 'Linked Sample', [ImportFields::EMAIL => $email]));
         $this->importFrom($source);
         $person = $this->people->person();
-        [$adminId, $as] = $this->signedIn([Permission::SystemPluginPageView, Permission::SystemImportView, Permission::SystemImportRun, Permission::MembersPersonRefresh]);
+        [$adminId, $as] = $this->signedIn([Permission::SystemPluginView, Permission::SystemImportRunView, Permission::SystemImportLinkCreate, Permission::SystemImportLinkDelete, Permission::SystemImportRunCreate, Permission::SystemImportRunSettleGoneRecord, Permission::MembersImportRefreshCreate, Permission::MembersImportRefreshView]);
         $this->permissions->reach($adminId, $person->public_id);
 
         $before = $this->callOperation('GET', '/api/v1/plugins/'.$source->id->value, headers: $as)->assertStatus(200);
@@ -81,7 +81,7 @@ final class ImportSourcePageTest extends ImportsTestCase
         ]);
         $this->assertInstanceOf(ScheduledJob::class, $hourly);
         $this->assertInstanceOf(ScheduledJob::class, $elsewhere);
-        [, $as] = $this->signedIn([Permission::SystemPluginPageView, Permission::SystemImportView]);
+        [, $as] = $this->signedIn([Permission::SystemPluginView, Permission::SystemImportRunView]);
 
         $page = $this->callOperation('GET', '/api/v1/plugins/'.$source->id->value, headers: $as)->assertStatus(200);
 
@@ -96,7 +96,7 @@ final class ImportSourcePageTest extends ImportsTestCase
     public function test_a_caller_who_may_view_plugins_alone_is_shown_the_settings_and_not_the_runs(): void
     {
         $source = $this->source();
-        [, $as] = $this->signedIn([Permission::SystemPluginPageView, Permission::SystemPluginView]);
+        [, $as] = $this->signedIn([Permission::SystemPluginView, Permission::SystemPluginFaultView, Permission::SystemPluginSettingView]);
 
         $page = $this->callOperation('GET', '/api/v1/plugins/'.$source->id->value, headers: $as);
 
@@ -106,7 +106,7 @@ final class ImportSourcePageTest extends ImportsTestCase
     public function test_a_caller_who_may_view_neither_is_answered_as_for_a_plugin_that_does_not_exist_and_is_listed_none(): void
     {
         $source = $this->source();
-        [, $as] = $this->signedIn([Permission::SystemPluginPageView]);
+        [, $as] = $this->signedIn([Permission::SystemPluginView]);
 
         $page = $this->callOperation('GET', '/api/v1/plugins/'.$source->id->value, headers: $as);
         $missing = $this->callOperation('GET', '/api/v1/plugins/'.$this->ids->next()->value, headers: $as);
@@ -120,7 +120,7 @@ final class ImportSourcePageTest extends ImportsTestCase
     public function test_the_list_gives_a_caller_who_may_view_imports_alone_the_section_of_the_runs_and_no_state_to_filter_by(): void
     {
         $source = $this->source();
-        [, $as] = $this->signedIn([Permission::SystemPluginPageView, Permission::SystemImportView]);
+        [, $as] = $this->signedIn([Permission::SystemPluginView, Permission::SystemImportRunView]);
 
         $listed = $this->callOperation('GET', '/api/v1/plugins?capability=importSourceInterface&limit=200', headers: $as)->assertStatus(200);
         $byState = $this->callOperation('GET', '/api/v1/plugins?capability=importSourceInterface&state=inUse&limit=200', headers: $as)->assertStatus(200);

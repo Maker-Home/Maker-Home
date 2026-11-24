@@ -32,7 +32,7 @@ final class RegistrationBlockRoleMigrationTest extends NoShowsTestCase
         $this->assertInstanceOf(Role::class, $role);
         [$name, $apart] = [$role->name, $holdings->apartOf([$role])[$role->id] ?? []];
         try {
-            $this->assertNotInstanceOf(Refusal::class, $roles->change($role, 'Renamed board', null, [Permission::MembersPersonSuspend], ActedBy::system()));
+            $this->assertNotInstanceOf(Refusal::class, $roles->change($role, 'Renamed board', null, [Permission::MembersPersonSuspend, Permission::MembersPersonReinstate], ActedBy::system()));
             $last = (int) DB::table('audit_entries')->max('id');
 
             (require database_path(self::MIGRATION))->up();

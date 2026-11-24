@@ -114,7 +114,7 @@ final class InstructorClassReachTest extends InstructorClassActsTestCase
     {
         $event = $this->eventWithAgeLines([], $this->at(10));
         $this->registered($event);
-        [, $admin] = $this->signedIn([Permission::EventsEventManage, Permission::EventsEventViewAll]);
+        [, $admin] = $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView]);
         $this->allThree($event, $admin, 'the events role');
     }
 
@@ -125,7 +125,7 @@ final class InstructorClassReachTest extends InstructorClassActsTestCase
         // The instructor signs in once, with a second factor, so their powers are live for their personal token.
         $this->signedIn(person: $teacher);
         $token = $this->callers->withPersonalToken($teacher)['headers'];
-        $key = KeysAlone::make($this->app, $this->people, [Permission::EventsEventTextEdit, Permission::EventsRegistrantMessageSend]);
+        $key = KeysAlone::make($this->app, $this->people, [Permission::EventsEventTextEdit, Permission::EventsEventMessage]);
 
         $this->allThree($event, $token, 'a personal token');
         $this->allThree($event, KeysAlone::headers($key), 'a key');

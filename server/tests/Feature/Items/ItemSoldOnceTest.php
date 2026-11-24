@@ -40,7 +40,7 @@ final class ItemSoldOnceTest extends RecurringItemsTestCase
         $once = $this->items->term($item, ItemPriceTerm::Once);
         $this->quotes->tax($item->public_id, [new LineTax('Sales tax', 70000, new Money(175, self::CURRENCY))]);
         $held = $this->stored(RecurringItem::class)->count();
-        $path = '/api/v1/people/'.$member->public_id.'/itemTakes';
+        $path = '/api/v1/people/'.$member->public_id.'/recurringItems/take';
         $headers = [...$as, 'Idempotency-Key' => 'once-'.$this->unknownId()->value];
 
         $body = $this->shownTake($member->public_id, ['itemPriceId' => $once->public_id], $headers);
@@ -98,7 +98,7 @@ final class ItemSoldOnceTest extends RecurringItemsTestCase
         $member = $this->member();
         [, $as] = $this->signedIn(person: $member);
         $once = $this->items->term($this->items->soldOnce(once: 500), ItemPriceTerm::Once);
-        $path = '/api/v1/people/'.$member->public_id.'/itemTakes';
+        $path = '/api/v1/people/'.$member->public_id.'/recurringItems/take';
 
         $this->callOperation('POST', $path, $this->shownTake($member->public_id, ['itemPriceId' => $once->public_id], $as), [...$as, 'Idempotency-Key' => 'first-'.$this->unknownId()->value])->assertStatus(202);
         $this->work();
@@ -121,18 +121,18 @@ final class ItemSoldOnceTest extends RecurringItemsTestCase
         $member = $this->member();
         [, $as] = $this->signedIn(person: $member);
         $once = $this->items->term($this->items->soldOnce(once: 2500), ItemPriceTerm::Once);
-        $this->callOperation('POST', '/api/v1/people/'.$member->public_id.'/itemTakePreviews', ['itemPriceId' => $once->public_id], $as)->assertStatus(200)
+        $this->callOperation('POST', '/api/v1/people/'.$member->public_id.'/recurringItems/previewTake', ['itemPriceId' => $once->public_id], $as)->assertStatus(200)
             ->assertJsonPath('startsOn', null)->assertJsonPath('endsOn', null)->assertJsonPath('total.amount', 2500)->assertJsonPath('charges', true);
 
         $nonmember = $this->people->withSignIn();
         $this->savedFake($nonmember, $this->plugin);
         [, $theirs] = $this->signedIn(person: $nonmember);
-        $this->callOperation('POST', '/api/v1/people/'.$nonmember->public_id.'/itemTakes', $this->shownTake($nonmember->public_id, ['itemPriceId' => $once->public_id], [...$theirs, 'Idempotency-Key' => 'refused-'.$this->unknownId()->value]), [...$theirs, 'Idempotency-Key' => 'refused-'.$this->unknownId()->value])
+        $this->callOperation('POST', '/api/v1/people/'.$nonmember->public_id.'/recurringItems/take', $this->shownTake($nonmember->public_id, ['itemPriceId' => $once->public_id], [...$theirs, 'Idempotency-Key' => 'refused-'.$this->unknownId()->value]), [...$theirs, 'Idempotency-Key' => 'refused-'.$this->unknownId()->value])
             ->assertStatus(422)->assertJsonPath('error.code', 'notInGoodStanding');
         $this->assertSame(0, $this->stored(Invoice::class)->where('payer_person_id', $nonmember->id)->count());
 
         $anyone = $this->items->term($this->items->soldOnce(once: 700, takenBy: ItemTakenBy::Anyone), ItemPriceTerm::Once);
-        $this->callOperation('POST', '/api/v1/people/'.$nonmember->public_id.'/itemTakePreviews', ['itemPriceId' => $anyone->public_id], $theirs)->assertStatus(200)
+        $this->callOperation('POST', '/api/v1/people/'.$nonmember->public_id.'/recurringItems/previewTake', ['itemPriceId' => $anyone->public_id], $theirs)->assertStatus(200)
             ->assertJsonPath('total.amount', 700);
     }
 

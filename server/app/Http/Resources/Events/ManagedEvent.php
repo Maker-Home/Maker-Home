@@ -64,10 +64,10 @@ final readonly class ManagedEvent
         public bool $waitlistModeOwn,
         #[Derived] public array $instructorsNotCertified,
         #[MayBeLeftOut] #[Derived] public ?bool $mayTakeAttendance = null,
-        #[ShownWith(Permission::MoneyInstructorPayView, Permission::MoneyPayArrangementSet)] public ?EventPayArrangement $payArrangement = null,
+        #[ShownWith(Permission::MoneyInstructorEarningView, Permission::MoneyPayArrangementEdit)] public ?EventPayArrangement $payArrangement = null,
         /** @var list<EventListing> Where it is posted, one for each place it has, by the place's name: until it is published every place an event can be posted to now, each not posted yet; once published those of its run, written for each place in use as it is published, moments after it. A repeat answers its run's. Given by the read alone. */
         #[ReadAlone] public ?array $listings = null,
         /** @var ?list<LineTypeTaxClass> The lines of a general event set apart in a tax class of their own (PAY-67), its seat (`classSeat`) before its materials fee (`materialsFee`); empty where neither is, and null for a class, whose lines its course sets apart. Given only to a caller who holds the permission to read the tax table or to manage it. */
-        #[ShownWith(Permission::MoneyTaxTableView, Permission::MoneyTaxTableManage)] public ?array $taxClasses = null,
+        #[ShownWith(Permission::MoneyTaxTableView, Permission::MoneyTaxClassEdit)] public ?array $taxClasses = null,
     ) {}
 }

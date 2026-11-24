@@ -113,10 +113,10 @@ final class InstructorOwnPayTest extends InstructorOwnPayTestCase
         $this->arrange($event, ['type' => 'hourly', 'amount' => $this->amount(3600), 'hours' => 'taught']);
         $meeting = $this->meetings($event)[0];
         $this->travelTo($meeting->starts_at->addMinutes(10));
-        $this->callOperationFromRead('PUT', '/api/v1/eventMeetings/'.$meeting->public_id.'/timeEntries/'.$theirs->public_id.'/start', headers: $this->asInstructor($theirs))->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/eventMeetings/'.$meeting->public_id.'/timeEntries/'.$theirs->public_id.'/start', headers: $this->asInstructor($theirs))->assertStatus(200);
         $theirStart = now()->toImmutable();
         $this->travelTo($meeting->starts_at->addMinutes(20));
-        $this->callOperationFromRead('PUT', '/api/v1/eventMeetings/'.$meeting->public_id.'/timeEntries/'.$mine->public_id.'/start', headers: $this->asInstructor($mine))->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/eventMeetings/'.$meeting->public_id.'/timeEntries/'.$mine->public_id.'/start', headers: $this->asInstructor($mine))->assertStatus(200);
         $myStart = now()->toImmutable();
         $this->travelBack();
         $this->submitLast($event, $mine);
@@ -172,8 +172,8 @@ final class InstructorOwnPayTest extends InstructorOwnPayTestCase
         $other = $this->people->withSignIn();
         $this->taughtLine($other, 3000);
         $as = $this->asInstructor($teacher);
-        [, $member] = $this->signedIn([Permission::MembersPersonView], person: $this->member(null));
-        [, $viewer] = $this->signedIn([Permission::MoneyInstructorPayView, Permission::MembersPersonView]);
+        [, $member] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView], person: $this->member(null));
+        [, $viewer] = $this->signedIn([Permission::MoneyInstructorEarningView, Permission::MoneyInstructorPaymentView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $year = $this->yearOf($event);
 
         foreach (['/instructorPay', '/taughtEvents'] as $read) {

@@ -291,7 +291,7 @@ final class SampleSetTest extends ApiTestCase
         $this->assertSame(['notCompleted', 'onboarding'], [$course->roster_scope, $course->roster_type]);
         $this->assertSame(['Orientation'], DB::table('certifications')->where('course_id', $course->id)->pluck('name')->all(), 'It grants the orientation.');
         $this->assertSame(['members' => 'none', 'money' => 'none', 'events' => 'none', 'certifications' => 'edit', 'access' => 'none', 'messages' => 'none', 'reports' => 'none', 'system' => 'none'], $levels);
-        $this->assertEqualsCanonicalizing([Permission::MembersCourseFieldSet->value, Permission::MembersIdentityCheckRecord->value, Permission::MembersIdentityCheckView->value], DB::table('certification_permissions_apart')->where('certification_id', $certification->id)->pluck('permission')->all());
+        $this->assertEqualsCanonicalizing([Permission::MembersCourseFieldEdit->value, Permission::MembersIdentityCheckCreate->value, Permission::MembersIdentityCheckView->value], DB::table('certification_permissions_apart')->where('certification_id', $certification->id)->pluck('permission')->all());
         $this->assertSame(['privatePhoto', 'dateOfBirth', 'emergencyContact'], DB::table('course_editable_fields')->where('course_id', $course->id)->orderBy('position')->pluck('field')->all(), 'Its instructors take the private photo and confirm the date of birth and the emergency contact.');
         $this->assertSame('course', $certification->permissions_within);
         $this->assertTrue(DB::table('certification_holdings')->where('certification_id', $certification->id)->where('person_id', $guide->id)->whereNull('revoked_at')->exists(), 'The guide is one of its instructors.');

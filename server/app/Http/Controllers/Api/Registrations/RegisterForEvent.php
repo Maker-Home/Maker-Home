@@ -135,7 +135,7 @@ final readonly class RegisterForEvent
         $children = [];
         foreach ($request->childIds() as $place => $childId) {
             $child = $this->people->find($childId);
-            if ($child === null || $child->id === $personId->id || $this->permissions->forRecord($caller, Permission::EventsRegistrationRegister, $child) !== true) {
+            if ($child === null || $child->id === $personId->id || $this->permissions->forRecord($caller, Permission::EventsEventRegistrationMineCreate, $child) !== true) {
                 return new Refusal(RefusalCode::UnknownReference, 'That child is not one you can register.', 'A child names a person the caller is not the guardian of.', ["childIds.{$place}" => 'Not a child you can register.']);
             }
             $children[] = $child;

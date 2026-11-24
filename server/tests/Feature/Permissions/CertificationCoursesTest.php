@@ -46,7 +46,7 @@ final class CertificationCoursesTest extends RoleNeedsTestCase
 
         [$admin, $adminAs] = $this->signedIn([Permission::SystemGlobalAdmin]);
         [, $courseReader] = $this->signedIn([Permission::CertificationsCertificationView, Permission::EventsCourseView]);
-        [, $courseManager] = $this->signedIn([Permission::CertificationsCertificationView, Permission::EventsCourseManage]);
+        [, $courseManager] = $this->signedIn([Permission::CertificationsCertificationView, Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete]);
         $everyCourse = [
             'a system admin' => $adminAs,
             'an admin who reads every course' => $courseReader,

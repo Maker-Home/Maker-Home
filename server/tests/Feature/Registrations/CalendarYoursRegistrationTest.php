@@ -42,7 +42,7 @@ final class CalendarYoursRegistrationTest extends RegistrationsTestCase
             $this->assertSame([$registration->public_id, (string) $read->headers->get('ETag')], [$yours['registration']['id'] ?? null, $yours['registration']['etag'] ?? null], 'It carries the read\'s tag.');
         }
 
-        $this->callOperation('POST', '/api/v1/eventRegistrations/'.$held[1]->public_id.'/cancellation', [], [...$as, 'If-Match' => (string) $byEvent[$classes[1]->public_id]['registration']['etag']])
+        $this->callOperation('POST', '/api/v1/eventRegistrations/'.$held[1]->public_id.'/cancel', [], [...$as, 'If-Match' => (string) $byEvent[$classes[1]->public_id]['registration']['etag']])
             ->assertStatus(200)->assertJsonPath('registration.state', 'canceled');
     }
 

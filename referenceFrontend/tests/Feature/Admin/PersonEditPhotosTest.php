@@ -50,7 +50,7 @@ final class PersonEditPhotosTest extends AdminTestCase
 
     public function test_the_page_draws_both_pictures_where_it_did_with_no_press_of_their_own(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonUpdate, PermissionKey::MembersPrivatePhotoSet);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersPersonEdit, PermissionKey::MembersPersonSendEmailConfirmationLink, PermissionKey::MembersPrivatePhotoEdit);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['hasPhoto' => true, 'privatePhoto' => self::TAKEN]));
         $this->api->answerFile('GET', self::PERSON.'/photo', self::PICTURE, 'image/png', 'photo.png');
         $this->api->answerFile('GET', self::PERSON.'/privatePhoto', self::PRIVATE_PICTURE, 'image/png', 'privatePhoto.png');
@@ -75,7 +75,7 @@ final class PersonEditPhotosTest extends AdminTestCase
 
     public function test_with_none_and_with_a_refused_read_the_page_says_so_and_reads_none_it_need_not(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonUpdate);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersPersonEdit, PermissionKey::MembersPersonSendEmailConfirmationLink);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['hasPhoto' => true]));
         $this->api->answer('GET', self::PERSON.'/photo', 503, self::refusal('unavailable', 'Photos cannot be read just now.'));
@@ -97,7 +97,7 @@ final class PersonEditPhotosTest extends AdminTestCase
 
     public function test_edit_draws_each_group_with_its_picture_its_field_and_the_tick_where_a_photo_was_given(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonUpdate, PermissionKey::MembersPrivatePhotoSet);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersPersonEdit, PermissionKey::MembersPersonSendEmailConfirmationLink, PermissionKey::MembersPrivatePhotoEdit);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['hasPhoto' => true, 'privatePhoto' => self::TAKEN]));
         $this->api->answerFile('GET', self::PERSON.'/photo', self::PICTURE, 'image/png', 'photo.png');
         $this->api->answerFile('GET', self::PERSON.'/privatePhoto', self::PRIVATE_PICTURE, 'image/png', 'privatePhoto.png');
@@ -119,7 +119,7 @@ final class PersonEditPhotosTest extends AdminTestCase
 
     public function test_a_group_the_caller_may_not_change_is_disabled_its_picture_never_read_and_nothing_of_it_is_sent(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonUpdate);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersPersonEdit, PermissionKey::MembersPersonSendEmailConfirmationLink);
         $this->api->always('GET', self::PERSON, 200, self::person(self::OTHER, ['privatePhoto' => self::TAKEN]));
         $this->api->answer('PUT', self::PERSON.'/photo', 200, self::person(self::OTHER, ['hasPhoto' => true]));
 
@@ -137,7 +137,7 @@ final class PersonEditPhotosTest extends AdminTestCase
 
     public function test_a_caller_who_may_set_the_private_photo_alone_finds_edit_enabled_and_the_photo_disabled(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPrivatePhotoSet);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersPrivatePhotoEdit);
         $this->api->always('GET', self::PERSON, 200, self::person(self::OTHER, ['hasPhoto' => true]));
         $this->api->answerFile('GET', self::PERSON.'/photo', self::PICTURE, 'image/png', 'photo.png');
 
@@ -165,7 +165,7 @@ final class PersonEditPhotosTest extends AdminTestCase
 
     public function test_save_sends_the_fields_then_the_photo_then_the_private_photo_each_with_the_tag_before_it(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonUpdate, PermissionKey::MembersPrivatePhotoSet);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersPersonEdit, PermissionKey::MembersPersonSendEmailConfirmationLink, PermissionKey::MembersPrivatePhotoEdit);
         $this->api->answer('PATCH', self::PERSON, 200, self::person(self::OTHER, ['etag' => self::TAGS[0], 'displayName' => 'Sample Renamed']));
         $this->api->answer('PUT', self::PERSON.'/photo', 200, self::person(self::OTHER, ['etag' => self::TAGS[1], 'hasPhoto' => true]));
         $this->api->answer('PUT', self::PERSON.'/privatePhoto', 200, self::person(self::OTHER, ['etag' => self::TAGS[2], 'privatePhoto' => self::TAKEN]));
@@ -190,7 +190,7 @@ final class PersonEditPhotosTest extends AdminTestCase
 
     public function test_a_photo_alone_is_sent_only_when_chosen_and_says_what_was_done(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonUpdate, PermissionKey::MembersPrivatePhotoSet);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersPersonEdit, PermissionKey::MembersPersonSendEmailConfirmationLink, PermissionKey::MembersPrivatePhotoEdit);
         $this->api->answer('PUT', self::PERSON.'/privatePhoto', 200, self::person(self::OTHER, ['privatePhoto' => self::TAKEN]));
 
         $this->post(self::SAVE, [...self::UNCHANGED, 'etag' => self::PERSON_TAG])->assertSessionHas('admin.done', 'Nothing was changed.');
@@ -204,7 +204,7 @@ final class PersonEditPhotosTest extends AdminTestCase
 
     public function test_the_tick_removes_the_photo_and_where_none_was_given_says_so_beside_it(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonUpdate);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersPersonEdit, PermissionKey::MembersPersonSendEmailConfirmationLink);
         $this->api->answer('DELETE', self::PERSON.'/photo', 200, self::person(self::OTHER));
         $this->api->answer('DELETE', self::PERSON.'/photo', 404, self::refusal('notFound', 'There is no such photo.'));
         $this->api->always('GET', self::PERSON, 200, self::person(self::OTHER, ['hasPhoto' => true]));
@@ -221,7 +221,7 @@ final class PersonEditPhotosTest extends AdminTestCase
 
     public function test_a_photo_chosen_with_its_removal_ticked_is_refused_before_anything_is_sent(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonUpdate);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersPersonEdit, PermissionKey::MembersPersonSendEmailConfirmationLink);
         $this->api->always('GET', self::PERSON, 200, self::person(self::OTHER, ['hasPhoto' => true]));
         $this->api->answerFile('GET', self::PERSON.'/photo', self::PICTURE, 'image/png', 'photo.png');
 
@@ -234,7 +234,7 @@ final class PersonEditPhotosTest extends AdminTestCase
 
     public function test_a_file_refused_with_nothing_saved_is_said_beside_its_field_with_what_was_typed(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonUpdate, PermissionKey::MembersPrivatePhotoSet);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersPersonEdit, PermissionKey::MembersPersonSendEmailConfirmationLink, PermissionKey::MembersPrivatePhotoEdit);
         $this->api->answer('PUT', self::PERSON.'/photo', 422, self::refusal('fileRefused', 'That file is not a picture we can use.'));
         $this->api->always('GET', self::PERSON, 200, self::person(self::OTHER));
 
@@ -250,7 +250,7 @@ final class PersonEditPhotosTest extends AdminTestCase
 
     public function test_a_file_refused_after_the_other_changes_saved_draws_the_form_from_the_person_as_they_stand(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonUpdate, PermissionKey::MembersPrivatePhotoSet);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersPersonEdit, PermissionKey::MembersPersonSendEmailConfirmationLink, PermissionKey::MembersPrivatePhotoEdit);
         $this->api->answer('PATCH', self::PERSON, 200, self::person(self::OTHER, ['etag' => self::TAGS[0], 'displayName' => 'Sample Renamed']));
         $this->api->answer('PUT', self::PERSON.'/photo', 200, self::person(self::OTHER, ['etag' => self::TAGS[1], 'displayName' => 'Sample Renamed', 'hasPhoto' => true]));
         $this->api->answer('PUT', self::PERSON.'/privatePhoto', 422, self::refusal('fileRefused', 'That picture is too large.'));
@@ -270,7 +270,7 @@ final class PersonEditPhotosTest extends AdminTestCase
 
     public function test_a_photo_chosen_before_the_second_factor_dialog_is_asked_for_again_beside_its_field_once_the_rest_saved(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonUpdate, PermissionKey::MembersPrivatePhotoSet);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersPersonEdit, PermissionKey::MembersPersonSendEmailConfirmationLink, PermissionKey::MembersPrivatePhotoEdit);
         $this->api->answer('PATCH', self::PERSON, 403, self::refusal('secondFactorNeeded', 'Give your second factor again.'));
         $this->api->answer('PATCH', self::PERSON, 200, self::person(self::OTHER, ['etag' => self::TAGS[0], 'displayName' => 'Sample Renamed']));
         $this->api->answer('POST', '/api/v1/frontendReauthentications/secondFactorAgainSteps', 200, A::secondFactorAgain());
@@ -297,7 +297,7 @@ final class PersonEditPhotosTest extends AdminTestCase
 
     public function test_the_last_call_refused_after_an_earlier_one_saved_with_a_photo_still_to_come_says_some_changes_were_saved(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonUpdate, PermissionKey::MembersPersonCorrect, PermissionKey::MembersPersonViewAge);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersPersonEdit, PermissionKey::MembersPersonSendEmailConfirmationLink, PermissionKey::MembersDateOfBirthEdit, PermissionKey::MembersLegalNameEdit, PermissionKey::MembersDateOfBirthView);
         $this->api->answer('PUT', self::PERSON.'/legalName', 200, self::person(self::OTHER, ['etag' => self::TAGS[0], 'legalName' => 'Right Name']));
         $this->api->answer('PUT', self::PERSON.'/dateOfBirth', 400, self::refusal('malformed', 'Some of what was entered needs another look.', ['dateOfBirth' => 'A date of birth is in the past.']));
         $this->api->always('GET', self::PERSON, 200, self::person(self::OTHER, ['etag' => self::TAGS[0], 'legalName' => 'Right Name']));
@@ -315,7 +315,7 @@ final class PersonEditPhotosTest extends AdminTestCase
 
     public function test_the_old_presses_routes_are_gone(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonUpdate, PermissionKey::MembersPrivatePhotoSet);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersPersonEdit, PermissionKey::MembersPersonSendEmailConfirmationLink, PermissionKey::MembersPrivatePhotoEdit);
 
         foreach (['admin.people.photo.edit', 'admin.people.photo.set', 'admin.people.photo.remove', 'admin.people.privatePhoto.edit', 'admin.people.privatePhoto.set'] as $name) {
             $this->assertFalse(Route::has($name), $name.' is gone.');

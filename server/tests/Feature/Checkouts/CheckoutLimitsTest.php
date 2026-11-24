@@ -51,7 +51,7 @@ final class CheckoutLimitsTest extends CheckoutsTestCase
         $this->work();
         $this->company->checkoutsExpireAt = $expiresAt->addHour();
 
-        $this->callOperationFromRead('POST', '/api/v1/checkouts/'.$id.'/retries', ['secret' => $secret])->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/checkouts/'.$id.'/retry', ['secret' => $secret])->assertStatus(200);
         $kept = $this->checkoutOf($id)->expires_at;
         $this->assertNotNull($kept);
         $this->assertTrue($expiresAt->equalTo($kept), 'A retry does not move the time it runs out.');
@@ -59,7 +59,7 @@ final class CheckoutLimitsTest extends CheckoutsTestCase
         $this->work();
 
         $this->travelTo($expiresAt->addSecond());
-        $this->callOperationFromRead('POST', '/api/v1/checkouts/'.$id.'/retries', ['secret' => $secret])->assertStatus(409)->assertJsonPath('error.code', 'checkoutExpired');
+        $this->callOperationFromRead('POST', '/api/v1/checkouts/'.$id.'/retry', ['secret' => $secret])->assertStatus(409)->assertJsonPath('error.code', 'checkoutExpired');
     }
 
     public function test_the_sixth_completion_after_five_declines_is_refused_over_limit(): void

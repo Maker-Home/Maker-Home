@@ -97,7 +97,7 @@ final readonly class OutsideDoors implements AccessDoors
     {
         $types = [];
         foreach (HardwareType::cases() as $type) {
-            if (in_array(Permission::AccessCheckStart, $type->permissions(), true)) {
+            if (in_array(Permission::AccessAccessCheck, $type->permissions(), true)) {
                 $types[] = $type->value;
             }
         }

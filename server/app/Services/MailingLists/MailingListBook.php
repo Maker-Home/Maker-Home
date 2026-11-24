@@ -172,8 +172,8 @@ final readonly class MailingListBook
      */
     public function readsEvery(Caller $caller): bool
     {
-        return (TokenChoice::givesArea($caller, Permission::MessagesListView) && $this->permissions->holdsForEveryRecord($caller, Permission::MessagesListView) === true)
-            || (TokenChoice::givesArea($caller, Permission::MessagesListManage) && $this->permissions->holdsForEveryRecord($caller, Permission::MessagesListManage) === true);
+        return (TokenChoice::givesArea($caller, Permission::MessagesMailingListView) && $this->permissions->holdsForEveryRecord($caller, Permission::MessagesMailingListView) === true)
+            || (TokenChoice::givesArea($caller, Permission::MessagesMailingListEdit) && $this->permissions->holdsForEveryRecord($caller, Permission::MessagesMailingListEdit) === true);
     }
 
     /**

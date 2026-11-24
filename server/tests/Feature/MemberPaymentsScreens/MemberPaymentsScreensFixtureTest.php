@@ -44,7 +44,7 @@ final class MemberPaymentsScreensFixtureTest extends RecoveryTestCase
         $this->assertStringStartsWith('/pay?link=', $made['payLink']);
         $secret = rawurldecode(substr($made['payLink'], strlen('/pay?link=')));
 
-        $exchanged = $this->callOperation('POST', '/api/v1/linkExchanges', ['secret' => $secret])->assertStatus(201)->assertJsonPath('type', 'payOverdue');
+        $exchanged = $this->callOperation('POST', '/api/v1/linkSessions', ['secret' => $secret])->assertStatus(201)->assertJsonPath('type', 'payOverdue');
         $case = (string) $exchanged->json('recordId');
 
         $this->callOperation('GET', '/api/v1/recoveryCases/'.$case, headers: ['Authorization' => 'Bearer '.$exchanged->json('token')])->assertStatus(200)

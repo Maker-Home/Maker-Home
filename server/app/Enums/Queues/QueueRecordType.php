@@ -108,6 +108,6 @@ enum QueueRecordType: string
 
     // The event listings part.
 
-    /** A listing of an event at a place it is posted to, marked posted at `/events/{eventId}/listings/{publisherId}/posting` (EVT-38). */
+    /** A listing of an event at a place it is posted to, marked posted at `/events/{eventId}/listings/{publisherId}/markPosted` (EVT-38). */
     case EventListing = 'eventListing';
 }

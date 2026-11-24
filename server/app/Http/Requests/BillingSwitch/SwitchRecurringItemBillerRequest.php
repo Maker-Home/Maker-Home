@@ -17,7 +17,7 @@ use Illuminate\Validation\Rule;
  */
 #[Describes('Who bills the holding from its next due day: this system (`here`), the one value taken.', field: 'billedBy')]
 #[Describes('The last day the store is paid through now, in the organization\'s days: on or after the day it was counted as paid through, its grace not passed, and no more than one term of its price after today. This system bills it from the day after.', field: 'paidThrough')]
-final class SetRecurringItemBillerRequest extends ApiRequest
+final class SwitchRecurringItemBillerRequest extends ApiRequest
 {
     /**
      * The fields.

@@ -94,7 +94,7 @@ final readonly class ScheduleChoices
      */
     public function roles(): array|ShownRefusal|null
     {
-        if (! $this->access->holds(PermissionKey::SystemRoleView)) {
+        if (! $this->access->holds(PermissionKey::SystemRoleView, PermissionKey::SystemRoleMineView)) {
             return null;
         }
         $roles = $this->api->listRoles(null, self::MOST);
@@ -116,7 +116,7 @@ final readonly class ScheduleChoices
      */
     public function transports(): array|ShownRefusal|null
     {
-        if (! $this->access->holds(PermissionKey::SystemPluginPageView)) {
+        if (! $this->access->holds(PermissionKey::SystemPluginView)) {
             return null;
         }
         $plugins = $this->api->listPlugins(Capability::MessageTransportInterface, PluginState::InUse, null, self::MOST);

@@ -18,7 +18,7 @@ use Tests\Support\ItemAnswers as S;
 final class ItemRecurringListBarTest extends AdminScreenTestCase
 {
     /** Who opens an item's recurring items, with their fields. */
-    private const array LISTS = ['members.recurringItem.list', 'members.membership.view'];
+    private const array LISTS = ['members.itemWaitlistEntry.view', 'members.recurringItem.view', 'members.membership.view', 'members.freeMonthGrant.view'];
 
     public function test_the_bar_draws_the_search_before_the_filters(): void
     {
@@ -47,7 +47,7 @@ final class ItemRecurringListBarTest extends AdminScreenTestCase
 
     public function test_the_search_is_drawn_disabled_without_the_permission(): void
     {
-        $id = $this->item(['members.recurringItem.list']);
+        $id = $this->item(['members.itemWaitlistEntry.view', 'members.recurringItem.view']);
 
         $html = (string) $this->get('/admin/store/'.$id)->assertOk()->getContent();
 

@@ -160,7 +160,7 @@ final class ContractAnswers
     public static function catalogue(): array
     {
         return [
-            self::permission('system.role.view', 'system', 'view', 'See the roles.'),
+            self::permission('system.role.view', 'system.role.mine.view', 'system', 'view', 'See the roles.'),
             self::permission('members.person.list', 'members', 'view', 'List people.', readsPersonalData: true),
             self::permission('members.secondFactor.reset', 'members', 'apart', 'Reset another person\'s second factor.'),
             self::permission('members.signIn.own', 'members', 'view', 'Manage one\'s own sign-in.'),

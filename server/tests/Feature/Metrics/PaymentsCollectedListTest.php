@@ -20,7 +20,7 @@ final class PaymentsCollectedListTest extends MetricsTestCase
 
     public function test_it_is_given_with_the_permission_of_the_payments_list_and_left_out_without_it(): void
     {
-        [, $both] = $this->signedIn([Permission::ReportsMetricView, Permission::MoneyPaymentList]);
+        [, $both] = $this->signedIn([Permission::ReportsMetricView, Permission::MoneyChargeView, Permission::MoneyPaymentView, Permission::MoneyRefundOrderView]);
         [, $metricsOnly] = $this->signedIn([Permission::ReportsMetricView]);
 
         $given = $this->metricsOf($both, self::QUERY)[PaymentsCollectedMetric::KEY] ?? null;
@@ -31,7 +31,7 @@ final class PaymentsCollectedListTest extends MetricsTestCase
 
     public function test_an_integration_key_given_both_permissions_is_answered(): void
     {
-        $key = $this->key([Permission::ReportsMetricView, Permission::MoneyPaymentList]);
+        $key = $this->key([Permission::ReportsMetricView, Permission::MoneyChargeView, Permission::MoneyPaymentView, Permission::MoneyRefundOrderView]);
 
         $this->assertSame([PaymentsCollectedMetric::KEY], array_keys($this->metricsOf($key, self::QUERY)));
     }
@@ -40,7 +40,7 @@ final class PaymentsCollectedListTest extends MetricsTestCase
     {
         $person = $this->people->withSignIn();
         $this->callers->signedIn($person);
-        $this->give($person, [Permission::ReportsMetricView, Permission::MoneyPaymentList]);
+        $this->give($person, [Permission::ReportsMetricView, Permission::MoneyChargeView, Permission::MoneyPaymentView, Permission::MoneyRefundOrderView]);
 
         $whole = $this->callers->withPersonalToken($person)['headers'];
         $withMoney = $this->callers->withPersonalToken($person, [TokenScope::ReportsRead, TokenScope::MoneyRead, TokenScope::RolePowers])['headers'];

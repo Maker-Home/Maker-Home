@@ -66,7 +66,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
 
     public function test_a_system_admin_sees_every_piece_as_it_stands_and_is_offered_what_the_server_takes(): void
     {
-        $this->signInHolding(['access.hardware.view', 'access.hardware.manage', 'system.integrationKey.view', 'system.integrationKey.manage']);
+        $this->signInHolding(['access.hardware.view', 'access.hardwareRelease.view', 'access.hardware.create', 'access.hardware.delete', 'access.hardware.edit', 'access.hardware.endDemonstration', 'access.hardware.installRelease', 'access.hardware.startDemonstration', 'access.hardwareRelease.create', 'access.hardwareRelease.delete', 'system.integrationKey.view', 'system.integrationKey.create', 'system.integrationKey.delete', 'system.integrationKey.edit', 'system.integrationKey.replace']);
         $this->api->answer('GET', '/api/v1/hardware', 200, A::list($this->pieces()));
 
         $page = $this->get('/admin/hardware');
@@ -100,7 +100,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
 
     public function test_an_area_steward_sees_what_the_server_answers_them_and_a_viewer_is_drawn_every_change_disabled(): void
     {
-        $this->signInHolding(['access.hardware.view']);
+        $this->signInHolding(['access.hardware.view', 'access.hardwareRelease.view']);
         $this->api->answer('GET', '/api/v1/hardware', 200, A::list([$this->piece('front', 'Front door')]));
 
         $page = $this->get('/admin/hardware');
@@ -117,7 +117,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
 
     public function test_a_piece_whose_door_is_kept_unlocked_says_until_when_and_a_locked_one_says_nothing(): void
     {
-        $this->signInHolding(['access.hardware.view']);
+        $this->signInHolding(['access.hardware.view', 'access.hardwareRelease.view']);
         $until = $this->now->setTime(21, 15);
         $this->api->answer('GET', '/api/v1/hardware', 200, A::list([
             ['unlockedUntil' => $until->format('Y-m-d\TH:i:s\Z')] + $this->piece('front', 'Front door'),
@@ -132,7 +132,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
 
     public function test_the_hardware_page_drawn_with_the_view_permission_alone_leaves_out_no_control(): void
     {
-        $this->assertControlsDisabledNotLeftOut('/admin/hardware', [PermissionKey::AccessHardwareView], function (): void {
+        $this->assertControlsDisabledNotLeftOut('/admin/hardware', [PermissionKey::AccessHardwareView, PermissionKey::AccessHardwareReleaseView], function (): void {
             $this->api->answer('GET', '/api/v1/hardware', 200, A::list($this->pieces()));
             $this->api->fallback('GET', '/api/v1/settings/'.ListHardware::BUILDING_NETWORK, 200, self::buildingNetwork(['192.0.2.0/24']));
         });
@@ -152,7 +152,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
 
     public function test_the_readers_page_is_gone(): void
     {
-        $this->signInHolding(['access.hardware.view', 'system.integrationKey.view']);
+        $this->signInHolding(['access.hardware.view', 'access.hardwareRelease.view', 'system.integrationKey.view']);
 
         $this->get('/admin/readers')->assertNotFound();
         $this->get('/admin/readers/'.A::id('front').'/demonstration')->assertNotFound();
@@ -160,12 +160,12 @@ final class HardwareScreensTest extends AdminScreenTestCase
         $nothing = $this->put('/admin/nothingHere/'.A::id('front'))->getStatusCode();
         $this->put('/admin/readers/'.A::id('front').'/demonstration', ['choice' => 'frontDoor'])->assertStatus($nothing);
         $this->delete('/admin/readers/'.A::id('front').'/demonstration')->assertStatus($nothing);
-        $this->assertSame([], $this->api->callsTo('PUT', '/api/v1/hardware/'.A::id('front').'/demonstration'));
+        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/hardware/'.A::id('front').'/startDemonstration'));
     }
 
     public function test_adding_a_reader_asks_for_the_reauthentication_and_redraws_the_list_with_its_set_up(): void
     {
-        $this->signInHolding(['access.hardware.view', 'access.hardware.manage', 'system.integrationKey.manage']);
+        $this->signInHolding(['access.hardware.view', 'access.hardwareRelease.view', 'access.hardware.create', 'access.hardware.delete', 'access.hardware.edit', 'access.hardware.endDemonstration', 'access.hardware.installRelease', 'access.hardware.startDemonstration', 'access.hardwareRelease.create', 'access.hardwareRelease.delete', 'system.integrationKey.create', 'system.integrationKey.delete', 'system.integrationKey.edit', 'system.integrationKey.replace']);
         $this->choices();
         $form = $this->get('/admin/hardware/new');
         self::assertAdminPage($form);
@@ -196,7 +196,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
 
     public function test_add_hardware_saved_in_its_modal_closes_into_the_list_redrawn(): void
     {
-        $this->signInHolding(['access.hardware.view', 'access.hardware.manage']);
+        $this->signInHolding(['access.hardware.view', 'access.hardwareRelease.view', 'access.hardware.create', 'access.hardware.delete', 'access.hardware.edit', 'access.hardware.endDemonstration', 'access.hardware.installRelease', 'access.hardware.startDemonstration', 'access.hardwareRelease.create', 'access.hardwareRelease.delete']);
         $this->api->answer('POST', '/api/v1/hardware', 201, $this->piece('new', 'Laser 2', 'notSetUp'));
 
         $this->call('POST', '/admin/hardware', ['name' => 'Laser 2', 'type' => 'reader', 'credentialTypes' => ['badge', 'classPass'], 'idempotencyKey' => str_repeat('b', 32)], [], [], InPlace::fromModal('http://localhost/admin/hardware'))
@@ -210,7 +210,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
 
     public function test_add_hardware_left_with_its_starting_ticks_sends_no_types_so_the_server_starts_its_own(): void
     {
-        $this->signInHolding(['access.hardware.view', 'access.hardware.manage']);
+        $this->signInHolding(['access.hardware.view', 'access.hardwareRelease.view', 'access.hardware.create', 'access.hardware.delete', 'access.hardware.edit', 'access.hardware.endDemonstration', 'access.hardware.installRelease', 'access.hardware.startDemonstration', 'access.hardwareRelease.create', 'access.hardwareRelease.delete']);
         $this->api->answer('POST', '/api/v1/hardware', 201, $this->piece('new', 'Laser 3', 'notSetUp'));
 
         $this->from('/admin/hardware/new')->post('/admin/hardware', ['name' => 'Laser 3', 'type' => 'reader', 'credentialTypes' => ['classPass', 'badge'], 'idempotencyKey' => str_repeat('a', 32)])->assertRedirect('/admin/hardware');
@@ -220,7 +220,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
 
     public function test_an_unknown_type_is_refused_before_the_api_is_asked(): void
     {
-        $this->signInHolding(['access.hardware.view', 'access.hardware.manage']);
+        $this->signInHolding(['access.hardware.view', 'access.hardwareRelease.view', 'access.hardware.create', 'access.hardware.delete', 'access.hardware.edit', 'access.hardware.endDemonstration', 'access.hardware.installRelease', 'access.hardware.startDemonstration', 'access.hardwareRelease.create', 'access.hardwareRelease.delete']);
 
         $this->choices();
         $this->assertBackWithRefusal($this->from('/admin/hardware/new')->post('/admin/hardware', ['name' => 'Lamp', 'type' => 'lamp']), '/admin/hardware/new', 'Choose what type of hardware it is.');
@@ -229,7 +229,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
 
     public function test_set_up_sends_the_types_preset_and_the_pieces_id_and_shows_the_key_once_with_its_qr_code_and_the_servers_address(): void
     {
-        $this->signInHolding(['access.hardware.view', 'access.hardware.manage', 'system.integrationKey.manage']);
+        $this->signInHolding(['access.hardware.view', 'access.hardwareRelease.view', 'access.hardware.create', 'access.hardware.delete', 'access.hardware.edit', 'access.hardware.endDemonstration', 'access.hardware.installRelease', 'access.hardware.startDemonstration', 'access.hardwareRelease.create', 'access.hardwareRelease.delete', 'system.integrationKey.create', 'system.integrationKey.delete', 'system.integrationKey.edit', 'system.integrationKey.replace']);
         $id = A::id('old');
         $this->api->answer('GET', '/api/v1/hardware/'.$id, 200, $this->piece('old', 'Old door', 'revoked'));
 
@@ -242,7 +242,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
         $answer->assertSee('href="http://localhost/admin/hardware">Back to the hardware', false);
         $this->assertStringContainsString('no-store', (string) $answer->headers->get('Cache-Control'));
         $this->assertSame([
-            'name' => 'Old door', 'permissions' => ['access.check.start'], 'heartbeatIntervalSeconds' => 30, 'hardwareId' => $id, 'allowedNetworks' => ['buildingNetwork' => true, 'ranges' => []],
+            'name' => 'Old door', 'permissions' => ['access.access.check', 'access.toolSession.end'], 'heartbeatIntervalSeconds' => 30, 'hardwareId' => $id, 'allowedNetworks' => ['buildingNetwork' => true, 'ranges' => []],
         ], $this->api->callsTo('POST', '/api/v1/integrationKeys')[1]['body'], 'The preset of its type, its name and its id are sent.');
         $this->assertArrayNotHasKey('Idempotency-Key', $this->api->callsTo('POST', '/api/v1/integrationKeys')[1]['headers'], 'A kept answer would keep the key.');
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/specification'), 'The preset is the client\'s, and the contract is not read.');
@@ -254,7 +254,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
 
     public function test_set_up_taken_by_another_key_is_said_as_the_notice_with_the_pieces_name(): void
     {
-        $this->signInHolding(['access.hardware.view', 'access.hardware.manage', 'system.integrationKey.manage']);
+        $this->signInHolding(['access.hardware.view', 'access.hardwareRelease.view', 'access.hardware.create', 'access.hardware.delete', 'access.hardware.edit', 'access.hardware.endDemonstration', 'access.hardware.installRelease', 'access.hardware.startDemonstration', 'access.hardwareRelease.create', 'access.hardwareRelease.delete', 'system.integrationKey.create', 'system.integrationKey.delete', 'system.integrationKey.edit', 'system.integrationKey.replace']);
         $id = A::id('new');
         $this->api->answer('GET', '/api/v1/hardware/'.$id, 200, $this->piece('new', 'New reader', 'notSetUp'));
         $this->api->answer('POST', '/api/v1/integrationKeys', 409, A::refusal('takenByAnother', 'This hardware already holds a working key. Replace or revoke that key instead.', ['hardwareId' => 'This hardware already holds a working key. Replace or revoke that key instead.']));
@@ -270,7 +270,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
 
     public function test_set_up_is_drawn_disabled_while_the_building_network_is_empty(): void
     {
-        $this->signInHolding(['access.hardware.view', 'access.hardware.manage', 'system.integrationKey.manage', 'system.setting.view']);
+        $this->signInHolding(['access.hardware.view', 'access.hardwareRelease.view', 'access.hardware.create', 'access.hardware.delete', 'access.hardware.edit', 'access.hardware.endDemonstration', 'access.hardware.installRelease', 'access.hardware.startDemonstration', 'access.hardwareRelease.create', 'access.hardwareRelease.delete', 'system.integrationKey.create', 'system.integrationKey.delete', 'system.integrationKey.edit', 'system.integrationKey.replace', 'system.setting.view']);
         $this->api->answer('GET', '/api/v1/hardware', 200, A::list([$this->piece('new', 'New reader', 'notSetUp')]));
         $this->api->answer('GET', '/api/v1/settings/'.ListHardware::BUILDING_NETWORK, 200, self::buildingNetwork([]));
 
@@ -286,7 +286,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
 
     public function test_set_up_is_drawn_disabled_without_the_permission_to_make_keys_and_the_setting_is_not_read_without_the_permission_to_read_it(): void
     {
-        $this->signInHolding(['access.hardware.view', 'access.hardware.manage']);
+        $this->signInHolding(['access.hardware.view', 'access.hardwareRelease.view', 'access.hardware.create', 'access.hardware.delete', 'access.hardware.edit', 'access.hardware.endDemonstration', 'access.hardware.installRelease', 'access.hardware.startDemonstration', 'access.hardwareRelease.create', 'access.hardwareRelease.delete']);
         $this->api->answer('GET', '/api/v1/hardware', 200, A::list([$this->piece('new', 'New reader', 'notSetUp')]));
 
         self::assertDisabledWith($this->get('/admin/hardware')->assertOk(), 'setUpHardware', ListHardware::MAKE_KEYS_NOT_HELD);
@@ -295,30 +295,30 @@ final class HardwareScreensTest extends AdminScreenTestCase
 
     public function test_replace_key_shows_the_new_key_once_headed_set_up_again(): void
     {
-        $this->signInHolding(['access.hardware.view', 'access.hardware.manage', 'system.integrationKey.view', 'system.integrationKey.manage']);
-        $this->api->answer('POST', '/api/v1/integrationKeys/'.A::id('frontKey').'/replacements', 201, $this->made('front', 'Front door'));
+        $this->signInHolding(['access.hardware.view', 'access.hardwareRelease.view', 'access.hardware.create', 'access.hardware.delete', 'access.hardware.edit', 'access.hardware.endDemonstration', 'access.hardware.installRelease', 'access.hardware.startDemonstration', 'access.hardwareRelease.create', 'access.hardwareRelease.delete', 'system.integrationKey.view', 'system.integrationKey.create', 'system.integrationKey.delete', 'system.integrationKey.edit', 'system.integrationKey.replace']);
+        $this->api->answer('POST', '/api/v1/integrationKeys/'.A::id('frontKey').'/replace', 201, $this->made('front', 'Front door'));
 
         $answer = $this->from('/admin/hardware')->post('/admin/hardware/'.A::id('front').'/keys/'.A::id('frontKey').'/replacements');
 
         $answer->assertStatus(201)->assertSee('>Set up Front door again</h1>', false)->assertSee('value="'.self::KEY.'" readonly', false)->assertSee('value="'.self::SERVER.'" readonly', false);
         $answer->assertSee('src="data:image/svg+xml;base64,'.base64_encode(self::IMAGE).'"', false);
-        $this->assertArrayNotHasKey('Idempotency-Key', $this->api->callsTo('POST', '/api/v1/integrationKeys/'.A::id('frontKey').'/replacements')[0]['headers']);
+        $this->assertArrayNotHasKey('Idempotency-Key', $this->api->callsTo('POST', '/api/v1/integrationKeys/'.A::id('frontKey').'/replace')[0]['headers']);
         $this->api->answer('GET', '/api/v1/hardware', 200, A::list($this->pieces()));
         $this->assertMatchesRegularExpression('#<form class="mh-modal__form" method="post" action="http://localhost/admin/hardware/'.A::id('front').'/keys/'.A::id('frontKey').'/replacements" data-mh-page(="")?>#', (string) $this->get('/admin/hardware')->getContent(), 'Replace key shows its key once, on a page, and names no part.');
     }
 
     public function test_revoke_keys_box_reads_the_key_for_its_tag_and_its_save_redraws_the_row_revoked(): void
     {
-        $this->signInHolding(['access.hardware.view', 'access.hardware.manage', 'system.integrationKey.view', 'system.integrationKey.manage']);
+        $this->signInHolding(['access.hardware.view', 'access.hardwareRelease.view', 'access.hardware.create', 'access.hardware.delete', 'access.hardware.edit', 'access.hardware.endDemonstration', 'access.hardware.installRelease', 'access.hardware.startDemonstration', 'access.hardwareRelease.create', 'access.hardwareRelease.delete', 'system.integrationKey.view', 'system.integrationKey.create', 'system.integrationKey.delete', 'system.integrationKey.edit', 'system.integrationKey.replace']);
         $front = A::id('front');
         $key = A::id('frontKey');
-        $this->api->answer('GET', '/api/v1/integrationKeys/'.$key, 200, ['etag' => '"r00000000000000000000000000000abc"', 'hardware' => $this->keyHardware('front', 'Front door')] + A::integrationKey('frontKey', 'Front door reader', ['access.check.start']));
+        $this->api->answer('GET', '/api/v1/integrationKeys/'.$key, 200, ['etag' => '"r00000000000000000000000000000abc"', 'hardware' => $this->keyHardware('front', 'Front door')] + A::integrationKey('frontKey', 'Front door reader', ['access.access.check', 'access.toolSession.end']));
 
         $box = $this->get('/admin/hardware/'.$front.'/keys/'.$key.'/revoke')->assertOk();
 
         $box->assertSee('Revoke Front door&#039;s key?', false)->assertSee('It stops working at once.');
         $box->assertSee('<input type="hidden" name="etag" value="'.e('"r00000000000000000000000000000abc"').'">', false)->assertSee('name="_method" value="DELETE"', false);
-        $this->api->answer('DELETE', '/api/v1/integrationKeys/'.$key, 200, ['hardware' => $this->keyHardware('front', 'Front door')] + A::integrationKey('frontKey', 'Front door reader', ['access.check.start'], revokedAt: A::MOMENT));
+        $this->api->answer('DELETE', '/api/v1/integrationKeys/'.$key, 200, ['hardware' => $this->keyHardware('front', 'Front door')] + A::integrationKey('frontKey', 'Front door reader', ['access.access.check', 'access.toolSession.end'], revokedAt: A::MOMENT));
 
         $this->call('DELETE', '/admin/hardware/'.$front.'/keys/'.$key, ['etag' => '"r00000000000000000000000000000abc"'], [], [], InPlace::fromModal('http://localhost/admin/hardware'))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/hardware');
@@ -334,13 +334,13 @@ final class HardwareScreensTest extends AdminScreenTestCase
 
     public function test_revoke_key_sent_with_a_stale_tag_draws_the_box_again_with_the_refusal(): void
     {
-        $this->signInHolding(['access.hardware.view', 'access.hardware.manage', 'system.integrationKey.view', 'system.integrationKey.manage']);
+        $this->signInHolding(['access.hardware.view', 'access.hardwareRelease.view', 'access.hardware.create', 'access.hardware.delete', 'access.hardware.edit', 'access.hardware.endDemonstration', 'access.hardware.installRelease', 'access.hardware.startDemonstration', 'access.hardwareRelease.create', 'access.hardwareRelease.delete', 'system.integrationKey.view', 'system.integrationKey.create', 'system.integrationKey.delete', 'system.integrationKey.edit', 'system.integrationKey.replace']);
         $front = A::id('front');
         $key = A::id('frontKey');
         $drawn = '"r00000000000000000000000000000abc"';
-        $this->api->answer('GET', '/api/v1/integrationKeys/'.$key, 200, ['etag' => $drawn, 'hardware' => $this->keyHardware('front', 'Front door')] + A::integrationKey('frontKey', 'Front door reader', ['access.check.start']));
+        $this->api->answer('GET', '/api/v1/integrationKeys/'.$key, 200, ['etag' => $drawn, 'hardware' => $this->keyHardware('front', 'Front door')] + A::integrationKey('frontKey', 'Front door reader', ['access.access.check', 'access.toolSession.end']));
         $this->api->answer('DELETE', '/api/v1/integrationKeys/'.$key, 412, A::refusal('changedSinceRead', 'Someone changed this since you opened it. Open it again and make your change there.'));
-        $this->api->answer('GET', '/api/v1/integrationKeys/'.$key, 200, ['etag' => '"r0000000000000000000000000000beef"', 'hardware' => $this->keyHardware('front', 'Front door')] + A::integrationKey('frontKey', 'Front door reader', ['access.check.start']));
+        $this->api->answer('GET', '/api/v1/integrationKeys/'.$key, 200, ['etag' => '"r0000000000000000000000000000beef"', 'hardware' => $this->keyHardware('front', 'Front door')] + A::integrationKey('frontKey', 'Front door reader', ['access.access.check', 'access.toolSession.end']));
 
         $this->get('/admin/hardware/'.$front.'/keys/'.$key.'/revoke')->assertOk();
         $this->call('DELETE', '/admin/hardware/'.$front.'/keys/'.$key, ['etag' => $drawn], [], [], InPlace::fromModal('http://localhost/admin/hardware'))
@@ -354,7 +354,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
 
     public function test_retiring_says_what_was_done(): void
     {
-        $this->signInHolding(['access.hardware.view', 'access.hardware.manage']);
+        $this->signInHolding(['access.hardware.view', 'access.hardwareRelease.view', 'access.hardware.create', 'access.hardware.delete', 'access.hardware.edit', 'access.hardware.endDemonstration', 'access.hardware.installRelease', 'access.hardware.startDemonstration', 'access.hardwareRelease.create', 'access.hardwareRelease.delete']);
         $id = A::id('front');
         $this->api->answer('DELETE', '/api/v1/hardware/'.$id, 200, $this->piece('front', 'Front door', 'retired'));
 
@@ -363,7 +363,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
 
     public function test_the_screen_column_says_a_wall_displays_layout_in_words_and_none_for_an_empty_one(): void
     {
-        $this->signInHolding(['access.hardware.view']);
+        $this->signInHolding(['access.hardware.view', 'access.hardwareRelease.view']);
         $this->api->answer('GET', '/api/v1/hardware', 200, A::list([
             $this->wallDisplay('whosHere'),
             ['id' => A::id('hall'), 'name' => 'Hall display'] + $this->wallDisplay('upcomingEvents'),
@@ -380,24 +380,24 @@ final class HardwareScreensTest extends AdminScreenTestCase
 
     public function test_starting_a_demonstration_asks_for_the_reauthentication_and_ending_one_asks_none(): void
     {
-        $this->signInHolding(['access.hardware.view', 'access.hardware.manage']);
+        $this->signInHolding(['access.hardware.view', 'access.hardwareRelease.view', 'access.hardware.create', 'access.hardware.delete', 'access.hardware.edit', 'access.hardware.endDemonstration', 'access.hardware.installRelease', 'access.hardware.startDemonstration', 'access.hardwareRelease.create', 'access.hardwareRelease.delete']);
         $id = A::id('front');
         $this->api->answer('GET', '/api/v1/hardware/'.$id, 200, $this->piece('front', 'Front door'));
         $this->get('/admin/hardware/'.$id.'/demonstration')->assertSeeInOrder(['Front door', 'Laser cutter', 'Another demonstration', 'Until']);
         $done = ['demonstration' => ['name' => 'laserFree', 'endsAt' => $this->at('+2 hours')]] + $this->piece('front', 'Front door');
 
-        $answer = $this->sendThroughReauthentication('PUT', '/api/v1/hardware/'.$id.'/demonstration', 200, $done, '/admin/hardware/'.$id.'/demonstration', 'PUT', '/admin/hardware/'.$id.'/demonstration', ['choice' => 'laserFree', 'otherName' => '', 'endsAt' => '', 'etag' => self::TAG], 'setHardwareDemonstration', ['hardwareId' => $id]);
+        $answer = $this->sendThroughReauthentication('POST', '/api/v1/hardware/'.$id.'/startDemonstration', 200, $done, '/admin/hardware/'.$id.'/demonstration', 'POST', '/admin/hardware/'.$id.'/demonstration', ['choice' => 'laserFree', 'otherName' => '', 'endsAt' => '', 'etag' => self::TAG], 'startHardwareDemonstration', ['hardwareId' => $id]);
 
         $answer->assertRedirect('/admin/hardware')->assertSessionHas(AdminFeedback::DONE, 'Front door is showing the demonstration Laser cutter. It lets nobody in until the demonstration ends.');
-        $this->assertSame(['name' => 'laserFree'], $this->api->callsTo('PUT', '/api/v1/hardware/'.$id.'/demonstration')[1]['body']);
-        $this->api->answer('DELETE', '/api/v1/hardware/'.$id.'/demonstration', 200, $this->piece('front', 'Front door'));
+        $this->assertSame(['name' => 'laserFree'], $this->api->callsTo('POST', '/api/v1/hardware/'.$id.'/startDemonstration')[1]['body']);
+        $this->api->answer('POST', '/api/v1/hardware/'.$id.'/endDemonstration', 200, $this->piece('front', 'Front door'));
         $this->from('/admin/hardware')->delete('/admin/hardware/'.$id.'/demonstration', ['etag' => self::TAG])->assertRedirect('/admin/hardware')->assertSessionHas(AdminFeedback::DONE, 'Front door is back in use. Its next scan is checked as usual.');
         $this->assertSame([], array_slice($this->api->callsTo('POST', '/api/v1/frontendReauthentications'), 1));
     }
 
     public function test_a_set_up_pieces_row_names_its_key_with_a_link_and_its_networks(): void
     {
-        $this->signInHolding(['access.hardware.view', 'system.integrationKey.view']);
+        $this->signInHolding(['access.hardware.view', 'access.hardwareRelease.view', 'system.integrationKey.view']);
         $shown = $this->pieces()[0]['key'];
         $this->assertIsArray($shown);
         $own = ['id' => A::id('laser'), 'name' => 'Laser 1', 'key' => ['id' => A::id('laserKey'), 'name' => 'Laser 1 reader', 'allowedNetworks' => ['buildingNetwork' => true, 'ranges' => ['198.51.100.0/24']]] + $shown] + $this->piece('laser', 'Laser 1');
@@ -416,7 +416,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
 
     public function test_replace_key_and_revoke_key_are_drawn_disabled_without_the_permission_to_manage_keys(): void
     {
-        $this->signInHolding(['access.hardware.view', 'access.hardware.manage', 'system.integrationKey.view']);
+        $this->signInHolding(['access.hardware.view', 'access.hardwareRelease.view', 'access.hardware.create', 'access.hardware.delete', 'access.hardware.edit', 'access.hardware.endDemonstration', 'access.hardware.installRelease', 'access.hardware.startDemonstration', 'access.hardwareRelease.create', 'access.hardwareRelease.delete', 'system.integrationKey.view']);
         $this->api->answer('GET', '/api/v1/hardware', 200, A::list([$this->pieces()[0]]));
 
         $page = $this->get('/admin/hardware')->assertOk();
@@ -427,7 +427,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
 
     public function test_delete_in_place_through_the_dialog_is_carried_out_once_and_a_refusal_after_it_is_said_as_the_notice(): void
     {
-        $this->signInHolding(['access.hardware.view', 'access.hardware.manage']);
+        $this->signInHolding(['access.hardware.view', 'access.hardwareRelease.view', 'access.hardware.create', 'access.hardware.delete', 'access.hardware.edit', 'access.hardware.endDemonstration', 'access.hardware.installRelease', 'access.hardware.startDemonstration', 'access.hardwareRelease.create', 'access.hardwareRelease.delete']);
         $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
         $this->api->answer('POST', '/api/v1/frontendReauthentications/'.A::id('reauthentication').'/answers', 204, null);
 
@@ -441,7 +441,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
 
     public function test_delete_in_place_redraws_the_list_without_the_pieces_controls_and_says_so(): void
     {
-        $this->signInHolding(['access.hardware.view', 'access.hardware.manage']);
+        $this->signInHolding(['access.hardware.view', 'access.hardwareRelease.view', 'access.hardware.create', 'access.hardware.delete', 'access.hardware.edit', 'access.hardware.endDemonstration', 'access.hardware.installRelease', 'access.hardware.startDemonstration', 'access.hardwareRelease.create', 'access.hardwareRelease.delete']);
         $id = A::id('front');
         $this->api->answer('DELETE', '/api/v1/hardware/'.$id, 200, $this->piece('front', 'Front door', 'retired'));
 
@@ -454,13 +454,13 @@ final class HardwareScreensTest extends AdminScreenTestCase
 
     public function test_ending_a_demonstration_in_place_redraws_the_list_with_no_demonstration_and_says_so(): void
     {
-        $this->signInHolding(['access.hardware.view', 'access.hardware.manage']);
+        $this->signInHolding(['access.hardware.view', 'access.hardwareRelease.view', 'access.hardware.create', 'access.hardware.delete', 'access.hardware.edit', 'access.hardware.endDemonstration', 'access.hardware.installRelease', 'access.hardware.startDemonstration', 'access.hardwareRelease.create', 'access.hardwareRelease.delete']);
         $id = A::id('laser');
-        $this->api->answer('DELETE', '/api/v1/hardware/'.$id.'/demonstration', 200, $this->piece('laser', 'Laser 1'));
+        $this->api->answer('POST', '/api/v1/hardware/'.$id.'/endDemonstration', 200, $this->piece('laser', 'Laser 1'));
 
         $list = $this->pressInPlace('DELETE', '/admin/hardware/'.$id.'/demonstration', [$this->piece('laser', 'Laser 1')], 'Laser 1 is back in use. Its next scan is checked as usual.');
 
-        $this->assertCount(1, $this->api->callsTo('DELETE', '/api/v1/hardware/'.$id.'/demonstration'));
+        $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/hardware/'.$id.'/endDemonstration'));
 
         $this->assertStringNotContainsString('data-testid="hardwareInDemonstration"', $list);
         $this->assertStringNotContainsString('data-testid="endDemonstration"', $list);
@@ -468,7 +468,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
 
     public function test_a_refused_press_on_a_row_is_said_as_the_notice_with_the_pieces_name_and_not_drawn_in_the_list_that_reads_itself_again(): void
     {
-        $this->signInHolding(['access.hardware.view', 'access.hardware.manage']);
+        $this->signInHolding(['access.hardware.view', 'access.hardwareRelease.view', 'access.hardware.create', 'access.hardware.delete', 'access.hardware.edit', 'access.hardware.endDemonstration', 'access.hardware.installRelease', 'access.hardware.startDemonstration', 'access.hardwareRelease.create', 'access.hardwareRelease.delete']);
         $front = A::id('front');
         $laser = A::id('laser');
         $presses = [
@@ -490,7 +490,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
 
     public function test_each_row_carries_the_moment_its_piece_was_last_seen_and_a_read_of_the_list_draws_the_later_one(): void
     {
-        $this->signInHolding(['access.hardware.view']);
+        $this->signInHolding(['access.hardware.view', 'access.hardwareRelease.view']);
         $earlier = $this->now->modify('-8 seconds');
         $later = $this->now->modify('-1 second');
         $this->api->answer('GET', '/api/v1/hardware', 200, A::list([['lastSeenAt' => $this->at('-8 seconds')] + $this->piece('front', 'Front door'), $this->piece('mill', 'Mill')]));
@@ -524,7 +524,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
 
     public function test_each_modal_of_the_hardware_page_names_the_list_and_its_save_redraws_it_in_place(): void
     {
-        $this->signInHolding(['access.hardware.view', 'access.hardware.manage', 'system.integrationKey.view', 'system.integrationKey.manage']);
+        $this->signInHolding(['access.hardware.view', 'access.hardwareRelease.view', 'access.hardware.create', 'access.hardware.delete', 'access.hardware.edit', 'access.hardware.endDemonstration', 'access.hardware.installRelease', 'access.hardware.startDemonstration', 'access.hardwareRelease.create', 'access.hardwareRelease.delete', 'system.integrationKey.view', 'system.integrationKey.create', 'system.integrationKey.delete', 'system.integrationKey.edit', 'system.integrationKey.replace']);
         $id = A::id('front');
         $this->api->answer('GET', '/api/v1/hardware', 200, A::list($this->pieces()));
         $page = (string) $this->get('/admin/hardware')->assertOk()->getContent();
@@ -549,7 +549,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
 
     public function test_the_reads_column_says_each_type_the_server_answers_in_words_in_its_order(): void
     {
-        $this->signInHolding(['access.hardware.view']);
+        $this->signInHolding(['access.hardware.view', 'access.hardwareRelease.view']);
         $this->api->answer('GET', '/api/v1/hardware', 200, A::list([['credentialTypes' => ['badge', 'classPass', 'accessCard']] + $this->piece('front', 'Front door'), ['credentialTypes' => ['accessCard']] + $this->piece('mill', 'Mill')]));
 
         $list = InPlace::part((string) $this->get('/admin/hardware')->assertOk()->getContent(), ListHardware::LIST);
@@ -560,7 +560,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
 
     public function test_a_viewer_is_drawn_each_change_disabled_inside_the_list(): void
     {
-        $this->signInHolding(['access.hardware.view']);
+        $this->signInHolding(['access.hardware.view', 'access.hardwareRelease.view']);
         $this->api->answer('GET', '/api/v1/hardware', 200, A::list($this->pieces()));
 
         $list = InPlace::part((string) $this->get('/admin/hardware', InPlace::read(ListHardware::LIST))->assertOk()->getContent(), ListHardware::LIST);
@@ -577,7 +577,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
 
     public function test_the_releases_card_stands_under_the_list_with_its_upload_form_in_one_row_and_each_release_with_delete(): void
     {
-        $this->signInHolding(['access.hardware.view', 'access.hardware.manage']);
+        $this->signInHolding(['access.hardware.view', 'access.hardwareRelease.view', 'access.hardware.create', 'access.hardware.delete', 'access.hardware.edit', 'access.hardware.endDemonstration', 'access.hardware.installRelease', 'access.hardware.startDemonstration', 'access.hardwareRelease.create', 'access.hardwareRelease.delete']);
         $this->api->answer('GET', '/api/v1/hardware', 200, A::list($this->pieces()));
         $this->api->answer('GET', '/api/v1/hardwareReleases', 200, A::list([$this->release('r5', '0.5.0', inUse: true), ['uploadedBy' => null, 'uploadedByIntegrationKeyId' => A::id('uploadKey')] + $this->release('r4', '0.4.0')]));
 
@@ -600,7 +600,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
 
     public function test_with_no_release_the_card_says_so_update_all_is_disabled_until_one_reader_runs_one_and_update_until_one_is_uploaded(): void
     {
-        $this->signInHolding(['access.hardware.view', 'access.hardware.manage']);
+        $this->signInHolding(['access.hardware.view', 'access.hardwareRelease.view', 'access.hardware.create', 'access.hardware.delete', 'access.hardware.edit', 'access.hardware.endDemonstration', 'access.hardware.installRelease', 'access.hardware.startDemonstration', 'access.hardwareRelease.create', 'access.hardwareRelease.delete']);
         $this->api->answer('GET', '/api/v1/hardware', 200, A::list($this->pieces()));
 
         $page = $this->get('/admin/hardware')->assertOk();
@@ -619,7 +619,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
 
     public function test_upload_sends_the_program_as_the_body_at_its_type_and_version_and_redraws_the_card_in_place(): void
     {
-        $this->signInHolding(['access.hardware.view', 'access.hardware.manage']);
+        $this->signInHolding(['access.hardware.view', 'access.hardwareRelease.view', 'access.hardware.create', 'access.hardware.delete', 'access.hardware.edit', 'access.hardware.endDemonstration', 'access.hardware.installRelease', 'access.hardware.startDemonstration', 'access.hardwareRelease.create', 'access.hardwareRelease.delete']);
         $bytes = "\x7fELF\x02\x01\x01program";
         $this->api->answer('PUT', '/api/v1/hardwareTypes/reader/releases/0.5.0', 200, $this->release('r5', '0.5.0'));
 
@@ -640,7 +640,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
 
     public function test_a_refused_upload_is_said_in_the_card_with_its_type_and_version_kept_and_one_with_no_file_sends_nothing(): void
     {
-        $this->signInHolding(['access.hardware.view', 'access.hardware.manage']);
+        $this->signInHolding(['access.hardware.view', 'access.hardwareRelease.view', 'access.hardware.create', 'access.hardware.delete', 'access.hardware.edit', 'access.hardware.endDemonstration', 'access.hardware.installRelease', 'access.hardware.startDemonstration', 'access.hardwareRelease.create', 'access.hardwareRelease.delete']);
         $this->api->answer('PUT', '/api/v1/hardwareTypes/reader/releases/0.5.0', 422, A::refusal('fileRefused', 'That file is not a program this hardware runs.'));
         $this->api->answer('GET', '/api/v1/hardware', 200, A::list($this->pieces()));
 
@@ -657,7 +657,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
 
     public function test_delete_is_sent_behind_its_question_and_a_release_a_reader_runs_is_refused_in_the_card_in_the_servers_words(): void
     {
-        $this->signInHolding(['access.hardware.view', 'access.hardware.manage']);
+        $this->signInHolding(['access.hardware.view', 'access.hardwareRelease.view', 'access.hardware.create', 'access.hardware.delete', 'access.hardware.edit', 'access.hardware.endDemonstration', 'access.hardware.installRelease', 'access.hardware.startDemonstration', 'access.hardwareRelease.create', 'access.hardwareRelease.delete']);
         $path = '/api/v1/hardwareReleases/'.A::id('r5');
         $this->api->answer('DELETE', $path, 422, A::refusal('stillInUse', 'A reader runs this release. Update it to another first.'));
         $this->api->answer('DELETE', $path, 204, null);
@@ -676,7 +676,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
 
     public function test_update_offers_the_releases_of_its_type_the_highest_chosen_marks_going_back_and_sends_the_version_it_showed(): void
     {
-        $this->signInHolding(['access.hardware.view', 'access.hardware.manage']);
+        $this->signInHolding(['access.hardware.view', 'access.hardwareRelease.view', 'access.hardware.create', 'access.hardware.delete', 'access.hardware.edit', 'access.hardware.endDemonstration', 'access.hardware.installRelease', 'access.hardware.startDemonstration', 'access.hardwareRelease.create', 'access.hardwareRelease.delete']);
         $id = A::id('front');
         $this->api->answer('GET', '/api/v1/hardware/'.$id, 200, $this->stating('front', 'Front door', '0.5.0'));
         $this->api->answer('GET', '/api/v1/hardwareReleases', 200, A::list([$this->release('r4', '0.4.0'), $this->release('r6', '0.6.0'), $this->release('r5', '0.5.0', inUse: true)]));
@@ -687,12 +687,12 @@ final class HardwareScreensTest extends AdminScreenTestCase
         $form->assertSee('Update Front door')->assertSee('It runs 0.5.0 now.')->assertSee('<label class="form-label" for="updateVersion">Version</label>', false);
         $form->assertSeeInOrder(['<option value="'.A::id('r6').'" selected>0.6.0</option>', '0.5.0 (it runs this now)', '0.4.0 (goes back from 0.5.0)'], false);
         $form->assertSee('<input type="hidden" name="softwareVersion" value="0.5.0">', false)->assertSee('>Update</button>', false)->assertSee('Cancel');
-        $this->api->answer('PUT', '/api/v1/hardware/'.$id.'/release', 200, ['release' => ['version' => '0.6.0', 'orderedAt' => $this->at('-0 seconds')]] + $this->stating('front', 'Front door', '0.5.0'));
+        $this->api->answer('POST', '/api/v1/hardware/'.$id.'/installRelease', 200, ['release' => ['version' => '0.6.0', 'orderedAt' => $this->at('-0 seconds')]] + $this->stating('front', 'Front door', '0.5.0'));
 
         $this->call('PUT', '/admin/hardware/'.$id.'/release', ['releaseId' => A::id('r6'), 'softwareVersion' => '0.5.0', 'etag' => self::TAG], [], [], InPlace::fromModal('http://localhost/admin/hardware'))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/hardware');
 
-        $sent = $this->api->callsTo('PUT', '/api/v1/hardware/'.$id.'/release');
+        $sent = $this->api->callsTo('POST', '/api/v1/hardware/'.$id.'/installRelease');
         $this->assertSame(['releaseId' => A::id('r6'), 'softwareVersion' => '0.5.0'], $sent[0]['body']);
         $this->assertSame(self::TAG, $sent[0]['headers']['If-Match'] ?? null);
         $this->assertSame('Update to 0.6.0 ordered for Front door.', session(AdminFeedback::DONE));
@@ -700,9 +700,9 @@ final class HardwareScreensTest extends AdminScreenTestCase
 
     public function test_an_update_refused_as_changed_since_is_drawn_again_with_the_version_the_piece_states_now(): void
     {
-        $this->signInHolding(['access.hardware.view', 'access.hardware.manage']);
+        $this->signInHolding(['access.hardware.view', 'access.hardwareRelease.view', 'access.hardware.create', 'access.hardware.delete', 'access.hardware.edit', 'access.hardware.endDemonstration', 'access.hardware.installRelease', 'access.hardware.startDemonstration', 'access.hardwareRelease.create', 'access.hardwareRelease.delete']);
         $id = A::id('front');
-        $this->api->answer('PUT', '/api/v1/hardware/'.$id.'/release', 412, A::refusal('changedSinceRead', 'Someone changed this since you opened it. Open it again and make your change there.'));
+        $this->api->answer('POST', '/api/v1/hardware/'.$id.'/installRelease', 412, A::refusal('changedSinceRead', 'Someone changed this since you opened it. Open it again and make your change there.'));
         $this->api->answer('GET', '/api/v1/hardware/'.$id, 200, $this->stating('front', 'Front door', '0.6.0'));
         $this->api->answer('GET', '/api/v1/hardwareReleases', 200, A::list([$this->release('r6', '0.6.0'), $this->release('r5', '0.5.0')]));
 
@@ -716,7 +716,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
 
     public function test_update_all_offers_only_a_release_some_reader_runs_the_highest_chosen(): void
     {
-        $this->signInHolding(['access.hardware.view', 'access.hardware.manage']);
+        $this->signInHolding(['access.hardware.view', 'access.hardwareRelease.view', 'access.hardware.create', 'access.hardware.delete', 'access.hardware.edit', 'access.hardware.endDemonstration', 'access.hardware.installRelease', 'access.hardware.startDemonstration', 'access.hardwareRelease.create', 'access.hardwareRelease.delete']);
         $this->api->answer('GET', '/api/v1/hardware', 200, A::list([$this->stating('front', 'Front door', '0.4.0'), ['lastSeenAt' => $this->at('-25 hours')] + $this->stating('stale', 'Shed door', '0.4.0', 'offline')]));
         $this->api->answer('GET', '/api/v1/hardwareReleases', 200, A::list([$this->release('r6', '0.6.0'), $this->release('r4', '0.4.0', inUse: true), $this->release('r5', '0.5.0', inUse: true)]));
 
@@ -735,7 +735,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
 
     public function test_update_all_orders_each_reader_seen_lately_and_leaves_out_one_on_a_higher_version_saying_how_many(): void
     {
-        $this->signInHolding(['access.hardware.view', 'access.hardware.manage']);
+        $this->signInHolding(['access.hardware.view', 'access.hardwareRelease.view', 'access.hardware.create', 'access.hardware.delete', 'access.hardware.edit', 'access.hardware.endDemonstration', 'access.hardware.installRelease', 'access.hardware.startDemonstration', 'access.hardwareRelease.create', 'access.hardwareRelease.delete']);
         $this->api->answer('GET', '/api/v1/hardwareReleases', 200, A::list([$this->release('r5', '0.5.0', inUse: true)]));
         $this->api->answer('GET', '/api/v1/hardware', 200, A::list([
             $this->stating('front', 'Front door', '0.4.0'),
@@ -747,36 +747,36 @@ final class HardwareScreensTest extends AdminScreenTestCase
             ['type' => 'wallDisplay'] + $this->stating('wall', 'Lobby screen', '0.4.0'),
         ]));
         foreach (['front', 'back'] as $word) {
-            $this->api->answer('PUT', '/api/v1/hardware/'.A::id($word).'/release', 200, $this->stating($word, 'Ordered', '0.4.0'));
+            $this->api->answer('POST', '/api/v1/hardware/'.A::id($word).'/installRelease', 200, $this->stating($word, 'Ordered', '0.4.0'));
         }
 
         $drawn = ['front' => '0.4.0', 'back' => null, 'high' => '0.6.0', 'same' => '0.5', 'stale' => '0.4.0', 'wall' => '0.4.0'];
         $this->call('POST', '/admin/hardware/updates', $this->updateAllForm($drawn), [], [], InPlace::fromModal('http://localhost/admin/hardware'))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/hardware');
 
-        $this->assertSame(['releaseId' => A::id('r5'), 'softwareVersion' => '0.4.0'], $this->api->callsTo('PUT', '/api/v1/hardware/'.A::id('front').'/release')[0]['body']);
-        $this->assertSame(['releaseId' => A::id('r5'), 'softwareVersion' => null], $this->api->callsTo('PUT', '/api/v1/hardware/'.A::id('back').'/release')[0]['body']);
-        $this->assertSame('"rf00000000000000000000000000000f1"', $this->api->callsTo('PUT', '/api/v1/hardware/'.A::id('front').'/release')[0]['headers']['If-Match'] ?? null, 'Each order carries the tag the form was drawn with for its piece.');
+        $this->assertSame(['releaseId' => A::id('r5'), 'softwareVersion' => '0.4.0'], $this->api->callsTo('POST', '/api/v1/hardware/'.A::id('front').'/installRelease')[0]['body']);
+        $this->assertSame(['releaseId' => A::id('r5'), 'softwareVersion' => null], $this->api->callsTo('POST', '/api/v1/hardware/'.A::id('back').'/installRelease')[0]['body']);
+        $this->assertSame('"rf00000000000000000000000000000f1"', $this->api->callsTo('POST', '/api/v1/hardware/'.A::id('front').'/installRelease')[0]['headers']['If-Match'] ?? null, 'Each order carries the tag the form was drawn with for its piece.');
         foreach (['high', 'same', 'stale', 'new', 'wall'] as $word) {
-            $this->assertSame([], $this->api->callsTo('PUT', '/api/v1/hardware/'.A::id($word).'/release'), $word.' is not ordered.');
+            $this->assertSame([], $this->api->callsTo('POST', '/api/v1/hardware/'.A::id($word).'/installRelease'), $word.' is not ordered.');
         }
         $this->assertSame('Update ordered for 2 readers. 1 left out: it runs a higher version. Update it on its row to go back. 1 already runs 0.5.0.', session(AdminFeedback::DONE));
     }
 
     public function test_update_all_says_how_many_were_refused_with_the_first_refusal_in_the_form_which_stays_open(): void
     {
-        $this->signInHolding(['access.hardware.view', 'access.hardware.manage']);
+        $this->signInHolding(['access.hardware.view', 'access.hardwareRelease.view', 'access.hardware.create', 'access.hardware.delete', 'access.hardware.edit', 'access.hardware.endDemonstration', 'access.hardware.installRelease', 'access.hardware.startDemonstration', 'access.hardwareRelease.create', 'access.hardwareRelease.delete']);
         $this->api->answer('GET', '/api/v1/hardwareReleases', 200, A::list([$this->release('r5', '0.5.0', inUse: true)]));
         $this->api->answer('GET', '/api/v1/hardware', 200, A::list([$this->stating('front', 'Front door', '0.4.0'), $this->stating('back', 'Back door', '0.4.1'), $this->stating('side', 'Side door', '0.4.0')]));
-        $this->api->answer('PUT', '/api/v1/hardware/'.A::id('front').'/release', 200, $this->stating('front', 'Front door', '0.4.0'));
-        $this->api->answer('PUT', '/api/v1/hardware/'.A::id('back').'/release', 412, A::refusal('changedSinceRead', 'Someone changed this since you opened it. Open it again and make your change there.'));
-        $this->api->answer('PUT', '/api/v1/hardware/'.A::id('side').'/release', 422, A::refusal('unknownReference', 'That release is gone. Choose another.'));
+        $this->api->answer('POST', '/api/v1/hardware/'.A::id('front').'/installRelease', 200, $this->stating('front', 'Front door', '0.4.0'));
+        $this->api->answer('POST', '/api/v1/hardware/'.A::id('back').'/installRelease', 412, A::refusal('changedSinceRead', 'Someone changed this since you opened it. Open it again and make your change there.'));
+        $this->api->answer('POST', '/api/v1/hardware/'.A::id('side').'/installRelease', 422, A::refusal('unknownReference', 'That release is gone. Choose another.'));
 
         $this->call('POST', '/admin/hardware/updates', $this->updateAllForm(['front' => '0.4.0', 'back' => '0.4.0', 'side' => '0.4.0']), [], [], InPlace::fromModal('http://localhost/admin/hardware'))
             ->assertRedirect('http://localhost/admin/hardware/updates');
 
-        $this->assertSame(['releaseId' => A::id('r5'), 'softwareVersion' => '0.4.0'], $this->api->callsTo('PUT', '/api/v1/hardware/'.A::id('back').'/release')[0]['body'], 'The order is held to the version the form showed.');
-        $this->assertCount(1, $this->api->callsTo('PUT', '/api/v1/hardware/'.A::id('back').'/release'), 'An order changed since is made again from the form opened again.');
+        $this->assertSame(['releaseId' => A::id('r5'), 'softwareVersion' => '0.4.0'], $this->api->callsTo('POST', '/api/v1/hardware/'.A::id('back').'/installRelease')[0]['body'], 'The order is held to the version the form showed.');
+        $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/hardware/'.A::id('back').'/installRelease'), 'An order changed since is made again from the form opened again.');
         $this->api->answer('GET', '/api/v1/hardware', 200, A::list([$this->stating('front', 'Front door', '0.4.0')]));
         $form = $this->get('/admin/hardware/updates')->assertOk();
         $form->assertSeeInOrder(['data-mh-modal-refusal', 'Update ordered for 1 of 3 readers. 2 refused. Back door: Someone changed this since you opened it.'], false);
@@ -784,7 +784,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
 
     public function test_the_version_column_says_an_update_pending_or_not_taken_and_the_status_column_each_fault_escaped_on_one_line(): void
     {
-        $this->signInHolding(['access.hardware.view']);
+        $this->signInHolding(['access.hardware.view', 'access.hardwareRelease.view']);
         $ordered = $this->at('-10 minutes');
         $long = str_repeat('The latch did not answer. ', 12);
         $this->api->answer('GET', '/api/v1/hardware', 200, A::list([
@@ -809,7 +809,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
 
     public function test_upload_delete_update_and_update_all_are_drawn_disabled_without_the_permission_to_manage_hardware(): void
     {
-        $this->signInHolding(['access.hardware.view']);
+        $this->signInHolding(['access.hardware.view', 'access.hardwareRelease.view']);
         $this->api->answer('GET', '/api/v1/hardware', 200, A::list($this->pieces()));
         $this->api->answer('GET', '/api/v1/hardwareReleases', 200, A::list([$this->release('r5', '0.5.0', inUse: true)]));
 
@@ -823,7 +823,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
 
     public function test_a_read_of_the_list_redraws_the_version_and_status_columns_and_the_head_with_update_all(): void
     {
-        $this->signInHolding(['access.hardware.view', 'access.hardware.manage']);
+        $this->signInHolding(['access.hardware.view', 'access.hardwareRelease.view', 'access.hardware.create', 'access.hardware.delete', 'access.hardware.edit', 'access.hardware.endDemonstration', 'access.hardware.installRelease', 'access.hardware.startDemonstration', 'access.hardwareRelease.create', 'access.hardwareRelease.delete']);
         $this->api->answer('GET', '/api/v1/hardwareReleases', 200, A::list([$this->release('r5', '0.5.0', inUse: true)]));
         $this->api->answer('GET', '/api/v1/hardware', 200, A::list([['release' => ['version' => '0.5.0', 'orderedAt' => $this->at('-1 minute')], 'faults' => [['code' => 'updateFailed', 'part' => 'update', 'text' => 'Download cut off']], 'faultsReportedAt' => $this->at('-5 seconds')] + $this->stating('front', 'Front door', '0.4.0')]));
 
@@ -956,7 +956,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
     private function made(string $word, string $name): array
     {
         return [
-            'integrationKey' => ['hardware' => $this->keyHardware($word, $name), 'heartbeatIntervalSeconds' => 30, 'allowedNetworks' => ['buildingNetwork' => true, 'ranges' => []]] + A::integrationKey('newKey', $name, ['access.check.start']),
+            'integrationKey' => ['hardware' => $this->keyHardware($word, $name), 'heartbeatIntervalSeconds' => 30, 'allowedNetworks' => ['buildingNetwork' => true, 'ranges' => []]] + A::integrationKey('newKey', $name, ['access.access.check', 'access.toolSession.end']),
             'key' => self::KEY, 'etag' => '"r7f3e2d1c0b9a8f7e6d5c4b3a29180706"', 'serverAddress' => self::SERVER, 'qrCode' => self::IMAGE,
         ];
     }

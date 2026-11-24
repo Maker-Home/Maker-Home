@@ -52,7 +52,7 @@ final class SystemReportsTest extends ReportsTestCase
         $faults->record($first, 'messageTransportInterface.send', PluginFaultType::Threw, 'It threw again.');
         $faults->record($first, 'messageTransportInterface.send', PluginFaultType::TimedOut, 'It took too long.');
         $faults->record($second, 'messageTransportInterface.selfTest', PluginFaultType::Nonsense, 'A value it answered breaks its contract.');
-        [, $as] = $this->signedIn([Permission::ReportsReportRun, Permission::SystemPluginView]);
+        [, $as] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::SystemPluginFaultView, Permission::SystemPluginSettingView]);
 
         $response = $this->runReport('pluginFaults', ['from' => $this->day(-1), 'to' => $this->day(0), 'comparePrevious' => true], $as);
 
@@ -71,7 +71,7 @@ final class SystemReportsTest extends ReportsTestCase
     public function test_failed_jobs_count_a_failed_item_by_its_type_and_drop_it_once_it_is_tried_again(): void
     {
         $queue = 'report-'.$this->ids->next()->value;
-        [, $as] = $this->signedIn([Permission::ReportsReportRun, Permission::SystemJobView]);
+        [, $as] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::SystemJobView, Permission::SystemScheduledJobView]);
         $before = $this->failedOfType($as);
         $item = $this->failedItem($queue);
 

@@ -25,7 +25,7 @@ final class EventWritesAnswerTheReadTest extends InstructorClassActsTestCase
     public function test_a_write_answers_what_reading_the_event_answers_its_caller_and_an_online_link_to_an_admin_alone(): void
     {
         [$event, $teacher] = $this->taughtEvent();
-        [, $admin] = $this->signedIn([Permission::EventsEventManage, Permission::EventsEventViewAll]);
+        [, $admin] = $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView]);
         [, $asTeacher] = $this->signedIn(person: $teacher);
         $online = ['meetings' => [['startsAt' => $this->at(10)->format('Y-m-d\TH:i:s\Z'), 'endsAt' => $this->at(10)->modify('+2 hours')->format('Y-m-d\TH:i:s\Z')]], 'place' => ['type' => 'online', 'onlineLink' => 'https://meet.example.org/night'], 'reason' => 'It moves online.'];
 
@@ -44,13 +44,13 @@ final class EventWritesAnswerTheReadTest extends InstructorClassActsTestCase
     {
         $class = $this->aClass(5);
         $this->teach($class, [$this->people->withSignIn()]);
-        [, $admin] = $this->signedIn([Permission::EventsEventManage, Permission::EventsEventViewAll]);
-        [, $paid] = $this->signedIn([Permission::EventsEventManage, Permission::EventsEventViewAll, Permission::MoneyInstructorPayView]);
+        [, $admin] = $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView]);
+        [, $paid] = $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::MoneyInstructorEarningView, Permission::MoneyInstructorPaymentView]);
 
         $this->assertArrayNotHasKey('payArrangement', (array) $this->callOperationFromRead('PATCH', '/api/v1/events/'.$class->public_id, ['access' => self::ACCESS], $admin)->assertStatus(200)->json());
         $this->assertArrayHasKey('payArrangement', (array) $this->callOperationFromRead('PATCH', '/api/v1/events/'.$class->public_id, ['access' => self::ACCESS], $paid)->assertStatus(200)->json());
 
-        $repeats = (array) $this->callOperationFromRead('POST', '/api/v1/events/'.$class->public_id.'/repeats', ['recurrence' => ['frequency' => 'weekly', 'count' => 3]], [...$paid, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])->assertStatus(201)->json('items');
+        $repeats = (array) $this->callOperationFromRead('POST', '/api/v1/events/'.$class->public_id.'/repeat', ['recurrence' => ['frequency' => 'weekly', 'count' => 3]], [...$paid, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])->assertStatus(201)->json('items');
         $this->assertCount(2, $repeats);
         foreach ($repeats as $made) {
             $this->assertSame($this->callOperation('GET', '/api/v1/events/'.$made['id'], headers: $paid)->assertStatus(200)->json(), $made);
@@ -63,11 +63,11 @@ final class EventWritesAnswerTheReadTest extends InstructorClassActsTestCase
         [$byAdmin] = $this->taughtClass(2);
         [$byTeacher, $teacher] = $this->taughtClass(2);
         $this->travelTo(CarbonImmutable::instance($this->meetings($byTeacher)[0]->starts_at)->addMinutes(30));
-        [, $admin] = $this->signedIn([Permission::EventsEventViewAll, Permission::EventsRosterView, Permission::EventsAttendanceTake, Permission::EventsRegistrationViewAll, Permission::MembersPersonView]);
+        [, $admin] = $this->signedIn([Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::EventsEventRosterView, Permission::EventsEventSubmitAttendance, Permission::EventsEventAttendanceEdit, Permission::EventsEventCheckInDelete, Permission::EventsEventCheckInEdit, Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         [, $asTeacher] = $this->signedIn(person: $teacher);
 
-        $submitted = $this->callOperationFromRead('POST', '/api/v1/events/'.$byAdmin->public_id.'/attendanceSubmission', headers: [...$admin, 'Idempotency-Key' => 'submit-'.$this->unknownId()->value])->assertStatus(200);
-        $taught = $this->callOperationFromRead('POST', '/api/v1/events/'.$byTeacher->public_id.'/attendanceSubmission', headers: [...$asTeacher, 'Idempotency-Key' => 'submit-'.$this->unknownId()->value])->assertStatus(200);
+        $submitted = $this->callOperationFromRead('POST', '/api/v1/events/'.$byAdmin->public_id.'/submitAttendance', headers: [...$admin, 'Idempotency-Key' => 'submit-'.$this->unknownId()->value])->assertStatus(200);
+        $taught = $this->callOperationFromRead('POST', '/api/v1/events/'.$byTeacher->public_id.'/submitAttendance', headers: [...$asTeacher, 'Idempotency-Key' => 'submit-'.$this->unknownId()->value])->assertStatus(200);
 
         $this->assertSame($this->callOperation('GET', '/api/v1/events/'.$byAdmin->public_id, headers: $admin)->assertStatus(200)->json(), $submitted->json(), 'The admin is answered what the read answers them.');
         $submitted->assertJsonPath('state', 'published')->assertJsonPath('mayTakeAttendance', true);
@@ -83,8 +83,8 @@ final class EventWritesAnswerTheReadTest extends InstructorClassActsTestCase
     public function test_a_key_that_manages_events_and_sees_pay_and_the_tax_table_but_does_not_read_every_event_is_answered_none_of_the_admins_facts(): void
     {
         [$event] = $this->taughtEvent();
-        $without = ['MH-Integration-Key' => KeysAlone::make($this->app, $this->people, [Permission::EventsEventManage, Permission::MoneyInstructorPayView, Permission::MoneyTaxTableView])->text->text()];
-        $with = ['MH-Integration-Key' => KeysAlone::make($this->app, $this->people, [Permission::EventsEventManage, Permission::EventsEventViewAll, Permission::MoneyInstructorPayView, Permission::MoneyTaxTableView])->text->text()];
+        $without = ['MH-Integration-Key' => KeysAlone::make($this->app, $this->people, [Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::MoneyInstructorEarningView, Permission::MoneyInstructorPaymentView, Permission::MoneyTaxTableView])->text->text()];
+        $with = ['MH-Integration-Key' => KeysAlone::make($this->app, $this->people, [Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::MoneyInstructorEarningView, Permission::MoneyInstructorPaymentView, Permission::MoneyTaxTableView])->text->text()];
         $facts = ['state', 'private', 'onlineLink', 'lengthSeconds', 'recordedAt', 'createdAt', 'publishedAt', 'firstOfRunId', 'runEndsOn', 'recurrence', 'access', 'waitlistModeOwn', 'instructorsNotCertified', 'mayTakeAttendance', 'payArrangement', 'listings', 'taxClasses'];
 
         $given = (array) $this->callOperationFromRead('PATCH', '/api/v1/events/'.$event->public_id, ['access' => self::ACCESS], $with)->assertStatus(200)->json();

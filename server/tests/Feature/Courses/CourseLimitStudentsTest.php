@@ -41,7 +41,7 @@ use Symfony\Component\HttpFoundation\Response;
 final class CourseLimitStudentsTest extends StudentsTestCase
 {
     /** The four permissions about a person that may be limited to a course. */
-    private const array ABOUT_A_PERSON = [Permission::MembersIdentityCheckRecord, Permission::MembersIdentityCheckView, Permission::AccessAccessCardView, Permission::AccessAccessCardAssign];
+    private const array ABOUT_A_PERSON = [Permission::MembersIdentityCheckCreate, Permission::MembersIdentityCheckView, Permission::AccessAccessCardView, Permission::AccessAccessCardCreate];
 
     #[\Override]
     protected function setUp(): void
@@ -122,7 +122,7 @@ final class CourseLimitStudentsTest extends StudentsTestCase
         $this->limitedRole($outsider, $course);
         $this->limitedRole($guide, $course);
         // Who sees everyone's names, so only the limit stands between them and the person.
-        $this->give($outsider, [Permission::MembersPersonView]);
+        $this->give($outsider, [Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $outside = $this->live($outsider);
         $this->readPerson($waiting, $outside)->assertStatus(200);
 
@@ -137,7 +137,7 @@ final class CourseLimitStudentsTest extends StudentsTestCase
     public function test_a_card_is_assigned_to_a_student_by_the_certification_within_the_course_and_refused_for_anyone_else(): void
     {
         [$course, , $orientation, $guide] = $this->guided();
-        $this->carries($course, ['certifications' => Level::Edit, PermissionArea::Access->value => Level::View], [Permission::MembersIdentityCheckRecord, Permission::MembersIdentityCheckView, Permission::AccessAccessCardAssign]);
+        $this->carries($course, ['certifications' => Level::Edit, PermissionArea::Access->value => Level::View], [Permission::MembersIdentityCheckCreate, Permission::MembersIdentityCheckView, Permission::AccessAccessCardCreate]);
         $waiting = $this->member(null);
         $completed = $this->member(null);
         $this->holds($completed, $orientation);
@@ -156,7 +156,7 @@ final class CourseLimitStudentsTest extends StudentsTestCase
     public function test_a_holder_off_the_courses_list_still_named_on_a_class_reaches_none_of_its_registrants_by_the_limit(): void
     {
         [$course, $event, , $guide] = $this->guided();
-        $this->carries($course, ['certifications' => Level::Edit, PermissionArea::Access->value => Level::View], [Permission::MembersIdentityCheckRecord, Permission::MembersIdentityCheckView, Permission::AccessAccessCardAssign]);
+        $this->carries($course, ['certifications' => Level::Edit, PermissionArea::Access->value => Level::View], [Permission::MembersIdentityCheckCreate, Permission::MembersIdentityCheckView, Permission::AccessAccessCardCreate]);
         $registrant = $this->member(null);
         $this->registered($event, $registrant);
         $this->limitedRole($guide, $course);
@@ -182,7 +182,7 @@ final class CourseLimitStudentsTest extends StudentsTestCase
         [$event, $course, $orientation] = $this->scopedClass(RosterScope::NotCompleted, idCheck: true);
         $guide = $this->member(null);
         $this->teach($event, [$guide]);
-        $this->carries($course, ['certifications' => Level::Edit], [Permission::MembersIdentityCheckRecord, Permission::MembersIdentityCheckView]);
+        $this->carries($course, ['certifications' => Level::Edit], [Permission::MembersIdentityCheckCreate, Permission::MembersIdentityCheckView]);
 
         return [$course, $event, $orientation, $guide];
     }

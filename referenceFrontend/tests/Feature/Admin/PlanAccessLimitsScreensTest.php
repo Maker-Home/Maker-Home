@@ -43,7 +43,7 @@ final class PlanAccessLimitsScreensTest extends AdminTestCase
 
     public function test_the_areas_card_says_every_area_and_the_hours_card_every_hour_where_the_plan_names_none_and_neither_has_a_press(): void
     {
-        $this->holding(PermissionKey::MembersPlanView, PermissionKey::MoneyPlanManage, PermissionKey::AccessAreaView);
+        $this->holding(PermissionKey::MembersPlanView, PermissionKey::MembersPlanCreate, PermissionKey::MembersPlanEdit, PermissionKey::AccessAreaView);
         $this->scriptPlan(self::plan(self::PLAN));
 
         $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
@@ -58,7 +58,7 @@ final class PlanAccessLimitsScreensTest extends AdminTestCase
 
     public function test_the_cards_name_each_area_with_a_link_to_its_page_and_each_period_in_words(): void
     {
-        $this->holding(PermissionKey::MembersPlanView, PermissionKey::MoneyPlanManage, PermissionKey::AccessAreaView);
+        $this->holding(PermissionKey::MembersPlanView, PermissionKey::MembersPlanCreate, PermissionKey::MembersPlanEdit, PermissionKey::AccessAreaView);
         $this->scriptPlan(self::plan(self::PLAN, ['areas' => [self::summary('laser', 'Glass shop'), self::summary('wood', 'Wood shop')],
             'hours' => [self::period('monday', '09:00', '17:00'), self::period('friday', '18:00', '24:00')]]));
 
@@ -70,7 +70,7 @@ final class PlanAccessLimitsScreensTest extends AdminTestCase
 
     public function test_the_plans_edit_draws_the_group_areas_as_the_tree_and_the_group_hours_as_rows_after_its_own_fields(): void
     {
-        $this->holding(PermissionKey::MembersPlanView, PermissionKey::MoneyPlanManage, PermissionKey::AccessAreaView);
+        $this->holding(PermissionKey::MembersPlanView, PermissionKey::MembersPlanCreate, PermissionKey::MembersPlanEdit, PermissionKey::AccessAreaView);
         $this->scriptPlan(self::plan(self::PLAN, ['areas' => [self::summary('old', 'Old shop'), self::summary('wood', 'Wood shop')],
             'hours' => [self::period('monday', '09:00', '17:00'), self::period('tuesday', '09:00', '17:00')]]));
 
@@ -94,7 +94,7 @@ final class PlanAccessLimitsScreensTest extends AdminTestCase
 
     public function test_a_form_sent_as_drawn_calls_nothing_and_ticks_in_another_order_are_no_change(): void
     {
-        $this->holding(PermissionKey::MembersPlanView, PermissionKey::MoneyPlanManage, PermissionKey::AccessAreaView);
+        $this->holding(PermissionKey::MembersPlanView, PermissionKey::MembersPlanCreate, PermissionKey::MembersPlanEdit, PermissionKey::AccessAreaView);
         $this->scriptPlan(self::plan(self::PLAN, ['areas' => [self::summary('laser', 'Glass shop'), self::summary('wood', 'Wood shop')], 'hours' => [self::period('monday', '09:00', '17:00')]]));
         $form = self::fieldsOf((string) $this->get(self::PAGE)->assertOk()->getContent());
         $ticked = is_array($form['areaIds'] ?? null) ? $form['areaIds'] : [];
@@ -108,7 +108,7 @@ final class PlanAccessLimitsScreensTest extends AdminTestCase
 
     public function test_only_the_group_that_changed_is_sent_with_the_tag_the_form_was_drawn_with(): void
     {
-        $this->holding(PermissionKey::MembersPlanView, PermissionKey::MoneyPlanManage, PermissionKey::AccessAreaView);
+        $this->holding(PermissionKey::MembersPlanView, PermissionKey::MembersPlanCreate, PermissionKey::MembersPlanEdit, PermissionKey::AccessAreaView);
         $this->scriptPlan(self::plan(self::PLAN, ['hours' => [self::period('monday', '09:00', '17:00')]]));
         $this->api->answer('PATCH', self::PATH, 200, self::plan(self::PLAN, ['etag' => self::TAG_ONE]));
         $form = self::fieldsOf((string) $this->get(self::PAGE)->assertOk()->getContent());
@@ -123,7 +123,7 @@ final class PlanAccessLimitsScreensTest extends AdminTestCase
 
     public function test_a_save_sends_the_plans_fields_its_areas_and_its_hours_in_one_call_with_the_tag_the_form_was_drawn_with(): void
     {
-        $this->holding(PermissionKey::MembersPlanView, PermissionKey::MoneyPlanManage, PermissionKey::AccessAreaView);
+        $this->holding(PermissionKey::MembersPlanView, PermissionKey::MembersPlanCreate, PermissionKey::MembersPlanEdit, PermissionKey::AccessAreaView);
         $this->scriptPlan(self::plan(self::PLAN, ['areas' => [self::summary('wood', 'Wood shop')]]));
         $this->api->answer('PATCH', self::PATH, 200, self::plan(self::PLAN, ['etag' => self::TAG_ONE, 'name' => 'Renamed']));
         $form = self::fieldsOf((string) $this->get(self::PAGE)->assertOk()->getContent());
@@ -138,7 +138,7 @@ final class PlanAccessLimitsScreensTest extends AdminTestCase
 
     public function test_no_area_ticked_where_some_were_granted_sends_an_empty_list(): void
     {
-        $this->holding(PermissionKey::MembersPlanView, PermissionKey::MoneyPlanManage, PermissionKey::AccessAreaView);
+        $this->holding(PermissionKey::MembersPlanView, PermissionKey::MembersPlanCreate, PermissionKey::MembersPlanEdit, PermissionKey::AccessAreaView);
         $this->scriptPlan(self::plan(self::PLAN, ['areas' => [self::summary('wood', 'Wood shop')]]));
         $this->api->answer('PATCH', self::PATH, 200, self::plan(self::PLAN, ['etag' => self::TAG_ONE]));
         $form = self::fieldsOf((string) $this->get(self::PAGE)->assertOk()->getContent());
@@ -151,7 +151,7 @@ final class PlanAccessLimitsScreensTest extends AdminTestCase
 
     public function test_a_group_that_did_not_arrive_is_not_sent_as_cleared(): void
     {
-        $this->holding(PermissionKey::MembersPlanView, PermissionKey::MoneyPlanManage, PermissionKey::AccessAreaView);
+        $this->holding(PermissionKey::MembersPlanView, PermissionKey::MembersPlanCreate, PermissionKey::MembersPlanEdit, PermissionKey::AccessAreaView);
         $this->scriptPlan(self::plan(self::PLAN, ['areas' => [self::summary('wood', 'Wood shop')], 'hours' => [self::period('monday', '09:00', '17:00')]]));
         $this->api->answer('PATCH', self::PATH, 200, self::plan(self::PLAN, ['etag' => self::TAG_ONE, 'name' => 'Renamed']));
         $form = self::fieldsOf((string) $this->get(self::PAGE)->assertOk()->getContent());
@@ -164,7 +164,7 @@ final class PlanAccessLimitsScreensTest extends AdminTestCase
 
     public function test_hours_refused_change_nothing_and_draw_the_form_with_what_was_typed_and_the_refusal_beside_its_row(): void
     {
-        $this->holding(PermissionKey::MembersPlanView, PermissionKey::MoneyPlanManage, PermissionKey::AccessAreaView);
+        $this->holding(PermissionKey::MembersPlanView, PermissionKey::MembersPlanCreate, PermissionKey::MembersPlanEdit, PermissionKey::AccessAreaView);
         $this->scriptPlan(self::plan(self::PLAN));
         $form = self::fieldsOf((string) $this->get(self::PAGE)->assertOk()->getContent());
         $this->api->answer('PATCH', self::PATH, 400, self::refusal('malformed', 'A period has to close after it opens.', ['hours.1.closes' => 'Give a time after it opens.']));
@@ -189,7 +189,7 @@ final class PlanAccessLimitsScreensTest extends AdminTestCase
 
     public function test_areas_refused_keep_what_was_ticked_and_the_hours_typed(): void
     {
-        $this->holding(PermissionKey::MembersPlanView, PermissionKey::MoneyPlanManage, PermissionKey::AccessAreaView);
+        $this->holding(PermissionKey::MembersPlanView, PermissionKey::MembersPlanCreate, PermissionKey::MembersPlanEdit, PermissionKey::AccessAreaView);
         $this->scriptPlan(self::plan(self::PLAN));
         $form = self::fieldsOf((string) $this->get(self::PAGE)->assertOk()->getContent());
         $this->api->answer('PATCH', self::PATH, 422, self::refusal('unknownReference', 'One of the areas is not one you can choose.', ['areaIds.1' => 'This area is not one you can choose.']));
@@ -229,7 +229,7 @@ final class PlanAccessLimitsScreensTest extends AdminTestCase
 
     public function test_areas_are_drawn_disabled_for_who_may_not_see_areas_and_never_sent(): void
     {
-        $this->holding(PermissionKey::MembersPlanView, PermissionKey::MoneyPlanManage);
+        $this->holding(PermissionKey::MembersPlanView, PermissionKey::MembersPlanCreate, PermissionKey::MembersPlanEdit);
         $this->scriptPlan(self::plan(self::PLAN, ['areas' => [self::summary('wood', 'Wood shop')]]));
         $this->api->answer('PATCH', self::PATH, 200, self::plan(self::PLAN, ['etag' => self::TAG_ONE]));
 
@@ -267,7 +267,7 @@ final class PlanAccessLimitsScreensTest extends AdminTestCase
 
     public function test_saving_acts_in_place_and_redraws_the_cards_and_the_form_with_the_new_tag(): void
     {
-        $this->holding(PermissionKey::MembersPlanView, PermissionKey::MoneyPlanManage, PermissionKey::AccessAreaView);
+        $this->holding(PermissionKey::MembersPlanView, PermissionKey::MembersPlanCreate, PermissionKey::MembersPlanEdit, PermissionKey::AccessAreaView);
         $after = self::plan(self::PLAN, ['etag' => self::TAG_ONE, 'hours' => [self::period('saturday', '10:00', '24:00')]]);
         $this->api->answer('PATCH', self::PATH, 200, $after);
         $this->scriptPlan($after);
@@ -285,7 +285,7 @@ final class PlanAccessLimitsScreensTest extends AdminTestCase
 
     public function test_add_hours_with_script_off_saves_nothing_and_draws_the_form_with_one_row_more(): void
     {
-        $this->holding(PermissionKey::MembersPlanView, PermissionKey::MoneyPlanManage, PermissionKey::AccessAreaView);
+        $this->holding(PermissionKey::MembersPlanView, PermissionKey::MembersPlanCreate, PermissionKey::MembersPlanEdit, PermissionKey::AccessAreaView);
         $this->scriptPlan(self::plan(self::PLAN));
 
         $this->post(self::PAGE, [...self::drawnForm(), 'hours' => [0 => self::period('monday', '09:00', '17:00')], Repeater::FIELD => 'add hours'])->assertRedirect(self::PAGE);
@@ -298,7 +298,7 @@ final class PlanAccessLimitsScreensTest extends AdminTestCase
 
     public function test_the_old_forms_of_areas_and_hours_are_gone(): void
     {
-        $this->holding(PermissionKey::MembersPlanView, PermissionKey::MoneyPlanManage, PermissionKey::AccessAreaView);
+        $this->holding(PermissionKey::MembersPlanView, PermissionKey::MembersPlanCreate, PermissionKey::MembersPlanEdit, PermissionKey::AccessAreaView);
 
         $this->get(self::PAGE.'/areas/edit')->assertNotFound();
         $this->get(self::PAGE.'/hours/edit')->assertNotFound();
@@ -309,7 +309,7 @@ final class PlanAccessLimitsScreensTest extends AdminTestCase
 
     public function test_a_new_plan_offers_both_groups_and_is_made_with_its_areas_and_hours_in_one_call(): void
     {
-        $this->holding(PermissionKey::MoneyPlanManage, PermissionKey::AccessAreaView);
+        $this->holding(PermissionKey::MembersPlanCreate, PermissionKey::MembersPlanEdit, PermissionKey::AccessAreaView);
         $this->scriptAreas();
         $this->api->answer('POST', '/api/v1/plans', 201, self::plan(self::PLAN));
 
@@ -328,7 +328,7 @@ final class PlanAccessLimitsScreensTest extends AdminTestCase
 
     public function test_a_new_plan_with_no_area_ticked_and_no_hours_sends_neither(): void
     {
-        $this->holding(PermissionKey::MoneyPlanManage, PermissionKey::AccessAreaView);
+        $this->holding(PermissionKey::MembersPlanCreate, PermissionKey::MembersPlanEdit, PermissionKey::AccessAreaView);
         $this->scriptAreas();
         $this->api->answer('POST', '/api/v1/plans', 201, self::plan(self::PLAN));
         $form = self::fieldsOf((string) $this->get('/admin/plans/new')->assertOk()->getContent());
@@ -344,7 +344,7 @@ final class PlanAccessLimitsScreensTest extends AdminTestCase
 
     public function test_hours_refused_make_no_plan_and_draw_the_new_plans_form_with_what_was_typed(): void
     {
-        $this->holding(PermissionKey::MembersPlanView, PermissionKey::MoneyPlanManage, PermissionKey::AccessAreaView);
+        $this->holding(PermissionKey::MembersPlanView, PermissionKey::MembersPlanCreate, PermissionKey::MembersPlanEdit, PermissionKey::AccessAreaView);
         $this->scriptAreas();
         $this->api->answer('POST', '/api/v1/plans', 400, self::refusal('malformed', 'A period has to close after it opens.', ['hours.0.closes' => 'Give a time after it opens.']));
         $form = self::fieldsOf((string) $this->get('/admin/plans/new')->assertOk()->getContent());
@@ -360,7 +360,7 @@ final class PlanAccessLimitsScreensTest extends AdminTestCase
 
     public function test_areas_refused_make_no_plan_keep_what_was_typed_and_the_second_press_makes_it(): void
     {
-        $this->holding(PermissionKey::MembersPlanView, PermissionKey::MoneyPlanManage, PermissionKey::AccessAreaView);
+        $this->holding(PermissionKey::MembersPlanView, PermissionKey::MembersPlanCreate, PermissionKey::MembersPlanEdit, PermissionKey::AccessAreaView);
         $this->scriptAreas();
         $this->api->answer('POST', '/api/v1/plans', 422, self::refusal('unknownReference', 'One of the areas is not one you can choose.', ['areaIds.0' => 'This area is not one you can choose.']));
         $this->api->answer('POST', '/api/v1/plans', 201, self::plan(self::PLAN, ['name' => 'Plan A']));
@@ -382,7 +382,7 @@ final class PlanAccessLimitsScreensTest extends AdminTestCase
 
     public function test_a_new_plan_pressed_again_with_the_same_key_says_it_was_created(): void
     {
-        $this->holding(PermissionKey::MembersPlanView, PermissionKey::MoneyPlanManage, PermissionKey::AccessAreaView);
+        $this->holding(PermissionKey::MembersPlanView, PermissionKey::MembersPlanCreate, PermissionKey::MembersPlanEdit, PermissionKey::AccessAreaView);
         $this->scriptAreas();
         $made = self::plan(self::PLAN, ['name' => 'Plan A', 'areas' => [self::summary('laser', 'Glass shop')]]);
         $this->api->answer('POST', '/api/v1/plans', 201, $made);
@@ -402,7 +402,7 @@ final class PlanAccessLimitsScreensTest extends AdminTestCase
 
     public function test_hours_rows_in_another_order_are_no_change(): void
     {
-        $this->holding(PermissionKey::MembersPlanView, PermissionKey::MoneyPlanManage, PermissionKey::AccessAreaView);
+        $this->holding(PermissionKey::MembersPlanView, PermissionKey::MembersPlanCreate, PermissionKey::MembersPlanEdit, PermissionKey::AccessAreaView);
         $this->scriptPlan(self::plan(self::PLAN, ['hours' => [self::period('monday', '09:00', '17:00'), self::period('friday', '18:00', '24:00')]]));
         $form = self::fieldsOf((string) $this->get(self::PAGE)->assertOk()->getContent());
 
@@ -414,7 +414,7 @@ final class PlanAccessLimitsScreensTest extends AdminTestCase
 
     public function test_a_stale_refusal_changes_nothing_and_says_someone_changed_the_plan(): void
     {
-        $this->holding(PermissionKey::MembersPlanView, PermissionKey::MoneyPlanManage, PermissionKey::AccessAreaView);
+        $this->holding(PermissionKey::MembersPlanView, PermissionKey::MembersPlanCreate, PermissionKey::MembersPlanEdit, PermissionKey::AccessAreaView);
         $this->scriptPlan(self::plan(self::PLAN));
         $form = self::fieldsOf((string) $this->get(self::PAGE)->assertOk()->getContent());
         $this->api->answer('PATCH', self::PATH, 412, self::refusal('changedSinceRead', 'Someone changed this since you opened it. Open it again and make your change there.'));
@@ -457,7 +457,7 @@ final class PlanAccessLimitsScreensTest extends AdminTestCase
      */
     private function pressAgainAfterAMistypedPrice(array $first, array $meanwhile): array
     {
-        $this->holding(PermissionKey::MembersPlanView, PermissionKey::MoneyPlanManage, PermissionKey::AccessAreaView);
+        $this->holding(PermissionKey::MembersPlanView, PermissionKey::MembersPlanCreate, PermissionKey::MembersPlanEdit, PermissionKey::AccessAreaView);
         $this->scriptAreas();
         $this->api->answer('GET', self::PATH, 200, $first);
         $this->api->always('GET', self::PATH, 200, $meanwhile);

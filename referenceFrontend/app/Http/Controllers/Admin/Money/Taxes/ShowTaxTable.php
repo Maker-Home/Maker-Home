@@ -66,7 +66,7 @@ final readonly class ShowTaxTable
             'table' => $table,
             'items' => $items,
             'today' => $this->days->today(),
-            'mayManage' => $this->access->holds(PermissionKey::MoneyTaxTableManage),
+            'mayManage' => $this->access->holds(PermissionKey::MoneyTaxClassEdit),
         ])->render());
     }
 }

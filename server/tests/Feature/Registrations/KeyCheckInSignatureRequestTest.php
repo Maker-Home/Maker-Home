@@ -28,7 +28,7 @@ final class KeyCheckInSignatureRequestTest extends SignatureRequestsTestCase
     use KeyActs;
 
     /** What making a request for any class asks. */
-    private const array TAKING = [Permission::EventsCheckInMake, Permission::EventsRosterView, Permission::MembersPersonView];
+    private const array TAKING = [Permission::EventsCheckInSignatureRequestCreate, Permission::EventsCheckInTabletCreate, Permission::EventsCheckInTabletDelete, Permission::EventsCheckInTabletView, Permission::EventsEventCheckInCreate, Permission::EventsEventRegistrationSearchView, Permission::EventsEventRosterView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView];
 
     public function test_a_key_makes_a_code_once_in_its_own_name_and_it_reads_open_until_the_key_is_revoked(): void
     {
@@ -58,7 +58,7 @@ final class KeyCheckInSignatureRequestTest extends SignatureRequestsTestCase
     {
         $this->freezeTime();
         $at = $this->arrivedWaiting();
-        $unable = KeysAlone::make($this->app, $this->people, [Permission::EventsRosterView, Permission::MembersPersonView]);
+        $unable = KeysAlone::make($this->app, $this->people, [Permission::EventsEventRosterView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $before = $this->stored(SignatureRequest::class)->count();
 
         $this->press($at['checkInId'], KeysAlone::headers($unable))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');

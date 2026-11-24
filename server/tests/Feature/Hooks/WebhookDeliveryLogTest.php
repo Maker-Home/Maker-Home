@@ -32,7 +32,7 @@ final class WebhookDeliveryLogTest extends HooksTestCase
         parent::setUp();
         $this->calls = new FakeOutboundHttp;
         $this->app->instance(OutboundHttp::class, $this->calls);
-        [$this->adminId, $this->admin] = $this->person([Permission::SystemWebhookSubscriptionManage, Permission::SystemWebhookDeliveryView, Permission::SystemWebhookDeliveryReplay]);
+        [$this->adminId, $this->admin] = $this->person([Permission::SystemWebhookSubscriptionCreate, Permission::SystemWebhookSubscriptionDelete, Permission::SystemWebhookSubscriptionEdit, Permission::SystemWebhookDeliveryView, Permission::SystemWebhookDeliveryReplay]);
     }
 
     public function test_the_log_is_filtered_by_subscription_state_and_hook_newest_first_without_bodies(): void
@@ -81,7 +81,7 @@ final class WebhookDeliveryLogTest extends HooksTestCase
         $this->workAll();
         $deliveryId = $this->deliveryOf($subscriptionId);
 
-        $this->callOperation('POST', '/api/v1/webhookDeliveries/'.$deliveryId.'/replays', headers: $this->admin)->assertStatus(202)->assertJsonPath('state', 'waiting');
+        $this->callOperation('POST', '/api/v1/webhookDeliveries/'.$deliveryId.'/replay', headers: $this->admin)->assertStatus(202)->assertJsonPath('state', 'waiting');
 
         $this->assertSame(1, DB::table('jobs')->where('queue', $this->deliveryQueue)->where('payload', 'like', '%'.$deliveryId.'%')->count(), 'Its own retry is the one job.');
     }
@@ -113,7 +113,7 @@ final class WebhookDeliveryLogTest extends HooksTestCase
         $this->callOperation('GET', '/api/v1/webhookDeliveries?address=x', headers: $this->admin)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['address']]]);
         $this->callOperation('GET', '/api/v1/webhookDeliveries?state=lost', headers: $this->admin)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['state']]]);
         $this->callOperation('GET', '/api/v1/webhookDeliveries/'.$deliveryId.'?raw=1', headers: $this->admin)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['raw']]]);
-        $this->callOperation('POST', '/api/v1/webhookDeliveries/'.$deliveryId.'/replays', ['address' => $this->otherListener], $this->admin)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['address']]]);
+        $this->callOperation('POST', '/api/v1/webhookDeliveries/'.$deliveryId.'/replay', ['address' => $this->otherListener], $this->admin)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['address']]]);
     }
 
     public function test_the_operations_refuse_what_their_declarations_refuse(): void
@@ -132,7 +132,7 @@ final class WebhookDeliveryLogTest extends HooksTestCase
         $this->reauthentications->given = false;
         $this->callOperation('GET', '/api/v1/webhookDeliveries', headers: $this->admin)->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
         $this->callOperation('GET', '/api/v1/webhookDeliveries/'.$deliveryId, headers: $this->admin)->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
-        $this->callOperation('POST', '/api/v1/webhookDeliveries/'.$deliveryId.'/replays', headers: $this->admin)->assertStatus(202);
+        $this->callOperation('POST', '/api/v1/webhookDeliveries/'.$deliveryId.'/replay', headers: $this->admin)->assertStatus(202);
     }
 
     /**

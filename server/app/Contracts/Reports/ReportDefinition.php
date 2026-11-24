@@ -85,10 +85,13 @@ interface ReportDefinition
     public function comparesPeriods(): bool;
 
     /**
-     * The permission a caller needs to run it, beside `reports.report.run`. Where a relationship also
-     * gives it, a caller who holds it only that way sees only the rows of the people it reaches.
+     * The permissions a caller needs to run it, beside `reports.report.run`: its every-record key, and its mine
+     * twin where a relationship also gives it, so a caller who holds it only that way sees only the rows of the
+     * people it reaches.
+     *
+     * @return list<Permission>
      */
-    public function permission(): Permission;
+    public function permissions(): array;
 
     /**
      * Whether it holds the personal data of more than one person (REP-7): every report with a column of

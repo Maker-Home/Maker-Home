@@ -334,7 +334,7 @@ final class PlanChangeLatestLineTest extends BillingTestCase
         [, $as] = $this->signedIn(person: $term['payer']);
 
         $this->callOperation('GET', '/api/v1/payments/'.$term['payment']->public_id, null, $as)->assertStatus(200)->assertJsonPath('id', $term['payment']->public_id)->assertJsonMissingPath('refundable');
-        [, $admin] = $this->signedIn([Permission::MoneyPaymentView, Permission::MembersPersonView, Permission::MoneyAccountView]);
+        [, $admin] = $this->signedIn([Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MoneyAccountView]);
         $this->callOperation('GET', '/api/v1/payments/'.$term['payment']->public_id, null, $admin)->assertStatus(200)->assertJsonPath('refundable.amount', 2500);
     }
 

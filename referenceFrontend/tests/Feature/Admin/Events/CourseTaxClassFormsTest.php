@@ -112,9 +112,9 @@ final class CourseTaxClassFormsTest extends EventsScreenTestCase
      *
      * @param  PermissionKey  $tax  What they may do with the tax table.
      */
-    private function managing(PermissionKey $tax = PermissionKey::MoneyTaxTableManage): void
+    private function managing(PermissionKey $tax = PermissionKey::MoneyTaxClassEdit): void
     {
-        $this->holding(PermissionKey::EventsCourseView, PermissionKey::EventsCourseManage, $tax);
+        $this->holding(PermissionKey::EventsCourseView, PermissionKey::EventsCourseMineView, PermissionKey::EventsCourseCreate, PermissionKey::EventsCourseDelete, PermissionKey::EventsCourseEdit, PermissionKey::EventsCourseInstructorCreate, PermissionKey::EventsCourseInstructorDelete, $tax);
         $this->scriptChoices();
     }
 
@@ -239,7 +239,7 @@ final class CourseTaxClassFormsTest extends EventsScreenTestCase
 
     public function test_a_classs_form_draws_its_courses_classes_read_only(): void
     {
-        $this->holding(PermissionKey::EventsEventManage, PermissionKey::MoneyTaxTableManage, PermissionKey::EventsEventViewAll);
+        $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::MoneyTaxClassEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->scriptChoices();
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed());
         $this->api->answer('GET', '/api/v1/courses/'.self::COURSE, 200, self::taxedCourse());
@@ -256,7 +256,7 @@ final class CourseTaxClassFormsTest extends EventsScreenTestCase
 
     public function test_a_classs_form_whose_course_sets_nothing_apart_reads_no_table(): void
     {
-        $this->holding(PermissionKey::EventsEventManage, PermissionKey::MoneyTaxTableManage, PermissionKey::EventsEventViewAll);
+        $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::MoneyTaxClassEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->scriptChoices();
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed());
         $this->api->answer('GET', '/api/v1/courses/'.self::COURSE, 200, self::taxedCourse(['taxClasses' => []]));

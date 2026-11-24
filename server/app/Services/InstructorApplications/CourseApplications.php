@@ -70,7 +70,7 @@ final readonly class CourseApplications
             $byKey[$course->id] = $course;
         }
         $answered = $open === [] ? [] : array_combine(array_keys($open), $this->answers->withKnown(array_values($open), [$person->id => $person], $byKey));
-        $inScope = TokenChoice::admits($caller, Permission::EventsInstructorApplicationApply, true, ...self::APPLYING_SCOPES);
+        $inScope = TokenChoice::admits($caller, Permission::EventsInstructorApplicationMineCreate, true, ...self::APPLYING_SCOPES);
         // Only a person who is not a member is asked whether they teach a course in use, and only where they are on some list.
         $teachesAny = $notMember !== null && $instructing !== [] && $this->instructors->teachesAny($person->id);
         $applying = [];

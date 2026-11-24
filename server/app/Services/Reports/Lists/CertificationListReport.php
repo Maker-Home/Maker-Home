@@ -154,11 +154,13 @@ final readonly class CertificationListReport implements ListReport, WholeReport
 
     /**
      * The permission that views certifications.
+     *
+     * @return list<Permission>
      */
     #[\Override]
-    public function permission(): Permission
+    public function permissions(): array
     {
-        return Permission::CertificationsCertificationView;
+        return [Permission::CertificationsCertificationView];
     }
 
     /**

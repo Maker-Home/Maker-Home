@@ -35,7 +35,7 @@ final class CarriedPermissionCompletionTest extends AttendanceTestCase
     use CarriedPermissions;
 
     /** What taking a class's attendance asks. */
-    private const array TAKING = [Permission::EventsAttendanceTake, Permission::EventsRegistrationViewAll, Permission::EventsRosterView, Permission::MembersPersonView];
+    private const array TAKING = [Permission::EventsEventSubmitAttendance, Permission::EventsEventAttendanceEdit, Permission::EventsEventCheckInDelete, Permission::EventsEventCheckInEdit, Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView, Permission::EventsEventRosterView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView];
 
     public function test_a_submission_or_a_later_mark_grants_it_only_for_one_who_holds_its_permissions_by_a_role(): void
     {
@@ -43,9 +43,9 @@ final class CarriedPermissionCompletionTest extends AttendanceTestCase
         [$event, $certification, $registration, $person] = $this->checkedInClass();
         [$holder, $asHolder] = $this->signedIn(self::TAKING);
         $this->assertInstanceOf(CertificationHolding::class, DB::transaction(fn (): CertificationHolding|Refusal => $this->app->make(CertificationHoldings::class)->grant($holder, $this->locked($certification), GrantMethod::Hand, ActedBy::system(), null)));
-        [$limited, $asLimited] = $this->signedIn([...self::TAKING, Permission::EventsEventManage]);
+        [$limited, $asLimited] = $this->signedIn([...self::TAKING, Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit]);
         $this->giveWithin($limited, [Permission::AccessAreaView], new HoldingLimit(HoldingLimitType::Area, $this->app->make(AreaFixture::class)->area()->id));
-        [$byRole, $asByRole] = $this->signedIn([...self::TAKING, Permission::EventsEventManage, Permission::AccessAreaView]);
+        [$byRole, $asByRole] = $this->signedIn([...self::TAKING, Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::AccessAreaView]);
 
         $this->mark($registration, $asHolder)->assertStatus(200);
         $this->submit($event, $asHolder)->assertStatus(200);
@@ -110,7 +110,7 @@ final class CarriedPermissionCompletionTest extends AttendanceTestCase
      */
     private function submit(Event $event, array $as): TestResponse
     {
-        return $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/attendanceSubmission', headers: $as);
+        return $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/submitAttendance', headers: $as);
     }
 
     /**

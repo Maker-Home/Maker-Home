@@ -40,6 +40,7 @@ use App\Support\Contract\FieldPresence;
 use App\Support\Contract\InputDefault;
 use App\Support\Contract\SecretInput;
 use App\Support\Files\StoredFileDownload;
+use App\Support\Permissions\PermissionFacts;
 use App\Support\Permissions\RoutePermission;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Routing\Route;
@@ -807,7 +808,9 @@ final readonly class OperationDeclarations
      * (`ownRecords`), where the person themselves is the caller. Any signed-in person is built in only where the
      * path names no record, or the operation acts on the caller's own records alone: anywhere else it would give
      * every signed-in person another's records. A part of a record names the record of the path above its own
-     * part: a word of the path, in the singular, that an id or `current` follows before the part's own word.
+     * part: a word of the path, in the singular, that an id or `current` follows before the part's own word, or a
+     * resource the facts declare a part of a word of the path above ({@see PermissionFacts::PARTS}). A part's path
+     * ends on its own word, or on its own id after it.
      *
      * @param  Route  $route  The route.
      * @param  PermissionRoute  $form  Its form.
@@ -831,15 +834,25 @@ final readonly class OperationDeclarations
         if ($form->form === PermissionRoute::PART_OF) {
             $record = $form->part(PermissionRoute::RECORD)[0] ?? '';
             $segments = RoutePermission::segments($route->uri());
+            // A part's path ends on its own word, or on its own id after it.
+            $last = $segments === [] ? '' : $segments[count($segments) - 1];
+            $own = str_starts_with($last, '{') || $last === 'current' ? count($segments) - 2 : count($segments) - 1;
             $above = [];
-            for ($at = 0; $at < count($segments) - 2; $at++) {
-                $next = $segments[$at + 1];
-                if (! str_starts_with($segments[$at], '{') && $segments[$at] !== 'current' && (str_starts_with($next, '{') || $next === 'current')) {
-                    $above[] = RoutePermission::singular($segments[$at]);
+            $wordsAbove = [];
+            for ($at = 0; $at < $own; $at++) {
+                $word = $segments[$at];
+                if (str_starts_with($word, '{') || $word === 'current') {
+                    continue;
+                }
+                $wordsAbove[] = RoutePermission::singular($word);
+                $next = $segments[$at + 1] ?? '';
+                if ($at + 1 < $own && (str_starts_with($next, '{') || $next === 'current')) {
+                    $above[] = RoutePermission::singular($word);
                 }
             }
-            $last = $segments === [] ? '' : $segments[count($segments) - 1];
-            if (str_starts_with($last, '{') || $last === 'current' || ! in_array($record, $above, true)) {
+            // The record is a word of the path above, or a resource the facts declare a part of such a word.
+            $partOf = PermissionFacts::PARTS[$record] ?? null;
+            if ($own < 1 || (! in_array($record, $above, true) && ($partOf === null || ! in_array($partOf, $wordsAbove, true)))) {
                 $problems[] = "declares itself a part of the record {$record}, which is no record its path names above its own part";
             }
         }

@@ -25,7 +25,7 @@ final class TwoQuietAnnouncersAtOnceTest extends IntegrationKeysTestCase
     {
         // The announcers run on the real clock: the key is made two hours ago, expected every ten minutes.
         $this->travelTo(now()->subHours(2));
-        $key = $this->app->make(IntegrationKeyService::class)->make('Key '.$this->ids->next()->value, [Permission::SystemJobView], null, 600, $this->ids->next())->key;
+        $key = $this->app->make(IntegrationKeyService::class)->make('Key '.$this->ids->next()->value, [Permission::SystemJobView, Permission::SystemScheduledJobView], null, 600, $this->ids->next())->key;
         $this->travelBack();
         $gate = 'test.gate:quietKeys-'.bin2hex(random_bytes(4));
         $gatekeeper = new \PDO(

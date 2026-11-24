@@ -135,11 +135,13 @@ final readonly class PayoutReconciliationReport implements ReportDefinition
 
     /**
      * The permission that views the reconciliation.
+     *
+     * @return list<Permission>
      */
     #[\Override]
-    public function permission(): Permission
+    public function permissions(): array
     {
-        return Permission::MoneyReconciliationView;
+        return [Permission::MoneyReconciliationView];
     }
 
     /**

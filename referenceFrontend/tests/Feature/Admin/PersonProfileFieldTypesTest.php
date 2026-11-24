@@ -23,7 +23,7 @@ final class PersonProfileFieldTypesTest extends AdminTestCase
 
     public function test_edit_details_draws_the_input_of_each_type_with_a_choice_no_longer_offered_chosen(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonUpdate);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersPersonEdit, PermissionKey::MembersPersonSendEmailConfirmationLink);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, self::held()));
         $this->api->answer('GET', '/api/v1/profileFields', 200, self::page(self::fields()));
 
@@ -45,7 +45,7 @@ final class PersonProfileFieldTypesTest extends AdminTestCase
 
     public function test_a_save_sends_each_changed_value_in_its_types_form_and_a_cleared_one_as_none(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonUpdate);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersPersonEdit, PermissionKey::MembersPersonSendEmailConfirmationLink);
         $this->api->answer('PUT', self::PERSON.'/profileFields', 200, self::person(self::OTHER));
         $this->api->answer('PUT', self::PERSON.'/profileFields', 200, self::person(self::OTHER));
 
@@ -75,7 +75,7 @@ final class PersonProfileFieldTypesTest extends AdminTestCase
 
     public function test_a_refused_value_comes_back_as_it_was_sent_marked_on_its_input(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonUpdate);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersPersonEdit, PermissionKey::MembersPersonSendEmailConfirmationLink);
         $this->api->answer('PUT', self::PERSON.'/profileFields', 400, self::refusal('malformed', 'Some of what you entered is not right.', ['values.0.value' => 'Enter a number, such as 12 or 3.5.', 'values.1.value' => 'Choose only from the choices offered.']));
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, self::held()));
         $this->api->answer('GET', '/api/v1/profileFields', 200, self::page(self::fields()));
@@ -99,7 +99,7 @@ final class PersonProfileFieldTypesTest extends AdminTestCase
 
     public function test_a_caller_who_may_not_change_the_details_sees_each_input_disabled_with_the_kits_sentence(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPrivatePhotoSet);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersPrivatePhotoEdit);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, self::held()));
         $this->api->answer('GET', '/api/v1/profileFields', 200, self::page(self::fields()));
 

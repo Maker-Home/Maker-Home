@@ -377,8 +377,8 @@ final class TransactionReconciliationTest extends PaymentReportsTestCase
         $this->imported(2700, null);
         $this->imported(2700, null);
         $this->list($this->plugin, PaymentTransactionType::Charge, 'CHARGEAPI01', 2700);
-        [, $without] = $this->signedIn([Permission::ReportsReportRun]);
-        [, $with] = $this->signedIn([Permission::ReportsReportRun, Permission::MoneyReconciliationView, Permission::MembersPersonView, Permission::MoneyPaymentView]);
+        [, $without] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView]);
+        [, $with] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MoneyReconciliationView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView]);
         $body = ['from' => Carbon::parse($this->today())->subDays(6)->format('Y-m-d'), 'to' => $this->today(), 'parameters' => ['pluginId' => $this->plugin->id->value]];
 
         $this->callOperation('POST', '/api/v1/reports/reconciliationDifferences/runs', $body, $without)->assertStatus(403);
@@ -397,7 +397,7 @@ final class TransactionReconciliationTest extends PaymentReportsTestCase
         $this->imported(2700, null);
         $this->imported(2700, null);
         $this->list($this->plugin, PaymentTransactionType::Charge, 'CHARGEAPI02', 2700);
-        $reader = $this->keyGiven([Permission::ReportsReportRun, Permission::ReportsPersonalDataExport, Permission::MoneyReconciliationView, Permission::MembersPersonView]);
+        $reader = $this->keyGiven([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::ReportsReportRunExportPersonalData, Permission::MoneyReconciliationView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $body = ['from' => Carbon::parse($this->today())->subDays(6)->format('Y-m-d'), 'to' => $this->today(), 'parameters' => ['pluginId' => $this->plugin->id->value]];
 
         $run = $this->callOperation('POST', '/api/v1/reports/reconciliationDifferences/runs', $body, $reader)->assertStatus(202);
@@ -424,7 +424,7 @@ final class TransactionReconciliationTest extends PaymentReportsTestCase
     private function keyGiven(array $permissions): array
     {
         $held = [];
-        foreach ([Permission::SystemIntegrationKeyManage, Permission::ReportsPersonalDataExport, ...$permissions] as $permission) {
+        foreach ([Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace, Permission::ReportsReportRunExportPersonalData, ...$permissions] as $permission) {
             $held[$permission->value] = $permission;
         }
         [, $admin] = $this->signedIn(array_values($held));

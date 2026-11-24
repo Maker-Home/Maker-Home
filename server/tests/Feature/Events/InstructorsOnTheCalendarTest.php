@@ -50,7 +50,7 @@ final class InstructorsOnTheCalendarTest extends EventsTestCase
     {
         $category = $this->ground->category();
         $this->aClass($category, 2);
-        [, $editor] = $this->signedIn([Permission::EventsAttendanceTake]);
+        [, $editor] = $this->signedIn([Permission::EventsEventSubmitAttendance, Permission::EventsEventAttendanceEdit, Permission::EventsEventCheckInDelete, Permission::EventsEventCheckInEdit]);
         $before = DB::table('role_grant_uses')->count();
 
         $this->callOperation('GET', '/api/v1/events?'.$this->span($category->id), headers: $editor)->assertStatus(200)->assertJsonPath('items.0.yours.mayTakeAttendance', true);
@@ -81,7 +81,7 @@ final class InstructorsOnTheCalendarTest extends EventsTestCase
 
     public function test_taking_an_instructor_off_a_class_is_in_the_audit_trail(): void
     {
-        [$admin, $as] = $this->signedIn([Permission::EventsEventManage, Permission::EventsEventViewAll, Permission::MembersPersonView]);
+        [$admin, $as] = $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $class = $this->aClass(null, 3);
         $first = $this->people->person();
         $second = $this->people->person();

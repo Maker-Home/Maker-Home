@@ -105,7 +105,7 @@ final class BuildingNetworkTest extends HardwareTestCase
     public function test_a_general_key_a_frontends_key_and_a_persons_token_pass_with_the_list_empty_and_a_devices_key_made_then_is_refused(): void
     {
         $admin = $this->admin([Area::System->value => Level::Manage, Area::Access->value => Level::Manage], apart: [Permission::SystemCallerAddressState]);
-        $general = $this->makeKey($admin['headers'], ['access.check.start']);
+        $general = $this->makeKey($admin['headers'], ['access.access.check', 'access.toolSession.end']);
         $frontend = $this->makeKey($admin['headers'], ['system.callerAddress.state']);
         $added = $this->addReader($admin['headers']);
         BuildingNetwork::set([]);

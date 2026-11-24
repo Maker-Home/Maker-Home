@@ -31,9 +31,12 @@ interface ActivitySource
     public function type(): ActivityType;
 
     /**
-     * The permission that shows its lines: its own part's, asked of the caller for the person.
+     * The permissions that show its lines: its own part's, asked of the caller for the person, either one
+     * answering, the every-record key first and its mine twin where a relationship gives it.
+     *
+     * @return list<Permission>
      */
-    public function permission(): Permission;
+    public function permissions(): array;
 
     /**
      * Whether its lines are held back from a caller who has not given a recent reauthentication, as the access

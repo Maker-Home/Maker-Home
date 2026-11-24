@@ -40,11 +40,11 @@ final class ListReportsOnScreensTest extends AdminScreenTestCase
     public static function lists(): array
     {
         return [
-            'events' => [EventList::declaration(), '/admin/events?state=draft', ['events.event.viewAll'], '/api/v1/events', 'managedEventList'],
-            'access record' => [AccessRecordList::declaration(), '/admin/accessRecords?allowed=no', ['access.record.view'], '/api/v1/accessRecords', 'accessRecordList'],
+            'events' => [EventList::declaration(), '/admin/events?state=draft', ['events.event.view', 'events.eventPublisher.view'], '/api/v1/events', 'managedEventList'],
+            'access record' => [AccessRecordList::declaration(), '/admin/accessRecords?allowed=no', ['access.accessRecord.view', 'access.toolSession.view'], '/api/v1/accessRecords', 'accessRecordList'],
             'tools' => [ToolList::declaration(), '/admin/tools?inService=no', ['access.tool.view'], '/api/v1/tools', 'toolList'],
             'keys' => [IntegrationKeyList::declaration(), '/admin/keys?revoked=no&quiet=yes', ['system.integrationKey.view'], '/api/v1/integrationKeys', 'integrationKeyList'],
-            'storage' => [StorageAtTheStoreList::declaration(), '/admin/billingSwitch/storage?state=active', ['money.switch.view', 'members.recurringItem.list', 'members.membership.view'], '/api/v1/recurringItems', 'recurringItemList'],
+            'storage' => [StorageAtTheStoreList::declaration(), '/admin/billingSwitch/storage?state=active', ['money.billerSwitch.view', 'members.itemWaitlistEntry.view', 'members.recurringItem.view', 'members.membership.view', 'members.freeMonthGrant.view'], '/api/v1/recurringItems', 'recurringItemList'],
             'certifications' => [CertificationList::declaration(), '/admin/certifications?search=laser&requiredToEnter=yes', ['certifications.certification.view'], '/api/v1/certifications', 'certificationList'],
             'courses' => [CourseList::declaration(), '/admin/courses?search=laser&needsMoreInstructors=yes', ['events.course.view'], '/api/v1/courses', 'courseList'],
         ];
@@ -62,7 +62,7 @@ final class ListReportsOnScreensTest extends AdminScreenTestCase
     {
         $this->assertEquals($declaration, app(ListRegistry::class)->named($declaration->routeName));
         $this->assertSame($report, $declaration->report);
-        $this->signInHolding([...$opens, self::RUN, 'reports.personalData.export']);
+        $this->signInHolding([...$opens, self::RUN, 'reports.reportRun.exportPersonalData']);
         $this->api->fallback('GET', $listPath, 200, A::list([]));
 
         $html = (string) $this->get($page)->assertOk()->getContent();
@@ -77,7 +77,7 @@ final class ListReportsOnScreensTest extends AdminScreenTestCase
 
     public function test_a_view_saved_on_the_storage_list_keeps_who_bills_it_whatever_the_address_says(): void
     {
-        $this->signInHolding(['money.switch.view', 'members.recurringItem.list', 'members.membership.view', self::RUN]);
+        $this->signInHolding(['money.billerSwitch.view', 'members.itemWaitlistEntry.view', 'members.recurringItem.view', 'members.membership.view', 'members.freeMonthGrant.view', self::RUN]);
         $this->api->fallback('GET', '/api/v1/recurringItems', 200, A::list([]));
 
         $html = (string) $this->get('/admin/billingSwitch/storage?included=yes&billedBy=here')->assertOk()->getContent();
@@ -91,7 +91,7 @@ final class ListReportsOnScreensTest extends AdminScreenTestCase
 
     public function test_a_view_saved_on_the_people_list_sends_each_filter_on_a_course_and_a_coming_registration(): void
     {
-        $this->signInHolding(['members.person.list', 'members.person.view', 'certifications.holding.view', 'events.registration.viewAll', self::RUN]);
+        $this->signInHolding(['members.person.identify', 'members.personList.view', 'members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view', 'certifications.certificationHolding.view', 'events.eventPurchase.view', 'events.eventRegistration.view', 'events.eventWaitlistEntry.view', self::RUN]);
         $course = A::id('courseOne');
         $address = '/admin/people?registeredForCourseId='.$course.'&notCompletedCourseId='.$course.'&hasComingRegistration=yes';
         $parameters = ['registeredForCourseId' => $course, 'notCompletedCourseId' => $course, 'hasComingRegistration' => 'true'];

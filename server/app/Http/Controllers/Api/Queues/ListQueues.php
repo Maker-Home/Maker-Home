@@ -54,7 +54,7 @@ final readonly class ListQueues
         $caller = Caller::of($request);
         $queues = array_values(array_filter(
             $this->settings->all(),
-            fn (QueueInPath $queue): bool => $this->permissions->forRecord($caller, Permission::SystemQueueWork, $queue) === true,
+            fn (QueueInPath $queue): bool => $this->permissions->forRecord($caller, Permission::SystemQueueItemMineView, $queue) === true,
         ));
         $page = $request->page();
         $start = 0;

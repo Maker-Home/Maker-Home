@@ -71,8 +71,8 @@ final class BroadcastTagsTest extends BroadcastsTestCase
         return [
             'changeBroadcast' => ['record' => $draft, 'write' => $write('PATCH', '', ['name' => 'Changed broadcast']), 'meanwhile' => $rename, 'stored' => $stored],
             'removeBroadcast' => ['record' => $draft, 'write' => $write('DELETE', ''), 'meanwhile' => $rename, 'stored' => $stored],
-            'sendBroadcast' => ['record' => $draft, 'write' => $write('PUT', '/send', ['sendAt' => now()->addDay()->toIso8601String()]), 'meanwhile' => $rename, 'stored' => $stored],
-            'cancelBroadcastSend' => ['record' => $ordered, 'write' => $write('DELETE', '/send'), 'meanwhile' => $moved, 'stored' => $stored],
+            'sendBroadcast' => ['record' => $draft, 'write' => $write('POST', '/send', ['sendAt' => now()->addDay()->toIso8601String()]), 'meanwhile' => $rename, 'stored' => $stored],
+            'cancelBroadcastSend' => ['record' => $ordered, 'write' => $write('POST', '/cancelSend'), 'meanwhile' => $moved, 'stored' => $stored],
         ];
     }
 }

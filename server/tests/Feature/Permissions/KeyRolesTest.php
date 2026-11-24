@@ -81,7 +81,7 @@ final class KeyRolesTest extends KeyActsTestCase
         $this->giveThrough($person->public_id, $role, $this->headersOf($made))->assertStatus(201);
         $byCommandLine = $this->people->withSignIn();
         $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($byCommandLine, $role, null, ActedBy::system()));
-        [, $seeing] = $this->signedIn([Permission::SystemRoleView, Permission::MembersPersonView, Permission::SystemIntegrationKeyView]);
+        [, $seeing] = $this->signedIn([Permission::SystemRoleView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::SystemIntegrationKeyView]);
         [, $own] = $this->signedIn([], $person);
 
         $seen = $this->holdingsOf($role, $seeing);
@@ -168,7 +168,7 @@ final class KeyRolesTest extends KeyActsTestCase
 
     public function test_a_key_without_the_global_admin_permission_is_refused_and_gives_nothing(): void
     {
-        $made = $this->key([Permission::SystemRoleView, Permission::MembersPersonView]);
+        $made = $this->key([Permission::SystemRoleView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $person = $this->people->withSignIn();
 
         $this->giveThrough($person->public_id, $this->plainRole(), $this->headersOf($made))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');

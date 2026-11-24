@@ -56,7 +56,7 @@ final class ChangeEventTextTest extends InstructorClassActsTestCase
         [, $as] = $this->signedIn(person: $teacher);
         $this->changeText($class, ['description' => 'New words.'], $as)->assertStatus(422)->assertJsonPath('error.code', 'setOnTheCourse')
             ->assertJsonPath('error.message', "A class's description is its course's. Change it on the course.")->assertJsonPath('error.fields.description', "A class's description is its course's. Change it on the course.");
-        [, $admin] = $this->signedIn([Permission::EventsEventManage, Permission::EventsEventViewAll]);
+        [, $admin] = $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView]);
         $this->changeText($class, ['description' => 'New words.'], $admin)->assertStatus(422)->assertJsonPath('error.code', 'setOnTheCourse');
 
         $event = $this->eventWithAgeLines([], $this->at(10));

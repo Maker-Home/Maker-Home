@@ -224,7 +224,7 @@ final class RenameToPluginsMigrationTest extends TestCase
         $this->assertSame(1, DB::table('plugin_faults')->where('plugin_id', $record->id)->count());
 
         $this->assertSame(Permission::SystemPluginManage->value, DB::table('role_permissions_apart')->where('public_id', $old['apart'])->value('permission'));
-        $this->assertSame(['people.read', Permission::SystemPluginView->value], json_decode((string) DB::table('integration_keys')->where('short_code', 'oldshape')->value('permissions'), true));
+        $this->assertSame(['people.read', Permission::SystemPluginFaultView, Permission::SystemPluginSettingView->value], json_decode((string) DB::table('integration_keys')->where('short_code', 'oldshape')->value('permissions'), true));
 
         $settings = $this->app->make(StoredSettings::class);
         $settings->refresh();

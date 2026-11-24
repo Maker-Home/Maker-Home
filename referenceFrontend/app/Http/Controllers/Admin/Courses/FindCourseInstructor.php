@@ -57,7 +57,7 @@ final readonly class FindCourseInstructor
      */
     public function __invoke(Request $request, string $courseId): Response
     {
-        $unopened = $this->pages->unlessRoleGives(PermissionKey::EventsCourseView, self::TITLE);
+        $unopened = $this->pages->unlessRoleGives(PermissionKey::EventsCourseView, PermissionKey::EventsCourseMineView, self::TITLE);
         if ($unopened !== null) {
             return $unopened;
         }

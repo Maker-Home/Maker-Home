@@ -145,11 +145,13 @@ final readonly class ToolListReport implements ListReport, WholeReport
 
     /**
      * The permission that views tools.
+     *
+     * @return list<Permission>
      */
     #[\Override]
-    public function permission(): Permission
+    public function permissions(): array
     {
-        return Permission::AccessToolView;
+        return [Permission::AccessToolView];
     }
 
     /**

@@ -219,7 +219,7 @@ final class EventReportsTest extends AttendanceTestCase
         $this->travelTo($start->addHour());
         $this->joinedToday($after);
         $this->travelTo($start->addHours(2));
-        [, $reader] = $this->signedIn([Permission::ReportsReportRun, Permission::MembersPersonList]);
+        [, $reader] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView]);
 
         $rows = array_column((array) $this->runReport('nonmembersWhoJoined', [], $reader)->json('result.rows'), 'cells', 'personId');
 
@@ -258,7 +258,7 @@ final class EventReportsTest extends AttendanceTestCase
         $this->travelTo($this->at(25));
         $this->fixture->inGoodStanding(holder: $this->stored(Person::class)->whereKey($visitor->person_id)->sole());
         $joinedOn = $this->fixture->day(-10);
-        [, $reader] = $this->signedIn([Permission::ReportsReportRun, Permission::MembersPersonList]);
+        [, $reader] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView]);
 
         $response = $this->runReport('nonmembersWhoJoined', ['from' => $this->firstDay(), 'to' => $this->days()->today()], $reader);
 
@@ -359,7 +359,7 @@ final class EventReportsTest extends AttendanceTestCase
      */
     private function reader(bool $payments): array
     {
-        return $this->signedIn([Permission::ReportsReportRun, Permission::EventsEventViewAll, ...($payments ? [Permission::MoneyPaymentList] : [])])[1];
+        return $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::EventsEventView, Permission::EventsEventPublisherView, ...($payments ? [Permission::MoneyChargeView, Permission::MoneyPaymentView, Permission::MoneyRefundOrderView] : [])])[1];
     }
 
     /**

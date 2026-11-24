@@ -76,7 +76,7 @@ final class QueueSettingsTest extends AdminTestCase
 
     public function test_a_queues_settings_with_a_posting_the_frontend_does_not_know_show_it_and_carry_it_as_drawn(): void
     {
-        $this->holding(PermissionKey::SystemQueueManage, PermissionKey::SystemRoleView);
+        $this->holding(PermissionKey::SystemQueueEdit, PermissionKey::SystemQueueView, PermissionKey::SystemRoleView, PermissionKey::SystemRoleMineView);
         $this->api->answerWithAValueAdded('GET', self::QUEUE, 200, self::queue([self::BOARD], 'weeklyDigest', []));
         $this->api->answer('GET', '/api/v1/roles', 200, self::page([self::role(self::BOARD, 'Board')]));
 
@@ -100,7 +100,7 @@ final class QueueSettingsTest extends AdminTestCase
 
     public function test_a_queues_settings_show_its_roles_ticked_and_where_it_posts_and_are_linked_from_the_queue(): void
     {
-        $this->holding(PermissionKey::SystemQueueManage, PermissionKey::SystemQueueWork, PermissionKey::SystemRoleView);
+        $this->holding(PermissionKey::SystemQueueEdit, PermissionKey::SystemQueueView, PermissionKey::SystemQueueWork, PermissionKey::SystemRoleView, PermissionKey::SystemRoleMineView);
         $this->api->answer('GET', '/api/v1/queues/securityEvents/items', 200, self::page([]));
         $this->api->answer('GET', self::QUEUE, 200, self::queue([self::BOARD], 'dailySummary', [['pluginId' => self::PLUGIN, 'place' => 'adminAlerts']]));
         $this->api->answer('GET', '/api/v1/roles', 200, self::page([self::role(self::HELPERS, 'Helpers'), self::role(self::BOARD, 'Board')]));
@@ -209,7 +209,7 @@ final class QueueSettingsTest extends AdminTestCase
 
     public function test_a_save_in_the_modal_closes_into_the_page_it_was_opened_from_redrawn(): void
     {
-        $this->holding(PermissionKey::SystemQueueManage, PermissionKey::SystemQueueWork);
+        $this->holding(PermissionKey::SystemQueueEdit, PermissionKey::SystemQueueView, PermissionKey::SystemQueueWork);
         foreach (self::queueKeys() as $key) {
             $this->api->answer('GET', '/api/v1/queues/'.$key, 200, self::queue([self::BOARD], 'none', [], $key));
         }
@@ -249,7 +249,7 @@ final class QueueSettingsTest extends AdminTestCase
 
     public function test_only_a_transport_that_carries_chat_to_a_shared_place_is_offered(): void
     {
-        $this->holding(PermissionKey::SystemQueueManage, PermissionKey::SystemPluginView);
+        $this->holding(PermissionKey::SystemQueueEdit, PermissionKey::SystemQueueView, PermissionKey::SystemPluginFaultView, PermissionKey::SystemPluginSettingView);
         $this->api->answer('GET', self::QUEUE, 200, self::queue([self::BOARD], 'none', []));
         $this->api->answer('GET', '/api/v1/plugins', 200, self::page([
             self::transport(self::PLUGIN, 'Sample chat', ['carriesChat', 'toSharedPlace']),
@@ -265,7 +265,7 @@ final class QueueSettingsTest extends AdminTestCase
 
     public function test_a_refused_change_comes_back_beside_the_form_in_the_apis_words_with_what_was_typed(): void
     {
-        $this->holding(PermissionKey::SystemQueueManage, PermissionKey::SystemRoleView);
+        $this->holding(PermissionKey::SystemQueueEdit, PermissionKey::SystemQueueView, PermissionKey::SystemRoleView, PermissionKey::SystemRoleMineView);
         $this->api->answer('PATCH', self::QUEUE, 422, self::refusal('unknownReference', 'A shared place must be at a transport that posts to one.', ['posting.sharedPlaces.0.pluginId' => 'This transport does not post to a shared place.']));
         $this->api->answer('GET', self::QUEUE, 200, self::queue([], 'none', []));
         $this->api->answer('GET', '/api/v1/roles', 200, self::page([self::role(self::HELPERS, 'Helpers')]));

@@ -85,14 +85,14 @@ final readonly class AttachedDocuments
         // is given its one answer in order and the place a refusal names tells nothing of a document further on.
         $carried = array_map(static fn (Document $document): int => $document->id, ($record instanceof Course ? $this->ofCourses([$record->id]) : $this->ofCertifications([$record->id]))[$record->id] ?? []);
         $added = array_values(array_filter($found, static fn (Document $document): bool => ! in_array($document->id, $carried, true)));
-        $managesDocuments = $added === [] || $this->permissions->holdsForEveryRecord($caller, Permission::MessagesDocumentManage) === true;
+        $managesDocuments = $added === [] || $this->permissions->holdsForEveryRecord($caller, Permission::MessagesDocumentEdit) === true;
         $readable = [];
         $writes = [];
         if (! $managesDocuments) {
             $readable = array_map(static fn (Document $document): int => $document->id, $this->readable->among($caller, $added, $this->versions->currentOf($added)));
             $this->readStewards($added);
             foreach ($added as $document) {
-                $writes[$document->id] = $this->permissions->forRecord($caller, Permission::MessagesDocumentManage, $document) === true;
+                $writes[$document->id] = $this->permissions->forRecord($caller, [Permission::MessagesDocumentEdit, Permission::MessagesDocumentMineEdit], $document) === true;
             }
         }
         $documents = [];
@@ -110,9 +110,9 @@ final readonly class AttachedDocuments
                     return new Refusal(
                         RefusalCode::PermissionMissing,
                         'You can\'t add a document you don\'t write. Ask an admin who manages documents to add it.',
-                        'Naming a document the certification does not carry asks the permission '.Permission::MessagesDocumentManage->value.', or that the caller writes the document as a steward of its certifications.',
+                        'Naming a document the certification does not carry asks the permission '.Permission::MessagesDocumentEdit->value.', or that the caller writes the document as a steward of its certifications.',
                         [self::FIELD.".{$index}" => 'Not a document the caller writes.'],
-                        permission: Permission::MessagesDocumentManage,
+                        permission: Permission::MessagesDocumentEdit,
                     );
                 }
             }

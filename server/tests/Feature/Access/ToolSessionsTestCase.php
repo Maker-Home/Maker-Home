@@ -112,7 +112,7 @@ abstract class ToolSessionsTestCase extends AccessTestCase
      */
     protected function end(string $sessionId, array $headers, array $body = []): TestResponse
     {
-        return $this->callOperationFromRead('PUT', '/api/v1/toolSessions/'.$sessionId.'/end', $body, $headers);
+        return $this->callOperationFromRead('POST', '/api/v1/toolSessions/'.$sessionId.'/end', $body, $headers);
     }
 
     /**

@@ -47,7 +47,7 @@ final class AgeBandDefaultLinesSettingTest extends SystemTestCase
     #[DataProvider('refused')]
     public function test_a_value_that_is_not_a_list_of_lines_is_refused_and_nothing_is_stored(string|int|bool|array $value): void
     {
-        [$adminId, $as] = $this->person([Permission::SystemSettingManage]);
+        [$adminId, $as] = $this->person([Permission::SystemSettingDelete, Permission::SystemSettingEdit]);
         $this->permissions->reachSetting($adminId, AgeLineSettings::DEFAULT_LINES);
 
         $this->callOperation('PUT', '/api/v1/settings/'.AgeLineSettings::DEFAULT_LINES, ['value' => $value], $as)
@@ -58,7 +58,7 @@ final class AgeBandDefaultLinesSettingTest extends SystemTestCase
 
     public function test_a_list_of_lines_is_taken(): void
     {
-        [$adminId, $as] = $this->person([Permission::SystemSettingManage]);
+        [$adminId, $as] = $this->person([Permission::SystemSettingDelete, Permission::SystemSettingEdit]);
         $this->permissions->reachSetting($adminId, AgeLineSettings::DEFAULT_LINES);
         $lines = [['fromAge' => 0, 'line' => 'notAtAll'], ['fromAge' => 16, 'line' => 'withGuardian'], ['fromAge' => 150, 'line' => 'alone']];
 

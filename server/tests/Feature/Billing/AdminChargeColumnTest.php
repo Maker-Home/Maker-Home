@@ -23,17 +23,17 @@ final class AdminChargeColumnTest extends BillingTestCase
         $today = $this->billingToday();
         $payer = $this->payer();
         $this->paidMembership($payer, $this->planOf(), MembershipTermDays::monthBefore($today), MembershipTermDays::after($today, -1));
-        [, $admin] = $this->signedIn([Permission::MoneyBillingRun, Permission::MoneyInvoicePay, Permission::MembersPersonView]);
-        $key = KeysAlone::headers(KeysAlone::make($this->app, $this->people, [Permission::MoneyBillingRun, Permission::MoneyInvoicePay, Permission::MembersPersonView]));
+        [, $admin] = $this->signedIn([Permission::MoneyAccountChargeDue, Permission::MoneyMembershipRenewalDelete, Permission::MoneyMembershipRenewalEdit, Permission::MoneyInvoicePay, Permission::MoneyCheckoutCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        $key = KeysAlone::headers(KeysAlone::make($this->app, $this->people, [Permission::MoneyAccountChargeDue, Permission::MoneyMembershipRenewalDelete, Permission::MoneyMembershipRenewalEdit, Permission::MoneyInvoicePay, Permission::MoneyCheckoutCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]));
         $this->onlyCustomers();
         $words = "You can't charge a saved payment method at {$this->plugin->name()} for someone else. Allow it in Payment settings first.";
 
-        $this->callOperationFromRead('POST', '/api/v1/people/'.$payer->public_id.'/dueCharges', null, $admin)->assertStatus(422)->assertJsonPath('error.code', 'pluginNotOffered')->assertJsonPath('error.message', $words);
-        $this->callOperationFromRead('POST', '/api/v1/people/'.$payer->public_id.'/dueCharges', null, $key)->assertStatus(422)->assertJsonPath('error.code', 'pluginNotOffered')->assertJsonPath('error.message', $words);
+        $this->callOperationFromRead('POST', '/api/v1/people/'.$payer->public_id.'/account/chargeDue', null, $admin)->assertStatus(422)->assertJsonPath('error.code', 'pluginNotOffered')->assertJsonPath('error.message', $words);
+        $this->callOperationFromRead('POST', '/api/v1/people/'.$payer->public_id.'/account/chargeDue', null, $key)->assertStatus(422)->assertJsonPath('error.code', 'pluginNotOffered')->assertJsonPath('error.message', $words);
         $this->assertSame(0, $this->stored(Charge::class)->where('person_id', $payer->id)->count(), 'Nothing is charged.');
 
         $this->settings->set(PaymentsSettings::PLUGIN_USES, ['recurringCharges' => [], 'singlePayments' => [], 'adminCharges' => [$this->plugin->id->value]]);
-        $this->callOperationFromRead('POST', '/api/v1/people/'.$payer->public_id.'/dueCharges', null, $key)->assertStatus(202)->assertJsonPath('outcome', 'charged');
+        $this->callOperationFromRead('POST', '/api/v1/people/'.$payer->public_id.'/account/chargeDue', null, $key)->assertStatus(202)->assertJsonPath('outcome', 'charged');
         $this->assertSame(1, $this->stored(Charge::class)->where('person_id', $payer->id)->count());
     }
 

@@ -30,7 +30,7 @@ use Tests\Feature\Memberships\MembershipsTestCase;
 final class ChangeActivityTest extends MembershipsTestCase
 {
     /** What an admin who reads the changes holds. */
-    private const array AUDITOR = [Permission::MembersActivityView, Permission::MembersPersonView, Permission::MembersPersonUpdate, Permission::SystemAuditView];
+    private const array AUDITOR = [Permission::MembersActivityView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersPersonEdit, Permission::MembersPersonSendEmailConfirmationLink, Permission::SystemAuditEntryView];
 
     public function test_the_making_and_a_change_name_their_fields_and_who_made_them_and_never_a_value(): void
     {
@@ -115,7 +115,7 @@ final class ChangeActivityTest extends MembershipsTestCase
     public function test_a_keys_change_names_the_key(): void
     {
         [, $as] = $this->signedIn(self::AUDITOR);
-        $key = $this->key([Permission::MembersPersonUpdate, Permission::MembersPersonView]);
+        $key = $this->key([Permission::MembersPersonEdit, Permission::MembersPersonSendEmailConfirmationLink, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $person = $this->people->person();
         $this->travel(1)->minutes();
 
@@ -243,7 +243,7 @@ final class ChangeActivityTest extends MembershipsTestCase
      */
     private function key(array $permissions): array
     {
-        [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyManage, Permission::ReportsPersonalDataExport, ...$permissions]);
+        [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace, Permission::ReportsReportRunExportPersonalData, ...$permissions]);
         $made = $this->callOperation('POST', '/api/v1/integrationKeys', [
             'name' => 'Key '.$this->ids->next()->value,
             'permissions' => array_map(static fn (Permission $permission): string => $permission->value, $permissions),

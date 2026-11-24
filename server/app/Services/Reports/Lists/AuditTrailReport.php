@@ -163,11 +163,13 @@ final readonly class AuditTrailReport implements ReportDefinition
 
     /**
      * The permission that reads the audit trail.
+     *
+     * @return list<Permission>
      */
     #[\Override]
-    public function permission(): Permission
+    public function permissions(): array
     {
-        return Permission::SystemAuditView;
+        return [Permission::SystemAuditEntryView];
     }
 
     /**

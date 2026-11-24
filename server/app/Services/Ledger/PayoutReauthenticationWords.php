@@ -38,7 +38,7 @@ final readonly class PayoutReauthenticationWords
     {
         $order = $this->reader->payoutOrder($orderId);
         $payerId = $order === null ? null : $this->reader->personId($order->payer_person_id);
-        if ($order === null || $payerId === null || $this->permissions->forRecord($caller, Permission::MoneyCreditPayOut, $order) !== true || ! $this->sight->shows($caller, $payerId)) {
+        if ($order === null || $payerId === null || $this->permissions->forRecord($caller, Permission::MoneyCreditPayoutOrderConfirm, $order) !== true || ! $this->sight->shows($caller, $payerId)) {
             return null;
         }
 

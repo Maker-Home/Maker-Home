@@ -41,7 +41,7 @@ final class ChangePluginStateTest extends IntegrationsTestCase
         $plugin = $this->plugin($this->placePlugin());
         // Another transport in use carries email, so email does not depend on this one (INT-13).
         $this->enable($this->placePlugin());
-        [$adminId, $as] = $this->person([Permission::SystemPluginManage]);
+        [$adminId, $as] = $this->person([Permission::SystemPluginDisable, Permission::SystemPluginEnable, Permission::SystemPluginTest]);
         $this->permissions->reach($adminId, $plugin->id);
 
         $inUse = $this->callOperationFromRead('PUT', '/api/v1/plugins/'.$plugin->id->value.'/state', ['state' => 'inUse'], $as);
@@ -57,7 +57,7 @@ final class ChangePluginStateTest extends IntegrationsTestCase
     public function test_a_plugin_built_for_another_version_is_refused_enable_and_is_disabled(): void
     {
         $plugin = $this->plugin($this->placePlugin(['contractVersion' => '9']));
-        [$adminId, $as] = $this->person([Permission::SystemPluginManage]);
+        [$adminId, $as] = $this->person([Permission::SystemPluginDisable, Permission::SystemPluginEnable, Permission::SystemPluginTest]);
         $this->permissions->reach($adminId, $plugin->id);
 
         $this->callOperationFromRead('PUT', '/api/v1/plugins/'.$plugin->id->value.'/state', ['state' => 'inUse'], $as)
@@ -92,7 +92,7 @@ final class ChangePluginStateTest extends IntegrationsTestCase
     public function test_the_only_transport_email_goes_by_is_not_disabled_while_it_is_the_only_one(): void
     {
         $only = $this->enable($this->placePlugin());
-        [$adminId, $as] = $this->person([Permission::SystemPluginManage]);
+        [$adminId, $as] = $this->person([Permission::SystemPluginDisable, Permission::SystemPluginEnable, Permission::SystemPluginTest]);
         $this->permissions->reach($adminId, $only->id);
 
         $refused = $this->callOperationFromRead('PUT', '/api/v1/plugins/'.$only->id->value.'/state', ['state' => 'off'], $as);
@@ -137,7 +137,7 @@ final class ChangePluginStateTest extends IntegrationsTestCase
         $this->enable($this->placePlugin());
         $body = (string) json_encode(['record' => 'r1', 'id' => 'c1']);
         $this->sendCall($plugin->id, $body, [ScriptedPlugin::SIGNATURE => ScriptedPlugin::signature($body, 'state-secret')])->assertStatus(204);
-        [$adminId, $as] = $this->person([Permission::SystemPluginManage]);
+        [$adminId, $as] = $this->person([Permission::SystemPluginDisable, Permission::SystemPluginEnable, Permission::SystemPluginTest]);
         $this->permissions->reach($adminId, $plugin->id);
 
         $refused = $this->callOperationFromRead('PUT', '/api/v1/plugins/'.$plugin->id->value.'/state', ['state' => 'off'], $as);
@@ -155,7 +155,7 @@ final class ChangePluginStateTest extends IntegrationsTestCase
         // A third transport that carries text, so the notifications part's own setting for texts holds neither.
         $this->enable($this->placePlugin(['abilities' => ['carriesText']]));
         $this->settings->set($dependency->setting, $named->id->value);
-        [$adminId, $as] = $this->person([Permission::SystemPluginManage]);
+        [$adminId, $as] = $this->person([Permission::SystemPluginDisable, Permission::SystemPluginEnable, Permission::SystemPluginTest]);
         $this->permissions->reach($adminId, $named->id);
         $this->permissions->reach($adminId, $other->id);
 
@@ -175,7 +175,7 @@ final class ChangePluginStateTest extends IntegrationsTestCase
         $emailOnly = $this->enable($this->placePlugin(['abilities' => ['carriesEmail']]));
         // A second transport that carries email, so the notifications part's own setting holds neither.
         $this->enable($this->placePlugin(['abilities' => ['carriesEmail']]));
-        [$adminId, $as] = $this->person([Permission::SystemPluginManage]);
+        [$adminId, $as] = $this->person([Permission::SystemPluginDisable, Permission::SystemPluginEnable, Permission::SystemPluginTest]);
         $this->permissions->reach($adminId, $only->id);
         $this->permissions->reach($adminId, $emailOnly->id);
 
@@ -194,7 +194,7 @@ final class ChangePluginStateTest extends IntegrationsTestCase
         $settings[0]['needed'] = true;
         $settings[1]['needed'] = true;
         $plugin = $this->plugin($this->placePlugin(['settings' => $settings]));
-        [$adminId, $as] = $this->person([Permission::SystemPluginManage]);
+        [$adminId, $as] = $this->person([Permission::SystemPluginDisable, Permission::SystemPluginEnable, Permission::SystemPluginTest]);
         $this->permissions->reach($adminId, $plugin->id);
         $address = '/api/v1/plugins/'.$plugin->id->value.'/state';
 
@@ -218,8 +218,8 @@ final class ChangePluginStateTest extends IntegrationsTestCase
     public function test_a_state_there_is_not_an_undeclared_field_and_another_persons_plugin_are_refused(): void
     {
         $plugin = $this->plugin($this->placePlugin());
-        [$adminId, $as] = $this->person([Permission::SystemPluginManage]);
-        [, $other] = $this->person([Permission::SystemPluginManage]);
+        [$adminId, $as] = $this->person([Permission::SystemPluginDisable, Permission::SystemPluginEnable, Permission::SystemPluginTest]);
+        [, $other] = $this->person([Permission::SystemPluginDisable, Permission::SystemPluginEnable, Permission::SystemPluginTest]);
         $this->permissions->reach($adminId, $plugin->id);
 
         foreach (['removed', 'closing', 'historyOnly'] as $state) {

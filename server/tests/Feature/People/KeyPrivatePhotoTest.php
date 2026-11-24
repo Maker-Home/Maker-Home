@@ -43,7 +43,7 @@ final class KeyPrivatePhotoTest extends PersonProfileTestCase
     {
         $made = $this->photoKey();
         $person = $this->people->withSignIn();
-        [$admin, $as] = $this->signedIn([Permission::MembersPrivatePhotoSet, Permission::MembersPersonView]);
+        [$admin, $as] = $this->signedIn([Permission::MembersPrivatePhotoEdit, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
 
         $this->setPhoto($person, KeysAlone::headers($made))->assertStatus(200)->assertHeader('Cache-Control', 'no-store');
 
@@ -61,8 +61,8 @@ final class KeyPrivatePhotoTest extends PersonProfileTestCase
         $made = $this->photoKey();
         $person = $this->people->withSignIn();
         $this->setPhoto($person, KeysAlone::headers($made))->assertStatus(200);
-        [, $seeing] = $this->signedIn([Permission::MembersPrivatePhotoSet, Permission::MembersPersonView, Permission::SystemIntegrationKeyView]);
-        [, $unseeing] = $this->signedIn([Permission::MembersPrivatePhotoSet, Permission::MembersPersonView]);
+        [, $seeing] = $this->signedIn([Permission::MembersPrivatePhotoEdit, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::SystemIntegrationKeyView]);
+        [, $unseeing] = $this->signedIn([Permission::MembersPrivatePhotoEdit, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
 
         $this->read($person, $seeing)->assertJsonPath('privatePhoto.takenBy', null)->assertJsonPath('privatePhoto.takenByIntegrationKeyId', $made->key->public_id);
         $this->read($person, $unseeing)->assertJsonPath('privatePhoto.takenBy', null)->assertJsonMissingPath('privatePhoto.takenByIntegrationKeyId');
@@ -73,7 +73,7 @@ final class KeyPrivatePhotoTest extends PersonProfileTestCase
         $made = $this->photoKey();
         $maker = $this->app->make(PersonRecords::class)->find($made->key->made_by_person);
         $this->assertNotNull($maker);
-        $unable = KeysAlone::make($this->app, $this->people, [Permission::MembersPersonView]);
+        $unable = KeysAlone::make($this->app, $this->people, [Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $other = $this->people->withSignIn();
 
         $this->setPhoto($maker, KeysAlone::headers($made))->assertStatus(422)->assertJsonPath('error.code', 'ownRecord');
@@ -85,7 +85,7 @@ final class KeyPrivatePhotoTest extends PersonProfileTestCase
 
     public function test_a_person_a_personal_token_and_the_frontends_key_beside_a_persons_token_each_name_the_person(): void
     {
-        $permissions = [Permission::MembersPrivatePhotoSet, Permission::MembersPersonView];
+        $permissions = [Permission::MembersPrivatePhotoEdit, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView];
         [$admin, $as] = $this->signedIn($permissions);
         [$owner] = $this->signedIn($permissions);
         [, $token] = $this->signedInWithPersonalToken(person: $owner);
@@ -108,7 +108,7 @@ final class KeyPrivatePhotoTest extends PersonProfileTestCase
     public function test_while_the_column_is_pending_a_key_is_refused_and_a_persons_photo_is_taken(): void
     {
         $made = $this->photoKey();
-        [$admin, $as] = $this->signedIn([Permission::MembersPrivatePhotoSet, Permission::MembersPersonView]);
+        [$admin, $as] = $this->signedIn([Permission::MembersPrivatePhotoEdit, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $person = $this->people->withSignIn();
         $other = $this->people->withSignIn();
         DB::beginTransaction();
@@ -136,7 +136,7 @@ final class KeyPrivatePhotoTest extends PersonProfileTestCase
      */
     private function photoKey(): MadeKey
     {
-        return KeysAlone::make($this->app, $this->people, [Permission::MembersPrivatePhotoSet, Permission::MembersPersonView]);
+        return KeysAlone::make($this->app, $this->people, [Permission::MembersPrivatePhotoEdit, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
     }
 
     /**

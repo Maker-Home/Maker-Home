@@ -41,7 +41,7 @@ final class ItemIncludedUnitsTest extends IncludedUnitsTestCase
     {
         $plan = $this->fixture->plan();
         $other = $this->fixture->plan(4);
-        [, $as] = $this->signedIn([Permission::MoneyItemManage]);
+        [, $as] = $this->signedIn([Permission::MembersItemCreate, Permission::MembersItemEdit]);
 
         $made = $this->callOperation('POST', '/api/v1/items', [...$this->body(), 'includedUnits' => [['type' => 'plan', 'planId' => $plan->public_id, 'units' => 2]]], $as)
             ->assertStatus(201)->assertJsonPath('includedUnits.0.type', 'plan')->assertJsonPath('includedUnits.0.plan.id', $plan->public_id)
@@ -68,7 +68,7 @@ final class ItemIncludedUnitsTest extends IncludedUnitsTestCase
         $holding = $this->take($member, $item)->holding;
         $this->assertInstanceOf(RecurringItem::class, $holding);
         $row = $this->stored(ItemIncludedUnit::class)->where('item_id', $item->id)->sole();
-        [, $as] = $this->signedIn([Permission::MoneyItemManage, Permission::MembersRecurringItemList, Permission::MembersPersonView, Permission::MembersMembershipView, Permission::MoneyAccountView]);
+        [, $as] = $this->signedIn([Permission::MembersItemCreate, Permission::MembersItemEdit, Permission::MembersItemWaitlistEntryView, Permission::MembersRecurringItemView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MoneyAccountView]);
 
         $this->callOperationFromRead('PATCH', '/api/v1/items/'.$item->public_id, ['includedUnits' => []], $as)->assertStatus(200)->assertJsonPath('includedUnits', []);
 
@@ -87,7 +87,7 @@ final class ItemIncludedUnitsTest extends IncludedUnitsTestCase
     public function test_included_units_are_refused_where_they_cannot_stand(): void
     {
         $plan = $this->fixture->plan();
-        [, $as] = $this->signedIn([Permission::MoneyItemManage]);
+        [, $as] = $this->signedIn([Permission::MembersItemCreate, Permission::MembersItemEdit]);
         $row = ['type' => 'plan', 'planId' => $plan->public_id, 'units' => 1];
         $before = $this->stored(Item::class)->count();
 
@@ -110,7 +110,7 @@ final class ItemIncludedUnitsTest extends IncludedUnitsTestCase
         $charged = $this->take($member, $item)->holding;
         $this->assertInstanceOf(RecurringItem::class, $included);
         $this->assertInstanceOf(RecurringItem::class, $charged);
-        [, $as] = $this->signedIn([Permission::MembersRecurringItemList, Permission::MembersPersonView, Permission::MembersMembershipView, Permission::MoneyAccountView]);
+        [, $as] = $this->signedIn([Permission::MembersItemWaitlistEntryView, Permission::MembersRecurringItemView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MoneyAccountView]);
 
         $ids = static fn (array $page): array => array_map(static fn (array $row): string => (string) $row['id'], (array) $page['items']);
         $yes = $ids((array) $this->callOperation('GET', '/api/v1/recurringItems?itemId='.$item->public_id.'&included=true', headers: $as)->assertStatus(200)->json());
@@ -126,7 +126,7 @@ final class ItemIncludedUnitsTest extends IncludedUnitsTestCase
         [$member] = $this->onPlan($plan);
         $held = $this->take($member, $item)->holding;
         $this->assertInstanceOf(RecurringItem::class, $held);
-        [, $as] = $this->signedIn([Permission::MoneyItemManage]);
+        [, $as] = $this->signedIn([Permission::MembersItemCreate, Permission::MembersItemEdit]);
 
         DB::beginTransaction();
         try {
@@ -158,7 +158,7 @@ final class ItemIncludedUnitsTest extends IncludedUnitsTestCase
         $item = $this->including($plan, 1);
         [$member] = $this->onPlan($plan);
         $roleId = $this->stored(Role::class)->orderBy('id')->firstOrFail()->public_id;
-        [, $as] = $this->signedIn([Permission::MoneyItemManage]);
+        [, $as] = $this->signedIn([Permission::MembersItemCreate, Permission::MembersItemEdit]);
 
         DB::beginTransaction();
         try {

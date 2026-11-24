@@ -31,17 +31,17 @@ final class CarriedPermissionInstructorsTest extends InstructorApplicationsTestC
     use CarriedPermissions;
 
     /** What adding a course's instructor asks, beside what its certification carries. */
-    private const array ADDING = [Permission::EventsCourseManage, Permission::EventsCourseView, Permission::CertificationsHoldingGrant, Permission::MembersPersonView];
+    private const array ADDING = [Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete, Permission::EventsCourseView, Permission::CertificationsCertificationHoldingCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView];
 
     public function test_an_instructor_adds_no_instructor_to_such_a_course_unless_they_hold_its_permissions_by_a_role(): void
     {
         $course = $this->neededCourse();
         $this->instructor($course);
-        $this->carry($this->certificationOf($course), [Permission::CertificationsHoldingRevoke], PermissionsWithin::Course);
+        $this->carry($this->certificationOf($course), [Permission::CertificationsCertificationHoldingRevoke], PermissionsWithin::Course);
         [$teacher, $asTeacher] = $this->signedIn(self::ADDING);
         $this->instructor($course, $teacher);
         [$elsewhere, $asElsewhere] = $this->signedIn(self::ADDING);
-        $this->giveWithin($elsewhere, [Permission::CertificationsHoldingRevoke], new HoldingLimit(HoldingLimitType::Course, $this->neededCourse()->public_id));
+        $this->giveWithin($elsewhere, [Permission::CertificationsCertificationHoldingRevoke], new HoldingLimit(HoldingLimitType::Course, $this->neededCourse()->public_id));
         [$admin, $asAdmin] = $this->signedIn([Permission::SystemGlobalAdmin]);
         $added = $this->people->withSignIn();
 
@@ -50,7 +50,7 @@ final class CarriedPermissionInstructorsTest extends InstructorApplicationsTestC
         $this->add($course, $admin, $asAdmin)->assertStatus(422)->assertJsonPath('error.code', 'ownRecord');
         $this->assertSame(0, $this->holdings($added, $course) + $this->holdings($admin, $course), 'Nobody is added.');
 
-        $this->giveWithin($teacher, [Permission::CertificationsHoldingRevoke], new HoldingLimit(HoldingLimitType::Course, $course->public_id));
+        $this->giveWithin($teacher, [Permission::CertificationsCertificationHoldingRevoke], new HoldingLimit(HoldingLimitType::Course, $course->public_id));
         $this->add($course, $added, $asTeacher)->assertStatus(200);
         $this->add($course, $this->people->withSignIn(), $asAdmin)->assertStatus(200);
         $this->assertSame(1, $this->holdings($added, $course));
@@ -63,8 +63,8 @@ final class CarriedPermissionInstructorsTest extends InstructorApplicationsTestC
         $this->carry($this->certificationOf($course), [Permission::AccessAreaView]);
         $decider = $this->people->withSignIn();
         $this->fixture->inGoodStanding(holder: $decider);
-        [, $as] = $this->signedIn([...self::DECIDING, Permission::MembersPersonView, Permission::AccessAreaView], person: $decider);
-        [, $asOther] = $this->signedIn([...self::DECIDING, Permission::MembersPersonView, Permission::AccessAreaView]);
+        [, $as] = $this->signedIn([...self::DECIDING, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::AccessAreaView], person: $decider);
+        [, $asOther] = $this->signedIn([...self::DECIDING, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::AccessAreaView]);
         $id = (string) $this->apply($decider, ['courseId' => $course->public_id, 'note' => 'I have used it for years.'], $as)->assertStatus(201)->json('id');
 
         $this->accept($id, $as)->assertStatus(422)->assertJsonPath('error.code', 'ownRecord');
@@ -80,9 +80,9 @@ final class CarriedPermissionInstructorsTest extends InstructorApplicationsTestC
         [$id, $applicant, , $course] = $this->opened();
         $this->instructor($course);
         $this->carry($this->certificationOf($course), [Permission::AccessAreaView]);
-        [$holder, $asHolder] = $this->signedIn([...self::DECIDING, Permission::MembersPersonView]);
+        [$holder, $asHolder] = $this->signedIn([...self::DECIDING, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $this->instructor($course, $holder);
-        [$limited, $asLimited] = $this->signedIn([...self::DECIDING, Permission::MembersPersonView]);
+        [$limited, $asLimited] = $this->signedIn([...self::DECIDING, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $this->giveWithin($limited, [Permission::AccessAreaView], new HoldingLimit(HoldingLimitType::Area, $this->app->make(AreaFixture::class)->area()->id));
         [, $asAdmin] = $this->signedIn([Permission::SystemGlobalAdmin]);
 

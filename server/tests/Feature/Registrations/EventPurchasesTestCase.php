@@ -170,7 +170,7 @@ abstract class EventPurchasesTestCase extends RegistrationsTestCase
         $checkout = $this->stored(Checkout::class)->where('public_id', $checkoutId)->sole();
         $this->assertInstanceOf(Checkout::class, $checkout);
 
-        return $this->callOperationFromRead('POST', '/api/v1/checkouts/'.$checkoutId.'/completions', ['secret' => $secret, 'entry' => ['checkout' => FakePaymentPlugin::checkoutId($checkout->charge_reference), 'testOutcome' => $outcome]]);
+        return $this->callOperationFromRead('POST', '/api/v1/checkouts/'.$checkoutId.'/complete', ['secret' => $secret, 'entry' => ['checkout' => FakePaymentPlugin::checkoutId($checkout->charge_reference), 'testOutcome' => $outcome]]);
     }
 
     /**
@@ -235,7 +235,7 @@ abstract class EventPurchasesTestCase extends RegistrationsTestCase
      */
     protected function exchanged(string $secret): array
     {
-        $response = $this->callOperationFromRead('POST', '/api/v1/linkExchanges', ['secret' => $secret])->assertStatus(201);
+        $response = $this->callOperationFromRead('POST', '/api/v1/linkSessions', ['secret' => $secret])->assertStatus(201);
 
         return ['Authorization' => 'Bearer '.$response->json('token')];
     }

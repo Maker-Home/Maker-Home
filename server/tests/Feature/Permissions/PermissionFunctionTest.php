@@ -66,7 +66,7 @@ final class PermissionFunctionTest extends PermissionsTestCase
     {
         $person = $this->person();
         $this->give($person, $this->role(['members' => 'view']));
-        $this->give($person, $this->role(['system' => 'manage'], [Permission::MembersPersonSuspend]));
+        $this->give($person, $this->role(['system' => 'manage'], [Permission::MembersPersonSuspend, Permission::MembersPersonReinstate]));
         $caller = $this->callerOf($person);
 
         $this->assertTrue($this->answers->forOperation($caller, Permission::MembersPersonList));
@@ -135,11 +135,11 @@ final class PermissionFunctionTest extends PermissionsTestCase
         $grant = $this->give($person, $this->role());
         $caller = $this->callerOf($person);
 
-        $this->assertTrue($this->answers->forOperation($caller, Permission::SystemRoleView));
-        $this->assertTrue($this->answers->forRecord($caller, Permission::SystemRoleView, $person));
-        $this->assertTrue($this->answers->forRecord($caller, Permission::SystemRoleView, $grant));
-        $this->assertNotTrue($this->answers->forRecord($caller, Permission::SystemRoleView, $this->person()));
-        $this->assertNotTrue($this->answers->forRecord($caller, Permission::SystemRoleView, $this->give($this->person(), $this->role())));
+        $this->assertTrue($this->answers->forOperation($caller, Permission::SystemRoleView, Permission::SystemRoleMineView));
+        $this->assertTrue($this->answers->forRecord($caller, Permission::SystemRoleView, Permission::SystemRoleMineView, $person));
+        $this->assertTrue($this->answers->forRecord($caller, Permission::SystemRoleView, Permission::SystemRoleMineView, $grant));
+        $this->assertNotTrue($this->answers->forRecord($caller, Permission::SystemRoleView, Permission::SystemRoleMineView, $this->person()));
+        $this->assertNotTrue($this->answers->forRecord($caller, Permission::SystemRoleView, Permission::SystemRoleMineView, $this->give($this->person(), $this->role())));
         $this->assertNotTrue($this->answers->forRecord($caller, Permission::MembersPersonCorrect, $person), 'A permission no relationship gives is not given by being one\'s own.');
         $this->assertSame([VisibilityClass::Name, VisibilityClass::Profile, VisibilityClass::Age, VisibilityClass::Account, VisibilityClass::SignIn, VisibilityClass::Roles, VisibilityClass::Messages, VisibilityClass::Money], $this->answers->visibleClasses($caller, $person->publicId()));
     }
@@ -326,7 +326,7 @@ final class PermissionFunctionTest extends PermissionsTestCase
     public function test_a_key_alone_holds_what_it_was_given_of_what_a_role_gives_and_nothing_else(): void
     {
         $keyId = $this->ids->next();
-        $this->app->instance(KeyPermissions::class, new FixedKeyPermissions([$keyId->value => [Permission::SystemRateLimitView, Permission::SystemAddressBlock, Permission::MembersPersonView, Permission::EventsRegistrationRegister]]));
+        $this->app->instance(KeyPermissions::class, new FixedKeyPermissions([$keyId->value => [Permission::SystemBlockedAddressView, Permission::SystemSecurityEventView, Permission::SystemBlockedAddressCreate, Permission::SystemBlockedAddressDelete, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::EventsRegistrationRegister]]));
         $answers = $this->answersAgain();
         $key = new Caller(CredentialType::IntegrationKey, integrationKeyId: $keyId);
         $person = $this->person();
@@ -382,13 +382,13 @@ final class PermissionFunctionTest extends PermissionsTestCase
     public function test_a_shared_record_is_refused_as_missing_a_permission_only_to_one_who_holds_what_it_is_shared_with_for_every_record(): void
     {
         $maker = $this->person();
-        $record = new SharedOwnRecord($maker->id, Permission::SystemRoleView);
+        $record = new SharedOwnRecord($maker->id, Permission::SystemRoleView, Permission::SystemRoleMineView);
         $byOwn = $this->person();
         $this->give($byOwn, $this->role());
         $everyone = $this->person();
         $this->give($everyone, $this->role(['system' => 'view']));
 
-        $this->assertTrue($this->answers->forOperation($this->callerOf($byOwn), Permission::SystemRoleView), 'Their own role is reached through own.');
+        $this->assertTrue($this->answers->forOperation($this->callerOf($byOwn), Permission::SystemRoleView, Permission::SystemRoleMineView), 'Their own role is reached through own.');
         $this->assertRefused('notFound', $this->answers->forRecord($this->callerOf($byOwn), Permission::ReportsSavedViewOwn, $record), 'Holding it through a relationship alone tells nothing of a record shared with its holders.');
         $this->assertRefused('permissionMissing', $this->answers->forRecord($this->callerOf($everyone), Permission::ReportsSavedViewOwn, $record));
         $this->assertTrue($this->answers->forRecord($this->callerOf($maker), Permission::ReportsSavedViewOwn, $record));

@@ -71,7 +71,7 @@ final class ReadSystemStatusTest extends SystemTestCase
 
     public function test_a_caller_without_the_permission_to_read_the_jobs_is_refused(): void
     {
-        [, $without] = $this->person([Permission::SystemPluginView]);
+        [, $without] = $this->person([Permission::SystemPluginFaultView, Permission::SystemPluginSettingView]);
 
         foreach (['/api/v1/systemStatus', '/api/v1/migrations'] as $path) {
             $this->callOperation('GET', $path, headers: $without)->assertStatus(403)
@@ -81,8 +81,8 @@ final class ReadSystemStatusTest extends SystemTestCase
 
     public function test_it_answers_a_database_up_to_date_marked_not_to_be_stored_and_the_plugins_only_to_who_may_see_them(): void
     {
-        [, $as] = $this->person([Permission::SystemJobView]);
-        [, $withPlugins] = $this->person([Permission::SystemJobView, Permission::SystemPluginView]);
+        [, $as] = $this->person([Permission::SystemJobView, Permission::SystemScheduledJobView]);
+        [, $withPlugins] = $this->person([Permission::SystemJobView, Permission::SystemScheduledJobView, Permission::SystemPluginFaultView, Permission::SystemPluginSettingView]);
         $this->disk->freeBytes = 7 * 1073741824;
 
         $status = $this->callOperation('GET', '/api/v1/systemStatus', headers: $as);
@@ -107,7 +107,7 @@ final class ReadSystemStatusTest extends SystemTestCase
 
     public function test_a_migration_the_code_holds_and_has_not_applied_is_waiting_and_the_database_is_behind(): void
     {
-        [, $as] = $this->person([Permission::SystemJobView]);
+        [, $as] = $this->person([Permission::SystemJobView, Permission::SystemScheduledJobView]);
         $this->app->make(MigrationCatalogue::class)->addFolders([__DIR__.'/migrations/waiting']);
         $name = '9999_12_31_000001_system_status_waiting';
 
@@ -124,7 +124,7 @@ final class ReadSystemStatusTest extends SystemTestCase
 
     public function test_each_step_is_shown_in_its_state_and_each_migrations_steps_stand_as_a_whole(): void
     {
-        [, $as] = $this->person([Permission::SystemJobView]);
+        [, $as] = $this->person([Permission::SystemJobView, Permission::SystemScheduledJobView]);
         $store = $this->app->make(DeferredStepStore::class);
         $upgrade = (int) DB::table('migrations')->max('batch') + 1;
         $names = [];
@@ -175,7 +175,7 @@ final class ReadSystemStatusTest extends SystemTestCase
 
     public function test_a_second_page_under_a_filter_on_the_steps_follows_the_first(): void
     {
-        [, $as] = $this->person([Permission::SystemJobView]);
+        [, $as] = $this->person([Permission::SystemJobView, Permission::SystemScheduledJobView]);
         $store = $this->app->make(DeferredStepStore::class);
         $names = [];
         foreach (['c', 'b', 'a'] as $case) {
@@ -197,7 +197,7 @@ final class ReadSystemStatusTest extends SystemTestCase
 
     public function test_steps_of_a_migration_neither_applied_nor_in_the_code_are_left_out_as_the_list_leaves_it_out(): void
     {
-        [, $as] = $this->person([Permission::SystemJobView]);
+        [, $as] = $this->person([Permission::SystemJobView, Permission::SystemScheduledJobView]);
         $name = '9999_12_31_300000_gone_'.strtolower($this->ids->next()->value);
         $this->app->make(DeferredStepStore::class)->record($name, [DeferredStep::sql('Step of a gone migration', 'SELECT 1')]);
 
@@ -210,7 +210,7 @@ final class ReadSystemStatusTest extends SystemTestCase
 
     public function test_each_applied_migration_answers_when_it_applied_and_null_where_that_was_not_recorded(): void
     {
-        [, $as] = $this->person([Permission::SystemJobView]);
+        [, $as] = $this->person([Permission::SystemJobView, Permission::SystemScheduledJobView]);
         $recorded = $this->appliedWithoutItsFile('600000', 'recorded', 1);
         $before = $this->appliedWithoutItsFile('600000', 'before', 1);
         $at = CarbonImmutable::now('UTC')->startOfSecond()->subHour();
@@ -227,7 +227,7 @@ final class ReadSystemStatusTest extends SystemTestCase
 
     public function test_the_migrations_are_listed_newest_first_by_name_and_a_second_page_follows_the_first(): void
     {
-        [, $as] = $this->person([Permission::SystemJobView]);
+        [, $as] = $this->person([Permission::SystemJobView, Permission::SystemScheduledJobView]);
         foreach (['a', 'b', 'c', 'd'] as $case) {
             $this->appliedWithoutItsFile('500000', $case, 1);
         }
@@ -243,7 +243,7 @@ final class ReadSystemStatusTest extends SystemTestCase
 
     public function test_a_page_of_migrations_is_read_in_the_same_statements_whatever_its_size(): void
     {
-        [, $as] = $this->person([Permission::SystemJobView]);
+        [, $as] = $this->person([Permission::SystemJobView, Permission::SystemScheduledJobView]);
         $store = $this->app->make(DeferredStepStore::class);
         for ($index = 0; $index < 12; $index++) {
             $name = $this->appliedWithoutItsFile('999999', sprintf('%02d', $index), 1);
@@ -267,7 +267,7 @@ final class ReadSystemStatusTest extends SystemTestCase
 
     public function test_a_disk_that_cannot_be_measured_is_answered_as_unknown(): void
     {
-        [, $as] = $this->person([Permission::SystemJobView]);
+        [, $as] = $this->person([Permission::SystemJobView, Permission::SystemScheduledJobView]);
         $this->disk->freeBytes = null;
 
         $status = $this->callOperation('GET', '/api/v1/systemStatus', headers: $as);
@@ -279,7 +279,7 @@ final class ReadSystemStatusTest extends SystemTestCase
 
     public function test_the_scheduler_is_stopped_once_it_has_started_no_run_for_longer_than_the_health_address_allows(): void
     {
-        [, $as] = $this->person([Permission::SystemJobView]);
+        [, $as] = $this->person([Permission::SystemJobView, Permission::SystemScheduledJobView]);
         $this->afterEverything();
         $this->tick();
         $ticked = CarbonImmutable::now();
@@ -298,7 +298,7 @@ final class ReadSystemStatusTest extends SystemTestCase
     public function test_the_queue_is_stuck_once_a_job_has_waited_untaken_for_longer_than_the_health_address_allows(): void
     {
         AuditTestTables::ensure();
-        [, $as] = $this->person([Permission::SystemJobView]);
+        [, $as] = $this->person([Permission::SystemJobView, Permission::SystemScheduledJobView]);
         $this->beforeEverything();
         $queue = 'status-'.$this->ids->next()->value;
         DB::transaction(fn (): mixed => $this->app->make(Dispatcher::class)->dispatch((new WriteThingJob('waiting-'.$queue))->onQueue($queue)));

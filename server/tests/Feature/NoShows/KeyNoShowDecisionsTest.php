@@ -27,7 +27,7 @@ final class KeyNoShowDecisionsTest extends NoShowAppealsTestCase
     use KeyActs;
 
     /** What deciding blocks asks. */
-    private const array DECIDING = [Permission::EventsRegistrationBlockDecide, Permission::EventsRegistrationBlockView, Permission::MembersPersonView];
+    private const array DECIDING = [Permission::EventsEventRegistrationClearNoShowExcuse, Permission::EventsEventRegistrationExcuseNoShow, Permission::EventsNoShowAppealDecline, Permission::EventsRegistrationBlockApprove, Permission::EventsRegistrationBlockDecline, Permission::EventsRegistrationBlockEnd, Permission::EventsRegistrationBlockView, Permission::EventsNoShowAppealView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView];
 
     public function test_a_key_approves_and_ends_a_block_once_each_and_its_end_is_read_as_ended_early(): void
     {
@@ -114,7 +114,7 @@ final class KeyNoShowDecisionsTest extends NoShowAppealsTestCase
     {
         $this->freezeTime();
         [, $block, $missed] = $this->waitingBlock();
-        $unable = KeysAlone::make($this->app, $this->people, [Permission::EventsRegistrationBlockView, Permission::MembersPersonView]);
+        $unable = KeysAlone::make($this->app, $this->people, [Permission::EventsRegistrationBlockView, Permission::EventsNoShowAppealView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         [$admin, $as] = $this->signedIn(self::DECIDING);
 
         $this->approve($block, KeysAlone::headers($unable))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');

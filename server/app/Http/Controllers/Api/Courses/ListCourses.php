@@ -114,6 +114,6 @@ final readonly class ListCourses
             return null;
         }
 
-        return array_values(array_filter(EventAudience::cases(), fn (EventAudience $audience): bool => $this->permissions->forRecord($caller, Permission::EventsCourseView, new CoursesFor($audience)) === true));
+        return array_values(array_filter(EventAudience::cases(), fn (EventAudience $audience): bool => $this->permissions->forRecord($caller, [Permission::EventsCourseView, Permission::EventsCourseMineView], new CoursesFor($audience)) === true));
     }
 }

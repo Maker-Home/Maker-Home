@@ -17,12 +17,12 @@ final class ListPluginFaultsTest extends IntegrationsTestCase
     {
         $name = $this->placePlugin();
         $plugin = $this->plugin($name);
-        [$adminId, $as] = $this->person([Permission::SystemPluginPageView, Permission::SystemPluginView, Permission::SystemPluginManage]);
+        [$adminId, $as] = $this->person([Permission::SystemPluginView, Permission::SystemPluginFaultView, Permission::SystemPluginSettingView, Permission::SystemPluginDisable, Permission::SystemPluginEnable, Permission::SystemPluginTest]);
         $this->permissions->reach($adminId, $plugin->id);
         $this->script->misbehave($name, 'selfTest', 'throw');
-        $this->callOperation('POST', '/api/v1/plugins/'.$plugin->id->value.'/tests', headers: $as)->assertStatus(200);
+        $this->callOperation('POST', '/api/v1/plugins/'.$plugin->id->value.'/test', headers: $as)->assertStatus(200);
         $this->script->misbehave($name, 'selfTest', 'nonsenseValue');
-        $test = $this->callOperation('POST', '/api/v1/plugins/'.$plugin->id->value.'/tests', headers: $as)->assertStatus(200);
+        $test = $this->callOperation('POST', '/api/v1/plugins/'.$plugin->id->value.'/test', headers: $as)->assertStatus(200);
 
         $response = $this->callOperation('GET', '/api/v1/plugins/'.$plugin->id->value.'/faults', headers: $as);
 
@@ -39,8 +39,8 @@ final class ListPluginFaultsTest extends IntegrationsTestCase
     public function test_another_persons_plugin_is_not_found_and_an_undeclared_field_is_refused(): void
     {
         $plugin = $this->plugin($this->placePlugin());
-        [$adminId, $as] = $this->person([Permission::SystemPluginView]);
-        [, $other] = $this->person([Permission::SystemPluginView]);
+        [$adminId, $as] = $this->person([Permission::SystemPluginFaultView, Permission::SystemPluginSettingView]);
+        [, $other] = $this->person([Permission::SystemPluginFaultView, Permission::SystemPluginSettingView]);
         $this->permissions->reach($adminId, $plugin->id);
 
         $this->callOperation('GET', '/api/v1/plugins/'.$plugin->id->value.'/faults', headers: $other)->assertStatus(404);

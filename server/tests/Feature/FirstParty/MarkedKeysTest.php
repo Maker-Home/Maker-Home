@@ -35,7 +35,7 @@ final class MarkedKeysTest extends FirstPartyTestCase
         foreach ([
             'the mark and no client' => [[Permission::SystemCallerAddressState, Permission::SystemSignInPass], null],
             'a client and no mark' => [[Permission::SystemCallerAddressState], $client],
-            'the mark on a general key' => [[Permission::SystemSignInPass, Permission::SystemJobView], $client],
+            'the mark on a general key' => [[Permission::SystemSignInPass, Permission::SystemJobView, Permission::SystemScheduledJobView], $client],
             'the mark alone' => [[Permission::SystemSignInPass], $client],
         ] as $what => [$permissions, $clientId]) {
             $before = DB::table('integration_keys')->count();

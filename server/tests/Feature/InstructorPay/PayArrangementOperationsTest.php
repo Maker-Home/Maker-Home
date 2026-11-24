@@ -197,8 +197,8 @@ final class PayArrangementOperationsTest extends InstructorPayTestCase
         [$event] = $this->taughtClass();
         [, $as] = $this->payAdmin();
         $this->setEvent($event, ['type' => 'none'], $as)->assertStatus(200);
-        [, $eventsAdmin] = $this->signedIn([Permission::EventsEventManage]);
-        $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/cancellation', ['reason' => 'The instructor is ill.'], $eventsAdmin)->assertStatus(200);
+        [, $eventsAdmin] = $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit]);
+        $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/cancel', ['reason' => 'The instructor is ill.'], $eventsAdmin)->assertStatus(200);
 
         $this->setEvent($event, ['type' => 'perAttendee', 'amount' => $this->amount(100)], $as)->assertStatus(409)->assertJsonPath('error.code', 'eventCanceled');
         $this->clearEvent($event, $as)->assertStatus(409)->assertJsonPath('error.code', 'eventCanceled');

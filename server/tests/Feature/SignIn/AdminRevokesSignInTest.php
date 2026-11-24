@@ -156,7 +156,7 @@ final class AdminRevokesSignInTest extends IntegrationKeysTestCase
         $systemAdmin = $this->callers->signedIn()['person'];
         $this->app->make(SystemAdmins::class)->make($systemAdmin);
         $global = $this->admin(apart: [Permission::SystemGlobalAdmin]);
-        $key = $this->makeKey($global['headers'], [Permission::MembersPersonView->value, Permission::MembersSignInRevoke->value], ['expiresAt' => now()->addDay()->utc()->format('Y-m-d\TH:i:s\Z')]);
+        $key = $this->makeKey($global['headers'], [Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView->value, Permission::MembersPersonalTokenDelete, Permission::MembersPersonalTokenView, Permission::MembersSignInSessionDelete, Permission::MembersSignInSessionView->value], ['expiresAt' => now()->addDay()->utc()->format('Y-m-d\TH:i:s\Z')]);
         $revoker = $this->revoker();
         $callers = [
             'the System admin' => $this->callers->admin($systemAdmin)['headers'],
@@ -193,7 +193,7 @@ final class AdminRevokesSignInTest extends IntegrationKeysTestCase
             'another adult of the household' => [$adult, $payer],
         ];
         foreach ([$payer, $adult] as $holder) {
-            $this->giveRole($holder, [Permission::MembersSignInRevoke]);
+            $this->giveRole($holder, [Permission::MembersPersonalTokenDelete, Permission::MembersPersonalTokenView, Permission::MembersSignInSessionDelete, Permission::MembersSignInSessionView]);
         }
 
         foreach ($callers as $relationship => [$caller, $subject]) {
@@ -296,7 +296,7 @@ final class AdminRevokesSignInTest extends IntegrationKeysTestCase
      */
     private function revoker(): array
     {
-        return $this->admin([Area::Members->value => Level::View, Area::System->value => Level::View], [Permission::MembersSignInRevoke]);
+        return $this->admin([Area::Members->value => Level::View, Area::System->value => Level::View], [Permission::MembersPersonalTokenDelete, Permission::MembersPersonalTokenView, Permission::MembersSignInSessionDelete, Permission::MembersSignInSessionView]);
     }
 
     /**

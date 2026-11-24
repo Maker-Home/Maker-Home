@@ -59,11 +59,11 @@ final class CheckoutGuardOperationsTest extends CheckoutGuardTestCase
     {
         [$adminId, $as] = $this->person();
         $this->permissions->hold($adminId, Permission::SystemCheckoutManage);
-        $this->permissions->hold($adminId, Permission::SystemCheckoutView);
+        $this->permissions->hold($adminId, Permission::SystemCheckoutAlertView);
 
         $this->callOperation('GET', '/api/v1/checkoutState?form=donation')->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['form']]]);
-        $this->callOperationFromRead('PUT', '/api/v1/checkoutState/pause', ['reason' => 'Testing.', 'until' => 'tomorrow'], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['until']]]);
-        $this->callOperationFromRead('DELETE', '/api/v1/checkoutState/pause?reason=done', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['reason']]]);
+        $this->callOperationFromRead('POST', '/api/v1/checkoutState/pause', ['reason' => 'Testing.', 'until' => 'tomorrow'], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['until']]]);
+        $this->callOperationFromRead('POST', '/api/v1/checkoutState/resume?reason=done', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['reason']]]);
         $this->callOperation('GET', '/api/v1/checkoutAlerts?source=address', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['source']]]);
         $this->assertSame(0, DB::table('checkout_pauses')->whereNull('resumed_at')->count());
     }
@@ -73,7 +73,7 @@ final class CheckoutGuardOperationsTest extends CheckoutGuardTestCase
         [$adminId, $as] = $this->person();
         $this->permissions->hold($adminId, Permission::SystemCheckoutManage);
 
-        $response = $this->callOperationFromRead('PUT', '/api/v1/checkoutState/pause', ['reason' => 'Declines from many addresses at once.'], $as);
+        $response = $this->callOperationFromRead('POST', '/api/v1/checkoutState/pause', ['reason' => 'Declines from many addresses at once.'], $as);
 
         $response->assertStatus(200);
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
@@ -88,20 +88,20 @@ final class CheckoutGuardOperationsTest extends CheckoutGuardTestCase
             ->assertJsonPath('pausedAt', $response->json('pausedAt'));
         $this->assertSame('checkoutPaused', $this->refusalCode($this->guard()->mayStart(new CheckoutAttempt($this->ownAddress()), null)));
 
-        $this->callOperationFromRead('PUT', '/api/v1/checkoutState/pause', ['reason' => 'Again.'], $as)->assertStatus(200)
+        $this->callOperationFromRead('POST', '/api/v1/checkoutState/pause', ['reason' => 'Again.'], $as)->assertStatus(200)
             ->assertJsonPath('pausedAt', $response->json('pausedAt'));
         $this->assertSame([$id], DB::table('checkout_pauses')->whereNull('resumed_at')->pluck('public_id')->all(), 'The second pause is the same one.');
-        $this->callOperationFromRead('PUT', '/api/v1/checkoutState/pause', [], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['reason']]]);
+        $this->callOperationFromRead('POST', '/api/v1/checkoutState/pause', [], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['reason']]]);
     }
 
     public function test_an_admin_resumes_checkout_in_one_step_audited_and_a_resume_with_none_held_changes_nothing(): void
     {
         [$adminId, $as] = $this->person();
         $this->permissions->hold($adminId, Permission::SystemCheckoutManage);
-        $this->callOperationFromRead('PUT', '/api/v1/checkoutState/pause', ['reason' => 'For the test.'], $as)->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/checkoutState/pause', ['reason' => 'For the test.'], $as)->assertStatus(200);
         $id = (string) DB::table('checkout_pauses')->whereNull('resumed_at')->value('public_id');
 
-        $response = $this->callOperationFromRead('DELETE', '/api/v1/checkoutState/pause', headers: $as);
+        $response = $this->callOperationFromRead('POST', '/api/v1/checkoutState/resume', headers: $as);
 
         $response->assertStatus(200)->assertJsonPath('state', 'open')->assertJsonPath('pausedAt', null);
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
@@ -109,7 +109,7 @@ final class CheckoutGuardOperationsTest extends CheckoutGuardTestCase
         $this->callOperation('GET', '/api/v1/checkoutState')->assertJsonPath('state', 'open');
         $this->assertTrue($this->guard()->mayStart(new CheckoutAttempt($this->ownAddress()), null));
 
-        $this->callOperationFromRead('DELETE', '/api/v1/checkoutState/pause', headers: $as)->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/checkoutState/resume', headers: $as)->assertStatus(200);
         $this->assertSame(2, DB::table('audit_entries')->where('record_public_id', $id)->count());
     }
 
@@ -117,20 +117,20 @@ final class CheckoutGuardOperationsTest extends CheckoutGuardTestCase
     {
         [, $plain] = $this->person();
         [$viewerId, $viewer] = $this->person();
-        $this->permissions->hold($viewerId, Permission::SystemCheckoutView);
+        $this->permissions->hold($viewerId, Permission::SystemCheckoutAlertView);
 
         foreach ([['PUT', '/api/v1/checkoutState/pause', ['reason' => 'No.']], ['DELETE', '/api/v1/checkoutState/pause', null], ['GET', '/api/v1/checkoutAlerts', null]] as [$method, $uri, $body]) {
             $this->callOperation($method, $uri, $body)->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
             $this->callOperation($method, $uri, $body, $plain)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         }
-        $this->callOperationFromRead('PUT', '/api/v1/checkoutState/pause', ['reason' => 'No.'], $viewer)->assertStatus(403)->assertJsonPath('error.permission', 'system.checkout.manage');
+        $this->callOperationFromRead('POST', '/api/v1/checkoutState/pause', ['reason' => 'No.'], $viewer)->assertStatus(403)->assertJsonPath('error.permission', 'system.checkout.manage');
         $this->assertSame(0, DB::table('checkout_pauses')->whereNull('resumed_at')->count());
     }
 
     public function test_the_alerts_list_every_public_form_together_and_each_source_at_its_own_number_naming_only_what_is_kept_as_it_is(): void
     {
         [$viewerId, $as] = $this->person();
-        $this->permissions->hold($viewerId, Permission::SystemCheckoutView);
+        $this->permissions->hold($viewerId, Permission::SystemCheckoutAlertView);
         $this->settings->set(CheckoutGuardSettings::SOURCE_DECLINES, 2);
         $this->settings->set(CheckoutGuardSettings::CHALLENGE_DECLINES, 4);
         $this->settings->set(CheckoutGuardSettings::PAUSE_DECLINES, 6);
@@ -175,7 +175,7 @@ final class CheckoutGuardOperationsTest extends CheckoutGuardTestCase
     public function test_a_source_at_its_number_of_starts_is_listed(): void
     {
         [$viewerId, $as] = $this->person();
-        $this->permissions->hold($viewerId, Permission::SystemCheckoutView);
+        $this->permissions->hold($viewerId, Permission::SystemCheckoutAlertView);
         $this->settings->set(CheckoutGuardSettings::SOURCE_STARTS, 2);
         $address = $this->ownAddress();
         $this->guard()->mayStart(new CheckoutAttempt($address), null);
@@ -190,9 +190,9 @@ final class CheckoutGuardOperationsTest extends CheckoutGuardTestCase
     public function test_a_signed_in_payer_at_their_number_is_named_only_to_a_caller_who_may_see_their_name(): void
     {
         [$viewerId, $as] = $this->person();
-        $this->permissions->hold($viewerId, Permission::SystemCheckoutView);
+        $this->permissions->hold($viewerId, Permission::SystemCheckoutAlertView);
         [$blindId, $blind] = $this->person();
-        $this->permissions->hold($blindId, Permission::SystemCheckoutView);
+        $this->permissions->hold($blindId, Permission::SystemCheckoutAlertView);
         $people = $this->app->make(PersonFixture::class);
         $payer = $this->asAdmin(static fn (): Person => $people->person());
         $this->permissions->see($viewerId, $payer->publicId(), VisibilityClass::Name);
@@ -213,7 +213,7 @@ final class CheckoutGuardOperationsTest extends CheckoutGuardTestCase
     public function test_while_a_pause_the_guard_made_holds_the_alerts_list_from_the_window_in_which_it_began(): void
     {
         [$viewerId, $as] = $this->person();
-        $this->permissions->hold($viewerId, Permission::SystemCheckoutView);
+        $this->permissions->hold($viewerId, Permission::SystemCheckoutAlertView);
         $this->permissions->hold($viewerId, Permission::SystemCheckoutManage);
         $this->settings->set(CheckoutGuardSettings::SOURCE_DECLINES, 2);
         $this->settings->set(CheckoutGuardSettings::CHALLENGE_DECLINES, 3);
@@ -229,7 +229,7 @@ final class CheckoutGuardOperationsTest extends CheckoutGuardTestCase
         $this->assertSame($address, $bySource['address']['subject'] ?? null, 'The address to block is still listed.');
         $this->assertSame('pauseNumber', $bySource['allTogether']['reached']);
 
-        $this->callOperationFromRead('DELETE', '/api/v1/checkoutState/pause', headers: $as)->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/checkoutState/resume', headers: $as)->assertStatus(200);
         $this->assertSame([], $this->callOperation('GET', '/api/v1/checkoutAlerts', headers: $as)->json('items'), 'Resumed, the list is the window\'s again.');
     }
 

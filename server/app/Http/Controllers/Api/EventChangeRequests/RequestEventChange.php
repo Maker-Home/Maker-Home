@@ -60,7 +60,7 @@ final readonly class RequestEventChange
         if ($by === null) {
             return StandardRefusals::notFound();
         }
-        $made = $this->requests->request($eventId, $by, $request->ask(), fn (): bool => $this->permissions->holdsForEveryRecord($caller, Permission::EventsEventViewAll) === true);
+        $made = $this->requests->request($eventId, $by, $request->ask(), fn (): bool => $this->permissions->holdsForEveryRecord($caller, Permission::EventsEventView) === true);
 
         return $made instanceof Refusal || $made instanceof RefusalResponse ? $made : $this->answers->of([$made])[0];
     }

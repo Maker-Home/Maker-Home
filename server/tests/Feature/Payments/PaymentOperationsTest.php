@@ -57,7 +57,7 @@ final class PaymentOperationsTest extends PaymentsTestCase
     public function test_an_admin_charges_an_invoice_for_its_payer_with_a_recent_reauthentication_and_is_named_on_the_charge(): void
     {
         $plugin = $this->fakePlugin();
-        [$admin, $as] = $this->signedIn([Permission::MoneyInvoicePay, Permission::MoneyPaymentView, Permission::MembersPersonView, Permission::MoneyBillingRun]);
+        [$admin, $as] = $this->signedIn([Permission::MoneyInvoicePay, Permission::MoneyCheckoutCreate, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MoneyAccountChargeDue, Permission::MoneyMembershipRenewalDelete, Permission::MoneyMembershipRenewalEdit]);
         $payer = $this->people->person();
         $this->savedFake($payer, $plugin);
         $invoice = $this->ledgerRows->invoice($payer, [800]);
@@ -93,7 +93,7 @@ final class PaymentOperationsTest extends PaymentsTestCase
         $this->callOperationFromRead('DELETE', '/api/v1/people/'.$payer->public_id.'/paymentMethods/'.$method->public_id, headers: $other)->assertStatus(404);
         $this->callOperation('GET', '/api/v1/charges/'.$this->unknownId()->value, headers: $other)->assertStatus(404);
         [, $own] = $this->signedIn(person: $payer);
-        $this->callOperationFromRead('POST', '/api/v1/invoices/'.$invoice->public_id.'/savedMethodCharges', ['amount' => 1], $own)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperationFromRead('POST', '/api/v1/invoices/'.$invoice->public_id.'/pay', ['amount' => 1], $own)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
         $this->callOperation('GET', '/api/v1/charges/'.$charge->public_id.'?full=1', headers: $own)->assertStatus(400);
 
         $this->assertSame($jobs, $this->waiting(), 'Nothing was ordered.');
@@ -175,7 +175,7 @@ final class PaymentOperationsTest extends PaymentsTestCase
         [$person, $as] = $this->signedIn();
         $saved = $this->fakeMethod();
         $method = $this->payments->savedMethod($person, $plugin, $saved);
-        [, $admin] = $this->signedIn([Permission::MoneyPaymentMethodView, Permission::MoneyInvoicePay, Permission::MembersPersonView]);
+        [, $admin] = $this->signedIn([Permission::MoneyPaymentMethodView, Permission::MoneyInvoicePay, Permission::MoneyCheckoutCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
 
         $this->callOperationFromRead('DELETE', '/api/v1/people/'.$person->public_id.'/paymentMethods/'.$method->public_id, headers: $admin)->assertStatus(404);
         $this->callOperationFromRead('DELETE', '/api/v1/people/'.$person->public_id.'/paymentMethods/'.$method->public_id, headers: $as)->assertStatus(204);
@@ -211,15 +211,15 @@ final class PaymentOperationsTest extends PaymentsTestCase
         $method = $this->savedFake($person, $old);
         $newToken = 'fake-pm-succeeded-new'.bin2hex(random_bytes(3));
         $this->company->handedOver[$newToken] = new PaymentSavedMethod($newToken, PaymentMethodType::Card, 'Other', $method->last_four, $method->expiry_month, $method->expiry_year);
-        [, $as] = $this->signedIn([Permission::MoneySwitchManage]);
+        [, $as] = $this->signedIn([Permission::MoneyBillerSwitchRecordHandedOverMethods, Permission::MoneyBillerSwitchSwitchBiller]);
         $body = ['pairs' => [['oldToken' => $this->app->make(PaymentMethods::class)->tokenOf($method), 'newToken' => $newToken], ['oldToken' => 'fake-pm-nobody-x', 'newToken' => '4111111111111111']]];
 
-        $this->callOperationFromRead('POST', '/api/v1/paymentPlugins/'.$plain->id->value.'/handedOverMethods', $body, $as)->assertStatus(422)->assertJsonPath('error.code', 'pluginNotOffered');
-        $this->callOperationFromRead('POST', '/api/v1/paymentPlugins/'.$receiving->id->value.'/handedOverMethods', $body, $as)->assertStatus(202)
+        $this->callOperationFromRead('POST', '/api/v1/paymentPlugins/'.$plain->id->value.'/recordHandedOverMethods', $body, $as)->assertStatus(422)->assertJsonPath('error.code', 'pluginNotOffered');
+        $this->callOperationFromRead('POST', '/api/v1/paymentPlugins/'.$receiving->id->value.'/recordHandedOverMethods', $body, $as)->assertStatus(202)
             ->assertJsonPath('ordered', 1)->assertJsonPath('unmatched', [1])->assertHeader('Cache-Control', 'no-store');
-        $this->callOperationFromRead('POST', '/api/v1/paymentPlugins/'.$receiving->id->value.'/handedOverMethods', [...$body, 'note' => 'x'], $as)->assertStatus(400);
+        $this->callOperationFromRead('POST', '/api/v1/paymentPlugins/'.$receiving->id->value.'/recordHandedOverMethods', [...$body, 'note' => 'x'], $as)->assertStatus(400);
         [, $member] = $this->signedIn();
-        $this->callOperationFromRead('POST', '/api/v1/paymentPlugins/'.$receiving->id->value.'/handedOverMethods', $body, $member)->assertStatus(403);
+        $this->callOperationFromRead('POST', '/api/v1/paymentPlugins/'.$receiving->id->value.'/recordHandedOverMethods', $body, $member)->assertStatus(403);
         $this->work();
 
         $saved = $this->app->make(PaymentMethods::class)->savedFor($person);

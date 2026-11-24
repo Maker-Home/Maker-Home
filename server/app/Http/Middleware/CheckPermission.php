@@ -33,7 +33,7 @@ use Symfony\Component\HttpFoundation\Response;
  * permission's catalogue row names one), is asked once more after the path is resolved
  * ({@see CheckRecordPermission}): whether the caller holds the permission for every record, which a
  * relationship never gives. An operation that acts only on the caller's own records, such as the token
- * in use, says so instead, in the one way there is: `CheckPermission::ownRecords(Permission::MembersSignInOwn)`.
+ * in use, says so instead, in the one way there is: `CheckPermission::ownRecords(Permission::MembersSignInMineView)`.
  * Only a permission one of five relationships gives may be declared so ({@see self::OWN_RECORD_RELATIONSHIPS}):
  * `own`, `queueRole` for a list of the records given to the caller's roles, `audience` for a list of the
  * pages written for the caller, `scopeSubject` for what a link's token was issued for, and `student` for
@@ -53,7 +53,7 @@ use Symfony\Component\HttpFoundation\Response;
  * a list of the roles a person holds or an end of one of them, says so:
  * `CheckPermission::namingPerson(Permission::SystemRoleView)`, and names the classes of that person's fields
  * it lists or acts on where their name is not enough, as a person's sign-in sessions:
- * `CheckPermission::namingPerson(Permission::MembersSignInRevoke, VisibilityClass::SignIn)`. Either way the step for records answers a
+ * `CheckPermission::namingPerson(Permission::MembersSignInSessionDelete, VisibilityClass::SignIn)`. Either way the step for records answers a
  * person the caller may not see exactly as one that does not exist, before the input or a reauthentication is
  * looked at (R129, SEC-10).
  *
@@ -317,7 +317,12 @@ final readonly class CheckPermission
         }
         $key = $this->routes->keyOf($route->methods()[0], $route->uri(), (string) $route->getControllerClass(), $form);
         $case = Permission::tryFrom($key);
+        if ($case === null) {
+            return StandardRefusals::permissionMissing($key);
+        }
+        // An operation built in as well is open to the mine key beside its every-record key, either one answering.
+        $mine = $form->has(PermissionRoute::ALSO_FOR) || $form->has(PermissionRoute::ALSO_FOR_EACH) ? Permission::tryFrom(RoutePermission::mineKeyOf($key)) : null;
 
-        return $case === null ? StandardRefusals::permissionMissing($key) : $this->permissions->forOperation($caller, $case);
+        return $this->permissions->forOperation($caller, ...array_values(array_filter([$case, $mine])));
     }
 }

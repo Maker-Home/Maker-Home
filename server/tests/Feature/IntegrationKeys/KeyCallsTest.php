@@ -75,9 +75,9 @@ final class KeyCallsTest extends IntegrationKeysTestCase
 
     public function test_a_revoked_key_and_a_key_past_its_end_are_refused_at_once(): void
     {
-        $admin = $this->admin([Area::System->value => Level::Manage, Area::Members->value => Level::View], [Permission::ReportsPersonalDataExport]);
+        $admin = $this->admin([Area::System->value => Level::Manage, Area::Members->value => Level::View], [Permission::ReportsReportRunExportPersonalData]);
         $revoked = $this->makeKey($admin['headers'], ['system.integrationKey.view']);
-        $ending = $this->makeKey($admin['headers'], ['system.integrationKey.view', 'members.person.list'], ['expiresAt' => now()->addHour()->utc()->format('Y-m-d\TH:i:s\Z')]);
+        $ending = $this->makeKey($admin['headers'], ['system.integrationKey.view', 'members.person.identify', 'members.personList.view'], ['expiresAt' => now()->addHour()->utc()->format('Y-m-d\TH:i:s\Z')]);
         $this->callOperation('GET', '/api/v1/integrationKeys?limit=1', headers: $this->withKey($revoked['key']))->assertStatus(200);
         $this->callOperation('GET', '/api/v1/integrationKeys?limit=1', headers: $this->withKey($ending['key']))->assertStatus(200);
 
@@ -105,7 +105,7 @@ final class KeyCallsTest extends IntegrationKeysTestCase
         $admin = $this->admin();
         $made = $this->makeKey($admin['headers'], ['system.integrationKey.view']);
 
-        $replaced = $this->callOperation('POST', '/api/v1/integrationKeys/'.$made['id'].'/replacements', headers: $admin['headers']);
+        $replaced = $this->callOperation('POST', '/api/v1/integrationKeys/'.$made['id'].'/replace', headers: $admin['headers']);
 
         $replaced->assertStatus(201)->assertJsonPath('integrationKey.id', $made['id']);
         $new = (string) $replaced->json('key');
@@ -143,7 +143,7 @@ final class KeyCallsTest extends IntegrationKeysTestCase
         $admin = $this->admin(apart: [Permission::SystemCallerAddressState]);
         $frontend = $this->makeKey($admin['headers'], ['system.callerAddress.state']);
         $general = $this->makeKey($admin['headers'], ['system.integrationKey.view']);
-        $target = $this->makeKey($admin['headers'], ['system.job.view']);
+        $target = $this->makeKey($admin['headers'], ['system.job.view', 'system.scheduledJob.view']);
         $stated = '198.51.100.23';
 
         $this->callOperation('PATCH', '/api/v1/integrationKeys/'.$target['id'], ['name' => 'Through the frontend'],
@@ -183,8 +183,8 @@ final class KeyCallsTest extends IntegrationKeysTestCase
 
     public function test_a_key_alone_answered_with_peoples_records_is_recorded_as_an_export_and_a_call_without_them_is_not(): void
     {
-        $admin = $this->admin([Area::System->value => Level::Manage, Area::Members->value => Level::Manage], [Permission::ReportsPersonalDataExport]);
-        $reader = $this->makeKey($admin['headers'], ['members.person.list', 'members.person.view', 'system.integrationKey.view'], ['expiresAt' => now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z')]);
+        $admin = $this->admin([Area::System->value => Level::Manage, Area::Members->value => Level::Manage], [Permission::ReportsReportRunExportPersonalData]);
+        $reader = $this->makeKey($admin['headers'], ['members.person.identify', 'members.personList.view', 'members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view', 'system.integrationKey.view'], ['expiresAt' => now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z')]);
 
         // Only the test's own person is on the page, so the answer holds one person whatever else the run left.
         $people = $this->callOperation('GET', '/api/v1/people?limit=3&search='.urlencode((string) $admin['person']->display_name), headers: $this->withKey($reader['key']));
@@ -275,8 +275,8 @@ final class KeyCallsTest extends IntegrationKeysTestCase
         $settings = new StaticSettings($values);
         $settings->set(RateLimitSettings::perSource(RateLimitClass::SignedInMember), 2);
         $this->app->instance(SettingsReader::class, $settings);
-        $admin = $this->admin([Area::System->value => Level::Manage, Area::Members->value => Level::View], [Permission::ReportsPersonalDataExport]);
-        $made = $this->makeKey($admin['headers'], ['members.person.view'], ['expiresAt' => now()->addDays(5)->utc()->format('Y-m-d\TH:i:s\Z')]);
+        $admin = $this->admin([Area::System->value => Level::Manage, Area::Members->value => Level::View], [Permission::ReportsReportRunExportPersonalData]);
+        $made = $this->makeKey($admin['headers'], ['members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view'], ['expiresAt' => now()->addDays(5)->utc()->format('Y-m-d\TH:i:s\Z')]);
         $path = '/api/v1/people/'.$admin['personId'];
 
         $this->callFrom('198.51.100.61', $made['key'], $path)->assertStatus(200);

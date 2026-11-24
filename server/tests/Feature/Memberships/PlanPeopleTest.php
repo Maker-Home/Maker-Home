@@ -149,7 +149,7 @@ final class PlanPeopleTest extends PlanPeopleTestCase
             // The payer presses Send again with the email left empty, as the form says to.
             $sent = null;
             $writes = $this->writesOf(function () use ($membership, $id, $as, &$sent): void {
-                $sent = $this->callOperationFromRead('POST', $this->peoplePath($membership).'/'.$id.'/setUpLinks', [], $as);
+                $sent = $this->callOperationFromRead('POST', $this->peoplePath($membership).'/'.$id.'/sendSetUpLink', [], $as);
             });
             $this->assertInstanceOf(TestResponse::class, $sent);
             $again[] = [$sent->getStatusCode(), self::shapeOf((array) self::withoutTags($sent->json())), $writes];
@@ -187,7 +187,7 @@ final class PlanPeopleTest extends PlanPeopleTestCase
                 $hooks = count($this->hooks->announced);
                 $sent = null;
                 $writes = $this->writesOf(function () use ($membership, $id, $second, $as, &$sent): void {
-                    $sent = $this->callOperationFromRead('POST', $this->peoplePath($membership).'/'.$id.'/setUpLinks', ['email' => $second], $as);
+                    $sent = $this->callOperationFromRead('POST', $this->peoplePath($membership).'/'.$id.'/sendSetUpLink', ['email' => $second], $as);
                 });
                 $this->assertInstanceOf(TestResponse::class, $sent);
                 $this->sendSetUpLinks($id);
@@ -217,7 +217,7 @@ final class PlanPeopleTest extends PlanPeopleTestCase
         [, $asAdmin] = $this->signedIn(self::ADMIN);
         $this->assertNull($this->app->make(SignInAddresses::class)->of($adult), 'The adult, as one brought over from the old system, has never had a sign-in.');
         $points = $this->stored(ContactPoint::class)->where('person_id', $adult->id)->count();
-        $path = $this->peoplePath($membership).'/'.$adult->public_id.'/setUpLinks';
+        $path = $this->peoplePath($membership).'/'.$adult->public_id.'/sendSetUpLink';
 
         foreach ([$as, $asAdmin] as $caller) {
             $this->callOperationFromRead('POST', $path, ['email' => $this->address()], $caller)->assertStatus(400)->assertJsonPath('error.code', 'malformed')
@@ -259,7 +259,7 @@ final class PlanPeopleTest extends PlanPeopleTestCase
         [$membership, , $as] = $this->familyOfOne();
         $id = (string) $this->add($membership, $this->person(), $as)->assertStatus(200)->json('people.0.person.id');
         $child = $this->stored(Person::class)->where('public_id', $id)->sole();
-        $path = $this->peoplePath($membership).'/'.$id.'/setUpLinks';
+        $path = $this->peoplePath($membership).'/'.$id.'/sendSetUpLink';
 
         $this->callOperationFromRead('POST', $path, [], $as)->assertStatus(400)->assertJsonPath('error.fields.email', 'Give an email address to send the link to.');
         $email = $this->address();
@@ -275,7 +275,7 @@ final class PlanPeopleTest extends PlanPeopleTestCase
         $this->callers->signedIn($child);
         $this->callOperationFromRead('POST', $path, [], $as)->assertStatus(200)->assertJsonPath('people.0.state', 'signedIn');
         $this->assertCount(2, array_filter($this->setUpLinksQueued(), static fn (string $person): bool => $person === $id), 'A person who has signed in is sent nothing.');
-        $this->callOperationFromRead('POST', $this->peoplePath($membership).'/'.$this->stored(Person::class)->whereKey($membership->person_id)->sole()->public_id.'/setUpLinks', [], $as)->assertStatus(404);
+        $this->callOperationFromRead('POST', $this->peoplePath($membership).'/'.$this->stored(Person::class)->whereKey($membership->person_id)->sole()->public_id.'/sendSetUpLink', [], $as)->assertStatus(404);
     }
 
     public function test_an_invitation_is_canceled_its_place_is_free_again_and_its_link_stops(): void
@@ -307,7 +307,7 @@ final class PlanPeopleTest extends PlanPeopleTestCase
         $childPath = $this->peoplePath($membership).'/'.$response->json('people.0.person.id');
         $links = count($this->setUpLinksQueued());
         $this->reauthentications->given = false;
-        $this->callOperationFromRead('POST', $childPath.'/setUpLinks', ['email' => $this->address()], $as)->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
+        $this->callOperationFromRead('POST', $childPath.'/sendSetUpLink', ['email' => $this->address()], $as)->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
         $this->callOperationFromRead('DELETE', $childPath, null, $as)->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
         $this->assertSame(1, $this->stored(HouseholdMember::class)->where('household_id', $this->membershipNow($membership)->household_id)->where('person_id', '<>', $membership->person_id)->whereNull('last_day')->count(), 'An admin without a recent reauthentication takes nobody off.');
         $this->assertCount($links, $this->setUpLinksQueued(), 'and asks for no link.');
@@ -358,7 +358,7 @@ final class PlanPeopleTest extends PlanPeopleTestCase
             $this->assertSame($unknown, $this->add($membership, $this->person(), $caller)->assertStatus(404)->getContent());
             $this->callOperationFromRead('DELETE', $this->peoplePath($membership).'/'.$minor, null, $caller)->assertStatus(404);
             $this->callOperationFromRead('DELETE', $this->peoplePath($membership).'/'.$family['adult']->public_id, null, $caller)->assertStatus(404);
-            $this->callOperationFromRead('POST', $this->peoplePath($membership).'/'.$minor.'/setUpLinks', [], $caller)->assertStatus(404);
+            $this->callOperationFromRead('POST', $this->peoplePath($membership).'/'.$minor.'/sendSetUpLink', [], $caller)->assertStatus(404);
             $this->cancelInvitation($invitation, $caller)->assertStatus(404);
             $this->callOperation('GET', $this->invitationPath($invitation), headers: $caller)->assertStatus(403);
         }

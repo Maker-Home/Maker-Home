@@ -36,8 +36,8 @@ final class MailingListLinksJoinTest extends MailingListsTestCase
         });
 
         $this->assertSame([true, false], $inside, 'Confirmed, the request no longer stands inside the transaction that confirmed it.');
-        $this->callOperation('POST', '/api/v1/listSubscriptionConfirmations', [], $token)->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
-        $this->callOperation('POST', '/api/v1/linkExchanges', ['secret' => $secret])->assertStatus(401)->assertJsonPath('error.code', 'linkRefused');
+        $this->callOperation('POST', '/api/v1/addressSubscriptions/confirm', [], $token)->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
+        $this->callOperation('POST', '/api/v1/linkSessions', ['secret' => $secret])->assertStatus(401)->assertJsonPath('error.code', 'linkRefused');
     }
 
     public function test_a_token_with_no_person_with_a_key_beside_it_reaches_its_address_s_record_and_nothing_else(): void

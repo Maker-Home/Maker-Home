@@ -53,7 +53,7 @@ final class ItemsGeneralizedTest extends RecurringItemsTestCase
 {
     public function test_making_and_changing_an_item_refuse_what_only_a_donation_may_have_and_sell_any_other_once(): void
     {
-        [, $as] = $this->signedIn([Permission::MoneyItemManage]);
+        [, $as] = $this->signedIn([Permission::MembersItemCreate, Permission::MembersItemEdit]);
         $base = ['name' => 'Snacks', 'prices' => [['term' => 'monthly', 'price' => 500]], 'numbered' => false, 'takenBy' => 'anyone', 'gracePeriodSeconds' => 0];
         $before = DB::table('items')->count();
 
@@ -99,9 +99,9 @@ final class ItemsGeneralizedTest extends RecurringItemsTestCase
         $path = '/api/v1/people/'.$giver->public_id;
         $held = $this->stored(RecurringItem::class)->count();
 
-        $this->callOperation('POST', $path.'/itemTakePreviews', ['itemPriceId' => $snacks->public_id], $as)->assertStatus(200)
+        $this->callOperation('POST', $path.'/recurringItems/previewTake', ['itemPriceId' => $snacks->public_id], $as)->assertStatus(200)
             ->assertJsonPath('startsOn', null)->assertJsonPath('endsOn', null)->assertJsonPath('total.amount', 500)->assertJsonPath('charges', true);
-        $response = $this->callOperation('POST', $path.'/itemTakes', $this->shownTake($giver->public_id, ['itemPriceId' => $snacks->public_id], $as), [...$as, 'Idempotency-Key' => 'once-'.$this->unknownId()->value])
+        $response = $this->callOperation('POST', $path.'/recurringItems/take', $this->shownTake($giver->public_id, ['itemPriceId' => $snacks->public_id], $as), [...$as, 'Idempotency-Key' => 'once-'.$this->unknownId()->value])
             ->assertStatus(202)->assertJsonPath('recurringItem', null)->assertJsonPath('charge.state', 'ordered')->assertJsonPath('charge.amount.amount', 500);
 
         $this->work();
@@ -122,7 +122,7 @@ final class ItemsGeneralizedTest extends RecurringItemsTestCase
         $donation = $this->items->donation(once: null, monthly: 300);
         $any = $this->items->term($donation, ItemPriceTerm::Once);
         $set = $this->items->term($donation, ItemPriceTerm::Monthly);
-        $path = '/api/v1/people/'.$giver->public_id.'/itemTakes';
+        $path = '/api/v1/people/'.$giver->public_id.'/recurringItems/take';
         $key = fn (): array => [...$as, 'Idempotency-Key' => 'give-'.$this->unknownId()->value];
 
         $this->callOperation('POST', $path, $this->shownTake($giver->public_id, ['itemPriceId' => $any->public_id], $as), $key())->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['amount']]]);
@@ -145,7 +145,7 @@ final class ItemsGeneralizedTest extends RecurringItemsTestCase
         $today = $this->fixture->day(0);
         $whole = new Term(new BillingDay($today), PlanTerm::Monthly, $today);
 
-        $response = $this->callOperation('POST', '/api/v1/people/'.$giver->public_id.'/itemTakes', $this->shownTake($giver->public_id, ['itemPriceId' => $monthly->public_id, 'amount' => 700], [...$as, 'Idempotency-Key' => 'monthly-'.$this->unknownId()->value]), [...$as, 'Idempotency-Key' => 'monthly-'.$this->unknownId()->value])
+        $response = $this->callOperation('POST', '/api/v1/people/'.$giver->public_id.'/recurringItems/take', $this->shownTake($giver->public_id, ['itemPriceId' => $monthly->public_id, 'amount' => 700], [...$as, 'Idempotency-Key' => 'monthly-'.$this->unknownId()->value]), [...$as, 'Idempotency-Key' => 'monthly-'.$this->unknownId()->value])
             ->assertStatus(202)->assertJsonPath('charge.amount.amount', 700)->assertJsonPath('recurringItem.amount', ['amount' => 700, 'currency' => self::CURRENCY])
             ->assertJsonPath('recurringItem.item.donation', true)->assertJsonPath('recurringItem.term', 'monthly');
         $this->work();
@@ -180,7 +180,7 @@ final class ItemsGeneralizedTest extends RecurringItemsTestCase
         $path = '/api/v1/recurringItems/'.$this->holdingOf($taken)->public_id;
         $this->callOperation('GET', $path, headers: $as)->assertJsonPath('state', 'active');
 
-        $this->callOperationFromRead('PUT', $path.'/ending', [], $as)->assertStatus(200)->assertJsonPath('state', 'ended')->assertJsonPath('nextDueOn', null);
+        $this->callOperationFromRead('POST', $path.'/end', [], $as)->assertStatus(200)->assertJsonPath('state', 'ended')->assertJsonPath('nextDueOn', null);
 
         $this->assertSame([], $this->app->make(RecurringItemDues::class)->billedThings($giver->public_id, $this->fixture->day(0)), 'A stopped donation is billed no more.');
     }
@@ -226,7 +226,7 @@ final class ItemsGeneralizedTest extends RecurringItemsTestCase
     {
         $member = $this->member();
         [, $as] = $this->signedIn(person: $member);
-        [, $admin] = $this->signedIn([Permission::MoneyItemManage]);
+        [, $admin] = $this->signedIn([Permission::MembersItemCreate, Permission::MembersItemEdit]);
         $item = $this->items->item(yearly: 3000, numbered: false);
         $tote = $this->holdings->taken($member, $this->yearly($item))->holding;
         $donation = $this->holdingOf($this->given($member, 450));
@@ -243,7 +243,7 @@ final class ItemsGeneralizedTest extends RecurringItemsTestCase
     public function test_an_admin_assigns_neither_a_donation_nor_a_price_paid_once(): void
     {
         $member = $this->member();
-        [, $as] = $this->signedIn([Permission::MembersRecurringItemAssign, Permission::MoneyInvoicePay, Permission::MembersPersonView, Permission::MembersMembershipView, Permission::MoneyAccountView]);
+        [, $as] = $this->signedIn([Permission::MembersRecurringItemCreate, Permission::MoneyInvoicePay, Permission::MoneyCheckoutCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MoneyAccountView]);
         $donation = $this->items->donation(once: 500, monthly: 500, takenBy: ItemTakenBy::MembersInGoodStanding);
         $held = $this->stored(RecurringItem::class)->count();
 

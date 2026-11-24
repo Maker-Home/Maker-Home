@@ -34,8 +34,8 @@ final class DocumentSigningPendingTest extends SignedDocumentsTestCase
         $agreement = $this->documents->agreement(holdsMemberships: true, signatureLifetimeDays: 30);
         $plain = $this->documents->document();
         $path = self::pathOf($agreement);
-        [, $as] = $this->signedIn([Permission::MembersAgreementManage, Permission::MessagesDocumentManage]);
-        [, $viewer] = $this->signedIn([Permission::MessagesDocumentViewAll]);
+        [, $as] = $this->signedIn([Permission::MessagesDocumentSigningDelete, Permission::MessagesDocumentSigningEdit, Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate]);
+        [, $viewer] = $this->signedIn([Permission::MessagesDocumentView]);
         $tag = bin2hex(random_bytes(6));
         $ours = [$agreement->public_id, $plain->public_id];
 

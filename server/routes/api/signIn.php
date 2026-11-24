@@ -14,9 +14,10 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
-use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Contract\NoIfMatch;
+use App\Enums\Permissions\BuiltInHolder;
 use App\Http\Controllers\Api\SignIn\EndAllSignInSessions;
 use App\Http\Controllers\Api\SignIn\EndSignInSession;
 use App\Http\Controllers\Api\SignIn\ListAllPersonalTokens;
@@ -40,8 +41,8 @@ use Illuminate\Support\Facades\Route;
 
 // Making a person's own personal token, and listing the choices for one: named in the path and checked
 // against it. No role and no key holds the permission, so nobody makes a token for another person.
-$own = static fn (Reauthentication $reauthentication = Reauthentication::None): array => [
-    CheckPermission::using(Permission::MembersSignInOwn),
+$own = static fn (string $permission, Reauthentication $reauthentication = Reauthentication::None): array => [
+    $permission,
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using($reauthentication),
     CheckScope::using(TokenScope::Everything),
@@ -50,7 +51,7 @@ $own = static fn (Reauthentication $reauthentication = Reauthentication::None): 
 // permission (API-18, SEC-21). A caller not shown the person's sign-in, as a payer, a guardian or another
 // adult of the household is not, is answered not found on all five, as for an id that names nobody (R129).
 $revoke = static fn (): array => [
-    CheckPermission::namingPerson(Permission::MembersSignInRevoke, VisibilityClass::SignIn),
+    CheckPermission::byPath(alsoFor: [Relationship::Own]),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -58,7 +59,7 @@ $revoke = static fn (): array => [
 // The token and the session in use: the caller's own, so the path names no record. Reading and ending the
 // token in use are open to every personal token, whatever its person chose for it (API-18).
 $current = static fn (?string $scope = null): array => [
-    CheckPermission::ownRecords(Permission::MembersSignInOwn),
+    CheckPermission::byPath(resource: 'signIn', onlyFor: [BuiltInHolder::SignedIn]),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     $scope ?? CheckScope::using(TokenScope::Everything),
@@ -69,7 +70,7 @@ Route::get('/tokens/current', [ReadCurrentToken::class, '__invoke'])->middleware
     DeclareRefusals::using(RefusalCode::NotFound),
 ]);
 Route::delete('/tokens/current', [RevokeCurrentToken::class, '__invoke'])->middleware([...$current(CheckScope::everyPersonalToken()), RequireIfMatch::none(NoIfMatch::NamesNoRecord)]);
-Route::post('/reauthenticationRequests', [RequestReauthentication::class, '__invoke'])->middleware([
+Route::post('/tokens/current/requestReauthentication', [RequestReauthentication::class, '__invoke'])->middleware([
     ...$current(),
     DeclareRefusals::using(RefusalCode::NoReauthenticationAsked, RefusalCode::ReturnAddressRefused),
     AnswerStatus::using(201),
@@ -84,15 +85,15 @@ Route::get('/people/{personId}/personalTokens', [ListPersonalTokens::class, '__i
 // Every person's live tokens, for a caller who holds the permission apart from any one person: each row only
 // where the caller is shown that person's sign-in, by the same rule the path's person is asked (API-18).
 Route::get('/personalTokens', [ListAllPersonalTokens::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MembersSignInRevoke),
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
-Route::get('/people/{personId}/personalTokenScopes', [ListPersonalTokenScopes::class, '__invoke'])->middleware($own());
+Route::get('/people/{personId}/personalTokenScopes', [ListPersonalTokenScopes::class, '__invoke'])->middleware($own(CheckPermission::byPath(resource: 'signIn', onlyFor: [Relationship::Own])));
 // Making a personal token asks a reauthentication each time (R63), and no personal token or key makes one (PRM-14).
 Route::post('/people/{personId}/personalTokens', [MakePersonalToken::class, '__invoke'])->middleware([
-    ...$own(Reauthentication::Recent),
+    ...$own(CheckPermission::byPath(onlyFor: [Relationship::Own]), Reauthentication::Recent),
     ChangesCredentials::using(CredentialChange::TokenOrKey),
     DeclareRefusals::using(RefusalCode::PermissionNotHeld),
     AnswerStatus::using(201),

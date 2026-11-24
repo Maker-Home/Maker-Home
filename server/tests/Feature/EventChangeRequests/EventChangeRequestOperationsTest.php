@@ -155,7 +155,7 @@ final class EventChangeRequestOperationsTest extends EventChangeRequestsTestCase
     {
         [$event, $teacher] = $this->taughtClass();
         $id = (string) $this->ask($event, ['type' => 'cancel', 'reason' => 'I have to be away.'], $this->signedIn(person: $teacher)[1])->json('id');
-        [$admin, $as] = $this->signedIn([Permission::EventsEventManage]);
+        [$admin, $as] = $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit]);
         $this->decline($id, $as)->assertStatus(200);
         $keptTeacher = $this->people->person();
         $keptAdmin = $this->people->person();

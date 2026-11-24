@@ -184,11 +184,11 @@ final class SessionsScreensTest extends AdminScreenTestCase
 
     public function test_a_reset_made_from_a_persons_page_through_a_reauthentication_leads_back_to_that_page(): void
     {
-        $this->signInHolding(['members.secondFactor.reset', 'members.person.view']);
+        $this->signInHolding(['members.secondFactor.reset', 'members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view']);
         $personId = A::id('sam');
         $page = '/admin/people/'.$personId;
 
-        $answer = $this->sendThroughReauthentication('POST', '/api/v1/people/'.$personId.'/secondFactorResets', 204, null, $page, 'POST', '/admin/sessions/secondFactorResets/'.$personId, [], 'resetSecondFactor', ['personId' => $personId]);
+        $answer = $this->sendThroughReauthentication('POST', '/api/v1/people/'.$personId.'/secondFactors/reset', 204, null, $page, 'POST', '/admin/sessions/secondFactorResets/'.$personId, [], 'resetSecondFactor', ['personId' => $personId]);
 
         $answer->assertRedirect('http://localhost'.$page)->assertSessionHas(AdminFeedback::DONE);
     }
@@ -196,7 +196,7 @@ final class SessionsScreensTest extends AdminScreenTestCase
     public function test_resetting_ones_own_second_factor_shows_the_apis_refusal_on_ones_own_page(): void
     {
         $this->signInHolding(['members.secondFactor.reset']);
-        $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/secondFactorResets', 422, A::refusal('ownSecondFactor', 'Another system admin resets your second factor.'));
+        $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/secondFactors/reset', 422, A::refusal('ownSecondFactor', 'Another system admin resets your second factor.'));
         $page = '/admin/people/'.$this->personId;
 
         $this->from($page)->post('/admin/sessions/secondFactorResets/'.$this->personId)->assertRedirect($page)->assertSessionHas(AdminFeedback::REFUSAL);
@@ -205,7 +205,7 @@ final class SessionsScreensTest extends AdminScreenTestCase
 
     public function test_the_page_that_searched_for_a_person_to_reset_and_the_list_of_memberships_are_gone(): void
     {
-        $this->signInHolding(['members.secondFactor.reset', 'members.person.list', 'members.membership.list']);
+        $this->signInHolding(['members.secondFactor.reset', 'members.person.identify', 'members.personList.view', 'members.membership.view', 'members.referral.view']);
 
         $this->get('/admin/sessions/secondFactorResets?search=Sample')->assertNotFound();
         $this->get('/admin/memberships')->assertNotFound();

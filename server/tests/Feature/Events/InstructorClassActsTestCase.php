@@ -235,7 +235,7 @@ abstract class InstructorClassActsTestCase extends AttendanceTestCase
      */
     protected function message(Event $event, array $as, ?string $key = null, string $subject = 'Bring safety glasses'): TestResponse
     {
-        return $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/messages', ['subject' => $subject, 'body' => 'We start at ten sharp.', 'channels' => ['email']], [...$as, 'Idempotency-Key' => $key ?? 'message-'.$this->unknownId()->value]);
+        return $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/message', ['subject' => $subject, 'body' => 'We start at ten sharp.', 'channels' => ['email']], [...$as, 'Idempotency-Key' => $key ?? 'message-'.$this->unknownId()->value]);
     }
 
     /**

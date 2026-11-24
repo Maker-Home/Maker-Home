@@ -28,7 +28,7 @@ final class DirectorySyncTagsTest extends DirectorySyncsTestCase
 
     public function test_deleting_a_channel_is_refused_without_the_tag_and_from_a_stale_one_and_taken_from_the_current_one(): void
     {
-        [, $as] = $this->signedIn([Permission::MessagesDirectorySyncManage, Permission::MessagesDirectorySyncView]);
+        [, $as] = $this->signedIn([Permission::MessagesChatChannelView, Permission::MessagesDirectorySyncCreate, Permission::MessagesDirectorySyncDelete, Permission::MessagesDirectorySyncView]);
         $chat = $this->keeper();
         $role = $this->role();
         $writes = ['removeDirectorySync' => [

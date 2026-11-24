@@ -66,14 +66,14 @@ final class PersonPathNotFoundTest extends IntegrationKeysTestCase
 
     public function test_the_corrections_of_a_person_answer_a_hidden_person_as_an_unknown_id_and_change_nothing(): void
     {
-        $key = $this->key(['members.person.update', 'members.person.correct', 'members.person.merge']);
+        $key = $this->key(['members.person.edit', 'members.person.sendEmailConfirmationLink', 'members.dateOfBirth.edit', 'members.legalName.edit', 'members.person.merge']);
         $hidden = $this->people->person();
         $other = $this->people->person();
         $calls = [
             'changePerson' => ['PATCH', '', ['phone' => '+1 555 010 0000']],
             'setPersonLegalName' => ['PUT', '/legalName', ['legalName' => 'Changed Name']],
             'changePersonDateOfBirth' => ['PUT', '/dateOfBirth', ['dateOfBirth' => '1990-01-01']],
-            'mergePeople' => ['POST', '/merges', ['mergedPersonId' => $other->public_id]],
+            'mergePeople' => ['POST', '/merge', ['mergedPersonId' => $other->public_id]],
         ];
         foreach ($calls as $operation => [$method, $tail, $body]) {
             $entries = $this->entriesAbout($hidden);
@@ -92,15 +92,15 @@ final class PersonPathNotFoundTest extends IntegrationKeysTestCase
 
     public function test_a_suspension_asked_without_a_reauthentication_answers_a_hidden_person_as_an_unknown_id(): void
     {
-        $as = $this->person([Permission::MembersPersonSuspend]);
+        $as = $this->person([Permission::MembersPersonSuspend, Permission::MembersPersonReinstate]);
         $hidden = $this->people->person();
         $announced = count($this->hooks->announced);
         $this->reauthentications->given = false;
 
-        $noReauthentication = $this->callOperation('PUT', '/api/v1/people/'.$hidden->public_id.'/suspension', ['reason' => 'A reason.'], $as);
-        $unknown = $this->callOperation('PUT', '/api/v1/people/'.$this->ids->next()->value.'/suspension', ['reason' => 'A reason.'], $as);
+        $noReauthentication = $this->callOperation('POST', '/api/v1/people/'.$hidden->public_id.'/suspend', ['reason' => 'A reason.'], $as);
+        $unknown = $this->callOperation('POST', '/api/v1/people/'.$this->ids->next()->value.'/suspend', ['reason' => 'A reason.'], $as);
         $this->reauthentications->given = true;
-        $proven = $this->callOperation('PUT', '/api/v1/people/'.$hidden->public_id.'/suspension', ['reason' => 'A reason.'], $as);
+        $proven = $this->callOperation('POST', '/api/v1/people/'.$hidden->public_id.'/suspend', ['reason' => 'A reason.'], $as);
 
         $this->assertSame($unknown->assertStatus(404)->getContent(), $noReauthentication->getContent());
         $this->assertSame($unknown->getContent(), $proven->getContent());
@@ -118,10 +118,10 @@ final class PersonPathNotFoundTest extends IntegrationKeysTestCase
         $this->hiding()->hide($holder->publicId(), VisibilityClass::Account);
         $this->reauthentications->given = false;
 
-        $noReauthentication = $this->callOperation('PUT', '/api/v1/memberships/'.$membership->public_id.'/end', ['undeclared' => true], $as);
-        $unknown = $this->callOperation('PUT', '/api/v1/memberships/'.$this->ids->next()->value.'/end', ['undeclared' => true], $as);
+        $noReauthentication = $this->callOperation('POST', '/api/v1/memberships/'.$membership->public_id.'/end', ['undeclared' => true], $as);
+        $unknown = $this->callOperation('POST', '/api/v1/memberships/'.$this->ids->next()->value.'/end', ['undeclared' => true], $as);
         $this->reauthentications->given = true;
-        $ended = $this->callOperation('PUT', '/api/v1/memberships/'.$membership->public_id.'/end', ['reason' => 'A reason.'], $as);
+        $ended = $this->callOperation('POST', '/api/v1/memberships/'.$membership->public_id.'/end', ['reason' => 'A reason.'], $as);
 
         $this->assertSame($unknown->assertStatus(404)->getContent(), $noReauthentication->getContent());
         $this->assertSame($unknown->getContent(), $ended->getContent());
@@ -195,8 +195,8 @@ final class PersonPathNotFoundTest extends IntegrationKeysTestCase
 
     public function test_a_persons_memberships_and_possible_duplicates_answer_a_hidden_person_as_an_unknown_id(): void
     {
-        $memberships = $this->key(['members.membership.view']);
-        $list = $this->key(['members.person.list']);
+        $memberships = $this->key(['members.membership.view', 'members.freeMonthGrant.view']);
+        $list = $this->key(['members.person.identify', 'members.personList.view']);
         $holder = $this->people->person();
         $this->app->make(MembershipFixture::class)->inGoodStanding(null, $holder);
 
@@ -310,8 +310,8 @@ final class PersonPathNotFoundTest extends IntegrationKeysTestCase
         $money = $ledger->money(100);
         $amount = ['amount' => $money->amount, 'currency' => $money->currency];
         $calls = [
-            'adjustInvoice' => ['/invoices/', $invoice->public_id, '/adjustments', ['type' => 'waive', 'lineId' => $line->public_id, 'amount' => $amount, 'reason' => 'Goodwill.']],
-            'recordOutsidePayment' => ['/invoices/', $invoice->public_id, '/outsidePayments', ['method' => 'cash', 'amount' => $amount, 'receivedOn' => $ledger->day(0)]],
+            'adjustInvoice' => ['/invoices/', $invoice->public_id, '/adjust', ['type' => 'waive', 'lineId' => $line->public_id, 'amount' => $amount, 'reason' => 'Goodwill.']],
+            'recordOutsidePayment' => ['/invoices/', $invoice->public_id, '/recordOutsidePayment', ['method' => 'cash', 'amount' => $amount, 'receivedOn' => $ledger->day(0)]],
             'orderCreditPayout' => ['/people/', $payer->public_id, '/creditPayoutOrders', ['amount' => $amount, 'method' => 'check']],
             'confirmCreditPayout' => ['/creditPayoutOrders/', $order->public_id, '/confirmations', null],
         ];
@@ -333,7 +333,7 @@ final class PersonPathNotFoundTest extends IntegrationKeysTestCase
 
     public function test_the_writes_and_the_list_a_key_makes_about_a_person_it_may_not_name_are_answered_as_for_an_unknown_id_and_leave_nothing(): void
     {
-        $key = $this->key(['members.guardian.manage', 'messages.record.view', 'members.person.update']);
+        $key = $this->key(['members.guardian.create', 'members.guardian.delete', 'messages.message.view', 'members.person.edit', 'members.person.sendEmailConfirmationLink']);
         $as = $this->withKey($key['key']);
         $child = $this->people->person(12);
         $guardian = $this->people->person(44);
@@ -343,7 +343,7 @@ final class PersonPathNotFoundTest extends IntegrationKeysTestCase
         $calls = [
             'addGuardian' => ['PUT', $child->public_id.'/guardians/'.$guardian->public_id, $unknown.'/guardians/'.$guardian->public_id],
             'removeGuardian' => ['DELETE', $guarded->public_id.'/guardians/'.$guardian->public_id, $unknown.'/guardians/'.$guardian->public_id],
-            'sendEmailConfirmationLink' => ['POST', $child->public_id.'/emailConfirmationLinks', $unknown.'/emailConfirmationLinks'],
+            'sendEmailConfirmationLink' => ['POST', $child->public_id.'/sendEmailConfirmationLink', $unknown.'/sendEmailConfirmationLink'],
             'listPersonMessages' => ['GET', $guarded->public_id.'/messages?limit=1', $unknown.'/messages?limit=1'],
         ];
         foreach ($calls as $operation => [$method, $hidden, $nobody]) {
@@ -365,13 +365,13 @@ final class PersonPathNotFoundTest extends IntegrationKeysTestCase
 
     public function test_the_writes_a_holder_of_a_permission_apart_makes_about_a_person_they_may_not_name_are_answered_as_for_an_unknown_id_with_or_without_a_reauthentication(): void
     {
-        $as = $this->person([Permission::MembersPersonSuspend, Permission::MembersSignInAddressChangeForAnother, Permission::MembersSecondFactorReset]);
+        $as = $this->person([Permission::MembersPersonSuspend, Permission::MembersPersonReinstate, Permission::MembersPersonChangeSignInAddress, Permission::MembersSecondFactorReset]);
         $hidden = $this->people->withSignIn();
         $this->assertNotInstanceOf(Refusal::class, $this->app->make(Suspensions::class)->suspend($hidden, 'A reason.', ActedBy::person($this->people->person())));
         $calls = [
-            'reinstatePerson' => ['DELETE', '/suspension', null],
-            'changeSignInAddressForPerson' => ['POST', '/signInAddressChanges', ['newAddress' => 'changed-'.$this->ids->next()->value.'@example.org', 'idTypeSeen' => 'Passport']],
-            'resetSecondFactor' => ['POST', '/secondFactorResets', null],
+            'reinstatePerson' => ['POST', '/reinstate', null],
+            'changeSignInAddressForPerson' => ['POST', '/changeSignInAddress', ['newAddress' => 'changed-'.$this->ids->next()->value.'@example.org', 'idTypeSeen' => 'Passport']],
+            'resetSecondFactor' => ['POST', '/secondFactors/reset', null],
         ];
         foreach ($calls as $operation => [$method, $tail, $body]) {
             $rows = $this->rowCounts();
@@ -460,7 +460,7 @@ final class PersonPathNotFoundTest extends IntegrationKeysTestCase
         $as = $frontend->headers($frontends->signedInHandle($frontend, $signedIn['session']), $signedIn['headers']);
         $this->hiding()->hide($self->publicId(), VisibilityClass::Name, VisibilityClass::Profile, VisibilityClass::Messages);
 
-        $this->assertAnsweredAsForNobody('answerPhoneConfirmation', 'POST', $self, '/phoneConfirmations/answers', ['code' => '123456'], $as, $self);
+        $this->assertAnsweredAsForNobody('answerPhoneConfirmation', 'POST', $self, '/phoneConfirmations/answer', ['code' => '123456'], $as, $self);
     }
 
     public function test_a_merge_with_a_sign_in_into_a_person_the_caller_may_not_name_is_answered_as_for_an_unknown_id_and_merges_nothing(): void
@@ -472,10 +472,10 @@ final class PersonPathNotFoundTest extends IntegrationKeysTestCase
         $rows = $this->rowCounts();
         $this->reauthentications->given = false;
 
-        $noReauthentication = $this->callOperation('POST', '/api/v1/people/'.$hidden->public_id.'/signInMerges', ['undeclared' => true], $as);
-        $unknown = $this->callOperation('POST', '/api/v1/people/'.$this->ids->next()->value.'/signInMerges', ['undeclared' => true], $as);
+        $noReauthentication = $this->callOperation('POST', '/api/v1/people/'.$hidden->public_id.'/mergeWithSignIn', ['undeclared' => true], $as);
+        $unknown = $this->callOperation('POST', '/api/v1/people/'.$this->ids->next()->value.'/mergeWithSignIn', ['undeclared' => true], $as);
         $this->reauthentications->given = true;
-        $proven = $this->callOperation('POST', '/api/v1/people/'.$hidden->public_id.'/signInMerges', $body, $as);
+        $proven = $this->callOperation('POST', '/api/v1/people/'.$hidden->public_id.'/mergeWithSignIn', $body, $as);
 
         $this->assertSame($unknown->assertStatus(404)->getContent(), $noReauthentication->getContent());
         $this->assertSame($unknown->getContent(), $proven->getContent());
@@ -492,8 +492,8 @@ final class PersonPathNotFoundTest extends IntegrationKeysTestCase
         $this->hiding()->hide($hidden->publicId(), VisibilityClass::Name);
         $unknown = $this->ids->next()->value;
         $calls = [
-            'mergePeople' => ['/api/v1/people/'.$plainKept->public_id.'/merges', static fn (string $id): array => ['mergedPersonId' => $id]],
-            'mergePeopleWithSignIn' => ['/api/v1/people/'.$kept->public_id.'/signInMerges', static fn (string $id): array => ['mergedPersonId' => $id, 'keepSignInOfPersonId' => $kept->public_id]],
+            'mergePeople' => ['/api/v1/people/'.$plainKept->public_id.'/merge', static fn (string $id): array => ['mergedPersonId' => $id]],
+            'mergePeopleWithSignIn' => ['/api/v1/people/'.$kept->public_id.'/mergeWithSignIn', static fn (string $id): array => ['mergedPersonId' => $id, 'keepSignInOfPersonId' => $kept->public_id]],
         ];
         foreach ($calls as $operation => [$path, $body]) {
             $tagged = $this->withTagOf(dirname($path), $as);
@@ -544,7 +544,7 @@ final class PersonPathNotFoundTest extends IntegrationKeysTestCase
 
     public function test_a_hidden_person_and_an_unknown_id_each_count_one_refusal_against_the_caller(): void
     {
-        $key = $this->key(['members.person.correct']);
+        $key = $this->key(['members.dateOfBirth.edit', 'members.legalName.edit']);
         $hidden = $this->people->person();
         $subject = 'integrationKey:'.$key['id'];
 
@@ -559,7 +559,7 @@ final class PersonPathNotFoundTest extends IntegrationKeysTestCase
 
     public function test_a_household_whose_answer_is_withheld_and_an_unknown_id_each_count_one_refusal_against_the_caller(): void
     {
-        $key = $this->key(['members.membership.view']);
+        $key = $this->key(['members.membership.view', 'members.freeMonthGrant.view']);
         $household = $this->people->household()['household'];
         $subject = 'integrationKey:'.$key['id'];
 
@@ -597,7 +597,7 @@ final class PersonPathNotFoundTest extends IntegrationKeysTestCase
      */
     private function key(array $permissions): array
     {
-        $admin = $this->admin([Area::System->value => Level::Manage, Area::Members->value => Level::Manage, Area::Messages->value => Level::View], [Permission::ReportsPersonalDataExport]);
+        $admin = $this->admin([Area::System->value => Level::Manage, Area::Members->value => Level::Manage, Area::Messages->value => Level::View], [Permission::ReportsReportRunExportPersonalData]);
 
         return $this->makeKey($admin['headers'], $permissions, ['expiresAt' => now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z')]);
     }

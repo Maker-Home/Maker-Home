@@ -72,9 +72,9 @@ final readonly class IncludeReader
         $proven = null;
         foreach ($read === null ? [] : $this->includes->of($read) as $include) {
             $name = $include->name();
-            $held = $this->permissions->forRecord($caller, $include->permission(), $record);
+            $held = $this->permissions->forRecord($caller, $include->permissions(), $record);
             if ($held instanceof Refusal) {
-                if ($held->code === RefusalCode::SecondFactorNeeded && TokenChoice::admits($caller, $include->permission(), false, ...$include->scopes())) {
+                if ($held->code === RefusalCode::SecondFactorNeeded && TokenChoice::admits($caller, $include->permissions()[0], false, ...$include->scopes())) {
                     $includable[] = $name;
                     if (in_array($name, $named, true)) {
                         $waiting[] = $name;
@@ -83,7 +83,7 @@ final readonly class IncludeReader
 
                 continue;
             }
-            if (! TokenChoice::admits($caller, $include->permission(), false, ...$include->scopes())) {
+            if (! TokenChoice::admits($caller, $include->permissions()[0], false, ...$include->scopes())) {
                 continue;
             }
             $includable[] = $name;

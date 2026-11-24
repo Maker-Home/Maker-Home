@@ -73,7 +73,7 @@ final readonly class ChangeCertification
         if ($by === null) {
             return StandardRefusals::noCredential();
         }
-        $area = $request->sends('areaId') ? $this->places->areaOrNone(Caller::of($request), Permission::CertificationsCertificationManage, $request->text('areaId'), 'areaId') : null;
+        $area = $request->sends('areaId') ? $this->places->areaOrNone(Caller::of($request), Permission::CertificationsCertificationEdit, $request->text('areaId'), 'areaId') : null;
         if ($area instanceof Refusal) {
             return $area;
         }

@@ -18,7 +18,7 @@ use App\Support\Contract\ShownWith;
 #[Filter('priceFrom', reads: 'price')]
 #[Filter('noted', reads: 'notes')]
 #[Filter('listNoted', reads: 'listNote')]
-#[Filter('paid', shownWith: new ShownWith(Permission::MoneyPaymentMethodView))]
+#[Filter('paid', shownWith: new ShownWith(Permission::MoneyPaymentMethodView, Permission::MoneyPaymentMethodMineView))]
 final class FilteredSketchesRequest extends ApiRequest
 {
     /**

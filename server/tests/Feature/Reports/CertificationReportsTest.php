@@ -48,7 +48,7 @@ final class CertificationReportsTest extends CertificationReportsTestCase
         $keeper = $this->keeper();
         $this->grant($keeper, $this->people->person(), $expiring);
         $revoked = $this->grant($keeper, $this->people->person(), $expiring);
-        $this->callOperationFromRead('PUT', '/api/v1/certificationHoldings/'.$revoked.'/revocation', ['reason' => 'Left the shop rules.'], $keeper)->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/certificationHoldings/'.$revoked.'/revoke', ['reason' => 'Left the shop rules.'], $keeper)->assertStatus(200);
         $this->travel(22)->days();
         $keeper = $this->keeper();
         $this->grant($keeper, $this->people->person(), $expiring);
@@ -122,8 +122,8 @@ final class CertificationReportsTest extends CertificationReportsTestCase
     public function test_a_scheduled_send_of_members_certified_for_each_tool_says_the_moment_it_was_run(): void
     {
         $this->realNotifier();
-        $role = $this->role([Permission::ReportsReportRun, Permission::CertificationsHoldingView]);
-        [, $maker] = $this->signedIn([Permission::ReportsScheduleManage, Permission::ReportsReportRun, Permission::CertificationsHoldingView]);
+        $role = $this->role([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::CertificationsCertificationHoldingView]);
+        [, $maker] = $this->signedIn([Permission::ReportsReportScheduleCreate, Permission::ReportsReportScheduleDelete, Permission::ReportsReportScheduleView, Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::CertificationsCertificationHoldingView]);
         $this->callOperation('POST', '/api/v1/reportSchedules', ['reportKey' => 'toolCertifiedMembers', 'frequency' => 'daily', 'roleId' => $role->public_id], [...$maker, 'Idempotency-Key' => $this->ids->next()->value])->assertStatus(201);
         $holder = $this->people->withSignIn();
         $this->assertInstanceOf(RoleGrant::class, DB::transaction(fn (): object => $this->app->make(RoleGrantService::class)->give($holder, $role, null, ActedBy::system())));
@@ -144,7 +144,7 @@ final class CertificationReportsTest extends CertificationReportsTestCase
         $certification = $this->certification($keeper);
         $person = $this->people->person();
         $first = $this->grant($keeper, $person, $certification);
-        $this->callOperationFromRead('PUT', '/api/v1/certificationHoldings/'.$first.'/revocation', ['reason' => 'Left the shop rules.'], $keeper)->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/certificationHoldings/'.$first.'/revoke', ['reason' => 'Left the shop rules.'], $keeper)->assertStatus(200);
         $this->travel(5)->days();
         $this->assertNotSame($first, $this->grant($this->keeper(), $person, $certification), 'A grant after a revocation starts a new holding and undoes nothing.');
         $admin = $this->viewer();
@@ -188,7 +188,7 @@ final class CertificationReportsTest extends CertificationReportsTestCase
         $nothing = $this->people->person();
         $doorOnly = $this->people->person();
         $this->grant($keeper, $current, $sawing);
-        $this->callOperationFromRead('PUT', '/api/v1/certificationHoldings/'.$this->grant($keeper, $revoked, $sawing).'/revocation', ['reason' => 'Left the shop rules.'], $keeper)->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/certificationHoldings/'.$this->grant($keeper, $revoked, $sawing).'/revoke', ['reason' => 'Left the shop rules.'], $keeper)->assertStatus(200);
         $this->grant($keeper, $turner, $turning);
         $this->grant($keeper, $oldOnly, $old);
         foreach ([$lapsed, $expired, $due, $current, $revoked, $turner, $oldOnly, $doorOnly] as $person) {

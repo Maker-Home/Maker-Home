@@ -55,7 +55,7 @@ final class CertificationPermissionsTest extends CertificationSourcesTestCase
     {
         [$holder] = $this->signedIn();
         [$other] = $this->signedIn();
-        $this->grantTo($holder, $this->carrying([Permission::MembersPersonList]));
+        $this->grantTo($holder, $this->carrying([Permission::MembersPersonIdentify, Permission::MembersPersonListView]));
         $this->grantTo($other, $this->carrying([]));
 
         $this->assertTrue($this->answers()->forOperation($this->callerNow($holder), Permission::MembersPersonList));
@@ -70,7 +70,7 @@ final class CertificationPermissionsTest extends CertificationSourcesTestCase
     {
         [$areas, $inside, $sibling] = $this->areas();
         [$holder] = $this->signedIn();
-        $this->grantTo($holder, $this->carrying([Permission::AccessAreaView, Permission::MembersPersonList], PermissionsWithin::Area, $areas));
+        $this->grantTo($holder, $this->carrying([Permission::AccessAreaView, Permission::MembersPersonIdentify, Permission::MembersPersonListView], PermissionsWithin::Area, $areas));
         $answers = $this->answers();
         $caller = $this->callerNow($holder);
 
@@ -84,7 +84,7 @@ final class CertificationPermissionsTest extends CertificationSourcesTestCase
 
     public function test_a_certification_within_its_course_reaches_what_its_course_grants_or_refreshes(): void
     {
-        $teachers = $this->carrying([Permission::CertificationsHoldingGrant, Permission::MembersPersonViewAge], PermissionsWithin::Course);
+        $teachers = $this->carrying([Permission::CertificationsCertificationHoldingCreate, Permission::MembersDateOfBirthView], PermissionsWithin::Course);
         $course = $this->courseTaughtBy($teachers);
         $granted = $this->carrying([], course: $course);
         $refreshed = $this->carrying([], refresher: $course);
@@ -94,18 +94,18 @@ final class CertificationPermissionsTest extends CertificationSourcesTestCase
         $answers = $this->answers();
         $caller = $this->callerNow($holder);
 
-        $this->assertTrue($answers->forRecord($caller, Permission::CertificationsHoldingGrant, $granted), 'What its course grants.');
-        $this->assertTrue($answers->forRecord($caller, Permission::CertificationsHoldingGrant, $refreshed), 'What its course refreshes.');
-        $this->assertRefusedWith('notFound', $answers->forRecord($caller, Permission::CertificationsHoldingGrant, $elsewhere), 'What another course grants is not there to it.');
-        $this->assertRefusedWith('permissionMissing', $answers->forOperation($caller, Permission::MembersPersonViewAge), 'A permission that may not be limited to a course gives nothing within one.');
-        $this->assertSame([$course->public_id], $answers->limitedTo($caller, Permission::CertificationsHoldingGrant, HoldingLimitType::Course));
+        $this->assertTrue($answers->forRecord($caller, Permission::CertificationsCertificationHoldingCreate, $granted), 'What its course grants.');
+        $this->assertTrue($answers->forRecord($caller, Permission::CertificationsCertificationHoldingCreate, $refreshed), 'What its course refreshes.');
+        $this->assertRefusedWith('notFound', $answers->forRecord($caller, Permission::CertificationsCertificationHoldingCreate, $elsewhere), 'What another course grants is not there to it.');
+        $this->assertRefusedWith('permissionMissing', $answers->forOperation($caller, Permission::MembersDateOfBirthView), 'A permission that may not be limited to a course gives nothing within one.');
+        $this->assertSame([$course->public_id], $answers->limitedTo($caller, Permission::CertificationsCertificationHoldingCreate, HoldingLimitType::Course));
     }
 
     public function test_a_holding_gives_while_current_or_due_and_stops_at_the_next_call_once_expired_and_gives_again_on_renewal(): void
     {
         $start = now()->toImmutable();
         [$holder] = $this->signedIn();
-        $certification = $this->carrying([Permission::MembersPersonList], validityDays: self::VALIDITY_DAYS);
+        $certification = $this->carrying([Permission::MembersPersonIdentify, Permission::MembersPersonListView], validityDays: self::VALIDITY_DAYS);
         $this->grantTo($holder, $certification);
 
         $this->travelTo($start->addDays(self::VALIDITY_DAYS - 2));
@@ -122,9 +122,9 @@ final class CertificationPermissionsTest extends CertificationSourcesTestCase
         [$lapses] = $this->signedIn();
         [$revoked] = $this->signedIn();
         [$deleted] = $this->signedIn();
-        $this->grantTo($lapses, $this->carrying([Permission::MembersPersonList], validityDays: self::VALIDITY_DAYS));
-        $holding = $this->grantTo($revoked, $this->carrying([Permission::MembersPersonList]));
-        $retiring = $this->carrying([Permission::MembersPersonList]);
+        $this->grantTo($lapses, $this->carrying([Permission::MembersPersonIdentify, Permission::MembersPersonListView], validityDays: self::VALIDITY_DAYS));
+        $holding = $this->grantTo($revoked, $this->carrying([Permission::MembersPersonIdentify, Permission::MembersPersonListView]));
+        $retiring = $this->carrying([Permission::MembersPersonIdentify, Permission::MembersPersonListView]);
         $this->grantTo($deleted, $retiring);
         $this->assertTrue($this->answers()->forOperation($this->callerNow($revoked), Permission::MembersPersonList));
 
@@ -145,7 +145,7 @@ final class CertificationPermissionsTest extends CertificationSourcesTestCase
         $area = $this->areaOf($areaFacts->id);
         $byArea = $this->carrying([Permission::AccessAreaView], PermissionsWithin::Area, $area);
         $noArea = $this->carrying([Permission::AccessAreaView], PermissionsWithin::Area);
-        $byCourse = $this->carrying([Permission::CertificationsHoldingGrant], PermissionsWithin::Course);
+        $byCourse = $this->carrying([Permission::CertificationsCertificationHoldingCreate], PermissionsWithin::Course);
         $course = $this->courseTaughtBy($byCourse);
         [$holder] = $this->signedIn();
         foreach ([$byArea, $noArea, $byCourse] as $certification) {
@@ -169,7 +169,7 @@ final class CertificationPermissionsTest extends CertificationSourcesTestCase
     public function test_a_permission_apart_the_catalogue_no_longer_holds_and_the_global_admin_permission_give_nothing(): void
     {
         [$holder] = $this->signedIn();
-        $certification = $this->carrying([Permission::MembersPersonList]);
+        $certification = $this->carrying([Permission::MembersPersonIdentify, Permission::MembersPersonListView]);
         DB::transaction(static function () use ($certification): void {
             // Rows no service writes: a key renamed in the code since, and the one permission a certification never carries.
             (new CertificationPermissionApart(['certification_id' => $certification->id, 'permission' => 'members.renamedSince']))->save();
@@ -220,7 +220,7 @@ final class CertificationPermissionsTest extends CertificationSourcesTestCase
     {
         $start = now()->toImmutable();
         [$holder] = $this->signedIn();
-        $holding = $this->grantTo($holder, $this->carrying([Permission::MembersPersonList]));
+        $holding = $this->grantTo($holder, $this->carrying([Permission::MembersPersonIdentify, Permission::MembersPersonListView]));
         $stamp = static fn (): ?string => DB::table('certification_holding_uses')->where('certification_holding_id', $holding->id)->value('last_used_at');
 
         $this->assertTrue($this->answers()->forOperation($this->callerNow($holder), Permission::MembersPersonList));
@@ -240,7 +240,7 @@ final class CertificationPermissionsTest extends CertificationSourcesTestCase
 
     public function test_a_certification_never_counts_as_the_role_held(): void
     {
-        $permissions = [Permission::MembersPersonList];
+        $permissions = [Permission::MembersPersonIdentify, Permission::MembersPersonListView];
         [$byRole] = $this->signedIn($permissions);
         [$certified] = $this->signedIn();
         $this->grantTo($certified, $this->carrying($permissions));
@@ -261,14 +261,14 @@ final class CertificationPermissionsTest extends CertificationSourcesTestCase
     public function test_reading_what_a_person_holds_costs_a_fixed_number_of_statements_whatever_the_number_of_certifications(): void
     {
         $area = $this->areaOf($this->app->make(AreaFixture::class)->area()->id);
-        [$few] = $this->signedIn([Permission::MembersPersonView]);
-        [$many] = $this->signedIn([Permission::MembersPersonView]);
-        $this->grantTo($few, $this->carrying([Permission::MembersPersonList]));
+        [$few] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [$many] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        $this->grantTo($few, $this->carrying([Permission::MembersPersonIdentify, Permission::MembersPersonListView]));
         $this->grantTo($few, $this->carrying([Permission::AccessAreaView], PermissionsWithin::Area, $area));
         foreach (range(1, 4) as $n) {
-            $this->grantTo($many, $this->carrying([Permission::MembersPersonList]));
+            $this->grantTo($many, $this->carrying([Permission::MembersPersonIdentify, Permission::MembersPersonListView]));
             $this->grantTo($many, $this->carrying([Permission::AccessAreaView], PermissionsWithin::Area, $area));
-            $teachers = $this->carrying([Permission::CertificationsHoldingGrant], PermissionsWithin::Course);
+            $teachers = $this->carrying([Permission::CertificationsCertificationHoldingCreate], PermissionsWithin::Course);
             $this->courseTaughtBy($teachers);
             $this->grantTo($many, $teachers);
         }
@@ -291,7 +291,7 @@ final class CertificationPermissionsTest extends CertificationSourcesTestCase
 
     public function test_while_the_migration_is_pending_a_person_holds_what_their_roles_give_inside_a_transaction_too(): void
     {
-        [$holder] = $this->signedIn([Permission::MembersPersonView]);
+        [$holder] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $holding = $this->grantTo($holder, $this->carrying([Permission::CertificationsCertificationView]));
         $this->assertTrue($this->app->make(RoleHoldings::class)->of($holder->id)->gives(Permission::CertificationsCertificationView));
         $caller = $this->callerNow($holder);

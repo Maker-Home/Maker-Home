@@ -83,8 +83,8 @@ final readonly class MembershipMetrics implements MetricSource
     public function metrics(): array
     {
         return [
-            new MetricDefinition(self::GOOD, 'Members in good standing', 'People whose standing is good now.', MetricUnit::Count, Permission::MembersMembershipList),
-            new MetricDefinition(self::GRACE, 'Members in their grace period', 'People whose standing is in grace now: past the last day paid for, within their plan\'s grace period or an admin\'s extension of it.', MetricUnit::Count, Permission::MembersMembershipList),
+            new MetricDefinition(self::GOOD, 'Members in good standing', 'People whose standing is good now.', MetricUnit::Count, Permission::MembersMembershipView),
+            new MetricDefinition(self::GRACE, 'Members in their grace period', 'People whose standing is in grace now: past the last day paid for, within their plan\'s grace period or an admin\'s extension of it.', MetricUnit::Count, Permission::MembersMembershipView),
         ];
     }
 

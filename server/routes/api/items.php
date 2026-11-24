@@ -10,7 +10,6 @@
 
 declare(strict_types=1);
 
-use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
@@ -47,7 +46,7 @@ Route::get('/items', [ListItems::class, '__invoke'])->middleware([
     CheckScope::none(),
 ]);
 Route::post('/items', [CreateItem::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MoneyItemManage),
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -62,7 +61,7 @@ Route::get('/items/{itemId}', [ReadItem::class, '__invoke'])->middleware([
     CheckScope::none(),
 ]);
 Route::patch('/items/{itemId}', [ChangeItem::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MoneyItemManage),
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -72,7 +71,7 @@ Route::patch('/items/{itemId}', [ChangeItem::class, '__invoke'])->middleware([
 // An item's pictures (SVC-1, POR-20, SEC-17): added and removed by an admin, and read by anyone, since a
 // picture is public whether its item is offered or not.
 Route::post('/items/{itemId}/pictures', [AddItemPicture::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MoneyItemManage),
+    CheckPermission::partOf('item'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -91,7 +90,7 @@ Route::get('/items/{itemId}/pictures/{itemPictureId}', [ReadItemPicture::class, 
     DeclareRefusals::using(RefusalCode::Unavailable),
 ]);
 Route::delete('/items/{itemId}/pictures/{itemPictureId}', [RemoveItemPicture::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MoneyItemManage),
+    CheckPermission::partOf('item'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -113,13 +112,13 @@ Route::post('/items/{itemId}/purchases', [StartItemPurchase::class, '__invoke'])
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::get('/items/{itemId}/units', [ListItemUnits::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MembersItemUnitView),
+    CheckPermission::byPath(resource: 'itemUnit'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::post('/items/{itemId}/units', [AddItemUnit::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MembersItemUnitManage),
+    CheckPermission::byPath(resource: 'itemUnit'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -128,7 +127,7 @@ Route::post('/items/{itemId}/units', [AddItemUnit::class, '__invoke'])->middlewa
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::patch('/itemUnits/{itemUnitId}', [ChangeItemUnit::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MembersItemUnitManage),
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -136,15 +135,15 @@ Route::patch('/itemUnits/{itemUnitId}', [ChangeItemUnit::class, '__invoke'])->mi
     RequireIfMatch::of('itemUnitId'),
 ]);
 Route::delete('/itemUnits/{itemUnitId}', [RetireItemUnit::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MembersItemUnitManage),
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::UnitHeld),
     RequireIfMatch::of('itemUnitId'),
 ]);
-Route::post('/itemUnits/{itemUnitId}/releases', [ConfirmUnitEmpty::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MembersItemUnitManage),
+Route::post('/itemUnits/{itemUnitId}/confirmEmpty', [ConfirmUnitEmpty::class, '__invoke'])->middleware([
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),

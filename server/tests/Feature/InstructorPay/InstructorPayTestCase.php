@@ -83,7 +83,7 @@ abstract class InstructorPayTestCase extends AttendanceTestCase
      */
     protected function payAdmin(): array
     {
-        return $this->signedIn([Permission::MoneyPayArrangementSet, Permission::MoneyInstructorPayView, Permission::EventsCourseView, Permission::EventsEventViewAll]);
+        return $this->signedIn([Permission::MoneyPayArrangementDelete, Permission::MoneyPayArrangementEdit, Permission::MoneyInstructorEarningView, Permission::MoneyInstructorPaymentView, Permission::EventsCourseView, Permission::EventsEventView, Permission::EventsEventPublisherView]);
     }
 
     /**
@@ -159,7 +159,7 @@ abstract class InstructorPayTestCase extends AttendanceTestCase
     {
         $this->travelTo($this->meetings($event)[0]->starts_at->addMinutes(30));
         [, $as] = $this->signedIn(person: $teacher);
-        $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/attendanceSubmission', headers: $as)->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/submitAttendance', headers: $as)->assertStatus(200);
         $this->travelBack();
     }
 

@@ -30,7 +30,7 @@ final class AdminScreensFixtureTest extends QueuesTestCase
         $duplicates = $this->callOperation('GET', '/api/v1/people/'.$pair['kept']->public_id.'/possibleDuplicates', null, $headers)->assertOk()->json('items.*.id');
 
         $this->assertIsArray($permissions);
-        foreach (['members.person.list', 'members.person.suspend', 'members.person.mergeWithSignIn', 'members.membership.assign', 'money.plan.manage', 'system.globalAdmin'] as $permission) {
+        foreach (['members.person.identify', 'members.personList.view', 'members.person.suspend', 'members.person.reinstate', 'members.person.mergeWithSignIn', 'members.freeMonthGrant.create', 'members.freeMonthGrant.delete', 'members.membership.create', 'members.membership.end', 'members.plan.create', 'members.plan.edit', 'system.globalAdmin'] as $permission) {
             $this->assertContains($permission, $permissions);
         }
         $this->assertIsArray($queue);

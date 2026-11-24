@@ -75,7 +75,7 @@ final class RoleWithAllPermissionsTest extends AdminScreenTestCase
         $this->signInHolding(['system.role.view']);
         $this->api->answer('GET', '/api/v1/roles', 200, A::list([
             A::role('admin', 'System admin', self::MANAGE, ['system.globalAdmin']),
-            A::role('front', 'Employee', ['members' => 'edit'], ['members.secondFactor.reset', 'reports.personalData.export']),
+            A::role('front', 'Employee', ['members' => 'edit'], ['members.secondFactor.reset', 'reports.reportRun.exportPersonalData']),
         ]));
 
         $page = $this->get('/admin/roles');

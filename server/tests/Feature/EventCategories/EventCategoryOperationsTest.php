@@ -23,7 +23,7 @@ final class EventCategoryOperationsTest extends EventCategoriesTestCase
 {
     public function test_a_category_is_made_once_for_one_key_audited_and_answered_as_declared(): void
     {
-        [$admin, $as] = $this->signedIn([Permission::EventsCategoryManage]);
+        [$admin, $as] = $this->signedIn([Permission::EventsEventCategoryCreate, Permission::EventsEventCategoryDelete, Permission::EventsEventCategoryEdit]);
         $name = 'Category '.bin2hex(random_bytes(4));
         $headers = [...$as, 'Idempotency-Key' => 'category-'.$this->unknownId()->value];
 
@@ -41,7 +41,7 @@ final class EventCategoryOperationsTest extends EventCategoriesTestCase
 
     public function test_a_category_is_refused_without_a_key_without_a_name_and_with_a_field_it_does_not_take(): void
     {
-        [, $as] = $this->signedIn([Permission::EventsCategoryManage]);
+        [, $as] = $this->signedIn([Permission::EventsEventCategoryCreate, Permission::EventsEventCategoryDelete, Permission::EventsEventCategoryEdit]);
         $name = 'Refused '.bin2hex(random_bytes(4));
         $send = fn (array $body): TestResponse => $this->callOperationFromRead('POST', '/api/v1/eventCategories', $body, [...$as, 'Idempotency-Key' => 'category-'.$this->unknownId()->value]);
 
@@ -76,7 +76,7 @@ final class EventCategoryOperationsTest extends EventCategoriesTestCase
     {
         $this->categories->category();
         [, $member] = $this->signedIn();
-        [, $admin] = $this->signedIn([Permission::EventsCategoryManage]);
+        [, $admin] = $this->signedIn([Permission::EventsEventCategoryCreate, Permission::EventsEventCategoryDelete, Permission::EventsEventCategoryEdit]);
         [, $personal] = $this->signedInWithPersonalToken([]);
 
         $visitor = $this->listed();
@@ -90,7 +90,7 @@ final class EventCategoryOperationsTest extends EventCategoriesTestCase
 
     public function test_a_category_is_renamed_retired_or_not_and_an_unknown_category_is_not_found(): void
     {
-        [, $as] = $this->signedIn([Permission::EventsCategoryManage]);
+        [, $as] = $this->signedIn([Permission::EventsEventCategoryCreate, Permission::EventsEventCategoryDelete, Permission::EventsEventCategoryEdit]);
         $category = $this->categories->category();
         $retired = $this->categories->retiredCategory();
 
@@ -110,7 +110,7 @@ final class EventCategoryOperationsTest extends EventCategoriesTestCase
 
     public function test_retiring_twice_answers_as_the_first_and_the_book_still_answers_a_retired_category(): void
     {
-        [, $as] = $this->signedIn([Permission::EventsCategoryManage]);
+        [, $as] = $this->signedIn([Permission::EventsEventCategoryCreate, Permission::EventsEventCategoryDelete, Permission::EventsEventCategoryEdit]);
         $category = $this->categories->category();
         $kept = $this->categories->category();
 

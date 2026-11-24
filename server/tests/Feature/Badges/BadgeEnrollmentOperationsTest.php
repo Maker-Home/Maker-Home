@@ -106,7 +106,7 @@ final class BadgeEnrollmentOperationsTest extends BadgesTestCase
         $member = $this->callers->signedIn();
         $person = $member['person'];
         $admin = $this->admin([Area::System->value => Level::Manage, Area::Access->value => Level::Manage, Area::Members->value => Level::Manage]);
-        $key = $this->makeKey($admin['headers'], ['access.check.start']);
+        $key = $this->makeKey($admin['headers'], ['access.access.check', 'access.toolSession.end']);
         $body = ['publicKey' => PhoneKey::make()->publicKey()];
 
         // Enrolling is the person's own alone, so another person, an admin of every area included, is
@@ -114,7 +114,7 @@ final class BadgeEnrollmentOperationsTest extends BadgesTestCase
         $this->callOperation('POST', $this->enrollmentsOf($person), $body, $admin['headers'])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->callOperation('POST', $this->enrollmentsOf($admin['person']), $body, $member['headers'])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->callOperation('POST', $this->enrollmentsOf($person), $body, $key['headers'])
-            ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'access.badgeEnrollment.enroll');
+            ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'access.badgeEnrollment.mine.create');
         $this->callOperation('POST', $this->enrollmentsOf($person), $body)->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
         $callers = new ScriptedCallerIdentifier;
         foreach ([TokenScope::HandOver, TokenScope::PayLink] as $scope) {
@@ -192,7 +192,7 @@ final class BadgeEnrollmentOperationsTest extends BadgesTestCase
     {
         $person = $this->people->person();
         $phone = $this->phoneOf($person);
-        $admin = $this->admin([Area::Access->value => Level::View, Area::Members->value => Level::View], [Permission::AccessBadgeEnrollmentRevoke]);
+        $admin = $this->admin([Area::Access->value => Level::View, Area::Members->value => Level::View], [Permission::AccessBadgeEnrollmentDelete]);
         $viewer = $this->admin([Area::Access->value => Level::View, Area::Members->value => Level::View]);
         $manager = $this->admin([Area::Access->value => Level::Manage, Area::Members->value => Level::Manage]);
         $path = $this->enrollmentsOf($person).'/'.$phone['enrollment']->public_id;

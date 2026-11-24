@@ -35,7 +35,7 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
     private const string TAG = '"rfc7b2ede966456b3d0dbb0385a735411"';
 
     /** What a person who manages courses holds. */
-    private const array COURSES = ['events.course.view', 'events.course.manage'];
+    private const array COURSES = ['events.course.view', 'events.course.create', 'events.course.delete', 'events.course.edit', 'events.courseInstructor.create', 'events.courseInstructor.delete'];
 
     /** The part of a course's page that lists its documents. */
     private const string COURSE_PART = 'courseDocuments';
@@ -44,7 +44,7 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
     private const string CERTIFICATION_PART = 'certificationDocuments';
 
     /** What an area's steward holds: no permission over documents at all. */
-    private const array STEWARD = ['certifications.certification.view', 'certifications.certification.manage'];
+    private const array STEWARD = ['certifications.certification.view', 'certifications.certification.create', 'certifications.certification.delete', 'certifications.certification.edit', 'certifications.certificationDocument.create'];
 
     public function test_a_courses_card_lists_its_documents_in_order_and_draws_no_press_of_its_own_and_the_old_form_is_gone(): void
     {
@@ -333,7 +333,7 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
 
     public function test_an_agreements_manager_alone_may_delete_an_agreement_and_change_its_menu_where_a_steward_may_not(): void
     {
-        $this->signInHolding(['members.agreement.manage']);
+        $this->signInHolding(['messages.documentSigning.delete', 'messages.documentSigning.edit']);
         $this->api->fallback('GET', '/api/v1/documents/'.A::id('page'), 200, self::document(['audience' => null, 'files' => [], 'signing' => ['holdsMembershipsFrom' => null, 'signatureLifetimeDays' => null]]));
 
         $html = (string) $this->get('/admin/documents/'.A::id('page'))->assertOk()->getContent();
@@ -358,7 +358,7 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
 
     public function test_an_admin_who_reads_every_document_is_led_back_to_the_list(): void
     {
-        $this->signInHolding(['messages.document.viewAll', 'messages.document.manage']);
+        $this->signInHolding(['messages.document.view', 'messages.document.create', 'messages.document.delete', 'messages.document.edit', 'messages.documentVersion.create']);
         $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::document(['certifications' => [['id' => A::id('saw'), 'etag' => '"r5f753309a82514f533539bfaa73dbe5f"', 'name' => 'Table saw']]]));
 
         $head = InPlace::part((string) $this->get('/admin/documents/'.A::id('page'))->assertOk()->getContent(), 'documentHead');
@@ -368,7 +368,7 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
 
     public function test_where_it_is_shown_says_what_carries_it_each_a_link_and_nothing_where_nothing_does(): void
     {
-        $this->signInHolding(['messages.document.viewAll', 'messages.document.manage']);
+        $this->signInHolding(['messages.document.view', 'messages.document.create', 'messages.document.delete', 'messages.document.edit', 'messages.documentVersion.create']);
         $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::document([
             'courses' => [['id' => A::id('course'), 'etag' => '"r69a781824cc8105f0dce0d8d8e1d2e2d"', 'name' => 'Safety class one']],
             'certifications' => [['id' => A::id('saw'), 'etag' => '"r5f753309a82514f533539bfaa73dbe5f"', 'name' => 'Table saw']],
@@ -385,7 +385,7 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
 
     public function test_the_people_registered_for_a_class_of_its_course_are_offered_sent_and_drawn(): void
     {
-        $this->signInHolding(['messages.document.viewAll', 'messages.document.manage']);
+        $this->signInHolding(['messages.document.view', 'messages.document.create', 'messages.document.delete', 'messages.document.edit', 'messages.documentVersion.create']);
         $this->api->fallback('GET', '/api/v1/plans', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/roles', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/certifications', 200, A::list([self::certification()]));

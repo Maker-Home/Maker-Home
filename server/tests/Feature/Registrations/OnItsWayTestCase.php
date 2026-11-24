@@ -118,7 +118,7 @@ abstract class OnItsWayTestCase extends WaitlistTestCase
      */
     protected function cancel(Registration $registration, array $as, array $body = []): TestResponse
     {
-        return $this->callOperationFromRead('POST', '/api/v1/eventRegistrations/'.$registration->public_id.'/cancellation', $body, [...$as, 'Idempotency-Key' => 'cancel-'.$this->unknownId()->value]);
+        return $this->callOperationFromRead('POST', '/api/v1/eventRegistrations/'.$registration->public_id.'/cancel', $body, [...$as, 'Idempotency-Key' => 'cancel-'.$this->unknownId()->value]);
     }
 
     /**

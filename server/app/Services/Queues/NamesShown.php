@@ -62,8 +62,8 @@ final readonly class NamesShown
     public function factsFor(Caller $caller): QueueItemFactsShown
     {
         return new QueueItemFactsShown(
-            $this->permissions->holdsForEveryRecord($caller, Permission::SystemRateLimitView) === true,
-            $this->permissions->holdsForEveryRecord($caller, Permission::SystemPluginView) === true,
+            $this->permissions->holdsForEveryRecord($caller, Permission::SystemSecurityEventView) === true,
+            $this->permissions->holdsForEveryRecord($caller, Permission::SystemPluginFaultView) === true,
             $this->permissions->holdsForEveryRecord($caller, Permission::SystemBackupView) === true,
         );
     }

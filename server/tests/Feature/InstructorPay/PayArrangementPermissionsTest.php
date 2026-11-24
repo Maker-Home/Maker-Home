@@ -62,8 +62,8 @@ final class PayArrangementPermissionsTest extends InstructorPayTestCase
         [$event] = $this->taughtClass();
         [, $admin] = $this->payAdmin();
         $this->setEvent($event, ['type' => 'perAttendee', 'amount' => $this->amount(700)], $admin)->assertStatus(200);
-        [, $moneyViewer] = $this->signedIn([Permission::MoneyInstructorPayView, Permission::EventsEventViewAll, Permission::EventsCourseView]);
-        [, $eventsViewer] = $this->signedIn([Permission::EventsEventViewAll, Permission::EventsCourseView]);
+        [, $moneyViewer] = $this->signedIn([Permission::MoneyInstructorEarningView, Permission::MoneyInstructorPaymentView, Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::EventsCourseView]);
+        [, $eventsViewer] = $this->signedIn([Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::EventsCourseView]);
 
         $this->managed($event, $moneyViewer)->assertStatus(200)->assertJsonPath('payArrangement.type', 'perAttendee');
         $this->setEvent($event, ['type' => 'none'], $moneyViewer)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
@@ -99,7 +99,7 @@ final class PayArrangementPermissionsTest extends InstructorPayTestCase
     {
         [$event] = $this->taughtClass();
         $course = $this->courseOf($event);
-        [, $setter] = $this->signedIn([Permission::MoneyPayArrangementSet, Permission::EventsEventViewAll, Permission::EventsCourseView]);
+        [, $setter] = $this->signedIn([Permission::MoneyPayArrangementDelete, Permission::MoneyPayArrangementEdit, Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::EventsCourseView]);
 
         $this->setCourse($course, ['type' => 'perAttendee', 'amount' => $this->amount(900)], $setter)->assertStatus(200)->assertJsonPath('type', 'perAttendee');
         $this->course($course, $setter)->assertStatus(200)->assertJsonPath('payArrangement.type', 'perAttendee');
@@ -122,7 +122,7 @@ final class PayArrangementPermissionsTest extends InstructorPayTestCase
         $course = $this->courseOf($event);
         [, $admin] = $this->payAdmin();
         $this->setCourse($course, ['type' => 'perAttendee', 'amount' => $this->amount(700)], $admin)->assertStatus(200);
-        $made = $this->callOperation('POST', '/api/v1/integrationKeys', ['name' => 'Pay reader '.$this->unknownId()->value, 'permissions' => [Permission::MoneyInstructorPayView->value, Permission::EventsEventViewAll->value, Permission::EventsCourseView->value], 'expiresAt' => now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z')], $this->holding(StartingRoles::SYSTEM_ADMIN));
+        $made = $this->callOperation('POST', '/api/v1/integrationKeys', ['name' => 'Pay reader '.$this->unknownId()->value, 'permissions' => [Permission::MoneyInstructorEarningView, Permission::MoneyInstructorPaymentView->value, Permission::EventsEventView, Permission::EventsEventPublisherView->value, Permission::EventsCourseView->value], 'expiresAt' => now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z')], $this->holding(StartingRoles::SYSTEM_ADMIN));
         $made->assertStatus(201);
         $key = ['MH-Integration-Key' => (string) $made->json('key')];
 

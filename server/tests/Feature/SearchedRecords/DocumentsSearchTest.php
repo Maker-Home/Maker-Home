@@ -36,7 +36,7 @@ final class DocumentsSearchTest extends SearchedRecordsTestCase
 {
     public function test_an_admin_who_may_see_every_document_finds_each_by_title_and_by_text_and_a_retired_one_is_past(): void
     {
-        [, $admin] = $this->signedIn([Permission::MessagesDocumentViewAll]);
+        [, $admin] = $this->signedIn([Permission::MessagesDocumentView]);
         $word = $this->word('Kiln');
         $public = $this->document('Opening hours '.$word, 'We open at noon.');
         $forRole = $this->document('Shop keys', 'The '.$word.' room key is in the box.', new PeopleSetChoice(PeopleSetKey::RoleHolders, $this->role()->public_id));
@@ -76,7 +76,7 @@ final class DocumentsSearchTest extends SearchedRecordsTestCase
 
     public function test_a_change_through_the_api_then_a_drained_queue_leaves_the_document_a_rebuild_would(): void
     {
-        [, $admin] = $this->signedIn([Permission::MessagesDocumentManage, Permission::MessagesDocumentViewAll]);
+        [, $admin] = $this->signedIn([Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate, Permission::MessagesDocumentView]);
         $before = $this->word('Lintel');
         $document = $this->document('Sign up '.$before, 'How to join.');
         $this->rebuilt(SearchGroup::Documents);
@@ -100,7 +100,7 @@ final class DocumentsSearchTest extends SearchedRecordsTestCase
         $this->hold($holder, $role);
         [$member, $memberHeaders] = $this->signedIn();
         $this->hold($member, $before);
-        [, $admin] = $this->signedIn([Permission::MessagesDocumentManage]);
+        [, $admin] = $this->signedIn([Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate]);
         $word = $this->word('Corbel');
         $document = $this->document('Stewards '.$word, 'For one role.', new PeopleSetChoice(PeopleSetKey::RoleHolders, $before->public_id));
         $this->rebuilt(SearchGroup::Documents);

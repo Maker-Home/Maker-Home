@@ -20,7 +20,7 @@ final class DocumentTagsTest extends SignedDocumentsTestCase
 {
     public function test_each_write_that_changes_a_document_is_refused_from_a_stale_tag_and_changes_nothing(): void
     {
-        [, $as] = $this->signedIn([Permission::MessagesDocumentManage, Permission::MembersAgreementManage]);
+        [, $as] = $this->signedIn([Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate, Permission::MessagesDocumentSigningDelete, Permission::MessagesDocumentSigningEdit]);
         $writes = [
             'changeDocument' => fn (string $path, array $headers): TestResponse => $this->callOperation('PATCH', $path, ['inMenu' => false], $headers),
             'publishDocumentVersion' => fn (string $path, array $headers): TestResponse => $this->publish($path, ['title' => 'Rules', 'body' => "Stale words.\n"], $headers),
@@ -53,7 +53,7 @@ final class DocumentTagsTest extends SignedDocumentsTestCase
 
     public function test_a_file_is_added_to_a_document_and_taken_from_it_with_no_tag(): void
     {
-        [, $as] = $this->signedIn([Permission::MessagesDocumentManage]);
+        [, $as] = $this->signedIn([Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate]);
         $document = $this->documents->document();
         $path = self::pathOf($document);
 
@@ -66,7 +66,7 @@ final class DocumentTagsTest extends SignedDocumentsTestCase
 
     public function test_a_file_put_at_a_name_the_document_has_takes_its_tag_and_one_at_a_new_name_takes_none(): void
     {
-        [, $as] = $this->signedIn([Permission::MessagesDocumentManage]);
+        [, $as] = $this->signedIn([Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate]);
         $document = $this->documents->document();
         $path = self::pathOf($document);
         $this->putFile($path.'/fileNames/plan.png', $this->picture(), $as)->assertStatus(200);

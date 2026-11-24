@@ -35,7 +35,7 @@ final class AdminDocumentsServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('Documents', 'admin.documents.index', 70, PermissionKey::MessagesDocumentViewAll, PermissionKey::MembersAgreementManage))->in(AdminMenuGroup::SetUp));
+            $menu->add((new AdminMenuEntry('Documents', 'admin.documents.index', 70, PermissionKey::MessagesDocumentView, PermissionKey::MembersAgreementManage))->in(AdminMenuGroup::SetUp));
         });
         $this->callAfterResolving(ListRegistry::class, static function (ListRegistry $lists): void {
             $lists->add(DocumentsList::declaration());

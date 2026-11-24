@@ -59,7 +59,7 @@ final class PersonAccessTabTest extends AdminTestCase
 
     public function test_any_one_of_its_permissions_opens_the_access_tab(): void
     {
-        foreach ([PermissionKey::CertificationsHoldingView, PermissionKey::AccessAccessCardView, PermissionKey::AccessBadgeEnrollmentView, PermissionKey::AccessRecordView] as $permission) {
+        foreach ([PermissionKey::CertificationsCertificationHoldingView, PermissionKey::AccessAccessCardView, PermissionKey::AccessBadgeEnrollmentView, PermissionKey::AccessAccessRecordView, PermissionKey::AccessToolSessionView] as $permission) {
             $this->holding(PermissionKey::MembersPersonView, $permission);
             $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
 
@@ -69,8 +69,8 @@ final class PersonAccessTabTest extends AdminTestCase
 
     public function test_the_access_tab_reads_its_three_cards_and_draws_them_with_the_way_to_the_scans(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::CertificationsHoldingView, PermissionKey::CertificationsHoldingGrant, PermissionKey::CertificationsHoldingRevoke,
-            PermissionKey::AccessAccessCardView, PermissionKey::AccessAccessCardUnassign, PermissionKey::AccessBadgeEnrollmentView, PermissionKey::AccessBadgeEnrollmentRevoke, PermissionKey::AccessRecordView);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::CertificationsCertificationHoldingView, PermissionKey::CertificationsCertificationHoldingMineView, PermissionKey::CertificationsCertificationHoldingCreate, PermissionKey::CertificationsCertificationHoldingRevoke,
+            PermissionKey::AccessAccessCardView, PermissionKey::AccessAccessCardMineView, PermissionKey::AccessAccessCardDelete, PermissionKey::AccessAccessCardMineDelete, PermissionKey::AccessBadgeEnrollmentView, PermissionKey::AccessBadgeEnrollmentMineView, PermissionKey::AccessBadgeEnrollmentDelete, PermissionKey::AccessBadgeEnrollmentMineDelete, PermissionKey::AccessAccessRecordView, PermissionKey::AccessToolSessionView);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
         $this->scriptCards(
             [self::certificationHolding('HoldingHoldingHolding1', 'Laser cutter', 'current')],
@@ -104,7 +104,7 @@ final class PersonAccessTabTest extends AdminTestCase
 
     public function test_empty_cards_say_so(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::AccessAccessCardView, PermissionKey::AccessBadgeEnrollmentView);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::AccessAccessCardView, PermissionKey::AccessAccessCardMineView, PermissionKey::AccessBadgeEnrollmentView, PermissionKey::AccessBadgeEnrollmentMineView);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
         $this->api->answer('GET', self::PERSON.'/accessCards', 200, self::page([]));
         $this->api->answer('GET', self::PERSON.'/badgeEnrollments', 200, self::page([]));
@@ -114,7 +114,7 @@ final class PersonAccessTabTest extends AdminTestCase
 
     public function test_each_card_is_left_out_without_its_permission_and_the_scans_link_is_drawn_disabled(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::AccessBadgeEnrollmentView);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::AccessBadgeEnrollmentView, PermissionKey::AccessBadgeEnrollmentMineView);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
         $this->api->answer('GET', self::PERSON.'/badgeEnrollments', 200, self::page([]));
 
@@ -156,7 +156,7 @@ final class PersonAccessTabTest extends AdminTestCase
 
     public function test_cancel_on_grant_and_on_revoke_leads_to_the_access_tab(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::CertificationsCertificationView, PermissionKey::CertificationsHoldingGrant, PermissionKey::CertificationsHoldingView, PermissionKey::CertificationsHoldingRevoke);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::CertificationsCertificationView, PermissionKey::CertificationsCertificationHoldingCreate, PermissionKey::CertificationsCertificationHoldingView, PermissionKey::CertificationsCertificationHoldingMineView, PermissionKey::CertificationsCertificationHoldingRevoke);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
         $this->api->answer('GET', '/api/v1/certifications', 200, self::page([]));
         $this->api->answer('GET', '/api/v1/certificationHoldings/HoldingHoldingHolding1', 200, self::certificationHolding('HoldingHoldingHolding1', 'Laser cutter', 'current'));
@@ -172,11 +172,11 @@ final class PersonAccessTabTest extends AdminTestCase
 
     public function test_the_access_tab_draws_every_act_disabled_for_an_admin_who_may_only_see_the_cards(): void
     {
-        $this->assertControlsDisabledNotLeftOut(self::ACCESS, [PermissionKey::MembersPersonView, PermissionKey::CertificationsHoldingView, PermissionKey::AccessAccessCardView, PermissionKey::AccessBadgeEnrollmentView], function (): void {
+        $this->assertControlsDisabledNotLeftOut(self::ACCESS, [PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::CertificationsCertificationHoldingView, PermissionKey::AccessAccessCardView, PermissionKey::AccessBadgeEnrollmentView], function (): void {
             $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
             $this->scriptCards([self::certificationHolding('HoldingHoldingHolding1', 'Laser cutter', 'current')], [self::accessCard(self::CARD, 'Blue fob')], [self::phone(self::PHONE, 'Pixel')]);
         });
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::CertificationsHoldingView, PermissionKey::AccessAccessCardView, PermissionKey::AccessBadgeEnrollmentView);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::CertificationsCertificationHoldingView, PermissionKey::CertificationsCertificationHoldingMineView, PermissionKey::AccessAccessCardView, PermissionKey::AccessAccessCardMineView, PermissionKey::AccessBadgeEnrollmentView, PermissionKey::AccessBadgeEnrollmentMineView);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
         $this->scriptCards([self::certificationHolding('HoldingHoldingHolding1', 'Laser cutter', 'current')], [self::accessCard(self::CARD, 'Blue fob')], [self::phone(self::PHONE, 'Pixel')]);
 
@@ -190,7 +190,7 @@ final class PersonAccessTabTest extends AdminTestCase
 
     public function test_unassign_is_sent_and_redraws_the_access_cards_in_place_and_a_refusal_is_drawn_on_the_row(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::AccessAccessCardView, PermissionKey::AccessAccessCardUnassign);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::AccessAccessCardView, PermissionKey::AccessAccessCardMineView, PermissionKey::AccessAccessCardDelete, PermissionKey::AccessAccessCardMineDelete);
         $this->api->always('GET', self::PERSON, 200, self::person(self::OTHER));
         $this->api->answer('DELETE', self::PERSON.'/accessCards/'.self::CARD, 200, self::accessCard(self::CARD, 'Blue fob', ['unassignedAt' => self::at('-1 minute')]));
         $this->api->answer('GET', self::PERSON.'/accessCards', 200, self::page([self::accessCard(self::CARD, 'Blue fob', ['unassignedAt' => self::at('-1 minute')])]));
@@ -214,7 +214,7 @@ final class PersonAccessTabTest extends AdminTestCase
 
     public function test_revoke_is_sent_and_redraws_the_badge_in_place(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::AccessBadgeEnrollmentView, PermissionKey::AccessBadgeEnrollmentRevoke);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::AccessBadgeEnrollmentView, PermissionKey::AccessBadgeEnrollmentMineView, PermissionKey::AccessBadgeEnrollmentDelete, PermissionKey::AccessBadgeEnrollmentMineDelete);
         $this->api->always('GET', self::PERSON, 200, self::person(self::OTHER));
         $this->api->answer('DELETE', self::PERSON.'/badgeEnrollments/'.self::PHONE, 200, self::phone(self::PHONE, 'Pixel', ['revokedAt' => self::at('-1 minute')]));
         $this->api->answer('GET', self::PERSON.'/badgeEnrollments', 200, self::page([self::phone(self::PHONE, 'Pixel', ['revokedAt' => self::at('-1 minute')])]));
@@ -232,7 +232,7 @@ final class PersonAccessTabTest extends AdminTestCase
 
     public function test_a_refused_read_is_drawn_in_its_card_in_the_apis_words(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::CertificationsHoldingView, PermissionKey::AccessAccessCardView, PermissionKey::AccessBadgeEnrollmentView);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::CertificationsCertificationHoldingView, PermissionKey::CertificationsCertificationHoldingMineView, PermissionKey::AccessAccessCardView, PermissionKey::AccessAccessCardMineView, PermissionKey::AccessBadgeEnrollmentView, PermissionKey::AccessBadgeEnrollmentMineView);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
         $this->api->answer('GET', self::PERSON.'/certificationHoldings', 503, self::refusal('unavailable', 'The certifications cannot be read now.'));
         $this->api->answer('GET', self::PERSON.'/accessCards', 503, self::refusal('unavailable', 'The access cards cannot be read now.'));
@@ -246,7 +246,7 @@ final class PersonAccessTabTest extends AdminTestCase
 
     public function test_a_later_page_of_the_cards_keeps_the_phones_page(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::AccessAccessCardView, PermissionKey::AccessBadgeEnrollmentView);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::AccessAccessCardView, PermissionKey::AccessAccessCardMineView, PermissionKey::AccessBadgeEnrollmentView, PermissionKey::AccessBadgeEnrollmentMineView);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
         $this->api->answer('GET', self::PERSON.'/accessCards', 200, self::page([self::accessCard(self::CARD, 'Blue fob')], 'cardsThree'));
         $this->api->answer('GET', self::PERSON.'/badgeEnrollments', 200, self::page([self::phone(self::PHONE, 'Pixel')]));
@@ -269,7 +269,7 @@ final class PersonAccessTabTest extends AdminTestCase
 
     public function test_the_certifications_card_draws_each_holding_as_the_kits_card_with_grant_and_revoke(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::CertificationsHoldingView, PermissionKey::CertificationsHoldingGrant, PermissionKey::CertificationsHoldingRevoke);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::CertificationsCertificationHoldingView, PermissionKey::CertificationsCertificationHoldingMineView, PermissionKey::CertificationsCertificationHoldingCreate, PermissionKey::CertificationsCertificationHoldingRevoke);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
         $this->api->answer('GET', self::PERSON.'/certificationHoldings', 200, self::page([
             self::certificationHolding('HoldingHoldingHolding1', 'Laser cutter', 'dueForRenewal', refresher: ['course' => ['id' => 'CourseCourseCourseCou1', 'etag' => '"re0d3b71d1cb9427beee364d9ff411d06"', 'name' => 'Laser refresher'], 'nextClass' => null]),
@@ -288,7 +288,7 @@ final class PersonAccessTabTest extends AdminTestCase
 
     public function test_a_holding_granted_past_requirements_says_what_without_and_one_with_them_met_says_nothing(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::CertificationsHoldingView, PermissionKey::CertificationsHoldingGrant);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::CertificationsCertificationHoldingView, PermissionKey::CertificationsCertificationHoldingMineView, PermissionKey::CertificationsCertificationHoldingCreate);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
         $past = self::certificationHolding('HoldingHoldingHolding1', 'Laser cutter', 'current');
         $past['lastGrant']['unmetRequirements'] = [

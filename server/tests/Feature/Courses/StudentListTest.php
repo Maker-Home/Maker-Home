@@ -55,7 +55,7 @@ final class StudentListTest extends StudentsTestCase
         [$event] = $this->scopedClass(RosterScope::Registered);
         $instructor = $this->member(null);
         $this->teach($event, [$instructor]);
-        $this->give($instructor, [Permission::MembersPersonList, Permission::MembersPersonView]);
+        $this->give($instructor, [Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         [$student, $nobody] = [$this->member(null), $this->member(null)];
         $this->registered($event, $student);
         $area = $this->personalToken($instructor, [TokenScope::MembersRead]);
@@ -87,7 +87,7 @@ final class StudentListTest extends StudentsTestCase
         $waiting = $this->member(null);
         $query = 'notCompletedCourseId='.$course->public_id;
 
-        $this->callOperation('GET', '/api/v1/people?'.$query, headers: $this->live($instructor))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', Permission::CertificationsHoldingView->value);
+        $this->callOperation('GET', '/api/v1/people?'.$query, headers: $this->live($instructor))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', Permission::CertificationsCertificationHoldingView, Permission::CertificationsCertificationHoldingMineView->value);
         $this->carries($course, ['certifications' => Level::View], []);
 
         $this->assertSame(self::ids($waiting), $this->listedIds($this->live($instructor), [$waiting], $query));
@@ -102,7 +102,7 @@ final class StudentListTest extends StudentsTestCase
         $this->registered($event, $done);
         $this->holds($completed, $certification);
         $this->holds($done, $certification);
-        [, $admin] = $this->signedIn([Permission::MembersPersonList, Permission::MembersPersonView, Permission::CertificationsHoldingView]);
+        [, $admin] = $this->signedIn([Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::CertificationsCertificationHoldingView]);
         $all = [$registrant, $waiting, $completed, $nonmember, $done];
 
         $this->assertEqualsCanonicalizing(self::ids($registrant, $done), $this->listedIds($admin, $all, 'registeredForCourseId='.$course->public_id), 'Its registrants alone, whatever its roster scope.');

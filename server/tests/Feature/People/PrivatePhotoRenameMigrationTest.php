@@ -47,11 +47,11 @@ final class PrivatePhotoRenameMigrationTest extends PersonProfileTestCase
 
     public function test_the_table_and_every_stored_name_are_renamed_and_each_holder_keeps_the_photo_and_a_second_run_writes_nothing(): void
     {
-        [, $role] = $this->signedIn([Permission::MembersPrivatePhotoSet, Permission::MembersPersonView]);
-        [$owner] = $this->signedIn([Permission::MembersPrivatePhotoSet, Permission::MembersPersonView]);
+        [, $role] = $this->signedIn([Permission::MembersPrivatePhotoEdit, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [$owner] = $this->signedIn([Permission::MembersPrivatePhotoEdit, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         [, $token] = $this->signedInWithPersonalToken(person: $owner);
         $certified = $this->certifiedHolder();
-        $key = KeysAlone::make($this->app, $this->people, [Permission::MembersPrivatePhotoSet, Permission::MembersPersonView]);
+        $key = KeysAlone::make($this->app, $this->people, [Permission::MembersPrivatePhotoEdit, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $pictured = $this->people->withSignIn();
         $this->setPhoto($pictured, $role)->assertStatus(200);
         $file = $this->stored(StoredFile::class)->where('purpose', PersonPrivatePhotos::PURPOSE)->where('owner_id', $this->stored(PersonPrivatePhoto::class)->where('person_id', $pictured->id)->sole()->id)->sole();
@@ -116,9 +116,9 @@ final class PrivatePhotoRenameMigrationTest extends PersonProfileTestCase
             DB::statement("ALTER INDEX {$row->indexname} RENAME TO {$old}");
         }
         foreach (['role_permissions_apart', 'certification_permissions_apart'] as $table) {
-            DB::table($table)->where('permission', Permission::MembersPrivatePhotoSet->value)->update(['permission' => 'members.orientationPhoto.set']);
+            DB::table($table)->where('permission', Permission::MembersPrivatePhotoEdit->value)->update(['permission' => 'members.orientationPhoto.set']);
         }
-        DB::update('UPDATE integration_keys SET permissions = replace(permissions::text, ?, ?)::jsonb WHERE id = ?', ['"'.Permission::MembersPrivatePhotoSet->value.'"', '"members.orientationPhoto.set"', $key->key->id]);
+        DB::update('UPDATE integration_keys SET permissions = replace(permissions::text, ?, ?)::jsonb WHERE id = ?', ['"'.Permission::MembersPrivatePhotoEdit->value.'"', '"members.orientationPhoto.set"', $key->key->id]);
         DB::table('stored_files')->where('id', $file->id)->update(['purpose' => 'personOrientationPhoto']);
     }
 
@@ -138,7 +138,7 @@ final class PrivatePhotoRenameMigrationTest extends PersonProfileTestCase
         foreach (PermissionArea::cases() as $area) {
             $levels[$area->value] = $area === PermissionArea::Members ? Level::View : Level::None;
         }
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(CertificationPermissions::class)->set($certification, new CertificationPermissionSet(new AreaLevels($levels), [Permission::MembersPrivatePhotoSet], GivenWithin::Everywhere), ActedBy::system()));
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(CertificationPermissions::class)->set($certification, new CertificationPermissionSet(new AreaLevels($levels), [Permission::MembersPrivatePhotoEdit], GivenWithin::Everywhere), ActedBy::system()));
         $made = $this->callers->signedIn($person);
         $this->app->make(SignInSessions::class)->prove($made['session'], SignInFactor::AuthenticatorCode);
 

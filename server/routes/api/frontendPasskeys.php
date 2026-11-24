@@ -10,9 +10,9 @@
 declare(strict_types=1);
 
 use App\Enums\Catalogue\CredentialChange;
-use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
+use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\FrontendPasskeys\BeginPasskeySetUp;
@@ -29,7 +29,7 @@ use App\Http\Middleware\RequireIfMatch;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/people/{personId}/passkeySetUps', [BeginPasskeySetUp::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MembersSignInOwn),
+    CheckPermission::byPath(resource: 'signIn', onlyFor: [Relationship::Own]),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::Each),
     CheckScope::using(TokenScope::Everything),
@@ -40,7 +40,7 @@ Route::post('/people/{personId}/passkeySetUps', [BeginPasskeySetUp::class, '__in
 // The set-up waiting in the browser, begun with a reauthentication, is the gate; the options' one use is
 // claimed before the passkey is stored, so the operation keeps its own transactions.
 Route::post('/people/{personId}/passkeys', [RegisterPasskey::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MembersSignInOwn),
+    CheckPermission::byPath(resource: 'signIn', onlyFor: [Relationship::Own]),
     RateLimit::using(RateLimitClass::SignIn),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -50,7 +50,7 @@ Route::post('/people/{personId}/passkeys', [RegisterPasskey::class, '__invoke'])
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::delete('/people/{personId}/passkeys/{passkeyId}', [RemovePasskey::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MembersSignInOwn),
+    CheckPermission::byPath(resource: 'signIn', onlyFor: [Relationship::Own]),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::Each),
     CheckScope::using(TokenScope::Everything),

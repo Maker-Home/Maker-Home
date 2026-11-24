@@ -80,7 +80,7 @@ final readonly class ShowInvoice
             'invoice' => $invoice,
             'steps' => $steps,
             'owes' => $invoice->owed->amount > 0 && ! $invoice->broughtByImport,
-            'mayRecordPayment' => $this->access->holds(PermissionKey::MoneyPaymentRecordOutside),
+            'mayRecordPayment' => $this->access->holds(PermissionKey::MoneyInvoiceRecordOutsidePayment),
             'mayAdjust' => $this->access->holds(PermissionKey::MoneyInvoiceAdjust),
             'mayCharge' => $this->access->holds(PermissionKey::MoneyInvoicePay),
             'chargeKey' => $this->keys->forForm($request, self::CHARGE_FORM),

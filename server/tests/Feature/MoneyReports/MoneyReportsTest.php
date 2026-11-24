@@ -77,11 +77,11 @@ final class MoneyReportsTest extends LedgerTestCase
         }
 
         $this->assertSame([
-            'incomeByType' => [Permission::MoneyPaymentList, false, false],
+            'incomeByType' => [Permission::MoneyChargeView, Permission::MoneyPaymentView, Permission::MoneyRefundOrderView, false, false],
             'salesTax' => [Permission::MoneyTaxTableView, false, false],
-            'agedReceivables' => [Permission::MoneyInvoiceList, true, true],
-            'refundsAndDisputes' => [Permission::MoneyPaymentList, true, false],
-            'accountingExport' => [Permission::MoneyAccountingExport, true, false],
+            'agedReceivables' => [Permission::MoneyInvoiceView, true, true],
+            'refundsAndDisputes' => [Permission::MoneyChargeView, Permission::MoneyPaymentView, Permission::MoneyRefundOrderView, true, false],
+            'accountingExport' => [Permission::MoneyAccountingExportView, true, false],
         ], ApiTestCase::withoutTags($found), 'What is owed by age reads every charging line ever raised, so it is heavy.');
     }
 

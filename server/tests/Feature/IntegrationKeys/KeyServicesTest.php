@@ -27,17 +27,17 @@ final class KeyServicesTest extends IntegrationKeysTestCase
     {
         $plain = $this->admin();
         $reader = $this->admin([Area::System->value => Level::Manage, Area::Members->value => Level::View]);
-        $exporter = $this->admin([Area::System->value => Level::Manage, Area::Members->value => Level::View], [Permission::ReportsPersonalDataExport, Permission::SystemCallerAddressState]);
+        $exporter = $this->admin([Area::System->value => Level::Manage, Area::Members->value => Level::View], [Permission::ReportsReportRunExportPersonalData, Permission::SystemCallerAddressState]);
         $rules = $this->app->make(KeyGrantRules::class);
         $soon = now()->addDay()->toDateTimeImmutable();
         $as = fn (array $admin): Caller => $this->callers->caller($admin['person']);
 
-        $this->assertSame('malformed', $this->code($rules->typeOf($as($exporter), [Permission::SystemCallerAddressState, Permission::SystemJobView], $soon)));
-        $this->assertSame('permissionNotHeld', $this->code($rules->typeOf($as($plain), [Permission::MembersPersonList], $soon)));
-        $this->assertSame('exportPermissionNeeded', $this->code($rules->typeOf($as($reader), [Permission::MembersPersonList], $soon)));
-        $this->assertSame('endDateNeeded', $this->code($rules->typeOf($as($exporter), [Permission::MembersPersonList], null)));
-        $this->assertSame(IntegrationKeyType::General, $rules->typeOf($as($exporter), [Permission::MembersPersonList], $soon));
-        $this->assertSame(IntegrationKeyType::General, $rules->typeOf($as($plain), [Permission::SystemJobView], null), 'A key that reads no personal data needs no end.');
+        $this->assertSame('malformed', $this->code($rules->typeOf($as($exporter), [Permission::SystemCallerAddressState, Permission::SystemJobView, Permission::SystemScheduledJobView], $soon)));
+        $this->assertSame('permissionNotHeld', $this->code($rules->typeOf($as($plain), [Permission::MembersPersonIdentify, Permission::MembersPersonListView], $soon)));
+        $this->assertSame('exportPermissionNeeded', $this->code($rules->typeOf($as($reader), [Permission::MembersPersonIdentify, Permission::MembersPersonListView], $soon)));
+        $this->assertSame('endDateNeeded', $this->code($rules->typeOf($as($exporter), [Permission::MembersPersonIdentify, Permission::MembersPersonListView], null)));
+        $this->assertSame(IntegrationKeyType::General, $rules->typeOf($as($exporter), [Permission::MembersPersonIdentify, Permission::MembersPersonListView], $soon));
+        $this->assertSame(IntegrationKeyType::General, $rules->typeOf($as($plain), [Permission::SystemJobView, Permission::SystemScheduledJobView], null), 'A key that reads no personal data needs no end.');
         $this->assertSame(IntegrationKeyType::Frontend, $rules->typeOf($as($exporter), [Permission::SystemCallerAddressState], null));
     }
 
@@ -50,15 +50,15 @@ final class KeyServicesTest extends IntegrationKeysTestCase
         $rules = $this->app->make(KeyGrantRules::class);
 
         $this->assertSame(IntegrationKeyType::Frontend, $rules->typeForNamedMaker($maker['person'], [Permission::SystemCallerAddressState], null));
-        $this->assertSame('permissionMissing', $this->code($rules->typeForNamedMaker($plain['person'], [Permission::SystemJobView], null)), 'Viewing the system does not give making keys.');
+        $this->assertSame('permissionMissing', $this->code($rules->typeForNamedMaker($plain['person'], [Permission::SystemJobView, Permission::SystemScheduledJobView], null)), 'Viewing the system does not give making keys.');
         $this->assertSame('permissionNotHeld', $this->code($rules->typeForNamedMaker($suspended['person'], [Permission::SystemCallerAddressState], null)));
-        $this->assertSame('permissionNotHeld', $this->code($rules->typeForNamedMaker($maker['person'], [Permission::MembersPersonList], now()->addDay()->toDateTimeImmutable())));
+        $this->assertSame('permissionNotHeld', $this->code($rules->typeForNamedMaker($maker['person'], [Permission::MembersPersonIdentify, Permission::MembersPersonListView], now()->addDay()->toDateTimeImmutable())));
     }
 
     public function test_the_verifier_answers_a_live_key_and_nothing_for_any_other_text(): void
     {
         $admin = $this->admin();
-        $made = $this->makeKey($admin['headers'], ['system.job.view']);
+        $made = $this->makeKey($admin['headers'], ['system.job.view', 'system.scheduledJob.view']);
         $verifier = $this->app->make(IntegrationKeyVerifier::class);
         $text = KeyText::parse($made['key']);
         $this->assertInstanceOf(KeyText::class, $text);

@@ -27,8 +27,8 @@ final class PersonProfileTagsTest extends PersonProfileTestCase
 
     public function test_each_write_of_a_persons_photo_fields_and_listing_is_refused_from_a_stale_tag_and_taken_from_the_current_one(): void
     {
-        [, $admin] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonUpdate]);
-        [, $photographer] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPrivatePhotoSet]);
+        [, $admin] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersPersonEdit, Permission::MembersPersonSendEmailConfirmationLink]);
+        [, $photographer] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersPrivatePhotoEdit]);
         $skills = $this->field(ProfileFieldVisibility::Profile);
         $rename = function (string $read) use ($admin): void {
             $this->callOperation('PATCH', $read, ['displayName' => 'Renamed '.bin2hex(random_bytes(3))], $this->withTagOf($read, $admin))->assertStatus(200);
@@ -69,7 +69,7 @@ final class PersonProfileTagsTest extends PersonProfileTestCase
 
     public function test_a_photo_kept_in_place_of_another_moves_the_persons_tag_and_a_save_from_the_tag_before_it_is_refused(): void
     {
-        [, $admin] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonUpdate]);
+        [, $admin] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersPersonEdit, Permission::MembersPersonSendEmailConfirmationLink]);
         $person = $this->people->person();
         $this->photo($person);
         $read = '/api/v1/people/'.$person->public_id;
@@ -86,7 +86,7 @@ final class PersonProfileTagsTest extends PersonProfileTestCase
 
     public function test_each_write_of_a_field_is_refused_from_a_stale_tag_of_its_row_and_taken_from_the_current_one(): void
     {
-        [, $as] = $this->signedIn([Permission::MembersProfileFieldManage]);
+        [, $as] = $this->signedIn([Permission::MembersProfileFieldCreate, Permission::MembersProfileFieldDelete, Permission::MembersProfileFieldEdit]);
         $writes = [
             'changeProfileField' => fn (string $path, array $headers): TestResponse => $this->callOperation('PATCH', $path, ['name' => 'Interests'], $headers),
             'retireProfileField' => fn (string $path, array $headers): TestResponse => $this->callOperation('DELETE', $path, headers: $headers),

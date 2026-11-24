@@ -39,7 +39,7 @@ final readonly class RecordLinks
     private const array SCREENS = [
         'integrationKey' => ['admin.keys.show', PermissionKey::SystemIntegrationKeyView, 'The key'],
         'webhookDelivery' => ['admin.webhookDeliveries.show', PermissionKey::SystemWebhookDeliveryView, 'The delivery'],
-        'logEntry' => ['admin.log', PermissionKey::SystemLogView, 'The system log line'],
+        'logEntry' => ['admin.log', PermissionKey::SystemLogEntryView, 'The system log line'],
         'staleBackup' => ['admin.backups', PermissionKey::SystemBackupView, 'The backups'],
         'jobQueueItem' => ['admin.jobs.queue', PermissionKey::SystemJobView, 'Background tasks'],
         'scheduledJobRun' => ['admin.jobs.runs', PermissionKey::SystemJobView, 'The failed runs'],
@@ -48,7 +48,7 @@ final readonly class RecordLinks
         'securityEvent' => ['admin.queues.securityEvent', PermissionKey::SystemRateLimitView, 'The security event'],
         'payment' => ['admin.payments.show', PermissionKey::MoneyPaymentView, 'The payment'],
         'dispute' => ['admin.disputes.show', PermissionKey::MoneyDisputeView, 'The dispute'],
-        'recoveryCase' => ['admin.recoveryCases.show', PermissionKey::MoneyRecoveryView, 'The recovery case'],
+        'recoveryCase' => ['admin.recoveryCases.show', PermissionKey::MoneyRecoveryCaseView, 'The recovery case'],
         'courseNotMeetingDemand' => ['admin.classDemand.index', PermissionKey::EventsDemandView, 'Class demand'],
         'courseNeedsTeacher' => ['admin.classDemand.index', PermissionKey::EventsDemandView, 'Class demand'],
         'classNeedsTeacher' => ['admin.events.show', PermissionKey::EventsEventViewAll, 'The class'],

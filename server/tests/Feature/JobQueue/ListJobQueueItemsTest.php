@@ -62,8 +62,8 @@ final class ListJobQueueItemsTest extends JobQueueApiTestCase
         $type = $this->callOperation('GET', '/api/v1/jobQueueItems?type=boundlessJob&limit=200', headers: $as);
         $failedType = $this->callOperation('GET', '/api/v1/jobQueueItems?state=failed&type=boundlessJob&limit=200', headers: $as);
         $this->permissions->reach($adminId, $failedId);
-        $this->permissions->hold($adminId, Permission::SystemJobRetry);
-        $retried = $this->callOperation('POST', '/api/v1/jobQueueItems/'.$failedId.'/retries', headers: $as);
+        $this->permissions->hold($adminId, Permission::SystemJobQueueItemRetry);
+        $retried = $this->callOperation('POST', '/api/v1/jobQueueItems/'.$failedId.'/retry', headers: $as);
 
         $all->assertStatus(200);
         $this->itemOnSomePage($all, $waitingId, $as);

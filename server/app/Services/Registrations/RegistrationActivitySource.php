@@ -59,11 +59,13 @@ final readonly class RegistrationActivitySource implements ActivitySource
 
     /**
      * The permission that shows its lines: seeing the person's registrations.
+     *
+     * @return list<Permission>
      */
     #[\Override]
-    public function permission(): Permission
+    public function permissions(): array
     {
-        return Permission::EventsRegistrationView;
+        return [Permission::EventsEventRegistrationView, Permission::EventsEventRegistrationMineView];
     }
 
     /**

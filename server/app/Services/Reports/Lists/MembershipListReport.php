@@ -160,11 +160,13 @@ final readonly class MembershipListReport implements ListReport, SortedReport
 
     /**
      * The permission that lists memberships.
+     *
+     * @return list<Permission>
      */
     #[\Override]
-    public function permission(): Permission
+    public function permissions(): array
     {
-        return Permission::MembersMembershipList;
+        return [Permission::MembersMembershipView];
     }
 
     /**

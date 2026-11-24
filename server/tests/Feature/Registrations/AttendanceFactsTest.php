@@ -30,7 +30,7 @@ final class AttendanceFactsTest extends AttendanceTestCase
         $second = $this->granted($course, 'Welding');
         $first = $this->granted($course, 'Lathe');
         $general = $this->events->publicMeetups($this->ground->area(), $this->category, $this->at(4), 1)[0];
-        [, $admin] = $this->signedIn([Permission::EventsEventViewAll], person: $this->member(null));
+        [, $admin] = $this->signedIn([Permission::EventsEventView, Permission::EventsEventPublisherView], person: $this->member(null));
         $expected = [['id' => $first->public_id, 'name' => $first->name], ['id' => $second->public_id, 'name' => $second->name]];
 
         $this->callOperation('GET', '/api/v1/events/'.$class->public_id, headers: $admin)->assertStatus(200)->assertJsonPath('grantedCertifications', $expected);
@@ -45,7 +45,7 @@ final class AttendanceFactsTest extends AttendanceTestCase
         [$meeting] = $this->meetings($class);
         $draft = $this->events->event('A draft', [$this->category], null, $this->at(5), publish: false);
         $this->travelTo($meeting->starts_at);
-        [, $as] = $this->signedIn([Permission::EventsEventViewAll, Permission::EventsRosterView, Permission::EventsAttendanceTake, Permission::EventsRegistrationViewAll, Permission::MembersPersonView], person: $this->member(null));
+        [, $as] = $this->signedIn([Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::EventsEventRosterView, Permission::EventsEventSubmitAttendance, Permission::EventsEventAttendanceEdit, Permission::EventsEventCheckInDelete, Permission::EventsEventCheckInEdit, Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView], person: $this->member(null));
         $this->checkIn($class, $came, $meeting, $as)->assertStatus(201);
 
         $this->callOperation('GET', '/api/v1/events/'.$class->public_id, headers: $as)->assertStatus(200)
@@ -56,7 +56,7 @@ final class AttendanceFactsTest extends AttendanceTestCase
         $this->callOperation('GET', '/api/v1/events/'.$draft->public_id, headers: $as)->assertStatus(200)
             ->assertJsonPath('registeredCount', 0)
             ->assertJsonPath('mayTakeAttendance', true);
-        $this->callOperationFromRead('POST', '/api/v1/events/'.$class->public_id.'/attendanceSubmission', headers: $as)->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/events/'.$class->public_id.'/submitAttendance', headers: $as)->assertStatus(200);
         $listed = $this->callOperation('GET', '/api/v1/managedEvents?'.$this->span(), headers: $as)->assertStatus(200)->json('items');
         $row = array_values(array_filter((array) $listed, static fn (array $item): bool => $item['event']['id'] === $class->public_id))[0];
         $this->assertIsString($row['event']['attendanceSubmittedAt']);
@@ -67,8 +67,8 @@ final class AttendanceFactsTest extends AttendanceTestCase
         $class = $this->aClass();
         $this->registered($class);
         $maker = $this->people->person();
-        $this->give($maker, [Permission::SystemIntegrationKeyManage, Permission::EventsEventViewAll, Permission::EventsRosterView]);
-        $made = DB::transaction(fn (): MadeKey => $this->app->make(IntegrationKeyService::class)->make('Events key '.$this->unknownId()->value, [Permission::EventsEventViewAll], null, null, $maker->publicId()));
+        $this->give($maker, [Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace, Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::EventsEventRosterView]);
+        $made = DB::transaction(fn (): MadeKey => $this->app->make(IntegrationKeyService::class)->make('Events key '.$this->unknownId()->value, [Permission::EventsEventView, Permission::EventsEventPublisherView], null, null, $maker->publicId()));
         $as = ['MH-Integration-Key' => $made->text->text()];
 
         $calendar = (array) $this->callOperation('GET', '/api/v1/events/'.$class->public_id, headers: $as)->assertStatus(200)->json();
@@ -87,7 +87,7 @@ final class AttendanceFactsTest extends AttendanceTestCase
         $this->registered($class);
         [$meeting] = $this->meetings($class);
         $this->travelTo($meeting->starts_at);
-        [, $as] = $this->signedIn([Permission::EventsAttendanceTake, Permission::EventsRegistrationViewAll, Permission::MembersPersonView], person: $this->member(null));
+        [, $as] = $this->signedIn([Permission::EventsEventSubmitAttendance, Permission::EventsEventAttendanceEdit, Permission::EventsEventCheckInDelete, Permission::EventsEventCheckInEdit, Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView], person: $this->member(null));
         $this->checkIn($class, $came, $meeting, $as)->assertStatus(201);
         [, $own] = $this->signedIn(person: $person);
         $ownRead = $this->callOperation('GET', '/api/v1/eventRegistrations/'.$came->public_id, headers: $own)->assertStatus(200)->json('checkedInAt');
@@ -102,7 +102,7 @@ final class AttendanceFactsTest extends AttendanceTestCase
 
     public function test_a_page_of_events_costs_as_many_statements_however_many_events_it_lists(): void
     {
-        [, $as] = $this->signedIn([Permission::EventsEventViewAll, Permission::EventsRosterView, Permission::EventsAttendanceTake], person: $this->member(null));
+        [, $as] = $this->signedIn([Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::EventsEventRosterView, Permission::EventsEventSubmitAttendance, Permission::EventsEventAttendanceEdit, Permission::EventsEventCheckInDelete, Permission::EventsEventCheckInEdit], person: $this->member(null));
         $this->dressed([2, 3]);
         $few = [$this->statementsOf('/api/v1/managedEvents?'.$this->span(), $as, 2), $this->statementsOf('/api/v1/events?'.$this->span(), [], 2)];
         $this->dressed([4, 5, 6]);

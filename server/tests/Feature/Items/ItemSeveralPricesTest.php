@@ -17,7 +17,7 @@ final class ItemSeveralPricesTest extends ItemsTestCase
 {
     public function test_a_donation_is_made_with_three_amounts_given_once_and_one_monthly_answered_in_order(): void
     {
-        [, $as] = $this->signedIn([Permission::MoneyItemManage]);
+        [, $as] = $this->signedIn([Permission::MembersItemCreate, Permission::MembersItemEdit]);
 
         $response = $this->callOperation('POST', '/api/v1/items', [
             'name' => 'Snacks',
@@ -35,7 +35,7 @@ final class ItemSeveralPricesTest extends ItemsTestCase
 
     public function test_the_same_amount_twice_on_a_term_and_any_amount_twice_are_refused(): void
     {
-        [, $as] = $this->signedIn([Permission::MoneyItemManage]);
+        [, $as] = $this->signedIn([Permission::MembersItemCreate, Permission::MembersItemEdit]);
         $body = ['name' => 'Snacks', 'donation' => true, 'numbered' => false, 'takenBy' => 'anyone', 'gracePeriodSeconds' => 0];
         $before = DB::table('items')->count();
 
@@ -53,7 +53,7 @@ final class ItemSeveralPricesTest extends ItemsTestCase
 
     public function test_a_change_keeps_the_prices_it_names_takes_one_off_adds_one_and_writes_nothing_when_the_same(): void
     {
-        [, $as] = $this->signedIn([Permission::MoneyItemManage]);
+        [, $as] = $this->signedIn([Permission::MembersItemCreate, Permission::MembersItemEdit]);
         $made = $this->callOperation('POST', '/api/v1/items', [
             'name' => 'Snacks', 'donation' => true, 'numbered' => false, 'takenBy' => 'anyone', 'gracePeriodSeconds' => 0,
             'prices' => [['term' => 'once', 'price' => 100], ['term' => 'once', 'price' => 150], ['term' => 'monthly', 'price' => 300]],

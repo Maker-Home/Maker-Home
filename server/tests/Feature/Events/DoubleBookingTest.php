@@ -61,7 +61,7 @@ final class DoubleBookingTest extends EventsTestCase
         $category = $this->ground->category();
         $night = $this->events->event('Weekly', [$category], EventFixture::area($area), $this->at(2), ['registration' => EventRegistration::None]);
         $this->events->event('In the way', [$category], EventFixture::area($area), $this->at(16, 19), ['registration' => EventRegistration::None]);
-        $path = '/api/v1/events/'.$night->public_id.'/repeats';
+        $path = '/api/v1/events/'.$night->public_id.'/repeat';
         $body = ['recurrence' => ['frequency' => 'weekly', 'count' => 5]];
 
         $this->callOperationFromRead('POST', $path, $body, [...$as, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])

@@ -32,7 +32,7 @@ final class AgreementOperationsTest extends AgreementsTestCase
 {
     public function test_the_operations_of_agreements_themselves_answer_not_found_and_so_does_a_repeat_with_a_kept_key(): void
     {
-        [$admin, $as] = $this->signedIn([Permission::MembersAgreementManage]);
+        [$admin, $as] = $this->signedIn([Permission::MessagesDocumentSigningDelete, Permission::MessagesDocumentSigningEdit]);
         $agreement = $this->agreement();
         $calls = [
             ['GET', '/api/v1/agreements', null],
@@ -59,8 +59,8 @@ final class AgreementOperationsTest extends AgreementsTestCase
         $this->book->publish($agreement, 'The second text.');
         $other = $this->app->make(DocumentFixture::class)->document();
         [, $member] = $this->signedIn();
-        [, $viewAll] = $this->signedIn([Permission::MessagesDocumentViewAll]);
-        $key = KeysAlone::headers(KeysAlone::make($this->app, $this->people, [Permission::MembersPersonView]));
+        [, $viewAll] = $this->signedIn([Permission::MessagesDocumentView]);
+        $key = KeysAlone::headers(KeysAlone::make($this->app, $this->people, [Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]));
 
         foreach ([[], $member, $key] as $headers) {
             $list = $this->callOperation('GET', "/api/v1/documents/{$agreement->public_id}/versions", headers: $headers)->assertStatus(200);
@@ -73,10 +73,10 @@ final class AgreementOperationsTest extends AgreementsTestCase
         $this->callOperation('GET', "/api/v1/documents/{$other->public_id}/versions", headers: $viewAll)->assertStatus(200);
         $this->callOperation('GET', "/api/v1/documents/{$other->public_id}/versions/1", headers: $viewAll)->assertStatus(200)->assertJsonPath('bodyFormat', 'markdown');
         foreach ([$member, []] as $headers) {
-            $this->callOperation('GET', "/api/v1/documents/{$other->public_id}/versions", headers: $headers)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'messages.document.viewAll');
-            $this->callOperation('GET', "/api/v1/documents/{$other->public_id}/versions/1", headers: $headers)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'messages.document.viewAll');
+            $this->callOperation('GET', "/api/v1/documents/{$other->public_id}/versions", headers: $headers)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'messages.document.view');
+            $this->callOperation('GET', "/api/v1/documents/{$other->public_id}/versions/1", headers: $headers)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'messages.document.view');
         }
-        [$author, $asAuthor] = $this->signedIn([Permission::MembersAgreementManage]);
+        [$author, $asAuthor] = $this->signedIn([Permission::MessagesDocumentSigningDelete, Permission::MessagesDocumentSigningEdit]);
         $this->publishText($agreement, 'The third text.', $asAuthor)->assertStatus(201);
         foreach ([[], $member, $key] as $headers) {
             $this->callOperation('GET', "/api/v1/documents/{$agreement->public_id}/versions/3", headers: $headers)->assertStatus(200)->assertJsonMissingPath('madeByPersonId');
@@ -88,7 +88,7 @@ final class AgreementOperationsTest extends AgreementsTestCase
 
     public function test_a_new_version_takes_the_next_number_leaves_the_earlier_untouched_and_earlier_signers_current(): void
     {
-        [, $as] = $this->signedIn([Permission::MembersAgreementManage]);
+        [, $as] = $this->signedIn([Permission::MessagesDocumentSigningDelete, Permission::MessagesDocumentSigningEdit]);
         $agreement = $this->agreement();
         $signer = $this->people->person();
         $this->sign($agreement, $signer);
@@ -106,7 +106,7 @@ final class AgreementOperationsTest extends AgreementsTestCase
 
     public function test_an_agreement_that_holds_memberships_or_an_area_lists_is_not_retired_and_one_retired_asks_nobody(): void
     {
-        [, $as] = $this->signedIn([Permission::MembersAgreementManage]);
+        [, $as] = $this->signedIn([Permission::MessagesDocumentSigningDelete, Permission::MessagesDocumentSigningEdit]);
         $holding = $this->agreement(holdsMemberships: true);
         [$listed, $area] = $this->listedOnAnArea();
         $plain = $this->agreement(holdsMemberships: false);
@@ -122,7 +122,7 @@ final class AgreementOperationsTest extends AgreementsTestCase
         $this->callOperation('DELETE', "/api/v1/documents/{$plain->public_id}", headers: $this->withTagOf("/api/v1/documents/{$plain->public_id}", $as))->assertStatus(200);
 
         $this->assertNull($this->book->find($plain->public_id), 'A retired agreement is offered to nobody to sign.');
-        [, $viewer] = $this->signedIn([Permission::MembersAgreementView, Permission::MembersPersonView]);
+        [, $viewer] = $this->signedIn([Permission::MembersAgreementSignatureView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $signed = collect((array) $this->callOperation('GET', "/api/v1/people/{$signer->public_id}/agreements?limit=200", headers: $viewer)->assertStatus(200)->json('items'))->firstWhere('documentId', $plain->public_id);
         $this->assertIsArray($signed, 'What a person signed stays on their record.');
         $this->assertCount(1, $signed['signatures']);
@@ -132,7 +132,7 @@ final class AgreementOperationsTest extends AgreementsTestCase
 
     public function test_signing_is_cleared_while_nobody_has_signed_and_refused_once_anyone_has_a_voided_signature_among_them(): void
     {
-        [, $as] = $this->signedIn([Permission::MembersAgreementManage]);
+        [, $as] = $this->signedIn([Permission::MessagesDocumentSigningDelete, Permission::MessagesDocumentSigningEdit]);
         $unsigned = $this->agreement(holdsMemberships: false);
         $signed = $this->agreement(holdsMemberships: false);
         $voided = $this->agreement(holdsMemberships: false);
@@ -150,7 +150,7 @@ final class AgreementOperationsTest extends AgreementsTestCase
 
     public function test_signing_is_not_cleared_from_an_agreement_an_area_lists_and_is_from_one_that_holds_memberships_and_from_one_that_does_neither(): void
     {
-        [, $as] = $this->signedIn([Permission::MembersAgreementManage]);
+        [, $as] = $this->signedIn([Permission::MessagesDocumentSigningDelete, Permission::MessagesDocumentSigningEdit]);
         $holding = $this->agreement(holdsMemberships: true);
         [$listed, $area] = $this->listedOnAnArea();
         $plain = $this->agreement(holdsMemberships: false);

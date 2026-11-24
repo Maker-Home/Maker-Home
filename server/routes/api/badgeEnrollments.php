@@ -8,10 +8,10 @@
 
 declare(strict_types=1);
 
-use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\Badges\EnrollBadge;
@@ -29,7 +29,7 @@ use Illuminate\Support\Facades\Route;
 
 // A person whose name the caller may not see is answered not found, as an id that names nobody (R129).
 Route::get('/people/{personId}/badgeEnrollments', [ListBadgeEnrollments::class, '__invoke'])->middleware([
-    CheckPermission::namingPerson(Permission::AccessBadgeEnrollmentView),
+    CheckPermission::byPath(alsoFor: [Relationship::Own], namingPerson: []),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -37,7 +37,7 @@ Route::get('/people/{personId}/badgeEnrollments', [ListBadgeEnrollments::class, 
 // The person's own alone, from a sign-in session, with no reauthentication (ACC-26, D116). A repeat with
 // the same key answers the first enrollment; one without would be refused as a key taken.
 Route::post('/people/{personId}/badgeEnrollments', [EnrollBadge::class, '__invoke'])->middleware([
-    CheckPermission::namingPerson(Permission::AccessBadgeEnrollmentEnroll),
+    CheckPermission::byPath(onlyFor: [Relationship::Own], namingPerson: []),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -48,7 +48,7 @@ Route::post('/people/{personId}/badgeEnrollments', [EnrollBadge::class, '__invok
 ]);
 // Only a caller revoking another person's enrollment is asked a recent reauthentication.
 Route::delete('/people/{personId}/badgeEnrollments/{badgeEnrollmentId}', [RevokeBadgeEnrollment::class, '__invoke'])->middleware([
-    CheckPermission::namingPerson(Permission::AccessBadgeEnrollmentRevoke),
+    CheckPermission::byPath(alsoFor: [Relationship::Own], namingPerson: []),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::RecentForOthers),
     CheckScope::using(TokenScope::Everything),

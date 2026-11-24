@@ -41,7 +41,7 @@ final class RemoveNoShowFeeMigrationTest extends LedgerTestCase
     {
         $payer = $this->people->person();
         $invoice = $this->ledgerRows->invoice($payer, [1500]);
-        [, $as] = $this->signedIn([Permission::MoneyInvoiceView, Permission::MembersPersonView]);
+        [, $as] = $this->signedIn([Permission::MoneyInvoiceView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $window = $this->app->make(MigrationWindow::class);
         DB::beginTransaction();
         try {

@@ -25,14 +25,14 @@ final class CourseAgeLineDefaultsTest extends CoursesTestCase
 
     public function test_with_no_defaults_a_new_course_starts_with_every_band_alone(): void
     {
-        [, $as] = $this->signedIn([Permission::EventsCourseManage]);
+        [, $as] = $this->signedIn([Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete]);
 
         $this->assertSame(['alone', 'alone', 'alone'], $this->lines($this->make($as, null)));
     }
 
     public function test_a_course_made_with_no_lines_takes_the_defaults_and_a_band_given_a_line_keeps_it(): void
     {
-        [, $as] = $this->signedIn([Permission::EventsCourseManage]);
+        [, $as] = $this->signedIn([Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete]);
         $this->settings->set(AgeLineSettings::DEFAULT_LINES, [['fromAge' => 0, 'line' => 'notAtAll'], ['fromAge' => 16, 'line' => 'withGuardian'], ['fromAge' => 12, 'line' => 'withGuardian']]);
 
         $this->assertSame(['notAtAll', 'withGuardian', 'alone'], $this->lines($this->make($as, null)), 'Who can come left out takes every default, and 12 starts no band.');
@@ -42,7 +42,7 @@ final class CourseAgeLineDefaultsTest extends CoursesTestCase
 
     public function test_a_default_changed_later_changes_no_course_already_made(): void
     {
-        [, $as] = $this->signedIn([Permission::EventsCourseManage]);
+        [, $as] = $this->signedIn([Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete]);
         $this->settings->set(AgeLineSettings::DEFAULT_LINES, [['fromAge' => 16, 'line' => 'withGuardian']]);
         $course = $this->make($as, null);
 
@@ -76,7 +76,7 @@ final class CourseAgeLineDefaultsTest extends CoursesTestCase
      */
     private function lines(string $id): array
     {
-        [, $as] = $this->signedIn([Permission::EventsCourseManage]);
+        [, $as] = $this->signedIn([Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete]);
 
         return array_map(strval(...), array_column((array) $this->callOperation('GET', '/api/v1/courses/'.$id, headers: $as)->assertStatus(200)->json('whoCanCome.ageLines'), 'line'));
     }

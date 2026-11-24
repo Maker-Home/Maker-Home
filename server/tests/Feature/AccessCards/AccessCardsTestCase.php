@@ -74,7 +74,7 @@ abstract class AccessCardsTestCase extends AccessTestCase
      * @param  array<string, Level>  $levels  Area value to level.
      * @return array{person: Person, headers: array<string, string>, grant: RoleGrant}
      */
-    protected function cardAdmin(array $apart = [Permission::AccessAccessCardAssign, Permission::AccessAccessCardUnassign], array $levels = [Area::Members->value => Level::View, Area::Access->value => Level::View]): array
+    protected function cardAdmin(array $apart = [Permission::AccessAccessCardCreate, Permission::AccessAccessCardDelete], array $levels = [Area::Members->value => Level::View, Area::Access->value => Level::View]): array
     {
         $signedIn = $this->callers->admin();
         $all = [];

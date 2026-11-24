@@ -79,8 +79,8 @@ final class RoleNeedsOperationsTest extends RoleNeedsTestCase
 
     public function test_only_a_holder_of_the_global_admin_permission_sets_or_previews_what_a_role_needs(): void
     {
-        [, $viewer] = $this->signedIn([Permission::SystemRoleView, Permission::CertificationsCertificationManage]);
-        $role = $this->roleNeeding([Permission::MembersPersonList], []);
+        [, $viewer] = $this->signedIn([Permission::SystemRoleView, Permission::CertificationsCertificationCreate, Permission::CertificationsCertificationDelete, Permission::CertificationsCertificationEdit, Permission::CertificationsCertificationDocumentCreate]);
+        $role = $this->roleNeeding([Permission::MembersPersonIdentify, Permission::MembersPersonListView], []);
         $path = '/api/v1/roles/'.$role->public_id;
         $needed = $this->carrying([]);
 
@@ -88,7 +88,7 @@ final class RoleNeedsOperationsTest extends RoleNeedsTestCase
             ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', Permission::SystemGlobalAdmin->value);
         $this->callOperation('PATCH', $path, ['needsCertifications' => [$needed->public_id]], $this->withTagOf($path, $viewer))
             ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('POST', $path.'/needsPreviews', ['needsCertifications' => [$needed->public_id]], $viewer)
+        $this->callOperation('POST', $path.'/previewNeeds', ['needsCertifications' => [$needed->public_id]], $viewer)
             ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->assertSame(0, $this->stored(RoleNeededCertification::class)->where('role_id', $role->id)->count());
     }
@@ -96,7 +96,7 @@ final class RoleNeedsOperationsTest extends RoleNeedsTestCase
     public function test_a_certification_deleted_or_never_made_is_refused_naming_the_field(): void
     {
         [, $as] = $this->signedIn([Permission::SystemGlobalAdmin]);
-        $role = $this->roleNeeding([Permission::MembersPersonList], []);
+        $role = $this->roleNeeding([Permission::MembersPersonIdentify, Permission::MembersPersonListView], []);
         $path = '/api/v1/roles/'.$role->public_id;
         $kept = $this->carrying([]);
         $deleted = $this->carrying([]);
@@ -106,7 +106,7 @@ final class RoleNeedsOperationsTest extends RoleNeedsTestCase
             $refused = $this->callOperation('PATCH', $path, ['needsCertifications' => [$kept->public_id, $id]], $this->withTagOf($path, $as))
                 ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
             $this->assertSame(['needsCertifications.1' => 'There is no such certification.'], ApiTestCase::withoutTags($refused->json('error.fields')), "One {$what} is named by its field.");
-            $this->callOperation('POST', $path.'/needsPreviews', ['needsCertifications' => [$id]], $as)
+            $this->callOperation('POST', $path.'/previewNeeds', ['needsCertifications' => [$id]], $as)
                 ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
             $this->assertSame(0, $this->stored(RoleNeededCertification::class)->where('role_id', $role->id)->count(), "One {$what} sets nothing.");
         }
@@ -118,16 +118,16 @@ final class RoleNeedsOperationsTest extends RoleNeedsTestCase
         $needed = $this->carrying([]);
         $holds = $this->people->person();
         $lacks = $this->people->person();
-        $role = $this->roleNeeding([Permission::MembersPersonList], []);
+        $role = $this->roleNeeding([Permission::MembersPersonIdentify, Permission::MembersPersonListView], []);
         $this->giveRole($holds, $role);
         $this->giveRole($lacks, $role);
         $this->grantTo($holds, $needed);
         $admins = $this->roleNeeding([Permission::SystemGlobalAdmin], []);
         $this->giveRole($lacks, $admins);
 
-        $this->callOperation('POST', '/api/v1/roles/'.$role->public_id.'/needsPreviews', ['needsCertifications' => [$needed->public_id]], $as)
+        $this->callOperation('POST', '/api/v1/roles/'.$role->public_id.'/previewNeeds', ['needsCertifications' => [$needed->public_id]], $as)
             ->assertStatus(200)->assertJsonPath('stopping', [['id' => $lacks->public_id, 'name' => $lacks->display_name]]);
-        $this->callOperation('POST', '/api/v1/roles/'.$admins->public_id.'/needsPreviews', ['needsCertifications' => [$needed->public_id]], $as)
+        $this->callOperation('POST', '/api/v1/roles/'.$admins->public_id.'/previewNeeds', ['needsCertifications' => [$needed->public_id]], $as)
             ->assertStatus(200)->assertJsonPath('stopping', []);
         $this->assertSame(0, $this->stored(RoleNeededCertification::class)->where('role_id', $role->id)->count(), 'A preview writes nothing.');
     }
@@ -139,7 +139,7 @@ final class RoleNeedsOperationsTest extends RoleNeedsTestCase
         $needed = $this->expiring();
         $counts = $this->people->person();
         $stopped = $this->people->person();
-        $role = $this->roleNeeding([Permission::MembersPersonList], [$needed]);
+        $role = $this->roleNeeding([Permission::MembersPersonIdentify, Permission::MembersPersonListView], [$needed]);
         $counting = $this->giveRole($counts, $role);
         $stopping = $this->giveRole($stopped, $role);
         $this->grantTo($counts, $needed);
@@ -178,8 +178,8 @@ final class RoleNeedsOperationsTest extends RoleNeedsTestCase
         [, $as] = $this->signedIn([Permission::SystemGlobalAdmin]);
         $needed = $this->carrying([]);
         $holder = $this->people->person();
-        $role = $this->roleNeeding([Permission::MembersPersonList], [$needed]);
-        $this->roleNeeding([Permission::MembersPersonList], [$needed]);
+        $role = $this->roleNeeding([Permission::MembersPersonIdentify, Permission::MembersPersonListView], [$needed]);
+        $this->roleNeeding([Permission::MembersPersonIdentify, Permission::MembersPersonListView], [$needed]);
         $this->giveRole($holder, $role);
         $holding = $this->grantTo($holder, $needed);
         $plain = $this->grantTo($holder, $this->carrying([]));
@@ -188,7 +188,7 @@ final class RoleNeedsOperationsTest extends RoleNeedsTestCase
             ->assertJsonPath('neededBy', [['roleId' => $role->public_id, 'name' => $role->name]]);
         $this->callOperation('GET', '/api/v1/certificationHoldings/'.$plain->public_id, headers: $as)->assertStatus(200)->assertJsonPath('neededBy', []);
 
-        [, $steward] = $this->signedIn([Permission::CertificationsHoldingView, Permission::MembersPersonView]);
+        [, $steward] = $this->signedIn([Permission::CertificationsCertificationHoldingView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $path = '/api/v1/certificationHoldings/'.$holding->public_id;
         $tag = $this->callOperation('GET', $path, headers: $steward)->assertStatus(200)->assertJsonMissingPath('neededBy')->json('etag');
         $this->setNeeds($role, []);
@@ -200,10 +200,10 @@ final class RoleNeedsOperationsTest extends RoleNeedsTestCase
         $start = now()->toImmutable();
         $areaId = $this->app->make(AreaFixture::class)->area()->id;
         $needed = $this->carrying([], area: $this->stored(Area::class)->where('public_id', $areaId)->sole(), validityDays: self::VALIDITY_DAYS);
-        [$steward] = $this->signedIn([Permission::MembersPersonView]);
-        $this->giveWithin($steward, [Permission::CertificationsHoldingGrant], new HoldingLimit(HoldingLimitType::Area, $areaId));
+        [$steward] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        $this->giveWithin($steward, [Permission::CertificationsCertificationHoldingCreate], new HoldingLimit(HoldingLimitType::Area, $areaId));
         $this->giveRole($steward, $this->roleNeeding([Permission::AccessAreaView], [$needed]));
-        [$other] = $this->signedIn([Permission::MembersPersonView, Permission::CertificationsHoldingGrant]);
+        [$other] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::CertificationsCertificationHoldingCreate]);
         // Personal tokens, each as its person, so the calls outlast the days the test moves on.
         $asSteward = $this->callers->withPersonalToken($steward)['headers'];
         $asOther = $this->callers->withPersonalToken($other)['headers'];
@@ -225,10 +225,10 @@ final class RoleNeedsOperationsTest extends RoleNeedsTestCase
 
     public function test_a_key_does_not_grant_its_maker_a_certification_a_role_of_the_maker_s_needs(): void
     {
-        $made = $this->key([Permission::CertificationsHoldingGrant, Permission::MembersPersonView]);
+        $made = $this->key([Permission::CertificationsCertificationHoldingCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $maker = $this->makerOf($made);
         $needed = $this->carrying([]);
-        $this->giveRole($maker, $this->roleNeeding([Permission::MembersPersonList], [$needed]));
+        $this->giveRole($maker, $this->roleNeeding([Permission::MembersPersonIdentify, Permission::MembersPersonListView], [$needed]));
 
         $this->grantHolding(KeysAlone::headers($made), $maker, $needed)->assertStatus(422)->assertJsonPath('error.code', 'ownRecord');
         $this->grantHolding(KeysAlone::headers($made), $this->people->person(), $needed)->assertStatus(200);
@@ -237,9 +237,9 @@ final class RoleNeedsOperationsTest extends RoleNeedsTestCase
     public function test_only_a_system_admin_switches_granting_by_hand_for_a_certification_a_role_needs(): void
     {
         [, $as] = $this->signedIn([Permission::SystemGlobalAdmin]);
-        [, $steward] = $this->signedIn([Permission::CertificationsCertificationManage]);
+        [, $steward] = $this->signedIn([Permission::CertificationsCertificationCreate, Permission::CertificationsCertificationDelete, Permission::CertificationsCertificationEdit, Permission::CertificationsCertificationDocumentCreate]);
         $needed = $this->carrying([]);
-        $this->roleNeeding([Permission::MembersPersonList], [$needed]);
+        $this->roleNeeding([Permission::MembersPersonIdentify, Permission::MembersPersonListView], [$needed]);
         $path = '/api/v1/certifications/'.$needed->public_id;
         $this->callOperation('PATCH', $path, ['grantedByHand' => false], $this->withTagOf($path, $as))->assertStatus(200);
 
@@ -253,9 +253,9 @@ final class RoleNeedsOperationsTest extends RoleNeedsTestCase
     public function test_a_certification_a_role_needs_is_not_deleted_and_only_a_system_admin_changes_how_long_it_lasts(): void
     {
         [, $as] = $this->signedIn([Permission::SystemGlobalAdmin]);
-        [, $steward] = $this->signedIn([Permission::CertificationsCertificationManage]);
+        [, $steward] = $this->signedIn([Permission::CertificationsCertificationCreate, Permission::CertificationsCertificationDelete, Permission::CertificationsCertificationEdit, Permission::CertificationsCertificationDocumentCreate]);
         $needed = $this->expiring();
-        $role = $this->roleNeeding([Permission::MembersPersonList], [$needed]);
+        $role = $this->roleNeeding([Permission::MembersPersonIdentify, Permission::MembersPersonListView], [$needed]);
         $path = '/api/v1/certifications/'.$needed->public_id;
 
         $this->callOperation('DELETE', $path, headers: $this->withTagOf($path, $as))->assertStatus(422)

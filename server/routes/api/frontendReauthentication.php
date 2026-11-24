@@ -11,12 +11,13 @@
 
 declare(strict_types=1);
 
-use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Contract\NoIfMatch;
+use App\Enums\Permissions\BuiltInHolder;
 use App\Http\Controllers\Api\FrontendReauthentication\AnswerReauthentication;
 use App\Http\Controllers\Api\FrontendReauthentication\AnswerReauthenticationByLink;
 use App\Http\Controllers\Api\FrontendReauthentication\BeginReauthentication;
@@ -33,37 +34,37 @@ use App\Http\Middleware\RequireIfMatch;
 use Illuminate\Support\Facades\Route;
 
 // Each acts on a reauthentication of the caller's own sign-in session: one asked by the call, or one its path names.
-$own = static fn (bool $pathNamesReauthentication): array => [
-    $pathNamesReauthentication ? CheckPermission::using(Permission::MembersSignInOwn) : CheckPermission::ownRecords(Permission::MembersSignInOwn),
+$own = static fn (string $permission): array => [
+    $permission,
     RateLimit::using(RateLimitClass::SignIn),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ];
 
 Route::post('/frontendReauthentications', [BeginReauthentication::class, '__invoke'])->middleware([
-    ...$own(false),
+    ...$own(CheckPermission::byPath(resource: 'signIn', onlyFor: [BuiltInHolder::SignedIn])),
     DeclareRefusals::using(RefusalCode::NoReauthenticationAsked),
     RequireIfMatch::none(NoIfMatch::NamesNoRecord),
 ]);
 Route::post('/frontendReauthentications/openedLinks', [OpenReauthenticationLink::class, '__invoke'])->middleware([
-    ...$own(false),
+    ...$own(CheckPermission::byPath(resource: 'signIn', onlyFor: [BuiltInHolder::SignedIn])),
     DeclareRefusals::using(RefusalCode::LinkNotWorking),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::post('/frontendReauthentications/linkPresses', [AnswerReauthenticationByLink::class, '__invoke'])->middleware([
-    ...$own(false),
+    ...$own(CheckPermission::byPath(resource: 'signIn', onlyFor: [BuiltInHolder::SignedIn])),
     DeclareRefusals::using(RefusalCode::LinkNotWorking),
     KeepsOwnTransactions::class,
     RequireIfMatch::none(NoIfMatch::NamesNoRecord),
 ]);
 Route::post('/frontendReauthentications/{reauthenticationId}/answers', [AnswerReauthentication::class, '__invoke'])->middleware([
-    ...$own(true),
+    ...$own(CheckPermission::byPath(resource: 'signIn', onlyFor: [Relationship::Own])),
     DeclareRefusals::using(RefusalCode::PasswordTooShort),
     KeepsOwnTransactions::class,
     RequireIfMatch::none(NoIfMatch::NamesNoRecord),
 ]);
 Route::post('/frontendReauthentications/{reauthenticationId}/links', [SendReauthenticationLink::class, '__invoke'])->middleware([
-    ...$own(true),
+    ...$own(CheckPermission::byPath(resource: 'signIn', onlyFor: [Relationship::Own])),
     DeclareRefusals::using(RefusalCode::LinkNotWorking),
     KeepsOwnTransactions::class,
     AnswerStatus::using(202),

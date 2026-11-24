@@ -60,7 +60,7 @@ final class ProfileFieldsScreensTest extends AdminScreenTestCase
      */
     private function signInManagingFields(): void
     {
-        $this->signInHolding([PermissionKey::MembersProfileFieldManage->value]);
+        $this->signInHolding([PermissionKey::MembersProfileFieldCreate, PermissionKey::MembersProfileFieldDelete, PermissionKey::MembersProfileFieldEdit->value]);
     }
 
     public function test_the_fields_are_a_table_with_who_sees_them_and_the_website_directory(): void
@@ -103,7 +103,7 @@ final class ProfileFieldsScreensTest extends AdminScreenTestCase
 
     public function test_a_person_who_does_not_manage_fields_reads_the_list_with_new_edit_and_delete_disabled(): void
     {
-        $this->signInHolding([PermissionKey::MembersPersonView->value]);
+        $this->signInHolding([PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView->value]);
         $this->api->answer('GET', self::FIELDS, 200, A::list([self::field('skills', 'Skills')]));
 
         $page = $this->get('/admin/profileFields');
@@ -115,7 +115,7 @@ final class ProfileFieldsScreensTest extends AdminScreenTestCase
             self::assertControlDisabled($page, $testid);
         }
         foreach ([[self::field('skills', 'Skills')], []] as $fields) {
-            $this->assertControlsDisabledNotLeftOut('/admin/profileFields', [PermissionKey::MembersPersonView], function () use ($fields): void {
+            $this->assertControlsDisabledNotLeftOut('/admin/profileFields', [PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView], function () use ($fields): void {
                 $this->api->answer('GET', self::FIELDS, 200, A::list($fields));
             });
         }

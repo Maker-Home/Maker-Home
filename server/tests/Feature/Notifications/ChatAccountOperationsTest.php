@@ -34,7 +34,7 @@ final class ChatAccountOperationsTest extends NotificationsTestCase
     public function test_an_admin_ties_an_account_by_hand_and_the_person_shows_it(): void
     {
         $chat = $this->transport(['carriesChat']);
-        [$admin, $as] = $this->signedIn([Permission::MessagesChatAccountTie]);
+        [$admin, $as] = $this->signedIn([Permission::MessagesChatAccountCreate, Permission::MessagesChatAccountDelete, Permission::MessagesChatTransportView]);
         $person = $this->people->personWithEveryDetail();
         $this->permissions->reach($admin->publicId(), $person->public_id);
         $path = '/api/v1/people/'.$person->public_id.'/chatAccounts/'.$chat->id->value;
@@ -58,7 +58,7 @@ final class ChatAccountOperationsTest extends NotificationsTestCase
     public function test_the_person_s_answer_carries_the_accounts_untied_by_hand_until_one_is_tied_by_hand_again(): void
     {
         $chat = $this->transport(['carriesChat']);
-        [$admin, $as] = $this->signedIn([Permission::MessagesChatAccountTie]);
+        [$admin, $as] = $this->signedIn([Permission::MessagesChatAccountCreate, Permission::MessagesChatAccountDelete, Permission::MessagesChatTransportView]);
         $person = $this->people->person();
         $this->permissions->reach($admin->publicId(), $person->public_id);
         $path = '/api/v1/people/'.$person->public_id.'/chatAccounts/'.$chat->id->value;
@@ -69,14 +69,14 @@ final class ChatAccountOperationsTest extends NotificationsTestCase
 
         $this->assertSame([['pluginId' => $chat->id->value, 'pluginName' => $chat->name(), 'account' => 'U0003SAMPLE']], ApiTestCase::withoutTags($other->json('untiedChatAccounts')));
         $this->callOperation('PUT', $path, ['account' => 'U0003SAMPLE'], $as)->assertStatus(200)->assertJsonPath('untiedChatAccounts', []);
-        [, $stranger] = $this->signedIn([Permission::MessagesChatAccountTie]);
+        [, $stranger] = $this->signedIn([Permission::MessagesChatAccountCreate, Permission::MessagesChatAccountDelete, Permission::MessagesChatTransportView]);
         $this->callOperation('PUT', $path, ['account' => 'U0005SAMPLE'], $stranger)->assertStatus(404);
     }
 
     public function test_an_account_is_untied_once_and_then_there_is_none_to_untie(): void
     {
         $chat = $this->transport(['carriesChat']);
-        [$admin, $as] = $this->signedIn([Permission::MessagesChatAccountTie]);
+        [$admin, $as] = $this->signedIn([Permission::MessagesChatAccountCreate, Permission::MessagesChatAccountDelete, Permission::MessagesChatTransportView]);
         $person = $this->people->person();
         $this->permissions->reach($admin->publicId(), $person->public_id);
         $this->tieChat($person, $chat);
@@ -91,7 +91,7 @@ final class ChatAccountOperationsTest extends NotificationsTestCase
     {
         $email = $this->transport(['carriesEmail']);
         $chat = $this->transport(['carriesChat']);
-        [$admin, $as] = $this->signedIn([Permission::MessagesChatAccountTie]);
+        [$admin, $as] = $this->signedIn([Permission::MessagesChatAccountCreate, Permission::MessagesChatAccountDelete, Permission::MessagesChatTransportView]);
         [, $plain] = $this->signedIn();
         $person = $this->people->person();
         $stranger = $this->people->person();
@@ -114,7 +114,7 @@ final class ChatAccountOperationsTest extends NotificationsTestCase
     public function test_an_account_another_person_holds_is_refused_by_hand_and_by_a_match_without_saying_who(): void
     {
         $chat = $this->transport(['carriesChat']);
-        [$admin, $as] = $this->signedIn([Permission::MessagesChatAccountTie]);
+        [$admin, $as] = $this->signedIn([Permission::MessagesChatAccountCreate, Permission::MessagesChatAccountDelete, Permission::MessagesChatTransportView]);
         $holder = $this->people->person();
         $person = $this->people->person();
         $this->permissions->reach($admin->publicId(), $person->public_id);
@@ -213,7 +213,7 @@ final class ChatAccountOperationsTest extends NotificationsTestCase
     {
         $chat = $this->transport(['carriesChat']);
         $this->changeState($chat, PluginState::Off);
-        [$admin, $as] = $this->signedIn([Permission::MessagesChatAccountTie]);
+        [$admin, $as] = $this->signedIn([Permission::MessagesChatAccountCreate, Permission::MessagesChatAccountDelete, Permission::MessagesChatTransportView]);
         $person = $this->people->person();
         $this->permissions->reach($admin->publicId(), $person->public_id);
 
@@ -246,8 +246,8 @@ final class ChatAccountOperationsTest extends NotificationsTestCase
         $chat = $this->transport(['carriesChat', 'findsAccountByEmail']);
         $off = $this->transport(['carriesChat']);
         $this->changeState($off, PluginState::Off);
-        [, $as] = $this->signedIn([Permission::MessagesChatAccountTie]);
-        [, $plain] = $this->signedIn([Permission::SystemPluginView]);
+        [, $as] = $this->signedIn([Permission::MessagesChatAccountCreate, Permission::MessagesChatAccountDelete, Permission::MessagesChatTransportView]);
+        [, $plain] = $this->signedIn([Permission::SystemPluginFaultView, Permission::SystemPluginSettingView]);
 
         $response = $this->callOperation('GET', '/api/v1/chatTransports?limit=200', headers: $as);
 
@@ -271,7 +271,7 @@ final class ChatAccountOperationsTest extends NotificationsTestCase
     {
         $one = $this->transport(['carriesChat']);
         $two = $this->transport(['carriesChat']);
-        [, $as] = $this->signedIn([Permission::MessagesChatAccountTie]);
+        [, $as] = $this->signedIn([Permission::MessagesChatAccountCreate, Permission::MessagesChatAccountDelete, Permission::MessagesChatTransportView]);
 
         $first = $this->callOperation('GET', '/api/v1/chatTransports?limit=1', headers: $as)->assertStatus(200);
         $cursor = $first->json('nextCursor');
@@ -294,7 +294,7 @@ final class ChatAccountOperationsTest extends NotificationsTestCase
         $this->app->forgetInstance(PluginRegistry::class);
         $unfit = $this->plugin($chat->name());
         $this->assertNotNull($unfit->unfit);
-        [$admin, $as] = $this->signedIn([Permission::MessagesChatAccountTie]);
+        [$admin, $as] = $this->signedIn([Permission::MessagesChatAccountCreate, Permission::MessagesChatAccountDelete, Permission::MessagesChatTransportView]);
         $person = $this->people->person();
         $this->permissions->reach($admin->publicId(), $person->public_id);
 

@@ -22,7 +22,7 @@ use Tests\Support\InPlace;
 final class AuditScreenTest extends AdminScreenTestCase
 {
     /** The permission that opens the audit trail. */
-    private const string VIEW = 'system.audit.view';
+    private const string VIEW = 'system.auditEntry.view';
 
     /** The organization's time zone in the tests of days, so a day and the moment it begins differ. */
     private const string ZONE = 'America/New_York';
@@ -154,7 +154,7 @@ final class AuditScreenTest extends AdminScreenTestCase
     public function test_when_is_sent_to_the_list_as_moments_in_the_organizations_zone(): void
     {
         $this->travelTo(new \DateTimeImmutable('2030-01-15T12:00:00Z'));
-        $this->signInHolding([self::VIEW, 'reports.report.run'], self::ZONE);
+        $this->signInHolding([self::VIEW, 'reports.report.view', 'reports.reportRun.create', 'reports.reportRun.view'], self::ZONE);
         $this->api->answer('GET', '/api/v1/auditEntries', 200, self::entries([]));
 
         $html = (string) $this->get('/admin/audit?from=2030-01-01&to=2030-02-01')->assertOk()->getContent();
@@ -224,7 +224,7 @@ final class AuditScreenTest extends AdminScreenTestCase
 
     public function test_a_person_the_api_refuses_sees_its_words_and_the_menu_entry_disabled(): void
     {
-        $this->signInHolding(['system.job.view']);
+        $this->signInHolding(['system.job.view', 'system.scheduledJob.view']);
         $this->api->answer('GET', '/api/v1/auditEntries', 403, A::refusal('permissionMissing', 'You may not read the audit trail.'));
 
         $response = $this->get('/admin/audit');
@@ -243,7 +243,7 @@ final class AuditScreenTest extends AdminScreenTestCase
 
         $this->assertStringNotContainsString('data-testid="exportForm"', $html, 'The audit trail is not exported from its page.');
         $this->assertMatchesRegularExpression('#<a class="mh-bar__choice" href="[^"]+" data-mh-modal data-mh-page data-mh-bar-save data-testid="saveAsNewView">Save as new view…</a>#', $html, 'Every person who may open the list keeps views of it.');
-        $this->assertControlsDisabledNotLeftOut('/admin/audit', [PermissionKey::SystemAuditView], function (): void {
+        $this->assertControlsDisabledNotLeftOut('/admin/audit', [PermissionKey::SystemAuditEntryView], function (): void {
             $this->api->answer('GET', '/api/v1/auditEntries', 200, self::entries([self::entry()]));
         });
     }
@@ -280,7 +280,7 @@ final class AuditScreenTest extends AdminScreenTestCase
 
     public function test_a_value_pressed_in_a_row_filters_the_list_in_place_with_its_pill(): void
     {
-        $this->signInHolding([self::VIEW, PermissionKey::ReportsReportRun->value]);
+        $this->signInHolding([self::VIEW, PermissionKey::ReportsReportView, PermissionKey::ReportsReportRunCreate, PermissionKey::ReportsReportRunView->value]);
         $this->api->fallback('GET', '/api/v1/auditEntries', 200, self::entries([self::entry()]));
         $target = ListBar::TARGET;
         $address = 'http://localhost/admin/audit?requestId='.A::id('request');

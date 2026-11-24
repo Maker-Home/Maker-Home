@@ -35,7 +35,7 @@ final class ClassDemandAdminServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('Class demand', 'admin.classDemand.index', self::POSITION, PermissionKey::EventsDemandView, PermissionKey::EventsClassRequestView, PermissionKey::EventsTeachingOfferView, PermissionKey::EventsInstructorApplicationView))
+            $menu->add((new AdminMenuEntry('Class demand', 'admin.classDemand.index', self::POSITION, PermissionKey::EventsDemandView, PermissionKey::EventsDemandMineView, PermissionKey::EventsClassRequestView, PermissionKey::EventsClassRequestMineView, PermissionKey::EventsTeachingOfferView, PermissionKey::EventsTeachingOfferMineView, PermissionKey::EventsInstructorApplicationView, PermissionKey::EventsInstructorApplicationMineView))
                 ->in(AdminMenuGroup::Events));
         });
         $this->callAfterResolving(ListRegistry::class, static function (ListRegistry $lists): void {

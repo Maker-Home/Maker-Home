@@ -339,7 +339,7 @@ final class StoreWaitlistTest extends CheckoutTestCase
     {
         $this->signIn();
         $this->api->answer('GET', '/api/v1/items/'.A::id('pallet'), 200, S::item('pallet', 'Pallet bay', ['freeUnits' => 0]));
-        $this->api->answer('GET', $this->person().'/itemWaitlistEntries', 403, A::refusal('permissionMissing', 'You may not see these entries.', [], 'members.itemWaitlist.view'));
+        $this->api->answer('GET', $this->person().'/itemWaitlistEntries', 403, A::refusal('permissionMissing', 'You may not see these entries.', [], 'members.itemWaitlistEntry.view', 'members.itemWaitlistEntry.mine.view'));
 
         $part = self::waitlist((string) $this->get(self::palletPage())->assertOk()->getContent());
 

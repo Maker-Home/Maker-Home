@@ -33,7 +33,8 @@ use App\Support\Permissions\RoutePermission;
  * no tick, or in two; a second row that names a resource of another group; a row with nothing under it; a
  * sentence for a cell that is not drawn; a resource with no group, or named at its collection or record under
  * two tags; a key whose action is neither a standard one nor a verb; a key built in for nobody; and two
- * operations of one key that say otherwise of who holds it ({@see self::holderDisagreements()}).
+ * operations of one key that say otherwise of who holds it ({@see self::holderDisagreements()}); a pair of
+ * relationships the facts give no title; and a heading over a tick that is none.
  */
 final readonly class PermissionCatalogue
 {
@@ -117,7 +118,7 @@ final readonly class PermissionCatalogue
      * Work out every key, every resource and the grid, or fail naming every problem.
      *
      * @param  list<OperationDeclaration>  $operations  Every operation.
-     * @return array{keys: array<string, array{area: string, resource: ?string, action: ?string, mine: bool, group: string, builtIn: bool, holders: list<string|array{forEach: array<string, string>}>, goodStanding: bool, words: string, row: ?string, column: ?string, tick: ?string}>, resources: array<string, string>, rows: list<array{name: string, title: string, area: string, group: string, cells: array<string, string>, ticks: list<array{name: string, label: string, permissions: list<string>, sentence?: string}>}>}
+     * @return array{keys: array<string, array{area: string, resource: ?string, action: ?string, mine: bool, group: string, builtIn: bool, holders: list<string|array{forEach: array<string, string>}>, goodStanding: bool, words: string, row: ?string, column: ?string, tick: ?string}>, resources: array<string, string>, rows: list<array{name: string, title: string, area: string, group: string, cells: array<string, string>, ticks: list<array{name: string, label: string, heading?: string, permissions: list<string>, sentence?: string}>}>}
      *
      * @throws ContractError When the declarations and the facts break a rule, naming each.
      */
@@ -151,6 +152,19 @@ final readonly class PermissionCatalogue
             $keys[$key]['words'] = $this->wordsOf($key, $entry);
         }
         $this->factProblems($keys, $resources, $problems);
+        foreach ($keys as $key => $entry) {
+            foreach ($entry['holders'] as $holder) {
+                if (is_array($holder) && ! isset($this->facts->pairTitles[PermissionFacts::pairOf($holder['forEach'])])) {
+                    $problems[] = "{$key} is built in for the pair ".PermissionFacts::pairOf($holder['forEach']).', which the facts give no title';
+                }
+            }
+        }
+        $ticked = array_map(static fn (array $tick): string => $tick['tag'].'.'.$tick['label'], $this->facts->ticks);
+        foreach (array_keys($this->facts->tickHeadings) as $first) {
+            if (! in_array($first, $ticked, true)) {
+                $problems[] = "the facts give a heading over the tick {$first}, which is no tick";
+            }
+        }
         $rows = $this->grid($keys, $resources, $problems);
         if ($problems !== []) {
             throw new ContractError($problems);
@@ -434,7 +448,7 @@ final readonly class PermissionCatalogue
      * @param  array<string, array{area: string, resource: ?string, action: ?string, mine: bool, group: string, builtIn: bool, holders: list<string|array{forEach: array<string, string>}>, goodStanding: bool, words: string, row: ?string, column: ?string, tick: ?string}>  $keys  Every key, placed here.
      * @param  array<string, string>  $resources  The group of each resource.
      * @param  list<string>  $problems  The problems met so far.
-     * @return list<array{name: string, title: string, area: string, group: string, cells: array<string, string>, ticks: list<array{name: string, label: string, permissions: list<string>, sentence?: string}>}>
+     * @return list<array{name: string, title: string, area: string, group: string, cells: array<string, string>, ticks: list<array{name: string, label: string, heading?: string, permissions: list<string>, sentence?: string}>}>
      *
      * @param-out array<string, array{area: string, resource: ?string, action: ?string, mine: bool, group: string, builtIn: bool, holders: list<string|array{forEach: array<string, string>}>, goodStanding: bool, words: string, row: ?string, column: ?string, tick: ?string}> $keys
      * @param-out list<string> $problems
@@ -492,7 +506,8 @@ final readonly class PermissionCatalogue
             if (isset($ticks[$row][$name])) {
                 $problems[] = "two ticks of the row {$row} are named {$name}";
             }
-            $ticks[$row][$name] = ['name' => $name, 'label' => $tick['label'], 'permissions' => $tick['permissions'], ...($tick['sentence'] !== '' ? ['sentence' => $tick['sentence']] : [])];
+            $heading = $this->facts->tickHeadings[$tick['tag'].'.'.$tick['label']] ?? null;
+            $ticks[$row][$name] = ['name' => $name, 'label' => $tick['label'], ...($heading !== null ? ['heading' => $heading] : []), 'permissions' => $tick['permissions'], ...($tick['sentence'] !== '' ? ['sentence' => $tick['sentence']] : [])];
             foreach ($tick['permissions'] as $key) {
                 if (! isset($keys[$key]) || $keys[$key]['builtIn']) {
                     continue;
@@ -563,7 +578,7 @@ final readonly class PermissionCatalogue
     /**
      * The contract's three catalogues, from what is worked out.
      *
-     * @param  array{keys: array<string, array{area: string, resource: ?string, action: ?string, mine: bool, group: string, builtIn: bool, holders: list<string|array{forEach: array<string, string>}>, goodStanding: bool, words: string, row: ?string, column: ?string, tick: ?string}>, resources: array<string, string>, rows: list<array{name: string, title: string, area: string, group: string, cells: array<string, string>, ticks: list<array{name: string, label: string, permissions: list<string>, sentence?: string}>}>}  $worked  What is worked out.
+     * @param  array{keys: array<string, array{area: string, resource: ?string, action: ?string, mine: bool, group: string, builtIn: bool, holders: list<string|array{forEach: array<string, string>}>, goodStanding: bool, words: string, row: ?string, column: ?string, tick: ?string}>, resources: array<string, string>, rows: list<array{name: string, title: string, area: string, group: string, cells: array<string, string>, ticks: list<array{name: string, label: string, heading?: string, permissions: list<string>, sentence?: string}>}>}  $worked  What is worked out.
      * @return array{permissions: array<string, array<string, mixed>>, permissionRows: list<array<string, mixed>>, verbs: list<array{name: string, label: string}>}
      */
     private function cataloguesOf(array $worked): array
@@ -587,7 +602,7 @@ final readonly class PermissionCatalogue
                 ...($entry['row'] !== null ? ['row' => $entry['row']] : []),
                 ...($entry['column'] !== null ? ['column' => $entry['column']] : []),
                 ...($entry['tick'] !== null ? ['tick' => $entry['tick']] : []),
-                ...($entry['builtIn'] ? ['builtIn' => true, 'builtInFor' => $entry['holders']] : []),
+                ...($entry['builtIn'] ? ['builtIn' => true, 'builtInFor' => $this->titledHolders($entry['holders'])] : []),
             ];
         }
 
@@ -599,6 +614,19 @@ final readonly class PermissionCatalogue
     }
 
     /**
+     * Whom a built-in key is built in for, as the catalogue writes them: each relationship or holder by its name,
+     * and a pair that must hold at once with the title a screen shows for it.
+     *
+     * @param  list<string|array{forEach: array<string, string>}>  $holders  The people.
+     * @return list<string|array{forEach: array<string, string>, title: string}>
+     */
+    private function titledHolders(array $holders): array
+    {
+        return array_map(fn (string|array $holder): string|array => is_string($holder) ? $holder
+            : ['forEach' => $holder['forEach'], 'title' => $this->facts->pairTitles[PermissionFacts::pairOf($holder['forEach'])] ?? ''], $holders);
+    }
+
+    /**
      * The text of the generated enum of permissions.
      *
      * @param  array<string, array{area: string, resource: ?string, action: ?string, mine: bool, group: string, builtIn: bool, holders: list<string|array{forEach: array<string, string>}>, goodStanding: bool, words: string, row: ?string, column: ?string, tick: ?string}>  $keys  Every key, in order.
@@ -607,8 +635,12 @@ final readonly class PermissionCatalogue
     {
         $cases = [];
         $holders = [];
+        $standing = [];
         foreach ($keys as $key => $entry) {
             $cases[] = "    /** {$entry['words']}. */\n    case ".self::caseName($key)." = '{$key}';";
+            if ($entry['goodStanding']) {
+                $standing[] = "'{$key}'";
+            }
             if ($entry['builtIn']) {
                 $holders[] = '            self::'.self::caseName($key).' => '.self::phpValue($entry['holders']).',';
             }
@@ -616,7 +648,7 @@ final readonly class PermissionCatalogue
         $plain = implode(', ', array_map(static fn (string $key): string => "'{$key}'", self::NOT_RESOURCE_AND_ACTION));
         $builtInFor = $holders === [] ? '        return [];' : "        return match (\$this) {\n".implode("\n", $holders)."\n            default => [],\n        };";
 
-        return str_replace(['{CASES}', '{BUILT_IN_FOR}'], [implode("\n\n", $cases), $builtInFor], self::permissionFrame($plain));
+        return str_replace(['{CASES}', '{BUILT_IN_FOR}', '{GOOD_STANDING}'], [implode("\n\n", $cases), $builtInFor, implode(', ', $standing)], self::permissionFrame($plain));
     }
 
     /**
@@ -635,6 +667,9 @@ final readonly class PermissionCatalogue
 
             namespace App\\Enums\\Catalogue;
 
+            use App\\Services\\Contract\\DeclaredTypes;
+            use App\\Support\\Permissions\\PermissionFacts;
+
             /**
              * The permission keys (docs/design.md API-10, PRM-1, PRM-15): the catalogue `x-catalogues.permissions`, one case
              * for each key some operation declares, by its route or by `AlsoAsks`. A key is `area.resource.action` for every
@@ -649,6 +684,123 @@ final readonly class PermissionCatalogue
 
                 /** The keys that are not a resource and an action. */
                 public const array NOT_RESOURCE_AND_ACTION = [{$plain}];
+
+                /** The every-record keys good standing gives, beside a role or alone (DIR-2, CERT-10). */
+                public const array HELD_IN_GOOD_STANDING = [{GOOD_STANDING}];
+
+                /** The key given only within a limit, which held for every record gives nothing (PRM-5, EVT-1). */
+                public const string GIVEN_ONLY_WITHIN_LIMIT = 'members.courseField.edit';
+
+                /**
+                 * The words a screen shows for the permission: its case's doc comment.
+                 */
+                public function words(): string
+                {
+                    return rtrim((new DeclaredTypes)->meaning(new \ReflectionEnumBackedCase(self::class, \$this->name)) ?? \$this->value, '.');
+                }
+
+                /**
+                 * What the permission lets its holder do, in one sentence: the catalogue's `meaning`.
+                 */
+                public function meaning(): string
+                {
+                    return PermissionFacts::MEANINGS[\$this->value] ?? \$this->words();
+                }
+
+                /**
+                 * Whether a holder of the permission reads a person's personal data.
+                 */
+                public function readsPersonalData(): bool
+                {
+                    return PermissionFacts::MARKS[\$this->value]['readsPersonalData'] ?? false;
+                }
+
+                /**
+                 * The types of record a holding of the permission may be limited to (PRM-5); none where it is never
+                 * limited. A mine key is never limited.
+                 *
+                 * @return list<HoldingLimitType>
+                 */
+                public function mayBeLimitedTo(): array
+                {
+                    return array_map(HoldingLimitType::from(...), PermissionFacts::MARKS[\$this->value]['mayBeLimitedTo'] ?? []);
+                }
+
+                /**
+                 * Whether good standing gives this every-record key, beside a role or alone (DIR-2).
+                 */
+                public function heldInGoodStanding(): bool
+                {
+                    return in_array(\$this->value, self::HELD_IN_GOOD_STANDING, true);
+                }
+
+                /**
+                 * Whether the permission is given only within a limit, and held for every record gives nothing (PRM-5).
+                 */
+                public function givenOnlyWithinLimit(): bool
+                {
+                    return \$this->value === self::GIVEN_ONLY_WITHIN_LIMIT;
+                }
+
+                /**
+                 * The relationships a mine key is built in for, those of a pair that must hold at once among them, in
+                 * its operations' order; none for an every-record key, which no relationship gives.
+                 *
+                 * @return list<Relationship>
+                 */
+                public function builtInRelationships(): array
+                {
+                    \$found = [];
+                    foreach (\$this->isMine() ? \$this->builtInFor() : [] as \$holder) {
+                        foreach (is_string(\$holder) ? [\$holder] : array_values(\$holder['forEach']) as \$name) {
+                            \$relationship = Relationship::tryFrom(\$name);
+                            if (\$relationship !== null && ! in_array(\$relationship, \$found, true)) {
+                                \$found[] = \$relationship;
+                            }
+                        }
+                    }
+
+                    return \$found;
+                }
+
+                /**
+                 * Whether the key is built in for a holder that is no relationship: `goodStanding` or `signedIn`.
+                 *
+                 * @param  string  \$holder  The holder's name.
+                 */
+                public function builtInForHolder(string \$holder): bool
+                {
+                    return in_array(\$holder, \$this->builtInFor(), true);
+                }
+
+                /**
+                 * Whether a role, a certification or a key may be given the key: an every-record key that is not built
+                 * in alone. A mine key is given by its relationships alone.
+                 */
+                public function roleMayHold(): bool
+                {
+                    return ! \$this->isMine() && \$this->builtInFor() === [];
+                }
+
+                /**
+                 * The every-record key a mine key is the twin of, and the key itself for any other or a mine key with no twin.
+                 */
+                public function everyRecord(): self
+                {
+                    \$parts = explode('.', \$this->value);
+
+                    return count(\$parts) === 4 ? self::tryFrom(\$parts[0].'.'.\$parts[1].'.'.\$parts[3]) ?? \$this : \$this;
+                }
+
+                /**
+                 * The mine twin of an every-record key; null where it has none.
+                 */
+                public function mine(): ?self
+                {
+                    \$parts = explode('.', \$this->value);
+
+                    return count(\$parts) === 3 ? self::tryFrom(\$parts[0].'.'.\$parts[1].'.mine.'.\$parts[2]) : null;
+                }
 
                 /**
                  * The area the key is in.

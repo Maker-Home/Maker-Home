@@ -88,7 +88,7 @@ final readonly class ChangePerson
         $form = $this->urls->route('admin.people.details.edit', ['personId' => $personId]);
         $photos = [
             PersonPhotoInput::photo($request, $this->access->holds(PermissionKey::MembersPersonUpdate), $this->uploads),
-            PersonPhotoInput::privatePhoto($request, $this->access->holds(PermissionKey::MembersPrivatePhotoSet), $this->uploads),
+            PersonPhotoInput::privatePhoto($request, $this->access->holds(PermissionKey::MembersPrivatePhotoEdit), $this->uploads),
         ];
         foreach ($photos as $photo) {
             $early = $photo->refusedBeforeSending();

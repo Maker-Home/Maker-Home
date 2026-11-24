@@ -83,7 +83,7 @@ final readonly class EventLinks
     {
         return $this->connections->connection()->transaction(function () use ($caller, $event, $links, $named): true|Refusal {
             $locked = Event::query()->whereKey($event->id)->lockForUpdate()->firstOrFail();
-            if ($this->permissions->forRecord($caller, Permission::EventsEventTextEdit, $locked) !== true) {
+            if ($this->permissions->forRecord($caller, [Permission::EventsEventTextEdit, Permission::EventsEventTextMineEdit], $locked) !== true) {
                 return new Refusal(
                     RefusalCode::PermissionMissing,
                     $named ? self::NOT_TAUGHT : self::NOT_EVERY_ONE_TAUGHT,

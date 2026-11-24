@@ -181,7 +181,7 @@ final readonly class ShowPerson
         $agreements = self::included($person, PersonInclude::Agreements, $person->included?->agreements);
         $allMemberships = $request->query(array_key_first(self::ALL_MEMBERSHIPS)) === self::ALL_MEMBERSHIPS['memberships'] || $cursors['memberships'] !== null;
         $may = $this->may();
-        $signInShown = $person->secondFactorSetUp !== null || $this->access->holds(PermissionKey::MembersSignInAddressChangeForAnother);
+        $signInShown = $person->secondFactorSetUp !== null || $this->access->holds(PermissionKey::MembersPersonChangeSignInAddress);
         $ownRecord = $this->access->id() === $person->id;
         $signIns = $person->secondFactorSetUp !== null && $may['mayRevokeSignIns'] && ! $ownRecord
             ? $this->signIns->of($personId, $this->access->id(), FormInput::query($request, PersonSignIns::SESSIONS_CURSOR), FormInput::query($request, PersonSignIns::TOKENS_CURSOR))
@@ -192,7 +192,7 @@ final readonly class ShowPerson
             ...$may,
             'signInsRevocable' => PersonSignIns::revocableBy($this->access, $person->id),
             'currentPerson' => $this->access,
-            'birthShown' => $person->dateOfBirth !== null || $this->access->holds(PermissionKey::MembersPersonViewAge),
+            'birthShown' => $person->dateOfBirth !== null || $this->access->holds(PermissionKey::MembersDateOfBirthView),
             'signInShown' => $signInShown,
             'signIns' => $signIns,
             'agreementsShown' => $agreements !== null || $this->access->holds(PermissionKey::MembersAgreementRecordPaper),
@@ -201,7 +201,7 @@ final readonly class ShowPerson
             'allMemberships' => $allMemberships,
             'memberships' => $allMemberships && $this->access->holds(PermissionKey::MembersMembershipView)
                 ? $this->part($this->api->listPersonMemberships($personId, $cursors['memberships']), 'listPersonMemberships') : null,
-            'recurringItems' => $this->access->holds(PermissionKey::MembersRecurringItemView)
+            'recurringItems' => $this->access->holds(PermissionKey::MembersRecurringItemView, PermissionKey::MembersRecurringItemMineView)
                 ? $this->part($this->api->listPersonRecurringItems($personId), 'listPersonRecurringItems') : null,
             'agreements' => $agreements,
             'identityChecks' => self::included($person, PersonInclude::IdentityChecks, $person->included?->identityChecks),
@@ -269,15 +269,15 @@ final readonly class ShowPerson
             'mayReset' => $this->access->holds(PermissionKey::MembersSecondFactorReset),
             'mayMerge' => $this->access->holds(PermissionKey::MembersPersonList) && ($this->access->holds(PermissionKey::MembersPersonMerge) || $this->access->holds(PermissionKey::MembersPersonMergeWithSignIn)),
             'mayReviewMerge' => $this->access->holds(PermissionKey::MembersPersonMerge) || $this->access->holds(PermissionKey::MembersPersonMergeWithSignIn),
-            'mayEdit' => $this->access->holds(PermissionKey::MembersPersonUpdate) || $this->access->holds(PermissionKey::MembersPersonCorrect) || $this->access->holds(PermissionKey::MembersPrivatePhotoSet),
+            'mayEdit' => $this->access->holds(PermissionKey::MembersPersonUpdate) || $this->access->holds(PermissionKey::MembersPersonCorrect) || $this->access->holds(PermissionKey::MembersPrivatePhotoEdit),
             'mayUpdate' => $this->access->holds(PermissionKey::MembersPersonUpdate),
             'mayAssignMembership' => $this->access->holds(PermissionKey::MembersMembershipAssign),
             'mayViewMemberships' => $this->access->holds(PermissionKey::MembersMembershipView),
             'mayListReferrals' => $this->access->holds(PermissionKey::MembersMembershipList),
-            'mayGive' => $this->access->holds(PermissionKey::MembersRecurringItemAssign),
+            'mayGive' => $this->access->holds(PermissionKey::MembersRecurringItemCreate),
             'mayRecord' => $this->access->holds(PermissionKey::MembersAgreementRecordPaper),
-            'mayCheckIdentity' => $this->access->holds(PermissionKey::MembersIdentityCheckRecord),
-            'mayChangeSignIn' => $this->access->holds(PermissionKey::MembersSignInAddressChangeForAnother),
+            'mayCheckIdentity' => $this->access->holds(PermissionKey::MembersIdentityCheckCreate),
+            'mayChangeSignIn' => $this->access->holds(PermissionKey::MembersPersonChangeSignInAddress),
             'mayRevokeSignIns' => $this->access->holds(PermissionKey::MembersSignInRevoke) && $this->access->holds(PermissionKey::MembersPersonView),
             'mayAddGuardian' => $this->access->holds(PermissionKey::MembersGuardianManage) && $this->access->holds(PermissionKey::MembersPersonList),
             'mayRemoveGuardian' => $this->access->holds(PermissionKey::MembersGuardianManage),

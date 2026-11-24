@@ -82,8 +82,8 @@ final class CheckoutPluginUsesTest extends CheckoutsTestCase
     {
         $plugin = $this->fakePlugin();
         $this->matrix([$plugin], [$plugin], []);
-        [, $admin] = $this->signedIn([Permission::MoneyInvoicePay, Permission::MembersPersonView]);
-        $key = KeysAlone::headers(KeysAlone::make($this->app, $this->people, [Permission::MoneyInvoicePay, Permission::MembersPersonView]));
+        [, $admin] = $this->signedIn([Permission::MoneyInvoicePay, Permission::MoneyCheckoutCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        $key = KeysAlone::headers(KeysAlone::make($this->app, $this->people, [Permission::MoneyInvoicePay, Permission::MoneyCheckoutCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]));
         $payer = $this->people->person();
         $adminWords = "You can't take a payment at {$plugin->name()} for someone else. Allow it in Payment settings first.";
 
@@ -105,7 +105,7 @@ final class CheckoutPluginUsesTest extends CheckoutsTestCase
         $plugin = $this->fakePlugin();
         $this->matrix([], [], []);
         [$payer, $as] = $this->signedIn();
-        [, $admin] = $this->signedIn([Permission::MoneyInvoicePay, Permission::MembersPersonView]);
+        [, $admin] = $this->signedIn([Permission::MoneyInvoicePay, Permission::MoneyCheckoutCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $invoice = $this->ledgerRows->invoice($payer, [600]);
         $unknown = ['invoiceIds' => [$invoice->public_id], 'pluginId' => $this->unknownId()->value];
 
@@ -135,8 +135,8 @@ final class CheckoutPluginUsesTest extends CheckoutsTestCase
         $plugin = $this->fakePlugin();
         $this->matrix([], [$plugin], [$plugin]);
         [$person, $as] = $this->signedIn();
-        $save = '/api/v1/people/'.$person->public_id.'/paymentMethodSaves';
-        $replace = '/api/v1/people/'.$person->public_id.'/paymentMethodReplacements';
+        $save = '/api/v1/people/'.$person->public_id.'/paymentMethods/save';
+        $replace = '/api/v1/people/'.$person->public_id.'/paymentMethods/replace';
 
         $this->callOperationFromRead('POST', $save, ['pluginId' => $plugin->id->value], $as)->assertStatus(422)->assertJsonPath('error.code', 'pluginNotOffered')->assertJsonPath('error.message', self::NOT_SET_UP_WORDS);
         $this->savedFake($person, $plugin);
@@ -158,20 +158,20 @@ final class CheckoutPluginUsesTest extends CheckoutsTestCase
 
         $this->matrix([], [], []);
         $retry = ['secret' => (string) $declined->json('secret')];
-        $this->callOperationFromRead('POST', '/api/v1/checkouts/'.$declined->json('checkout.id').'/retries', $retry)->assertStatus(422)->assertJsonPath('error.code', 'pluginNotOffered')->assertJsonPath('error.message', self::NOT_SET_UP_WORDS);
+        $this->callOperationFromRead('POST', '/api/v1/checkouts/'.$declined->json('checkout.id').'/retry', $retry)->assertStatus(422)->assertJsonPath('error.code', 'pluginNotOffered')->assertJsonPath('error.message', self::NOT_SET_UP_WORDS);
         $this->complete((string) $begun->json('checkout.id'), (string) $begun->json('secret'))->assertStatus(202);
         $this->work();
         $this->callOperation('GET', '/api/v1/checkouts/'.$begun->json('checkout.id').'?secret='.urlencode((string) $begun->json('secret')))->assertJsonPath('state', 'succeeded');
 
         $this->matrix([], [$plugin], []);
-        $this->callOperationFromRead('POST', '/api/v1/checkouts/'.$declined->json('checkout.id').'/retries', $retry)->assertStatus(200)->assertJsonPath('state', 'open');
+        $this->callOperationFromRead('POST', '/api/v1/checkouts/'.$declined->json('checkout.id').'/retry', $retry)->assertStatus(200)->assertJsonPath('state', 'open');
     }
 
     public function test_an_admin_s_retry_and_a_key_s_ask_the_admin_column_again(): void
     {
         $plugin = $this->fakePlugin();
-        [, $admin] = $this->signedIn([Permission::MoneyInvoicePay, Permission::MembersPersonView]);
-        $key = KeysAlone::headers(KeysAlone::make($this->app, $this->people, [Permission::MoneyInvoicePay, Permission::MembersPersonView]));
+        [, $admin] = $this->signedIn([Permission::MoneyInvoicePay, Permission::MoneyCheckoutCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        $key = KeysAlone::headers(KeysAlone::make($this->app, $this->people, [Permission::MoneyInvoicePay, Permission::MoneyCheckoutCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]));
 
         foreach (['an admin' => $admin, 'a key' => $key] as $who => $as) {
             $this->matrix([], [], [$plugin]);
@@ -182,10 +182,10 @@ final class CheckoutPluginUsesTest extends CheckoutsTestCase
             $retry = ['secret' => (string) $started->json('secret')];
 
             $this->matrix([$plugin], [$plugin], []);
-            $this->callOperationFromRead('POST', '/api/v1/checkouts/'.$started->json('checkout.id').'/retries', $retry)->assertStatus(422)
+            $this->callOperationFromRead('POST', '/api/v1/checkouts/'.$started->json('checkout.id').'/retry', $retry)->assertStatus(422)
                 ->assertJsonPath('error.message', "You can't take a payment at {$plugin->name()} for someone else. Allow it in Payment settings first.");
             $this->matrix([], [], [$plugin]);
-            $this->callOperationFromRead('POST', '/api/v1/checkouts/'.$started->json('checkout.id').'/retries', $retry)->assertStatus(200)->assertJsonPath('state', 'open');
+            $this->callOperationFromRead('POST', '/api/v1/checkouts/'.$started->json('checkout.id').'/retry', $retry)->assertStatus(200)->assertJsonPath('state', 'open');
         }
     }
 

@@ -8,12 +8,13 @@
 
 declare(strict_types=1);
 
-use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Contract\NoIfMatch;
+use App\Enums\Permissions\BuiltInHolder;
 use App\Http\Controllers\Api\Search\ListSearchGroups;
 use App\Http\Controllers\Api\Search\ListSearchResults;
 use App\Http\Controllers\Api\Search\ReadSearchNeighbors;
@@ -29,26 +30,26 @@ use App\Http\Middleware\RequireIfMatch;
 use Illuminate\Support\Facades\Route;
 
 // A caller's own search, which `own` gives a person and a grant gives a key: each line is then read as its record's own operation reads it.
-$ownSearch = [
-    CheckPermission::ownRecords(Permission::SystemSearchOwn),
+$ownSearch = static fn (string $permission): array => [
+    $permission,
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::Unavailable),
 ];
 
-Route::get('/searchGroups', [ListSearchGroups::class, '__invoke'])->middleware($ownSearch);
-Route::get('/searchGroups/{searchGroupKey}/results', [ListSearchResults::class, '__invoke'])->middleware($ownSearch);
+Route::get('/searchGroups', [ListSearchGroups::class, '__invoke'])->middleware($ownSearch(CheckPermission::byPath(resource: 'search', alsoFor: [BuiltInHolder::SignedIn])));
+Route::get('/searchGroups/{searchGroupKey}/results', [ListSearchResults::class, '__invoke'])->middleware($ownSearch(CheckPermission::byPath(resource: 'search', alsoFor: [Relationship::Own])));
 // A result's neighbors among the same lines, read as they are, so a record's page can step through a search (ADM-1).
-Route::get('/searchGroups/{searchGroupKey}/results/{resultId}/neighbors', [ReadSearchNeighbors::class, '__invoke'])->middleware($ownSearch);
+Route::get('/searchGroups/{searchGroupKey}/results/{resultId}/neighbors', [ReadSearchNeighbors::class, '__invoke'])->middleware($ownSearch(CheckPermission::byPath(resource: 'search', alsoFor: [Relationship::Own])));
 Route::get('/searchState', [ReadSearchState::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::SystemSearchView),
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
-Route::post('/searchRebuilds', [StartSearchRebuild::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::SystemSearchManage),
+Route::post('/searchState/rebuild', [StartSearchRebuild::class, '__invoke'])->middleware([
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),

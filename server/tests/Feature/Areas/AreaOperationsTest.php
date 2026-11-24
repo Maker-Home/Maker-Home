@@ -51,7 +51,7 @@ final class AreaOperationsTest extends AreasTestCase
         $this->assertNotNull($retired->json('retiredAt'));
         $this->assertSame($retired->json('retiredAt'), $this->callOperationFromRead('DELETE', '/api/v1/areas/'.$shopId, headers: $admin['headers'])->assertStatus(200)->json('retiredAt'), 'Retiring again answers as the first time.');
         $this->callOperationFromRead('PATCH', '/api/v1/areas/'.$shopId, ['name' => 'Again'], $admin['headers'])->assertStatus(404);
-        $this->callOperationFromRead('PUT', '/api/v1/areas/'.$shopId.'/outOfServiceMark', ['reason' => 'Gone'], $admin['headers'])->assertStatus(404);
+        $this->callOperationFromRead('POST', '/api/v1/areas/'.$shopId.'/takeOutOfService', ['reason' => 'Gone'], $admin['headers'])->assertStatus(404);
         $this->callOperation('GET', '/api/v1/areas/'.$shopId, headers: $admin['headers'])->assertStatus(200);
         $this->callOperation('POST', '/api/v1/tools', ['name' => 'Saw', 'areaId' => $shopId], $admin['headers'])->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
     }
@@ -140,7 +140,7 @@ final class AreaOperationsTest extends AreasTestCase
         $this->callOperation('GET', '/api/v1/areas/'.$areaId, headers: $viewer['headers'])->assertStatus(200);
         $this->callOperationFromRead('PATCH', '/api/v1/tools/'.$toolId, ['name' => 'X'], $viewer['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperationFromRead('PATCH', '/api/v1/areas/'.$areaId, ['name' => 'X'], $viewer['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperationFromRead('PUT', '/api/v1/tools/'.$toolId.'/outOfServiceMark', ['reason' => 'X'], $viewer['headers'])->assertStatus(403);
+        $this->callOperationFromRead('POST', '/api/v1/tools/'.$toolId.'/takeOutOfService', ['reason' => 'X'], $viewer['headers'])->assertStatus(403);
         $this->callOperation('POST', '/api/v1/areas', ['name' => 'X'], $viewer['headers'])->assertStatus(403);
         foreach (['/api/v1/tools/', '/api/v1/areas/'] as $path) {
             $nobody = $this->callOperation('GET', $path.$this->ids->next()->value, headers: $admin['headers'])->assertStatus(404);
@@ -166,7 +166,7 @@ final class AreaOperationsTest extends AreasTestCase
             $toolId = $this->tool($admin['headers'], $deepest);
             $piece = $this->addReader($admin['headers']);
             $this->locate($admin['headers'], $piece['id'], 'tool', $toolId)->assertStatus(200);
-            $this->callOperationFromRead('PUT', '/api/v1/areas/'.$chain[0].'/outOfServiceMark', ['reason' => 'Closed'], $admin['headers'])->assertStatus(200);
+            $this->callOperationFromRead('POST', '/api/v1/areas/'.$chain[0].'/takeOutOfService', ['reason' => 'Closed'], $admin['headers'])->assertStatus(200);
             $reads = [
                 '/api/v1/areas/'.$deepest,
                 '/api/v1/areas?inService=false',

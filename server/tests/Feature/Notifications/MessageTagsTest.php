@@ -25,7 +25,7 @@ final class MessageTagsTest extends NotificationChoicesTestCase
 
     public function test_each_write_of_messages_is_refused_from_a_stale_tag_and_taken_from_the_current_one(): void
     {
-        [$person, $own] = $this->signedIn([Permission::MessagesPreferenceView, Permission::MessagesTextConsentGive, Permission::MessagesTextConsentWithdraw]);
+        [$person, $own] = $this->signedIn([Permission::MessagesNotificationPreferenceView, Permission::MessagesTextConsentView, Permission::MessagesTextConsentGive, Permission::MessagesTextConsentDelete]);
         $path = "/api/v1/people/{$person->public_id}/textConsent";
         $number = $this->phone($person);
         $wording = $this->callOperation('GET', $path, headers: $own)->json('wordingVersion');
@@ -45,7 +45,7 @@ final class MessageTagsTest extends NotificationChoicesTestCase
             'stored' => $stored,
         ]], $own);
 
-        [, $manager] = $this->signedIn([Permission::MessagesNotificationView, Permission::MessagesNotificationManage]);
+        [, $manager] = $this->signedIn([Permission::MessagesNotificationView, Permission::MessagesNotificationEdit, Permission::MessagesNotificationPreview, Permission::MessagesNotificationSendTest]);
         try {
             $this->changeNotificationFromAStaleTagAndTheCurrentOne($manager);
         } finally {
@@ -75,7 +75,7 @@ final class MessageTagsTest extends NotificationChoicesTestCase
     public function test_a_change_of_a_persons_choice_of_a_notification_takes_the_tag_of_its_row_of_their_choices(): void
     {
         $notice = $this->declareNotification(canBeTurnedOff: true);
-        [$person, $own] = $this->signedIn([Permission::MessagesPreferenceView, Permission::MessagesPreferenceChange]);
+        [$person, $own] = $this->signedIn([Permission::MessagesNotificationPreferenceView, Permission::MessagesTextConsentView, Permission::MessagesNotificationPreferenceMineEdit]);
         $list = "/api/v1/people/{$person->public_id}/notificationPreferences?limit=200";
         $path = "/api/v1/people/{$person->public_id}/notificationPreferences/{$notice->key}";
         $stored = static fn (): array => DB::table('notification_preferences')->where('person_id', $person->id)->orderBy('id')->get()->map(static fn (object $row): array => (array) $row)->all();
@@ -97,8 +97,8 @@ final class MessageTagsTest extends NotificationChoicesTestCase
     public function test_tying_a_chat_account_by_hand_takes_the_persons_tag(): void
     {
         $chat = $this->transport(['carriesChat']);
-        [$admin, $as] = $this->signedIn([Permission::MessagesChatAccountTie, Permission::MembersPersonView]);
-        [$editor, $other] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonUpdate]);
+        [$admin, $as] = $this->signedIn([Permission::MessagesChatAccountCreate, Permission::MessagesChatAccountDelete, Permission::MessagesChatTransportView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [$editor, $other] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersPersonEdit, Permission::MembersPersonSendEmailConfirmationLink]);
         $tie = [
             'record' => function () use ($admin, $editor): string {
                 $person = $this->people->person();

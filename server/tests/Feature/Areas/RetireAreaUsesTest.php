@@ -194,7 +194,7 @@ final class RetireAreaUsesTest extends CertificationsTestCase
     public function test_each_type_asks_the_permission_its_own_move_asks_and_nothing_moves_without_it(): void
     {
         $admin = $this->everything();
-        $access = ['access.area.view', 'access.area.manage'];
+        $access = ['access.area.view', 'access.area.create', 'access.area.delete', 'access.area.edit'];
         $cases = [
             'events.event.manage' => [fn (string $area): Event => $this->event($area, $this->now->addDays(3)), $access],
             'events.course.manage' => [fn (string $area): Course => $this->courseOpening([$area => null]), $access],
@@ -207,7 +207,7 @@ final class RetireAreaUsesTest extends CertificationsTestCase
             $target = $this->area($admin['headers']);
             $tool = $this->tool($admin['headers'], $area);
             $use($area);
-            $key = $this->keyWith($admin['headers'], [...$given, 'access.tool.manage']);
+            $key = $this->keyWith($admin['headers'], [...$given, 'access.tool.create', 'access.tool.delete', 'access.tool.edit']);
             $refused = $this->retire($key, $area, $target)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', explode(',', $missing)[0]);
             $this->assertAnswersAsDeclared($refused);
             $this->assertSame($area, $this->callOperation('GET', '/api/v1/tools/'.$tool, headers: $admin['headers'])->json('area.id'), $missing);
@@ -216,7 +216,7 @@ final class RetireAreaUsesTest extends CertificationsTestCase
         $area = $this->area($admin['headers']);
         $target = $this->area($admin['headers']);
         $this->event($area, $this->now->addDays(3));
-        $this->retire($this->keyWith($admin['headers'], [...$access, 'events.event.manage']), $area, $target)->assertStatus(200);
+        $this->retire($this->keyWith($admin['headers'], [...$access, 'events.event.cancel', 'events.event.create', 'events.event.edit', 'events.event.markPosted', 'events.event.publish', 'events.event.repeat', 'events.eventArea.view', 'events.eventChangeRequestList.view', 'events.eventPublisher.edit']), $area, $target)->assertStatus(200);
     }
 
     public function test_a_certification_and_age_lines_moved_ask_the_reauthentication_their_moves_declare(): void

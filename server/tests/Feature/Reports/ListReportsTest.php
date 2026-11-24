@@ -55,7 +55,7 @@ final class ListReportsTest extends ReportsTestCase
         $paid = $this->ledgerRows->invoice($payer, [500]);
         $this->ledgerRows->pay($paid);
         $this->ledgerRows->invoice(amounts: [300]);
-        [, $admin] = $this->signedIn([Permission::ReportsReportRun, Permission::MoneyInvoiceList, Permission::MoneyAccountView, Permission::MembersPersonView]);
+        [, $admin] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MoneyInvoiceView, Permission::MoneyAccountView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
 
         foreach ([['personId' => $payer->public_id], ['personId' => $payer->public_id, 'state' => 'paid'], ['personId' => $payer->public_id, 'state' => 'open', 'overdue' => 'false']] as $filters) {
             $listed = $this->callOperation('GET', '/api/v1/invoices?'.http_build_query([...$filters, 'limit' => 200]), null, $admin)->assertStatus(200);
@@ -76,7 +76,7 @@ final class ListReportsTest extends ReportsTestCase
         $first = $this->ledgerRows->pay($this->ledgerRows->invoice($payer, [100]));
         $second = $this->ledgerRows->pay($this->ledgerRows->invoice($payer, [200]));
         $this->ledgerRows->pay($this->ledgerRows->invoice(amounts: [300]));
-        [, $admin] = $this->signedIn([Permission::ReportsReportRun, Permission::MoneyPaymentList, Permission::MoneyAccountView, Permission::MembersPersonView]);
+        [, $admin] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MoneyChargeView, Permission::MoneyPaymentView, Permission::MoneyRefundOrderView, Permission::MoneyAccountView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
 
         foreach ([['personId' => $payer->public_id]] as $filters) {
             $listed = $this->callOperation('GET', '/api/v1/payments?'.http_build_query([...$filters, 'limit' => 200]), null, $admin)->assertStatus(200);
@@ -98,7 +98,7 @@ final class ListReportsTest extends ReportsTestCase
         $earlyPayment = $this->ledgerRows->pay($early);
         $this->travel(2)->days();
         $this->ledgerRows->pay($this->ledgerRows->invoice($payer, [200]));
-        [, $admin] = $this->signedIn([Permission::ReportsReportRun, Permission::MoneyInvoiceList, Permission::MoneyPaymentList, Permission::MoneyAccountView, Permission::MembersPersonView]);
+        [, $admin] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MoneyInvoiceView, Permission::MoneyChargeView, Permission::MoneyPaymentView, Permission::MoneyRefundOrderView, Permission::MoneyAccountView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $yesterday = now()->subDay()->format('Y-m-d');
         $run = fn (string $key): TestResponse => $this->callOperation('POST', '/api/v1/reports/'.$key.'/runs', ['on' => $yesterday, 'parameters' => ['personId' => $payer->public_id]], $admin)->assertStatus(202);
 
@@ -111,13 +111,13 @@ final class ListReportsTest extends ReportsTestCase
     {
         $payer = $this->people->person();
         $this->ledgerRows->invoice($payer, [700]);
-        [, $reportsAlone] = $this->signedIn([Permission::ReportsReportRun]);
-        [, $noNames] = $this->signedIn([Permission::ReportsReportRun, Permission::MoneyInvoiceList, Permission::MoneyPaymentList]);
+        [, $reportsAlone] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView]);
+        [, $noNames] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MoneyInvoiceView, Permission::MoneyChargeView, Permission::MoneyPaymentView, Permission::MoneyRefundOrderView]);
 
         $this->callOperation('GET', '/api/v1/invoices', null, $reportsAlone)->assertStatus(403);
-        $this->callOperation('POST', '/api/v1/reports/invoiceList/runs', [], $reportsAlone)->assertStatus(403)->assertJsonPath('error.permission', 'money.invoice.list');
+        $this->callOperation('POST', '/api/v1/reports/invoiceList/runs', [], $reportsAlone)->assertStatus(403)->assertJsonPath('error.permission', 'money.invoice.view');
         $this->callOperation('POST', '/api/v1/reports/paymentList/runs', [], $reportsAlone)->assertStatus(403)->assertJsonPath('error.permission', 'money.payment.list');
-        $this->callOperation('POST', '/api/v1/reports/auditTrail/runs', [], $reportsAlone)->assertStatus(403)->assertJsonPath('error.permission', 'system.audit.view');
+        $this->callOperation('POST', '/api/v1/reports/auditTrail/runs', [], $reportsAlone)->assertStatus(403)->assertJsonPath('error.permission', 'system.auditEntry.view');
 
         $this->callOperation('GET', '/api/v1/invoices', null, $noNames)->assertStatus(403);
         foreach (['invoiceList', 'paymentList'] as $key) {
@@ -133,7 +133,7 @@ final class ListReportsTest extends ReportsTestCase
     {
         $payer = $this->people->person();
         $this->ledgerRows->invoice($payer, [400]);
-        [, $admin] = $this->signedIn([Permission::ReportsReportRun, Permission::MoneyInvoiceList, Permission::MoneyAccountView, Permission::MembersPersonView, Permission::SystemAuditView]);
+        [, $admin] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MoneyInvoiceView, Permission::MoneyAccountView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::SystemAuditEntryView]);
 
         $this->callOperation('GET', '/api/v1/invoices?raisedFrom=yesterday', null, $admin)->assertStatus(400);
         $this->assertSame([], $this->rows($this->runReport('invoiceList', ['personId' => $payer->public_id, 'raisedFrom' => 'yesterday'], $admin)));
@@ -145,7 +145,7 @@ final class ListReportsTest extends ReportsTestCase
     public function test_the_audit_trail_report_gives_the_lists_entries_with_each_fields_name_and_no_sensitive_value(): void
     {
         $person = $this->people->person(name: 'Audited Person '.$this->ids->next()->value);
-        [, $admin] = $this->signedIn([Permission::ReportsReportRun, Permission::SystemAuditView, Permission::MembersPersonView, Permission::MembersPersonViewAge]);
+        [, $admin] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::SystemAuditEntryView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersDateOfBirthView]);
         $filters = ['recordType' => 'person', 'recordId' => $person->public_id];
 
         $response = $this->runReport('auditTrail', $filters, $admin);
@@ -178,7 +178,7 @@ final class ListReportsTest extends ReportsTestCase
 
     public function test_saved_views_are_listed_for_one_report_by_its_key(): void
     {
-        [, $owner] = $this->signedIn([Permission::ReportsReportRun, Permission::MembersPersonList, Permission::MoneyInvoiceList, Permission::MoneyAccountView, Permission::MembersPersonView]);
+        [, $owner] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MoneyInvoiceView, Permission::MoneyAccountView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $save = fn (string $report, string $name): string => (string) $this->callOperation('POST', '/api/v1/savedViews', ['reportKey' => $report, 'name' => $name], [...$owner, 'Idempotency-Key' => $this->ids->next()->value])->assertStatus(201)->json('id');
         $people = $save('peopleList', 'Everyone');
         $invoices = $save('invoiceList', 'Open invoices');

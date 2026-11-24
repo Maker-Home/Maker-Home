@@ -36,8 +36,8 @@ final class BillerSwitchCallersTest extends BillingSwitchTestCase
     {
         $today = $this->billingToday();
         $membership = $this->fromSource($this->payer(), MembershipTermDays::monthBefore($today), MembershipTermDays::after($today, -1));
-        $unable = KeysAlone::make($this->app, $this->people, [Permission::MoneySwitchView, Permission::MembersPersonView, Permission::MoneyAccountView]);
-        [, $as] = $this->signedIn([Permission::MoneySwitchView, Permission::MembersPersonView, Permission::MoneyAccountView]);
+        $unable = KeysAlone::make($this->app, $this->people, [Permission::MoneyBillerSwitchView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MoneyAccountView]);
+        [, $as] = $this->signedIn([Permission::MoneyBillerSwitchView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MoneyAccountView]);
 
         $this->switchTo($membership, MembershipBiller::Here, KeysAlone::headers($unable))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->switchTo($membership, MembershipBiller::Here, $as)->assertStatus(403)->assertJsonPath('error.permission', 'money.switch.manage');

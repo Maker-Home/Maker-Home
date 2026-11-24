@@ -26,17 +26,17 @@ final class RecurringItemLifecycleTest extends RecurringItemsTestCase
         $item = $this->items->item();
         $unit = $this->items->unit($item);
         $holding = $this->holdings->given($member, $this->yearly($item), $this->people->person());
-        [, $admin] = $this->signedIn([Permission::MembersItemUnitManage, Permission::MembersPersonView, Permission::MembersMembershipView]);
-        $releases = '/api/v1/itemUnits/'.$unit->public_id.'/releases';
+        [, $admin] = $this->signedIn([Permission::MembersItemUnitConfirmEmpty, Permission::MembersItemUnitCreate, Permission::MembersItemUnitDelete, Permission::MembersItemUnitEdit, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView]);
+        $releases = '/api/v1/itemUnits/'.$unit->public_id.'/confirmEmpty';
 
-        $ended = $this->callOperationFromRead('PUT', '/api/v1/recurringItems/'.$holding->public_id.'/ending', null, $as)->assertStatus(200)->assertJsonPath('state', 'active')->assertJsonPath('nextDueOn', null);
+        $ended = $this->callOperationFromRead('POST', '/api/v1/recurringItems/'.$holding->public_id.'/end', null, $as)->assertStatus(200)->assertJsonPath('state', 'active')->assertJsonPath('nextDueOn', null);
         $this->assertNotNull($ended->json('endingAskedAt'));
-        $this->callOperationFromRead('PUT', '/api/v1/recurringItems/'.$holding->public_id.'/ending', null, $as)->assertStatus(200)->assertJsonPath('endingAskedAt', $ended->json('endingAskedAt'));
+        $this->callOperationFromRead('POST', '/api/v1/recurringItems/'.$holding->public_id.'/end', null, $as)->assertStatus(200)->assertJsonPath('endingAskedAt', $ended->json('endingAskedAt'));
         $this->callOperationFromRead('POST', $releases, null, $admin)->assertStatus(409)->assertJsonPath('error.code', 'recurringItemStillRuns');
 
         $this->travelTo(now()->addYears(2));
         [, $as] = $this->signedIn(person: $member);
-        [, $admin] = $this->signedIn([Permission::MembersItemUnitManage, Permission::MembersPersonView, Permission::MembersMembershipView]);
+        [, $admin] = $this->signedIn([Permission::MembersItemUnitConfirmEmpty, Permission::MembersItemUnitCreate, Permission::MembersItemUnitDelete, Permission::MembersItemUnitEdit, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView]);
 
         $this->callOperation('GET', '/api/v1/recurringItems/'.$holding->public_id, headers: $as)->assertStatus(200)->assertJsonPath('state', 'ended');
         $this->callOperation('GET', '/api/v1/itemUnits/'.$unit->public_id, headers: $admin)->assertStatus(200)
@@ -69,7 +69,7 @@ final class RecurringItemLifecycleTest extends RecurringItemsTestCase
         $this->travelTo(CarbonImmutable::parse($paidThrough)->addDays(20)->setTime(12, 0));
         [, $as] = $this->signedIn(person: $member);
         $this->callOperation('GET', '/api/v1/recurringItems/'.$holding->public_id, headers: $as)->assertJsonPath('state', 'expired');
-        [, $admin] = $this->signedIn([Permission::MembersRecurringItemList, Permission::MembersPersonView, Permission::MembersMembershipView]);
+        [, $admin] = $this->signedIn([Permission::MembersItemWaitlistEntryView, Permission::MembersRecurringItemView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView]);
         $expired = collect((array) $this->callOperation('GET', '/api/v1/recurringItems?state=expired&itemId='.$item->public_id, headers: $admin)->assertStatus(200)->json('items'));
         $this->assertSame([$holding->public_id], $expired->pluck('id')->all());
         $this->assertSame([], $this->callOperation('GET', '/api/v1/recurringItems?state=active&itemId='.$item->public_id, headers: $admin)->json('items'));
@@ -83,9 +83,9 @@ final class RecurringItemLifecycleTest extends RecurringItemsTestCase
         $item = $this->items->item();
         $unit = $this->items->unit($item);
         $this->holdings->given($member, $this->yearly($item), $this->people->person());
-        [, $viewer] = $this->signedIn([Permission::MembersItemUnitView, Permission::MembersPersonView, Permission::MembersMembershipView]);
-        [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyManage, Permission::MembersItemUnitView, Permission::ReportsPersonalDataExport]);
-        $key = $this->callOperation('POST', '/api/v1/integrationKeys', ['name' => 'Key '.$this->ids->next()->value, 'expiresAt' => now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z'), 'permissions' => [Permission::MembersItemUnitView->value, Permission::ReportsPersonalDataExport->value]], $admin)
+        [, $viewer] = $this->signedIn([Permission::MembersItemUnitView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView]);
+        [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace, Permission::MembersItemUnitView, Permission::ReportsReportRunExportPersonalData]);
+        $key = $this->callOperation('POST', '/api/v1/integrationKeys', ['name' => 'Key '.$this->ids->next()->value, 'expiresAt' => now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z'), 'permissions' => [Permission::MembersItemUnitView->value, Permission::ReportsReportRunExportPersonalData->value]], $admin)
             ->assertStatus(201)->json('key');
 
         $this->callOperation('GET', '/api/v1/itemUnits/'.$unit->public_id, headers: $viewer)->assertStatus(200)->assertHeader('Cache-Control', 'no-store')
@@ -107,7 +107,7 @@ final class RecurringItemLifecycleTest extends RecurringItemsTestCase
         $notFound = $this->callOperation('GET', '/api/v1/recurringItems/'.$holding->public_id, headers: $other)->assertStatus(404);
         $this->assertSame($notFound->getContent(), $this->callOperation('GET', '/api/v1/recurringItems/'.$this->unknownId()->value, headers: $other)->assertStatus(404)->getContent());
         $this->callOperation('GET', '/api/v1/people/'.$member->public_id.'/recurringItems', headers: $other)->assertStatus(404);
-        $this->callOperationFromRead('PUT', '/api/v1/recurringItems/'.$holding->public_id.'/ending', null, $other)->assertStatus(404);
+        $this->callOperationFromRead('POST', '/api/v1/recurringItems/'.$holding->public_id.'/end', null, $other)->assertStatus(404);
         $this->assertNull($this->stored(RecurringItem::class)->whereKey($holding->id)->value('ending_asked_at'));
 
         $this->callOperation('GET', '/api/v1/recurringItems/'.$holding->public_id, headers: $personal)->assertStatus(200)->assertJsonPath('holder.id', $member->public_id);

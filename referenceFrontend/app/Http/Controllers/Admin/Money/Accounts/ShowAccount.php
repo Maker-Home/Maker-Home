@@ -75,7 +75,7 @@ final readonly class ShowAccount
         }
         $casesCursor = FormInput::query($request, 'casesCursor');
         $cases = null;
-        if ($this->access->holds(PermissionKey::MoneyRecoveryView)) {
+        if ($this->access->holds(PermissionKey::MoneyRecoveryCaseView, PermissionKey::MoneyRecoveryCaseMineView)) {
             $read = $this->api->listPersonRecoveryCases($personId, $casesCursor);
             $cases = $read instanceof Refusal ? $this->refusals->forPerson($read, 'listPersonRecoveryCases') : $read;
         }
@@ -88,10 +88,10 @@ final readonly class ShowAccount
             'cases' => $cases,
             'casesCursor' => $casesCursor,
             'inCredit' => $account->inCredit->amount > 0,
-            'mayViewBilling' => $this->access->holds(PermissionKey::MoneyBillingView),
+            'mayViewBilling' => $this->access->holds(PermissionKey::MoneyBillingRunView),
             'mayPayOut' => $this->access->holds(PermissionKey::MoneyCreditPayOut),
-            'mayRaise' => $this->access->holds(PermissionKey::MoneyInvoiceRaise),
-            'mayListInvoices' => $this->access->holds(PermissionKey::MoneyInvoiceList),
+            'mayRaise' => $this->access->holds(PermissionKey::MoneyInvoiceCreate),
+            'mayListInvoices' => $this->access->holds(PermissionKey::MoneyInvoiceView),
             'mayListPayments' => $this->access->holds(PermissionKey::MoneyPaymentList),
         ])->render());
     }

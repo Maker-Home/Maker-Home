@@ -63,7 +63,7 @@ final class BillingReadsTest extends BillingTestCase
         $due = MembershipTermDays::after($today, 3);
         $byInvoice = $this->paidMembership($other, $this->planOf(), MembershipTermDays::monthBefore($due), MembershipTermDays::after($today, 2));
         $this->app->make(RenewalsByInvoice::class)->change($byInvoice, true);
-        [, $as] = $this->signedIn([Permission::MoneyBillingView, Permission::MembersPersonView, Permission::MoneyAccountView]);
+        [, $as] = $this->signedIn([Permission::MoneyBillingRunView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MoneyAccountView]);
 
         $items = $this->callOperation('GET', '/api/v1/upcomingRenewals?from='.$today.'&until='.MembershipTermDays::after($today, 45), headers: $as)->assertStatus(200)->json('items');
         $this->assertIsArray($items);
@@ -87,7 +87,7 @@ final class BillingReadsTest extends BillingTestCase
         $this->assertCount(1, $this->renewals($payer), 'The held term is not invoiced.');
         $row = DB::table('billing_run_rows')->where('payer_person_id', $payer->id)->where('on_day', $heldOn)->first(['outcome', 'words']);
         $this->assertSame([BillingRunOutcome::LeftOut->value, 'Renewal is held: a subscription at the payment company still pays for it.'], [$row?->outcome, $row?->words]);
-        [, $as] = $this->signedIn([Permission::MoneyBillingView, Permission::MembersPersonView]);
+        [, $as] = $this->signedIn([Permission::MoneyBillingRunView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $rows = $this->callOperation('GET', '/api/v1/billingRuns?from='.$heldOn.'&until='.$heldOn, headers: $as)->assertStatus(200)->json('items');
         $this->assertIsArray($rows);
         $named = array_values(array_filter($rows, static fn (array $one): bool => ($one['payer']['id'] ?? null) === $payer->public_id));
@@ -101,7 +101,7 @@ final class BillingReadsTest extends BillingTestCase
         $today = $this->billingToday();
         $due = MembershipTermDays::after($today, 3);
         $renewing = $this->paidMembership($this->payer(), $this->planOf(), MembershipTermDays::monthBefore($due), MembershipTermDays::after($today, 2));
-        [, $as] = $this->signedIn([Permission::MoneyBillingView, Permission::MembersPersonView, Permission::MoneyAccountView]);
+        [, $as] = $this->signedIn([Permission::MoneyBillingRunView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MoneyAccountView]);
         $days = $this->app->make(OrganizationDays::class);
         $month = CarbonImmutable::parse($today);
         $read = fn (string $path): array => (array) $this->callOperation('GET', $path, headers: $as)->assertStatus(200)->json();
@@ -136,8 +136,8 @@ final class BillingReadsTest extends BillingTestCase
             $record->save();
         });
         $this->fakePlugin();
-        [, $as] = $this->signedIn([Permission::MembersPersonView, Permission::MoneyPaymentMethodView]);
-        [, $blind] = $this->signedIn([Permission::MembersPersonView]);
+        [, $as] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MoneyPaymentMethodView]);
+        [, $blind] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $ids = function (string $value) use ($tag, $as): array {
             $items = $this->callOperation('GET', '/api/v1/people?search='.$tag.'&savedMethod='.$value.'&limit=50', headers: $as)->assertStatus(200)->json('items');
             $this->assertIsArray($items);
@@ -159,7 +159,7 @@ final class BillingReadsTest extends BillingTestCase
         $this->callOperation('GET', '/api/v1/people/'.$none->public_id.'/neighbors?search='.$tag.'&savedMethod=none', headers: $as)->assertStatus(200);
 
         $this->callOperation('GET', '/api/v1/people?search='.$tag.'&savedMethod=none', headers: $blind)->assertStatus(403)
-            ->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', Permission::MoneyPaymentMethodView->value);
+            ->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', Permission::MoneyPaymentMethodView, Permission::MoneyPaymentMethodMineView->value);
         $this->callOperation('GET', '/api/v1/people/'.$none->public_id.'/neighbors?savedMethod=none', headers: $blind)->assertStatus(403);
         $this->callOperation('GET', '/api/v1/people?search='.$tag, headers: $blind)->assertStatus(200);
         $this->callOperation('GET', '/api/v1/people?savedMethod=expired', headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');

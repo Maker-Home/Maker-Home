@@ -10,10 +10,10 @@
 
 declare(strict_types=1);
 
-use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\Ledger\AdjustInvoice;
@@ -44,13 +44,13 @@ use App\Http\Middleware\RequireIfMatch;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/invoices', [ListInvoices::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MoneyInvoiceList),
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::post('/invoices', [RaiseInvoice::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MoneyInvoiceRaise),
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
@@ -64,7 +64,7 @@ Route::post('/invoices', [RaiseInvoice::class, '__invoke'])->middleware([
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::get('/invoices/{invoiceId}', [ReadInvoice::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MoneyInvoiceView),
+    CheckPermission::byPath(alsoFor: [Relationship::HouseholdAdult, Relationship::Own, Relationship::Payer, Relationship::ScopeSubject]),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     // A case's link reads an invoice of its own case and no other of the payer's (SEC-32, R338).
@@ -73,13 +73,13 @@ Route::get('/invoices/{invoiceId}', [ReadInvoice::class, '__invoke'])->middlewar
 // An invoice's place in the list of invoices, read as the list is; one whose payer the caller may not name
 // is answered not found, as an id that names nothing (R129).
 Route::get('/invoices/{invoiceId}/neighbors', [ReadInvoiceNeighbors::class, '__invoke'])->middleware([
-    CheckPermission::namingPerson(Permission::MoneyInvoiceList),
+    CheckPermission::byPath(resource: 'invoice'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
-Route::post('/invoices/{invoiceId}/adjustments', [AdjustInvoice::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MoneyInvoiceAdjust),
+Route::post('/invoices/{invoiceId}/adjust', [AdjustInvoice::class, '__invoke'])->middleware([
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
@@ -90,8 +90,8 @@ Route::post('/invoices/{invoiceId}/adjustments', [AdjustInvoice::class, '__invok
     AnswerStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
-Route::post('/invoices/{invoiceId}/outsidePayments', [RecordOutsidePayment::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MoneyPaymentRecordOutside),
+Route::post('/invoices/{invoiceId}/recordOutsidePayment', [RecordOutsidePayment::class, '__invoke'])->middleware([
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
@@ -104,25 +104,25 @@ Route::post('/invoices/{invoiceId}/outsidePayments', [RecordOutsidePayment::clas
 ]);
 // A person whose name the caller may not see is answered not found, as an id that names nobody (R129).
 Route::get('/people/{personId}/invoices', [ListPersonInvoices::class, '__invoke'])->middleware([
-    CheckPermission::namingPerson(Permission::MoneyInvoiceView),
+    CheckPermission::byPath(alsoFor: [Relationship::HouseholdAdult, Relationship::Own, Relationship::Payer, Relationship::ScopeSubject], namingPerson: []),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::get('/payments', [ListPayments::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MoneyPaymentList),
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::get('/payments/{paymentId}', [ReadPayment::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MoneyPaymentView),
+    CheckPermission::byPath(alsoFor: [Relationship::HouseholdAdult, Relationship::Own, Relationship::Payer]),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
-Route::post('/payments/{paymentId}/creditReleases', [ReleasePaymentCredit::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MoneyCreditPayOut),
+Route::post('/payments/{paymentId}/releaseCredit', [ReleasePaymentCredit::class, '__invoke'])->middleware([
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
@@ -130,8 +130,8 @@ Route::post('/payments/{paymentId}/creditReleases', [ReleasePaymentCredit::class
     KeepIdempotency::class,
     RequireIfMatch::of('paymentId'),
 ]);
-Route::post('/payments/{paymentId}/outsideRefunds', [RecordOutsideRefund::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MoneyPaymentRefund),
+Route::post('/payments/{paymentId}/recordOutsideRefund', [RecordOutsideRefund::class, '__invoke'])->middleware([
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
@@ -144,13 +144,13 @@ Route::post('/payments/{paymentId}/outsideRefunds', [RecordOutsideRefund::class,
 ]);
 // A person whose name the caller may not see is answered not found, as an id that names nobody (R129).
 Route::get('/people/{personId}/payments', [ListPersonPayments::class, '__invoke'])->middleware([
-    CheckPermission::namingPerson(Permission::MoneyPaymentView),
+    CheckPermission::byPath(alsoFor: [Relationship::HouseholdAdult, Relationship::Own, Relationship::Payer], namingPerson: []),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
-Route::post('/people/{personId}/creditPayoutOrders', [OrderCreditPayout::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MoneyCreditPayOut),
+Route::post('/people/{personId}/account/payOutCredit', [OrderCreditPayout::class, '__invoke'])->middleware([
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -163,19 +163,19 @@ Route::post('/people/{personId}/creditPayoutOrders', [OrderCreditPayout::class, 
 ]);
 // A person whose name the caller may not see is answered not found, as an id that names nobody (R129).
 Route::get('/people/{personId}/creditPayoutOrders', [ListPersonCreditPayoutOrders::class, '__invoke'])->middleware([
-    CheckPermission::namingPerson(Permission::MoneyCreditPayOut),
+    CheckPermission::byPath(namingPerson: []),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::get('/creditPayoutOrders/{creditPayoutOrderId}', [ReadCreditPayoutOrder::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MoneyCreditPayOut),
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
-Route::post('/creditPayoutOrders/{creditPayoutOrderId}/confirmations', [ConfirmCreditPayout::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MoneyCreditPayOut),
+Route::post('/creditPayoutOrders/{creditPayoutOrderId}/confirm', [ConfirmCreditPayout::class, '__invoke'])->middleware([
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),

@@ -186,10 +186,10 @@ final class AccessCardUseReportsTest extends AreasTestCase
     {
         $members = $this->admin([Area::Members->value => Level::View, Area::Reports->value => Level::View]);
         $noRun = $this->admin([Area::Access->value => Level::View, Area::Members->value => Level::View]);
-        $maker = $this->admin([Area::Access->value => Level::Manage, Area::System->value => Level::Manage, Area::Members->value => Level::View, Area::Reports->value => Level::View], [Permission::ReportsPersonalDataExport]);
+        $maker = $this->admin([Area::Access->value => Level::Manage, Area::System->value => Level::Manage, Area::Members->value => Level::View, Area::Reports->value => Level::View], [Permission::ReportsReportRunExportPersonalData]);
         $expires = ['expiresAt' => CarbonImmutable::now()->addDays(30)->utc()->format('Y-m-d\\TH:i:s\\Z')];
-        $key = $this->withKey($this->makeKey($maker['headers'], ['access.record.view', 'reports.report.run', 'members.person.view', 'members.membership.view', 'reports.personalData.export'], $expires)['key']);
-        $keyWithoutExport = $this->withKey($this->makeKey($maker['headers'], ['access.record.view', 'reports.report.run', 'members.person.view', 'members.membership.view'], $expires)['key']);
+        $key = $this->withKey($this->makeKey($maker['headers'], ['access.accessRecord.view', 'access.toolSession.view', 'reports.report.view', 'reports.reportRun.create', 'reports.reportRun.view', 'members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view', 'members.membership.view', 'members.freeMonthGrant.view', 'reports.reportRun.exportPersonalData'], $expires)['key']);
+        $keyWithoutExport = $this->withKey($this->makeKey($maker['headers'], ['access.accessRecord.view', 'access.toolSession.view', 'reports.report.view', 'reports.reportRun.create', 'reports.reportRun.view', 'members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view', 'members.membership.view', 'members.freeMonthGrant.view'], $expires)['key']);
         $member = $this->member();
         $bodies = ['accessCardUse' => ['from' => $this->day(-1), 'to' => $this->day(0)], 'membersWithoutBadge' => ['on' => $this->day(0)]];
 
@@ -219,7 +219,7 @@ final class AccessCardUseReportsTest extends AreasTestCase
     public function test_a_person_the_caller_may_not_be_shown_is_held_back(): void
     {
         $member = $this->member();
-        $withoutNames = $this->admin([Area::Access->value => Level::View, Area::Reports->value => Level::View], [Permission::ReportsPersonalDataExport]);
+        $withoutNames = $this->admin([Area::Access->value => Level::View, Area::Reports->value => Level::View], [Permission::ReportsReportRunExportPersonalData]);
 
         $given = $this->runReport('membersWithoutBadge', ['on' => $this->day(0)], $withoutNames['headers'])->assertStatus(202);
 
@@ -307,7 +307,7 @@ final class AccessCardUseReportsTest extends AreasTestCase
         $steward = $roles->create(new RoleDefinition('Steward '.$this->ids->next()->value, new AreaLevels($levels), []));
         $this->assertInstanceOf(RoleGrant::class, $grants->give($signedIn['person'], $steward, null, ActedBy::system(), new HoldingLimit(HoldingLimitType::Area, $areaId)));
         $levels = [...$levels, Area::Access->value => Level::None, Area::Members->value => Level::View, Area::Reports->value => Level::View];
-        $viewer = $roles->create(new RoleDefinition('Viewer '.$this->ids->next()->value, new AreaLevels($levels), [Permission::ReportsPersonalDataExport]));
+        $viewer = $roles->create(new RoleDefinition('Viewer '.$this->ids->next()->value, new AreaLevels($levels), [Permission::ReportsReportRunExportPersonalData]));
         $this->assertInstanceOf(RoleGrant::class, $grants->give($signedIn['person'], $viewer, null, ActedBy::system()));
 
         return $signedIn['headers'];

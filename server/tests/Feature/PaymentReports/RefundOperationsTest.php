@@ -220,7 +220,7 @@ final class RefundOperationsTest extends PaymentReportsTestCase
         $body = ['amount' => ['amount' => 100, 'currency' => self::CURRENCY], 'reason' => 'Back.'];
 
         $this->callOperationFromRead('POST', $this->orderPath($paid['payment']), $body, [...$own, ...$this->key()])->assertStatus(403)->assertJsonPath('error.permission', 'money.payment.refund');
-        $this->callOperationFromRead('POST', '/api/v1/payments/'.$this->unknownId()->value.'/refundOrders', $body, [...$as, ...$this->key()])->assertStatus(404);
+        $this->callOperationFromRead('POST', '/api/v1/payments/'.$this->unknownId()->value.'/refund', $body, [...$as, ...$this->key()])->assertStatus(404);
         $this->callOperationFromRead('POST', $this->orderPath($paid['payment']), [...$body, 'state' => 'succeeded'], [...$as, ...$this->key()])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
         $this->freshKeyForEachWrite = false;
         $this->callOperationFromRead('POST', $this->orderPath($paid['payment']), $body, $as)->assertStatus(400)->assertJsonPath('error.code', 'idempotencyKeyNeeded');
@@ -242,7 +242,7 @@ final class RefundOperationsTest extends PaymentReportsTestCase
             $read = $this->callOperation('GET', '/api/v1/refundOrders/'.$order->public_id, headers: $as);
             $unknownRead = $this->callOperation('GET', '/api/v1/refundOrders/'.$this->unknownId()->value, headers: $as);
             $orderIt = $this->callOperationFromRead('POST', $this->orderPath($paid['payment']), $body, [...$as, ...$this->key()]);
-            $unknownOrder = $this->callOperationFromRead('POST', '/api/v1/payments/'.$this->unknownId()->value.'/refundOrders', $body, [...$as, ...$this->key()]);
+            $unknownOrder = $this->callOperationFromRead('POST', '/api/v1/payments/'.$this->unknownId()->value.'/refund', $body, [...$as, ...$this->key()]);
             $confirm = $this->callOperationFromRead('POST', $this->confirmPath($order->public_id), null, [...$as, ...$this->key()]);
             $unknownConfirm = $this->callOperationFromRead('POST', $this->confirmPath($this->unknownId()->value), null, [...$as, ...$this->key()]);
 
@@ -267,7 +267,7 @@ final class RefundOperationsTest extends PaymentReportsTestCase
     {
         [, $as] = $this->admin();
         $this->reauthentications->given = true;
-        $holds = [Permission::MoneyPaymentRefund, Permission::MoneyInvoiceView, Permission::MoneyPaymentView, Permission::MoneyAccountView, Permission::MembersPersonView];
+        $holds = [Permission::MoneyPaymentRefund, Permission::MoneyPaymentEdit, Permission::MoneyPaymentRecordOutsideRefund, Permission::MoneyRefundOrderConfirm, Permission::MoneyRefundOrderSettle, Permission::MoneyInvoiceView, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MoneyAccountView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView];
         [, $token] = $this->signedInWithPersonalToken($holds, KeyActorChecks::withFactor($this->app, $this->people));
         $key = KeysAlone::headers(KeysAlone::make($this->app, $this->people, $holds));
 
@@ -307,7 +307,7 @@ final class RefundOperationsTest extends PaymentReportsTestCase
      */
     private function orderPath(Payment $payment): string
     {
-        return '/api/v1/payments/'.$payment->public_id.'/refundOrders';
+        return '/api/v1/payments/'.$payment->public_id.'/refund';
     }
 
     /**
@@ -317,6 +317,6 @@ final class RefundOperationsTest extends PaymentReportsTestCase
      */
     private function confirmPath(string $orderId): string
     {
-        return '/api/v1/refundOrders/'.$orderId.'/confirmations';
+        return '/api/v1/refundOrders/'.$orderId.'/confirm';
     }
 }

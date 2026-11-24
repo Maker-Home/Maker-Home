@@ -54,7 +54,7 @@ final readonly class PaymentsCollectedMetric implements MetricSource
     public function metrics(): array
     {
         return [
-            new MetricDefinition(self::KEY, 'Payments collected', 'Money received this calendar month, less what was refunded and what credit was paid out this month, in the organization\'s currency, each counted on the day the money moved.', MetricUnit::Money, Permission::MoneyPaymentList),
+            new MetricDefinition(self::KEY, 'Payments collected', 'Money received this calendar month, less what was refunded and what credit was paid out this month, in the organization\'s currency, each counted on the day the money moved.', MetricUnit::Money, Permission::MoneyPaymentView),
         ];
     }
 

@@ -69,7 +69,7 @@ abstract class BroadcastsTestCase extends MailingListsTestCase
     protected const string POSTAL = "12 Sample Street\nSample Town";
 
     /** The permissions of an admin who writes, sends and reads broadcasts. */
-    protected const array ADMIN = [Permission::MessagesBroadcastView, Permission::MessagesBroadcastWrite, Permission::MessagesBroadcastSend];
+    protected const array ADMIN = [Permission::MessagesBroadcastView, Permission::MessagesBroadcastCreate, Permission::MessagesBroadcastDelete, Permission::MessagesBroadcastEdit, Permission::MessagesBroadcastPreview, Permission::MessagesBroadcastSendTest, Permission::MessagesMessageTransportView, Permission::MessagesBroadcastSend, Permission::MessagesAnnouncementCreate, Permission::MessagesAnnouncementDelete, Permission::MessagesAnnouncementEdit, Permission::MessagesBroadcastCancelSend];
 
     /** The form requests an operation of the tag binds, forgotten after each call. */
     private const array FORM_REQUESTS = [CreateBroadcastRequest::class, ChangeBroadcastRequest::class, ListBroadcastsRequest::class, PreviewBroadcastRequest::class, SendBroadcastRequest::class, SendBroadcastTestRequest::class, PagedListRequest::class];

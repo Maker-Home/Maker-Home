@@ -148,7 +148,7 @@ final class ListAccessRecordsTest extends AreasTestCase
         $this->assertSame([$own, $roomTool], [$items[0]['area']['id'], $items[1]['tool']['id']]);
         $this->assertSame([null, null], [$items[0]['person'], $items[1]['person']], 'A steward who may not see names is given none.');
 
-        foreach (['areaId' => [$sibling, 'access.area.view'], 'toolId' => [$loneTool, 'access.tool.view'], 'hardwareId' => [$readers['building']['id'], 'access.hardware.view']] as $field => [$id, $permission]) {
+        foreach (['areaId' => [$sibling, 'access.area.view'], 'toolId' => [$loneTool, 'access.tool.view'], 'hardwareId' => [$readers['building']['id'], 'access.hardware.view', 'access.hardwareRelease.view']] as $field => [$id, $permission]) {
             $hidden = $this->list($field.'='.$id, $steward['headers']);
             $hidden->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', $permission);
             $this->assertSame($hidden->getContent(), $this->list($field.'='.$this->ids->next()->value, $steward['headers'])->getContent(), "A {$field} the steward may not see is refused as one that names nothing.");
@@ -165,8 +165,8 @@ final class ListAccessRecordsTest extends AreasTestCase
         $admin = $this->recordReader();
         $viewer = $this->admin([Area::Members->value => Level::Manage]);
         $this->list('', $viewer['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'access.record.view');
-        $maker = $this->admin([Area::Access->value => Level::Manage, Area::System->value => Level::Manage], [Permission::ReportsPersonalDataExport]);
-        $key = $this->makeKey($maker['headers'], ['access.record.view'], ['expiresAt' => now()->addDays(30)->utc()->format('Y-m-d\\TH:i:s\\Z')]);
+        $maker = $this->admin([Area::Access->value => Level::Manage, Area::System->value => Level::Manage], [Permission::ReportsReportRunExportPersonalData]);
+        $key = $this->makeKey($maker['headers'], ['access.accessRecord.view', 'access.toolSession.view'], ['expiresAt' => now()->addDays(30)->utc()->format('Y-m-d\\TH:i:s\\Z')]);
 
         $this->list('', $admin['headers'])->assertStatus(200);
         $this->reauthentications->given = false;
@@ -245,10 +245,10 @@ final class ListAccessRecordsTest extends AreasTestCase
         $this->scan($code, $atTool['key']);
         $this->scan($this->badgeOf($person), $atArea['key']);
         // The levels give the three with the record's own, so the caller who holds the record's alone is made here.
-        $this->app->instance(LimitedReach::class, new WithheldReach($this->app->make(LimitedReach::class), [Permission::AccessToolView, Permission::AccessAreaView, Permission::AccessHardwareView]));
+        $this->app->instance(LimitedReach::class, new WithheldReach($this->app->make(LimitedReach::class), [Permission::AccessToolView, Permission::AccessAreaView, Permission::AccessHardwareView, Permission::AccessHardwareReleaseView]));
 
         $held = $this->list('personId='.$person->public_id, $admin['headers'])->json('items');
-        foreach (['areaId' => [$areaId, 'access.area.view'], 'toolId' => [$toolId, 'access.tool.view'], 'hardwareId' => [$atTool['id'], 'access.hardware.view']] as $field => [$id, $permission]) {
+        foreach (['areaId' => [$areaId, 'access.area.view'], 'toolId' => [$toolId, 'access.tool.view'], 'hardwareId' => [$atTool['id'], 'access.hardware.view', 'access.hardwareRelease.view']] as $field => [$id, $permission]) {
             $this->list($field.'='.$id, $admin['headers'])->assertStatus(403)->assertJsonPath('error.permission', $permission);
         }
 

@@ -61,7 +61,7 @@ final class EventCategoriesScreensTest extends AdminScreenTestCase
      */
     private function signInKeepingCategories(): void
     {
-        $this->signInHolding(['events.category.manage']);
+        $this->signInHolding(['events.eventCategory.create', 'events.eventCategory.delete', 'events.eventCategory.edit']);
     }
 
     public function test_the_categories_are_a_table_with_new_rename_and_retire_for_a_person_who_manages_them(): void

@@ -92,7 +92,7 @@ final readonly class ShowPlace
             if ($tools instanceof Refusal) {
                 return $this->pages->refusedPage($tools, 'listTools', $place->name);
             }
-            if ($this->access->holds(PermissionKey::SystemRoleView)) {
+            if ($this->access->holds(PermissionKey::SystemRoleView, PermissionKey::SystemRoleMineView)) {
                 $stewards = $this->places->stewards();
                 if ($stewards instanceof Refusal) {
                     return $this->pages->refusedPage($stewards, 'listPermissionHolders', $place->name);

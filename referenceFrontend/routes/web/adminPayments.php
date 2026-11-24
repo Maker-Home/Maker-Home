@@ -36,9 +36,9 @@ Route::prefix('admin')->middleware(RequireSignIn::ALIAS)->name('admin.')->group(
     Route::get('/payments', ListPayments::class)->name('payments.index');
     Route::get('/payments/{paymentId}', ShowPayment::class)->where('paymentId', $id)->name('payments.show');
     Route::get('/payments/{paymentId}/refund', ShowRefundForm::class)->where('paymentId', $id)->name('payments.refund');
-    Route::post('/payments/{paymentId}/refundOrders', OrderRefund::class)->where('paymentId', $id)->name('payments.orderRefund');
+    Route::post('/payments/{paymentId}/refund', OrderRefund::class)->where('paymentId', $id)->name('payments.orderRefund');
     Route::get('/payments/{paymentId}/outsideRefund', ShowOutsideRefundForm::class)->where('paymentId', $id)->name('payments.outsideRefund');
-    Route::post('/payments/{paymentId}/outsideRefunds', RecordOutsideRefund::class)->where('paymentId', $id)->name('payments.recordOutsideRefund');
+    Route::post('/payments/{paymentId}/recordOutsideRefund', RecordOutsideRefund::class)->where('paymentId', $id)->name('payments.recordOutsideRefund');
     Route::post('/payments/{paymentId}/creditRelease', ReleaseCredit::class)->where('paymentId', $id)->name('payments.release');
     Route::post('/payments/{paymentId}/companyReference', SetCompanyReference::class)->where('paymentId', $id)->name('payments.companyReference');
     Route::get('/refundOrders/stuck', ListStuckRefunds::class)->name('refundOrders.stuck');

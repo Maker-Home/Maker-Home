@@ -31,7 +31,7 @@ final class ItemQuotesTest extends ItemsTestCase
         $item = $this->items->item(yearly: 6000, taxClassKey: $class->key);
         $term = $this->items->term($item, PlanTerm::Yearly);
 
-        $response = $this->callOperation('POST', '/api/v1/priceQuotes', ['type' => 'itemTerm', 'thingId' => $term->public_id]);
+        $response = $this->callOperation('POST', '/api/v1/quotePrice', ['type' => 'itemTerm', 'thingId' => $term->public_id]);
 
         $response->assertStatus(200)->assertJsonPath('lines.0.type', 'itemTerm')->assertJsonPath('lines.0.forId', $term->public_id)
             ->assertJsonPath('lines.0.words', $item->name.', by the year')->assertJsonPath('lines.0.listPrice', ['amount' => 6000, 'currency' => 'USD'])
@@ -45,7 +45,7 @@ final class ItemQuotesTest extends ItemsTestCase
         $item = $this->items->item(yearly: 6000, monthly: 600);
         $term = $this->items->term($item, PlanTerm::Monthly);
 
-        $this->callOperation('POST', '/api/v1/priceQuotes', ['type' => 'itemTerm', 'thingId' => $term->public_id])->assertStatus(200)
+        $this->callOperation('POST', '/api/v1/quotePrice', ['type' => 'itemTerm', 'thingId' => $term->public_id])->assertStatus(200)
             ->assertJsonPath('lines.0.words', $item->name.', by the month')->assertJsonPath('lines.0.taxes.0.name', 'Type tax')->assertJsonPath('total.amount', 630);
     }
 
@@ -76,9 +76,9 @@ final class ItemQuotesTest extends ItemsTestCase
         $items->change($takenOff, new ItemChange(terms: [new ItemPriceInput(ItemPriceTerm::Yearly, 6000)]));
 
         foreach ([$this->items->term($assigned, PlanTerm::Yearly)->public_id, $this->items->term($withdrawn, PlanTerm::Yearly)->public_id, $monthly->public_id, $withdrawn->public_id] as $thingId) {
-            $this->callOperation('POST', '/api/v1/priceQuotes', ['type' => 'itemTerm', 'thingId' => $thingId])->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
+            $this->callOperation('POST', '/api/v1/quotePrice', ['type' => 'itemTerm', 'thingId' => $thingId])->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
         }
-        $this->callOperation('POST', '/api/v1/priceQuotes', ['type' => 'itemTerm', 'thingId' => $this->items->term($takenOff, PlanTerm::Yearly)->public_id])->assertStatus(200);
+        $this->callOperation('POST', '/api/v1/quotePrice', ['type' => 'itemTerm', 'thingId' => $this->items->term($takenOff, PlanTerm::Yearly)->public_id])->assertStatus(200);
     }
 
     public function test_a_price_paid_once_of_an_item_that_is_no_donation_is_quoted_with_its_tax(): void
@@ -87,7 +87,7 @@ final class ItemQuotesTest extends ItemsTestCase
         $item = $this->items->soldOnce(once: 2500, monthly: 300, taxClassKey: $class->key);
         $once = $this->items->term($item, ItemPriceTerm::Once);
 
-        $this->callOperation('POST', '/api/v1/priceQuotes', ['type' => 'fee', 'thingId' => $once->public_id])->assertStatus(200)
+        $this->callOperation('POST', '/api/v1/quotePrice', ['type' => 'fee', 'thingId' => $once->public_id])->assertStatus(200)
             ->assertJsonPath('lines.0.type', 'fee')->assertJsonPath('lines.0.forId', $once->public_id)->assertJsonPath('lines.0.words', $item->name)
             ->assertJsonPath('lines.0.listPrice', ['amount' => 2500, 'currency' => 'USD'])
             ->assertJsonPath('lines.0.taxes', [['name' => 'Sales tax', 'rateMillionths' => 75000, 'amount' => ['amount' => 188, 'currency' => 'USD']]])
@@ -95,7 +95,7 @@ final class ItemQuotesTest extends ItemsTestCase
         $monthly = $this->items->term($item, ItemPriceTerm::Monthly);
         $donation = $this->items->term($this->items->donation(once: 500), ItemPriceTerm::Once);
         foreach ([[$monthly->public_id, 'fee'], [$once->public_id, 'itemTerm'], [$donation->public_id, 'fee']] as [$thingId, $type]) {
-            $this->callOperation('POST', '/api/v1/priceQuotes', ['type' => $type, 'thingId' => $thingId])->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
+            $this->callOperation('POST', '/api/v1/quotePrice', ['type' => $type, 'thingId' => $thingId])->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
         }
     }
 }

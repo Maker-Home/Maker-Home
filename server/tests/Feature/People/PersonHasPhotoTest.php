@@ -43,12 +43,12 @@ final class PersonHasPhotoTest extends PersonProfileTestCase
         $this->photo($person);
         ['guardian' => $guardian, 'minor' => $minor] = $this->people->guardianAndMinor();
         $this->photo($minor);
-        [, $admin] = $this->signedIn([Permission::MembersPersonView]);
+        [, $admin] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         [, $asGuardian] = $this->signedIn(person: $guardian);
 
         $this->assertTrue($this->hasPhoto($person, $admin));
         $this->assertTrue($this->hasPhoto($minor, $asGuardian));
-        $this->assertTrue($this->hasPhoto($person, $this->key([Permission::MembersPersonView])));
+        $this->assertTrue($this->hasPhoto($person, $this->key([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView])));
     }
 
     public function test_a_caller_who_would_be_refused_the_photo_is_not_told_one_exists(): void
@@ -73,8 +73,8 @@ final class PersonHasPhotoTest extends PersonProfileTestCase
         [, $asPayer] = $this->signedIn(person: $payer);
         [, $asAdult] = $this->signedIn(person: $adult);
         [, $asMinor] = $this->signedIn(person: $minor);
-        [, $admin] = $this->signedIn([Permission::MembersPersonView]);
-        $key = $this->key([Permission::MembersPersonView]);
+        [, $admin] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        $key = $this->key([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $callers = ['the payer' => $asPayer, 'the adult' => $asAdult, 'a person under 18' => $asMinor, 'an admin' => $admin, 'a key' => $key];
         $compared = 0;
 
@@ -140,7 +140,7 @@ final class PersonHasPhotoTest extends PersonProfileTestCase
     private function key(array $permissions): array
     {
         $maker = $this->people->person();
-        $this->give($maker, [Permission::SystemIntegrationKeyManage, ...$permissions]);
+        $this->give($maker, [Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace, ...$permissions]);
         $made = DB::transaction(fn (): MadeKey => $this->app->make(IntegrationKeyService::class)->make('Photo key '.$this->unknownId()->value, $permissions, null, null, $maker->publicId()));
 
         return ['MH-Integration-Key' => $made->text->text()];
@@ -151,7 +151,7 @@ final class PersonHasPhotoTest extends PersonProfileTestCase
      */
     private function readyCaller(): Caller
     {
-        [$admin] = $this->signedIn([Permission::MembersPersonView]);
+        [$admin] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
 
         return $this->app->make(CallerFixture::class)->caller($admin);
     }

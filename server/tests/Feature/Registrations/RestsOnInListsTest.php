@@ -54,7 +54,7 @@ final class RestsOnInListsTest extends OnItsWayTestCase
         $member = $this->member();
         $seat = $this->registrations->registered($earlier, $member)->registrations[0];
         $resting = $this->registrations->registered($later, $member)->registrations[0];
-        [, $admin] = $this->signedIn([Permission::EventsRegistrationViewAll, Permission::MembersPersonView]);
+        [, $admin] = $this->signedIn([Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
 
         $this->callOperation('GET', '/api/v1/events/'.$later->public_id.'/registrations', headers: $admin)->assertStatus(200)
             ->assertJsonPath('items.0.id', $resting->public_id)

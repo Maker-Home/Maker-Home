@@ -81,7 +81,7 @@ final readonly class ShowPersonActivity
             'maySuspend' => $this->access->holds(PermissionKey::MembersPersonSuspend),
             'mayReset' => $this->access->holds(PermissionKey::MembersSecondFactorReset),
             'mayMerge' => $this->access->holds(PermissionKey::MembersPersonList) && ($this->access->holds(PermissionKey::MembersPersonMerge) || $this->access->holds(PermissionKey::MembersPersonMergeWithSignIn)),
-            'mayViewAudit' => $this->access->holds(PermissionKey::SystemAuditView),
+            'mayViewAudit' => $this->access->holds(PermissionKey::SystemAuditEntryView),
             'activity' => $activity,
             'types' => $types,
         ])->render());

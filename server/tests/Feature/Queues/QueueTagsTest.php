@@ -58,7 +58,7 @@ final class QueueTagsTest extends QueuesTestCase
         $item = fn (): string => $list.'/'.$this->minorWithoutGuardian()->public_id;
         $taken = function () use ($item, $worker): string {
             $read = $item();
-            $this->callOperationFromRead('PUT', $read.'/taker', headers: $worker['headers'])->assertStatus(200);
+            $this->callOperationFromRead('POST', $read.'/take', headers: $worker['headers'])->assertStatus(200);
 
             return $read;
         };
@@ -67,8 +67,8 @@ final class QueueTagsTest extends QueuesTestCase
         };
         $stored = static fn (string $read): array => DB::table('queue_item_takes')->where('record_reference', basename($read))->get()->map(static fn (object $row): array => (array) $row)->all();
         $writes = [
-            'takeQueueItem' => ['record' => $item, 'write' => fn (string $read, array $headers): TestResponse => $this->callOperation('PUT', $read.'/taker', headers: $headers), 'meanwhile' => $noted, 'stored' => $stored, 'row' => $list],
-            'releaseQueueItem' => ['record' => $taken, 'write' => fn (string $read, array $headers): TestResponse => $this->callOperation('DELETE', $read.'/taker', headers: $headers), 'meanwhile' => $noted, 'stored' => $stored, 'row' => $list],
+            'takeQueueItem' => ['record' => $item, 'write' => fn (string $read, array $headers): TestResponse => $this->callOperation('POST', $read.'/take', headers: $headers), 'meanwhile' => $noted, 'stored' => $stored, 'row' => $list],
+            'releaseQueueItem' => ['record' => $taken, 'write' => fn (string $read, array $headers): TestResponse => $this->callOperation('POST', $read.'/release', headers: $headers), 'meanwhile' => $noted, 'stored' => $stored, 'row' => $list],
         ];
 
         $this->assertRefusedWithoutTag($writes, $worker['headers']);

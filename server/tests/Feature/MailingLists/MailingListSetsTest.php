@@ -30,7 +30,7 @@ final class MailingListSetsTest extends MailingListsTestCase
 {
     public function test_each_set_says_the_type_of_record_it_is_chosen_with(): void
     {
-        [, $as] = $this->signedIn([Permission::MessagesListView]);
+        [, $as] = $this->signedIn([Permission::MessagesMailingListView]);
 
         $sets = (array) $this->callOperation('GET', '/api/v1/peopleSets?limit=200', headers: $as)->assertStatus(200)->json('items');
 
@@ -43,7 +43,7 @@ final class MailingListSetsTest extends MailingListsTestCase
 
     public function test_a_list_names_the_record_of_its_set_and_null_for_one_no_longer_on_record(): void
     {
-        [, $as] = $this->signedIn([Permission::MessagesListView]);
+        [, $as] = $this->signedIn([Permission::MessagesMailingListView]);
         $role = $this->role([]);
         $named = $this->lists->computed(new PeopleSetChoice(PeopleSetKey::RoleHolders, $role->public_id));
         $gone = $this->lists->computed(new PeopleSetChoice(PeopleSetKey::RoleHolders, $this->role([])->public_id));
@@ -61,7 +61,7 @@ final class MailingListSetsTest extends MailingListsTestCase
 
     public function test_a_page_of_lists_names_every_record_in_one_statement_for_each_set(): void
     {
-        [, $as] = $this->signedIn([Permission::MessagesListView]);
+        [, $as] = $this->signedIn([Permission::MessagesMailingListView]);
         $this->lists->computed(new PeopleSetChoice(PeopleSetKey::RoleHolders, $this->role([])->public_id));
         $few = $this->rolesNamedOnAPage($as);
         foreach (range(1, 4) as $more) {
@@ -73,7 +73,7 @@ final class MailingListSetsTest extends MailingListsTestCase
 
     public function test_a_page_of_members_names_every_person_in_a_fixed_number_of_statements(): void
     {
-        [, $as] = $this->signedIn([Permission::MessagesListViewMembers, Permission::MembersPersonView]);
+        [, $as] = $this->signedIn([Permission::MessagesMailingListMemberView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $holders = [$this->holder(), $this->holder()];
         $role = $this->role($holders);
         $list = $this->lists->computed(new PeopleSetChoice(PeopleSetKey::RoleHolders, $role->public_id));

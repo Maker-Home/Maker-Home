@@ -11,7 +11,6 @@
 
 declare(strict_types=1);
 
-use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
@@ -21,6 +20,7 @@ use App\Http\Controllers\Api\Closures\DeclareClosure;
 use App\Http\Controllers\Api\Closures\LiftClosure;
 use App\Http\Controllers\Api\Closures\ListClosures;
 use App\Http\Controllers\Api\Closures\ReadClosure;
+use App\Http\Middleware\AlsoAsks;
 use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
@@ -33,13 +33,13 @@ use App\Http\Middleware\RequireIfMatch;
 use Illuminate\Support\Facades\Route;
 
 $view = [
-    CheckPermission::using(Permission::EventsClosureView),
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ];
 $declare = [
-    CheckPermission::using(Permission::EventsClosureDeclare),
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
@@ -47,7 +47,7 @@ $declare = [
 
 Route::get('/closures', [ListClosures::class, '__invoke'])->middleware($view);
 Route::post('/closures', [DeclareClosure::class, '__invoke'])->middleware([
-    ...$declare,
+    ...$declare, AlsoAsks::using('messages.broadcast.send'),
     DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::EventEnded, RefusalCode::NotFound, RefusalCode::Unavailable, RefusalCode::PermissionMissing, RefusalCode::NoWorkingChannel, RefusalCode::SettingsNeeded),
     KeepIdempotency::class,
     // A closure sent twice declares once, cancels each class once and posts one announcement.
@@ -56,8 +56,8 @@ Route::post('/closures', [DeclareClosure::class, '__invoke'])->middleware([
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::get('/closures/{closureId}', [ReadClosure::class, '__invoke'])->middleware($view);
-Route::post('/closures/{closureId}/reopening', [LiftClosure::class, '__invoke'])->middleware([
-    ...$declare,
+Route::post('/closures/{closureId}/lift', [LiftClosure::class, '__invoke'])->middleware([
+    ...$declare, AlsoAsks::using('messages.broadcast.send'),
     DeclareRefusals::using(RefusalCode::Unavailable, RefusalCode::PermissionMissing, RefusalCode::NoWorkingChannel, RefusalCode::SettingsNeeded, RefusalCode::UnknownReference),
     KeepIdempotency::class,
     // A lifting sent twice posts one reopening announcement.

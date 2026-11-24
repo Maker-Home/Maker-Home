@@ -32,9 +32,9 @@ enum InstructorEditableField: string
     public function ownSetPermission(): Permission
     {
         return match ($this) {
-            self::PrivatePhoto => Permission::MembersPrivatePhotoSet,
-            self::DateOfBirth => Permission::MembersPersonCorrect,
-            self::EmergencyContact, self::ProfileField => Permission::MembersPersonUpdate,
+            self::PrivatePhoto => Permission::MembersPrivatePhotoEdit,
+            self::DateOfBirth => Permission::MembersDateOfBirthEdit,
+            self::EmergencyContact, self::ProfileField => Permission::MembersPersonEdit,
         };
     }
 }

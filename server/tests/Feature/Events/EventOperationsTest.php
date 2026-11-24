@@ -97,7 +97,7 @@ final class EventOperationsTest extends EventsTestCase
     public function test_an_unknown_event_is_not_found_and_a_caller_without_the_permission_is_refused(): void
     {
         [, $as] = $this->admin();
-        [, $member] = $this->signedIn([Permission::EventsEventViewAll]);
+        [, $member] = $this->signedIn([Permission::EventsEventView, Permission::EventsEventPublisherView]);
         $category = $this->ground->category();
         $event = $this->events->event('Guarded', [$category], null, $this->at(5), publish: false);
         $unknown = $this->unknownId()->value;
@@ -108,7 +108,7 @@ final class EventOperationsTest extends EventsTestCase
         $this->callOperation('GET', '/api/v1/events/'.$unknown)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $member)->assertStatus(200);
         $this->callOperationFromRead('PATCH', '/api/v1/events/'.$event->public_id, ['title' => 'New'], $member)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/publication', null, $member)->assertStatus(403);
+        $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/publish', null, $member)->assertStatus(403);
         $this->callOperation('GET', '/api/v1/events/'.$event->public_id)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
 
         $this->assertSame('Guarded', $this->fresh($event)->title);
@@ -231,14 +231,14 @@ final class EventOperationsTest extends EventsTestCase
         $id = (string) $this->callOperationFromRead('POST', '/api/v1/events', ['title' => 'Not whole', 'categoryIds' => [$category->id]], [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])->assertStatus(201)->json('id');
         $path = '/api/v1/events/'.$id;
 
-        $refused = $this->callOperationFromRead('POST', $path.'/publication', null, $as)->assertStatus(422)->assertJsonPath('error.code', 'eventIncomplete');
+        $refused = $this->callOperationFromRead('POST', $path.'/publish', null, $as)->assertStatus(422)->assertJsonPath('error.code', 'eventIncomplete');
         $this->assertEqualsCanonicalizing(['meetings', 'place', 'prices.member', 'prices.nonmember'], array_keys((array) $refused->json('error.fields')));
         $this->callOperationFromRead('PUT', $path.'/meetings', ['meetings' => [['startsAt' => self::iso($this->at(3)), 'endsAt' => self::iso($this->at(3, 21))]], 'place' => ['type' => 'area', 'areaId' => $area->id]], $as)->assertStatus(200);
         $this->callOperationFromRead('PATCH', $path, ['prices' => ['member' => ['amount' => 0, 'currency' => $this->money(0)->currency], 'nonmember' => ['amount' => 1000, 'currency' => $this->money(0)->currency]]], $as)->assertStatus(200);
         $this->assertSame([], $this->eventHooks(), 'Nothing is announced for a draft.');
 
-        $this->callOperationFromRead('POST', $path.'/publication', null, $as)->assertStatus(200)->assertJsonPath('state', 'published');
-        $this->callOperationFromRead('POST', $path.'/publication', null, $as)->assertStatus(200)->assertJsonPath('state', 'published');
+        $this->callOperationFromRead('POST', $path.'/publish', null, $as)->assertStatus(200)->assertJsonPath('state', 'published');
+        $this->callOperationFromRead('POST', $path.'/publish', null, $as)->assertStatus(200)->assertJsonPath('state', 'published');
 
         $this->assertSame([[HookName::EventPublished, ['eventId' => $id], []]], $this->eventHooks());
         $this->assertContains($id, $this->listed($this->span($category->id)));
@@ -293,11 +293,11 @@ final class EventOperationsTest extends EventsTestCase
 
         $this->callOperationFromRead('POST', $path.'/cancellation', ['reason' => 'The instructor is ill.'], $as)->assertStatus(200)->assertJsonPath('state', 'canceled')->assertJsonPath('cancellation.reason', 'The instructor is ill.');
         $this->callOperationFromRead('POST', $path.'/cancellation', ['reason' => 'Again.'], $as)->assertStatus(200)->assertJsonPath('cancellation.reason', 'The instructor is ill.');
-        $this->callOperationFromRead('POST', '/api/v1/events/'.$draft->public_id.'/cancellation', ['reason' => 'Not needed.'], $as)->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/events/'.$draft->public_id.'/cancel', ['reason' => 'Not needed.'], $as)->assertStatus(200);
 
         $this->assertSame([[HookName::EventCanceled, ['eventId' => $event->public_id], []]], $this->eventHooks());
         $this->callOperationFromRead('PATCH', $path, ['title' => 'Back'], $as)->assertStatus(409)->assertJsonPath('error.code', 'eventCanceled');
-        $this->callOperationFromRead('POST', $path.'/publication', null, $as)->assertStatus(409)->assertJsonPath('error.code', 'eventCanceled');
+        $this->callOperationFromRead('POST', $path.'/publish', null, $as)->assertStatus(409)->assertJsonPath('error.code', 'eventCanceled');
         $this->callOperation('GET', '/api/v1/events/'.$event->public_id)->assertStatus(200)->assertJsonPath('cancellation.reason', 'The instructor is ill.');
         $this->assertContains($event->public_id, $this->listed($this->span($category->id)), 'A canceled event stays on the calendar, marked, until it is over.');
     }
@@ -309,7 +309,7 @@ final class EventOperationsTest extends EventsTestCase
         $this->travelTo($this->at(3));
         [, $as] = $this->admin();
 
-        $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/cancellation', ['reason' => 'Late.'], $as)->assertStatus(409)->assertJsonPath('error.code', 'eventEnded');
+        $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/cancel', ['reason' => 'Late.'], $as)->assertStatus(409)->assertJsonPath('error.code', 'eventEnded');
         $this->callOperationFromRead('PUT', '/api/v1/events/'.$event->public_id.'/meetings', ['meetings' => [['startsAt' => self::iso($this->at(5)), 'endsAt' => self::iso($this->at(5, 20))]], 'place' => ['type' => 'online', 'onlineLink' => 'https://meet.example.org/x'], 'reason' => 'Again.'], $as)
             ->assertStatus(409)->assertJsonPath('error.code', 'eventEnded');
         $this->callOperation('GET', '/api/v1/events/'.$event->public_id)->assertStatus(200)->assertJsonPath('over', true);
@@ -352,8 +352,8 @@ final class EventOperationsTest extends EventsTestCase
             ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['meetings.0.id']]]);
         $this->callOperationFromRead('PUT', "/api/v1/events/{$unknown}/meetings", $meetings, $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->callOperationFromRead('POST', $path.'/cancellation', ['reason' => 'No.', 'refund' => true], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['refund']]]);
-        $this->callOperationFromRead('POST', $path.'/repeats', ['recurrence' => ['frequency' => 'weekly', 'count' => 368]], [...$as, 'Idempotency-Key' => 'repeat-'.$unknown])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['recurrence.count']]]);
-        $this->callOperationFromRead('POST', "/api/v1/events/{$unknown}/repeats", ['recurrence' => ['frequency' => 'weekly', 'count' => 2]], [...$as, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])->assertStatus(404);
+        $this->callOperationFromRead('POST', $path.'/repeat', ['recurrence' => ['frequency' => 'weekly', 'count' => 368]], [...$as, 'Idempotency-Key' => 'repeat-'.$unknown])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['recurrence.count']]]);
+        $this->callOperationFromRead('POST', "/api/v1/events/{$unknown}/repeat", ['recurrence' => ['frequency' => 'weekly', 'count' => 2]], [...$as, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])->assertStatus(404);
         $this->callOperation('GET', '/api/v1/managedEvents?status=draft', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['status']]]);
 
         $this->assertNull($this->fresh($event)->canceled_at);

@@ -97,7 +97,7 @@ abstract class TeachingOffersTestCase extends ClassDemandTestCase
      */
     protected function accept(string $offerId, array $body, array $as, ?string $key = null): TestResponse
     {
-        return $this->callOperationFromRead('POST', '/api/v1/teachingOffers/'.$offerId.'/acceptance', $body, [...$as, 'Idempotency-Key' => $key ?? 'accept-'.$this->unknownId()->value]);
+        return $this->callOperationFromRead('POST', '/api/v1/teachingOffers/'.$offerId.'/accept', $body, [...$as, 'Idempotency-Key' => $key ?? 'accept-'.$this->unknownId()->value]);
     }
 
     /**
@@ -144,7 +144,7 @@ abstract class TeachingOffersTestCase extends ClassDemandTestCase
      */
     protected function eventsAdmin(): array
     {
-        return $this->signedIn([Permission::EventsTeachingOfferView, Permission::EventsTeachingOfferDecide, Permission::EventsEventManage, Permission::EventsEventViewAll, Permission::MembersPersonView, Permission::EventsCourseView, Permission::EventsDemandView]);
+        return $this->signedIn([Permission::EventsTeachingOfferView, Permission::EventsTeachingOfferAccept, Permission::EventsTeachingOfferDecline, Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::EventsCourseView, Permission::EventsDemandView]);
     }
 
     /**

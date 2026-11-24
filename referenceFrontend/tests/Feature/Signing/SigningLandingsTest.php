@@ -81,18 +81,18 @@ final class SigningLandingsTest extends SigningTestCase
 
     public function test_a_link_is_exchanged_its_token_kept_and_goes_on_to_the_requests_page(): void
     {
-        $this->api->answer('POST', '/api/v1/linkExchanges', 201, $this->exchanged());
+        $this->api->answer('POST', '/api/v1/linkSessions', 201, $this->exchanged());
 
         $this->get('/sign/open?secret='.self::LINK_SECRET)
             ->assertStatus(303)->assertRedirect('/sign/'.$this->requestId)->assertHeader('Referrer-Policy', 'no-referrer');
 
-        $this->assertSame(['secret' => self::LINK_SECRET], $this->api->callsTo('POST', '/api/v1/linkExchanges')[0]['body']);
+        $this->assertSame(['secret' => self::LINK_SECRET], $this->api->callsTo('POST', '/api/v1/linkSessions')[0]['body']);
         $this->assertSame(self::LINK_TOKEN, session(LinkTokens::SESSION)['signatureRequest '.$this->requestId]['token'] ?? null);
     }
 
     public function test_a_link_of_another_type_goes_to_the_page_that_says_it_no_longer_works_and_keeps_nothing(): void
     {
-        $this->api->answer('POST', '/api/v1/linkExchanges', 201, $this->exchanged('manageRegistration'));
+        $this->api->answer('POST', '/api/v1/linkSessions', 201, $this->exchanged('manageRegistration'));
 
         $this->get('/sign/open?secret='.self::LINK_SECRET)->assertStatus(303)->assertRedirect('/sign/notWorking');
 
@@ -101,13 +101,13 @@ final class SigningLandingsTest extends SigningTestCase
 
     public function test_a_refused_exchange_and_a_link_with_no_secret_go_to_the_page_that_says_it_no_longer_works(): void
     {
-        $this->api->answer('POST', '/api/v1/linkExchanges', 401, A::refusal('linkRefused', 'This link does not work any more.'));
+        $this->api->answer('POST', '/api/v1/linkSessions', 401, A::refusal('linkRefused', 'This link does not work any more.'));
 
         $this->get('/sign/open?secret='.self::LINK_SECRET)->assertStatus(303)->assertRedirect('/sign/notWorking');
         $this->get('/sign/open')->assertStatus(303)->assertRedirect('/sign/notWorking');
         $this->get('/sign/open?secret='.str_repeat('a', 201))->assertStatus(303)->assertRedirect('/sign/notWorking');
 
-        $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/linkExchanges'));
+        $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/linkSessions'));
         $this->assertNull(session(LinkTokens::SESSION));
     }
 

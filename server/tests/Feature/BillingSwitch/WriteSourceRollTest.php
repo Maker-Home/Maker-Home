@@ -220,8 +220,8 @@ final class WriteSourceRollTest extends SourceRollWritesTestCase
         $last = $this->lastWriteOf($person);
         $this->assertSame([SourceRollWriteOutcome::WouldWrite, SourceRollWanted::InForce, MembershipTermDays::after($today, 10)], [$last->outcome, $last->wanted, $last->paidThrough]);
         $this->assertSame(1, $this->keptRowsOf($person), 'Kept once, not every hour.');
-        [$worker, $as] = $this->signedIn([Permission::MembersPersonView, Permission::MembersMembershipView]);
-        [, $manager] = $this->signedIn([Permission::SystemQueueManage]);
+        [$worker, $as] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView]);
+        [, $manager] = $this->signedIn([Permission::SystemQueueEdit, Permission::SystemQueueView]);
         $role = $this->stored(Role::class)->whereKey($this->stored(RoleGrant::class)->where('person_id', $worker->id)->sole()->role_id)->sole();
         $this->callOperationFromRead('PATCH', '/api/v1/queues/'.QueueKey::SourceOutOfStep->value, ['roleIds' => [$role->public_id]], $manager)->assertStatus(200);
         $listed = $this->callOperation('GET', '/api/v1/queues/'.QueueKey::SourceOutOfStep->value.'/items?limit=200', headers: $as);

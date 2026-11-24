@@ -54,11 +54,13 @@ final readonly class InvoiceActivitySource implements ActivitySource
 
     /**
      * The permission that shows its lines: seeing the person's invoices.
+     *
+     * @return list<Permission>
      */
     #[\Override]
-    public function permission(): Permission
+    public function permissions(): array
     {
-        return Permission::MoneyInvoiceView;
+        return [Permission::MoneyInvoiceView, Permission::MoneyInvoiceMineView];
     }
 
     /**

@@ -85,7 +85,7 @@ final class CalendarYoursTest extends RegistrationsTestCase
         $this->travelTo(CarbonImmutable::now()->addHours(21));
         $this->assertFalse($read(), 'Once the event has started, it is not.');
         [, $as] = $this->signedIn(person: $member);
-        $this->callOperationFromRead('POST', '/api/v1/eventRegistrations/'.$registration->public_id.'/cancellation', [], $as)->assertStatus(409)->assertJsonPath('error.code', 'registrationClosed');
+        $this->callOperationFromRead('POST', '/api/v1/eventRegistrations/'.$registration->public_id.'/cancel', [], $as)->assertStatus(409)->assertJsonPath('error.code', 'registrationClosed');
     }
 
     public function test_a_registration_read_says_whether_it_may_be_canceled_as_yours_does_and_until_when(): void
@@ -121,7 +121,7 @@ final class CalendarYoursTest extends RegistrationsTestCase
         $this->work();
         [, $as] = $this->signedIn(person: $member);
 
-        $this->callOperationFromRead('POST', '/api/v1/eventRegistrations/'.$registration->public_id.'/cancellation', [], $as)->assertStatus(200)
+        $this->callOperationFromRead('POST', '/api/v1/eventRegistrations/'.$registration->public_id.'/cancel', [], $as)->assertStatus(200)
             ->assertJsonPath('registration.mayCancel', false);
         $this->callOperation('GET', '/api/v1/eventRegistrations/'.$registration->public_id, headers: $as)->assertStatus(200)->assertJsonPath('mayCancel', false);
     }
@@ -249,7 +249,7 @@ final class CalendarYoursTest extends RegistrationsTestCase
 
     public function test_an_event_takes_its_terms_and_closing_moment_and_registering_keeps_to_them(): void
     {
-        [, $admin] = $this->signedIn([Permission::EventsEventManage, Permission::EventsEventViewAll]);
+        [, $admin] = $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView]);
         $this->settings->set(EventTermsSettings::CANCEL_HOURS_BEFORE, 48);
         $closes = CarbonImmutable::instance($this->at(6))->subDay();
         $course = $this->ground->membersCourse($this->money(0), 4);

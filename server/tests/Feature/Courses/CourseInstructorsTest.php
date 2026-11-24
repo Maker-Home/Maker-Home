@@ -80,7 +80,7 @@ final class CourseInstructorsTest extends CoursesTestCase
 
     public function test_a_caller_who_manages_the_course_but_may_not_grant_is_refused_and_nothing_is_made(): void
     {
-        [, $as] = $this->signedIn([Permission::EventsCourseManage, Permission::EventsCourseView, Permission::MembersPersonView]);
+        [, $as] = $this->signedIn([Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete, Permission::EventsCourseView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $course = $this->courses->forMembers();
         $person = $this->people->person();
 
@@ -89,13 +89,13 @@ final class CourseInstructorsTest extends CoursesTestCase
 
         [, $admin] = $this->courseAdmin();
         $this->callOperationFromRead('PUT', $this->pathOf($course, $this->people->person()), headers: $admin)->assertStatus(200);
-        $this->callOperationFromRead('PUT', $this->pathOf($course, $person), headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'certifications.holding.grant');
+        $this->callOperationFromRead('PUT', $this->pathOf($course, $person), headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'certifications.certificationHolding.create');
         $this->assertFalse($this->stored(CertificationHolding::class)->where('person_id', $person->id)->exists());
     }
 
     public function test_a_caller_who_may_grant_but_does_not_manage_the_course_is_refused(): void
     {
-        [, $as] = $this->signedIn([Permission::EventsCourseView, Permission::CertificationsCertificationManage, Permission::CertificationsHoldingGrant, Permission::CertificationsHoldingRevoke, Permission::MembersPersonView]);
+        [, $as] = $this->signedIn([Permission::EventsCourseView, Permission::CertificationsCertificationCreate, Permission::CertificationsCertificationDelete, Permission::CertificationsCertificationEdit, Permission::CertificationsCertificationDocumentCreate, Permission::CertificationsCertificationHoldingCreate, Permission::CertificationsCertificationHoldingRevoke, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $course = $this->courses->forMembers();
         $person = $this->people->person();
         [, $admin] = $this->courseAdmin();
@@ -122,7 +122,7 @@ final class CourseInstructorsTest extends CoursesTestCase
         $this->assertTrue($instructors->add(null, $course, $revoked));
         [, $as] = $this->courseAdmin();
         $holding = $this->stored(CertificationHolding::class)->where('person_id', $revoked->id)->sole();
-        $this->callOperationFromRead('PUT', '/api/v1/certificationHoldings/'.$holding->public_id.'/revocation', ['reason' => 'Unsafe at the machine.'], $as)->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/certificationHoldings/'.$holding->public_id.'/revoke', ['reason' => 'Unsafe at the machine.'], $as)->assertStatus(200);
         $this->travelTo(now()->addDays(4));
         [, $as] = $this->courseAdmin();
 
@@ -221,15 +221,15 @@ final class CourseInstructorsTest extends CoursesTestCase
         $course = $this->courses->forMembers();
         $person = $this->people->person();
         $this->assertTrue($this->app->make(CourseInstructors::class)->add(null, $course, $person));
-        [, $as] = $this->signedIn([Permission::EventsCourseManage, Permission::EventsCourseView, Permission::CertificationsHoldingGrant, Permission::MembersPersonView]);
+        [, $as] = $this->signedIn([Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete, Permission::EventsCourseView, Permission::CertificationsCertificationHoldingCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
 
-        $this->callOperationFromRead('DELETE', $this->pathOf($course, $person), headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'certifications.holding.revoke');
+        $this->callOperationFromRead('DELETE', $this->pathOf($course, $person), headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'certifications.certificationHolding.revoke');
         $this->assertNull($this->stored(CertificationHolding::class)->where('person_id', $person->id)->sole()->revoked_at);
     }
 
     public function test_the_first_addition_by_a_caller_who_may_grant_and_may_not_define_is_refused_and_nothing_is_made(): void
     {
-        [, $as] = $this->signedIn([Permission::EventsCourseManage, Permission::EventsCourseView, Permission::CertificationsHoldingGrant, Permission::MembersPersonView]);
+        [, $as] = $this->signedIn([Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete, Permission::EventsCourseView, Permission::CertificationsCertificationHoldingCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $course = $this->courses->forMembers();
         $certifications = $this->stored(Certification::class)->count();
 
@@ -243,7 +243,7 @@ final class CourseInstructorsTest extends CoursesTestCase
         $course = $this->courses->forMembers();
         $listed = $this->people->person();
         $this->assertTrue($this->app->make(CourseInstructors::class)->add(null, $course, $listed));
-        [, $as] = $this->signedIn([Permission::EventsCourseManage, Permission::EventsCourseView, Permission::CertificationsCertificationManage, Permission::CertificationsHoldingGrant, Permission::CertificationsHoldingRevoke]);
+        [, $as] = $this->signedIn([Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete, Permission::EventsCourseView, Permission::CertificationsCertificationCreate, Permission::CertificationsCertificationDelete, Permission::CertificationsCertificationEdit, Permission::CertificationsCertificationDocumentCreate, Permission::CertificationsCertificationHoldingCreate, Permission::CertificationsCertificationHoldingRevoke]);
         $nobody = '/api/v1/courses/'.$course->public_id.'/instructors/'.$this->unknownId()->value;
         $unseen = $this->people->person();
 
@@ -262,7 +262,7 @@ final class CourseInstructorsTest extends CoursesTestCase
      */
     private function courseAdmin(): array
     {
-        return $this->signedIn([Permission::EventsCourseManage, Permission::EventsCourseView, Permission::CertificationsCertificationView, Permission::CertificationsCertificationManage, Permission::CertificationsHoldingGrant, Permission::CertificationsHoldingRevoke, Permission::MembersPersonView]);
+        return $this->signedIn([Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete, Permission::EventsCourseView, Permission::CertificationsCertificationView, Permission::CertificationsCertificationCreate, Permission::CertificationsCertificationDelete, Permission::CertificationsCertificationEdit, Permission::CertificationsCertificationDocumentCreate, Permission::CertificationsCertificationHoldingCreate, Permission::CertificationsCertificationHoldingRevoke, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
     }
 
     /**

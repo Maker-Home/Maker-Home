@@ -119,11 +119,13 @@ final readonly class IncludedUnitsReport implements ReportDefinition
 
     /**
      * The permission under which an item's included units are shown.
+     *
+     * @return list<Permission>
      */
     #[\Override]
-    public function permission(): Permission
+    public function permissions(): array
     {
-        return Permission::MoneyItemManage;
+        return [Permission::MembersItemEdit];
     }
 
     /**

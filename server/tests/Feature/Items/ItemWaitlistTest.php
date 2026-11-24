@@ -81,7 +81,7 @@ final class ItemWaitlistTest extends ItemWaitlistsTestCase
         $entry = $this->joined($item, $member);
         $this->items->unit($item);
         $this->assertNotNull($this->fresh($entry)->offer_expires_at);
-        $made = KeysAlone::make($this->app, $this->people, [Permission::MembersRecurringItemAssign, Permission::MoneyInvoicePay, Permission::MembersPersonView, Permission::MembersMembershipView, Permission::MoneyAccountView]);
+        $made = KeysAlone::make($this->app, $this->people, [Permission::MembersRecurringItemCreate, Permission::MoneyInvoicePay, Permission::MoneyCheckoutCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MoneyAccountView]);
 
         $this->callOperation('POST', '/api/v1/recurringItems', ['personId' => $member->public_id, 'itemPriceId' => $this->yearly($item)->public_id], KeysAlone::headers($made))->assertStatus(202);
 

@@ -28,7 +28,7 @@ final class ToolSessionScreensTest extends AdminScreenTestCase
 
     public function test_a_new_tools_form_starts_at_on_and_off_and_four_hours_and_sends_both_as_the_operation_takes_them(): void
     {
-        $this->signInHolding(['access.tool.view', 'access.tool.manage']);
+        $this->signInHolding(['access.tool.view', 'access.tool.create', 'access.tool.delete', 'access.tool.edit']);
         $this->api->answer('GET', '/api/v1/areas', 200, A::list([]));
 
         $form = $this->get('/admin/tools/new');
@@ -42,7 +42,7 @@ final class ToolSessionScreensTest extends AdminScreenTestCase
 
     public function test_an_edited_tools_form_starts_at_what_it_holds_and_sends_both(): void
     {
-        $this->signInHolding(['access.tool.view', 'access.tool.manage', 'access.area.view']);
+        $this->signInHolding(['access.tool.view', 'access.tool.create', 'access.tool.delete', 'access.tool.edit', 'access.area.view']);
         $this->api->answer('GET', '/api/v1/areas', 200, A::list([]));
         $this->api->answer('GET', self::TOOL, 200, ['sessionMode' => 'onOnly', 'sessionSeconds' => 5400] + P::tool('laser', 'Laser cutter'));
 
@@ -56,7 +56,7 @@ final class ToolSessionScreensTest extends AdminScreenTestCase
 
     public function test_a_refused_time_limit_is_drawn_beside_its_field_in_the_servers_words(): void
     {
-        $this->signInHolding(['access.tool.view', 'access.tool.manage']);
+        $this->signInHolding(['access.tool.view', 'access.tool.create', 'access.tool.delete', 'access.tool.edit']);
         $this->api->fallback('GET', '/api/v1/areas', 200, A::list([]));
         $this->api->answer('POST', '/api/v1/tools', 400, A::refusal('malformed', 'Check the time limit.', ['sessionSeconds' => 'A session runs from 1 minute to 24 hours.']));
 
@@ -70,7 +70,7 @@ final class ToolSessionScreensTest extends AdminScreenTestCase
 
     public function test_an_areas_form_has_no_session(): void
     {
-        $this->signInHolding(['access.area.view', 'access.area.manage']);
+        $this->signInHolding(['access.area.view', 'access.area.create', 'access.area.delete', 'access.area.edit']);
         $this->api->answer('GET', '/api/v1/areas', 200, A::list([]));
 
         $this->get('/admin/areas/new')->assertOk()->assertDontSee('Time limit')->assertDontSee('name="sessionMode"', false);
@@ -88,7 +88,7 @@ final class ToolSessionScreensTest extends AdminScreenTestCase
 
     public function test_the_sessions_card_lists_each_ending_and_an_open_session_and_older_redraws_it(): void
     {
-        $this->signInHolding(['access.tool.view', 'access.record.view']);
+        $this->signInHolding(['access.tool.view', 'access.accessRecord.view', 'access.toolSession.view']);
         $this->api->fallback('GET', self::TOOL, 200, ['hardware' => []] + P::tool('laser', 'Laser cutter'));
         $this->api->answer('GET', self::SESSIONS, 200, A::list([
             self::toolSession('open', true, null, false, 125, 'Pat Member'),
@@ -121,7 +121,7 @@ final class ToolSessionScreensTest extends AdminScreenTestCase
 
     public function test_the_sessions_card_with_no_rows_says_nobody_has_used_the_tool(): void
     {
-        $this->signInHolding(['access.tool.view', 'access.record.view']);
+        $this->signInHolding(['access.tool.view', 'access.accessRecord.view', 'access.toolSession.view']);
         $this->api->answer('GET', self::TOOL, 200, P::tool('laser', 'Laser cutter'));
         $this->api->answer('GET', self::SESSIONS, 200, A::list([]));
 
@@ -130,7 +130,7 @@ final class ToolSessionScreensTest extends AdminScreenTestCase
 
     public function test_the_sessions_card_waits_for_the_person_to_confirm_it_is_them_and_asks_only_when_they_press(): void
     {
-        $this->signInHolding(['access.tool.view', 'access.record.view']);
+        $this->signInHolding(['access.tool.view', 'access.accessRecord.view', 'access.toolSession.view']);
         $this->api->fallback('GET', self::TOOL, 200, P::tool('laser', 'Laser cutter'));
         $this->api->answer('GET', self::SESSIONS, 403, A::refusal('reauthenticationNeeded', 'Prove it is you first.'));
         $this->api->answer('GET', self::SESSIONS, 403, A::refusal('reauthenticationNeeded', 'Prove it is you first.'));
@@ -168,7 +168,7 @@ final class ToolSessionScreensTest extends AdminScreenTestCase
         $endsAt = CarbonImmutable::now('UTC')->addHour()->startOfMinute();
         $until = 'In use until '.$endsAt->setTimezone($zone)->format('g:i A');
         $piece = ['session' => ['id' => A::id('open'), 'etag' => '"r0a1b2c3d4e5f60718293a4b5c6d7e8f9"', 'startedAt' => P::moment(), 'endsAt' => $endsAt->format('Y-m-d\TH:i:s\Z')]] + self::piece('front', 'Laser reader');
-        $this->signInHolding(['access.tool.view', 'access.hardware.view'], $zone);
+        $this->signInHolding(['access.tool.view', 'access.hardware.view', 'access.hardwareRelease.view'], $zone);
         $this->api->answer('GET', self::TOOL, 200, ['hardware' => [$piece, self::piece('spare', 'Spare reader')]] + P::tool('laser', 'Laser cutter'));
         $this->api->answer('GET', '/api/v1/hardware', 200, A::list([$piece, self::piece('spare', 'Spare reader')]));
         $this->api->answer('GET', '/api/v1/hardwareReleases', 200, A::list([]));

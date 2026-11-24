@@ -41,7 +41,7 @@ final class RecoveryHouseholdPayerTest extends RecoveryTestCase
 
         $this->changePayer($family['household'], $new);
 
-        $this->callOperation('POST', '/api/v1/linkExchanges', ['secret' => $oldSecret])->assertStatus(401)->assertJsonPath('error.code', 'linkRefused')
+        $this->callOperation('POST', '/api/v1/linkSessions', ['secret' => $oldSecret])->assertStatus(401)->assertJsonPath('error.code', 'linkRefused')
             ->assertJsonPath('error.message', 'This link does not work. It may have expired or already been used.');
         $this->assertSame($new->id, $this->app->make(LedgerReader::class)->view($invoice)->payer->id);
         $this->assertSame([$former->id, $former->id], [$this->stored(Invoice::class)->whereKey($invoice->id)->sole()->payer_person_id, $case->refresh()->payer_person_id], 'Nothing written is rewritten.');
@@ -117,7 +117,7 @@ final class RecoveryHouseholdPayerTest extends RecoveryTestCase
      */
     private function exchanged(string $secret): array
     {
-        $response = $this->callOperation('POST', '/api/v1/linkExchanges', ['secret' => $secret])->assertStatus(201);
+        $response = $this->callOperation('POST', '/api/v1/linkSessions', ['secret' => $secret])->assertStatus(201);
 
         return ['Authorization' => 'Bearer '.$response->json('token')];
     }

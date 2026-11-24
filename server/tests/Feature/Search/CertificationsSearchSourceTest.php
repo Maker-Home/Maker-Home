@@ -38,7 +38,7 @@ final class CertificationsSearchSourceTest extends RealSourcesTestCase
 {
     public function test_an_admin_who_sees_every_certification_finds_one_by_its_name_and_by_its_description(): void
     {
-        [, $admin] = $this->signedIn([Permission::CertificationsCertificationView, Permission::CertificationsCertificationManage]);
+        [, $admin] = $this->signedIn([Permission::CertificationsCertificationView, Permission::CertificationsCertificationCreate, Permission::CertificationsCertificationDelete, Permission::CertificationsCertificationEdit, Permission::CertificationsCertificationDocumentCreate]);
         $word = $this->word();
         $about = $this->word();
         $id = $this->certification($admin, ['name' => "Bandsaw {$word}", 'description' => "The blade guard {$about}."]);
@@ -53,7 +53,7 @@ final class CertificationsSearchSourceTest extends RealSourcesTestCase
 
     public function test_a_steward_finds_only_those_managed_from_their_area_and_an_area_inside_it(): void
     {
-        [, $admin] = $this->signedIn([Permission::CertificationsCertificationView, Permission::CertificationsCertificationManage]);
+        [, $admin] = $this->signedIn([Permission::CertificationsCertificationView, Permission::CertificationsCertificationCreate, Permission::CertificationsCertificationDelete, Permission::CertificationsCertificationEdit, Permission::CertificationsCertificationDocumentCreate]);
         $areas = $this->app->make(AreaFixture::class);
         $shop = $areas->area('Shop');
         $room = $areas->area('Room', $shop);
@@ -75,7 +75,7 @@ final class CertificationsSearchSourceTest extends RealSourcesTestCase
 
     public function test_an_instructor_finds_only_those_their_course_grants_or_refreshes(): void
     {
-        [, $admin] = $this->signedIn([Permission::CertificationsCertificationView, Permission::CertificationsCertificationManage]);
+        [, $admin] = $this->signedIn([Permission::CertificationsCertificationView, Permission::CertificationsCertificationCreate, Permission::CertificationsCertificationDelete, Permission::CertificationsCertificationEdit, Permission::CertificationsCertificationDocumentCreate]);
         $course = $this->ground->membersCourse($this->eventFixture->money(0))->id;
         $other = $this->ground->membersCourse($this->eventFixture->money(0))->id;
         $word = $this->word();
@@ -93,7 +93,7 @@ final class CertificationsSearchSourceTest extends RealSourcesTestCase
 
     public function test_a_caller_without_the_lists_permission_is_given_no_group_whatever_the_engine_holds(): void
     {
-        [, $admin] = $this->signedIn([Permission::CertificationsCertificationView, Permission::CertificationsCertificationManage]);
+        [, $admin] = $this->signedIn([Permission::CertificationsCertificationView, Permission::CertificationsCertificationCreate, Permission::CertificationsCertificationDelete, Permission::CertificationsCertificationEdit, Permission::CertificationsCertificationDocumentCreate]);
         [, $member] = $this->signedIn();
         [, $narrowAdmin] = $this->signedIn([Permission::EventsCourseView]);
         $word = $this->word();
@@ -109,7 +109,7 @@ final class CertificationsSearchSourceTest extends RealSourcesTestCase
 
     public function test_the_source_makes_no_ask_and_draws_no_line_for_a_caller_the_list_refuses(): void
     {
-        [, $admin] = $this->signedIn([Permission::CertificationsCertificationView, Permission::CertificationsCertificationManage]);
+        [, $admin] = $this->signedIn([Permission::CertificationsCertificationView, Permission::CertificationsCertificationCreate, Permission::CertificationsCertificationDelete, Permission::CertificationsCertificationEdit, Permission::CertificationsCertificationDocumentCreate]);
         [$member] = $this->signedIn();
         [$keeper] = $this->signedIn([Permission::CertificationsCertificationView]);
         $id = $this->certification($admin, ['name' => 'Drill press '.$this->word()]);
@@ -124,7 +124,7 @@ final class CertificationsSearchSourceTest extends RealSourcesTestCase
 
     public function test_a_deleted_certification_is_past_and_drawn_greyed(): void
     {
-        [, $admin] = $this->signedIn([Permission::CertificationsCertificationView, Permission::CertificationsCertificationManage]);
+        [, $admin] = $this->signedIn([Permission::CertificationsCertificationView, Permission::CertificationsCertificationCreate, Permission::CertificationsCertificationDelete, Permission::CertificationsCertificationEdit, Permission::CertificationsCertificationDocumentCreate]);
         $word = $this->word();
         $offered = $this->certification($admin, ['name' => "Router {$word} one"]);
         $deleted = $this->certification($admin, ['name' => "Router {$word} {$word} two"]);
@@ -142,7 +142,7 @@ final class CertificationsSearchSourceTest extends RealSourcesTestCase
 
     public function test_a_personal_token_its_person_narrowed_away_from_the_certifications_is_given_no_group(): void
     {
-        [$person, $admin] = $this->signedIn([Permission::CertificationsCertificationView, Permission::CertificationsCertificationManage, Permission::EventsCourseView]);
+        [$person, $admin] = $this->signedIn([Permission::CertificationsCertificationView, Permission::CertificationsCertificationCreate, Permission::CertificationsCertificationDelete, Permission::CertificationsCertificationEdit, Permission::CertificationsCertificationDocumentCreate, Permission::EventsCourseView]);
         $word = $this->word();
         $id = $this->certification($admin, ['name' => "Welder {$word}"]);
         $this->drain();
@@ -155,7 +155,7 @@ final class CertificationsSearchSourceTest extends RealSourcesTestCase
 
     public function test_a_page_of_lines_costs_the_same_statements_however_many_lines_it_holds(): void
     {
-        [, $admin] = $this->signedIn([Permission::CertificationsCertificationView, Permission::CertificationsCertificationManage]);
+        [, $admin] = $this->signedIn([Permission::CertificationsCertificationView, Permission::CertificationsCertificationCreate, Permission::CertificationsCertificationDelete, Permission::CertificationsCertificationEdit, Permission::CertificationsCertificationDocumentCreate]);
         $few = $this->word();
         $many = $this->word();
         foreach (['Few '.$few => 2, 'Many '.$many => 6] as $stem => $count) {
@@ -215,7 +215,7 @@ final class CertificationsSearchSourceTest extends RealSourcesTestCase
      */
     private function limited(HoldingLimitType $type, string $recordId, Level $level): array
     {
-        [$person, $headers] = $this->signedIn([Permission::MembersPersonList]);
+        [$person, $headers] = $this->signedIn([Permission::MembersPersonIdentify, Permission::MembersPersonListView]);
         $levels = [];
         foreach (Area::cases() as $area) {
             $levels[$area->value] = $area === Area::Certifications ? $level : Level::None;

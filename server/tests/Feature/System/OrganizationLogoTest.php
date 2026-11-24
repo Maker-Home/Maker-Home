@@ -46,7 +46,7 @@ final class OrganizationLogoTest extends SystemTestCase
         $this->app->make(ActorContext::class)->actAs(FakeActorContext::person());
         $this->useLocalStorageRoot();
         $this->placeLocalStorage();
-        [, $this->admin] = $this->person([Permission::SystemSettingManage]);
+        [, $this->admin] = $this->person([Permission::SystemSettingDelete, Permission::SystemSettingEdit]);
     }
 
     #[\Override]

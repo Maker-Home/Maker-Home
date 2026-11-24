@@ -79,7 +79,7 @@ final class MembershipPlanChangeTest extends AdminTestCase
 
     public function test_the_membership_s_page_offers_change_plan_and_the_plans_are_every_plan_but_the_one_it_is_on(): void
     {
-        $this->holding(PermissionKey::MembersMembershipView, PermissionKey::MembersMembershipChange);
+        $this->holding(PermissionKey::MembersMembershipView, PermissionKey::MembersFreeMonthGrantView, PermissionKey::MembersMembershipCancel, PermissionKey::MembersMembershipReactivate, PermissionKey::MembersMembershipPlanChangeCreate, PermissionKey::MembersMembershipPlanChangeDelete, PermissionKey::MembersMembershipPlanChangePreview);
         $this->api->always('GET', '/api/v1/memberships/'.self::MEMBERSHIP, 200, self::membership(self::MEMBERSHIP));
         $this->api->answer('GET', '/api/v1/plans', 200, self::page([self::plan('PlanPlanPlanPlanPlan01'), self::plan(self::FAMILY, ['name' => 'Family', 'price' => ['amount' => 4000, 'currency' => 'USD'], 'publicCanBuy' => false])]));
 
@@ -100,7 +100,7 @@ final class MembershipPlanChangeTest extends AdminTestCase
 
     public function test_confirming_through_a_recent_reauthentication_sends_the_change_once_and_says_the_card_is_charged(): void
     {
-        $this->holding(PermissionKey::MembersMembershipView, PermissionKey::MembersMembershipChange);
+        $this->holding(PermissionKey::MembersMembershipView, PermissionKey::MembersFreeMonthGrantView, PermissionKey::MembersMembershipCancel, PermissionKey::MembersMembershipReactivate, PermissionKey::MembersMembershipPlanChangeCreate, PermissionKey::MembersMembershipPlanChangeDelete, PermissionKey::MembersMembershipPlanChangePreview);
         $path = '/api/v1/memberships/'.self::MEMBERSHIP;
         $this->api->always('GET', $path, 200, self::membership(self::MEMBERSHIP));
         $this->api->answer('POST', $path.'/planChanges', 403, self::refusal('reauthenticationNeeded', 'Prove it is you first.'));
@@ -125,7 +125,7 @@ final class MembershipPlanChangeTest extends AdminTestCase
 
     public function test_the_review_shows_what_the_payer_is_charged_today(): void
     {
-        $this->holding(PermissionKey::MembersMembershipView, PermissionKey::MembersMembershipChange);
+        $this->holding(PermissionKey::MembersMembershipView, PermissionKey::MembersFreeMonthGrantView, PermissionKey::MembersMembershipCancel, PermissionKey::MembersMembershipReactivate, PermissionKey::MembersMembershipPlanChangeCreate, PermissionKey::MembersMembershipPlanChangeDelete, PermissionKey::MembersMembershipPlanChangePreview);
         $path = '/api/v1/memberships/'.self::MEMBERSHIP;
         $money = static fn (int $amount): array => ['amount' => $amount, 'currency' => 'USD'];
         $line = static fn (string $type, string $words, int $amount): array => ['type' => $type, 'forId' => self::MEMBERSHIP, 'words' => $words, 'listPrice' => $money($amount), 'adjustments' => [], 'beforeTax' => $money($amount), 'taxes' => [], 'total' => $money($amount)];
@@ -141,7 +141,7 @@ final class MembershipPlanChangeTest extends AdminTestCase
 
     public function test_the_review_with_the_payers_credit_shows_it_below_the_total_and_confirm_carries_what_is_due(): void
     {
-        $this->holding(PermissionKey::MembersMembershipView, PermissionKey::MembersMembershipChange);
+        $this->holding(PermissionKey::MembersMembershipView, PermissionKey::MembersFreeMonthGrantView, PermissionKey::MembersMembershipCancel, PermissionKey::MembersMembershipReactivate, PermissionKey::MembersMembershipPlanChangeCreate, PermissionKey::MembersMembershipPlanChangeDelete, PermissionKey::MembersMembershipPlanChangePreview);
         $path = '/api/v1/memberships/'.self::MEMBERSHIP;
         $money = static fn (int $amount): array => ['amount' => $amount, 'currency' => 'USD'];
         $line = static fn (string $type, string $words, int $amount): array => ['type' => $type, 'forId' => self::MEMBERSHIP, 'words' => $words, 'listPrice' => $money($amount), 'adjustments' => [], 'beforeTax' => $money($amount), 'taxes' => [], 'total' => $money($amount)];
@@ -156,7 +156,7 @@ final class MembershipPlanChangeTest extends AdminTestCase
 
     public function test_the_review_of_a_move_down_offers_its_two_ways_and_sends_the_one_chosen_with_its_day(): void
     {
-        $this->holding(PermissionKey::MembersMembershipView, PermissionKey::MembersMembershipChange);
+        $this->holding(PermissionKey::MembersMembershipView, PermissionKey::MembersFreeMonthGrantView, PermissionKey::MembersMembershipCancel, PermissionKey::MembersMembershipReactivate, PermissionKey::MembersMembershipPlanChangeCreate, PermissionKey::MembersMembershipPlanChangeDelete, PermissionKey::MembersMembershipPlanChangePreview);
         $path = '/api/v1/memberships/'.self::MEMBERSHIP;
         $this->api->always('GET', $path, 200, self::membership(self::MEMBERSHIP));
         $this->api->answer('POST', $path.'/planChangePreviews', 200, self::down(667, 'credit', 0));
@@ -179,7 +179,7 @@ final class MembershipPlanChangeTest extends AdminTestCase
 
     public function test_a_move_down_the_api_holds_for_the_end_of_a_free_term_says_its_day_and_nothing_due_with_no_line_and_is_sent_for_that_day(): void
     {
-        $this->holding(PermissionKey::MembersMembershipView, PermissionKey::MembersMembershipChange);
+        $this->holding(PermissionKey::MembersMembershipView, PermissionKey::MembersFreeMonthGrantView, PermissionKey::MembersMembershipCancel, PermissionKey::MembersMembershipReactivate, PermissionKey::MembersMembershipPlanChangeCreate, PermissionKey::MembersMembershipPlanChangeDelete, PermissionKey::MembersMembershipPlanChangePreview);
         $path = '/api/v1/memberships/'.self::MEMBERSHIP;
         $money = static fn (int $amount): array => ['amount' => $amount, 'currency' => 'USD'];
         $this->api->always('GET', $path, 200, self::membership(self::MEMBERSHIP));
@@ -213,7 +213,7 @@ final class MembershipPlanChangeTest extends AdminTestCase
     #[DataProvider('waysBack')]
     public function test_the_way_now_says_what_goes_back_to_the_payment_method_and_what_stays_as_credit(string $refundTo, int $refund, string $way, string $under): void
     {
-        $this->holding(PermissionKey::MembersMembershipView, PermissionKey::MembersMembershipChange, PermissionKey::MoneyPaymentRefund);
+        $this->holding(PermissionKey::MembersMembershipView, PermissionKey::MembersFreeMonthGrantView, PermissionKey::MembersMembershipCancel, PermissionKey::MembersMembershipReactivate, PermissionKey::MembersMembershipPlanChangeCreate, PermissionKey::MembersMembershipPlanChangeDelete, PermissionKey::MembersMembershipPlanChangePreview, PermissionKey::MoneyPaymentRefund, PermissionKey::MoneyPaymentEdit, PermissionKey::MoneyPaymentRecordOutsideRefund, PermissionKey::MoneyRefundOrderConfirm, PermissionKey::MoneyRefundOrderSettle);
         $path = '/api/v1/memberships/'.self::MEMBERSHIP;
         $this->api->answer('GET', $path, 200, self::membership(self::MEMBERSHIP));
         $this->api->answer('POST', $path.'/planChangePreviews', 200, self::down(1000, $refundTo, $refund));
@@ -226,7 +226,7 @@ final class MembershipPlanChangeTest extends AdminTestCase
 
     public function test_an_admin_who_may_not_refund_payments_cannot_choose_a_way_that_refunds(): void
     {
-        $this->holding(PermissionKey::MembersMembershipView, PermissionKey::MembersMembershipChange);
+        $this->holding(PermissionKey::MembersMembershipView, PermissionKey::MembersFreeMonthGrantView, PermissionKey::MembersMembershipCancel, PermissionKey::MembersMembershipReactivate, PermissionKey::MembersMembershipPlanChangeCreate, PermissionKey::MembersMembershipPlanChangeDelete, PermissionKey::MembersMembershipPlanChangePreview);
         $path = '/api/v1/memberships/'.self::MEMBERSHIP;
         $this->api->always('GET', $path, 200, self::membership(self::MEMBERSHIP));
         $this->api->answer('POST', $path.'/planChangePreviews', 200, self::down(1000, 'paymentMethod', 1000));
@@ -239,7 +239,7 @@ final class MembershipPlanChangeTest extends AdminTestCase
 
     public function test_a_move_down_made_now_sends_the_refund_shown_and_goes_to_the_refund_s_page(): void
     {
-        $this->holding(PermissionKey::MembersMembershipView, PermissionKey::MembersMembershipChange, PermissionKey::MoneyPaymentRefund);
+        $this->holding(PermissionKey::MembersMembershipView, PermissionKey::MembersFreeMonthGrantView, PermissionKey::MembersMembershipCancel, PermissionKey::MembersMembershipReactivate, PermissionKey::MembersMembershipPlanChangeCreate, PermissionKey::MembersMembershipPlanChangeDelete, PermissionKey::MembersMembershipPlanChangePreview, PermissionKey::MoneyPaymentRefund, PermissionKey::MoneyPaymentEdit, PermissionKey::MoneyPaymentRecordOutsideRefund, PermissionKey::MoneyRefundOrderConfirm, PermissionKey::MoneyRefundOrderSettle);
         $path = '/api/v1/memberships/'.self::MEMBERSHIP;
         $this->api->answer('POST', $path.'/planChanges', 202, ['refundOrderId' => 'RefundRefundRefund0001'] + self::regular('applied'));
         $send = ['idempotencyKey' => str_repeat('ab', 16), 'planId' => self::FAMILY, 'effectiveOn' => self::on('+0 days'), 'atTermEnd' => self::on('+21 days'), 'shownTotal' => '0 USD', 'takesEffect' => 'now', 'refundAmount' => '600', 'refundCurrency' => 'USD'];
@@ -252,7 +252,7 @@ final class MembershipPlanChangeTest extends AdminTestCase
 
     public function test_a_refund_that_has_moved_draws_the_review_again_with_the_new_figure_in_the_api_s_words(): void
     {
-        $this->holding(PermissionKey::MembersMembershipView, PermissionKey::MembersMembershipChange, PermissionKey::MoneyPaymentRefund);
+        $this->holding(PermissionKey::MembersMembershipView, PermissionKey::MembersFreeMonthGrantView, PermissionKey::MembersMembershipCancel, PermissionKey::MembersMembershipReactivate, PermissionKey::MembersMembershipPlanChangeCreate, PermissionKey::MembersMembershipPlanChangeDelete, PermissionKey::MembersMembershipPlanChangePreview, PermissionKey::MoneyPaymentRefund, PermissionKey::MoneyPaymentEdit, PermissionKey::MoneyPaymentRecordOutsideRefund, PermissionKey::MoneyRefundOrderConfirm, PermissionKey::MoneyRefundOrderSettle);
         $path = '/api/v1/memberships/'.self::MEMBERSHIP;
         $this->api->always('GET', $path, 200, self::membership(self::MEMBERSHIP));
         $this->api->answer('POST', $path.'/planChanges', 400, self::refusal('malformed', 'Some of what was sent is not right.', ['refundAmount' => 'The refund is now $6.00. Review it again.']));
@@ -268,7 +268,7 @@ final class MembershipPlanChangeTest extends AdminTestCase
 
     public function test_a_scheduled_change_says_its_day_and_cancel_change_removes_it(): void
     {
-        $this->holding(PermissionKey::MembersMembershipView, PermissionKey::MembersMembershipChange);
+        $this->holding(PermissionKey::MembersMembershipView, PermissionKey::MembersFreeMonthGrantView, PermissionKey::MembersMembershipCancel, PermissionKey::MembersMembershipReactivate, PermissionKey::MembersMembershipPlanChangeCreate, PermissionKey::MembersMembershipPlanChangeDelete, PermissionKey::MembersMembershipPlanChangePreview);
         $path = '/api/v1/memberships/'.self::MEMBERSHIP;
         $this->api->answer('GET', $path, 200, self::membership(self::MEMBERSHIP, ['pendingPlanChange' => self::change('scheduled')]));
         $this->api->answer('DELETE', $path.'/planChanges/ChangeChangeChange0001', 200, self::membership(self::MEMBERSHIP));

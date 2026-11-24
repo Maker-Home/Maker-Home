@@ -20,7 +20,7 @@ final class ManagedDocumentsTest extends DocumentsTestCase
 {
     public function test_an_admin_with_no_membership_reads_a_members_document_and_its_file(): void
     {
-        [, $admin] = $this->signedIn([Permission::MessagesDocumentViewAll]);
+        [, $admin] = $this->signedIn([Permission::MessagesDocumentView]);
         $document = $this->documents->document(new PeopleSetChoice(PeopleSetKey::GoodStanding), 'For members.');
         $bytes = $this->picture();
         [$file] = $this->documents->file($document, 'plan.png', $bytes);
@@ -37,7 +37,7 @@ final class ManagedDocumentsTest extends DocumentsTestCase
 
     public function test_an_admin_reads_a_retired_document_with_no_files_and_a_file_of_another_document_is_not_found(): void
     {
-        [, $admin] = $this->signedIn([Permission::MessagesDocumentViewAll, Permission::MessagesDocumentManage]);
+        [, $admin] = $this->signedIn([Permission::MessagesDocumentView, Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate]);
         $open = $this->documents->document(null, 'For everyone.');
         [$openFile] = $this->documents->file($open);
         $other = $this->documents->document(new PeopleSetChoice(PeopleSetKey::GoodStanding));
@@ -57,7 +57,7 @@ final class ManagedDocumentsTest extends DocumentsTestCase
 
     public function test_the_list_says_which_audience_names_a_role_since_retired_and_such_a_role_is_not_chosen_again(): void
     {
-        [, $admin] = $this->signedIn([Permission::MessagesDocumentViewAll, Permission::MessagesDocumentManage]);
+        [, $admin] = $this->signedIn([Permission::MessagesDocumentView, Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate]);
         $role = $this->role();
         $kept = $this->role();
         $forRetired = $this->documents->document(new PeopleSetChoice(PeopleSetKey::RoleHolders, $role->public_id));

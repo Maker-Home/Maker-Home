@@ -46,7 +46,7 @@ final readonly class ListMailingLists
      */
     public function __invoke(Request $request): Response
     {
-        $unopened = $this->pages->unlessRoleGives(PermissionKey::MessagesListView, 'Mailing lists');
+        $unopened = $this->pages->unlessRoleGives(PermissionKey::MessagesMailingListView, 'Mailing lists');
         if ($unopened !== null) {
             return $unopened;
         }

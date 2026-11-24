@@ -33,7 +33,7 @@ use Tests\ApiTestCase;
 final class EndMembershipTest extends MembershipsTestCase
 {
     /** What an admin who ends memberships holds: the assignment, and the classes that read the answer whole. */
-    private const array ADMIN = [Permission::MembersMembershipAssign, Permission::MembersMembershipView, Permission::MembersPersonView];
+    private const array ADMIN = [Permission::MembersFreeMonthGrantCreate, Permission::MembersFreeMonthGrantDelete, Permission::MembersMembershipCreate, Permission::MembersMembershipEnd, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView];
 
     /** The tables of the ledger, which ending a membership never writes. */
     private const array LEDGER_TABLES = ['invoices', 'invoice_lines', 'invoice_adjustments', 'payments', 'payment_allocations', 'credits', 'refunds', 'refund_lines', 'invoice_line_taxes', 'invoice_line_price_changes'];
@@ -190,7 +190,7 @@ final class EndMembershipTest extends MembershipsTestCase
 
     public function test_a_membership_ended_early_is_paid_through_its_end_and_ordered_by_it(): void
     {
-        [$admin, $as] = $this->signedIn([...self::ADMIN, Permission::MembersMembershipList]);
+        [$admin, $as] = $this->signedIn([...self::ADMIN, Permission::MembersMembershipView, Permission::MembersReferralView]);
         $plan = $this->fixture->plan();
         $endedEarly = $this->accepted($this->app->make(Memberships::class)->assign($this->people->person(), $plan, 'Long.', $this->fixture->day(60), ActedBy::person($admin)));
         $short = $this->accepted($this->app->make(Memberships::class)->assign($this->people->person(), $plan, 'Short.', $this->fixture->day(10), ActedBy::person($admin)));

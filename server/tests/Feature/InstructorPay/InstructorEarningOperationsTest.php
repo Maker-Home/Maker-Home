@@ -61,7 +61,7 @@ final class InstructorEarningOperationsTest extends EarningsTestCase
     public function test_a_role_that_sees_money_lists_every_line_and_approves_none(): void
     {
         [$event, [$first]] = $this->paidClass(2);
-        [, $viewer] = $this->signedIn([Permission::MoneyInstructorPayView, Permission::MembersPersonView]);
+        [, $viewer] = $this->signedIn([Permission::MoneyInstructorEarningView, Permission::MoneyInstructorPaymentView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $line = $this->earningsOf($event)[$first->id][0];
 
         $this->callOperation('GET', '/api/v1/instructorEarnings?eventId='.$event->public_id.'&status=waiting', headers: $viewer)->assertStatus(200)->assertJsonCount(2, 'items');
@@ -76,7 +76,7 @@ final class InstructorEarningOperationsTest extends EarningsTestCase
     public function test_a_key_lists_with_the_view_permission_and_approves_nothing(): void
     {
         [$event, [$first]] = $this->paidClass(1);
-        $made = $this->callOperationFromRead('POST', '/api/v1/integrationKeys', ['name' => 'Pay reader '.$this->unknownId()->value, 'permissions' => [Permission::MoneyInstructorPayView->value], 'expiresAt' => now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z')], $this->holding(StartingRoles::SYSTEM_ADMIN))->assertStatus(201);
+        $made = $this->callOperationFromRead('POST', '/api/v1/integrationKeys', ['name' => 'Pay reader '.$this->unknownId()->value, 'permissions' => [Permission::MoneyInstructorEarningView, Permission::MoneyInstructorPaymentView->value], 'expiresAt' => now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z')], $this->holding(StartingRoles::SYSTEM_ADMIN))->assertStatus(201);
         $key = ['MH-Integration-Key' => (string) $made->json('key')];
         $line = $this->earningsOf($event)[$first->id][0];
 
@@ -135,7 +135,7 @@ final class InstructorEarningOperationsTest extends EarningsTestCase
         $this->assertSame($made->json('id'), $again->json('id'));
         $this->assertSame(2, $this->stored(InstructorEarning::class)->where('event_id', $event->id)->count(), 'Made once.');
         $this->freshKeyForEachWrite = false;
-        $this->callOperationFromRead('POST', '/api/v1/instructorEarnings/'.$line->public_id.'/corrections', ['amount' => $this->amount(3500), 'reason' => 'The second hour was cut short.'], $as)
+        $this->callOperationFromRead('POST', '/api/v1/instructorEarnings/'.$line->public_id.'/correct', ['amount' => $this->amount(3500), 'reason' => 'The second hour was cut short.'], $as)
             ->assertStatus(400)->assertJsonPath('error.code', 'idempotencyKeyNeeded');
         $this->freshKeyForEachWrite = true;
         $this->assertSame(2, $this->stored(InstructorEarning::class)->where('event_id', $event->id)->count(), 'Without a key, nothing is written.');
@@ -148,9 +148,9 @@ final class InstructorEarningOperationsTest extends EarningsTestCase
         $this->assertSame(3, $this->stored(InstructorEarning::class)->where('event_id', $event->id)->count());
         $below = $this->setTo($line, -1, $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
         $this->assertArrayHasKey('amount.amount', (array) $below->json('error.fields'), 'A figure below nothing is refused.');
-        $this->callOperationFromRead('POST', '/api/v1/instructorEarnings/'.$line->public_id.'/corrections', ['amount' => ['amount' => 100, 'currency' => 'EUR'], 'reason' => 'Other money.'], [...$as, 'Idempotency-Key' => 'change-'.$this->unknownId()->value])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
-        $this->callOperationFromRead('POST', '/api/v1/instructorEarnings/'.$line->public_id.'/corrections', ['amount' => $this->amount(100), 'reason' => 'Bonus.', 'approved' => false], [...$as, 'Idempotency-Key' => 'change-'.$this->unknownId()->value])->assertStatus(400);
-        $this->callOperationFromRead('POST', '/api/v1/instructorEarnings/'.$line->public_id.'/corrections', ['amount' => $this->amount(100), 'reason' => ''], [...$as, 'Idempotency-Key' => 'change-'.$this->unknownId()->value])->assertStatus(400);
+        $this->callOperationFromRead('POST', '/api/v1/instructorEarnings/'.$line->public_id.'/correct', ['amount' => ['amount' => 100, 'currency' => 'EUR'], 'reason' => 'Other money.'], [...$as, 'Idempotency-Key' => 'change-'.$this->unknownId()->value])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperationFromRead('POST', '/api/v1/instructorEarnings/'.$line->public_id.'/correct', ['amount' => $this->amount(100), 'reason' => 'Bonus.', 'approved' => false], [...$as, 'Idempotency-Key' => 'change-'.$this->unknownId()->value])->assertStatus(400);
+        $this->callOperationFromRead('POST', '/api/v1/instructorEarnings/'.$line->public_id.'/correct', ['amount' => $this->amount(100), 'reason' => ''], [...$as, 'Idempotency-Key' => 'change-'.$this->unknownId()->value])->assertStatus(400);
         $this->assertSame(3, $this->stored(InstructorEarning::class)->where('event_id', $event->id)->count());
     }
 
@@ -184,9 +184,9 @@ final class InstructorEarningOperationsTest extends EarningsTestCase
     {
         [$event, [$first]] = $this->paidClass(1);
         $line = $this->earningsOf($event)[$first->id][0];
-        [$blind, $blindAs] = $this->signedIn([Permission::SystemQueueWork, Permission::MembersPersonView]);
-        [$seer, $seerAs] = $this->signedIn([Permission::SystemQueueWork, Permission::MembersPersonView, Permission::MoneyAccountView]);
-        [, $manager] = $this->signedIn([Permission::SystemQueueManage]);
+        [$blind, $blindAs] = $this->signedIn([Permission::SystemQueueWork, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [$seer, $seerAs] = $this->signedIn([Permission::SystemQueueWork, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MoneyAccountView]);
+        [, $manager] = $this->signedIn([Permission::SystemQueueEdit, Permission::SystemQueueView]);
         $path = '/api/v1/queues/'.QueueKey::InstructorPay->value;
         $before = (array) $this->callOperation('GET', $path, headers: $manager)->assertStatus(200)->json('roleIds');
         $ours = array_values(array_map(strval(...), $this->stored(Role::class)->whereIn('id', $this->stored(RoleGrant::class)->whereIn('person_id', [$blind->id, $seer->id])->select('role_id'))->pluck('public_id')->all()));
@@ -297,7 +297,7 @@ final class InstructorEarningOperationsTest extends EarningsTestCase
      */
     private function approve(InstructorEarning $line, array $as): TestResponse
     {
-        return $this->callOperationFromRead('PUT', '/api/v1/instructorEarnings/'.$line->public_id.'/approval', headers: $as);
+        return $this->callOperationFromRead('POST', '/api/v1/instructorEarnings/'.$line->public_id.'/approve', headers: $as);
     }
 
     /**

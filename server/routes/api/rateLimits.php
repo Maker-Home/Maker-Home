@@ -7,7 +7,6 @@
 
 declare(strict_types=1);
 
-use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
@@ -28,25 +27,25 @@ use App\Http\Middleware\RequireIfMatch;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/rateLimitHits', [ListRateLimitHits::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::SystemRateLimitView),
+    CheckPermission::byPath(resource: 'securityEvent'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::get('/securityEvents/{securityEventId}', [ReadSecurityEvent::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::SystemRateLimitView),
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::get('/blockedAddresses', [ListBlockedAddresses::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::SystemRateLimitView),
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::post('/blockedAddresses', [BlockAddress::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::SystemAddressBlock),
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -55,7 +54,7 @@ Route::post('/blockedAddresses', [BlockAddress::class, '__invoke'])->middleware(
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::delete('/blockedAddresses/{blockedAddressId}', [UnblockAddress::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::SystemAddressBlock),
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),

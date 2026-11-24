@@ -75,7 +75,7 @@ final class CatalogueEntryInPathTest extends ApiTestCase
         $person = $this->app->make(ActorContext::class)->actingAs(FakeActorContext::person(), fn (): Person => $this->app->make(PersonFixture::class)->person());
         Routes::prefix('api/v1')->middleware(OperationDeclarations::GROUP)->group(static function (): void {
             Routes::get('/people/{personId}/sampleOwnSearch/{searchGroupKey}/{resultId}', ReadSampleStatus::class)->middleware([
-                CheckPermission::ownRecords(Permission::SystemSearchOwn),
+                CheckPermission::ownRecords(Permission::SystemSearchView, Permission::SystemSearchMineView),
                 RateLimit::using(RateLimitClass::SignedInMember),
                 CheckReauthentication::using(Reauthentication::None),
                 CheckScope::using(TokenScope::Everything),

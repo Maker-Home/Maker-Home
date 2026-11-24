@@ -7,7 +7,6 @@
 
 declare(strict_types=1);
 
-use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\TokenScope;
@@ -21,7 +20,7 @@ use Illuminate\Support\Facades\Route;
 // A person whose name the caller may not see is answered not found, as an id that names nobody (R129).
 // The operation asks no reauthentication of its own: a type that asks one is held back without it, and named.
 Route::get('/people/{personId}/activity', [ListPersonActivity::class, '__invoke'])->middleware([
-    CheckPermission::namingPerson(Permission::MembersActivityView),
+    CheckPermission::byPath(namingPerson: []),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),

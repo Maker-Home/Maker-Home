@@ -33,7 +33,7 @@ final readonly class ClassDemandLinks
      */
     public function courses(array $courseIds): array
     {
-        if (! $this->access->holds(PermissionKey::EventsCourseView)) {
+        if (! $this->access->holds(PermissionKey::EventsCourseView, PermissionKey::EventsCourseMineView)) {
             return [];
         }
         $links = [];
@@ -72,7 +72,7 @@ final readonly class ClassDemandLinks
      */
     public function interested(array $courseIds): array
     {
-        return $this->narrowed($courseIds, PermissionKey::EventsClassRequestView, 'admin.classDemand.requests');
+        return $this->narrowed($courseIds, PermissionKey::EventsClassRequestView, PermissionKey::EventsClassRequestMineView, 'admin.classDemand.requests');
     }
 
     /**
@@ -84,7 +84,7 @@ final readonly class ClassDemandLinks
      */
     public function offers(array $courseIds): array
     {
-        return $this->narrowed($courseIds, PermissionKey::EventsTeachingOfferView, 'admin.classDemand.offers');
+        return $this->narrowed($courseIds, PermissionKey::EventsTeachingOfferView, PermissionKey::EventsTeachingOfferMineView, 'admin.classDemand.offers');
     }
 
     /**

@@ -76,7 +76,7 @@ final class PersonProfileFieldsTest extends PersonProfileTestCase
 
     public function test_an_admin_reads_and_sets_the_values_only_admins_see(): void
     {
-        [, $as] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonUpdate]);
+        [, $as] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersPersonEdit, Permission::MembersPersonSendEmailConfirmationLink]);
         $person = $this->people->person();
         $notes = $this->field(ProfileFieldVisibility::Admin, inWebsiteDirectory: false);
 
@@ -108,7 +108,7 @@ final class PersonProfileFieldsTest extends PersonProfileTestCase
 
     public function test_a_roles_read_of_another_persons_values_is_one_sensitive_read_and_a_persons_read_of_their_own_is_none(): void
     {
-        [, $admin] = $this->signedIn([Permission::MembersPersonView]);
+        [, $admin] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $person = $this->people->person();
         $this->setValue($person, $this->field(ProfileFieldVisibility::Admin, inWebsiteDirectory: false), 'An admin note');
         [, $own] = $this->signedIn(person: $person);
@@ -132,7 +132,7 @@ final class PersonProfileFieldsTest extends PersonProfileTestCase
 
     public function test_the_read_of_a_persons_values_alone_is_gone_and_a_row_of_the_list_of_people_carries_none(): void
     {
-        [, $as] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonList]);
+        [, $as] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersPersonIdentify, Permission::MembersPersonListView]);
         $person = $this->people->person(name: 'Rows'.bin2hex(random_bytes(4)));
         $this->setValue($person, $this->field(ProfileFieldVisibility::Name), 'they');
 
@@ -203,7 +203,7 @@ final class PersonProfileFieldsTest extends PersonProfileTestCase
     public function test_a_choice_taken_off_stays_answered_and_is_taken_back_unchanged_while_another_not_offered_is_refused(): void
     {
         [$person, $as] = $this->signedIn();
-        [, $manager] = $this->signedIn([Permission::MembersProfileFieldManage]);
+        [, $manager] = $this->signedIn([Permission::MembersProfileFieldCreate, Permission::MembersProfileFieldDelete, Permission::MembersProfileFieldEdit]);
         $shop = $this->field(type: ProfileFieldType::Choice, choices: ['Wood shop', 'Metal shop']);
         $shops = $this->field(type: ProfileFieldType::MultipleChoice, choices: ['Wood shop', 'Metal shop', 'CNC']);
         $this->setValue($person, $shop, 'Wood shop');

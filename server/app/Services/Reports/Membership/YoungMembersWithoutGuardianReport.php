@@ -138,11 +138,13 @@ final readonly class YoungMembersWithoutGuardianReport implements ReportDefiniti
 
     /**
      * The permission that lists the memberships.
+     *
+     * @return list<Permission>
      */
     #[\Override]
-    public function permission(): Permission
+    public function permissions(): array
     {
-        return Permission::MembersMembershipList;
+        return [Permission::MembersMembershipView];
     }
 
     /**

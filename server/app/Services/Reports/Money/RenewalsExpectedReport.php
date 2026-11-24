@@ -150,11 +150,13 @@ final readonly class RenewalsExpectedReport implements ReportDefinition
 
     /**
      * The permission of the list of renewals expected.
+     *
+     * @return list<Permission>
      */
     #[\Override]
-    public function permission(): Permission
+    public function permissions(): array
     {
-        return Permission::MoneyBillingView;
+        return [Permission::MoneyBillingRunView];
     }
 
     /**

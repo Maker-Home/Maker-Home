@@ -94,14 +94,14 @@ final class CourseFieldSetTest extends CourseFieldsTestCase
         $as = $this->live($guide);
 
         $this->setFields($student, $course, ['emergencyContact' => ['name' => 'Not listed', 'phone' => '+15555550112']], $as)->assertStatus(403)
-            ->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', Permission::MembersCourseFieldSet->value);
-        $this->setPhoto($student, $as)->assertStatus(403)->assertJsonPath('error.permission', Permission::MembersPrivatePhotoSet->value);
+            ->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', Permission::MembersCourseFieldEdit->value);
+        $this->setPhoto($student, $as)->assertStatus(403)->assertJsonPath('error.permission', Permission::MembersPrivatePhotoEdit->value);
         $this->setFields($student, $other, ['dateOfBirth' => '1990-04-05'], $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->setFields($student, $this->unknownId()->value, ['dateOfBirth' => '1990-04-05'], $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->setFields($stranger, $course, ['dateOfBirth' => '1990-04-05'], $as)->assertStatus(404);
         $this->setPhoto($stranger, $as)->assertStatus(404);
         // The caller is never their own student, so the step for records refuses their own before the operation is reached.
-        $this->setFields($guide, $course, ['dateOfBirth' => '1990-04-05'], $as)->assertStatus(403)->assertJsonPath('error.permission', Permission::MembersCourseFieldSet->value);
+        $this->setFields($guide, $course, ['dateOfBirth' => '1990-04-05'], $as)->assertStatus(403)->assertJsonPath('error.permission', Permission::MembersCourseFieldEdit->value);
 
         $this->assertSame([$student->date_of_birth, $stranger->date_of_birth, $guide->date_of_birth], [$this->stored(Person::class)->whereKey($student->id)->sole()->date_of_birth, $this->stored(Person::class)->whereKey($stranger->id)->sole()->date_of_birth, $this->stored(Person::class)->whereKey($guide->id)->sole()->date_of_birth]);
         $this->assertNull($this->stored(Person::class)->whereKey($student->id)->sole()->emergency_contact_name);
@@ -111,10 +111,10 @@ final class CourseFieldSetTest extends CourseFieldsTestCase
     public function test_held_everywhere_or_by_a_role_limited_to_the_course_without_teaching_it_it_sets_nothing(): void
     {
         [$course, , , $student] = $this->guided([self::item(InstructorEditableField::DateOfBirth), self::item(InstructorEditableField::PrivatePhoto)]);
-        [, $whole] = $this->signedIn([Permission::MembersCourseFieldSet, Permission::MembersPersonView]);
+        [, $whole] = $this->signedIn([Permission::MembersCourseFieldEdit, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $outsider = $this->member(null);
         $this->limitedRole($outsider, $course);
-        $this->give($outsider, [Permission::MembersPersonView]);
+        $this->give($outsider, [Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $outside = $this->live($outsider);
 
         foreach (['held everywhere' => $whole, 'a role limited to the course by no instructor of it' => $outside] as $who => $as) {
@@ -132,8 +132,8 @@ final class CourseFieldSetTest extends CourseFieldsTestCase
         foreach (PermissionArea::cases() as $area) {
             $levels[$area->value] = Level::None;
         }
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(CertificationPermissions::class)->set($certification, new CertificationPermissionSet(new AreaLevels($levels), [Permission::MembersCourseFieldSet], GivenWithin::Everywhere), ActedBy::system()));
-        [$granter] = $this->signedIn([Permission::MembersCourseFieldSet, Permission::CertificationsHoldingGrant, Permission::MembersPersonView]);
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(CertificationPermissions::class)->set($certification, new CertificationPermissionSet(new AreaLevels($levels), [Permission::MembersCourseFieldEdit], GivenWithin::Everywhere), ActedBy::system()));
+        [$granter] = $this->signedIn([Permission::MembersCourseFieldEdit, Permission::CertificationsCertificationHoldingCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
 
         $this->assertSame([], $this->app->make(CertificationSources::class)->givings($certification), 'Held everywhere, it gives nothing.');
         $granted = $this->app->make(CertificationHoldings::class)->grant($this->member(null), $certification, GrantMethod::Hand, ActedBy::person($granter), 'Checked.');
@@ -156,7 +156,7 @@ final class CourseFieldSetTest extends CourseFieldsTestCase
     public function test_a_key_sets_nothing_and_the_guides_personal_token_does_what_the_guide_may(): void
     {
         [$course, , $guide, $student] = $this->guided([self::item(InstructorEditableField::DateOfBirth), self::item(InstructorEditableField::PrivatePhoto)]);
-        $key = KeysAlone::make($this->app, $this->people, [Permission::MembersCourseFieldSet, Permission::MembersPersonView]);
+        $key = KeysAlone::make($this->app, $this->people, [Permission::MembersCourseFieldEdit, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
 
         $this->setFields($student, $course, ['dateOfBirth' => '1990-04-05'], KeysAlone::headers($key))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->assertGreaterThanOrEqual(400, $this->setPhoto($student, KeysAlone::headers($key))->getStatusCode());

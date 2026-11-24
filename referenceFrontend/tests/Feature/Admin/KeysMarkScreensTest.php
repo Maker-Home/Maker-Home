@@ -94,7 +94,7 @@ final class KeysMarkScreensTest extends AdminScreenTestCase
 
     public function test_this_sites_own_key_that_signs_people_in_names_the_command_that_makes_its_replacement_for_its_client(): void
     {
-        $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.manage']);
+        $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.create', 'system.integrationKey.delete', 'system.integrationKey.edit', 'system.integrationKey.replace']);
         $this->api->answer('GET', '/api/v1/integrationKeys/'.A::id('front'), 200, ['publicId' => 'testFront'] + self::markedKey('front', 'Frontend', 'web'));
         $this->api->answer('GET', '/api/v1/clients', 200, A::list([A::client('web', 'Members site')]));
 
@@ -107,7 +107,7 @@ final class KeysMarkScreensTest extends AdminScreenTestCase
 
     public function test_the_new_key_form_says_what_the_mark_lets_a_key_do_before_it_offers_it_beside_the_clients(): void
     {
-        $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.manage']);
+        $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.create', 'system.integrationKey.delete', 'system.integrationKey.edit', 'system.integrationKey.replace']);
         $this->api->answer('GET', '/api/v1/permissions', 200, A::list(self::catalogueWithTheMark()));
         $this->api->answer('GET', '/api/v1/clients', 200, A::list([A::client('web', 'Members site'), A::client('app', 'Phone app')]));
 
@@ -124,7 +124,7 @@ final class KeysMarkScreensTest extends AdminScreenTestCase
 
     public function test_the_mark_is_not_offered_where_no_client_is_registered_or_the_caller_may_not_list_them(): void
     {
-        $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.manage']);
+        $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.create', 'system.integrationKey.delete', 'system.integrationKey.edit', 'system.integrationKey.replace']);
         $this->api->answer('GET', '/api/v1/permissions', 200, A::list(self::catalogueWithTheMark()));
         $this->api->answer('GET', '/api/v1/clients', 200, A::list([]));
         $this->api->answer('GET', '/api/v1/permissions', 200, A::list(self::catalogueWithTheMark()));
@@ -145,7 +145,7 @@ final class KeysMarkScreensTest extends AdminScreenTestCase
 
     public function test_a_catalogue_without_the_mark_offers_no_mark_and_asks_for_no_clients(): void
     {
-        $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.manage']);
+        $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.create', 'system.integrationKey.delete', 'system.integrationKey.edit', 'system.integrationKey.replace']);
         $this->api->answer('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
 
         $page = $this->get('/admin/keys/new');
@@ -159,7 +159,7 @@ final class KeysMarkScreensTest extends AdminScreenTestCase
     {
         $log = new MemoryLogger;
         $this->app->instance(LoggerInterface::class, $log);
-        $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.manage']);
+        $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.create', 'system.integrationKey.delete', 'system.integrationKey.edit', 'system.integrationKey.replace']);
         $input = ['name' => 'Frontend', 'permissions' => self::MARKED, 'clientId' => A::id('web'), 'expiresAt' => '', 'heartbeatIntervalSeconds' => ''];
 
         $answer = $this->sendThroughReauthentication('POST', '/api/v1/integrationKeys', 201, ['integrationKey' => self::markedKey('front', 'Frontend', 'web'), 'key' => self::SECRET, 'serverAddress' => 'https://server.example', 'qrCode' => '<svg></svg>', 'etag' => '"r83ec8010b9a1493ea4d26cdc3a484940"'], '/admin/keys/new', 'POST', '/admin/keys', $input, 'makeIntegrationKey', []);
@@ -173,7 +173,7 @@ final class KeysMarkScreensTest extends AdminScreenTestCase
 
     public function test_a_key_made_with_no_client_chosen_sends_no_client(): void
     {
-        $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.manage']);
+        $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.create', 'system.integrationKey.delete', 'system.integrationKey.edit', 'system.integrationKey.replace']);
         $this->api->answer('POST', '/api/v1/integrationKeys', 201, ['integrationKey' => A::integrationKey('door', 'Door reader', ['system.role.view']), 'key' => self::SECRET, 'serverAddress' => 'https://server.example', 'qrCode' => '<svg></svg>', 'etag' => '"r83ec8010b9a1493ea4d26cdc3a484940"']);
 
         $this->from('/admin/keys/new')->post('/admin/keys', ['name' => 'Door reader', 'permissions' => ['system.role.view'], 'clientId' => '', 'expiresAt' => '', 'heartbeatIntervalSeconds' => ''])->assertCreated();
@@ -183,7 +183,7 @@ final class KeysMarkScreensTest extends AdminScreenTestCase
 
     public function test_a_mark_with_no_client_comes_back_to_the_clients_field_in_the_apis_words(): void
     {
-        $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.manage']);
+        $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.create', 'system.integrationKey.delete', 'system.integrationKey.edit', 'system.integrationKey.replace']);
         $this->api->answer('POST', '/api/v1/integrationKeys', 400, A::refusal('malformed', 'The key could not be created as sent.', ['clientId' => 'A key that passes on sign-ins names the client it serves.']));
         $this->api->answer('GET', '/api/v1/permissions', 200, A::list(self::catalogueWithTheMark()));
         $this->api->answer('GET', '/api/v1/clients', 200, A::list([A::client('web', 'Members site')]));
@@ -196,7 +196,7 @@ final class KeysMarkScreensTest extends AdminScreenTestCase
 
     public function test_a_client_the_api_does_not_know_comes_back_with_the_choice_kept(): void
     {
-        $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.manage']);
+        $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.create', 'system.integrationKey.delete', 'system.integrationKey.edit', 'system.integrationKey.replace']);
         $this->api->answer('POST', '/api/v1/integrationKeys', 422, A::refusal('unknownReference', 'There is no registered client with that id.', ['clientId' => 'No such client.']));
         $this->api->answer('GET', '/api/v1/permissions', 200, A::list(self::catalogueWithTheMark()));
         $this->api->answer('GET', '/api/v1/clients', 200, A::list([A::client('web', 'Members site'), A::client('app', 'Phone app')]));

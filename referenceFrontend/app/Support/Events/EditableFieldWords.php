@@ -144,7 +144,7 @@ final readonly class EditableFieldWords
     public static function permission(string $token): PermissionKey
     {
         return match (true) {
-            $token === InstructorEditableField::PrivatePhoto->value => PermissionKey::MembersPrivatePhotoSet,
+            $token === InstructorEditableField::PrivatePhoto->value => PermissionKey::MembersPrivatePhotoEdit,
             $token === InstructorEditableField::DateOfBirth->value => PermissionKey::MembersPersonCorrect,
             default => PermissionKey::MembersPersonUpdate,
         };

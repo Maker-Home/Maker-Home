@@ -52,7 +52,7 @@ final readonly class ListAreas
         }
         $keys = $within === null ? null : $this->areas->keysWithin($within);
         if ($request->manageable()) {
-            $managed = $this->limits->limitedTo(Caller::of($request), Permission::AccessAreaManage, HoldingLimitType::Area);
+            $managed = $this->limits->limitedTo(Caller::of($request), Permission::AccessAreaCreate, Permission::AccessAreaDelete, Permission::AccessAreaEdit, HoldingLimitType::Area);
             if ($managed !== null) {
                 $managedKeys = $this->areas->keysWithin($managed);
                 $keys = $keys === null ? $managedKeys : array_values(array_intersect($keys, $managedKeys));

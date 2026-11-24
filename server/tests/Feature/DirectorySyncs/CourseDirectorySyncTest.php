@@ -32,7 +32,7 @@ final class CourseDirectorySyncTest extends DirectorySyncsTestCase
 {
     public function test_a_course_s_channel_adds_whoever_completed_it_and_removes_nobody(): void
     {
-        [, $as] = $this->signedIn([Permission::MessagesDirectorySyncManage]);
+        [, $as] = $this->signedIn([Permission::MessagesChatChannelView, Permission::MessagesDirectorySyncCreate, Permission::MessagesDirectorySyncDelete]);
         $chat = $this->keeper();
         $ground = $this->app->make(SetUpForEvents::class);
         $events = $this->app->make(EventFixture::class);

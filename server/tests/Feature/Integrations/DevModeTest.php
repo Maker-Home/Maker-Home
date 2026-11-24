@@ -37,7 +37,7 @@ final class DevModeTest extends IntegrationsTestCase
     {
         $name = $this->placeWithDevMode();
         $this->onMachine(EnvironmentName::Local);
-        [$adminId, $as] = $this->person([Permission::SystemPluginPageView, Permission::SystemPluginView, Permission::SystemPluginManage]);
+        [$adminId, $as] = $this->person([Permission::SystemPluginView, Permission::SystemPluginFaultView, Permission::SystemPluginSettingView, Permission::SystemPluginDisable, Permission::SystemPluginEnable, Permission::SystemPluginTest]);
         $this->permissions->reach($adminId, $this->plugin($name)->id);
 
         $read = $this->callOperation('GET', '/api/v1/plugins/'.$this->plugin($name)->id->value, null, $as)->assertStatus(200);
@@ -56,7 +56,7 @@ final class DevModeTest extends IntegrationsTestCase
         $name = $this->placeWithDevMode();
         $this->enable($name, PluginState::Off, ['sandbox' => false]);
         $this->onMachine(EnvironmentName::Local);
-        [$adminId, $as] = $this->person([Permission::SystemPluginChangeKeys]);
+        [$adminId, $as] = $this->person([Permission::SystemPluginSettingEdit]);
         $this->permissions->reach($adminId, $this->plugin($name)->id);
 
         $refused = $this->callOperationFromRead('PATCH', '/api/v1/plugins/'.$this->plugin($name)->id->value.'/settings', ['settings' => ['sandbox' => false]], $as)->assertStatus(400);
@@ -72,7 +72,7 @@ final class DevModeTest extends IntegrationsTestCase
     {
         $name = $this->placeWithDevMode();
         $this->onMachine(EnvironmentName::Production);
-        [$adminId, $as] = $this->person([Permission::SystemPluginChangeKeys, Permission::SystemPluginPageView, Permission::SystemPluginView]);
+        [$adminId, $as] = $this->person([Permission::SystemPluginSettingEdit, Permission::SystemPluginView, Permission::SystemPluginFaultView, Permission::SystemPluginSettingView]);
         $this->permissions->reach($adminId, $this->plugin($name)->id);
         $values = $this->app->make(PluginSettingValues::class);
         $path = '/api/v1/plugins/'.$this->plugin($name)->id->value;
@@ -91,7 +91,7 @@ final class DevModeTest extends IntegrationsTestCase
     public function test_in_a_test_run_the_setting_is_an_ordinary_one(): void
     {
         $name = $this->placeWithDevMode();
-        [$adminId, $as] = $this->person([Permission::SystemPluginChangeKeys]);
+        [$adminId, $as] = $this->person([Permission::SystemPluginSettingEdit]);
         $this->permissions->reach($adminId, $this->plugin($name)->id);
         $values = $this->app->make(PluginSettingValues::class);
 
@@ -129,7 +129,7 @@ final class DevModeTest extends IntegrationsTestCase
     {
         $name = $this->placeReadingOnly();
         $this->onMachine(EnvironmentName::Local);
-        [$adminId, $as] = $this->person([Permission::SystemPluginPageView, Permission::SystemPluginView, Permission::SystemPluginManage]);
+        [$adminId, $as] = $this->person([Permission::SystemPluginView, Permission::SystemPluginFaultView, Permission::SystemPluginSettingView, Permission::SystemPluginDisable, Permission::SystemPluginEnable, Permission::SystemPluginTest]);
         $this->permissions->reach($adminId, $this->plugin($name)->id);
 
         $read = $this->callOperation('GET', '/api/v1/plugins/'.$this->plugin($name)->id->value, null, $as)->assertStatus(200);
@@ -176,7 +176,7 @@ final class DevModeTest extends IntegrationsTestCase
     {
         $name = $this->placeByCredentials();
         $this->onMachine(EnvironmentName::Local);
-        [$adminId, $as] = $this->person([Permission::SystemPluginPageView, Permission::SystemPluginView, Permission::SystemPluginManage]);
+        [$adminId, $as] = $this->person([Permission::SystemPluginView, Permission::SystemPluginFaultView, Permission::SystemPluginSettingView, Permission::SystemPluginDisable, Permission::SystemPluginEnable, Permission::SystemPluginTest]);
         $this->permissions->reach($adminId, $this->plugin($name)->id);
 
         $read = $this->callOperation('GET', '/api/v1/plugins/'.$this->plugin($name)->id->value, null, $as)->assertStatus(200);
@@ -193,7 +193,7 @@ final class DevModeTest extends IntegrationsTestCase
     public function test_production_and_a_test_run_ignore_the_credentials_words(): void
     {
         $name = $this->placeByCredentials();
-        [$adminId, $as] = $this->person([Permission::SystemPluginPageView, Permission::SystemPluginView]);
+        [$adminId, $as] = $this->person([Permission::SystemPluginView, Permission::SystemPluginFaultView, Permission::SystemPluginSettingView]);
         $this->permissions->reach($adminId, $this->plugin($name)->id);
 
         foreach ([EnvironmentName::Production, EnvironmentName::Testing] as $environment) {

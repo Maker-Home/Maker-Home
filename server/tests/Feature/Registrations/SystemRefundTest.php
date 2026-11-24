@@ -61,7 +61,7 @@ final class SystemRefundTest extends AttendanceTestCase
         $event = $this->membersClass(price: 2500);
         $registration = $this->registrations->registered($event, $person)->registrations[0];
         $this->work();
-        [, $admin] = $this->signedIn([Permission::EventsRegistrationManage, Permission::MembersPersonView]);
+        [, $admin] = $this->signedIn([Permission::EventsEventPurchaseDelete, Permission::EventsEventRegistrationCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $owing = $this->owingRegistration($event, $admin);
 
         $this->cancelEvent($registration, null);
@@ -77,7 +77,7 @@ final class SystemRefundTest extends AttendanceTestCase
     {
         [$registration, $person] = $this->keyRegistrationPaid();
         $admin = $this->people->person();
-        [, $as] = $this->signedIn([Permission::EventsRegistrationManage, Permission::MembersPersonView]);
+        [, $as] = $this->signedIn([Permission::EventsEventPurchaseDelete, Permission::EventsEventRegistrationCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $owing = $this->owingRegistration($this->stored(Event::class)->whereKey($registration->event_id)->sole(), $as);
 
         $this->cancelEvent($registration, $admin);
@@ -179,7 +179,7 @@ final class SystemRefundTest extends AttendanceTestCase
 
         $this->assertSame(PaymentReportsRefundState::Succeeded, $this->stored(RefundOrder::class)->whereKey($order->id)->sole()->state);
         $this->assertNull($this->stored(Refund::class)->where('reference', $order->public_id)->sole()->made_by_person_id, 'Its ledger refund names nobody.');
-        [, $admin] = $this->signedIn([Permission::MoneyPaymentList, Permission::MoneyPaymentView, Permission::MembersPersonView]);
+        [, $admin] = $this->signedIn([Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $this->callOperation('GET', '/api/v1/refundOrders/'.$order->public_id, headers: $admin)->assertStatus(200)
             ->assertJsonPath('state', 'succeeded')->assertJsonPath('orderedByPersonId', null)->assertJsonPath('confirmedByPersonId', null);
         $listed = array_values(array_filter((array) $this->callOperation('GET', '/api/v1/refundOrders?state=succeeded&limit=200', headers: $admin)->assertStatus(200)->json('items'), static fn (mixed $item): bool => is_array($item) && ($item['id'] ?? null) === $order->public_id));
@@ -272,9 +272,9 @@ final class SystemRefundTest extends AttendanceTestCase
      */
     private function key(): MadeKey
     {
-        $permissions = [Permission::EventsRegistrationManage, Permission::MembersPersonView];
+        $permissions = [Permission::EventsEventPurchaseDelete, Permission::EventsEventRegistrationCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView];
         $maker = $this->people->person();
-        $this->give($maker, [Permission::SystemIntegrationKeyManage, ...$permissions]);
+        $this->give($maker, [Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace, ...$permissions]);
 
         return DB::transaction(fn (): MadeKey => $this->app->make(IntegrationKeyService::class)->make('Registrations key '.$this->unknownId()->value, $permissions, null, null, $maker->publicId()));
     }

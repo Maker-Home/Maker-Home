@@ -44,7 +44,7 @@ final class IntegrationKeyListReportTest extends ReportsTestCase
     {
         [$maker, $makerHeaders] = $this->maker();
         $plain = $this->makeKey($makerHeaders, [Permission::AccessToolView]);
-        $personal = $this->makeKey($makerHeaders, [Permission::MembersPersonView]);
+        $personal = $this->makeKey($makerHeaders, [Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $quiet = $this->makeKey($makerHeaders, [Permission::AccessToolView], 60);
         $revoked = $this->makeKey($makerHeaders, [Permission::AccessToolView]);
         $this->callOperation('DELETE', '/api/v1/integrationKeys/'.$revoked['id'], null, $this->withTagOf('/api/v1/integrationKeys/'.$revoked['id'], $makerHeaders))->assertSuccessful();
@@ -53,7 +53,7 @@ final class IntegrationKeyListReportTest extends ReportsTestCase
         $this->assertNotInstanceOf(Refusal::class, $this->app->make(Suspensions::class)->suspend($leaving, 'A test of a key outliving its maker', ActedBy::person($maker)));
         $this->travel(2)->minutes();
         $mine = [$plain['name'], $personal['name'], $quiet['name'], $revoked['name'], $outliving['name']];
-        [, $admin] = $this->signedIn([Permission::ReportsReportRun, Permission::SystemIntegrationKeyView]);
+        [, $admin] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::SystemIntegrationKeyView]);
 
         foreach ([[], ['quiet' => 'true'], ['quiet' => 'false'], ['revoked' => 'true'], ['revoked' => 'false'], ['readsPersonalData' => 'true'], ['readsPersonalData' => 'false'], ['outlivesMaker' => 'true'], ['outlivesMaker' => 'false']] as $filters) {
             $listed = $this->onlyMine((array) $this->callOperation('GET', '/api/v1/integrationKeys?'.http_build_query([...$filters, 'limit' => 200]), null, $admin)->assertStatus(200)->json('items'), $mine);
@@ -83,7 +83,7 @@ final class IntegrationKeyListReportTest extends ReportsTestCase
         $this->travel(2)->days();
         [, $lateHeaders] = $this->maker();
         $late = $this->makeKey($lateHeaders, [Permission::AccessToolView]);
-        [, $admin] = $this->signedIn([Permission::ReportsReportRun, Permission::SystemIntegrationKeyView]);
+        [, $admin] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::SystemIntegrationKeyView]);
         $yesterday = now()->subDay()->format('Y-m-d');
 
         $past = $this->callOperation('POST', '/api/v1/reports/integrationKeyList/runs', ['on' => $yesterday], $admin)->assertStatus(202);
@@ -121,12 +121,12 @@ final class IntegrationKeyListReportTest extends ReportsTestCase
     {
         [, $makerHeaders] = $this->maker();
         $made = $this->makeKey($makerHeaders, [Permission::AccessToolView]);
-        [, $reportsAlone] = $this->signedIn([Permission::ReportsReportRun]);
+        [, $reportsAlone] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView]);
 
         $this->callOperation('GET', '/api/v1/integrationKeys', null, $reportsAlone)->assertStatus(403);
         $this->callOperation('POST', '/api/v1/reports/integrationKeyList/runs', [], $reportsAlone)
             ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'system.integrationKey.view');
-        $key = $this->key([Permission::ReportsReportRun, Permission::SystemIntegrationKeyView]);
+        $key = $this->key([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::SystemIntegrationKeyView]);
         $this->assertSame([$made['name']], array_column($this->onlyMine($this->rows($this->runReport([], $key)), [$made['name']]), 'name'));
     }
 
@@ -157,7 +157,7 @@ final class IntegrationKeyListReportTest extends ReportsTestCase
      */
     private function maker(): array
     {
-        return $this->signedIn([Permission::SystemIntegrationKeyManage, Permission::ReportsPersonalDataExport, Permission::AccessToolView, Permission::MembersPersonView]);
+        return $this->signedIn([Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace, Permission::ReportsReportRunExportPersonalData, Permission::AccessToolView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
     }
 
     /**

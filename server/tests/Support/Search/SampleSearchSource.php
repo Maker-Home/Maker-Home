@@ -28,7 +28,7 @@ final readonly class SampleSearchSource implements SearchSource
      * @param  SearchGroup  $group  The group it answers.
      * @param  Permission  $permission  The permission its group asks.
      */
-    public function __construct(private SearchGroup $group, private Permission $permission = Permission::SystemSearchOwn) {}
+    public function __construct(private SearchGroup $group, private Permission $permission = Permission::SystemSearchView, Permission::SystemSearchMineView) {}
 
     /**
      * The group it was given.

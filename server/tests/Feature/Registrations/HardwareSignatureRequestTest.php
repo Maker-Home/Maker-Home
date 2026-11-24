@@ -275,9 +275,9 @@ final class HardwareSignatureRequestTest extends CheckInTabletTestCase
     {
         $person = $this->people->person();
         $badge = $this->badgeOf($person);
-        [, $asPerson] = $this->signedIn([Permission::EventsSignatureRequestMake]);
+        [, $asPerson] = $this->signedIn([Permission::EventsSignatureRequestCreate]);
         $this->callOperation('POST', self::PATH, ['credential' => $badge], [...$asPerson, 'Idempotency-Key' => 'person-'.bin2hex(random_bytes(6))])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        $bare = KeysAlone::make($this->app, $this->people, [Permission::EventsSignatureRequestMake]);
+        $bare = KeysAlone::make($this->app, $this->people, [Permission::EventsSignatureRequestCreate]);
         $this->callOperation('POST', self::PATH, ['credential' => $badge], KeysAlone::headers($bare))->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $retired = $this->tabletAt($this->ground->area()->key);
         // Retiring revokes the key too; the piece is marked retired by hand, its key left standing, to hold the
@@ -383,7 +383,7 @@ final class HardwareSignatureRequestTest extends CheckInTabletTestCase
     {
         $tablet = $this->tabletAt($this->ground->area()->key);
         $person = $this->people->person();
-        [, $asAdmin] = $this->signedIn([Permission::MembersAgreementRecordPaper, Permission::MembersPersonView]);
+        [, $asAdmin] = $this->signedIn([Permission::MembersAgreementSignatureEdit, Permission::MembersPaperSignatureCreate, Permission::MembersSignatureRequestCreate, Permission::MembersSignatureRequestView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
 
         $onboarding = $this->pressForPerson($person, $asAdmin)->assertStatus(201);
         $atTablet = $this->scan($tablet, $this->badgeOf($person))->assertStatus(201);
@@ -429,7 +429,7 @@ final class HardwareSignatureRequestTest extends CheckInTabletTestCase
         $hardware = $this->app->make(ActorContext::class)->actingAs(FakeActorContext::person(), fn (): mixed => $this->app->make(HardwareService::class)->add(ucfirst($type->value).' '.bin2hex(random_bytes(3)), $type, ActedBy::person($adder)));
         $this->assertInstanceOf(Hardware::class, $hardware);
 
-        return ['hardware' => $hardware, 'key' => DeviceKeys::make($this->app, $hardware, $adder->publicId(), [Permission::EventsSignatureRequestMake])->text->text()];
+        return ['hardware' => $hardware, 'key' => DeviceKeys::make($this->app, $hardware, $adder->publicId(), [Permission::EventsSignatureRequestCreate])->text->text()];
     }
 
     /**

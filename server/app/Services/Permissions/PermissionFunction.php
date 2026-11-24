@@ -49,6 +49,7 @@ use App\Enums\Catalogue\TokenScope;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Courses\InstructorEditableField;
 use App\Enums\IntegrationKeys\IntegrationKeyType;
+use App\Enums\Permissions\BuiltInHolder;
 use App\Enums\PeopleSets\PeopleSetKey;
 use App\Models\Courses\Course;
 use App\Models\Events\Event;
@@ -72,7 +73,6 @@ use App\Support\PeopleSets\PeopleSets;
 use App\Support\Permissions\CourseFieldReach;
 use App\Support\Permissions\HoldingLimit;
 use App\Support\Permissions\HoldingRef;
-use App\Support\Permissions\LevelPermissions;
 use App\Support\Permissions\LimitedGiving;
 use App\Support\Permissions\PersonHoldings;
 use App\Support\Permissions\RecordsUnderSubjects;
@@ -225,7 +225,7 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
      * holder's students through it (PRM-5, EVT-1). What a course grants or refreshes is reached by its own
      * limit ({@see LimitedRecord}), never by a person.
      */
-    private const array ABOUT_A_PERSON = [Permission::MembersIdentityCheckRecord, Permission::MembersIdentityCheckView, Permission::AccessAccessCardView, Permission::AccessAccessCardAssign];
+    private const array ABOUT_A_PERSON = [Permission::MembersIdentityCheckCreate, Permission::MembersIdentityCheckView, Permission::AccessAccessCardView, Permission::AccessAccessCardCreate];
 
     /**
      * @param  PersonRecords  $people  Finds the caller's person and the person whose fields are asked about.
@@ -285,26 +285,90 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
     ) {}
 
     /**
-     * Whether the caller may use an operation that requires the permission, before any record is named.
+     * Whether the caller may use an operation that requires the permission, before any record is named. An
+     * operation open to both keys of a resource asks its every-record key and its mine twin, in that order, and
+     * a caller passes on either; where neither passes, the refusal is today's, asked over the two together: the
+     * second factor where only powers not live would have given either, then the audience's own refusal, and
+     * otherwise the missing permission, naming the every-record key.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  Permission  ...$permissions  What the operation requires: one key, or the every-record key first
+     *                                      and its mine twin.
+     */
+    #[\Override]
+    public function forOperation(Caller $caller, Permission ...$permissions): true|Refusal
+    {
+        return self::either(array_map(fn (Permission $permission): \Closure => fn (): true|Refusal => $this->operationAnswer($caller, $permission), $permissions), false);
+    }
+
+    /**
+     * The first yes among the answers of some keys, each asked in turn and none after a yes; where none is yes,
+     * the refusal that stands first in the order of the step: the second factor needed, then the audience's
+     * own refusal, then the missing permission, and last not found. Between two refusals of one rank the first
+     * stands, but for the missing permission of a record, where the later, the mine key's, stands: a shared
+     * record's refusal comes before a limited holding's.
+     *
+     * @param  list<\Closure(): (true|Refusal)>  $answers  Each key's answer, the every-record key's first.
+     * @param  bool  $forRecord  Whether the answers are for one record.
+     *
+     * @throws \LogicException When no key is asked.
+     */
+    private static function either(array $answers, bool $forRecord): true|Refusal
+    {
+        $ranks = [RefusalCode::SecondFactorNeeded->value => 3, RefusalCode::AudienceExcludes->value => 2, RefusalCode::PermissionMissing->value => 1];
+        $refused = null;
+        foreach ($answers as $answer) {
+            $given = $answer();
+            if ($given === true) {
+                return true;
+            }
+            $rank = $ranks[$given->code->value] ?? 0;
+            $was = $refused === null ? -1 : ($ranks[$refused->code->value] ?? 0);
+            if ($rank > $was || ($forRecord && $rank === $was && $given->code === RefusalCode::PermissionMissing)) {
+                $refused = $given;
+            }
+        }
+
+        return $refused ?? throw new \LogicException('A permission is asked with no key.');
+    }
+
+    /**
+     * The keys asked: one, or an every-record key and its mine twin.
+     *
+     * @param  Permission|list<Permission>  $permission  The key or the keys.
+     * @return list<Permission>
+     */
+    private static function keysOf(Permission|array $permission): array
+    {
+        return $permission instanceof Permission ? [$permission] : array_values($permission);
+    }
+
+    /**
+     * Whether the caller may use an operation that requires one key, before any record is named. An every-record
+     * key is given by roles, certifications, a key's grant and good standing's mark, and never a relationship; a
+     * mine key by the relationships its operations name, by good standing or by being signed in where it is built
+     * in for them, and never a role.
      *
      * @param  Caller  $caller  Who is calling.
      * @param  Permission  $permission  What the operation requires.
      */
-    #[\Override]
-    public function forOperation(Caller $caller, Permission $permission): true|Refusal
+    private function operationAnswer(Caller $caller, Permission $permission): true|Refusal
     {
+        if ($permission->builtInForHolder(BuiltInHolder::SignedIn->value) && $caller->personId !== null && self::cameWithToken($caller) && ! self::reachesItsSubjectAlone($caller)) {
+            return true;
+        }
         if ($this->setsListableFieldsForEveryone($caller, $permission)) {
             return true;
         }
-        $byAgreementManager = in_array(Relationship::AgreementManager, $permission->relationships(), true);
-        $bySteward = in_array(Relationship::CertificationSteward, $permission->relationships(), true);
+        $byAgreementManager = in_array(Relationship::AgreementManager, self::through($permission), true);
+        $bySteward = in_array(Relationship::CertificationSteward, self::through($permission), true);
         if (! self::cameWithToken($caller)) {
-            return $this->keyHolds($caller, $permission) || $this->keyHoldsAtAnEvent($caller, $permission) || ($byAgreementManager && $this->keyHolds($caller, Permission::MembersAgreementManage))
-                || ($bySteward && $this->keyHolds($caller, Permission::CertificationsCertificationManage))
+            return $this->keyHolds($caller, $permission) || $this->keyHoldsAtAnEvent($caller, $permission) || ($byAgreementManager && $this->keyHolds($caller, Permission::MessagesDocumentSigningEdit))
+                || ($bySteward && $this->keyHolds($caller, Permission::CertificationsCertificationEdit))
                 ? true : StandardRefusals::permissionMissing($permission);
         }
         if ($caller->personId === null) {
-            return self::reachesItsSubjectAlone($caller) && in_array(Relationship::ScopeSubject, $permission->relationships(), true) ? true : StandardRefusals::permissionMissing($permission);
+            return self::reachesItsSubjectAlone($caller) && in_array(Relationship::ScopeSubject, self::through($permission), true) ? true : StandardRefusals::permissionMissing($permission);
         }
         $held = $this->held($caller);
         $bySource = $held->gives($permission);
@@ -316,7 +380,7 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
         if ($this->inGoodStanding($caller, $permission)) {
             return true;
         }
-        $relationships = $permission->relationships();
+        $relationships = self::through($permission);
         if (array_diff(array_map(static fn (Relationship $relationship): string => $relationship->value, $relationships), [Relationship::QueueRole->value, Relationship::AgreementManager->value, Relationship::CertificationSteward->value, Relationship::Student->value]) !== []) {
             return true;
         }
@@ -327,14 +391,14 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
         if (in_array(Relationship::Student, $relationships, true) && $this->instructorReachingStudents($caller) !== null) {
             return $this->powers->areLive($caller) ? true : self::secondFactorNeededForStudents($permission);
         }
-        if ($held->givesWithin($permission) !== [] || ($permission === Permission::MembersPrivatePhotoSet && $held->givesWithin(Permission::MembersCourseFieldSet) !== [])) {
+        if ($held->givesWithin($permission) !== [] || ($permission === Permission::MembersPrivatePhotoEdit && $held->givesWithin(Permission::MembersCourseFieldEdit) !== [])) {
             return $this->powers->areLive($caller) ? true : self::secondFactorNeeded($permission);
         }
         // A steward is let past to the record, whose certifications are asked there.
-        if ($bySteward && ($held->gives(Permission::CertificationsCertificationManage) || $held->givesWithin(Permission::CertificationsCertificationManage) !== [])) {
+        if ($bySteward && ($held->gives(Permission::CertificationsCertificationEdit) || $held->givesWithin(Permission::CertificationsCertificationEdit) !== [])) {
             return $this->powers->areLive($caller) ? true : self::secondFactorNeeded($permission);
         }
-        $managesAgreements = $byAgreementManager ? $this->holdsUnstamped($caller, Permission::MembersAgreementManage) : null;
+        $managesAgreements = $byAgreementManager ? $this->holdsUnstamped($caller, Permission::MessagesDocumentSigningEdit) : null;
         if ($managesAgreements === true) {
             return true;
         }
@@ -372,7 +436,7 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
             return null;
         }
         $source = $this->certifications->stoppedGiving($person->id, $permission)[0] ?? null;
-        if ($source === null || $this->forRecord($caller, Permission::CertificationsHoldingView, $source->holding) !== true) {
+        if ($source === null || $this->forRecord($caller, [Permission::CertificationsCertificationHoldingView, Permission::CertificationsCertificationHoldingMineView], $source->holding) !== true) {
             $needed = $this->needs->stoppedNaming($person->id, $permission);
 
             return $needed === null ? null : StandardRefusals::permissionMissingWhileRoleNeeds($permission, $needed->certification->name, $needed->revoked, $needed->since === null);
@@ -388,13 +452,15 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
      * factor is needed, never that the record is not there.
      *
      * @param  Caller  $caller  Who is calling.
-     * @param  Permission  $permission  What the operation requires.
+     * @param  Permission|list<Permission>  $permission  What the operation requires: one key, or the every-record key
+     *                                                  and its mine twin, either one answering, in the order of
+     *                                                  {@see self::either()}.
      * @param  object  $record  The record a path id was resolved to.
      */
     #[\Override]
-    public function forRecord(Caller $caller, Permission $permission, object $record): true|Refusal
+    public function forRecord(Caller $caller, Permission|array $permission, object $record): true|Refusal
     {
-        return $this->answerForRecord($caller, $permission, $record, true);
+        return self::either(array_map(fn (Permission $one): \Closure => fn (): true|Refusal => $this->answerForRecord($caller, $one, $record, true), self::keysOf($permission)), true);
     }
 
     /**
@@ -404,13 +470,13 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
      * of a role (PRM-8), and it is never the guard of an act: an act asks {@see forRecord()}.
      *
      * @param  Caller  $caller  Who is calling.
-     * @param  Permission  $permission  The permission.
+     * @param  Permission|list<Permission>  $permission  The permission, or an every-record key and its mine twin.
      * @param  object  $record  The record.
      */
     #[\Override]
-    public function forRecordUnstamped(Caller $caller, Permission $permission, object $record): true|Refusal
+    public function forRecordUnstamped(Caller $caller, Permission|array $permission, object $record): true|Refusal
     {
-        return $this->answerForRecord($caller, $permission, $record, false);
+        return self::either(array_map(fn (Permission $one): \Closure => fn (): true|Refusal => $this->answerForRecord($caller, $one, $record, false), self::keysOf($permission)), true);
     }
 
     /**
@@ -499,7 +565,7 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
             return $byCourseField;
         }
         $lapsed = $everyRecord->code === RefusalCode::SecondFactorNeeded || $limited?->code === RefusalCode::SecondFactorNeeded;
-        $through = $permission->relationships();
+        $through = self::through($permission);
         if ($through === []) {
             return $lapsed ? self::secondFactorNeeded($permission) : ($limited ?? StandardRefusals::notFound());
         }
@@ -552,11 +618,11 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
      */
     private function writtenByAgreementManagers(Caller $caller, Permission $permission, object $record, bool $use): true|Refusal|null
     {
-        if (! in_array(Relationship::AgreementManager, $permission->relationships(), true)) {
+        if (! in_array(Relationship::AgreementManager, self::twinThrough($permission), true)) {
             return null;
         }
         if (self::mustBeSigned($record)) {
-            return $this->holdsEvery($caller, Permission::MembersAgreementManage, $use);
+            return $this->holdsEvery($caller, Permission::MessagesDocumentSigningEdit, $use);
         }
         $everyRecord = $this->holdsEvery($caller, $permission, $use);
 
@@ -574,7 +640,7 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
      */
     private function writtenByStewards(Caller $caller, Permission $permission, object $record): true|Refusal|null
     {
-        if (! in_array(Relationship::CertificationSteward, $permission->relationships(), true)) {
+        if (! in_array(Relationship::CertificationSteward, self::twinThrough($permission), true)) {
             return null;
         }
 
@@ -604,7 +670,7 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
             return null;
         }
         foreach ($certifications as $certification) {
-            $answer = $this->forRecord($caller, Permission::CertificationsCertificationManage, $certification);
+            $answer = $this->forRecord($caller, Permission::CertificationsCertificationEdit, $certification);
             if ($answer !== true) {
                 return $answer->code === RefusalCode::SecondFactorNeeded ? false : null;
             }
@@ -623,11 +689,11 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
     private function managesSomeCertification(Caller $caller): bool
     {
         if (! self::cameWithToken($caller)) {
-            return $this->keyHolds($caller, Permission::CertificationsCertificationManage);
+            return $this->keyHolds($caller, Permission::CertificationsCertificationEdit);
         }
         $held = $this->held($caller);
 
-        return $held->gives(Permission::CertificationsCertificationManage) || $held->givesWithin(Permission::CertificationsCertificationManage) !== [];
+        return $held->gives(Permission::CertificationsCertificationEdit) || $held->givesWithin(Permission::CertificationsCertificationEdit) !== [];
     }
 
     /**
@@ -648,14 +714,21 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
      * does, reads it here and never from the token's scopes.
      *
      * @param  Caller  $caller  Who is calling.
-     * @param  Permission  $permission  The permission.
+     * @param  Permission|list<Permission>  $permission  The permission, or an every-record key and its mine twin.
      * @param  object  $record  The record.
-     * @return list<Relationship> In the catalogue row's order.
+     * @return list<Relationship> In the order the mine key names them.
      */
     #[\Override]
-    public function reachedThrough(Caller $caller, Permission $permission, object $record): array
+    public function reachedThrough(Caller $caller, Permission|array $permission, object $record): array
     {
-        $through = $permission->relationships();
+        $through = [];
+        foreach (self::keysOf($permission) as $one) {
+            foreach (self::through($one) as $relationship) {
+                if (! in_array($relationship, $through, true)) {
+                    $through[] = $relationship;
+                }
+            }
+        }
         if (! self::cameWithToken($caller) || $through === []) {
             return [];
         }
@@ -782,11 +855,11 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
      */
     private function throughCourseFields(Caller $caller, Permission $permission, object $record, bool $use): true|Refusal|null
     {
-        if (! in_array($permission, [Permission::MembersCourseFieldSet, Permission::MembersPrivatePhotoSet], true) || ! $record instanceof Person || $caller->personId === null
-            || $this->held($caller)->givesWithin(Permission::MembersCourseFieldSet) === []) {
+        if (! in_array($permission, [Permission::MembersCourseFieldEdit, Permission::MembersPrivatePhotoEdit], true) || ! $record instanceof Person || $caller->personId === null
+            || $this->held($caller)->givesWithin(Permission::MembersCourseFieldEdit) === []) {
             return null;
         }
-        $gives = static fn (CourseFieldReach $reach): bool => $permission === Permission::MembersPrivatePhotoSet ? $reach->gives(InstructorEditableField::PrivatePhoto) : $reach->items !== [];
+        $gives = static fn (CourseFieldReach $reach): bool => $permission === Permission::MembersPrivatePhotoEdit ? $reach->gives(InstructorEditableField::PrivatePhoto) : $reach->items !== [];
         if (! $this->powers->areLive($caller)) {
             return $gives($this->reachOfCourseFields($caller, $record, null)) ? self::secondFactorNeeded($permission) : null;
         }
@@ -941,7 +1014,7 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
             $permission = $item->field->ownSetPermission();
             $held[$permission->value] ??= $this->holdsUnstamped($caller, $permission) === true;
         }
-        if (! in_array(true, $held, true) || $this->forRecord($caller, Permission::EventsCourseView, $course) !== true) {
+        if (! in_array(true, $held, true) || $this->forRecord($caller, [Permission::EventsCourseView, Permission::EventsCourseMineView], $course) !== true) {
             return [];
         }
         $seen = $this->visibleClasses($caller, $person->publicId());
@@ -979,7 +1052,7 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
      */
     private function setsListableFieldsForEveryone(Caller $caller, Permission $permission): bool
     {
-        if ($permission !== Permission::MembersCourseFieldSet) {
+        if ($permission !== Permission::MembersCourseFieldEdit) {
             return false;
         }
         foreach (array_unique(array_map(static fn (InstructorEditableField $field): string => $field->ownSetPermission()->value, InstructorEditableField::cases())) as $own) {
@@ -1005,7 +1078,7 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
             || $caller->personId->equals($person->publicId())) {
             return CourseFieldReach::none();
         }
-        $byCourse = array_values(array_filter($this->held($caller)->givesWithin(Permission::MembersCourseFieldSet), static fn (LimitedGiving $giving): bool => $giving->limit->type === HoldingLimitType::Course));
+        $byCourse = array_values(array_filter($this->held($caller)->givesWithin(Permission::MembersCourseFieldEdit), static fn (LimitedGiving $giving): bool => $giving->limit->type === HoldingLimitType::Course));
         $holder = $byCourse === [] ? null : $this->callerPerson($caller);
         if ($holder === null) {
             return CourseFieldReach::none();
@@ -1043,7 +1116,7 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
      */
     private function inGoodStanding(Caller $caller, Permission $permission): bool
     {
-        if (! $permission->heldInGoodStanding() || $caller->personId === null || ! self::cameWithToken($caller) || self::reachesItsSubjectAlone($caller)) {
+        if ((! $permission->heldInGoodStanding() && ! self::standingOwnAlone($permission)) || $caller->personId === null || ! self::cameWithToken($caller) || self::reachesItsSubjectAlone($caller)) {
             return false;
         }
         $person = $this->callerPerson($caller);
@@ -1061,7 +1134,7 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
      */
     private function ownInGoodStanding(Caller $caller, Permission $permission, object $record): bool
     {
-        return $permission->heldInGoodStandingForOwnRecordAlone() && $record instanceof Person && $caller->personId !== null
+        return self::standingOwnAlone($permission) && $record instanceof Person && $caller->personId !== null
             && $caller->personId->equals($record->publicId()) && $this->inGoodStanding($caller, $permission);
     }
 
@@ -1162,7 +1235,7 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
             return $this->pointedAt($caller, $permission, $record);
         }
 
-        return in_array(Relationship::Instructor, $permission->relationships(), true)
+        return in_array(Relationship::Instructor, self::twinThrough($permission), true)
             && self::withinScope($caller, [Relationship::Instructor]) !== [] && $this->teaches($caller, $record);
     }
 
@@ -1181,7 +1254,7 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
     #[\Override]
     public function pointedAt(Caller $caller, Permission $permission, object $record): bool
     {
-        if (self::cameWithToken($caller) || $caller->integrationKeyId === null || ! $record instanceof PointedHardwareRecord || ! in_array(Relationship::Instructor, $permission->relationships(), true)) {
+        if (self::cameWithToken($caller) || $caller->integrationKeyId === null || ! $record instanceof PointedHardwareRecord || ! in_array(Relationship::Instructor, self::twinThrough($permission), true)) {
             return false;
         }
         $holding = $this->keys->holdingOf($caller->integrationKeyId);
@@ -1385,7 +1458,7 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
 
                 continue;
             }
-            if (! in_array(Relationship::Instructor, $permission->relationships(), true) || ! self::cameWithToken($caller) || $caller->personId === null
+            if (! in_array(Relationship::Instructor, self::twinThrough($permission), true) || ! self::cameWithToken($caller) || $caller->personId === null
                 || self::reachesItsSubjectAlone($caller) || self::withinScope($caller, [Relationship::Instructor]) === [] || ! $this->powers->areLive($caller)) {
                 $answers[$permission->value] = [];
 
@@ -1474,7 +1547,7 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
             return StandardRefusals::permissionMissing($permission);
         }
         $held = $this->held($caller);
-        $byStanding = fn (): bool => ! $permission->heldInGoodStandingForOwnRecordAlone() && $this->inGoodStanding($caller, $permission);
+        $byStanding = fn (): bool => ! self::standingOwnAlone($permission) && $this->inGoodStanding($caller, $permission);
         if (! $held->gives($permission)) {
             return $byStanding() ? true : StandardRefusals::permissionMissing($permission);
         }
@@ -1522,13 +1595,13 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
     private function keyHolds(Caller $caller, Permission $permission): bool
     {
         // A permission given only within a limit gives a key, which holds every record or none, nothing.
-        if ($caller->integrationKeyId === null || $permission->givenOnlyWithinLimit() || ! in_array($permission, LevelPermissions::givenByAnyRole(), true)) {
+        if ($caller->integrationKeyId === null || $permission->givenOnlyWithinLimit() || ! $permission->roleMayHold()) {
             return false;
         }
         $holding = $this->keys->holdingOf($caller->integrationKeyId);
         // A key that holds its shape at one event alone holds what an instructor holds over a class at that
         // event alone, and so not for every record (HW-11).
-        if (! $holding->everyRecord && in_array(Relationship::Instructor, $permission->relationships(), true)) {
+        if (! $holding->everyRecord && in_array(Relationship::Instructor, self::twinThrough($permission), true)) {
             return false;
         }
         if (in_array($permission, $holding->held, true)) {
@@ -1552,7 +1625,7 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
      */
     private function keyHoldsAtAnEvent(Caller $caller, Permission $permission): bool
     {
-        if ($caller->integrationKeyId === null || ! in_array(Relationship::Instructor, $permission->relationships(), true)) {
+        if ($caller->integrationKeyId === null || ! in_array(Relationship::Instructor, self::twinThrough($permission), true)) {
             return false;
         }
         $holding = $this->keys->holdingOf($caller->integrationKeyId);
@@ -1652,7 +1725,7 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
         if (in_array(Relationship::Student, $through, true) && $record instanceof Person && $this->powers->areLive($caller) && $this->isStudent($caller, $record)) {
             $found[] = Relationship::Student;
         }
-        if (in_array(Relationship::AgreementManager, $through, true) && self::mustBeSigned($record) && $this->holdsUnstamped($caller, Permission::MembersAgreementManage) === true) {
+        if (in_array(Relationship::AgreementManager, $through, true) && self::mustBeSigned($record) && $this->holdsUnstamped($caller, Permission::MessagesDocumentSigningEdit) === true) {
             $found[] = Relationship::AgreementManager;
         }
         if (in_array(Relationship::CertificationSteward, $through, true) && ! self::mustBeSigned($record) && $this->stewardReach($caller, $record) === true) {
@@ -1822,6 +1895,43 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
     }
 
     /**
+     * The relationships that give a key: those its operations name, for a mine key; none for an every-record key,
+     * which a role, a certification, a key's grant or good standing gives (PRM-15).
+     *
+     * @param  Permission  $permission  The key.
+     * @return list<Relationship>
+     */
+    private static function through(Permission $permission): array
+    {
+        return $permission->builtInRelationships();
+    }
+
+    /**
+     * The relationships of a resource's mine key, read for one of its keys: a mine key's own, or an every-record
+     * key's mine twin's. The rules that follow a record whoever reaches it read them: a document that must be
+     * signed, which only an agreement's manager writes; a record a certification's steward writes; and an event
+     * an instructor of the class holds a permission over, as a pointed check-in tablet's key holds it there.
+     *
+     * @param  Permission  $permission  The key.
+     * @return list<Relationship>
+     */
+    private static function twinThrough(Permission $permission): array
+    {
+        return ($permission->isMine() ? $permission : ($permission->mine() ?? $permission))->builtInRelationships();
+    }
+
+    /**
+     * Whether good standing gives the key for the caller's own record alone: a mine key built in for good
+     * standing, as a member's own referrals (REF-1).
+     *
+     * @param  Permission  $permission  The key.
+     */
+    private static function standingOwnAlone(Permission $permission): bool
+    {
+        return $permission->isMine() && $permission->builtInForHolder(BuiltInHolder::GoodStanding->value);
+    }
+
+    /**
      * Whether a token came: a token always carries its scopes, and nothing else does, so a token that
      * names no person is a token all the same and never answered as a key alone.
      *
@@ -1904,7 +2014,7 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
             return null;
         }
         if (! $this->powers->areLive($caller)) {
-            return self::secondFactorNeededForStudents(Permission::MembersPersonList);
+            return self::secondFactorNeededForStudents(Permission::MembersPersonListMineView);
         }
 
         $set = $this->students->studentsOf($person->id, $courseKey);
@@ -2106,11 +2216,11 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
     private static function secondFactorNeededToTeach(Permission $permission): Refusal
     {
         $what = match ($permission) {
-            Permission::EventsChangeRequestMake, Permission::EventsChangeRequestView => 'ask for a change to a class you teach',
-            Permission::EventsTimeEntryRecord, Permission::EventsTimeEntryView => 'record or read the times of a class you teach',
-            Permission::EventsWalkInCodeMake => 'add a walk-in to an event you teach',
+            Permission::EventsEventChangeRequestMineCreate, Permission::EventsEventChangeRequestMineDelete, Permission::EventsEventChangeRequestView => 'ask for a change to a class you teach',
+            Permission::EventsTimeEntryMineEnd, Permission::EventsTimeEntryMineStart, Permission::EventsTimeEntryView => 'record or read the times of a class you teach',
+            Permission::EventsEventWalkInCodeMineCreate => 'add a walk-in to an event you teach',
             Permission::EventsEventTextEdit => 'edit an event you teach',
-            Permission::EventsRegistrantMessageSend => 'message the people registered for a class you teach',
+            Permission::EventsEventMessage => 'message the people registered for a class you teach',
             default => 'take attendance for a class you teach',
         };
 
@@ -2126,7 +2236,7 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
     private static function secondFactorNeededToSchedule(Permission $permission): Refusal
     {
         $what = match ($permission) {
-            Permission::EventsCourseInstructorManage => 'mark yourself active or not active for a course you teach',
+            Permission::EventsCourseInstructorEdit => 'mark yourself active or not active for a course you teach',
             Permission::EventsCourseTextEdit => 'edit a course you teach',
             default => 'schedule a class of a course you teach',
         };

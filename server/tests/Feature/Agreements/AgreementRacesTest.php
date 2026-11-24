@@ -92,7 +92,7 @@ final class AgreementRacesTest extends AgreementsTestCase
 
     public function test_a_version_published_twice_at_once_with_one_idempotency_key_is_published_and_announced_once(): void
     {
-        [, $as] = $this->signedIn([Permission::MembersAgreementManage]);
+        [, $as] = $this->signedIn([Permission::MessagesDocumentSigningDelete, Permission::MessagesDocumentSigningEdit]);
         $agreement = $this->agreement();
         $title = $this->currentOf($agreement)->title;
         $call = ['path' => "/api/v1/documents/{$agreement->public_id}/versions", 'body' => ['title' => $title, 'body' => 'The second text.'], 'headers' => [...$this->withTagOf("/api/v1/documents/{$agreement->public_id}", $as), 'Idempotency-Key' => 'publish-'.$this->unknownId()->value]];
@@ -106,7 +106,7 @@ final class AgreementRacesTest extends AgreementsTestCase
 
     public function test_two_saves_drawn_from_one_tag_at_once_are_one_saved_and_one_refused_as_changed_since_read(): void
     {
-        [, $as] = $this->signedIn([Permission::MembersAgreementManage]);
+        [, $as] = $this->signedIn([Permission::MessagesDocumentSigningDelete, Permission::MessagesDocumentSigningEdit]);
         $agreement = $this->agreement();
         $title = $this->currentOf($agreement)->title;
         $read = $this->withTagOf("/api/v1/documents/{$agreement->public_id}", $as);

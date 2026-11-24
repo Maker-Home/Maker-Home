@@ -38,7 +38,7 @@ final class IncludedUnitsTakeTest extends IncludedUnitsTestCase
         $row = $this->stored(ItemIncludedUnit::class)->where('item_id', $item->id)->sole();
         [, $as] = $this->signedIn(person: $member);
 
-        $first = $this->callOperation('POST', '/api/v1/people/'.$member->public_id.'/itemTakes', $this->shownTake($member->public_id, ['itemPriceId' => $this->yearly($item)->public_id], [...$as, 'Idempotency-Key' => 'take-'.$this->unknownId()->value]), [...$as, 'Idempotency-Key' => 'take-'.$this->unknownId()->value])
+        $first = $this->callOperation('POST', '/api/v1/people/'.$member->public_id.'/recurringItems/take', $this->shownTake($member->public_id, ['itemPriceId' => $this->yearly($item)->public_id], [...$as, 'Idempotency-Key' => 'take-'.$this->unknownId()->value]), [...$as, 'Idempotency-Key' => 'take-'.$this->unknownId()->value])
             ->assertStatus(202)->assertJsonPath('charge', null)->assertJsonPath('recurringItem.includedWith.type', 'plan')->assertJsonPath('recurringItem.includedWith.plan.id', $plan->public_id)
             ->assertJsonPath('recurringItem.paidThrough', $this->dayOf(20))->assertJsonPath('recurringItem.graceEndsOn', $this->dayOf(34));
         $second = $this->take($member, $item);
@@ -122,7 +122,7 @@ final class IncludedUnitsTakeTest extends IncludedUnitsTestCase
         $plan = $this->fixture->plan();
         $item = $this->including($plan, 2);
         [$member] = $this->onPlan($plan);
-        [$admin, $as] = $this->signedIn([Permission::MembersRecurringItemAssign, Permission::MoneyInvoicePay, Permission::MembersPersonView, Permission::MembersMembershipView, Permission::MoneyAccountView]);
+        [$admin, $as] = $this->signedIn([Permission::MembersRecurringItemCreate, Permission::MoneyInvoicePay, Permission::MoneyCheckoutCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MoneyAccountView]);
 
         $this->callOperation('POST', '/api/v1/recurringItems', ['personId' => $member->public_id, 'itemPriceId' => $this->yearly($item)->public_id], [...$as, 'Idempotency-Key' => 'assign-'.$this->unknownId()->value])
             ->assertStatus(202)->assertJsonPath('charge', null)->assertJsonPath('recurringItem.includedWith.plan.id', $plan->public_id);
@@ -140,7 +140,7 @@ final class IncludedUnitsTakeTest extends IncludedUnitsTestCase
         $item = $this->including($plan, 1);
         [$member] = $this->onPlan($plan);
         [, $as] = $this->signedIn(person: $member);
-        $path = '/api/v1/people/'.$member->public_id.'/itemTakePreviews';
+        $path = '/api/v1/people/'.$member->public_id.'/recurringItems/previewTake';
         $body = ['itemPriceId' => $this->yearly($item)->public_id];
 
         $this->callOperation('POST', $path, $body, $as)->assertStatus(200)->assertJsonPath('includedWith.type', 'plan')->assertJsonPath('includedWith.plan.name', $plan->name)

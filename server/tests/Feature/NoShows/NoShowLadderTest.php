@@ -76,7 +76,7 @@ final class NoShowLadderTest extends NoShowsTestCase
         $this->assertSame(NoShowNotices::FIRST_WORDS, $sent[0]['target']->parameters['next']);
         $this->assertSame(1, $this->hooksOf('noShow.recorded', $registration->public_id));
 
-        $this->callOperationFromRead('POST', '/api/v1/events/'.$class->public_id.'/attendanceSubmission', headers: $this->admin())->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/events/'.$class->public_id.'/submitAttendance', headers: $this->admin())->assertStatus(200);
         $this->assertSame(0, $this->workNoShows(), 'A repeat submission pushes nothing.');
         $this->assertSame(1, $this->hooksOf('noShow.recorded', $registration->public_id));
     }

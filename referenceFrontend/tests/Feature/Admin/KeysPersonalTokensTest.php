@@ -31,7 +31,7 @@ final class KeysPersonalTokensTest extends AdminTestCase
 
     public function test_the_section_lists_each_token_with_its_person_and_a_page_at_a_time(): void
     {
-        $this->holding(PermissionKey::SystemIntegrationKeyView, PermissionKey::MembersSignInRevoke, PermissionKey::MembersPersonView);
+        $this->holding(PermissionKey::SystemIntegrationKeyView, PermissionKey::MembersPersonalTokenDelete, PermissionKey::MembersPersonalTokenView, PermissionKey::MembersSignInSessionDelete, PermissionKey::MembersSignInSessionView, PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView);
         $limited = ['scopes' => ['certificationsRead', 'rolePowers']] + A::personalToken('door', 'Door script', A::personSummary('other', 'Other Member'));
         $this->api->answer('GET', self::TOKENS, 200, A::list([A::personalToken('script', 'Calendar script', A::personSummary('card', 'Card Person')), $limited], 'moreTokens'));
         $this->api->answer('GET', '/api/v1/people/'.self::ME.'/personalTokenScopes', 200, A::personalTokenScopes());
@@ -55,7 +55,7 @@ final class KeysPersonalTokensTest extends AdminTestCase
 
     public function test_revoke_asks_first_naming_the_person_and_the_token(): void
     {
-        $this->holding(PermissionKey::SystemIntegrationKeyView, PermissionKey::MembersSignInRevoke);
+        $this->holding(PermissionKey::SystemIntegrationKeyView, PermissionKey::MembersPersonalTokenDelete, PermissionKey::MembersPersonalTokenView, PermissionKey::MembersSignInSessionDelete, PermissionKey::MembersSignInSessionView);
         $this->api->answer('GET', self::TOKENS, 200, A::list([A::personalToken('script', 'Calendar script', A::personSummary('card', 'Card Person'))]));
 
         $section = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ListIntegrationKeys::TOKENS_PARTS);
@@ -68,7 +68,7 @@ final class KeysPersonalTokensTest extends AdminTestCase
 
     public function test_revoke_sends_the_persons_token_once_and_draws_the_section_again_in_place(): void
     {
-        $this->holding(PermissionKey::SystemIntegrationKeyView, PermissionKey::MembersSignInRevoke);
+        $this->holding(PermissionKey::SystemIntegrationKeyView, PermissionKey::MembersPersonalTokenDelete, PermissionKey::MembersPersonalTokenView, PermissionKey::MembersSignInSessionDelete, PermissionKey::MembersSignInSessionView);
         $this->api->answer('DELETE', '/api/v1/people/'.A::id('card').'/personalTokens/'.A::id('script'), 204);
         $this->api->answer('GET', self::TOKENS, 200, A::list([]));
         $from = 'http://localhost'.self::PAGE.'?tokensCursor=thisPage';
@@ -84,7 +84,7 @@ final class KeysPersonalTokensTest extends AdminTestCase
 
     public function test_revoke_sent_as_a_plain_form_goes_back_to_the_page_of_keys(): void
     {
-        $this->holding(PermissionKey::SystemIntegrationKeyView, PermissionKey::MembersSignInRevoke);
+        $this->holding(PermissionKey::SystemIntegrationKeyView, PermissionKey::MembersPersonalTokenDelete, PermissionKey::MembersPersonalTokenView, PermissionKey::MembersSignInSessionDelete, PermissionKey::MembersSignInSessionView);
         $this->api->answer('DELETE', '/api/v1/people/'.A::id('card').'/personalTokens/'.A::id('script'), 204);
 
         $this->delete('/admin/keys/people/'.A::id('card').'/personalTokens/'.A::id('script'))->assertStatus(303)->assertRedirect('http://localhost'.self::PAGE);
@@ -94,7 +94,7 @@ final class KeysPersonalTokensTest extends AdminTestCase
 
     public function test_a_refused_revoke_says_so_in_the_servers_words_and_keeps_the_row(): void
     {
-        $this->holding(PermissionKey::SystemIntegrationKeyView, PermissionKey::MembersSignInRevoke);
+        $this->holding(PermissionKey::SystemIntegrationKeyView, PermissionKey::MembersPersonalTokenDelete, PermissionKey::MembersPersonalTokenView, PermissionKey::MembersSignInSessionDelete, PermissionKey::MembersSignInSessionView);
         $this->api->answer('DELETE', '/api/v1/people/'.A::id('card').'/personalTokens/'.A::id('script'), 429, A::refusal('overLimit', 'Too many requests. Try again in a minute.'));
         $this->api->answer('GET', self::TOKENS, 200, A::list([A::personalToken('script', 'Calendar script', A::personSummary('card', 'Card Person'))]));
 
@@ -107,7 +107,7 @@ final class KeysPersonalTokensTest extends AdminTestCase
 
     public function test_the_section_is_drawn_saying_so_and_reads_nothing_for_an_admin_who_may_not_revoke_sign_ins(): void
     {
-        $this->holding(PermissionKey::SystemIntegrationKeyView, PermissionKey::MembersPersonView);
+        $this->holding(PermissionKey::SystemIntegrationKeyView, PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView);
 
         $section = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ListIntegrationKeys::TOKENS_PARTS);
 
@@ -119,7 +119,7 @@ final class KeysPersonalTokensTest extends AdminTestCase
 
     public function test_an_empty_section_says_so(): void
     {
-        $this->holding(PermissionKey::SystemIntegrationKeyView, PermissionKey::MembersSignInRevoke);
+        $this->holding(PermissionKey::SystemIntegrationKeyView, PermissionKey::MembersPersonalTokenDelete, PermissionKey::MembersPersonalTokenView, PermissionKey::MembersSignInSessionDelete, PermissionKey::MembersSignInSessionView);
         $this->api->answer('GET', self::TOKENS, 200, A::list([]));
 
         $section = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ListIntegrationKeys::TOKENS_PARTS);

@@ -49,11 +49,13 @@ final readonly class ClientSearchSource implements SearchSource
     /**
      * The permission its group asks, whose area a personal token its person narrowed must be given for the
      * group to be asked at all (API-18).
+     *
+     * @return list<Permission>
      */
     #[\Override]
-    public function permission(): Permission
+    public function permissions(): array
     {
-        return Permission::SystemClientView;
+        return [Permission::SystemClientView];
     }
 
     /**

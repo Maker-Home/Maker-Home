@@ -202,7 +202,7 @@ final class PaymentCompanyReferenceTest extends PaymentReportsTestCase
 
         $first = $this->confirmed($payment, 1000);
         $this->work();
-        $this->callOperationFromRead('POST', '/api/v1/payments/'.$payment->public_id.'/refundOrders', $body(801), [...$as, ...$this->key()])->assertStatus(422)->assertJsonPath('error.code', 'refundTooLarge');
+        $this->callOperationFromRead('POST', '/api/v1/payments/'.$payment->public_id.'/refund', $body(801), [...$as, ...$this->key()])->assertStatus(422)->assertJsonPath('error.code', 'refundTooLarge');
         $rest = $this->confirmed($payment, 800);
         $this->work();
 
@@ -214,14 +214,14 @@ final class PaymentCompanyReferenceTest extends PaymentReportsTestCase
     public function test_the_plugin_named_for_the_source_begins_no_checkout_saves_no_method_and_takes_no_admin_s_charge(): void
     {
         [$payer, $own] = $this->signedIn();
-        [, $admin] = $this->signedIn([Permission::MoneyInvoicePay, Permission::MoneyBillingRun, Permission::MoneyPaymentView, Permission::MoneyAccountView, Permission::MembersPersonView]);
+        [, $admin] = $this->signedIn([Permission::MoneyInvoicePay, Permission::MoneyCheckoutCreate, Permission::MoneyAccountChargeDue, Permission::MoneyMembershipRenewalDelete, Permission::MoneyMembershipRenewalEdit, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MoneyAccountView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $held = $this->people->person();
         $this->savedFake($held, $this->plugin);
         $checkouts = $this->stored(Checkout::class)->count();
 
         $this->callOperationFromRead('POST', '/api/v1/checkouts', ['invoiceIds' => [$this->ledgerRows->invoice($payer, [600])->public_id], 'pluginId' => $this->plugin->id->value], $own)->assertStatus(422)->assertJsonPath('error.code', 'pluginNotOffered');
-        $this->callOperationFromRead('POST', '/api/v1/people/'.$payer->public_id.'/paymentMethodSaves', ['pluginId' => $this->plugin->id->value], $own)->assertStatus(422)->assertJsonPath('error.code', 'pluginNotOffered');
-        $this->callOperationFromRead('POST', '/api/v1/invoices/'.$this->ledgerRows->invoice($held, [800])->public_id.'/savedMethodCharges', ['expectedTotal' => ['amount' => 800, 'currency' => self::CURRENCY]], $admin)->assertStatus(422)->assertJsonPath('error.code', 'pluginNotOffered');
+        $this->callOperationFromRead('POST', '/api/v1/people/'.$payer->public_id.'/paymentMethods/save', ['pluginId' => $this->plugin->id->value], $own)->assertStatus(422)->assertJsonPath('error.code', 'pluginNotOffered');
+        $this->callOperationFromRead('POST', '/api/v1/invoices/'.$this->ledgerRows->invoice($held, [800])->public_id.'/pay', ['expectedTotal' => ['amount' => 800, 'currency' => self::CURRENCY]], $admin)->assertStatus(422)->assertJsonPath('error.code', 'pluginNotOffered');
 
         $this->assertSame($checkouts, $this->stored(Checkout::class)->count(), 'No checkout is begun.');
         $this->assertSame(0, $this->stored(Charge::class)->where('person_id', $held->id)->count(), 'Nothing is charged.');

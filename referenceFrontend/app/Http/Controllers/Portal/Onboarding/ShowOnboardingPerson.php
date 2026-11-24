@@ -261,7 +261,7 @@ final readonly class ShowOnboardingPerson
     {
         $acts = OnboardingPermissions::actsOnThePerson($this->caller);
         $named = null;
-        if ($this->caller->holds(PermissionKey::CertificationsHoldingGrant) || ! $acts) {
+        if ($this->caller->holds(PermissionKey::CertificationsCertificationHoldingCreate) || ! $acts) {
             $granted = ShowGrant::granted($this->api, $courseId);
             if (is_array($granted)) {
                 $left = ShowGrant::stillToGrant($person, $granted);
@@ -550,7 +550,7 @@ final readonly class ShowOnboardingPerson
             },
             'action' => 'Check ID',
             'href' => $this->urls->route('portal.onboarding.identityChecks.create', $at),
-            'permitted' => $this->caller->holds(PermissionKey::MembersIdentityCheckRecord),
+            'permitted' => $this->caller->holds(PermissionKey::MembersIdentityCheckCreate),
         ];
     }
 
@@ -574,7 +574,7 @@ final readonly class ShowOnboardingPerson
     private function fields(Person $person, ?Course $course, array $at, FormFaults $faults, \DateTimeImmutable $now, \DateTimeZone $zone): array
     {
         if ($course === null) {
-            return ['field:privatePhoto' => $this->photo($person, $this->caller->holds(PermissionKey::MembersPrivatePhotoSet), $at, $faults, $now, $zone)];
+            return ['field:privatePhoto' => $this->photo($person, $this->caller->holds(PermissionKey::MembersPrivatePhotoEdit), $at, $faults, $now, $zone)];
         }
         $settable = array_map(EditableFieldWords::token(...), $person->courseFields->settable ?? []);
         $definitions = null;
@@ -761,7 +761,7 @@ final readonly class ShowOnboardingPerson
             'card' => $card ? [
                 'action' => $newest === null ? OnboardingWords::ASSIGN_CARD : OnboardingWords::ASSIGN_ANOTHER,
                 'href' => $this->urls->route('portal.onboarding.accessCards.create', $at),
-                'permitted' => $this->caller->holds(PermissionKey::AccessAccessCardAssign),
+                'permitted' => $this->caller->holds(PermissionKey::AccessAccessCardCreate),
             ] : null,
             'scan' => $badge && $met !== true ? [
                 'action' => $this->urls->route('portal.onboarding.badgeScans', $at),
@@ -809,7 +809,7 @@ final readonly class ShowOnboardingPerson
                 'title' => $title, 'mark' => OnboardingMark::ToDo,
                 'line' => 'Not granted yet: '.OnboardingWords::names(array_column($left, 'name')).'.', 'action' => 'Grant',
                 'href' => $this->urls->route('portal.onboarding.grant', $at),
-                'permitted' => $this->caller->holds(PermissionKey::CertificationsHoldingGrant),
+                'permitted' => $this->caller->holds(PermissionKey::CertificationsCertificationHoldingCreate),
                 'waitsOn' => match (true) {
                     $stillNeeded === null => OnboardingWords::REQUIREMENTS_UNREAD,
                     $stillNeeded === [] => null,

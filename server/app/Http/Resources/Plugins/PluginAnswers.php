@@ -56,8 +56,8 @@ final readonly class PluginAnswers
     public function one(InstalledPlugin $plugin, Caller $caller): Plugin|Refusal
     {
         $source = $this->sources->sourceOf($plugin->manifest->capability);
-        $seesSettings = $this->permissions->forOperation($caller, Permission::SystemPluginView) === true;
-        $seesSource = $source !== null && $this->permissions->forOperation($caller, $source->permission()) === true;
+        $seesSettings = $this->permissions->forOperation($caller, Permission::SystemPluginSettingView) === true;
+        $seesSource = $source !== null && $this->permissions->forOperation($caller, ...$source->permissions()) === true;
         if (! $seesSettings && ! $seesSource) {
             return StandardRefusals::notFound();
         }
@@ -90,7 +90,7 @@ final readonly class PluginAnswers
      */
     public function many(array $plugins, Caller $caller, bool $settingsOnly = false): array
     {
-        $seesSettings = $this->permissions->forOperation($caller, Permission::SystemPluginView) === true;
+        $seesSettings = $this->permissions->forOperation($caller, Permission::SystemPluginSettingView) === true;
         $counts = $seesSettings ? $this->faults->recentCounts() : [];
         /** @var array<string, bool> $held Whether the caller holds each source's permission, by its key. */
         $held = [];
@@ -99,8 +99,8 @@ final readonly class PluginAnswers
             $source = $this->sources->sourceOf($plugin->manifest->capability);
             $seesSource = false;
             if ($source !== null) {
-                $key = $source->permission()->value;
-                $held[$key] ??= $this->permissions->forOperation($caller, $source->permission()) === true;
+                $key = $source->permissions()[0]->value;
+                $held[$key] ??= $this->permissions->forOperation($caller, ...$source->permissions()) === true;
                 $seesSource = $held[$key];
             }
             if (! $seesSettings && ($settingsOnly || ! $seesSource)) {

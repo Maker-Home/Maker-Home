@@ -62,10 +62,10 @@ final class LevelPermissionsTest extends TestCase
     public function test_a_role_gives_its_levels_and_only_the_permissions_apart_it_carries(): void
     {
         $everything = AreaLevels::everywhere(Level::Manage);
-        $given = $this->keys(LevelPermissions::givenBy($everything, [Permission::ReportsPersonalDataExport, Permission::MembersPersonView]));
+        $given = $this->keys(LevelPermissions::givenBy($everything, [Permission::ReportsReportRunExportPersonalData, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]));
 
         foreach (self::$catalogue as $key => $row) {
-            $expected = in_array($row['level'], ['view', 'edit', 'manage'], true) || $key === Permission::ReportsPersonalDataExport->value;
+            $expected = in_array($row['level'], ['view', 'edit', 'manage'], true) || $key === Permission::ReportsReportRunExportPersonalData->value;
             $this->assertSame($expected, in_array($key, $given, true), $key);
         }
         $this->assertSame([], LevelPermissions::givenBy(AreaLevels::everywhere(Level::None), []));
@@ -86,18 +86,18 @@ final class LevelPermissionsTest extends TestCase
         $none = array_values(array_diff($this->keys(Permission::cases()), $this->keys(LevelPermissions::givenByAnyRole())));
 
         $this->assertSame([
-            'members.signIn.own', 'system.queue.work', 'members.agreement.sign', 'members.membershipInvitation.respond',
-            'members.joining.own', 'members.handOver.use', 'members.linkToken.end', 'members.websiteDirectory.own',
-            'members.websiteDirectory.search', 'members.appData.own', 'members.recurringItem.take', 'members.itemWaitlist.join', 'money.paymentMethod.change',
-            'messages.preference.change', 'messages.textConsent.give', 'messages.subscription.own',
-            'messages.document.read', 'reports.savedView.own', 'access.badgeEnrollment.enroll', 'events.event.read',
-            'events.class.schedule', 'events.registration.register', 'events.registration.confirmAddress', 'events.calendarFeed.manage',
-            'events.classRequest.request', 'events.teachingOffer.offer', 'events.teachingOffer.manage', 'events.instructorApplication.apply',
-            'events.instructorApplication.manage', 'events.changeRequest.make', 'events.registration.appealNoShow', 'events.timeEntry.record',
-            'events.walkInCode.make',
+            'members.signIn.own', 'system.queue.work', 'members.agreementSignature.mine.create', 'members.membershipInvitation.respond',
+            'members.joining.mine.create', 'members.handOver.use', 'members.linkSession.mine.delete', 'members.websiteDirectory.own',
+            'members.websiteDirectory.view', 'members.appData.own', 'members.recurringItem.take', 'members.itemWaitlistEntry.mine.create', 'money.paymentMethod.change',
+            'messages.notificationPreference.mine.edit', 'messages.textConsent.give', 'messages.subscription.own',
+            'messages.document.mine.view', 'reports.savedView.own', 'access.badgeEnrollment.mine.create', 'events.event.mine.view',
+            'events.class.schedule', 'events.registration.register', 'events.eventRegistration.mine.confirmAddress', 'events.calendarFeed.mine.resetAddress',
+            'events.classRequest.mine.create', 'events.teachingOffer.mine.create', 'events.teachingOffer.mine.delete', 'events.instructorApplication.mine.create',
+            'events.instructorApplication.mine.delete', 'events.changeRequest.make', 'events.noShowAppeal.mine.create', 'events.timeEntry.record',
+            'events.eventWalkInCode.mine.create',
         ], $none);
         $this->assertCount(192, LevelPermissions::givenByAnyRole(), 'A role, and so a key, may be given 192 permissions.');
-        $this->assertContains(Permission::SystemSearchOwn, LevelPermissions::givenByAnyRole(), 'A key may be given the permission to search.');
+        $this->assertContains(Permission::SystemSearchView, Permission::SystemSearchMineView, LevelPermissions::givenByAnyRole(), 'A key may be given the permission to search.');
     }
 
     public function test_a_role_has_a_level_in_every_area_and_no_other(): void

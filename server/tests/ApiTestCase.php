@@ -306,7 +306,7 @@ abstract class ApiTestCase extends TestCase
      */
     protected function payInvoiceFromRead(string $invoiceId, array $headers): TestResponse
     {
-        return $this->callOperationFromRead('POST', '/api/v1/invoices/'.$invoiceId.'/savedMethodCharges', $this->shownToPay($invoiceId, $headers), $headers);
+        return $this->callOperationFromRead('POST', '/api/v1/invoices/'.$invoiceId.'/pay', $this->shownToPay($invoiceId, $headers), $headers);
     }
 
     /**

@@ -65,7 +65,7 @@ final readonly class PostAnnouncement
             return StandardRefusals::noCredential();
         }
         $announcement = $this->announcements->post($request->writing(), $poster, function (Broadcast $broadcast) use ($caller): ?Refusal {
-            $allowed = $this->permissions->holdsForEveryRecord($caller, Permission::MessagesBroadcastSend);
+            $allowed = $this->permissions->holdsForEveryRecord($caller, Permission::MessagesAnnouncementCreate);
 
             return $allowed instanceof Refusal ? $allowed : null;
         });

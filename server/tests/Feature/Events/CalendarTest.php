@@ -89,7 +89,7 @@ final class CalendarTest extends EventsTestCase
         $days = $this->span($category->id);
         $span = substr($days, 0, (int) strpos($days, '&categoryId='));
 
-        foreach ([[], $lapsed, $nobody, $this->key(Permission::EventsCourseView)] as $visitor) {
+        foreach ([[], $lapsed, $nobody, $this->key(Permission::EventsCourseView, Permission::EventsCourseMineView)] as $visitor) {
             $listed = array_values(array_filter((array) $this->callOperation('GET', '/api/v1/events?'.$span, headers: $visitor)->assertStatus(200)->json('items'), static fn (array $item): bool => $item['id'] === $social->public_id));
             $this->assertCount(1, $listed, 'The span of days alone keeps it.');
             $this->assertSame(['id', 'etag', 'title', 'whoCanCome', 'meetings', 'whole'], array_keys($listed[0]));
@@ -116,7 +116,7 @@ final class CalendarTest extends EventsTestCase
         $category = $this->ground->category();
         $social = $this->events->membersSocial($this->ground->area(), $category, $this->at(3));
         [, $admin] = $this->admin();
-        $this->callOperationFromRead('POST', '/api/v1/events/'.$social->public_id.'/cancellation', ['reason' => 'The room is flooded.'], $admin)->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/events/'.$social->public_id.'/cancel', ['reason' => 'The room is flooded.'], $admin)->assertStatus(200);
 
         $read = $this->callOperation('GET', '/api/v1/events/'.$social->public_id)->assertStatus(200);
 
@@ -141,7 +141,7 @@ final class CalendarTest extends EventsTestCase
         }
         $this->assertSame([], $this->eventHooks(), 'A private event and a draft announce nothing.');
         [, $admin] = $this->admin();
-        $this->callOperationFromRead('POST', '/api/v1/events/'.$private->public_id.'/publication', null, $admin)->assertStatus(422)->assertJsonPath('error.code', 'privateNotPublished');
+        $this->callOperationFromRead('POST', '/api/v1/events/'.$private->public_id.'/publish', null, $admin)->assertStatus(422)->assertJsonPath('error.code', 'privateNotPublished');
     }
 
     public function test_the_list_is_searched_by_the_events_name_in_any_case_with_its_filters_and_finds_nothing_the_caller_may_not_see(): void
@@ -242,7 +242,7 @@ final class CalendarTest extends EventsTestCase
         $category = $this->ground->category();
         $event = $this->events->event('Canceled', [$category], self::elsewhere(), $this->at(1), ['registration' => EventRegistration::None]);
         [, $as] = $this->admin();
-        $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/cancellation', ['reason' => 'Snow.'], $as)->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/cancel', ['reason' => 'Snow.'], $as)->assertStatus(200);
 
         $listed = $this->callOperation('GET', '/api/v1/events?'.$this->span($category->id))->assertStatus(200);
         $listed->assertJsonPath('items.0.cancellation.reason', 'Snow.');
@@ -332,7 +332,7 @@ final class CalendarTest extends EventsTestCase
      */
     private function key(Permission $permission = Permission::EventsEventViewAll): array
     {
-        [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyManage, $permission]);
+        [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace, $permission]);
         $key = $this->callOperationFromRead('POST', '/api/v1/integrationKeys', [
             'name' => 'Key '.$this->ids->next()->value,
             'expiresAt' => CarbonImmutable::now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z'),

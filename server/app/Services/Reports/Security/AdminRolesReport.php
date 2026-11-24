@@ -176,7 +176,7 @@ final readonly class AdminRolesReport implements RowPermissionReport, WholeRepor
             new ReportColumn('limitedTo', 'Limited to', ReportColumnType::Text, VisibilityClass::Roles),
             new ReportColumn('area', 'Area', ReportColumnType::Text, VisibilityClass::Roles, shownWith: Permission::AccessAreaView),
             new ReportColumn('course', 'Course', ReportColumnType::Text, VisibilityClass::Roles, shownWith: Permission::EventsCourseView),
-            new ReportColumn('mailingList', 'Mailing list', ReportColumnType::Text, VisibilityClass::Roles, shownWith: Permission::MessagesListView),
+            new ReportColumn('mailingList', 'Mailing list', ReportColumnType::Text, VisibilityClass::Roles, shownWith: Permission::MessagesMailingListView),
             new ReportColumn('status', 'Status', ReportColumnType::Text, VisibilityClass::Roles),
             new ReportColumn('training', 'Training needed', ReportColumnType::Text, VisibilityClass::Roles),
             new ReportColumn('stoppedOn', 'Stopped on', ReportColumnType::Date, VisibilityClass::Roles),
@@ -208,11 +208,13 @@ final readonly class AdminRolesReport implements RowPermissionReport, WholeRepor
 
     /**
      * The permission that views roles.
+     *
+     * @return list<Permission>
      */
     #[\Override]
-    public function permission(): Permission
+    public function permissions(): array
     {
-        return Permission::SystemRoleView;
+        return [Permission::SystemRoleView];
     }
 
     /**
@@ -223,7 +225,7 @@ final readonly class AdminRolesReport implements RowPermissionReport, WholeRepor
     #[\Override]
     public function rowPermissions(): array
     {
-        return [Permission::CertificationsHoldingView];
+        return [Permission::CertificationsCertificationHoldingView];
     }
 
     /**
@@ -389,7 +391,7 @@ final readonly class AdminRolesReport implements RowPermissionReport, WholeRepor
             'givenOn' => $this->days->dayOf($answer->createdAt),
             'endsOn' => $answer->validUntil,
             'lastUsed' => $answer->lastUsedAt === null ? null : $this->days->dayOf($answer->lastUsedAt),
-        ], shownWith: Permission::CertificationsHoldingView);
+        ], shownWith: Permission::CertificationsCertificationHoldingView);
     }
 
     /**

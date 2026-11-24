@@ -59,14 +59,14 @@ final class CalendarFeedTest extends PortalTestCase
             'action="'.route('portal.registrations.makeCalendarFeedAddress').'" novalidate data-testid="makeCalendarFeedAddressForm" aria-labelledby="calendarFeedTitle" data-mh-page>', 'name="_token"', 'class="btn mh-btn--soft">Get my calendar address</button>',
         ], false);
         $page->assertDontSee('data-testid="calendarFeedShownOnce"', false)->assertDontSee('This address is shown once.')->assertDontSee('/assets/copy.js', false);
-        $this->assertCount(0, $this->api->callsTo('POST', '/api/v1/people/'.$this->personId.'/calendarFeedAddresses'), 'Opening the page makes no address.');
+        $this->assertCount(0, $this->api->callsTo('POST', '/api/v1/people/'.$this->personId.'/calendarFeed/resetAddress'), 'Opening the page makes no address.');
     }
 
     public function test_the_address_is_made_after_the_dialog_confirms_it_is_you_and_is_shown_once_then_kept_nowhere(): void
     {
         $this->signInAsMember();
 
-        $made = $this->sendThroughReauthentication('POST', '/api/v1/people/'.$this->personId.'/calendarFeedAddresses', 201, ['address' => self::ADDRESS, 'createdAt' => A::MOMENT],
+        $made = $this->sendThroughReauthentication('POST', '/api/v1/people/'.$this->personId.'/calendarFeed/resetAddress', 201, ['address' => self::ADDRESS, 'createdAt' => A::MOMENT],
             '/portal/registrations', 'POST', '/portal/registrations/calendarFeedAddress', [], 'makeCalendarFeedAddress', ['personId' => $this->personId]);
 
         self::assertPortalPage($made, 201);
@@ -92,7 +92,7 @@ final class CalendarFeedTest extends PortalTestCase
     public function test_the_dialog_is_drawn_on_the_registrations_page_before_any_address_is_made(): void
     {
         $this->signInAsMember();
-        $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/calendarFeedAddresses', 403, A::refusal('reauthenticationNeeded', 'Prove it is you first.'));
+        $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/calendarFeed/resetAddress', 403, A::refusal('reauthenticationNeeded', 'Prove it is you first.'));
         $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
 
         $this->from('/portal/registrations')->post('/portal/registrations/calendarFeedAddress')->assertRedirect('/portal/registrations');
@@ -102,13 +102,13 @@ final class CalendarFeedTest extends PortalTestCase
         $page->assertSee('data-testid="confirmDialog"', false)->assertSee(A::REAUTHENTICATION_ACTION)
             ->assertSee('action="/portal/registrations/calendarFeedAddress"', false)
             ->assertDontSee('data-testid="calendarFeedShownOnce"', false);
-        $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/people/'.$this->personId.'/calendarFeedAddresses'), 'The one call was refused, and no address was made.');
+        $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/people/'.$this->personId.'/calendarFeed/resetAddress'), 'The one call was refused, and no address was made.');
     }
 
     public function test_a_refused_address_comes_back_to_the_card_in_the_servers_words(): void
     {
         $this->signInAsMember();
-        $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/calendarFeedAddresses', 403, A::refusal('permissionMissing', 'You may not make a calendar address.'));
+        $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/calendarFeed/resetAddress', 403, A::refusal('permissionMissing', 'You may not make a calendar address.'));
 
         $this->from('/portal/registrations')->post('/portal/registrations/calendarFeedAddress')->assertRedirect();
         $page = $this->get('/portal/registrations');

@@ -172,11 +172,13 @@ final readonly class HouseholdsReport implements ReportDefinition
 
     /**
      * The list of memberships' permission.
+     *
+     * @return list<Permission>
      */
     #[\Override]
-    public function permission(): Permission
+    public function permissions(): array
     {
-        return $this->memberships->permission();
+        return $this->memberships->permissions();
     }
 
     /**

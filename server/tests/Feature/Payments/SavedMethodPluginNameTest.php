@@ -34,8 +34,8 @@ final class SavedMethodPluginNameTest extends PaymentsTestCase
         $person = $this->people->person();
         $method = $this->savedFake($person, $plugin);
         [, $own] = $this->signedInWithPersonalToken(person: $person);
-        [, $admin] = $this->signedIn([Permission::MembersPersonView, Permission::MoneyPaymentMethodView]);
-        [, $other] = $this->signedIn([Permission::MembersPersonView]);
+        [, $admin] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MoneyPaymentMethodView]);
+        [, $other] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
 
         foreach ([$own, $admin] as $caller) {
             $this->methodsOf($person, $caller)->assertStatus(200)->assertHeader('Cache-Control', 'no-store')

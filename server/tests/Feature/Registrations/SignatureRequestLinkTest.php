@@ -49,7 +49,7 @@ final class SignatureRequestLinkTest extends SignatureRequestsTestCase
         $this->assertNotNull($this->checkInNow($at['checkInId'])->checked_in_at);
 
         $this->assertNotSame(200, $this->read((string) $made->json('id'), null, $token)->getStatusCode(), 'The token stops once signed.');
-        $this->callOperationFromRead('POST', '/api/v1/linkExchanges', ['secret' => $secret])->assertStatus(401)->assertJsonPath('error.code', 'linkRefused');
+        $this->callOperationFromRead('POST', '/api/v1/linkSessions', ['secret' => $secret])->assertStatus(401)->assertJsonPath('error.code', 'linkRefused');
     }
 
     public function test_the_token_reaches_no_other_request_and_no_other_operation(): void
@@ -85,12 +85,12 @@ final class SignatureRequestLinkTest extends SignatureRequestsTestCase
         $made = $this->email($at['checkInId'], $at['as'])->assertStatus(201);
         $secret = $this->secretOf($this->mailTo($at['person']->id));
         $token = $this->exchanged($secret);
-        $this->callOperationFromRead('POST', '/api/v1/events/'.$at['event']->public_id.'/attendanceSubmission', headers: $at['as'])->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/events/'.$at['event']->public_id.'/submitAttendance', headers: $at['as'])->assertStatus(200);
 
         $this->assertSame('ended', $this->read((string) $made->json('id'), null, $at['as'])->assertStatus(200)->json('status'));
         $this->assertNotSame(200, $this->read((string) $made->json('id'), null, $token)->getStatusCode(), 'The token stops.');
         $this->assertNotSame(200, $this->signByToken((string) $made->json('id'), $token)->getStatusCode());
-        $this->callOperationFromRead('POST', '/api/v1/linkExchanges', ['secret' => $secret])->assertStatus(401)->assertJsonPath('error.code', 'linkRefused');
+        $this->callOperationFromRead('POST', '/api/v1/linkSessions', ['secret' => $secret])->assertStatus(401)->assertJsonPath('error.code', 'linkRefused');
         $this->assertSame(0, $this->stored(AgreementSignature::class)->where('person_id', $at['person']->id)->where('place', AgreementSigningPlace::CheckIn->value)->count());
     }
 

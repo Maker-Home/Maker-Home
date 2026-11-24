@@ -63,7 +63,7 @@ final class MessageReportsTest extends BroadcastsTestCase
         $new = $this->sent($list);
         $bounced = $this->messagesOf($new)[0];
         $this->actors->actingAs(FakeActorContext::job('queuedJob:workIncomingWebhooks'), fn (): mixed => DB::transaction(fn (): bool => $this->reported($bounced, MessageState::Bounced)));
-        [, $as] = $this->signedIn([Permission::ReportsReportRun, Permission::MessagesBroadcastView]);
+        [, $as] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MessagesBroadcastView]);
 
         $rows = $this->rows($this->runReport('broadcastResults', ['parameters' => ['days' => '2']], $as));
 
@@ -100,7 +100,7 @@ final class MessageReportsTest extends BroadcastsTestCase
 
             return true;
         }));
-        [, $as] = $this->signedIn([Permission::ReportsReportRun, Permission::MessagesRecordView]);
+        [, $as] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MessagesMessageView]);
 
         $response = $this->runReport('undeliveredNotifications', ['from' => $this->days->today(), 'to' => $this->days->today(), 'comparePrevious' => true], $as);
 
@@ -122,7 +122,7 @@ final class MessageReportsTest extends BroadcastsTestCase
 
             return true;
         }));
-        [, $as] = $this->signedIn([Permission::ReportsReportRun, Permission::MessagesRecordView]);
+        [, $as] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MessagesMessageView]);
 
         $rows = $this->rows($this->runReport('undeliveredNotifications', ['from' => $this->days->today(), 'to' => $this->days->today()], $as));
 
@@ -147,7 +147,7 @@ final class MessageReportsTest extends BroadcastsTestCase
         $secondMonth = $this->monthEnd();
         $this->travel(1)->months();
         $this->lists->subscribedTo($list, $address);
-        [, $as] = $this->signedIn([Permission::ReportsReportRun, Permission::MessagesListView]);
+        [, $as] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MessagesMailingListView]);
 
         $rows = $this->rows($this->runReport('listSizes', ['from' => $from, 'to' => $this->days->today()], $as));
 

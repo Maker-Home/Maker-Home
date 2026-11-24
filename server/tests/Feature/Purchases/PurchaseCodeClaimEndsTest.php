@@ -67,7 +67,7 @@ final class PurchaseCodeClaimEndsTest extends PurchasesTestCase
         $this->assertSame(0, $this->uses(), 'The declined charge freed the use.');
 
         $this->assertFreeForAnother();
-        $this->callOperationFromRead('POST', '/api/v1/checkouts/'.$checkoutId.'/retries', ['secret' => $secret])->assertStatus(409)->assertJsonPath('error.code', 'nothingOwed');
+        $this->callOperationFromRead('POST', '/api/v1/checkouts/'.$checkoutId.'/retry', ['secret' => $secret])->assertStatus(409)->assertJsonPath('error.code', 'nothingOwed');
         $this->assertSame(1, $this->uses(), 'The other buyer alone holds it.');
     }
 
@@ -77,7 +77,7 @@ final class PurchaseCodeClaimEndsTest extends PurchasesTestCase
         [$checkoutId, $secret] = $this->pay($first, 'declined');
         $this->assertSame(0, $this->uses());
 
-        $this->callOperationFromRead('POST', '/api/v1/checkouts/'.$checkoutId.'/retries', ['secret' => $secret])->assertStatus(200)->assertJsonPath('state', 'open');
+        $this->callOperationFromRead('POST', '/api/v1/checkouts/'.$checkoutId.'/retry', ['secret' => $secret])->assertStatus(200)->assertJsonPath('state', 'open');
 
         $this->assertHeld();
         $this->assertSame(1, $this->stored(DiscountRedemption::class)->where('discount_code_id', $this->code->id)->count(), 'The same claim counts again.');
@@ -245,6 +245,6 @@ final class PurchaseCodeClaimEndsTest extends PurchasesTestCase
      */
     private function cancel(StartedPurchase $started): TestResponse
     {
-        return $this->callOperationFromRead('POST', '/api/v1/purchases/'.$started->view->purchase->public_id.'/cancellation', ['secret' => $started->secret]);
+        return $this->callOperationFromRead('POST', '/api/v1/purchases/'.$started->view->purchase->public_id.'/cancel', ['secret' => $started->secret]);
     }
 }

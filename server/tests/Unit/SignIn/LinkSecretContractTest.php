@@ -24,7 +24,7 @@ final class LinkSecretContractTest extends TestCase
     public function test_the_secret_of_an_exchange_is_marked_secret_on_a_public_operation_any_client_may_call(): void
     {
         $contract = ContractFiles::read(dirname(__DIR__, 4).'/api/openapi.json');
-        $operation = $contract['paths']['/api/v1/linkExchanges']['post'] ?? null;
+        $operation = $contract['paths']['/api/v1/linkSessions']['post'] ?? null;
         $this->assertIsArray($operation);
         $this->assertArrayNotHasKey('x-firstParty', $operation, 'Whoever holds the link calls it from any client.');
         $schema = $contract['components']['schemas']['exchangeSinglePurposeLinkRequest'] ?? null;
@@ -37,7 +37,7 @@ final class LinkSecretContractTest extends TestCase
     public function test_the_secret_of_a_one_click_unsubscribe_is_marked_secret_on_a_public_operation_any_client_may_call(): void
     {
         $contract = ContractFiles::read(dirname(__DIR__, 4).'/api/openapi.json');
-        $operation = $contract['paths']['/api/v1/oneClickUnsubscribes']['post'] ?? null;
+        $operation = $contract['paths']['/api/v1/addressSubscriptions/unsubscribe']['post'] ?? null;
         $this->assertIsArray($operation);
         $this->assertArrayNotHasKey('x-firstParty', $operation, 'A mail application calls it.');
         $secret = array_values(array_filter((array) ($operation['parameters'] ?? []), static fn (mixed $parameter): bool => is_array($parameter) && ($parameter['name'] ?? null) === 'secret'));

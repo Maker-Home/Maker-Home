@@ -30,7 +30,7 @@ final class EventReportsVisibilityTest extends AttendanceTestCase
     #[Group('slow')]
     public function test_a_caller_without_the_permission_to_list_people_is_refused(): void
     {
-        [, $as] = $this->signedIn([Permission::ReportsReportRun, Permission::EventsEventViewAll]);
+        [, $as] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::EventsEventView, Permission::EventsEventPublisherView]);
 
         $this->callOperation('POST', '/api/v1/reports/nonmembersWhoJoined/runs', $this->today(), $as)
             ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'members.person.list');
@@ -40,8 +40,8 @@ final class EventReportsVisibilityTest extends AttendanceTestCase
     public function test_a_key_that_sees_no_one_s_name_is_given_no_row_and_one_that_does_is_given_each(): void
     {
         $joined = $this->joinedAfterAClass(2);
-        $blind = $this->key([Permission::ReportsReportRun, Permission::MembersPersonList, Permission::ReportsPersonalDataExport]);
-        $seeing = $this->key([Permission::ReportsReportRun, Permission::MembersPersonList, Permission::MembersPersonView, Permission::MembersMembershipView, Permission::ReportsPersonalDataExport]);
+        $blind = $this->key([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::ReportsReportRunExportPersonalData]);
+        $seeing = $this->key([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::ReportsReportRunExportPersonalData]);
 
         $none = $this->runReport($this->today(), $blind);
         foreach ($joined as $person) {
@@ -62,7 +62,7 @@ final class EventReportsVisibilityTest extends AttendanceTestCase
     public function test_a_key_that_sees_names_but_not_memberships_is_given_no_row(): void
     {
         $joined = $this->joinedAfterAClass(1);
-        $key = $this->key([Permission::ReportsReportRun, Permission::MembersPersonList, Permission::MembersPersonView, Permission::ReportsPersonalDataExport]);
+        $key = $this->key([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::ReportsReportRunExportPersonalData]);
 
         $response = $this->runReport($this->today(), $key);
 
@@ -74,8 +74,8 @@ final class EventReportsVisibilityTest extends AttendanceTestCase
     public function test_a_period_before_today_is_refused_to_a_key_that_does_not_see_people_for_everyone(): void
     {
         $days = $this->app->make(MembershipDays::class);
-        $blind = $this->key([Permission::ReportsReportRun, Permission::MembersPersonList, Permission::ReportsPersonalDataExport]);
-        $seeing = $this->key([Permission::ReportsReportRun, Permission::MembersPersonList, Permission::MembersPersonView, Permission::ReportsPersonalDataExport]);
+        $blind = $this->key([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::ReportsReportRunExportPersonalData]);
+        $seeing = $this->key([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::ReportsReportRunExportPersonalData]);
         $before = ['from' => $days->dayOf($this->today->subDays(5)->setTime(12, 0)), 'to' => $days->dayOf($this->today->subDay()->setTime(12, 0))];
 
         $this->callOperation('POST', '/api/v1/reports/nonmembersWhoJoined/runs', $before, $blind)
@@ -179,7 +179,7 @@ final class EventReportsVisibilityTest extends AttendanceTestCase
     private function key(array $permissions): array
     {
         $held = [];
-        foreach ([Permission::SystemIntegrationKeyManage, ...$permissions] as $permission) {
+        foreach ([Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace, ...$permissions] as $permission) {
             $held[$permission->value] = $permission;
         }
         [, $admin] = $this->signedIn(array_values($held));

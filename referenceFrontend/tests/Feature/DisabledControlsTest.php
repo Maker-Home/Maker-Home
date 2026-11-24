@@ -72,7 +72,7 @@ final class DisabledControlsTest extends TestCase
         $hiding = self::hidingConditions($blade->compileString(<<<'BLADE'
             @if ($mayManage) <a href="/new">New course</a> @endif
             @if ($event->canceled) <p>Canceled.</p> @elseif ($instructors['mayAdd']) <a href="/add">Add</a> @endif
-            @unless ($access->holds(\App\ApiClient\PermissionKey::SystemJobRetry)) <p>No.</p> @endunless
+            @unless ($access->holds(\App\ApiClient\PermissionKey::SystemJobQueueItemRetry)) <p>No.</p> @endunless
             BLADE));
         $passing = self::hidingConditions($blade->compileString(<<<'BLADE'
             {{-- @if ($mayManage) --}}

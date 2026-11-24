@@ -59,7 +59,7 @@ final class KeySummariesTest extends IntegrationKeysTestCase
         $this->app->make(SystemAdmins::class)->make($admin['person']);
         $made = $this->makeKey($admin['headers'], ['system.integrationKey.view']);
         $replaced = $this->makeKey($admin['headers'], ['system.integrationKey.view']);
-        $this->callOperation('POST', '/api/v1/integrationKeys/'.$replaced['id'].'/replacements', headers: $admin['headers'])->assertStatus(201);
+        $this->callOperation('POST', '/api/v1/integrationKeys/'.$replaced['id'].'/replace', headers: $admin['headers'])->assertStatus(201);
         $shortIds = $this->shortIdsOf([$made['id'], $replaced['id']]);
         $summaries = $this->app->make(KeySummaries::class);
 

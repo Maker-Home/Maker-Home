@@ -21,7 +21,7 @@ final class RecoveryScreensTest extends AdminScreenTestCase
     private const string TAG = '"r0000000000000000000000000000a5a5"';
 
     /** Everything an admin who follows failed payments does. */
-    private const array FOLLOWS = ['money.recovery.view', 'money.recovery.work', 'money.account.view', 'members.person.view', 'money.billing.view'];
+    private const array FOLLOWS = ['money.recoveryCase.view', 'money.graceExtension.delete', 'money.graceExtension.edit', 'money.recoveryCase.close', 'money.recoveryCase.edit', 'money.recoveryCase.hold', 'money.recoveryCase.release', 'money.recoveryCase.sendReminder', 'money.account.view', 'members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view', 'money.billingRun.view'];
 
     public function test_the_account_page_lists_the_persons_cases_and_leads_to_their_billing(): void
     {
@@ -41,7 +41,7 @@ final class RecoveryScreensTest extends AdminScreenTestCase
 
     public function test_the_account_page_leaves_the_cases_out_for_a_person_who_may_not_view_them(): void
     {
-        $this->signInHolding(['money.account.view', 'members.person.view']);
+        $this->signInHolding(['money.account.view', 'members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view']);
         $this->api->answer('GET', '/api/v1/people/'.A::id('payer'), 200, A::person('payer', 'Sample Payer'));
         $this->api->answer('GET', '/api/v1/people/'.A::id('payer').'/account', 200, M::account());
 
@@ -78,10 +78,10 @@ final class RecoveryScreensTest extends AdminScreenTestCase
 
     public function test_an_open_case_draws_close_disabled_for_a_person_who_may_not_work_cases(): void
     {
-        $this->signInHolding(['money.recovery.view']);
+        $this->signInHolding(['money.recoveryCase.view']);
         $this->api->answer('GET', '/api/v1/recoveryCases/'.A::id('case'), 200, B::recoveryCase('case'));
         self::assertControlDisabled($this->get('/admin/recoveryCases/'.A::id('case')), 'closeCase');
-        $this->assertControlsDisabledNotLeftOut('/admin/recoveryCases/'.A::id('case'), [PermissionKey::MoneyRecoveryView], function (): void {
+        $this->assertControlsDisabledNotLeftOut('/admin/recoveryCases/'.A::id('case'), [PermissionKey::MoneyRecoveryCaseView], function (): void {
             $this->api->answer('GET', '/api/v1/recoveryCases/'.A::id('case'), 200, B::recoveryCase('case', ['held' => true, 'hold' => ['reason' => 'Pays Friday.', 'expectedPaymentOn' => null, 'heldAt' => A::MOMENT, 'heldBy' => null]]));
         });
     }
@@ -97,7 +97,7 @@ final class RecoveryScreensTest extends AdminScreenTestCase
     public function test_a_case_is_closed_with_its_reason_and_an_empty_reason_sends_nothing(): void
     {
         $this->signInHolding(self::FOLLOWS);
-        $path = '/api/v1/recoveryCases/'.A::id('case').'/closure';
+        $path = '/api/v1/recoveryCases/'.A::id('case').'/close';
         $this->api->answer('PUT', $path, 200, B::recoveryCase('case', ['standing' => 'ended', 'closedAt' => A::MOMENT]));
         $this->api->fallback('GET', '/api/v1/recoveryCases/'.A::id('case'), 200, B::recoveryCase('case'));
 
@@ -118,7 +118,7 @@ final class RecoveryScreensTest extends AdminScreenTestCase
     public function test_closing_a_recovered_case_is_refused_in_the_apis_words(): void
     {
         $this->signInHolding(self::FOLLOWS);
-        $this->api->answer('PUT', '/api/v1/recoveryCases/'.A::id('case').'/closure', 409, A::refusal('caseNotOpen', 'This case is recovered, so it is not closed.'));
+        $this->api->answer('POST', '/api/v1/recoveryCases/'.A::id('case').'/close', 409, A::refusal('caseNotOpen', 'This case is recovered, so it is not closed.'));
         $this->api->fallback('GET', '/api/v1/recoveryCases/'.A::id('case'), 200, B::recoveryCase('case'));
 
         $this->assertBackWithRefusal($this->post('/admin/recoveryCases/'.A::id('case').'/closure', ['etag' => self::TAG, 'reason' => 'Paid in cash.']),

@@ -36,13 +36,13 @@ use Tests\Support\IntegrationKeys\KeysAlone;
 final class KeyMoneyByHandTest extends LedgerTestCase
 {
     /** What a key, or an admin, who records a payment made outside is given. */
-    private const array RECORDS = [Permission::MoneyPaymentRecordOutside, Permission::MoneyPaymentView, Permission::MoneyAccountView, Permission::MembersPersonView];
+    private const array RECORDS = [Permission::MoneyInvoiceRecordOutsidePayment, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MoneyAccountView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView];
 
     /** What a key, or an admin, who records a refund made outside is given. */
-    private const array REFUNDS = [Permission::MoneyPaymentRefund, Permission::MoneyPaymentView, Permission::MoneyAccountView, Permission::MembersPersonView];
+    private const array REFUNDS = [Permission::MoneyPaymentRefund, Permission::MoneyPaymentEdit, Permission::MoneyPaymentRecordOutsideRefund, Permission::MoneyRefundOrderConfirm, Permission::MoneyRefundOrderSettle, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MoneyAccountView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView];
 
     /** What a key, or an admin, who raises an invoice is given. */
-    private const array RAISES = [Permission::MoneyInvoiceRaise, Permission::MoneyInvoiceView, Permission::MoneyAccountView, Permission::MembersPersonView];
+    private const array RAISES = [Permission::MoneyInvoiceCreate, Permission::MoneyInvoiceView, Permission::MoneyAccountView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView];
 
     #[\Override]
     protected function setUp(): void
@@ -108,7 +108,7 @@ final class KeyMoneyByHandTest extends LedgerTestCase
 
     public function test_a_key_without_the_permission_is_refused_and_nothing_is_written(): void
     {
-        $unable = KeysAlone::make($this->app, $this->people, [Permission::MoneyPaymentView, Permission::MoneyInvoiceView, Permission::MembersPersonView]);
+        $unable = KeysAlone::make($this->app, $this->people, [Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MoneyInvoiceView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $invoice = $this->ledgerRows->invoice(amounts: [1000]);
         $payment = $this->ledgerRows->pay($this->ledgerRows->invoice(amounts: [1000]));
         $payer = $this->people->person();
@@ -214,7 +214,7 @@ final class KeyMoneyByHandTest extends LedgerTestCase
      */
     private function recordPayment(Invoice $invoice, array $headers): TestResponse
     {
-        return $this->callOperationFromRead('POST', '/api/v1/invoices/'.$invoice->public_id.'/outsidePayments', ['method' => 'cash', 'amount' => ['amount' => 1000, 'currency' => self::CURRENCY], 'receivedOn' => $this->ledgerRows->day(0)], $headers);
+        return $this->callOperationFromRead('POST', '/api/v1/invoices/'.$invoice->public_id.'/recordOutsidePayment', ['method' => 'cash', 'amount' => ['amount' => 1000, 'currency' => self::CURRENCY], 'receivedOn' => $this->ledgerRows->day(0)], $headers);
     }
 
     /**
@@ -226,7 +226,7 @@ final class KeyMoneyByHandTest extends LedgerTestCase
      */
     private function recordRefund(Payment $payment, array $headers): TestResponse
     {
-        return $this->callOperationFromRead('POST', '/api/v1/payments/'.$payment->public_id.'/outsideRefunds', ['amount' => ['amount' => 400, 'currency' => self::CURRENCY], 'givenBackOn' => $this->ledgerRows->day(0), 'reason' => 'Given back in cash.'], $headers);
+        return $this->callOperationFromRead('POST', '/api/v1/payments/'.$payment->public_id.'/recordOutsideRefund', ['amount' => ['amount' => 400, 'currency' => self::CURRENCY], 'givenBackOn' => $this->ledgerRows->day(0), 'reason' => 'Given back in cash.'], $headers);
     }
 
     /**

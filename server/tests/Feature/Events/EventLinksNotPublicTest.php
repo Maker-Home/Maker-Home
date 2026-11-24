@@ -29,7 +29,7 @@ final class EventLinksNotPublicTest extends InstructorClassActsTestCase
     {
         [$event, $teacher] = $this->taughtEvent();
         $address = self::ADDRESS.bin2hex(random_bytes(4));
-        [, $admin] = $this->signedIn([Permission::EventsEventManage, Permission::EventsEventViewAll]);
+        [, $admin] = $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView]);
         $hooks = (int) DB::table('hook_outbox')->max('id');
         $this->setLinks($event, [['title' => 'Slides', 'address' => $address]], $admin)->assertStatus(200);
         $registrant = $this->member(null);

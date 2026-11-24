@@ -26,7 +26,7 @@ final class AdminSearchEngineServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('Search', 'admin.searchEngine', 100, PermissionKey::SystemSearchView))->in(AdminMenuGroup::System));
+            $menu->add((new AdminMenuEntry('Search', 'admin.searchEngine', 100, PermissionKey::SystemSearchStateView))->in(AdminMenuGroup::System));
         });
     }
 }

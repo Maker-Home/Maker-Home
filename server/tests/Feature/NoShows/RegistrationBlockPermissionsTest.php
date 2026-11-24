@@ -83,9 +83,9 @@ final class RegistrationBlockPermissionsTest extends RegistrationBlocksTestCase
         $key = new Caller(CredentialType::IntegrationKey, integrationKeyId: $this->unknownId());
         $this->assertInstanceOf(Refusal::class, $this->app->make(PermissionAnswer::class)->forOperation($key, Permission::EventsRegistrationBlockDecide));
 
-        [, $maker] = $this->signedIn([Permission::SystemIntegrationKeyManage, Permission::ReportsPersonalDataExport, Permission::EventsRegistrationBlockView, Permission::EventsRegistrationBlockDecide, Permission::MembersPersonView]);
-        $refused = $this->callOperationFromRead('POST', '/api/v1/integrationKeys', $this->keyBody([Permission::EventsRegistrationBlockDecide->value]), $maker);
-        $made = $this->callOperationFromRead('POST', '/api/v1/integrationKeys', $this->keyBody([Permission::EventsRegistrationBlockView->value, Permission::MembersPersonView->value]), $maker);
+        [, $maker] = $this->signedIn([Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace, Permission::ReportsReportRunExportPersonalData, Permission::EventsRegistrationBlockView, Permission::EventsNoShowAppealView, Permission::EventsEventRegistrationClearNoShowExcuse, Permission::EventsEventRegistrationExcuseNoShow, Permission::EventsNoShowAppealDecline, Permission::EventsRegistrationBlockApprove, Permission::EventsRegistrationBlockDecline, Permission::EventsRegistrationBlockEnd, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        $refused = $this->callOperationFromRead('POST', '/api/v1/integrationKeys', $this->keyBody([Permission::EventsEventRegistrationClearNoShowExcuse, Permission::EventsEventRegistrationExcuseNoShow, Permission::EventsNoShowAppealDecline, Permission::EventsRegistrationBlockApprove, Permission::EventsRegistrationBlockDecline, Permission::EventsRegistrationBlockEnd->value]), $maker);
+        $made = $this->callOperationFromRead('POST', '/api/v1/integrationKeys', $this->keyBody([Permission::EventsRegistrationBlockView, Permission::EventsNoShowAppealView->value, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView->value]), $maker);
         $text = (string) $made->assertStatus(201)->json('key');
         $asKey = ['MH-Integration-Key' => $text];
 
@@ -93,7 +93,7 @@ final class RegistrationBlockPermissionsTest extends RegistrationBlocksTestCase
         $this->approve($block, $asKey)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->assertSame('pending', $this->fresh($block)->state->value);
 
-        [$admin, $as] = $this->signedIn([Permission::EventsRegistrationBlockDecide, Permission::MembersPersonView]);
+        [$admin, $as] = $this->signedIn([Permission::EventsEventRegistrationClearNoShowExcuse, Permission::EventsEventRegistrationExcuseNoShow, Permission::EventsNoShowAppealDecline, Permission::EventsRegistrationBlockApprove, Permission::EventsRegistrationBlockDecline, Permission::EventsRegistrationBlockEnd, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $this->approve($block, $as)->assertStatus(200)->assertJsonPath('decidedBy.id', $admin->public_id);
         $this->assertSame($admin->id, $this->fresh($block)->decided_by_person_id);
     }
@@ -102,7 +102,7 @@ final class RegistrationBlockPermissionsTest extends RegistrationBlocksTestCase
     {
         [$person, $block, $missed] = $this->waitingBlock();
         $this->waitingBlock();
-        [, $blind] = $this->signedIn([Permission::EventsRegistrationBlockView, Permission::EventsRegistrationBlockDecide]);
+        [, $blind] = $this->signedIn([Permission::EventsRegistrationBlockView, Permission::EventsNoShowAppealView, Permission::EventsEventRegistrationClearNoShowExcuse, Permission::EventsEventRegistrationExcuseNoShow, Permission::EventsNoShowAppealDecline, Permission::EventsRegistrationBlockApprove, Permission::EventsRegistrationBlockDecline, Permission::EventsRegistrationBlockEnd]);
         $before = $this->fresh($block)->updated_at;
 
         $this->read($block, $blind)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
@@ -130,7 +130,7 @@ final class RegistrationBlockPermissionsTest extends RegistrationBlocksTestCase
         [$person, $block] = $this->waitingBlock();
         $this->approve($block, $this->decider())->assertStatus(200);
         $this->end($block, $this->decider())->assertStatus(200);
-        [, $ownReader] = $this->signedIn([Permission::EventsRegistrationBlockView], person: $person);
+        [, $ownReader] = $this->signedIn([Permission::EventsRegistrationBlockView, Permission::EventsNoShowAppealView], person: $person);
 
         $read = $this->read($block, $ownReader)->assertStatus(200)->assertJsonPath('status', 'ended')->assertJsonPath('person.id', $person->public_id);
 

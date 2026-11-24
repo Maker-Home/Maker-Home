@@ -38,7 +38,7 @@ final class CertificationPowersTest extends CertificationSourcesTestCase
         $area = $this->app->make(Areas::class)->record($this->app->make(AreaFixture::class)->area()->id);
         $this->assertNotNull($area);
         [$holder] = $this->signedIn();
-        $this->grantTo($holder, $this->carrying([Permission::MembersPersonList]));
+        $this->grantTo($holder, $this->carrying([Permission::MembersPersonIdentify, Permission::MembersPersonListView]));
         $this->grantTo($holder, $this->carrying([Permission::AccessAreaView], PermissionsWithin::Area, $area));
         $this->powers->live = false;
 
@@ -53,7 +53,7 @@ final class CertificationPowersTest extends CertificationSourcesTestCase
     {
         $powers = $this->people->person();
         $nothing = $this->people->person();
-        $this->grantTo($powers, $this->carrying([Permission::MembersPersonList]));
+        $this->grantTo($powers, $this->carrying([Permission::MembersPersonIdentify, Permission::MembersPersonListView]));
         $this->grantTo($nothing, $this->carrying([]));
         $step = $this->app->make(SecondFactorPagesStep::class);
 
@@ -65,7 +65,7 @@ final class CertificationPowersTest extends CertificationSourcesTestCase
     {
         [$holder] = $this->signedIn();
         [$nothing] = $this->signedIn();
-        $this->grantTo($holder, $this->carrying([Permission::MembersPersonList]));
+        $this->grantTo($holder, $this->carrying([Permission::MembersPersonIdentify, Permission::MembersPersonListView]));
         $this->grantTo($nothing, $this->carrying([]));
 
         $this->callOperation('GET', '/api/v1/people?limit=1', headers: $this->callers->withPersonalToken($holder)['headers'])->assertStatus(200);
@@ -81,7 +81,7 @@ final class CertificationPowersTest extends CertificationSourcesTestCase
     public function test_a_key_keeps_what_it_was_given_once_its_makers_certification_stops_counting_and_is_listed_meanwhile(): void
     {
         $start = now()->toImmutable();
-        [$maker] = $this->signedIn([Permission::SystemIntegrationKeyManage]);
+        [$maker] = $this->signedIn([Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace]);
         $certification = $this->carrying([Permission::CertificationsCertificationView], validityDays: self::VALIDITY_DAYS);
         $this->grantTo($maker, $certification);
         $permissions = [Permission::CertificationsCertificationView];
@@ -104,7 +104,7 @@ final class CertificationPowersTest extends CertificationSourcesTestCase
     public function test_a_key_is_never_given_a_permission_its_maker_holds_only_within_a_limit(): void
     {
         $area = $this->app->make(Areas::class)->record($this->app->make(AreaFixture::class)->area()->id);
-        [$maker] = $this->signedIn([Permission::SystemIntegrationKeyManage]);
+        [$maker] = $this->signedIn([Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace]);
         $this->grantTo($maker, $this->carrying([Permission::AccessAreaView], PermissionsWithin::Area, $area));
 
         $refused = $this->app->make(KeyGrantRules::class)->typeOf($this->callerNow($maker), [Permission::AccessAreaView], null);
@@ -118,7 +118,7 @@ final class CertificationPowersTest extends CertificationSourcesTestCase
         $holder = $this->people->person();
         $nothing = $this->people->person();
         $plain = $this->people->person();
-        $this->grantTo($holder, $this->carrying([Permission::MembersPersonList]));
+        $this->grantTo($holder, $this->carrying([Permission::MembersPersonIdentify, Permission::MembersPersonListView]));
         $this->grantTo($nothing, $this->carrying([]));
         [$merger] = $this->signedIn([Permission::MembersPersonMerge]);
         $addresses = $this->app->make(SignInAddresses::class);

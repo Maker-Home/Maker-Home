@@ -169,7 +169,7 @@ final class GrantStartingCertificationsTest extends CertificationSourcesTestCase
         $area = $this->stored(Area::class)->where('public_id', $areaFacts->id)->sole();
         $withinRetired = $this->carry($this->carrying([], area: $area), [Permission::AccessAreaView], PermissionsWithin::Area);
         $fixture->retireStillNamed($areaFacts);
-        $carrying = $this->carry($this->carrying([]), [Permission::MembersPersonView]);
+        $carrying = $this->carry($this->carrying([]), [Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $this->brought($this->holder($this->memberships->inGoodStanding()));
 
         foreach ([$carrying, $withinRetired] as $orientation) {
@@ -186,7 +186,7 @@ final class GrantStartingCertificationsTest extends CertificationSourcesTestCase
         $tour = $this->carrying([]);
         $this->brought($this->holder($this->memberships->inGoodStanding()));
         $this->brought($this->holder($this->memberships->inGoodStanding()));
-        $this->afterFirstGrantOf($tour, fn (): Certification => $this->carry($tour, [Permission::MembersPersonView]));
+        $this->afterFirstGrantOf($tour, fn (): Certification => $this->carry($tour, [Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]));
 
         [$exit, $output] = $this->runCommand(self::COMMAND, ['--tour' => $tour->public_id, '--dry-run' => 'no', '--for' => $this->people->person()->public_id]);
 

@@ -152,11 +152,13 @@ final readonly class AgreementSignaturesReport implements ReportDefinition
 
     /**
      * The permission that reads a person's agreements.
+     *
+     * @return list<Permission>
      */
     #[\Override]
-    public function permission(): Permission
+    public function permissions(): array
     {
-        return Permission::MembersAgreementView;
+        return [Permission::MembersAgreementSignatureView, Permission::MembersAgreementSignatureMineView];
     }
 
     /**

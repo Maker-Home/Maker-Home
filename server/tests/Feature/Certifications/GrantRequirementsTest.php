@@ -171,7 +171,7 @@ final class GrantRequirementsTest extends CertificationsTestCase
         $first = $this->grant($admin['headers'], $person, $id)->assertStatus(200);
         $this->callOperationFromRead('PATCH', '/api/v1/certifications/'.$id, ['requirements' => [['type' => 'identityCheck']]], $admin['headers'])->assertStatus(200);
 
-        $this->callOperationFromRead('PUT', '/api/v1/certificationHoldings/'.$first->json('id').'/revocation', ['reason' => 'Ran the saw without its guard.'], $admin['headers'])->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/certificationHoldings/'.$first->json('id').'/revoke', ['reason' => 'Ran the saw without its guard.'], $admin['headers'])->assertStatus(200);
 
         $this->grant($admin['headers'], $person, $id)->assertStatus(422)->assertJsonPath('error.code', 'requirementsNotMet');
         $this->assertSame(1, $this->stored(CertificationHolding::class)->where('person_id', $person->id)->count(), 'No new holding is started.');

@@ -42,7 +42,7 @@ final class KeyCancelRegistrationTest extends RegistrationsTestCase
         $event = $this->membersClass(seats: 2, price: 2500);
         $registration = $this->registrations->registered($event, $member)->registrations[0];
         $this->work();
-        $made = KeysAlone::make($this->app, $this->people, [Permission::EventsRegistrationCancel, Permission::MembersPersonView]);
+        $made = KeysAlone::make($this->app, $this->people, [Permission::EventsEventRegistrationCancel, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $headers = KeysAlone::headers($made);
 
         $first = $this->cancel($registration, $headers)->assertStatus(200)->assertHeader('Cache-Control', 'no-store')->assertJsonPath('registration.state', 'canceled');
@@ -70,10 +70,10 @@ final class KeyCancelRegistrationTest extends RegistrationsTestCase
         $this->freezeTime();
         $member = $this->member();
         $event = $this->membersClass(price: 2500);
-        $registrar = KeysAlone::make($this->app, $this->people, [Permission::EventsRegistrationManage, Permission::MembersPersonView]);
+        $registrar = KeysAlone::make($this->app, $this->people, [Permission::EventsEventPurchaseDelete, Permission::EventsEventRegistrationCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/registrations', ['personId' => $member->public_id, 'reason' => 'A sample reason.', 'withoutCharge' => false], KeysAlone::headers($registrar))->assertStatus(201);
         $registration = $this->stored(Registration::class)->where('person_id', $member->id)->sole();
-        $made = KeysAlone::make($this->app, $this->people, [Permission::EventsRegistrationCancel, Permission::MembersPersonView]);
+        $made = KeysAlone::make($this->app, $this->people, [Permission::EventsEventRegistrationCancel, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
 
         $this->cancel($registration, KeysAlone::headers($made))->assertStatus(200)->assertJsonPath('registration.state', 'canceled');
 
@@ -91,12 +91,12 @@ final class KeyCancelRegistrationTest extends RegistrationsTestCase
         $event = $this->membersClass(price: 2500);
         $registration = $this->registrations->registered($event, $member)->registrations[0];
         $this->work();
-        $made = KeysAlone::make($this->app, $this->people, [Permission::EventsRegistrationCancel, Permission::MembersPersonView]);
+        $made = KeysAlone::make($this->app, $this->people, [Permission::EventsEventRegistrationCancel, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $this->cancel($registration, KeysAlone::headers($made))->assertStatus(200);
         $refundOrderId = $this->stored(RefundOrder::class)->whereKey($this->stored(Registration::class)->whereKey($registration->id)->value('refund_order_id'))->value('public_id');
         $this->assertIsString($refundOrderId);
-        [, $seeing] = $this->signedIn([Permission::MoneyPaymentList, Permission::MoneyPaymentView, Permission::MembersPersonView, Permission::SystemIntegrationKeyView]);
-        [, $unseeing] = $this->signedIn([Permission::MoneyPaymentList, Permission::MoneyPaymentView, Permission::MembersPersonView]);
+        [, $seeing] = $this->signedIn([Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::SystemIntegrationKeyView]);
+        [, $unseeing] = $this->signedIn([Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
 
         $this->callOperation('GET', '/api/v1/refundOrders/'.$refundOrderId, headers: $seeing)->assertStatus(200)
             ->assertJsonPath('orderedByPersonId', null)->assertJsonPath('orderedByIntegrationKeyId', $made->key->public_id)->assertJsonPath('confirmedByIntegrationKeyId', $made->key->public_id);
@@ -111,8 +111,8 @@ final class KeyCancelRegistrationTest extends RegistrationsTestCase
         $event = $this->membersClass(price: 2500);
         $registration = $this->registrations->registered($event, $member)->registrations[0];
         $this->work();
-        $unable = KeysAlone::make($this->app, $this->people, [Permission::MembersPersonView]);
-        [$admin, $as] = $this->signedIn([Permission::EventsRegistrationManage, Permission::MembersPersonView]);
+        $unable = KeysAlone::make($this->app, $this->people, [Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [$admin, $as] = $this->signedIn([Permission::EventsEventPurchaseDelete, Permission::EventsEventRegistrationCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
 
         $this->cancel($registration, KeysAlone::headers($unable))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->assertNull($this->stored(Registration::class)->whereKey($registration->id)->sole()->canceled_at, 'Nothing is canceled.');
@@ -135,7 +135,7 @@ final class KeyCancelRegistrationTest extends RegistrationsTestCase
         [, $token] = $this->signedInWithPersonalToken(person: $member);
         $given = FrontendCredentials::fresh();
         $this->app->make(FrontendFixture::class)->registered($given->clientId, $given->clientSecret, $given->frontendKey, 'https://frontend-'.bin2hex(random_bytes(4)).'.example.org/signIn/return');
-        [$beside, $as] = $this->signedIn([Permission::EventsRegistrationManage, Permission::MembersPersonView]);
+        [$beside, $as] = $this->signedIn([Permission::EventsEventPurchaseDelete, Permission::EventsEventRegistrationCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
 
         $this->cancel($first, $token)->assertStatus(200);
         $this->cancel($second, [...$as, 'MH-Integration-Key' => $given->frontendKey])->assertStatus(200);
@@ -150,7 +150,7 @@ final class KeyCancelRegistrationTest extends RegistrationsTestCase
         $member = $this->member();
         $event = $this->membersClass(price: 0);
         $registration = $this->registrations->registered($event, $member)->registrations[0];
-        $made = KeysAlone::make($this->app, $this->people, [Permission::EventsRegistrationCancel, Permission::MembersPersonView]);
+        $made = KeysAlone::make($this->app, $this->people, [Permission::EventsEventRegistrationCancel, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
 
         DB::beginTransaction();
         try {
@@ -173,8 +173,8 @@ final class KeyCancelRegistrationTest extends RegistrationsTestCase
         $event = $this->membersClass(seats: 3, price: 0);
         $first = $this->registrations->registered($event, $member)->registrations[0];
         $second = $this->registrations->registered($event, $other)->registrations[0];
-        $made = KeysAlone::make($this->app, $this->people, [Permission::EventsRegistrationCancel, Permission::MembersPersonView]);
-        [$admin, $as] = $this->signedIn([Permission::EventsRegistrationManage, Permission::MembersPersonView]);
+        $made = KeysAlone::make($this->app, $this->people, [Permission::EventsEventRegistrationCancel, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [$admin, $as] = $this->signedIn([Permission::EventsEventPurchaseDelete, Permission::EventsEventRegistrationCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         DB::beginTransaction();
         try {
             $this->app->make(MigrationWindow::class)->during(static function (): void {
@@ -202,7 +202,7 @@ final class KeyCancelRegistrationTest extends RegistrationsTestCase
      */
     private function cancel(Registration $registration, array $headers): TestResponse
     {
-        return $this->callOperationFromRead('POST', '/api/v1/eventRegistrations/'.$registration->public_id.'/cancellation', ['reason' => 'Moved by the front desk.'], $headers);
+        return $this->callOperationFromRead('POST', '/api/v1/eventRegistrations/'.$registration->public_id.'/cancel', ['reason' => 'Moved by the front desk.'], $headers);
     }
 
     /**

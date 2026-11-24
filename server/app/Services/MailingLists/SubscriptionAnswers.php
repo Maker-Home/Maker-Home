@@ -47,7 +47,7 @@ final readonly class SubscriptionAnswers
     {
         $subject = $this->subjects->subjectOf($caller);
 
-        return $subject instanceof MessageAddress && $this->permissions->forRecord($caller, Permission::MessagesSubscriptionOwn, $subject) === true ? $subject : null;
+        return $subject instanceof MessageAddress && $this->permissions->forRecord($caller, [Permission::MessagesAddressSubscriptionMineEdit, Permission::MessagesAddressSubscriptionMineView], $subject) === true ? $subject : null;
     }
 
     /**

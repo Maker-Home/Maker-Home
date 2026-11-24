@@ -65,7 +65,7 @@ final class ClassRequirementsTest extends AttendanceTestCase
         $teacher = $this->member(null);
         $this->teach($event, [$teacher]);
         $registration = $this->registered($event);
-        [, $admin] = $this->signedIn([Permission::MembersIdentityCheckRecord, Permission::MembersPrivatePhotoSet, Permission::EventsAttendanceTake, Permission::EventsRegistrationViewAll, Permission::MembersPersonView]);
+        [, $admin] = $this->signedIn([Permission::MembersIdentityCheckCreate, Permission::MembersPrivatePhotoEdit, Permission::EventsEventSubmitAttendance, Permission::EventsEventAttendanceEdit, Permission::EventsEventCheckInDelete, Permission::EventsEventCheckInEdit, Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
 
         foreach (['an instructor of the class' => $this->live($teacher), 'an admin who holds both' => $admin, 'nobody signed in' => []] as $who => $as) {
             $this->callOperationFromRead('POST', '/api/v1/eventRegistrations/'.$registration->public_id.'/identityCheck', ['documentType' => 'passport'], [...$as, 'Idempotency-Key' => 'id-'.$this->unknownId()->value])->assertStatus(404);
@@ -83,7 +83,7 @@ final class ClassRequirementsTest extends AttendanceTestCase
         $registration = $this->registered($event);
         $person = $this->personOf($registration);
         [, $personal] = $this->signedInWithPersonalToken(person: $teacher);
-        [, $taker] = $this->signedIn([Permission::EventsAttendanceTake]);
+        [, $taker] = $this->signedIn([Permission::EventsEventSubmitAttendance, Permission::EventsEventAttendanceEdit, Permission::EventsEventCheckInDelete, Permission::EventsEventCheckInEdit]);
         ['guardian' => $guardian, 'minor' => $minor] = $this->people->guardianAndMinor();
         [, $asGuardian] = $this->signedIn(person: $guardian);
         [, $asPerson] = $this->signedIn(person: $person);
@@ -103,7 +103,7 @@ final class ClassRequirementsTest extends AttendanceTestCase
             $this->assertSame(0, $this->stored(IdentityCheck::class)->where('person_id', $subject->id)->count());
             $this->assertNull($this->app->make(PersonPrivatePhotos::class)->fileOf($subject));
         }
-        [, $admin] = $this->signedIn([Permission::MembersIdentityCheckRecord, Permission::MembersPrivatePhotoSet, Permission::MembersPersonView]);
+        [, $admin] = $this->signedIn([Permission::MembersIdentityCheckCreate, Permission::MembersPrivatePhotoEdit, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $this->recordCheck($person, $admin)->assertStatus(201);
         $this->keepPhoto($person, $admin)->assertStatus(200);
         $this->assertSame(1, $this->stored(IdentityCheck::class)->where('person_id', $person->id)->count(), 'A role gives the check.');
@@ -128,7 +128,7 @@ final class ClassRequirementsTest extends AttendanceTestCase
         $this->assertSame([['id' => $required->public_id, 'name' => $required->name, 'unmetRequirements' => [['type' => 'identityCheck', 'document' => null, 'accepts' => null]]]], ApiTestCase::withoutTags($refused->json('error.certifications')));
         $this->assertArrayNotHasKey('identityCheck', $this->rowOf($event, $registration, $as));
         $this->assertArrayNotHasKey('asksIdentityCheck', (array) $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $as)->assertStatus(200)->json());
-        [, $admin] = $this->signedIn([Permission::MembersIdentityCheckRecord, Permission::MembersPersonView]);
+        [, $admin] = $this->signedIn([Permission::MembersIdentityCheckCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $this->recordCheck($person, $admin)->assertStatus(201);
         $this->mark($registration, $as)->assertStatus(200);
         $this->travelTo($meeting->ends_at->addMinute());
@@ -143,7 +143,7 @@ final class ClassRequirementsTest extends AttendanceTestCase
         $registration = $this->registered($event);
         [$meeting] = $this->meetings($event);
         $this->travelTo($meeting->starts_at);
-        [, $as] = $this->signedIn([Permission::EventsAttendanceTake, Permission::MembersPersonView]);
+        [, $as] = $this->signedIn([Permission::EventsEventSubmitAttendance, Permission::EventsEventAttendanceEdit, Permission::EventsEventCheckInDelete, Permission::EventsEventCheckInEdit, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $this->checkIn($event, $registration, $meeting, $as)->assertStatus(201);
 
         foreach (['the one that asks nothing' => [$plain->public_id], 'nothing' => [], 'all' => null] as $which => $earned) {
@@ -182,7 +182,7 @@ final class ClassRequirementsTest extends AttendanceTestCase
         $registration = $this->registered($event, $person);
         [$meeting] = $this->meetings($event);
         $this->travelTo($meeting->starts_at);
-        [, $as] = $this->signedIn([Permission::EventsAttendanceTake, Permission::MembersPersonView]);
+        [, $as] = $this->signedIn([Permission::EventsEventSubmitAttendance, Permission::EventsEventAttendanceEdit, Permission::EventsEventCheckInDelete, Permission::EventsEventCheckInEdit, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $this->checkIn($event, $registration, $meeting, $as)->assertStatus(201);
 
         $this->mark($registration, $as)->assertStatus(200);
@@ -205,7 +205,7 @@ final class ClassRequirementsTest extends AttendanceTestCase
         }
         $this->assertInstanceOf(Certification::class, $this->app->make(Certifications::class)->change($certification, new CertificationChange(requirements: [new RequirementToSet(RequirementType::IdentityCheck)])));
         $this->travelTo($meeting->ends_at->addMinute());
-        [, $blind] = $this->signedIn([Permission::EventsAttendanceTake]);
+        [, $blind] = $this->signedIn([Permission::EventsEventSubmitAttendance, Permission::EventsEventAttendanceEdit, Permission::EventsEventCheckInDelete, Permission::EventsEventCheckInEdit]);
 
         $both = $this->submit($event, $this->live($teacher))->assertStatus(422)->assertJsonPath('error.code', 'requirementsNotMet');
 
@@ -276,10 +276,10 @@ final class ClassRequirementsTest extends AttendanceTestCase
         $registration = $this->registered($event, $person);
         [$meeting] = $this->meetings($event);
         $this->travelTo($meeting->starts_at);
-        [, $manager] = $this->signedIn([Permission::EventsEventManage, Permission::EventsAttendanceTake, Permission::EventsRegistrationViewAll, Permission::MembersPersonView]);
+        [, $manager] = $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventSubmitAttendance, Permission::EventsEventAttendanceEdit, Permission::EventsEventCheckInDelete, Permission::EventsEventCheckInEdit, Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $this->checkIn($event, $registration, $meeting, $manager)->assertStatus(201);
         $this->travelTo($meeting->ends_at->addMinute());
-        [, $manager] = $this->signedIn([Permission::EventsEventManage, Permission::EventsAttendanceTake, Permission::EventsRegistrationViewAll, Permission::MembersPersonView]);
+        [, $manager] = $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventSubmitAttendance, Permission::EventsEventAttendanceEdit, Permission::EventsEventCheckInDelete, Permission::EventsEventCheckInEdit, Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $this->submit($event, $manager)->assertStatus(200);
 
         $this->mark($registration, $manager)->assertStatus(422)->assertJsonPath('error.code', 'requirementsNotMet');
@@ -300,11 +300,11 @@ final class ClassRequirementsTest extends AttendanceTestCase
         $registration = $this->registered($event, $person);
         [$meeting] = $this->meetings($event);
         $this->travelTo($meeting->starts_at);
-        [, $as] = $this->signedIn([Permission::EventsAttendanceTake, Permission::EventsRegistrationViewAll, Permission::MembersPersonView]);
+        [, $as] = $this->signedIn([Permission::EventsEventSubmitAttendance, Permission::EventsEventAttendanceEdit, Permission::EventsEventCheckInDelete, Permission::EventsEventCheckInEdit, Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $this->checkIn($event, $registration, $meeting, $as)->assertStatus(201);
         $this->mark($registration, $as)->assertStatus(200);
         $this->travelTo($meeting->ends_at->addMinute());
-        [, $as] = $this->signedIn([Permission::EventsAttendanceTake, Permission::EventsRegistrationViewAll, Permission::MembersPersonView]);
+        [, $as] = $this->signedIn([Permission::EventsEventSubmitAttendance, Permission::EventsEventAttendanceEdit, Permission::EventsEventCheckInDelete, Permission::EventsEventCheckInEdit, Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
 
         $this->submit($event, $as)->assertStatus(200);
 
@@ -434,7 +434,7 @@ final class ClassRequirementsTest extends AttendanceTestCase
      */
     private function submit(Event $event, array $as): TestResponse
     {
-        return $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/attendanceSubmission', headers: [...$as, 'Idempotency-Key' => 'submit-'.$this->unknownId()->value]);
+        return $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/submitAttendance', headers: [...$as, 'Idempotency-Key' => 'submit-'.$this->unknownId()->value]);
     }
 
     /**

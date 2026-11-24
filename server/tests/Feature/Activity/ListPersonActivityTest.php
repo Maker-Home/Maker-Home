@@ -37,7 +37,7 @@ use Tests\Support\MemoryLogger;
 final class ListPersonActivityTest extends MembershipsTestCase
 {
     /** What an admin who reads the list holds, and the permissions of the message, payment and scan sources. */
-    private const array READER = [Permission::MembersActivityView, Permission::MembersPersonView, Permission::MessagesRecordView, Permission::MoneyPaymentView, Permission::AccessRecordView];
+    private const array READER = [Permission::MembersActivityView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MessagesMessageView, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::AccessAccessRecordView, Permission::AccessToolSessionView];
 
     private FakeActivitySource $scans;
 
@@ -52,7 +52,7 @@ final class ListPersonActivityTest extends MembershipsTestCase
     {
         parent::setUp();
         $this->scans = new FakeActivitySource(ActivityType::Scan, Permission::AccessRecordView, asksReauthentication: true);
-        $this->messages = new FakeActivitySource(ActivityType::Message, Permission::MessagesRecordView);
+        $this->messages = new FakeActivitySource(ActivityType::Message, Permission::MessagesMessageView, Permission::MessagesMessageMineView);
         $this->payments = new FakeActivitySource(ActivityType::Payment, Permission::MoneyPaymentView);
         // A registry of the test's own sources alone, in place of the one the parts filled.
         $sources = new ActivitySources;
@@ -164,7 +164,7 @@ final class ListPersonActivityTest extends MembershipsTestCase
 
     public function test_a_type_the_caller_may_not_see_gives_no_line_and_is_not_offered(): void
     {
-        [, $as] = $this->signedIn([Permission::MembersActivityView, Permission::MembersPersonView, Permission::MessagesRecordView]);
+        [, $as] = $this->signedIn([Permission::MembersActivityView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MessagesMessageView]);
         $person = $this->people->person();
         $message = $this->line(now()->subHour()->toDateTimeImmutable());
         $this->messages->hold($person, [$message]);
@@ -260,7 +260,7 @@ final class ListPersonActivityTest extends MembershipsTestCase
     public function test_a_person_the_caller_may_not_see_is_answered_exactly_as_an_id_nobody_has(): void
     {
         // A role at a level of members gives every person's name, so the caller is a key given the list alone.
-        $as = $this->key([Permission::MembersActivityView, Permission::MessagesRecordView]);
+        $as = $this->key([Permission::MembersActivityView, Permission::MessagesMessageView]);
         $hidden = $this->people->person(name: 'Sample Hidden Person');
         $this->messages->hold($hidden, [$this->line(now()->subHour()->toDateTimeImmutable())]);
 
@@ -309,7 +309,7 @@ final class ListPersonActivityTest extends MembershipsTestCase
 
     public function test_a_key_given_the_list_and_a_types_permission_reads_it_standing_for_the_reauthentication_a_type_asks(): void
     {
-        $as = $this->key([Permission::MembersActivityView, Permission::MembersPersonView, Permission::MessagesRecordView, Permission::AccessRecordView]);
+        $as = $this->key([Permission::MembersActivityView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MessagesMessageView, Permission::AccessAccessRecordView, Permission::AccessToolSessionView]);
         $person = $this->people->person();
         $message = $this->line(now()->subHour()->toDateTimeImmutable());
         $this->messages->hold($person, [$message]);
@@ -330,7 +330,7 @@ final class ListPersonActivityTest extends MembershipsTestCase
      */
     private function key(array $permissions): array
     {
-        [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyManage, Permission::ReportsPersonalDataExport, ...self::READER]);
+        [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace, Permission::ReportsReportRunExportPersonalData, ...self::READER]);
         $made = $this->callOperation('POST', '/api/v1/integrationKeys', [
             'name' => 'Key '.$this->ids->next()->value,
             'permissions' => array_map(static fn (Permission $permission): string => $permission->value, $permissions),

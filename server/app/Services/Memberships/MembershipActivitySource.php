@@ -78,11 +78,13 @@ final readonly class MembershipActivitySource implements ActivitySource
 
     /**
      * The permission that shows its lines: seeing the person's memberships.
+     *
+     * @return list<Permission>
      */
     #[\Override]
-    public function permission(): Permission
+    public function permissions(): array
     {
-        return Permission::MembersMembershipView;
+        return [Permission::MembersMembershipView, Permission::MembersMembershipMineView];
     }
 
     /**

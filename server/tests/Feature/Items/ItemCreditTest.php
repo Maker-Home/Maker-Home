@@ -47,16 +47,16 @@ final class ItemCreditTest extends RecurringItemsTestCase
         $item = $this->items->item(yearly: self::YEARLY);
         $this->items->unit($item);
         $term = $this->yearly($item);
-        $preview = $this->callOperation('POST', '/api/v1/people/'.$member->public_id.'/itemTakePreviews', ['itemPriceId' => $term->public_id], $as)->assertStatus(200);
+        $preview = $this->callOperation('POST', '/api/v1/people/'.$member->public_id.'/recurringItems/previewTake', ['itemPriceId' => $term->public_id], $as)->assertStatus(200);
         $total = (int) $preview->json('total.amount');
         $this->assertGreaterThan(800, $total);
         $preview->assertJsonPath('creditApplied.amount', 800)->assertJsonPath('amountDue.amount', $total - 800);
         $headers = [...$as, 'Idempotency-Key' => 'take-'.$this->unknownId()->value];
 
-        $this->callOperation('POST', '/api/v1/people/'.$member->public_id.'/itemTakes', ['itemPriceId' => $term->public_id, 'expectedTotal' => ['amount' => $total, 'currency' => 'USD']], [...$as, 'Idempotency-Key' => 'take-'.$this->unknownId()->value])
+        $this->callOperation('POST', '/api/v1/people/'.$member->public_id.'/recurringItems/take', ['itemPriceId' => $term->public_id, 'expectedTotal' => ['amount' => $total, 'currency' => 'USD']], [...$as, 'Idempotency-Key' => 'take-'.$this->unknownId()->value])
             ->assertStatus(409)->assertJsonPath('error.code', 'priceChanged')->assertJsonPath('error.total.amount', $total - 800);
         $this->assertSame(0, $this->stored(RecurringItem::class)->where('holder_person_id', $member->id)->count(), 'A refused take writes nothing.');
-        $taken = $this->callOperation('POST', '/api/v1/people/'.$member->public_id.'/itemTakes', $this->shownTake($member->public_id, ['itemPriceId' => $term->public_id], $headers), $headers)
+        $taken = $this->callOperation('POST', '/api/v1/people/'.$member->public_id.'/recurringItems/take', $this->shownTake($member->public_id, ['itemPriceId' => $term->public_id], $headers), $headers)
             ->assertStatus(202)->assertJsonPath('charge.amount.amount', $total - 800);
 
         $spent = $this->stored(PaymentAllocation::class)->whereIn('credit_id', [$older->id, $newer->id])->orderBy('id')->get()->map(static fn (PaymentAllocation $row): array => [$row->credit_id, $row->amount])->all();
@@ -79,7 +79,7 @@ final class ItemCreditTest extends RecurringItemsTestCase
         $body = $this->shownTake($member->public_id, ['itemPriceId' => $term->public_id], $headers);
         $this->assertSame(0, $body['expectedTotal']['amount']);
 
-        $taken = $this->callOperation('POST', '/api/v1/people/'.$member->public_id.'/itemTakes', $body, $headers)->assertStatus(202)->assertJsonPath('charge', null)->assertJsonPath('recurringItem.state', 'active');
+        $taken = $this->callOperation('POST', '/api/v1/people/'.$member->public_id.'/recurringItems/take', $body, $headers)->assertStatus(202)->assertJsonPath('charge', null)->assertJsonPath('recurringItem.state', 'active');
 
         $this->assertSame(0, $this->stored(Charge::class)->where('person_id', $member->id)->count(), 'No charge is ordered.');
         $holding = $this->stored(RecurringItem::class)->where('public_id', $taken->json('recurringItem.id'))->sole();
@@ -108,7 +108,7 @@ final class ItemCreditTest extends RecurringItemsTestCase
         $item = $this->items->item(takenBy: ItemTakenBy::AdminsAssign, yearly: self::YEARLY);
         $this->items->unit($item);
         $this->items->unit($item);
-        $assigns = [Permission::MembersRecurringItemAssign, Permission::MoneyInvoicePay, Permission::MembersPersonView, Permission::MembersMembershipView, Permission::MoneyAccountView];
+        $assigns = [Permission::MembersRecurringItemCreate, Permission::MoneyInvoicePay, Permission::MoneyCheckoutCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MoneyAccountView];
         [, $admin] = $this->signedIn($assigns);
         $made = KeysAlone::make($this->app, $this->people, $assigns);
 
@@ -135,7 +135,7 @@ final class ItemCreditTest extends RecurringItemsTestCase
         $headers = [...$token, 'Idempotency-Key' => 'take-'.$this->unknownId()->value];
         $body = $this->shownTake($member->public_id, ['itemPriceId' => $this->yearly($item)->public_id], $headers);
 
-        $taken = $this->callOperation('POST', '/api/v1/people/'.$member->public_id.'/itemTakes', $body, $headers)->assertStatus(202);
+        $taken = $this->callOperation('POST', '/api/v1/people/'.$member->public_id.'/recurringItems/take', $body, $headers)->assertStatus(202);
 
         $this->assertSame($body['expectedTotal']['amount'], $taken->json('charge.amount.amount'));
         $this->assertSame(0, $this->app->make(LedgerReader::class)->spendableTotal($member));

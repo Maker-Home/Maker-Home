@@ -10,7 +10,6 @@
 
 declare(strict_types=1);
 
-use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
@@ -40,32 +39,32 @@ $rest = [
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ];
-$manage = [CheckPermission::using(Permission::AccessToolManage), ...$rest];
-$mark = [CheckPermission::using(Permission::AccessOutOfServiceMark), ...$rest];
+$manage = [CheckPermission::byPath(), ...$rest];
+$mark = [CheckPermission::byPath(), ...$rest];
 // Returning one to service asks a standing reauthentication; taking one out asks none (SEC-59).
 $return = [
-    CheckPermission::using(Permission::AccessOutOfServiceMark),
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
 ];
 
-Route::get('/tools', [ListTools::class, '__invoke'])->middleware([CheckPermission::eachRecord(Permission::AccessToolView), ...$rest]);
+Route::get('/tools', [ListTools::class, '__invoke'])->middleware([CheckPermission::byPath(inGoodStanding: true, eachRecord: true), ...$rest]);
 Route::post('/tools', [CreateTool::class, '__invoke'])->middleware([
-    CheckPermission::eachRecord(Permission::AccessToolManage),
+    CheckPermission::byPath(eachRecord: true),
     ...$rest,
     DeclareRefusals::using(RefusalCode::UnknownReference),
     KeepIdempotency::class,
     AnswerStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
-Route::get('/tools/{toolId}', [ReadTool::class, '__invoke'])->middleware([CheckPermission::using(Permission::AccessToolView), ...$rest]);
+Route::get('/tools/{toolId}', [ReadTool::class, '__invoke'])->middleware([CheckPermission::byPath(inGoodStanding: true), ...$rest]);
 Route::patch('/tools/{toolId}', [ChangeTool::class, '__invoke'])->middleware([...$manage, DeclareRefusals::using(RefusalCode::UnknownReference), RequireIfMatch::of('toolId')]);
 Route::delete('/tools/{toolId}', [RetireTool::class, '__invoke'])->middleware([...$manage, DeclareRefusals::using(RefusalCode::StillInUse), RequireIfMatch::of('toolId')]);
-Route::put('/tools/{toolId}/outOfServiceMark', [TakeToolOutOfService::class, '__invoke'])->middleware([...$mark, DeclareRefusals::using(RefusalCode::Unavailable), RequireIfMatch::of('toolId')]);
-Route::delete('/tools/{toolId}/outOfServiceMark', [ReturnToolToService::class, '__invoke'])->middleware([...$return, RequireIfMatch::of('toolId')]);
+Route::post('/tools/{toolId}/takeOutOfService', [TakeToolOutOfService::class, '__invoke'])->middleware([...$mark, DeclareRefusals::using(RefusalCode::Unavailable), RequireIfMatch::of('toolId')]);
+Route::post('/tools/{toolId}/returnToService', [ReturnToolToService::class, '__invoke'])->middleware([...$return, RequireIfMatch::of('toolId')]);
 Route::put('/tools/{toolId}/requirements', [SetToolRequirements::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::AccessToolManage),
+    CheckPermission::byPath(resource: 'tool'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
@@ -73,7 +72,7 @@ Route::put('/tools/{toolId}/requirements', [SetToolRequirements::class, '__invok
     RequireIfMatch::of('toolId'),
 ]);
 Route::put('/tools/{toolId}/ageLines', [SetToolAgeLines::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::AccessToolManage),
+    CheckPermission::byPath(resource: 'tool'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),

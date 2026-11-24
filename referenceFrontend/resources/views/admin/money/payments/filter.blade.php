@@ -13,5 +13,5 @@
 <x-tabs label="Show" :tabs="['admin.payments.index' => 'All payments', 'admin.recoveryCases.index' => 'To recover']"
         :queries="['admin.recoveryCases.index' => RecoveryCaseList::openQuery()]"
         :current="$at === 'toRecover' ? 'admin.recoveryCases.index' : 'admin.payments.index'"
-        :disabled="NoPermission::tabs(['admin.payments.index' => PermissionKey::MoneyPaymentList, 'admin.recoveryCases.index' => PermissionKey::MoneyRecoveryList], $person->holds(...))"
+        :disabled="NoPermission::tabs(['admin.payments.index' => PermissionKey::MoneyPaymentList, 'admin.recoveryCases.index' => PermissionKey::MoneyRecoveryCaseView], $person->holds(...))"
         class="mb-3" data-testid="paymentsFilter" />

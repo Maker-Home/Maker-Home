@@ -53,7 +53,7 @@ final readonly class ShellAccessReferenceHolder implements PersonReferenceHolder
         if ($merge->by === null || ! self::lists($this->store->storedValue($this->declaration()), $merge->from->public_id)) {
             return null;
         }
-        $held = $this->permissions->holdsForEveryRecord($merge->by, Permission::SystemSettingManage);
+        $held = $this->permissions->holdsForEveryRecord($merge->by, Permission::SystemSettingEdit);
         if ($held === true) {
             return null;
         }
@@ -65,7 +65,7 @@ final readonly class ShellAccessReferenceHolder implements PersonReferenceHolder
             RefusalCode::PermissionMissing,
             'The record merged is on the list of who may have a shell on the server, a system setting, so a person who may change system settings merges them.',
             'A merge of a person on the setting shellAccessPersonIds moves them on it, which needs system.setting.manage (PRM-14).',
-            permission: Permission::SystemSettingManage,
+            permission: Permission::SystemSettingEdit,
         );
     }
 

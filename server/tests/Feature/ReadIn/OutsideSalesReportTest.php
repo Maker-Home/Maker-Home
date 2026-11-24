@@ -73,8 +73,8 @@ final class OutsideSalesReportTest extends PaymentReportsTestCase
     {
         $plugin = $this->fakePlugin();
         $this->record($plugin, $this->payment('sq-report-api', 1_200, $this->onDay(-1, 12)));
-        [, $without] = $this->signedIn([Permission::ReportsReportRun]);
-        [, $with] = $this->signedIn([Permission::ReportsReportRun, Permission::MoneyOutsideSaleView, Permission::MembersPersonView]);
+        [, $without] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView]);
+        [, $with] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MoneyOutsideSaleView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $days = $this->app->make(MembershipDays::class);
         $body = ['from' => Carbon::parse($days->today())->subDays(6)->format('Y-m-d'), 'to' => $days->today()];
 
@@ -107,7 +107,7 @@ final class OutsideSalesReportTest extends PaymentReportsTestCase
         $this->assertSame([[$billed, 'Invoice', 'Sale', 5_350], [$billed, 'Invoice', 'Refund', -1_070]], $ours($report->rows($this->week(['channel' => 'invoice']), 1000)));
         $this->assertSame([[$desk, 'Register', 'Sale', 1_500]], $ours($report->rows($this->week(['channel' => 'register']), 1000)));
 
-        [, $admin] = $this->signedIn([Permission::ReportsReportRun, Permission::MoneyOutsideSaleView, Permission::MembersPersonView, Permission::ReportsPersonalDataExport]);
+        [, $admin] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MoneyOutsideSaleView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::ReportsReportRunExportPersonalData]);
         $days = $this->app->make(MembershipDays::class);
         $run = $this->callOperation('POST', '/api/v1/reports/outsideSales/runs', ['from' => Carbon::parse($days->today())->subDays(6)->format('Y-m-d'), 'to' => $days->today(), 'parameters' => ['channel' => 'invoice']], $admin)->assertStatus(202);
         $this->assertAnswersAsDeclared($run);

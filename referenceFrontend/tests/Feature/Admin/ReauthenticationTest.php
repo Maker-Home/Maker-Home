@@ -186,7 +186,7 @@ final class ReauthenticationTest extends AdminTestCase
 
     public function test_a_suspension_still_asking_for_a_reauthentication_after_one_was_given_is_refused_and_not_asked_again(): void
     {
-        $this->holding(PermissionKey::MembersPersonSuspend, PermissionKey::MembersPersonView);
+        $this->holding(PermissionKey::MembersPersonSuspend, PermissionKey::MembersPersonReinstate, PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView);
         $this->api->always('GET', '/api/v1/people/'.self::OTHER, 200, self::person(self::OTHER));
         $this->api->always('PUT', self::SUSPENSION, 403, self::refusal('reauthenticationNeeded', 'Prove it is you first.'));
         $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, self::begun());
@@ -203,7 +203,7 @@ final class ReauthenticationTest extends AdminTestCase
 
     public function test_a_suspension_refused_for_the_second_factor_asks_the_reauthentication_at_once_and_one_answer_does_both(): void
     {
-        $this->holding(PermissionKey::MembersPersonSuspend, PermissionKey::MembersPersonView);
+        $this->holding(PermissionKey::MembersPersonSuspend, PermissionKey::MembersPersonReinstate, PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView);
         $this->api->always('GET', '/api/v1/people/'.self::OTHER, 200, self::person(self::OTHER));
         $this->api->answer('PUT', self::SUSPENSION, 403, self::refusal('secondFactorNeeded', 'Give your second factor again.'));
         $this->api->answer('PUT', self::SUSPENSION, 200, self::person(self::OTHER, ['suspended' => true]));
@@ -222,7 +222,7 @@ final class ReauthenticationTest extends AdminTestCase
 
     public function test_a_suspension_refused_for_the_second_factor_again_after_the_answer_is_shown_refused_and_asked_no_more(): void
     {
-        $this->holding(PermissionKey::MembersPersonSuspend, PermissionKey::MembersPersonView);
+        $this->holding(PermissionKey::MembersPersonSuspend, PermissionKey::MembersPersonReinstate, PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView);
         $this->api->always('GET', '/api/v1/people/'.self::OTHER, 200, self::person(self::OTHER));
         $this->api->always('PUT', self::SUSPENSION, 403, self::refusal('secondFactorNeeded', 'Give your second factor again.'));
         $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, self::begun());
@@ -462,7 +462,7 @@ final class ReauthenticationTest extends AdminTestCase
      */
     private function asksAReauthentication(array $ways = ['authenticatorCode', 'recoveryCode'], bool $passwordInUse = false, ?array $passkeyOptions = null, bool $elsewhere = false, string $expiresIn = '+10 minutes'): void
     {
-        $this->holding(PermissionKey::MembersPersonSuspend, PermissionKey::MembersPersonView);
+        $this->holding(PermissionKey::MembersPersonSuspend, PermissionKey::MembersPersonReinstate, PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView);
         $this->api->always('GET', '/api/v1/people/'.self::OTHER, 200, self::person(self::OTHER));
         $this->api->answer('PUT', self::SUSPENSION, 403, self::refusal('reauthenticationNeeded', 'Prove it is you first.'));
         $this->api->always('POST', '/api/v1/frontendReauthentications', 200, self::begun($ways, $passwordInUse, $passkeyOptions, $elsewhere, $expiresIn));

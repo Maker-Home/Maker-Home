@@ -121,8 +121,8 @@ final class ListAuditEntriesPeopleTest extends PeopleOperationsTestCase
     {
         $other = $this->person(52);
         [$withAge, $without] = $this->keysHolding(
-            [Permission::SystemAuditView, Permission::MembersPersonView, Permission::MembersPersonViewAge],
-            [Permission::SystemAuditView],
+            [Permission::SystemAuditEntryView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersDateOfBirthView],
+            [Permission::SystemAuditEntryView],
         );
 
         $seen = $this->valuesAbout($other, $withAge);

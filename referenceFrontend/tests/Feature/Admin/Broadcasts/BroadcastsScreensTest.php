@@ -34,7 +34,7 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
 
     private const string PAGE = '/admin/broadcasts/'.self::BROADCAST;
 
-    private const array ALL = ['messages.broadcast.view', 'messages.broadcast.write', 'messages.broadcast.send', 'messages.list.view'];
+    private const array ALL = ['messages.broadcast.view', 'messages.broadcast.create', 'messages.broadcast.delete', 'messages.broadcast.edit', 'messages.broadcast.preview', 'messages.broadcast.sendTest', 'messages.messageTransport.view', 'messages.broadcast.send', 'messages.announcement.create', 'messages.announcement.delete', 'messages.announcement.edit', 'messages.broadcast.cancelSend', 'messages.mailingList.view'];
 
     public function test_the_list_names_each_broadcast_with_its_status_sender_time_and_sums_and_is_filtered_by_status(): void
     {
@@ -111,7 +111,7 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
 
     public function test_send_and_cancel_send_are_drawn_disabled_for_a_person_who_may_write_broadcasts_but_not_send_them(): void
     {
-        $this->signInHolding(['messages.broadcast.view', 'messages.broadcast.write']);
+        $this->signInHolding(['messages.broadcast.view', 'messages.broadcast.create', 'messages.broadcast.delete', 'messages.broadcast.edit', 'messages.broadcast.preview', 'messages.broadcast.sendTest', 'messages.messageTransport.view']);
         $this->api->answer('GET', self::API, 200, self::broadcast());
         $this->api->answer('GET', self::API, 200, self::broadcast(['status' => 'scheduled', 'sendAt' => '2030-01-20T18:00:00Z']));
 
@@ -191,7 +191,7 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
 
     public function test_the_new_broadcast_form_offers_the_lists_in_use_with_their_recipients_and_the_chat_rows(): void
     {
-        $this->signInHolding([...self::ALL, 'system.plugin.view']);
+        $this->signInHolding([...self::ALL, 'system.pluginFault.view', 'system.pluginSetting.view']);
         $this->api->answer('GET', '/api/v1/mailingLists', 200, A::list([
             self::mailingList('members', 'Members', 412),
             self::mailingList('retired', 'Old list', 3, ['retiredAt' => A::MOMENT]),
@@ -280,7 +280,7 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
 
     public function test_where_the_lists_cannot_be_read_the_field_is_disabled_and_a_change_leaves_them_as_they_are(): void
     {
-        $this->signInHolding(['messages.broadcast.view', 'messages.broadcast.write']);
+        $this->signInHolding(['messages.broadcast.view', 'messages.broadcast.create', 'messages.broadcast.delete', 'messages.broadcast.edit', 'messages.broadcast.preview', 'messages.broadcast.sendTest', 'messages.messageTransport.view']);
         $this->api->answer('GET', self::API, 200, self::broadcast());
         $this->api->answer('PATCH', self::API, 200, self::broadcast());
 

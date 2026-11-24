@@ -19,7 +19,7 @@ use Tests\Support\Admin\ContractAnswers as A;
 final class ListBarPersonFilterTest extends AdminScreenTestCase
 {
     /** Who opens the courses and is shown the instructor filter, and may see and list people. */
-    private const array SEES_ALL = ['events.course.view', 'events.courseInstructor.view', 'members.person.view', 'members.person.list'];
+    private const array SEES_ALL = ['events.course.view', 'events.courseInstructor.view', 'members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view', 'members.person.identify', 'members.personList.view'];
 
     public function test_the_pill_names_the_person_chosen_and_the_list_is_read_for_them(): void
     {
@@ -66,7 +66,7 @@ final class ListBarPersonFilterTest extends AdminScreenTestCase
     public function test_the_pill_says_unknown_person_where_the_read_of_the_name_is_refused(): void
     {
         $alex = A::id('alex');
-        $this->signInHolding(['events.course.view', 'events.courseInstructor.view', 'members.person.view']);
+        $this->signInHolding(['events.course.view', 'events.courseInstructor.view', 'members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view']);
         $this->api->answer('GET', '/api/v1/courses', 200, A::list([]));
         $this->api->answer('GET', '/api/v1/people/'.$alex, 404, A::refusal('notFound', 'There is no such person.'));
 
@@ -114,7 +114,7 @@ final class ListBarPersonFilterTest extends AdminScreenTestCase
 
     public function test_the_search_answers_a_list_not_found_for_a_person_not_shown_the_field(): void
     {
-        $this->signInHolding(['events.course.view', 'members.person.list']);
+        $this->signInHolding(['events.course.view', 'members.person.identify', 'members.personList.view']);
 
         $this->get('/admin/listViews/people?'.http_build_query([ListAddress::FIELD => '/admin/courses', 'field' => 'instructorId', 'find' => 'a']))->assertNotFound();
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people'));

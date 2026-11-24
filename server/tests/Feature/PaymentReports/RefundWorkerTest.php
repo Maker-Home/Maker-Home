@@ -245,6 +245,6 @@ final class RefundWorkerTest extends PaymentReportsTestCase
      */
     private function handPath(RefundOrder $order): string
     {
-        return '/api/v1/refundOrders/'.$order->public_id.'/handSettlements';
+        return '/api/v1/refundOrders/'.$order->public_id.'/settle';
     }
 }

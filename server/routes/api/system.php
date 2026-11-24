@@ -10,7 +10,6 @@
 
 declare(strict_types=1);
 
-use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
@@ -25,6 +24,7 @@ use App\Http\Controllers\Api\System\ReadSystemStatus;
 use App\Http\Controllers\Api\System\RemoveOrganizationLogo;
 use App\Http\Controllers\Api\System\RetryJobQueueItem;
 use App\Http\Controllers\Api\System\SetOrganizationLogo;
+use App\Http\Middleware\AlsoAsks;
 use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
@@ -56,7 +56,7 @@ Route::get('/organization', [ReadOrganization::class, '__invoke'])->middleware([
 // changes the settings. A PUT of a whole file in place of a whole file, so no idempotency key and no tag:
 // the same logo sent twice leaves one.
 Route::put('/organization/logo', [SetOrganizationLogo::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::SystemSettingManage),
+    CheckPermission::byPath(resource: 'setting'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -64,7 +64,7 @@ Route::put('/organization/logo', [SetOrganizationLogo::class, '__invoke'])->midd
     RequireIfMatch::none(NoIfMatch::NamesNoRecord),
 ]);
 Route::delete('/organization/logo', [RemoveOrganizationLogo::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::SystemSettingManage),
+    CheckPermission::partOf('setting'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -81,19 +81,19 @@ Route::get('/organization/logos/{organizationLogoId}', [ReadOrganizationLogo::cl
     DeclareRefusals::using(RefusalCode::Unavailable),
 ]);
 Route::get('/systemStatus', [ReadSystemStatus::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::SystemJobView),
+    CheckPermission::byPath(resource: 'job'), AlsoAsks::using('system.pluginFault.view'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::get('/migrations', [ListMigrations::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::SystemJobView),
+    CheckPermission::byPath(resource: 'job'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
-Route::post('/jobQueueItems/{jobQueueItemId}/retries', [RetryJobQueueItem::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::SystemJobRetry),
+Route::post('/jobQueueItems/{jobQueueItemId}/retry', [RetryJobQueueItem::class, '__invoke'])->middleware([
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),

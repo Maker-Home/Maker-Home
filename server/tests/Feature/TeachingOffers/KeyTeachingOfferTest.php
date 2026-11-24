@@ -23,7 +23,7 @@ final class KeyTeachingOfferTest extends TeachingOffersTestCase
     use KeyActs;
 
     /** What deciding offers asks. */
-    private const array DECIDING = [Permission::EventsTeachingOfferView, Permission::EventsTeachingOfferDecide, Permission::EventsEventManage, Permission::EventsEventViewAll, Permission::MembersPersonView, Permission::EventsCourseView];
+    private const array DECIDING = [Permission::EventsTeachingOfferView, Permission::EventsTeachingOfferAccept, Permission::EventsTeachingOfferDecline, Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::EventsCourseView];
 
     public function test_a_key_accepts_an_offer_once_and_it_names_the_key(): void
     {
@@ -63,7 +63,7 @@ final class KeyTeachingOfferTest extends TeachingOffersTestCase
     {
         $this->freezeTime();
         [$id] = $this->madeOffer();
-        $unable = KeysAlone::make($this->app, $this->people, [Permission::MembersPersonView]);
+        $unable = KeysAlone::make($this->app, $this->people, [Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         [$admin, $as] = $this->eventsAdmin();
 
         $this->decline($id, ['reason' => 'The room is taken.'], KeysAlone::headers($unable))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');

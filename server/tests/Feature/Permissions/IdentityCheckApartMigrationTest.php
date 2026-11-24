@@ -24,7 +24,7 @@ use App\Support\Permissions\StartingRoles;
 final class IdentityCheckApartMigrationTest extends PermissionsTestCase
 {
     /** The two permissions. */
-    private const array TWO = [Permission::MembersIdentityCheckRecord, Permission::MembersIdentityCheckView];
+    private const array TWO = [Permission::MembersIdentityCheckCreate, Permission::MembersIdentityCheckView];
 
     public function test_both_stand_apart_and_no_level_gives_either(): void
     {
@@ -43,10 +43,10 @@ final class IdentityCheckApartMigrationTest extends PermissionsTestCase
 
     public function test_a_narrowed_personal_token_reaches_each_through_the_entries_it_did_before(): void
     {
-        $this->assertSame([TokenScope::MembersChange], TokenChoice::entriesIncluding(Permission::MembersIdentityCheckRecord, true), 'Recording a check: members, read and change.');
-        $this->assertTrue(TokenChoice::needsRolePowers(Permission::MembersIdentityCheckRecord), 'Recording a check asks the admin work beside it.');
-        $this->assertSame([TokenScope::MembersRead, TokenScope::MembersChange], TokenChoice::entriesIncluding(Permission::MembersIdentityCheckView, false), 'Reading the checks: members, read.');
-        $this->assertFalse(TokenChoice::needsRolePowers(Permission::MembersIdentityCheckView), 'A person reads their own checks without the admin work.');
+        $this->assertSame([TokenScope::MembersChange], TokenChoice::entriesIncluding(Permission::MembersIdentityCheckCreate, true), 'Recording a check: members, read and change.');
+        $this->assertTrue(TokenChoice::needsRolePowers(Permission::MembersIdentityCheckCreate), 'Recording a check asks the admin work beside it.');
+        $this->assertSame([TokenScope::MembersRead, TokenScope::MembersChange], TokenChoice::entriesIncluding(Permission::MembersIdentityCheckView, Permission::MembersIdentityCheckMineView, false), 'Reading the checks: members, read.');
+        $this->assertFalse(TokenChoice::needsRolePowers(Permission::MembersIdentityCheckView, Permission::MembersIdentityCheckMineView), 'A person reads their own checks without the admin work.');
     }
 
     /**
@@ -61,7 +61,7 @@ final class IdentityCheckApartMigrationTest extends PermissionsTestCase
         $members = $levels->of(Area::Members);
 
         return array_values(array_filter([
-            $members->includes(Level::Edit) ? Permission::MembersIdentityCheckRecord : null,
+            $members->includes(Level::Edit) ? Permission::MembersIdentityCheckCreate : null,
             $members->includes(Level::View) ? Permission::MembersIdentityCheckView : null,
         ]));
     }

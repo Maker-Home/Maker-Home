@@ -45,8 +45,8 @@ final class PurchaseOperationsTest extends PurchasesTestCase
         $this->callOperation('GET', '/api/v1/purchases/'.$id.'?secret='.$wrong)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->callOperation('GET', '/api/v1/purchases/'.$this->unknownId()->value.'?secret='.$wrong)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->callOperation('GET', '/api/v1/purchases/'.$id)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
-        $this->callOperationFromRead('POST', '/api/v1/purchases/'.$id.'/cancellation', ['secret' => $wrong])->assertStatus(404);
-        $this->callOperationFromRead('POST', '/api/v1/purchases/'.$id.'/completion', ['secret' => $started->secret, 'extra' => true])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperationFromRead('POST', '/api/v1/purchases/'.$id.'/cancel', ['secret' => $wrong])->assertStatus(404);
+        $this->callOperationFromRead('POST', '/api/v1/purchases/'.$id.'/complete', ['secret' => $started->secret, 'extra' => true])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
 
         $this->read($started)->assertStatus(200)->assertHeader('Cache-Control', 'no-store')
             ->assertJsonPath('id', $id)->assertJsonPath('state', 'open')->assertJsonPath('type', 'eventRegistration')
@@ -101,11 +101,11 @@ final class PurchaseOperationsTest extends PurchasesTestCase
 
         $this->startCheckout($free)->assertStatus(409)->assertJsonPath('error.code', 'nothingOwed');
         $this->startCheckout($paid)->assertJsonPath('error.code', 'checkoutPaused');
-        $this->callOperationFromRead('POST', '/api/v1/purchases/'.$paid->view->purchase->public_id.'/completion', ['secret' => $paid->secret])->assertStatus(409)->assertJsonPath('error.code', 'paymentNeeded');
-        $completed = $this->callOperationFromRead('POST', '/api/v1/purchases/'.$free->view->purchase->public_id.'/completion', ['secret' => $free->secret])
+        $this->callOperationFromRead('POST', '/api/v1/purchases/'.$paid->view->purchase->public_id.'/complete', ['secret' => $paid->secret])->assertStatus(409)->assertJsonPath('error.code', 'paymentNeeded');
+        $completed = $this->callOperationFromRead('POST', '/api/v1/purchases/'.$free->view->purchase->public_id.'/complete', ['secret' => $free->secret])
             ->assertStatus(200)->assertJsonPath('state', 'completed')->assertJsonPath('made', [])->assertJsonPath('price.total.amount', 0);
         $this->assertNotNull($completed->json('completedAt'));
-        $this->callOperationFromRead('POST', '/api/v1/purchases/'.$free->view->purchase->public_id.'/completion', ['secret' => $free->secret])->assertStatus(200)->assertJsonPath('state', 'completed');
+        $this->callOperationFromRead('POST', '/api/v1/purchases/'.$free->view->purchase->public_id.'/complete', ['secret' => $free->secret])->assertStatus(200)->assertJsonPath('state', 'completed');
 
         $this->assertSame(1, $this->type->places, 'Completing twice places once.');
         $this->assertSame(1, $this->type->placedTold);
@@ -126,11 +126,11 @@ final class PurchaseOperationsTest extends PurchasesTestCase
     {
         $started = $this->purchases->made([500]);
 
-        $this->callOperationFromRead('POST', '/api/v1/purchases/'.$started->view->purchase->public_id.'/cancellation', ['secret' => $started->secret])->assertStatus(200)->assertJsonPath('state', 'canceled');
+        $this->callOperationFromRead('POST', '/api/v1/purchases/'.$started->view->purchase->public_id.'/cancel', ['secret' => $started->secret])->assertStatus(200)->assertJsonPath('state', 'canceled');
 
         $this->assertNotNull($this->app->make(PurchaseDetailsStore::class)->of($this->stand($started)), 'Kept, so a late payment can still be told.');
         $this->startCheckout($started)->assertStatus(409)->assertJsonPath('error.code', 'purchaseExpired');
-        $this->callOperationFromRead('POST', '/api/v1/purchases/'.$started->view->purchase->public_id.'/cancellation', ['secret' => $started->secret])->assertStatus(200)->assertJsonPath('state', 'canceled');
+        $this->callOperationFromRead('POST', '/api/v1/purchases/'.$started->view->purchase->public_id.'/cancel', ['secret' => $started->secret])->assertStatus(200)->assertJsonPath('state', 'canceled');
     }
 
     public function test_a_purchase_being_paid_is_not_canceled(): void
@@ -139,7 +139,7 @@ final class PurchaseOperationsTest extends PurchasesTestCase
         $begun = $this->startCheckout($started)->assertStatus(201);
         $this->complete((string) $begun->json('checkout.id'), (string) $begun->json('secret'))->assertStatus(202);
 
-        $this->callOperationFromRead('POST', '/api/v1/purchases/'.$started->view->purchase->public_id.'/cancellation', ['secret' => $started->secret])->assertStatus(409)->assertJsonPath('error.code', 'paymentUnderWay');
+        $this->callOperationFromRead('POST', '/api/v1/purchases/'.$started->view->purchase->public_id.'/cancel', ['secret' => $started->secret])->assertStatus(409)->assertJsonPath('error.code', 'paymentUnderWay');
         $this->startCheckout($started)->assertJsonPath('error.code', 'paymentUnderWay');
     }
 

@@ -78,7 +78,7 @@ final readonly class ShowDemand
         if ($first !== null && $first !== 'admin.classDemand.index') {
             return new RedirectResponse($this->urls->route($first));
         }
-        $unopened = $this->pages->unlessRoleGives(PermissionKey::EventsDemandView, ClassDemandTabs::TITLE);
+        $unopened = $this->pages->unlessRoleGives(PermissionKey::EventsDemandView, PermissionKey::EventsDemandMineView, ClassDemandTabs::TITLE);
         if ($unopened !== null) {
             return $unopened;
         }

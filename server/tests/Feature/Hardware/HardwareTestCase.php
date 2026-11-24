@@ -10,8 +10,8 @@ use App\Enums\Catalogue\Level;
 use App\Http\Requests\Hardware\AddHardwareRequest;
 use App\Http\Requests\Hardware\ChangeHardwareRequest;
 use App\Http\Requests\Hardware\ListHardwareRequest;
-use App\Http\Requests\Hardware\SetHardwareDemonstrationRequest;
 use App\Http\Requests\Hardware\SetHardwareScreenRequest;
+use App\Http\Requests\Hardware\StartHardwareDemonstrationRequest;
 use App\Models\Hardware\Hardware;
 use App\Models\People\Person;
 use App\Models\Permissions\Role;
@@ -61,7 +61,7 @@ abstract class HardwareTestCase extends IntegrationKeysTestCase
     protected function callOperation(string $method, string $uri, ?array $body = null, array $headers = []): TestResponse
     {
         $response = parent::callOperation($method, $uri, $body, $headers);
-        foreach ([ListHardwareRequest::class, AddHardwareRequest::class, ChangeHardwareRequest::class, SetHardwareScreenRequest::class, SetHardwareDemonstrationRequest::class] as $formRequest) {
+        foreach ([ListHardwareRequest::class, AddHardwareRequest::class, ChangeHardwareRequest::class, SetHardwareScreenRequest::class, StartHardwareDemonstrationRequest::class] as $formRequest) {
             $this->app->forgetInstance($formRequest);
         }
 

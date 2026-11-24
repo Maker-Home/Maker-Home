@@ -162,7 +162,7 @@ final class DocumentReadersTest extends DocumentsTestCase
 
     public function test_the_menu_filter_keeps_exactly_what_it_says_and_a_retired_document_is_listed_nowhere(): void
     {
-        [, $viewer] = $this->signedIn([Permission::MessagesDocumentViewAll, Permission::MessagesDocumentManage]);
+        [, $viewer] = $this->signedIn([Permission::MessagesDocumentView, Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate]);
         [, $member] = $this->memberSignedIn(fn (): Membership => $this->fixture->inGoodStanding());
         $listed = $this->documents->document(new PeopleSetChoice(PeopleSetKey::GoodStanding));
         $unlisted = $this->documents->document(new PeopleSetChoice(PeopleSetKey::GoodStanding));
@@ -182,7 +182,7 @@ final class DocumentReadersTest extends DocumentsTestCase
 
     public function test_the_list_is_by_title_then_by_when_each_was_made_across_its_cursor(): void
     {
-        [, $viewer] = $this->signedIn([Permission::MessagesDocumentViewAll]);
+        [, $viewer] = $this->signedIn([Permission::MessagesDocumentView]);
         [, $member] = $this->memberSignedIn(fn (): Membership => $this->fixture->inGoodStanding());
         $tag = bin2hex(random_bytes(4));
         $made = [];
@@ -201,7 +201,7 @@ final class DocumentReadersTest extends DocumentsTestCase
     public function test_the_list_costs_the_same_for_three_documents_as_for_thirty_and_the_read_the_same_for_one_file_as_for_five(): void
     {
         [, $member] = $this->memberSignedIn(fn (): Membership => $this->fixture->inGoodStanding());
-        [, $viewer] = $this->signedIn([Permission::MessagesDocumentViewAll, Permission::MessagesDocumentManage]);
+        [, $viewer] = $this->signedIn([Permission::MessagesDocumentView, Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate]);
         $tag = bin2hex(random_bytes(4));
         $make = function (int $count) use ($tag): void {
             for ($made = 0; $made < $count; $made++) {
@@ -236,7 +236,7 @@ final class DocumentReadersTest extends DocumentsTestCase
 
     public function test_a_field_only_a_permission_shows_is_given_to_a_personal_token_only_where_its_person_gave_it_that_area(): void
     {
-        [$person] = $this->signedIn([Permission::MessagesDocumentViewAll]);
+        [$person] = $this->signedIn([Permission::MessagesDocumentView]);
         $document = $this->documents->document(null, 'For everyone.');
         $path = '/api/v1/documents/'.$document->public_id;
         $whole = $this->callers->withPersonalToken($person)['headers'];
@@ -292,11 +292,11 @@ final class DocumentReadersTest extends DocumentsTestCase
             'nonMember' => $this->signedIn()[1],
             'member' => $asMember,
             'roleHolder' => $asHolder,
-            'viewAll' => $this->signedIn([Permission::MessagesDocumentViewAll])[1],
-            'manage' => $this->signedIn([Permission::MessagesDocumentManage])[1],
-            'keyViewAll' => $this->key([Permission::MessagesDocumentViewAll]),
-            'keyManage' => $this->key([Permission::MessagesDocumentManage]),
-            'keyRead' => $this->keyMadeAlone([Permission::MessagesDocumentRead]),
+            'viewAll' => $this->signedIn([Permission::MessagesDocumentView])[1],
+            'manage' => $this->signedIn([Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate])[1],
+            'keyViewAll' => $this->key([Permission::MessagesDocumentView]),
+            'keyManage' => $this->key([Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate]),
+            'keyRead' => $this->keyMadeAlone([Permission::MessagesDocumentMineView]),
             'personalToken' => $this->signedInWithPersonalToken(person: $member)[1],
             'linkToken' => $this->linkToken($member),
             'lapsedAdmin' => $this->lapsedAdmin(),
@@ -325,7 +325,7 @@ final class DocumentReadersTest extends DocumentsTestCase
         $secret = $this->app->make(SinglePurposeLinks::class)->issue(SinglePurposeLinkType::PayOverdue, $person->public_id);
         $this->assertIsString($secret);
 
-        return ['Authorization' => 'Bearer '.$this->callOperation('POST', '/api/v1/linkExchanges', ['secret' => $secret])->assertStatus(201)->json('token')];
+        return ['Authorization' => 'Bearer '.$this->callOperation('POST', '/api/v1/linkSessions', ['secret' => $secret])->assertStatus(201)->json('token')];
     }
 
     /**
@@ -351,7 +351,7 @@ final class DocumentReadersTest extends DocumentsTestCase
     private function lapsedAdmin(): array
     {
         $made = $this->callers->signedIn(null, null, false);
-        $this->give($made['person'], [Permission::MessagesDocumentViewAll]);
+        $this->give($made['person'], [Permission::MessagesDocumentView]);
 
         return $made['headers'];
     }

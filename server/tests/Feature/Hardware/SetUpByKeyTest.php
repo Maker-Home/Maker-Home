@@ -43,12 +43,12 @@ final class SetUpByKeyTest extends HardwareTestCase
         $admin = $this->keeper();
         $added = $this->addReader($admin['headers'], 'Front door');
 
-        $made = $this->callOperation('POST', '/api/v1/integrationKeys', ['name' => 'Front door key', 'permissions' => ['access.check.start', 'system.job.view'], 'heartbeatIntervalSeconds' => 120, 'hardwareId' => $added['id']], $admin['headers'])
+        $made = $this->callOperation('POST', '/api/v1/integrationKeys', ['name' => 'Front door key', 'permissions' => ['access.access.check', 'access.toolSession.end', 'system.job.view', 'system.scheduledJob.view'], 'heartbeatIntervalSeconds' => 120, 'hardwareId' => $added['id']], $admin['headers'])
             ->assertStatus(201)->assertHeader('Cache-Control', 'no-store');
 
         $made->assertJsonPath('integrationKey.hardware', ['id' => $added['id'], 'name' => 'Front door', 'type' => 'reader'])
-            ->assertJsonPath('integrationKey.type', 'general')->assertJsonPath('integrationKey.permissions', ['access.check.start', 'system.job.view'])
-            ->assertJsonPath('integrationKey.permissionsHeld', ['access.check.start', 'system.job.view'])
+            ->assertJsonPath('integrationKey.type', 'general')->assertJsonPath('integrationKey.permissions', ['access.access.check', 'access.toolSession.end', 'system.job.view', 'system.scheduledJob.view'])
+            ->assertJsonPath('integrationKey.permissionsHeld', ['access.access.check', 'access.toolSession.end', 'system.job.view', 'system.scheduledJob.view'])
             ->assertJsonPath('integrationKey.heartbeatIntervalSeconds', 120)->assertJsonPath('integrationKey.allowedNetworks', null)
             ->assertJsonPath('integrationKey.madeBy.id', $admin['personId']);
         $piece = $this->stored(Hardware::class)->where('public_id', $added['id'])->sole();
@@ -69,8 +69,8 @@ final class SetUpByKeyTest extends HardwareTestCase
         $address = rtrim((string) config('app.url'), '/');
 
         $made = $this->setUpWithKey($admin['headers'], $added['id'])->assertStatus(201);
-        $replaced = $this->callOperation('POST', '/api/v1/integrationKeys/'.$made->json('integrationKey.id').'/replacements', headers: $admin['headers'])->assertStatus(201);
-        $general = $this->callOperation('POST', '/api/v1/integrationKeys', ['name' => 'Key '.$this->ids->next()->value, 'permissions' => ['system.job.view']], $admin['headers'])->assertStatus(201);
+        $replaced = $this->callOperation('POST', '/api/v1/integrationKeys/'.$made->json('integrationKey.id').'/replace', headers: $admin['headers'])->assertStatus(201);
+        $general = $this->callOperation('POST', '/api/v1/integrationKeys', ['name' => 'Key '.$this->ids->next()->value, 'permissions' => ['system.job.view', 'system.scheduledJob.view']], $admin['headers'])->assertStatus(201);
 
         foreach (['made' => $made, 'replaced' => $replaced, 'a general key' => $general] as $case => $answer) {
             $key = (string) $answer->json('key');
@@ -92,7 +92,7 @@ final class SetUpByKeyTest extends HardwareTestCase
         $outside = (string) $this->callOperation('POST', '/api/v1/hardware', ['name' => 'Reader '.$this->ids->next()->value, 'type' => 'reader', 'location' => ['type' => 'area', 'id' => $other]], $keeper['headers'])->assertStatus(201)->json('id');
         $steward = $this->steward($own);
         $keysAlone = $this->admin([Area::System->value => Level::Manage, Area::Access->value => Level::View]);
-        $body = ['permissions' => ['system.job.view']];
+        $body = ['permissions' => ['system.job.view', 'system.scheduledJob.view']];
 
         $outOfReach = $this->setUpWithKey($steward, $outside, HardwareType::Reader, $body)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
         $nothing = $this->setUpWithKey($steward, $this->ids->next()->value, HardwareType::Reader, $body)->assertStatus(422);

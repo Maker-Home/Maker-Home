@@ -54,8 +54,8 @@ final class KeyBlockAddressTest extends KeyActsTestCase
     {
         $made = $this->blockKey();
         $id = (string) $this->block(KeysAlone::headers($made))->assertStatus(201)->json('id');
-        [, $seeing] = $this->signedIn([Permission::SystemRateLimitView, Permission::SystemIntegrationKeyView]);
-        $unseeing = KeysAlone::headers($this->key([Permission::SystemRateLimitView]));
+        [, $seeing] = $this->signedIn([Permission::SystemBlockedAddressView, Permission::SystemSecurityEventView, Permission::SystemIntegrationKeyView]);
+        $unseeing = KeysAlone::headers($this->key([Permission::SystemBlockedAddressView, Permission::SystemSecurityEventView]));
 
         $this->assertSame($made->key->public_id, $this->listed($id, $seeing)['blockedByIntegrationKeyId'] ?? null);
         $this->assertArrayNotHasKey('blockedByIntegrationKeyId', $this->listed($id, $unseeing));
@@ -63,7 +63,7 @@ final class KeyBlockAddressTest extends KeyActsTestCase
 
     public function test_a_key_without_the_permission_is_refused_and_nothing_is_blocked(): void
     {
-        $made = $this->key([Permission::SystemRateLimitView]);
+        $made = $this->key([Permission::SystemBlockedAddressView, Permission::SystemSecurityEventView]);
 
         $this->block(KeysAlone::headers($made))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
 
@@ -72,9 +72,9 @@ final class KeyBlockAddressTest extends KeyActsTestCase
 
     public function test_a_person_a_personal_token_and_the_frontends_key_beside_a_persons_token_each_name_the_person(): void
     {
-        [$admin, $as] = $this->signedIn([Permission::SystemAddressBlock]);
-        [$owner, $token] = $this->withPersonalToken([Permission::SystemAddressBlock]);
-        [$beside, $besideHeaders] = $this->besideFrontendKey([Permission::SystemAddressBlock]);
+        [$admin, $as] = $this->signedIn([Permission::SystemBlockedAddressCreate, Permission::SystemBlockedAddressDelete]);
+        [$owner, $token] = $this->withPersonalToken([Permission::SystemBlockedAddressCreate, Permission::SystemBlockedAddressDelete]);
+        [$beside, $besideHeaders] = $this->besideFrontendKey([Permission::SystemBlockedAddressCreate, Permission::SystemBlockedAddressDelete]);
 
         $byPerson = (string) $this->block($as)->assertStatus(201)->assertJsonPath('blockedByPersonId', $admin->public_id)->json('id');
         $byToken = (string) $this->block($token)->assertStatus(201)->json('id');
@@ -88,7 +88,7 @@ final class KeyBlockAddressTest extends KeyActsTestCase
     public function test_while_the_column_is_pending_a_key_is_refused_and_a_persons_block_is_taken(): void
     {
         $made = $this->blockKey();
-        [$admin, $as] = $this->signedIn([Permission::SystemAddressBlock]);
+        [$admin, $as] = $this->signedIn([Permission::SystemBlockedAddressCreate, Permission::SystemBlockedAddressDelete]);
 
         $this->whileColumnIsPending('blocked_addresses', 'blocked_by_integration_key_id', [BlockedAddresses::class], function () use ($made, $as, $admin): void {
             $this->assertUnavailable($this->block(KeysAlone::headers($made)));
@@ -124,7 +124,7 @@ final class KeyBlockAddressTest extends KeyActsTestCase
      */
     private function blockKey(): MadeKey
     {
-        return $this->key([Permission::SystemAddressBlock]);
+        return $this->key([Permission::SystemBlockedAddressCreate, Permission::SystemBlockedAddressDelete]);
     }
 
     /**

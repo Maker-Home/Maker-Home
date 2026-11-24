@@ -95,8 +95,8 @@ final class ProfileCertificationsTest extends PortalTestCase
     {
         $this->signInAsMember();
         $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/certificationHoldings', 200, A::list([
-            ['carries' => ['members.person.list', 'system.role.view'], 'carriedPermissions' => [self::carried('members.person.list', 'List people'), self::carried('system.role.view', 'See the roles')], 'lastUsedAt' => null] + self::holding('guide', 'Orientation instructor', 'current', self::day('+30 days')),
-            ['carries' => ['members.person.list'], 'carriedPermissions' => [self::carried('members.person.list', 'List people')], 'lastUsedAt' => null] + self::holding('steward', 'Wood shop steward', 'expired', self::day('-3 days')),
+            ['carries' => ['members.person.identify', 'members.personList.view', 'system.role.view'], 'carriedPermissions' => [self::carried('members.person.list', 'List people'), self::carried('system.role.view', 'system.role.mine.view', 'See the roles')], 'lastUsedAt' => null] + self::holding('guide', 'Orientation instructor', 'current', self::day('+30 days')),
+            ['carries' => ['members.person.identify', 'members.personList.view'], 'carriedPermissions' => [self::carried('members.person.list', 'List people')], 'lastUsedAt' => null] + self::holding('steward', 'Wood shop steward', 'expired', self::day('-3 days')),
             ['carries' => [], 'carriedPermissions' => [], 'lastUsedAt' => null] + self::holding('laser', 'Laser cutter', 'current', null),
         ]));
 
@@ -116,7 +116,7 @@ final class ProfileCertificationsTest extends PortalTestCase
         $this->api->fallback('GET', '/api/v1/people/'.$child, 200, self::personAnswer($child, ['displayName' => 'Sample Child']));
         $this->api->fallback('GET', '/api/v1/people/'.$child.'/agreements', 200, A::list([]));
         $this->api->answer('GET', '/api/v1/people/'.$child.'/certificationHoldings', 200, A::list([
-            ['carries' => ['members.person.list'], 'lastUsedAt' => null] + self::holding('guide', 'Orientation instructor', 'current', self::day('+30 days')),
+            ['carries' => ['members.person.identify', 'members.personList.view'], 'lastUsedAt' => null] + self::holding('guide', 'Orientation instructor', 'current', self::day('+30 days')),
         ]));
 
         $card = InPlace::part((string) $this->get('/portal/profile/children/'.$child)->assertOk()->getContent(), ShowChild::CERTIFICATIONS);

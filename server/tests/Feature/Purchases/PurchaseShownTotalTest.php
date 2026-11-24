@@ -125,7 +125,7 @@ final class PurchaseShownTotalTest extends PurchasesTestCase
         $this->setCode($started, $code->code)->assertStatus(200)->assertJsonPath('price.total.amount', 0);
         $this->assertNotInstanceOf(Refusal::class, $this->app->make(DiscountCodes::class)->change($code, new DiscountCodeChange([], endsNow: true)));
 
-        $this->callOperationFromRead('POST', '/api/v1/purchases/'.$started->view->purchase->public_id.'/completion', ['secret' => $started->secret])
+        $this->callOperationFromRead('POST', '/api/v1/purchases/'.$started->view->purchase->public_id.'/complete', ['secret' => $started->secret])
             ->assertStatus(409)->assertJsonPath('error.code', 'paymentNeeded');
         $purchase = $this->stand($started);
         $this->assertSame([$code->id, 0, null], [$purchase->discount_code_id, $purchase->total_amount, $purchase->completed_at], 'Nothing is written.');

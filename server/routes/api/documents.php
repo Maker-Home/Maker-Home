@@ -20,6 +20,7 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\Documents\AddDocumentFile;
@@ -54,7 +55,7 @@ Route::get('/documents', [ListDocuments::class, '__invoke'])->middleware([
     CheckScope::none(),
 ]);
 Route::post('/documents', [CreateDocument::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MessagesDocumentManage),
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -73,7 +74,7 @@ Route::get('/documents/{documentId}', [ReadDocument::class, '__invoke'])->middle
     DeclareRefusals::using(RefusalCode::AudienceExcludes, RefusalCode::ScopeExcludes),
 ]);
 Route::patch('/documents/{documentId}', [ChangeDocument::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MessagesDocumentManage),
+    CheckPermission::byPath(alsoFor: [Relationship::AgreementManager, Relationship::CertificationSteward]),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -81,7 +82,7 @@ Route::patch('/documents/{documentId}', [ChangeDocument::class, '__invoke'])->mi
     RequireIfMatch::of('documentId'),
 ]);
 Route::delete('/documents/{documentId}', [RetireDocument::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MessagesDocumentManage),
+    CheckPermission::byPath(alsoFor: [Relationship::AgreementManager, Relationship::CertificationSteward]),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -97,7 +98,7 @@ Route::get('/documents/{documentId}/files/{documentFileId}', [ReadDocumentFile::
 ]);
 // A file is put at its name, which is a path of its own shape: one id and one name are not one path.
 Route::put('/documents/{documentId}/fileNames/{documentFileName}', [AddDocumentFile::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MessagesDocumentManage),
+    CheckPermission::byPath(resource: 'document', alsoFor: [Relationship::AgreementManager, Relationship::CertificationSteward]),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -106,7 +107,7 @@ Route::put('/documents/{documentId}/fileNames/{documentFileName}', [AddDocumentF
     RequireIfMatch::of('documentFileName'),
 ]);
 Route::delete('/documents/{documentId}/files/{documentFileId}', [RemoveDocumentFile::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MessagesDocumentManage),
+    CheckPermission::partOf('document', alsoFor: [Relationship::AgreementManager, Relationship::CertificationSteward]),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -115,7 +116,7 @@ Route::delete('/documents/{documentId}/files/{documentFileId}', [RemoveDocumentF
 ]);
 // Whether a document must be signed is set by whoever manages agreements, and by nobody else (CNT-7, AGR-1).
 Route::put('/documents/{documentId}/signing', [SetDocumentSigning::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MembersAgreementManage),
+    CheckPermission::byPath(resource: 'documentSigning'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -123,7 +124,7 @@ Route::put('/documents/{documentId}/signing', [SetDocumentSigning::class, '__inv
     RequireIfMatch::of('documentId'),
 ]);
 Route::delete('/documents/{documentId}/signing', [ClearDocumentSigning::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MembersAgreementManage),
+    CheckPermission::byPath(resource: 'documentSigning'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -140,7 +141,7 @@ Route::get('/documents/{documentId}/versions', [ListDocumentVersions::class, '__
     DeclareRefusals::using(RefusalCode::PermissionMissing),
 ]);
 Route::post('/documents/{documentId}/versions', [PublishDocumentVersion::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MessagesDocumentManage),
+    CheckPermission::byPath(resource: 'documentVersion', alsoFor: [Relationship::AgreementManager, Relationship::CertificationSteward]),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),

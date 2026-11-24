@@ -67,7 +67,7 @@ final class ChangeRequestScreensTest extends EventsScreenTestCase
 
     public function test_a_move_waiting_shows_its_meetings_and_area_now_and_asked_side_by_side_with_approve_and_decline(): void
     {
-        $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsEventManage, PermissionKey::EventsChangeRequestDecide);
+        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::EventsEventChangeRequestApprove, PermissionKey::EventsEventChangeRequestDecline);
         $this->scriptPage(self::request());
 
         $page = $this->get(self::page());
@@ -83,7 +83,7 @@ final class ChangeRequestScreensTest extends EventsScreenTestCase
 
     public function test_approve_and_decline_are_drawn_disabled_for_an_admin_who_may_not_decide_requests(): void
     {
-        $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsChangeRequestView);
+        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventChangeRequestView, PermissionKey::EventsEventChangeRequestMineView);
         $this->scriptPage(self::request());
 
         $page = $this->get(self::page())->assertOk();
@@ -91,14 +91,14 @@ final class ChangeRequestScreensTest extends EventsScreenTestCase
         self::assertControlDisabled($page, 'approve');
         self::assertControlDisabled($page, 'decline');
         $page->assertDontSee('href="'.self::page('/decline').'"', false);
-        $this->assertControlsDisabledNotLeftOut(self::page(), [PermissionKey::EventsEventViewAll, PermissionKey::EventsChangeRequestView], function (): void {
+        $this->assertControlsDisabledNotLeftOut(self::page(), [PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventChangeRequestView], function (): void {
             $this->scriptPage(self::request());
         });
     }
 
     public function test_a_cancel_says_so_in_words(): void
     {
-        $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsEventManage);
+        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
         $cancel = self::request(['type' => 'cancel']);
         unset($cancel['move']);
         $this->scriptPage($cancel);
@@ -110,7 +110,7 @@ final class ChangeRequestScreensTest extends EventsScreenTestCase
 
     public function test_a_declined_request_says_by_whom_and_when_with_the_admins_words_and_offers_nothing(): void
     {
-        $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsEventManage);
+        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
         $this->scriptPage(self::request(['etag' => '"rb35d491c03b89d481b0ff1019ebb77ad"', 'state' => 'declined', 'decidedBy' => A::personSummary('admin', 'Sample Admin'), 'decidedAt' => self::at('-2 hours'), 'declineReason' => 'The lab is booked all week.']));
 
         $page = $this->get(self::page())->assertOk();
@@ -121,12 +121,12 @@ final class ChangeRequestScreensTest extends EventsScreenTestCase
 
     public function test_approve_sends_with_its_key_and_the_page_says_so_once(): void
     {
-        $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsEventManage);
-        $this->api->answer('POST', '/api/v1/eventChangeRequests/'.self::REQUEST.'/approval', 200, self::request(['state' => 'approved', 'decidedBy' => A::personSummary('admin', 'Sample Admin'), 'decidedAt' => self::at('-1 minute')]));
+        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
+        $this->api->answer('POST', '/api/v1/eventChangeRequests/'.self::REQUEST.'/approve', 200, self::request(['state' => 'approved', 'decidedBy' => A::personSummary('admin', 'Sample Admin'), 'decidedAt' => self::at('-1 minute')]));
 
         $this->from(self::page())->post(self::page('/approval'), ['etag' => self::ROW_TAG, 'idempotencyKey' => str_repeat('a', 32)])->assertRedirect(self::page());
 
-        $call = $this->api->callsTo('POST', '/api/v1/eventChangeRequests/'.self::REQUEST.'/approval')[0];
+        $call = $this->api->callsTo('POST', '/api/v1/eventChangeRequests/'.self::REQUEST.'/approve')[0];
         $this->assertSame([], $call['body']);
         $this->assertSame(str_repeat('a', 32), $call['headers']['Idempotency-Key'] ?? null);
         $this->scriptPage(self::request(['state' => 'approved', 'decidedBy' => A::personSummary('admin', 'Sample Admin'), 'decidedAt' => self::at('-1 minute')]));
@@ -135,9 +135,9 @@ final class ChangeRequestScreensTest extends EventsScreenTestCase
 
     public function test_approve_and_declines_save_act_in_place_redrawing_the_head_and_the_body_as_decided(): void
     {
-        $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsEventManage, PermissionKey::EventsChangeRequestDecide);
+        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::EventsEventChangeRequestApprove, PermissionKey::EventsEventChangeRequestDecline);
         $decided = self::request(['state' => 'approved', 'decidedBy' => A::personSummary('admin', 'Sample Admin'), 'decidedAt' => self::at('-1 minute')]);
-        $this->api->answer('POST', '/api/v1/eventChangeRequests/'.self::REQUEST.'/approval', 200, $decided);
+        $this->api->answer('POST', '/api/v1/eventChangeRequests/'.self::REQUEST.'/approve', 200, $decided);
         $this->api->answer('POST', '/api/v1/eventChangeRequests/'.self::REQUEST.'/decline', 200, self::request(['state' => 'declined', 'declineReason' => 'Booked.']));
 
         $this->call('POST', self::page('/approval'), ['etag' => self::ROW_TAG, 'idempotencyKey' => str_repeat('a', 32)], [], [], InPlace::pressed(ShowChangeRequest::WHOLE, self::page()))
@@ -152,16 +152,16 @@ final class ChangeRequestScreensTest extends EventsScreenTestCase
 
         $this->call('POST', self::page('/decline'), ['etag' => self::ROW_TAG, 'idempotencyKey' => str_repeat('c', 32), 'reason' => 'Booked.'], [], [], InPlace::fromModal(self::page()))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::page());
-        $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/eventChangeRequests/'.self::REQUEST.'/approval'), 'Approve makes one call.');
+        $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/eventChangeRequests/'.self::REQUEST.'/approve'), 'Approve makes one call.');
         $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/eventChangeRequests/'.self::REQUEST.'/decline'), 'Decline makes one call.');
     }
 
     public function test_an_approval_that_double_books_warns_and_approve_anyway_allows_it(): void
     {
-        $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsEventManage, PermissionKey::EventsChangeRequestDecide);
+        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::EventsEventChangeRequestApprove, PermissionKey::EventsEventChangeRequestDecline);
         $clash = 'Laser lab is held then by Open night, from 6:00 pm to 9:00 pm.';
-        $this->api->answer('POST', '/api/v1/eventChangeRequests/'.self::REQUEST.'/approval', 409, self::refused('areaClash', $clash));
-        $this->api->answer('POST', '/api/v1/eventChangeRequests/'.self::REQUEST.'/approval', 200, self::request(['state' => 'approved']));
+        $this->api->answer('POST', '/api/v1/eventChangeRequests/'.self::REQUEST.'/approve', 409, self::refused('areaClash', $clash));
+        $this->api->answer('POST', '/api/v1/eventChangeRequests/'.self::REQUEST.'/approve', 200, self::request(['state' => 'approved']));
 
         $this->from(self::page())->post(self::page('/approval'), ['etag' => self::ROW_TAG, 'idempotencyKey' => str_repeat('a', 32)])->assertRedirect(self::page());
         $this->scriptPage(self::request());
@@ -169,13 +169,13 @@ final class ChangeRequestScreensTest extends EventsScreenTestCase
 
         $page->assertSee('data-testid="doubleBooking"', false)->assertSeeText($clash)->assertSee('data-testid="approveAnyway">Approve anyway</button>', false);
         $this->from(self::page())->post(self::page('/approval'), ['etag' => self::ROW_TAG, 'idempotencyKey' => str_repeat('b', 32), 'allowDoubleBooking' => '1'])->assertRedirect(self::page());
-        $this->assertSame(['allowDoubleBooking' => true], $this->api->callsTo('POST', '/api/v1/eventChangeRequests/'.self::REQUEST.'/approval')[1]['body']);
+        $this->assertSame(['allowDoubleBooking' => true], $this->api->callsTo('POST', '/api/v1/eventChangeRequests/'.self::REQUEST.'/approve')[1]['body']);
     }
 
     public function test_a_refused_approval_is_shown_in_the_servers_words(): void
     {
-        $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsEventManage);
-        $this->api->answer('POST', '/api/v1/eventChangeRequests/'.self::REQUEST.'/approval', 409, self::refused('changeRequestDecided', 'This request was decided or withdrawn already.'));
+        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
+        $this->api->answer('POST', '/api/v1/eventChangeRequests/'.self::REQUEST.'/approve', 409, self::refused('changeRequestDecided', 'This request was decided or withdrawn already.'));
 
         $this->from(self::page())->post(self::page('/approval'), ['etag' => self::ROW_TAG, 'idempotencyKey' => str_repeat('a', 32)])->assertRedirect(self::page());
         $this->scriptPage(self::request());
@@ -185,11 +185,11 @@ final class ChangeRequestScreensTest extends EventsScreenTestCase
 
     public function test_approve_sends_the_tag_of_the_request_as_its_page_read_it_and_a_change_made_since_is_drawn_with_the_request_as_it_stands(): void
     {
-        $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsEventManage);
+        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
         $drawn = self::request();
         $this->scriptPage($drawn);
         $this->scriptPage([...self::request(), 'etag' => '"r3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d"', 'reason' => 'The saw is back from repair.']);
-        $this->api->answer('POST', '/api/v1/eventChangeRequests/'.self::REQUEST.'/approval', 412, self::refused('changedSinceRead', self::CHANGED_SINCE));
+        $this->api->answer('POST', '/api/v1/eventChangeRequests/'.self::REQUEST.'/approve', 412, self::refused('changedSinceRead', self::CHANGED_SINCE));
 
         $before = (string) $this->get(self::page())->assertOk()->getContent();
         $this->from(self::page())->post(self::page('/approval'), ['etag' => $drawn['etag'], 'idempotencyKey' => str_repeat('a', 32)])->assertRedirect(self::page());
@@ -197,7 +197,7 @@ final class ChangeRequestScreensTest extends EventsScreenTestCase
 
         $hidden = '<input type="hidden" name="etag" value="'.e($drawn['etag']).'">';
         $this->assertStringContainsString($hidden, $before);
-        $this->assertSame($drawn['etag'], $this->api->callsTo('POST', '/api/v1/eventChangeRequests/'.self::REQUEST.'/approval')[0]['headers']['If-Match'] ?? null);
+        $this->assertSame($drawn['etag'], $this->api->callsTo('POST', '/api/v1/eventChangeRequests/'.self::REQUEST.'/approve')[0]['headers']['If-Match'] ?? null);
         $this->assertStringContainsString(self::CHANGED_SINCE, $after);
         $this->assertStringContainsString($hidden, $after, 'The form keeps the tag it was sent with until the request is opened again.');
         $this->assertStringContainsString('The saw is back from repair.', $after, 'The page is drawn from the request as it stands.');
@@ -205,7 +205,7 @@ final class ChangeRequestScreensTest extends EventsScreenTestCase
 
     public function test_decline_asks_the_reason_and_sends_it(): void
     {
-        $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsEventManage);
+        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
         $this->api->answer('GET', '/api/v1/eventChangeRequests/'.self::REQUEST, 200, self::request());
         $this->api->answer('POST', '/api/v1/eventChangeRequests/'.self::REQUEST.'/decline', 200, self::request(['state' => 'declined', 'declineReason' => 'The lab is booked all week.']));
 

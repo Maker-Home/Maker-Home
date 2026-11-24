@@ -30,7 +30,7 @@ final class SearchGroupsTest extends SearchTestCase
 {
     public function test_the_groups_with_lines_come_in_the_fixed_order_each_with_its_first_page_marked_where_the_engine_says_it_matched(): void
     {
-        [, $admin] = $this->signedIn([Permission::MembersPersonList, Permission::EventsEventViewAll]);
+        [, $admin] = $this->signedIn([Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::EventsEventView, Permission::EventsEventPublisherView]);
         $person = $this->people->person(name: 'Ada Quillfeather');
         $this->peopleSource->offer($person);
         $this->eventsSource->write('evtQuill1', 'Quill pens for beginners');
@@ -53,7 +53,7 @@ final class SearchGroupsTest extends SearchTestCase
 
     public function test_a_personal_token_its_person_narrowed_is_asked_only_the_groups_of_its_areas_and_one_of_everything_finds_what_its_person_does(): void
     {
-        [$admin, $browser] = $this->signedIn([Permission::MembersPersonList, Permission::EventsEventViewAll]);
+        [$admin, $browser] = $this->signedIn([Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::EventsEventView, Permission::EventsEventPublisherView]);
         $person = $this->people->person(name: 'Ada Quillfeather');
         $this->peopleSource->offer($person);
         $this->eventsSource->write('evtQuill2', 'Quill pens for beginners');
@@ -72,7 +72,7 @@ final class SearchGroupsTest extends SearchTestCase
     public function test_words_matching_nothing_and_a_caller_who_may_search_no_group_get_the_same_answer(): void
     {
         [, $member] = $this->signedIn();
-        [, $admin] = $this->signedIn([Permission::MembersPersonList]);
+        [, $admin] = $this->signedIn([Permission::MembersPersonIdentify, Permission::MembersPersonListView]);
         $this->eventsSource->write('evtLathe1', 'Lathe basics');
         $this->rebuilt();
 
@@ -87,7 +87,7 @@ final class SearchGroupsTest extends SearchTestCase
     public function test_a_member_finds_no_person_neither_one_under_18_nor_one_not_listed_nor_one_suspended(): void
     {
         [, $member] = $this->signedIn();
-        [, $admin] = $this->signedIn([Permission::MembersPersonList]);
+        [, $admin] = $this->signedIn([Permission::MembersPersonIdentify, Permission::MembersPersonListView]);
         $people = [$this->people->person(15, 'Wren Underage'), $this->people->person(40, 'Wren Unlisted'), $this->people->suspended()];
         foreach ($people as $person) {
             $this->peopleSource->offer($person);
@@ -104,8 +104,8 @@ final class SearchGroupsTest extends SearchTestCase
 
     public function test_an_admin_finds_a_suspended_person_with_the_mark_and_finds_by_email_only_when_seeing_everyone_s(): void
     {
-        [$namesPerson, $names] = $this->signedIn([Permission::MembersPersonList]);
-        [, $contacts] = $this->signedIn([Permission::MembersPersonList]);
+        [$namesPerson, $names] = $this->signedIn([Permission::MembersPersonIdentify, Permission::MembersPersonListView]);
+        [, $contacts] = $this->signedIn([Permission::MembersPersonIdentify, Permission::MembersPersonListView]);
         $namesId = PublicId::fromText($namesPerson->public_id);
         $this->assertInstanceOf(PublicId::class, $namesId);
         $sight = $this->app->make(PersonListSight::class, ['permissions' => new ContactDetailsHidden($this->app->make(PermissionAnswer::class), $namesId)]);
@@ -126,7 +126,7 @@ final class SearchGroupsTest extends SearchTestCase
 
     public function test_a_merged_person_gives_no_line_whatever_the_engine_holds(): void
     {
-        [, $admin] = $this->signedIn([Permission::MembersPersonList]);
+        [, $admin] = $this->signedIn([Permission::MembersPersonIdentify, Permission::MembersPersonListView]);
         $kept = $this->people->person(name: 'Juniper Kept');
         $merged = $this->people->person(name: 'Juniper Merged');
         $this->peopleSource->offer($kept);
@@ -144,8 +144,8 @@ final class SearchGroupsTest extends SearchTestCase
     {
         [$memberPerson, $member] = $this->signedIn();
         [, $other] = $this->signedIn();
-        [, $narrowAdmin] = $this->signedIn([Permission::MembersPersonList]);
-        [, $eventsAdmin] = $this->signedIn([Permission::EventsEventViewAll]);
+        [, $narrowAdmin] = $this->signedIn([Permission::MembersPersonIdentify, Permission::MembersPersonListView]);
+        [, $eventsAdmin] = $this->signedIn([Permission::EventsEventView, Permission::EventsEventPublisherView]);
         $this->eventsSource->write('evtDraft1', 'Tinkering draft night', published: false);
         $this->eventsSource->write('evtPrivate1', 'Tinkering private night', private: true);
         $this->eventsSource->write('evtMembers1', 'Tinkering for one', audience: [$memberPerson->public_id]);

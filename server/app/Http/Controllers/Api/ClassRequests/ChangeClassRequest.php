@@ -45,7 +45,7 @@ final readonly class ChangeClassRequest
      */
     public function __invoke(ChangeClassRequestRequest $request, ClassRequestRecord $classRequestId): ClassRequest|Refusal
     {
-        $byRole = $this->permissions->holdsForEveryRecord(Caller::of($request), Permission::EventsClassRequestManage) === true;
+        $byRole = $this->permissions->holdsForEveryRecord(Caller::of($request), Permission::EventsClassRequestEdit) === true;
         $changed = $this->requests->change($classRequestId, $request->change(), $byRole);
 
         return $changed instanceof Refusal ? $changed : $this->answers->of([$changed])[0];

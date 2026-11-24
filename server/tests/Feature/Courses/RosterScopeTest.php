@@ -26,7 +26,7 @@ final class RosterScopeTest extends StudentsTestCase
 
     public function test_a_manager_of_courses_who_lists_everyone_sets_and_changes_it(): void
     {
-        [, $as] = $this->signedIn([Permission::EventsCourseManage, Permission::EventsCourseView, Permission::MembersPersonList, Permission::MembersPersonView]);
+        [, $as] = $this->signedIn([Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete, Permission::EventsCourseView, Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $made = $this->callOperationFromRead('POST', '/api/v1/courses', ['name' => 'Scoped course'], [...$as, 'Idempotency-Key' => 'course-'.$this->unknownId()->value])->assertStatus(201)->assertJsonPath('rosterScope', 'registered');
         $course = $this->stored(Course::class)->where('public_id', $made->json('id'))->sole();
         $this->certificationOf($course);
@@ -40,8 +40,8 @@ final class RosterScopeTest extends StudentsTestCase
 
     public function test_not_completed_is_refused_without_the_list_of_everyone_and_on_a_course_that_grants_nothing(): void
     {
-        [, $manager] = $this->signedIn([Permission::EventsCourseManage, Permission::EventsCourseView]);
-        [, $lister] = $this->signedIn([Permission::EventsCourseManage, Permission::EventsCourseView, Permission::MembersPersonList, Permission::MembersPersonView]);
+        [, $manager] = $this->signedIn([Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete, Permission::EventsCourseView]);
+        [, $lister] = $this->signedIn([Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete, Permission::EventsCourseView, Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $grants = $this->courseOf($this->aClass());
         $this->certificationOf($grants);
         $nothing = $this->courseOf($this->aClass());
@@ -79,7 +79,7 @@ final class RosterScopeTest extends StudentsTestCase
 
     public function test_while_the_migration_is_pending_a_course_is_made_and_changed(): void
     {
-        [, $as] = $this->signedIn([Permission::EventsCourseManage, Permission::EventsCourseView, Permission::MembersPersonList, Permission::MembersPersonView]);
+        [, $as] = $this->signedIn([Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete, Permission::EventsCourseView, Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         DB::beginTransaction();
         try {
             $this->app->make(MigrationWindow::class)->during(static function (): void {

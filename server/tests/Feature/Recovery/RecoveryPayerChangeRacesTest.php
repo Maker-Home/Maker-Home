@@ -34,7 +34,7 @@ final class RecoveryPayerChangeRacesTest extends RecoveryTestCase
         ['invoice' => $invoice, 'charge' => $charge] = $this->chargedInvoice($former, 'tryAgainLater', InvoiceLineType::MembershipTerm, $family['membership']->public_id);
         $case = $this->openCase($invoice, $charge);
         $this->savedFake($new, $this->plugin, 'succeeded');
-        [$admin] = $this->signedIn([Permission::MoneyInvoicePay]);
+        [$admin] = $this->signedIn([Permission::MoneyInvoicePay, Permission::MoneyCheckoutCreate]);
         $change = $this->connection();
         $change->beginTransaction();
         $change->prepare('UPDATE households SET payer_person_id = ? WHERE id = ?')->execute([$new->id, $family['household']->id]);

@@ -73,7 +73,7 @@ final class RegistrationCreditTest extends RegistrationsTestCase
         $event = $this->membersClass(price: self::PRICE);
         $person = $this->member(null);
         $this->given($person, 1000);
-        [, $admin] = $this->signedIn([Permission::EventsRegistrationManage, Permission::MembersPersonView]);
+        [, $admin] = $this->signedIn([Permission::EventsEventPurchaseDelete, Permission::EventsEventRegistrationCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
 
         $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/registrations', ['personId' => $person->public_id, 'reason' => 'A sample reason.', 'withoutCharge' => false], [...$admin, 'Idempotency-Key' => 'admin-'.$this->unknownId()->value])
             ->assertStatus(201)->assertJsonPath('registrations.0.state', 'awaitingPayment')->assertJsonPath('charge', null);
@@ -106,7 +106,7 @@ final class RegistrationCreditTest extends RegistrationsTestCase
         $this->assertSame(1000, (int) $this->stored(PaymentAllocation::class)->where('invoice_line_id', $line->id)->where('credit_id', $credit->id)->sum('amount'));
         [, $as] = $this->signedIn(person: $person);
 
-        $this->callOperationFromRead('POST', '/api/v1/eventRegistrations/'.$registration->public_id.'/cancellation', [], $as)->assertStatus(200)
+        $this->callOperationFromRead('POST', '/api/v1/eventRegistrations/'.$registration->public_id.'/cancel', [], $as)->assertStatus(200)
             ->assertJsonPath('registration.state', 'canceled')->assertJsonPath('heldAsCredit.amount', 1000);
 
         $order = $this->stored(RefundOrder::class)->where('person_id', $person->id)->sole();
@@ -123,9 +123,9 @@ final class RegistrationCreditTest extends RegistrationsTestCase
         $this->given($person, 1000);
         [, $as] = $this->signedIn(person: $person);
 
-        $quote = $this->callOperationFromRead('POST', '/api/v1/priceQuotes', ['type' => 'classSeat', 'thingId' => $event->public_id], $as)->assertStatus(200)
+        $quote = $this->callOperationFromRead('POST', '/api/v1/quotePrice', ['type' => 'classSeat', 'thingId' => $event->public_id], $as)->assertStatus(200)
             ->assertJsonPath('total.amount', self::PRICE)->assertJsonPath('creditApplied.amount', 1000)->assertJsonPath('amountDue.amount', self::PRICE - 1000);
-        $this->callOperationFromRead('POST', '/api/v1/priceQuotes', ['type' => 'classSeat', 'thingId' => $event->public_id])->assertStatus(200)
+        $this->callOperationFromRead('POST', '/api/v1/quotePrice', ['type' => 'classSeat', 'thingId' => $event->public_id])->assertStatus(200)
             ->assertJsonPath('creditApplied.amount', 0)->assertJsonPath('amountDue.amount', self::PRICE);
 
         $this->register($person, $event, self::PRICE, $as)->assertStatus(409)->assertJsonPath('error.code', 'priceChanged')->assertJsonPath('error.total.amount', self::PRICE - 1000);

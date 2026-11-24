@@ -130,7 +130,7 @@ final class GivenRolesOperationsTest extends PermissionsTestCase
         $this->callOperation('GET', '/api/v1/people/'.$person->public_id, headers: $as)->assertStatus(200)
             ->assertJsonPath('roles.0.id', $grant->public_id)->assertJsonPath('roles.0.givenByPersonId', null)->assertJsonCount(1, 'roles');
         $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/permissions', headers: $as)->assertStatus(200)
-            ->assertJsonPath('items.*.permission', ['certifications.certification.view', 'certifications.holding.view', 'certifications.holding.grant'])->assertJsonPath('items.0.roles.0.id', $role->public_id);
+            ->assertJsonPath('items.*.permission', ['certifications.certification.view', 'certifications.certificationHolding.view', 'certifications.certificationHolding.create'])->assertJsonPath('items.0.roles.0.id', $role->public_id);
         $notTheirs = $this->callOperation('GET', '/api/v1/people/'.$other->public_id, headers: $as)->assertStatus(404);
         $this->assertSame($this->callOperation('GET', '/api/v1/people/'.$this->ids->next()->value, headers: $as)->assertStatus(404)->getContent(), $notTheirs->getContent());
 
@@ -272,7 +272,7 @@ final class GivenRolesOperationsTest extends PermissionsTestCase
         $as = $this->signedIn($viewer);
 
         $listed = array_column((array) $this->callOperation('GET', '/api/v1/givenRoles?roleId='.$role->public_id, headers: $as)->assertStatus(200)->json('items'), 'id');
-        $holders = (array) $this->callOperation('GET', '/api/v1/permissions/'.Permission::SystemRoleView->value.'/holders?limit=200', headers: $as)->assertStatus(200)->json('items');
+        $holders = (array) $this->callOperation('GET', '/api/v1/permissions/'.Permission::SystemRoleView, Permission::SystemRoleMineView->value.'/holders?limit=200', headers: $as)->assertStatus(200)->json('items');
 
         $this->assertSame([$own->public_id], $listed);
         $this->assertNotContains($theirs->public_id, $listed);
@@ -302,7 +302,7 @@ final class GivenRolesOperationsTest extends PermissionsTestCase
         $as = $this->signedIn($viewer);
 
         $given = $this->callOperation('GET', '/api/v1/givenRoles?limit=1&roleId='.$role->public_id, headers: $as)->assertStatus(200);
-        $holders = $this->callOperation('GET', '/api/v1/permissions/'.Permission::SystemRoleView->value.'/holders?limit=1', headers: $as)->assertStatus(200);
+        $holders = $this->callOperation('GET', '/api/v1/permissions/'.Permission::SystemRoleView, Permission::SystemRoleMineView->value.'/holders?limit=1', headers: $as)->assertStatus(200);
         $everyone = $this->callOperation('GET', '/api/v1/givenRoles?limit=1&roleId='.$role->public_id, headers: $this->signedIn($this->admin()))->assertStatus(200);
 
         $this->assertSame([$own->public_id], array_column((array) $given->json('items'), 'id'));

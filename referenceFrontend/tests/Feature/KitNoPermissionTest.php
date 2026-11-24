@@ -30,12 +30,12 @@ final class KitNoPermissionTest extends TestCase
 
     public function test_the_tabs_the_person_may_not_open_are_each_given_the_sentence(): void
     {
-        $holds = static fn (PermissionKey $key): bool => $key === PermissionKey::EventsDemandView;
+        $holds = static fn (PermissionKey $key): bool => $key === PermissionKey::EventsDemandView, PermissionKey::EventsDemandMineView;
 
         $disabled = NoPermission::tabs([
-            'admin.classDemand.index' => PermissionKey::EventsDemandView,
-            'admin.classDemand.suggestions' => PermissionKey::EventsClassRequestView,
-            'admin.classDemand.offers' => PermissionKey::EventsTeachingOfferView,
+            'admin.classDemand.index' => PermissionKey::EventsDemandView, PermissionKey::EventsDemandMineView,
+            'admin.classDemand.suggestions' => PermissionKey::EventsClassRequestView, PermissionKey::EventsClassRequestMineView,
+            'admin.classDemand.offers' => PermissionKey::EventsTeachingOfferView, PermissionKey::EventsTeachingOfferMineView,
         ], $holds);
 
         $this->assertSame(['admin.classDemand.suggestions' => NoPermission::WORDS, 'admin.classDemand.offers' => NoPermission::WORDS], $disabled);

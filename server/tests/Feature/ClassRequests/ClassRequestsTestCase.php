@@ -117,7 +117,7 @@ abstract class ClassRequestsTestCase extends EventsTestCase
      */
     protected function eventsAdmin(): array
     {
-        return $this->signedIn([Permission::EventsClassRequestView, Permission::EventsClassRequestManage, Permission::EventsEventManage, Permission::MembersPersonView]);
+        return $this->signedIn([Permission::EventsClassRequestView, Permission::EventsClassRequestDelete, Permission::EventsClassRequestEdit, Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
     }
 
     /**

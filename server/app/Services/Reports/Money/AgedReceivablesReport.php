@@ -141,11 +141,13 @@ final readonly class AgedReceivablesReport implements ReportDefinition
 
     /**
      * The permission that lists the invoices.
+     *
+     * @return list<Permission>
      */
     #[\Override]
-    public function permission(): Permission
+    public function permissions(): array
     {
-        return Permission::MoneyInvoiceList;
+        return [Permission::MoneyInvoiceView];
     }
 
     /**

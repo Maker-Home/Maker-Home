@@ -105,7 +105,7 @@ final readonly class ShowCourse
      */
     public function __invoke(Request $request, string $courseId): Response
     {
-        $unopened = $this->pages->unlessRoleGives(PermissionKey::EventsCourseView, 'Course');
+        $unopened = $this->pages->unlessRoleGives(PermissionKey::EventsCourseView, PermissionKey::EventsCourseMineView, 'Course');
         if ($unopened !== null) {
             return $unopened;
         }
@@ -137,8 +137,8 @@ final readonly class ShowCourse
             'channel' => $this->channel->of($courseId),
             'pay' => $this->pay->ofCourse($course),
             'maySchedule' => $this->access->holds(PermissionKey::EventsEventManage),
-            'requestsLink' => $this->access->holds(PermissionKey::EventsClassRequestView) ? $this->urls->route('admin.classDemand.requests', ['courseId' => $course->id]) : null,
-            'offersLink' => $this->access->holds(PermissionKey::EventsTeachingOfferView) ? $this->urls->route('admin.classDemand.offers', ['courseId' => $course->id]) : null,
+            'requestsLink' => $this->access->holds(PermissionKey::EventsClassRequestView, PermissionKey::EventsClassRequestMineView) ? $this->urls->route('admin.classDemand.requests', ['courseId' => $course->id]) : null,
+            'offersLink' => $this->access->holds(PermissionKey::EventsTeachingOfferView, PermissionKey::EventsTeachingOfferMineView) ? $this->urls->route('admin.classDemand.offers', ['courseId' => $course->id]) : null,
             'expiring' => $course->demand !== null && $this->expiring->shown([$course->demand]),
             'roster' => $course->rosterTypeDeclared
                 ? RosterTypeWords::line(RosterTypeWords::name($course->rosterType, $this->choices->rosterTypes()) ?? $course->rosterType)

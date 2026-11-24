@@ -34,7 +34,7 @@ final class RangeEditScreensTest extends EventsScreenTestCase
 
     public function test_edit_of_an_event_of_a_run_offers_three_plain_choices_the_button_carries_the_count_and_the_choice_is_sent(): void
     {
-        $this->holding(PermissionKey::EventsEventManage, PermissionKey::EventsEventViewAll);
+        $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->scriptChoices();
         $event = self::ofRun(['thisEvent' => [1, 2], 'thisAndFollowing' => [0, 0], 'allEvents' => [4, 3]]);
         $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, $event);
@@ -57,7 +57,7 @@ final class RangeEditScreensTest extends EventsScreenTestCase
 
     public function test_post_to_is_drawn_disabled_for_a_range_and_where_the_run_is_posted_is_sent_for_this_event_alone(): void
     {
-        $this->holding(PermissionKey::EventsEventManage, PermissionKey::EventsEventViewAll);
+        $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->scriptChoices();
         $this->api->answer('GET', '/api/v1/eventPublishers', 200, A::list([['id' => self::BOARD, 'etag' => '"rb36997a1d236dcfbb4361d66a41384ec"', 'name' => 'Sample board', 'defaults' => ['class' => true, 'generalEvent' => true]]]));
         $event = self::managed([
@@ -82,7 +82,7 @@ final class RangeEditScreensTest extends EventsScreenTestCase
 
     public function test_edit_and_the_instructors_card_of_an_event_of_no_run_ask_no_choice(): void
     {
-        $this->holding(PermissionKey::EventsEventManage, PermissionKey::EventsEventViewAll);
+        $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->scriptChoices();
         $event = self::managed(['ranges' => ['thisEvent' => ['events' => 1, 'people' => 0], 'thisAndFollowing' => null, 'allEvents' => null]], ['instructors' => [self::named('avery', 'Avery Example')]]);
         $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, $event);
@@ -97,7 +97,7 @@ final class RangeEditScreensTest extends EventsScreenTestCase
 
     public function test_add_and_remove_of_an_instructor_of_a_run_carry_the_choice_and_send_this_events_list_with_it(): void
     {
-        $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsEventManage);
+        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
         $event = self::ofRun(['thisEvent' => [1, 0], 'thisAndFollowing' => [3, 0], 'allEvents' => [0, 0]], [], ['instructors' => [self::named('avery', 'Avery Example')]]);
         $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, $event);
         $this->api->fallback('GET', '/api/v1/courses/'.self::COURSE.'/instructors', 200, A::list([['etag' => '"rb503266f8d13b65ea9ec4150e02e54cb"', 'person' => A::personSummary('blake', 'Blake Example'), 'active' => true]]));
@@ -125,7 +125,7 @@ final class RangeEditScreensTest extends EventsScreenTestCase
 
     public function test_an_event_of_a_run_that_is_over_offers_and_chooses_this_event_and_a_range_button_sends_its_range(): void
     {
-        $this->holding(PermissionKey::EventsEventManage, PermissionKey::EventsEventViewAll, PermissionKey::MembersPersonList);
+        $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::MembersPersonIdentify, PermissionKey::MembersPersonListView);
         $this->scriptChoices();
         $event = self::ofRun(['thisEvent' => [0, 0], 'thisAndFollowing' => [3, 0], 'allEvents' => [3, 0]], ['state' => 'published'], ['over' => true, 'started' => true, 'instructors' => [self::named('avery', 'Avery Example')]]);
         $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, $event);
@@ -161,7 +161,7 @@ final class RangeEditScreensTest extends EventsScreenTestCase
 
     public function test_the_search_for_an_instructor_of_a_run_asks_the_choice_once_and_each_person_carries_the_count(): void
     {
-        $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsEventManage, PermissionKey::MembersPersonList);
+        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::MembersPersonIdentify, PermissionKey::MembersPersonListView);
         $event = self::ofRun(['thisEvent' => [1, 0], 'thisAndFollowing' => [2, 0], 'allEvents' => [5, 0]], [], ['type' => 'generalEvent', 'course' => null]);
         $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, $event);
         $this->api->answer('GET', '/api/v1/people', 200, A::list([A::person('casey', 'Casey Example'), A::person('dana', 'Dana Example')]));

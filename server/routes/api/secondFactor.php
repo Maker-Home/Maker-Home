@@ -8,7 +8,6 @@
 
 declare(strict_types=1);
 
-use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
@@ -24,8 +23,8 @@ use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIfMatch;
 use Illuminate\Support\Facades\Route;
 
-Route::post('/people/{personId}/secondFactorResets', [ResetSecondFactor::class, '__invoke'])->middleware([
-    CheckPermission::namingPerson(Permission::MembersSecondFactorReset),
+Route::post('/people/{personId}/secondFactors/reset', [ResetSecondFactor::class, '__invoke'])->middleware([
+    CheckPermission::byPath(namingPerson: []),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),

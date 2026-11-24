@@ -120,7 +120,7 @@ final class AddCommand extends Command
             return $this->refuse('A client is registered for a system admin: give --for=<person id>.');
         }
         $person = $people->find($forId->value);
-        if ($person === null || ! $holdings->of($person->id)->gives(Permission::SystemClientManage)) {
+        if ($person === null || ! $holdings->of($person->id)->gives(Permission::SystemClientCreate)) {
             return $this->refuse('--for names nobody who may register a client: it must be a system admin.');
         }
         if ($suspensions->isSuspended($person)) {

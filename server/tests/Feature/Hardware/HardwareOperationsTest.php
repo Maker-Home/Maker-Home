@@ -52,11 +52,11 @@ final class HardwareOperationsTest extends HardwareTestCase
         $keys = $this->app->make(IntegrationKeyService::class);
         $record = $keys->liveKeyOf($key);
         $this->assertInstanceOf(IntegrationKey::class, $record);
-        $this->assertSame([Permission::AccessCheckStart], $keys->heldBy($record->publicId()), 'It holds the reader\'s preset.');
+        $this->assertSame([Permission::AccessAccessCheck, Permission::AccessToolSessionEnd], $keys->heldBy($record->publicId()), 'It holds the reader\'s preset.');
         $this->assertSame([$admin['personId'], 30, ['buildingNetwork' => true, 'ranges' => []]], [$record->made_by_person, $record->heartbeat_interval_seconds, $record->allowedNetworks()?->toStored()]);
         $this->callOperation('GET', '/api/v1/hardware', headers: $this->withKey($key))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $current = $this->current($key)->assertStatus(200);
-        $this->assertSame(['access.check.start'], $current->json('permissionsHeld'));
+        $this->assertSame(['access.access.check', 'access.toolSession.end'], $current->json('permissionsHeld'));
         $current->assertJsonPath('hardware.id', $added['id'])->assertJsonPath('hardware.state', 'online')->assertJsonPath('hardware.name', 'Front door')
             ->assertJsonPath('hardware.addedBy', null)->assertJsonPath('hardware.key', null)->assertJsonPath('hardware.screen.layout', '')->assertJsonPath('heartbeatIntervalSeconds', 30);
         $read = $this->callOperation('GET', '/api/v1/hardware/'.$added['id'], headers: $admin['headers'])->assertStatus(200);
@@ -70,16 +70,16 @@ final class HardwareOperationsTest extends HardwareTestCase
         $admin = $this->admin([Area::System->value => Level::Manage, Area::Access->value => Level::Manage]);
         $other = $this->admin([Area::System->value => Level::Manage, Area::Access->value => Level::Manage]);
         $added = $this->addReader($admin['headers']);
-        $made = $this->setUpWithKey($admin['headers'], $added['id'], HardwareType::Reader, ['permissions' => ['access.check.start', 'system.job.view']])->assertStatus(201);
+        $made = $this->setUpWithKey($admin['headers'], $added['id'], HardwareType::Reader, ['permissions' => ['access.access.check', 'access.toolSession.end', 'system.job.view', 'system.scheduledJob.view']])->assertStatus(201);
         $keyId = (string) $made->json('integrationKey.id');
         $path = '/api/v1/integrationKeys/'.$keyId;
         $keys = $this->app->make(IntegrationKeyService::class);
 
         $record = $keys->find($keyId);
         $this->assertInstanceOf(IntegrationKey::class, $record);
-        $this->assertSame([Permission::AccessCheckStart, Permission::SystemJobView], $keys->heldBy($record->publicId()), 'A reader\'s key given more than its preset holds what it was given.');
+        $this->assertSame([Permission::AccessAccessCheck, Permission::AccessToolSessionEnd, Permission::SystemJobView, Permission::SystemScheduledJobView], $keys->heldBy($record->publicId()), 'A reader\'s key given more than its preset holds what it was given.');
         $this->callOperationFromRead('PATCH', $path, ['name' => 'Renamed', 'heartbeatIntervalSeconds' => 90], $admin['headers'])->assertStatus(200)->assertJsonPath('name', 'Renamed')->assertJsonPath('heartbeatIntervalSeconds', 90);
-        $replaced = $this->callOperation('POST', $path.'/replacements', headers: $other['headers'])->assertStatus(201);
+        $replaced = $this->callOperation('POST', $path.'/replace', headers: $other['headers'])->assertStatus(201);
         $replaced->assertJsonPath('integrationKey.hardware.id', $added['id'])->assertJsonPath('integrationKey.allowedNetworks', ['buildingNetwork' => true, 'ranges' => []])
             ->assertJsonPath('integrationKey.madeBy.id', $other['personId']);
         $this->current((string) $made->json('key'))->assertStatus(401);
@@ -122,7 +122,7 @@ final class HardwareOperationsTest extends HardwareTestCase
     public function test_adding_asks_a_recent_reauthentication_and_a_key_without_the_permission_may_not(): void
     {
         $admin = $this->manager();
-        $general = $this->makeKey($this->admin()['headers'], ['system.job.view']);
+        $general = $this->makeKey($this->admin()['headers'], ['system.job.view', 'system.scheduledJob.view']);
         $this->reauthentications->given = false;
 
         $this->callOperation('POST', '/api/v1/hardware', ['name' => 'Laser 2', 'type' => 'reader'], $admin['headers'])->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');

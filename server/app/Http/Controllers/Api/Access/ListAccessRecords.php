@@ -98,7 +98,7 @@ final readonly class ListAccessRecords
             return new AccessRecordList([], null);
         }
         $page = $this->records->page($request->page(), new AccessRecordFilters(
-            $this->records->reach($caller, Permission::AccessRecordView),
+            $this->records->reach($caller, Permission::AccessAccessRecordView),
             $area === null ? null : $this->areas->keysWithin([$area->public_id]),
             $person,
             $tool,

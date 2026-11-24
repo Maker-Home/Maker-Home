@@ -30,7 +30,7 @@ final class StoredFilesKeptAsWrittenTest extends SignedDocumentsTestCase
 {
     public function test_a_pdf_versions_file_is_never_removed_and_its_bytes_and_digest_stay_the_same(): void
     {
-        [, $as] = $this->signedIn([Permission::MembersAgreementManage]);
+        [, $as] = $this->signedIn([Permission::MessagesDocumentSigningDelete, Permission::MessagesDocumentSigningEdit]);
         $agreement = $this->documents->agreement();
         $bytes = "%PDF-1.7\n".bin2hex(random_bytes(1500));
         $this->publish(self::pathOf($agreement), ['title' => 'Lathe chuck release', 'pdfBase64' => base64_encode($bytes)], $as)->assertStatus(201);
@@ -52,7 +52,7 @@ final class StoredFilesKeptAsWrittenTest extends SignedDocumentsTestCase
     {
         $agreement = $this->documents->agreement();
         $person = $this->people->withSignIn();
-        [, $as] = $this->signedIn([Permission::MembersAgreementRecordPaper]);
+        [, $as] = $this->signedIn([Permission::MembersAgreementSignatureEdit, Permission::MembersPaperSignatureCreate, Permission::MembersSignatureRequestCreate, Permission::MembersSignatureRequestView]);
         $body = ['documentId' => $agreement->public_id, 'versionNumber' => 1, 'signedOn' => $this->app->make(MembershipDays::class)->today(), 'nameAsSigned' => 'Rope Signer'];
         $signatureId = (string) $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/paperSignatures', $body, [...$as, 'Idempotency-Key' => 'paper-'.bin2hex(random_bytes(8))])->assertStatus(201)->json('items.0.id');
         $signature = $this->stored(AgreementSignature::class)->where('public_id', $signatureId)->sole();

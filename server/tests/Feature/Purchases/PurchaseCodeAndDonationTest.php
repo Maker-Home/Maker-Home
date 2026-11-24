@@ -246,11 +246,11 @@ final class PurchaseCodeAndDonationTest extends PurchasesTestCase
         $other = $this->purchases->made([1000]);
         $this->setCode($other, $code->code)->assertStatus(200);
 
-        $this->callOperationFromRead('POST', '/api/v1/purchases/'.$started->view->purchase->public_id.'/completion', ['secret' => $started->secret])->assertStatus(200)->assertJsonPath('state', 'completed');
+        $this->callOperationFromRead('POST', '/api/v1/purchases/'.$started->view->purchase->public_id.'/complete', ['secret' => $started->secret])->assertStatus(200)->assertJsonPath('state', 'completed');
         $claim = $this->stored(DiscountRedemption::class)->where('discount_code_id', $code->id)->sole();
         $this->assertSame($this->stand($started)->buyer_person_id, $claim->person_id);
 
-        $this->callOperationFromRead('POST', '/api/v1/purchases/'.$other->view->purchase->public_id.'/completion', ['secret' => $other->secret])->assertStatus(409)->assertJsonPath('error.code', 'paymentNeeded');
+        $this->callOperationFromRead('POST', '/api/v1/purchases/'.$other->view->purchase->public_id.'/complete', ['secret' => $other->secret])->assertStatus(409)->assertJsonPath('error.code', 'paymentNeeded');
         $this->assertNull($this->stand($other)->completed_at);
         $this->read($other)->assertJsonPath('discountCodeApplied', false)->assertJsonPath('price.total.amount', 1000);
     }
@@ -299,7 +299,7 @@ final class PurchaseCodeAndDonationTest extends PurchasesTestCase
     {
         $started = $this->purchases->made([1000]);
         $code = $this->pricing->shareCode();
-        $this->callOperationFromRead('POST', '/api/v1/purchases/'.$started->view->purchase->public_id.'/cancellation', ['secret' => $started->secret])->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/purchases/'.$started->view->purchase->public_id.'/cancel', ['secret' => $started->secret])->assertStatus(200);
 
         $this->setCode($started, $code->code)->assertStatus(409)->assertJsonPath('error.code', 'purchaseExpired');
         $this->clearCode($started)->assertStatus(409)->assertJsonPath('error.code', 'purchaseExpired');
@@ -316,8 +316,8 @@ final class PurchaseCodeAndDonationTest extends PurchasesTestCase
     public function test_a_weak_tag_and_any_tag_are_refused_and_a_token_and_a_key_with_the_secret_are_held_to_the_tag_as_anyone_is(): void
     {
         $people = $this->app->make(PersonFixture::class);
-        [, $token] = $this->signedInWithPersonalToken([Permission::MembersPersonView], KeyActorChecks::withFactor($this->app, $people));
-        $key = KeysAlone::headers(KeysAlone::make($this->app, $people, [Permission::MembersPersonView]));
+        [, $token] = $this->signedInWithPersonalToken([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView], KeyActorChecks::withFactor($this->app, $people));
+        $key = KeysAlone::headers(KeysAlone::make($this->app, $people, [Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]));
 
         $this->assertWeakAndAnyRefused($this->purchaseWrites()['setPurchaseDonation'], []);
         $this->assertGuardedFor($this->purchaseWrites()['cancelPurchase'], $token, 'A personal token');
@@ -327,7 +327,7 @@ final class PurchaseCodeAndDonationTest extends PurchasesTestCase
     public function test_a_caller_without_the_secret_drew_no_version_and_is_answered_as_for_a_purchase_that_does_not_exist(): void
     {
         $started = $this->purchases->made([1500]);
-        $path = '/api/v1/purchases/'.$started->view->purchase->public_id.'/cancellation';
+        $path = '/api/v1/purchases/'.$started->view->purchase->public_id.'/cancel';
 
         $wrong = $this->callOperation('POST', $path, ['secret' => str_repeat('w', strlen($started->secret))]);
         $this->assertSame([404, 'notFound'], [$wrong->getStatusCode(), $wrong->json('error.code')], 'Without the secret, no tag is asked and nothing tells the purchase is there.');
@@ -338,7 +338,7 @@ final class PurchaseCodeAndDonationTest extends PurchasesTestCase
     {
         $started = $this->purchases->made([3000]);
         $read = '/api/v1/purchases/'.$started->view->purchase->public_id.'?secret='.rawurlencode($started->secret);
-        $path = '/api/v1/purchases/'.$started->view->purchase->public_id.'/completion';
+        $path = '/api/v1/purchases/'.$started->view->purchase->public_id.'/complete';
         $free = $this->pricing->shareCode(1000000)->code;
         $this->setCode($started, $free)->assertStatus(200)->assertJsonPath('price.total.amount', 0);
         $ledger = [DB::table('invoices')->count(), DB::table('payments')->count(), DB::table('credits')->count()];

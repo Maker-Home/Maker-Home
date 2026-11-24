@@ -61,7 +61,7 @@ final readonly class InvoiceList implements NeighborsRead
         foreach (LedgerInvoiceType::cases() as $type) {
             $types[$type->value] = MoneyWords::invoiceType($type);
         }
-        $account = PermissionKey::MoneyAccountView;
+        $account = PermissionKey::MoneyAccountView, PermissionKey::MoneyAccountMineView;
 
         return new ListDeclaration(
             routeName: self::ROUTE,

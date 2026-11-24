@@ -270,7 +270,7 @@ abstract class ReportsTestCase extends MembershipsTestCase
     protected function key(array $permissions): array
     {
         $held = [];
-        foreach ([Permission::SystemIntegrationKeyManage, Permission::ReportsPersonalDataExport, ...$permissions] as $permission) {
+        foreach ([Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace, Permission::ReportsReportRunExportPersonalData, ...$permissions] as $permission) {
             $held[$permission->value] = $permission;
         }
         [, $admin] = $this->signedIn(array_values($held));

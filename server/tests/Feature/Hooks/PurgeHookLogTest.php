@@ -40,7 +40,7 @@ final class PurgeHookLogTest extends HooksTestCase
     {
         $calls = new FakeOutboundHttp;
         $this->app->instance(OutboundHttp::class, $calls);
-        [$adminId, $admin] = $this->person([Permission::SystemWebhookSubscriptionManage, Permission::SystemWebhookSubscriptionView]);
+        [$adminId, $admin] = $this->person([Permission::SystemWebhookSubscriptionCreate, Permission::SystemWebhookSubscriptionDelete, Permission::SystemWebhookSubscriptionEdit, Permission::SystemWebhookSubscriptionView]);
         $start = now()->utc()->addYear()->startOfHour();
         $this->travelTo($start);
         [$deliveredTo] = $this->subscribe($adminId, $admin, [HookName::RoleGranted]);

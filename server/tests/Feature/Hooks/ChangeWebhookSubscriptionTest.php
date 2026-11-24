@@ -25,7 +25,7 @@ final class ChangeWebhookSubscriptionTest extends HooksTestCase
 {
     public function test_only_the_fields_sent_change_and_the_change_is_audited(): void
     {
-        [$adminId, $as] = $this->person([Permission::SystemWebhookSubscriptionManage]);
+        [$adminId, $as] = $this->person([Permission::SystemWebhookSubscriptionCreate, Permission::SystemWebhookSubscriptionDelete, Permission::SystemWebhookSubscriptionEdit]);
         [$id] = $this->subscribe($adminId, $as, [HookName::RoleGranted]);
         $secretBefore = DB::table('webhook_subscriptions')->where('public_id', $id)->value('encrypted_signing_secret');
 
@@ -44,7 +44,7 @@ final class ChangeWebhookSubscriptionTest extends HooksTestCase
     {
         $calls = new FakeOutboundHttp;
         $this->app->instance(OutboundHttp::class, $calls);
-        [$adminId, $as] = $this->person([Permission::SystemWebhookSubscriptionManage, Permission::SystemWebhookSubscriptionView]);
+        [$adminId, $as] = $this->person([Permission::SystemWebhookSubscriptionCreate, Permission::SystemWebhookSubscriptionDelete, Permission::SystemWebhookSubscriptionEdit, Permission::SystemWebhookSubscriptionView]);
         [$id, $oldSecret] = $this->subscribe($adminId, $as, [HookName::RoleGranted]);
 
         $response = $this->callOperationFromRead('PATCH', '/api/v1/webhookSubscriptions/'.$id, ['address' => $this->otherListener], $as);
@@ -69,7 +69,7 @@ final class ChangeWebhookSubscriptionTest extends HooksTestCase
 
     public function test_a_new_address_the_server_may_not_call_and_personal_data_without_the_permission_are_refused(): void
     {
-        [$adminId, $as] = $this->person([Permission::SystemWebhookSubscriptionManage]);
+        [$adminId, $as] = $this->person([Permission::SystemWebhookSubscriptionCreate, Permission::SystemWebhookSubscriptionDelete, Permission::SystemWebhookSubscriptionEdit]);
         [$id] = $this->subscribe($adminId, $as, [HookName::RoleGranted]);
         $this->resolver->point('inside.example.org', ['192.0.2.1']);
 
@@ -78,7 +78,7 @@ final class ChangeWebhookSubscriptionTest extends HooksTestCase
         $this->assertSame([$this->listener, false], [DB::table('webhook_subscriptions')->where('public_id', $id)->value('address'), DB::table('webhook_subscriptions')->where('public_id', $id)->value('carries_personal_data')]);
 
         [$carryingId] = $this->subscribe($adminId, $as, [HookName::RoleGranted], true);
-        [$otherId, $other] = $this->person([Permission::SystemWebhookSubscriptionManage]);
+        [$otherId, $other] = $this->person([Permission::SystemWebhookSubscriptionCreate, Permission::SystemWebhookSubscriptionDelete, Permission::SystemWebhookSubscriptionEdit]);
         $this->permissions->reach($otherId, $carryingId);
         $this->callOperationFromRead('PATCH', '/api/v1/webhookSubscriptions/'.$carryingId, ['address' => $this->otherListener], $other)
             ->assertStatus(422)->assertJsonPath('error.code', 'exportPermissionNeeded');
@@ -86,7 +86,7 @@ final class ChangeWebhookSubscriptionTest extends HooksTestCase
 
     public function test_an_empty_change_and_an_undeclared_field_are_refused(): void
     {
-        [$adminId, $as] = $this->person([Permission::SystemWebhookSubscriptionManage]);
+        [$adminId, $as] = $this->person([Permission::SystemWebhookSubscriptionCreate, Permission::SystemWebhookSubscriptionDelete, Permission::SystemWebhookSubscriptionEdit]);
         [$id] = $this->subscribe($adminId, $as, [HookName::RoleGranted]);
 
         $this->callOperationFromRead('PATCH', '/api/v1/webhookSubscriptions/'.$id, [], $as)->assertStatus(400);
@@ -95,8 +95,8 @@ final class ChangeWebhookSubscriptionTest extends HooksTestCase
 
     public function test_each_change_is_announced_and_says_when_personal_data_goes_to_a_new_address(): void
     {
-        [$adminId, $as] = $this->person([Permission::SystemWebhookSubscriptionManage]);
-        $this->permissions->hold($adminId, Permission::ReportsPersonalDataExport);
+        [$adminId, $as] = $this->person([Permission::SystemWebhookSubscriptionCreate, Permission::SystemWebhookSubscriptionDelete, Permission::SystemWebhookSubscriptionEdit]);
+        $this->permissions->hold($adminId, Permission::ReportsReportRunExportPersonalData);
         [$plain] = $this->subscribe($adminId, $as, [HookName::RoleGranted]);
         [$carrying] = $this->subscribe($adminId, $as, [HookName::RoleGranted], true);
 
@@ -126,8 +126,8 @@ final class ChangeWebhookSubscriptionTest extends HooksTestCase
 
     public function test_a_change_works_out_what_changed_from_the_row_as_it_stands_under_its_lock(): void
     {
-        [$adminId, $as] = $this->person([Permission::SystemWebhookSubscriptionManage]);
-        $this->permissions->hold($adminId, Permission::ReportsPersonalDataExport);
+        [$adminId, $as] = $this->person([Permission::SystemWebhookSubscriptionCreate, Permission::SystemWebhookSubscriptionDelete, Permission::SystemWebhookSubscriptionEdit]);
+        $this->permissions->hold($adminId, Permission::ReportsReportRunExportPersonalData);
         [$id] = $this->subscribe($adminId, $as, [HookName::RoleGranted]);
         $subscriptions = $this->app->make(WebhookSubscriptions::class);
         $readBefore = $subscriptions->find($id);
@@ -150,8 +150,8 @@ final class ChangeWebhookSubscriptionTest extends HooksTestCase
 
     public function test_whether_the_caller_needs_the_export_permission_is_asked_of_the_row_under_its_lock(): void
     {
-        [$adminId, $as] = $this->person([Permission::SystemWebhookSubscriptionManage]);
-        $this->permissions->hold($adminId, Permission::ReportsPersonalDataExport);
+        [$adminId, $as] = $this->person([Permission::SystemWebhookSubscriptionCreate, Permission::SystemWebhookSubscriptionDelete, Permission::SystemWebhookSubscriptionEdit]);
+        $this->permissions->hold($adminId, Permission::ReportsReportRunExportPersonalData);
         [$id] = $this->subscribe($adminId, $as, [HookName::RoleGranted]);
         $subscriptions = $this->app->make(WebhookSubscriptions::class);
         $readBefore = $subscriptions->find($id);
@@ -174,9 +174,9 @@ final class ChangeWebhookSubscriptionTest extends HooksTestCase
 
     public function test_a_subscription_the_caller_does_not_reach_is_not_found(): void
     {
-        [$otherId, $other] = $this->person([Permission::SystemWebhookSubscriptionManage]);
+        [$otherId, $other] = $this->person([Permission::SystemWebhookSubscriptionCreate, Permission::SystemWebhookSubscriptionDelete, Permission::SystemWebhookSubscriptionEdit]);
         [$id] = $this->subscribe($otherId, $other, [HookName::RoleGranted]);
-        [, $as] = $this->person([Permission::SystemWebhookSubscriptionManage]);
+        [, $as] = $this->person([Permission::SystemWebhookSubscriptionCreate, Permission::SystemWebhookSubscriptionDelete, Permission::SystemWebhookSubscriptionEdit]);
 
         $notTheirs = $this->callOperationFromRead('PATCH', '/api/v1/webhookSubscriptions/'.$id, ['hooks' => ['role.ended']], $as)->assertStatus(404);
         $missing = $this->callOperationFromRead('PATCH', '/api/v1/webhookSubscriptions/'.$this->ids->next()->value, ['hooks' => ['role.ended']], $as)->assertStatus(404);
@@ -186,7 +186,7 @@ final class ChangeWebhookSubscriptionTest extends HooksTestCase
 
     public function test_the_operation_refuses_what_its_declarations_refuse(): void
     {
-        [$adminId, $as] = $this->person([Permission::SystemWebhookSubscriptionManage]);
+        [$adminId, $as] = $this->person([Permission::SystemWebhookSubscriptionCreate, Permission::SystemWebhookSubscriptionDelete, Permission::SystemWebhookSubscriptionEdit]);
         [$id] = $this->subscribe($adminId, $as, [HookName::RoleGranted]);
 
         $this->callOperationFromRead('PATCH', '/api/v1/webhookSubscriptions/'.$id, ['hooks' => ['role.ended']])->assertStatus(401);

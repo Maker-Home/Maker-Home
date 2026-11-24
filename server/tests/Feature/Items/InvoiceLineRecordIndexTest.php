@@ -51,7 +51,7 @@ final class InvoiceLineRecordIndexTest extends RecurringItemsTestCase
                 $statements[] = [$query->sql, $query->bindings];
             }
         });
-        $this->callOperation('POST', '/api/v1/people/'.$member->public_id.'/itemTakes', $this->shownTake($member->public_id, ['itemPriceId' => $term->public_id], $as), $as)->assertStatus(202);
+        $this->callOperation('POST', '/api/v1/people/'.$member->public_id.'/recurringItems/take', $this->shownTake($member->public_id, ['itemPriceId' => $term->public_id], $as), $as)->assertStatus(202);
         $this->assertCount(1, $statements, 'One statement reads whether an earlier charge is not settled.');
         [$sql, $bindings] = $statements[0];
 

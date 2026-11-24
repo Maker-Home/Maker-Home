@@ -77,11 +77,13 @@ final readonly class DocumentSearchSource implements SearchSource
     /**
      * The permission its group asks, whose area a personal token its person narrowed must be given for the
      * group to be asked at all (API-18).
+     *
+     * @return list<Permission>
      */
     #[\Override]
-    public function permission(): Permission
+    public function permissions(): array
     {
-        return Permission::MessagesDocumentRead;
+        return [Permission::MessagesDocumentMineView];
     }
 
     /**
@@ -217,7 +219,7 @@ final readonly class DocumentSearchSource implements SearchSource
             if ($named->audience->key->readsWithDocument()) {
                 // Who reads one of these follows the document's courses: the condition names the courses the
                 // person reaches, worked out once, and each line found is asked of the permission function again.
-                if (TokenChoice::admits($caller, Permission::MessagesDocumentRead, false) && ($person ??= $this->people->find($caller->personId->value)) !== null) {
+                if (TokenChoice::admits($caller, Permission::MessagesDocumentMineView, false) && ($person ??= $this->people->find($caller->personId->value)) !== null) {
                     foreach ($this->sets->recordsReached($named->audience, $person, \DateTimeImmutable::createFromInterface($this->clock->now())) as $recordId) {
                         $audiences[] = self::followedKey($named->audience->key->value, $recordId);
                     }
@@ -225,7 +227,7 @@ final readonly class DocumentSearchSource implements SearchSource
 
                 continue;
             }
-            if ($this->permissions->forRecord($caller, Permission::MessagesDocumentRead, $named) === true) {
+            if ($this->permissions->forRecord($caller, Permission::MessagesDocumentMineView, $named) === true) {
                 $audiences[] = self::audienceKey($named->audience);
             }
         }
@@ -278,7 +280,7 @@ final readonly class DocumentSearchSource implements SearchSource
      */
     private function seesAll(Caller $caller): bool
     {
-        return $this->permissions->holdsForEveryRecord($caller, Permission::MessagesDocumentViewAll) === true;
+        return $this->permissions->holdsForEveryRecord($caller, Permission::MessagesDocumentView) === true;
     }
 
     /**

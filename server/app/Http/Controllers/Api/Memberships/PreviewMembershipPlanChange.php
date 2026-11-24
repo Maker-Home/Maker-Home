@@ -61,8 +61,8 @@ final readonly class PreviewMembershipPlanChange
             return new Refusal(RefusalCode::UnknownReference, 'That plan is not offered.', 'planId names no plan.', ['planId' => 'No such plan.']);
         }
         $caller = Caller::of($request);
-        $anyPlan = $this->permissions->holdsForEveryRecord($caller, Permission::MembersMembershipAssign) === true;
-        $preview = $this->changes->preview($membershipId, $plan, $anyPlan, $this->permissions->holdsForEveryRecord($caller, Permission::MembersMembershipChange));
+        $anyPlan = $this->permissions->holdsForEveryRecord($caller, Permission::MembersMembershipCreate) === true;
+        $preview = $this->changes->preview($membershipId, $plan, $anyPlan, $this->permissions->holdsForEveryRecord($caller, Permission::MembersMembershipPlanChangePreview));
 
         return $preview instanceof Refusal ? $preview : MembershipPlanChangePreview::of($preview);
     }

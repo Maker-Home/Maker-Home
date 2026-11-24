@@ -402,12 +402,12 @@ final class DonateTest extends CheckoutTestCase
     {
         $this->signInAsMember();
         $this->api->answer('POST', '/api/v1/items/'.A::id('fund').'/purchases', 201, ['purchase' => $this->purchase('open', ['creditApplied' => ['amount' => 2500, 'currency' => 'USD'], 'amountDue' => ['amount' => 0, 'currency' => 'USD']]), 'secret' => self::PURCHASE_SECRET]);
-        $this->api->answer('POST', '/api/v1/purchases/'.$this->purchaseId.'/completion', 200, $this->purchase('completed'));
+        $this->api->answer('POST', '/api/v1/purchases/'.$this->purchaseId.'/complete', 200, $this->purchase('completed'));
 
         $this->post('/donate', ['idempotencyKey' => str_repeat('ab', 16), 'price' => A::id('fund').':'.A::id('fundMonthly')])->assertStatus(303)->assertRedirect('/donate/'.$this->purchaseId);
 
-        $this->assertSame(['secret' => self::PURCHASE_SECRET], $this->api->callsTo('POST', '/api/v1/purchases/'.$this->purchaseId.'/completion')[0]['body']);
-        $this->assertSame($this->purchase('open')['etag'], $this->api->callsTo('POST', '/api/v1/purchases/'.$this->purchaseId.'/completion')[0]['headers']['If-Match'] ?? null, 'It is completed with the tag of the purchase as its start answered it.');
+        $this->assertSame(['secret' => self::PURCHASE_SECRET], $this->api->callsTo('POST', '/api/v1/purchases/'.$this->purchaseId.'/complete')[0]['body']);
+        $this->assertSame($this->purchase('open')['etag'], $this->api->callsTo('POST', '/api/v1/purchases/'.$this->purchaseId.'/complete')[0]['headers']['If-Match'] ?? null, 'It is completed with the tag of the purchase as its start answered it.');
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/purchases/'.$this->purchaseId.'/checkouts'), 'No checkout is started.');
     }
 
@@ -423,9 +423,9 @@ final class DonateTest extends CheckoutTestCase
         $this->assertStringNotContainsString('Give $0', $html);
         $this->assertStringNotContainsString('data-testid="donationPayForm"', $html);
 
-        $this->api->answer('POST', '/api/v1/purchases/'.$this->purchaseId.'/completion', 200, $this->purchase('completed', $covered));
+        $this->api->answer('POST', '/api/v1/purchases/'.$this->purchaseId.'/complete', 200, $this->purchase('completed', $covered));
         $this->post('/donate/'.$this->purchaseId.'/checkouts', ['etag' => '"rTestTag"', 'idempotencyKey' => str_repeat('ef', 16)])->assertStatus(303)->assertRedirect('/donate/'.$this->purchaseId);
-        $this->assertSame(['secret' => self::PURCHASE_SECRET], $this->api->callsTo('POST', '/api/v1/purchases/'.$this->purchaseId.'/completion')[0]['body']);
+        $this->assertSame(['secret' => self::PURCHASE_SECRET], $this->api->callsTo('POST', '/api/v1/purchases/'.$this->purchaseId.'/complete')[0]['body']);
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/purchases/'.$this->purchaseId.'/checkouts'), 'No checkout is started.');
     }
 

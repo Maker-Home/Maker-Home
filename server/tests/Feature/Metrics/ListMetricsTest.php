@@ -21,7 +21,7 @@ final class ListMetricsTest extends MetricsTestCase
     public function test_without_a_credential_it_is_refused_and_without_the_permission_it_is_forbidden(): void
     {
         $this->callOperation('GET', '/api/v1/metrics')->assertStatus(401);
-        [, $as] = $this->signedIn([Permission::MembersMembershipList]);
+        [, $as] = $this->signedIn([Permission::MembersMembershipView, Permission::MembersReferralView]);
 
         $this->callOperation('GET', '/api/v1/metrics', headers: $as)->assertStatus(403)
             ->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'reports.metric.view');
@@ -32,10 +32,10 @@ final class ListMetricsTest extends MetricsTestCase
     public function test_a_metric_is_given_only_to_a_holder_of_its_own_permission_for_every_record(): void
     {
         $this->addSource(self::source('sampleSends', Permission::MessagesBroadcastSend));
-        [, $both] = $this->signedIn([Permission::ReportsMetricView, Permission::MembersMembershipList, Permission::MessagesBroadcastSend]);
+        [, $both] = $this->signedIn([Permission::ReportsMetricView, Permission::MembersMembershipView, Permission::MembersReferralView, Permission::MessagesBroadcastSend, Permission::MessagesAnnouncementCreate, Permission::MessagesAnnouncementDelete, Permission::MessagesAnnouncementEdit, Permission::MessagesBroadcastCancelSend]);
         [, $metricsOnly] = $this->signedIn([Permission::ReportsMetricView]);
         [$limitedPerson, $limited] = $this->signedIn([Permission::ReportsMetricView]);
-        $this->giveLimited($limitedPerson, [Permission::MessagesBroadcastSend]);
+        $this->giveLimited($limitedPerson, [Permission::MessagesBroadcastSend, Permission::MessagesAnnouncementCreate, Permission::MessagesAnnouncementDelete, Permission::MessagesAnnouncementEdit, Permission::MessagesBroadcastCancelSend]);
 
         $given = $this->metricsOf($both);
         $this->assertArrayHasKey(MembershipMetrics::GOOD, $given);
@@ -51,7 +51,7 @@ final class ListMetricsTest extends MetricsTestCase
     public function test_the_list_keeps_to_the_keys_named_and_refuses_a_key_named_twice(): void
     {
         $this->addSource(self::source('sampleSends', Permission::MembersMembershipList));
-        [, $as] = $this->signedIn([Permission::ReportsMetricView, Permission::MembersMembershipList]);
+        [, $as] = $this->signedIn([Permission::ReportsMetricView, Permission::MembersMembershipView, Permission::MembersReferralView]);
 
         $this->assertSame([MembershipMetrics::GRACE, 'sampleSends'], array_keys($this->metricsOf($as, '&key=sampleSends,'.MembershipMetrics::GRACE)), 'Those named, by key.');
         $this->assertSame([], $this->metricsOf($as, '&key=noSuchMetric'), 'An unknown key matches nothing.');
@@ -67,7 +67,7 @@ final class ListMetricsTest extends MetricsTestCase
         $second = self::source('sampleBeta', Permission::MembersMembershipList);
         $this->addSource($first);
         $this->addSource($second);
-        [, $as] = $this->signedIn([Permission::ReportsMetricView, Permission::MembersMembershipList]);
+        [, $as] = $this->signedIn([Permission::ReportsMetricView, Permission::MembersMembershipView, Permission::MembersReferralView]);
 
         $page = $this->callOperation('GET', '/api/v1/metrics?limit=1&key=sampleBeta,sampleAlpha', headers: $as)->assertStatus(200);
         $this->assertSame(['sampleAlpha'], array_column((array) $page->json('items'), 'key'));
@@ -90,7 +90,7 @@ final class ListMetricsTest extends MetricsTestCase
         $this->addSource(new SampleMetricSource([$definition], [
             'sampleCollected' => new MetricValue('sampleCollected', 31000, 'USD', 90000, 25000, $from, $until, true),
         ]));
-        [, $as] = $this->signedIn([Permission::ReportsMetricView, Permission::MembersMembershipList]);
+        [, $as] = $this->signedIn([Permission::ReportsMetricView, Permission::MembersMembershipView, Permission::MembersReferralView]);
 
         $this->assertSame([
             'key' => 'sampleCollected', 'name' => 'Sample collected', 'definition' => 'A sample sum, for a test.', 'unit' => 'money', 'value' => 31000,
@@ -100,7 +100,7 @@ final class ListMetricsTest extends MetricsTestCase
 
     public function test_an_integration_key_that_holds_both_permissions_is_answered(): void
     {
-        $key = $this->key([Permission::ReportsMetricView, Permission::MembersMembershipList]);
+        $key = $this->key([Permission::ReportsMetricView, Permission::MembersMembershipView, Permission::MembersReferralView]);
 
         $given = $this->metricsOf($key, '&key='.MembershipMetrics::GOOD);
 

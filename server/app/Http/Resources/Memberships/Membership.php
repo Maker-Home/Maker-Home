@@ -81,9 +81,9 @@ final readonly class Membership implements PersonRecordAnswer, ShownForRecord
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] #[Derived] public int $freeMonthsLeft,
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public ?MembershipPlanChange $pendingPlanChange,
         /** @var list<MembershipPerson> Each other person on its plan now, beside its payer, by name: who they are, the age group they were added in and where they stand with their own sign-in. Given by the read alone, to a caller who may add people to the plan and take them off (MEM-2). */
-        #[Visibility(VisibilityClass::Account)] #[ReadAlone] #[ShownWith(Permission::MembersHouseholdManage)] public ?array $people,
+        #[Visibility(VisibilityClass::Account)] #[ReadAlone] #[ShownWith(Permission::MembersMembershipPersonCreate, Permission::MembersMembershipPersonMineCreate, Permission::MembersMembershipPersonDelete)] public ?array $people,
         /** @var list<MembershipInvitation> The invitations to take a place on its plan that are pending, declined or run out, the latest sent to each address, oldest first. A pending one holds a place. Given by the read alone, to a caller who may add people to the plan (MEM-2). */
-        #[Visibility(VisibilityClass::Account)] #[ReadAlone] #[ShownWith(Permission::MembersHouseholdManage)] public ?array $invitations,
+        #[Visibility(VisibilityClass::Account)] #[ReadAlone] #[ShownWith(Permission::MembersMembershipPersonCreate, Permission::MembersMembershipPersonMineCreate)] public ?array $invitations,
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public \DateTimeInterface $createdAt,
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public \DateTimeInterface $updatedAt,
         private ?MembershipRecord $record = null,

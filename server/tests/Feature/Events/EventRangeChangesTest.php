@@ -47,7 +47,7 @@ final class EventRangeChangesTest extends EventsTestCase
     {
         [, $as] = $this->admin();
         $run = $this->runOf(4);
-        $this->callOperationFromRead('POST', '/api/v1/events/'.$run[2]->public_id.'/cancellation', ['reason' => 'The room is closed.'], $as)->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/events/'.$run[2]->public_id.'/cancel', ['reason' => 'The room is closed.'], $as)->assertStatus(200);
         $this->travelTo($this->stored(EventMeeting::class)->where('event_id', $run[0]->id)->sole()->starts_at->addHour());
         [, $as] = $this->admin();
         $this->hooks->announced = [];
@@ -94,7 +94,7 @@ final class EventRangeChangesTest extends EventsTestCase
         $this->callOperationFromRead('PATCH', '/api/v1/events/'.$run[1]->public_id, ['note' => 'Bring a lamp.', 'range' => 'allEvents'], $as)->assertStatus(200);
         $this->assertSame([1200, 300, 300, 300], $this->windowsOf($run), 'A change naming no access leaves each event\'s own.');
 
-        $this->callOperationFromRead('POST', '/api/v1/events/'.$run[2]->public_id.'/cancellation', ['reason' => 'The room is closed.'], $as)->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/events/'.$run[2]->public_id.'/cancel', ['reason' => 'The room is closed.'], $as)->assertStatus(200);
         $this->callOperationFromRead('PATCH', '/api/v1/events/'.$run[3]->public_id, ['access' => self::window(60), 'range' => 'allEvents'], $as)->assertStatus(200);
         $this->assertSame([60, 60, 300, 60], $this->windowsOf($run), 'A canceled event is left as it is.');
     }
@@ -187,7 +187,7 @@ final class EventRangeChangesTest extends EventsTestCase
     {
         [, $as] = $this->admin();
         $run = $this->runOf(3);
-        $this->callOperationFromRead('POST', '/api/v1/events/'.$run[1]->public_id.'/cancellation', ['reason' => 'The room is closed.'], $as)->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/events/'.$run[1]->public_id.'/cancel', ['reason' => 'The room is closed.'], $as)->assertStatus(200);
 
         $this->callOperationFromRead('PATCH', '/api/v1/events/'.$run[1]->public_id, ['title' => 'Range night, renamed', 'range' => 'allEvents'], $as)
             ->assertStatus(409)->assertJsonPath('error.code', 'eventCanceled');
@@ -268,7 +268,7 @@ final class EventRangeChangesTest extends EventsTestCase
      */
     private function namingAdmin(): array
     {
-        return $this->signedIn([Permission::EventsEventManage, Permission::EventsEventViewAll, Permission::MembersPersonView]);
+        return $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
     }
 
     /**
@@ -309,7 +309,7 @@ final class EventRangeChangesTest extends EventsTestCase
     private function repeated(Event $first, array $recurrence): array
     {
         [, $as] = $this->admin();
-        $this->callOperation('POST', '/api/v1/events/'.$first->public_id.'/repeats', ['recurrence' => $recurrence], [...$as, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])->assertStatus(201);
+        $this->callOperation('POST', '/api/v1/events/'.$first->public_id.'/repeat', ['recurrence' => $recurrence], [...$as, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])->assertStatus(201);
 
         return [$this->fresh($first), ...$this->stored(Event::class)->where('first_of_run_event_id', $first->id)->orderBy('id')->get()->all()];
     }

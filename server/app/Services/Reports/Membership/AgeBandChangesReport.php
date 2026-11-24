@@ -153,11 +153,13 @@ final readonly class AgeBandChangesReport implements ReportDefinition
 
     /**
      * The permission that lists the memberships.
+     *
+     * @return list<Permission>
      */
     #[\Override]
-    public function permission(): Permission
+    public function permissions(): array
     {
-        return Permission::MembersMembershipList;
+        return [Permission::MembersMembershipView];
     }
 
     /**

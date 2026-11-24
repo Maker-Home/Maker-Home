@@ -146,11 +146,13 @@ final readonly class LapsedMembersReport implements ReportDefinition
 
     /**
      * The list of people's permission.
+     *
+     * @return list<Permission>
      */
     #[\Override]
-    public function permission(): Permission
+    public function permissions(): array
     {
-        return $this->people->permission();
+        return $this->people->permissions();
     }
 
     /**

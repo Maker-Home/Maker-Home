@@ -55,7 +55,7 @@ final class MakeFirstPartyKeyTest extends IntegrationKeysTestCase
     {
         $admin = $this->admin(apart: [Permission::SystemCallerAddressState]);
 
-        foreach ([['system.callerAddress.state'], ['system.job.view']] as $permissions) {
+        foreach ([['system.callerAddress.state'], ['system.job.view', 'system.scheduledJob.view']] as $permissions) {
             $this->callOperation('POST', '/api/v1/integrationKeys', ['name' => 'Key', 'permissions' => $permissions], $admin['headers'])
                 ->assertStatus(201)->assertJsonPath('integrationKey.firstParty', false)->assertJsonPath('integrationKey.clientId', null);
         }
@@ -70,7 +70,7 @@ final class MakeFirstPartyKeyTest extends IntegrationKeysTestCase
         foreach ([
             'the mark and no client' => ['permissions' => ['system.callerAddress.state', 'system.signIn.pass']],
             'a frontend\'s key with no mark and a client' => ['permissions' => ['system.callerAddress.state'], 'clientId' => $client],
-            'a general key and a client' => ['permissions' => ['system.job.view'], 'clientId' => $client],
+            'a general key and a client' => ['permissions' => ['system.job.view', 'system.scheduledJob.view'], 'clientId' => $client],
         ] as $what => $body) {
             $this->callOperation('POST', '/api/v1/integrationKeys', ['name' => 'Refused', ...$body], $admin['headers'])
                 ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['clientId']]]);
@@ -84,7 +84,7 @@ final class MakeFirstPartyKeyTest extends IntegrationKeysTestCase
         $admin = $this->admin(apart: [Permission::SystemCallerAddressState, Permission::SystemSignInPass]);
         $client = $this->client()->public_id;
 
-        foreach ([['system.signIn.pass'], ['system.signIn.pass', 'system.job.view'], ['system.callerAddress.state', 'system.signIn.pass', 'system.job.view']] as $permissions) {
+        foreach ([['system.signIn.pass'], ['system.signIn.pass', 'system.job.view', 'system.scheduledJob.view'], ['system.callerAddress.state', 'system.signIn.pass', 'system.job.view', 'system.scheduledJob.view']] as $permissions) {
             $this->callOperation('POST', '/api/v1/integrationKeys', ['name' => 'Refused', 'permissions' => $permissions, 'clientId' => $client], $admin['headers'])
                 ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['permissions']]]);
         }
@@ -167,7 +167,7 @@ final class MakeFirstPartyKeyTest extends IntegrationKeysTestCase
         $made = $this->makeKey($maker['headers'], ['system.callerAddress.state', 'system.signIn.pass'], ['clientId' => $this->client()->public_id]);
         $withoutTheMark = $this->admin(apart: [Permission::SystemCallerAddressState]);
 
-        $this->callOperation('POST', '/api/v1/integrationKeys/'.$made['id'].'/replacements', headers: $withoutTheMark['headers'])
+        $this->callOperation('POST', '/api/v1/integrationKeys/'.$made['id'].'/replace', headers: $withoutTheMark['headers'])
             ->assertStatus(422)->assertJsonPath('error.code', 'permissionNotHeld');
 
         $this->assertSame($made['id'], $this->app->make(IntegrationKeyVerifier::class)->verify($made['key'], $this->address, null)?->id->value, 'The key keeps its text.');
@@ -183,7 +183,7 @@ final class MakeFirstPartyKeyTest extends IntegrationKeysTestCase
         $replacer = $this->callers->admin();
         $this->app->make(SystemAdmins::class)->make($replacer['person']);
 
-        $replaced = $this->callOperation('POST', '/api/v1/integrationKeys/'.$made['id'].'/replacements', headers: $replacer['headers']);
+        $replaced = $this->callOperation('POST', '/api/v1/integrationKeys/'.$made['id'].'/replace', headers: $replacer['headers']);
 
         $replaced->assertStatus(201)->assertJsonPath('integrationKey.id', $made['id'])->assertJsonPath('integrationKey.firstParty', true)->assertJsonPath('integrationKey.clientId', $client->public_id);
         $verifier = $this->app->make(IntegrationKeyVerifier::class);

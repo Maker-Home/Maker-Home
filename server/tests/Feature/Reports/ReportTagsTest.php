@@ -29,10 +29,10 @@ final class ReportTagsTest extends ReportsTestCase
     use GuardedWrites;
 
     /** What a person who saves views of the list of people holds. */
-    private const array OPENS_PEOPLE = [Permission::ReportsReportRun, Permission::MembersPersonList];
+    private const array OPENS_PEOPLE = [Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView];
 
     /** What an admin who schedules a personal report to a role holds. */
-    private const array SCHEDULER = [Permission::ReportsScheduleManage, Permission::ReportsReportRun, Permission::MembersPersonList, Permission::MembersPersonView, Permission::ReportsPersonalDataExport];
+    private const array SCHEDULER = [Permission::ReportsReportScheduleCreate, Permission::ReportsReportScheduleDelete, Permission::ReportsReportScheduleView, Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::ReportsReportRunExportPersonalData];
 
     #[\Override]
     protected function setUp(): void

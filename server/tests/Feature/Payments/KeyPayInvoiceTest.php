@@ -44,7 +44,7 @@ final class KeyPayInvoiceTest extends PaymentsTestCase
     use GuardedWrites;
 
     /** What a key that charges an invoice of a general fee for its payer is given. */
-    private const array PAYS = [Permission::MoneyInvoicePay, Permission::MoneyBillingRun, Permission::MoneyPaymentView, Permission::MoneyAccountView, Permission::MembersPersonView];
+    private const array PAYS = [Permission::MoneyInvoicePay, Permission::MoneyCheckoutCreate, Permission::MoneyAccountChargeDue, Permission::MoneyMembershipRenewalDelete, Permission::MoneyMembershipRenewalEdit, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MoneyAccountView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView];
 
     public function test_a_key_charges_a_payers_saved_method_once_and_the_charge_is_ordered_by_the_key(): void
     {
@@ -67,7 +67,7 @@ final class KeyPayInvoiceTest extends PaymentsTestCase
         $this->assertSame(PaymentsChargeState::Succeeded, $this->stored(Charge::class)->whereKey($charge->id)->sole()->state);
         $this->assertSame(1, $this->stored(Charge::class)->where('person_id', $payer['person']->id)->count(), 'One charge.');
         $this->assertSame(0, $this->app->make(LedgerReader::class)->view($payer['invoice'])->owed(), 'Paid once.');
-        [, $unseeing] = $this->signedIn([Permission::MoneyPaymentView, Permission::MoneyAccountView, Permission::MembersPersonView]);
+        [, $unseeing] = $this->signedIn([Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MoneyAccountView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $this->callOperation('GET', '/api/v1/charges/'.$charge->public_id, headers: $unseeing)->assertStatus(200)->assertJsonMissingPath('orderedByIntegrationKeyId');
     }
 
@@ -91,8 +91,8 @@ final class KeyPayInvoiceTest extends PaymentsTestCase
         $this->freezeTime();
         $plugin = $this->fakePlugin();
         $payer = $this->payerOwing($plugin, 1500);
-        $noPay = KeysAlone::make($this->app, $this->people, [Permission::MoneyBillingRun, Permission::MoneyPaymentView, Permission::MoneyAccountView, Permission::MembersPersonView]);
-        $noMatter = KeysAlone::make($this->app, $this->people, [Permission::MoneyInvoicePay, Permission::MoneyPaymentView, Permission::MoneyAccountView, Permission::MembersPersonView]);
+        $noPay = KeysAlone::make($this->app, $this->people, [Permission::MoneyAccountChargeDue, Permission::MoneyMembershipRenewalDelete, Permission::MoneyMembershipRenewalEdit, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MoneyAccountView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        $noMatter = KeysAlone::make($this->app, $this->people, [Permission::MoneyInvoicePay, Permission::MoneyCheckoutCreate, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MoneyAccountView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
 
         $this->pay($payer['invoice'], KeysAlone::headers($noPay))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->pay($payer['invoice'], KeysAlone::headers($noMatter))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'money.billing.run');
@@ -195,7 +195,7 @@ final class KeyPayInvoiceTest extends PaymentsTestCase
         return [
             'payInvoiceWithSavedMethod' => [
                 'record' => fn (): string => '/api/v1/invoices/'.$this->payerOwing($plugin, 1500)['invoice']->public_id,
-                'write' => fn (string $read, array $headers): TestResponse => $this->callOperation('POST', $read.'/savedMethodCharges', $this->shownToPay(basename($read), $headers), [...$headers, ...$this->idempotency()]),
+                'write' => fn (string $read, array $headers): TestResponse => $this->callOperation('POST', $read.'/pay', $this->shownToPay(basename($read), $headers), [...$headers, ...$this->idempotency()]),
                 'meanwhile' => function (string $read) use ($invoiceAt): void {
                     $invoice = $invoiceAt($read);
                     $this->assertInstanceOf(InvoiceAdjustment::class, $this->ledger()->adjust($invoice, $this->linesOf($invoice)[0], LedgerAdjustmentType::Waive, 500, 'Waived meanwhile.', ActedBy::system()));
@@ -224,7 +224,7 @@ final class KeyPayInvoiceTest extends PaymentsTestCase
             return $this->payInvoiceFromRead($invoice->public_id, $headers);
         }
 
-        return $this->callOperationFromRead('POST', '/api/v1/invoices/'.$invoice->public_id.'/savedMethodCharges', ['expectedTotal' => ['amount' => $shown, 'currency' => $invoice->currency]], $headers);
+        return $this->callOperationFromRead('POST', '/api/v1/invoices/'.$invoice->public_id.'/pay', ['expectedTotal' => ['amount' => $shown, 'currency' => $invoice->currency]], $headers);
     }
 
     /**

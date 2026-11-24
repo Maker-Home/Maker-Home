@@ -119,7 +119,7 @@ final class SearchNeighborsTest extends SearchTestCase
     public function test_a_group_not_asked_for_the_caller_is_not_found_and_a_narrowed_token_reads_only_the_groups_of_its_areas(): void
     {
         [, $member] = $this->signedIn();
-        [$admin] = $this->signedIn([Permission::MembersPersonList, Permission::EventsEventViewAll]);
+        [$admin] = $this->signedIn([Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::EventsEventView, Permission::EventsEventPublisherView]);
         $person = $this->people->person(name: 'Ada Quillfeather');
         $this->peopleSource->offer($person);
         $ids = $this->events(2, 'Quill night');

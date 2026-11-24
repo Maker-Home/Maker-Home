@@ -53,7 +53,7 @@ final class NoShowsScreensTest extends EventsScreenTestCase
     private const string API_NO_SHOWS = '/api/v1/people/'.self::PERSON.'/noShows';
 
     /** Every permission the pages ask for. */
-    private const array EVERY = [PermissionKey::EventsRegistrationBlockView, PermissionKey::EventsRegistrationBlockDecide];
+    private const array EVERY = [PermissionKey::EventsRegistrationBlockView, PermissionKey::EventsNoShowAppealView, PermissionKey::EventsEventRegistrationClearNoShowExcuse, PermissionKey::EventsEventRegistrationExcuseNoShow, PermissionKey::EventsNoShowAppealDecline, PermissionKey::EventsRegistrationBlockApprove, PermissionKey::EventsRegistrationBlockDecline, PermissionKey::EventsRegistrationBlockEnd];
 
     /**
      * A block as the API answers it: by default one that waits, for two no-shows, 30 days.
@@ -523,10 +523,10 @@ final class NoShowsScreensTest extends EventsScreenTestCase
 
     public function test_the_block_page_drawn_with_the_view_permission_alone_leaves_out_no_control(): void
     {
-        $this->assertControlsDisabledNotLeftOut(self::PAGE, [PermissionKey::EventsRegistrationBlockView], function (): void {
+        $this->assertControlsDisabledNotLeftOut(self::PAGE, [PermissionKey::EventsRegistrationBlockView, PermissionKey::EventsNoShowAppealView], function (): void {
             $this->scriptBlock(self::block());
         });
-        $this->assertControlsDisabledNotLeftOut(self::PAGE, [PermissionKey::EventsRegistrationBlockView], function (): void {
+        $this->assertControlsDisabledNotLeftOut(self::PAGE, [PermissionKey::EventsRegistrationBlockView, PermissionKey::EventsNoShowAppealView], function (): void {
             $this->scriptBlock(self::block('active'));
         });
     }

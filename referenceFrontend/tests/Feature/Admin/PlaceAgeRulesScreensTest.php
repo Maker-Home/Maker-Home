@@ -20,7 +20,7 @@ final class PlaceAgeRulesScreensTest extends AdminScreenTestCase
 {
     public function test_a_tools_card_says_each_bands_line_in_force_with_no_press_of_its_own(): void
     {
-        $this->signInHolding(['access.tool.view', 'access.tool.manage']);
+        $this->signInHolding(['access.tool.view', 'access.tool.create', 'access.tool.delete', 'access.tool.edit']);
         $id = A::id('saw');
         $this->api->answer('GET', '/api/v1/tools/'.$id, 200, self::lines(['notAtAll', 'withGuardian', 'alone']) + PlaceScreensTest::tool('saw', 'Table saw'));
 
@@ -34,7 +34,7 @@ final class PlaceAgeRulesScreensTest extends AdminScreenTestCase
 
     public function test_an_areas_card_says_its_own_lines(): void
     {
-        $this->signInHolding(['access.area.view', 'access.area.manage']);
+        $this->signInHolding(['access.area.view', 'access.area.create', 'access.area.delete', 'access.area.edit']);
         $id = A::id('wood');
         $this->api->answer('GET', '/api/v1/areas/'.$id, 200, ['hardware' => []] + self::lines(['withGuardian', 'withGuardian', 'alone']) + PlaceScreensTest::area('wood', 'Wood shop'));
         $this->api->answer('GET', '/api/v1/areas', 200, A::list([PlaceScreensTest::area('wood', 'Wood shop')]));
@@ -60,7 +60,7 @@ final class PlaceAgeRulesScreensTest extends AdminScreenTestCase
 
     public function test_where_every_line_in_force_is_alone_the_card_says_every_age_is_let_in(): void
     {
-        $this->signInHolding(['access.tool.view', 'access.tool.manage']);
+        $this->signInHolding(['access.tool.view', 'access.tool.create', 'access.tool.delete', 'access.tool.edit']);
         $id = A::id('printer');
         $this->api->answer('GET', '/api/v1/tools/'.$id, 200, self::lines(['alone', 'alone', 'alone']) + PlaceScreensTest::tool('printer', 'Printer'));
 
@@ -81,7 +81,7 @@ final class PlaceAgeRulesScreensTest extends AdminScreenTestCase
 
     public function test_a_deleted_tool_shows_its_card(): void
     {
-        $this->signInHolding(['access.tool.view', 'access.tool.manage']);
+        $this->signInHolding(['access.tool.view', 'access.tool.create', 'access.tool.delete', 'access.tool.edit']);
         $id = A::id('saw');
         $this->api->answer('GET', '/api/v1/tools/'.$id, 200, ['retiredAt' => PlaceScreensTest::moment()] + self::lines(['notAtAll', 'withGuardian', 'alone']) + PlaceScreensTest::tool('saw', 'Table saw'));
 

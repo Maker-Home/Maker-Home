@@ -28,7 +28,7 @@ final class SetUpInPlaceTest extends AdminScreenTestCase
 
     public function test_a_change_of_a_key_closes_its_modal_into_the_head_and_the_facts_redrawn(): void
     {
-        $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.manage']);
+        $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.create', 'system.integrationKey.delete', 'system.integrationKey.edit', 'system.integrationKey.replace']);
         $keyPage = 'http://localhost/admin/keys/'.A::id('door');
         $this->api->answer('PATCH', '/api/v1/integrationKeys/'.A::id('door'), 200, A::integrationKey('door', 'Front door'));
 
@@ -45,7 +45,7 @@ final class SetUpInPlaceTest extends AdminScreenTestCase
 
     public function test_revoke_redraws_the_head_with_nothing_left_to_press_and_the_key_revoked(): void
     {
-        $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.manage']);
+        $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.create', 'system.integrationKey.delete', 'system.integrationKey.edit', 'system.integrationKey.replace']);
         $keyPage = 'http://localhost/admin/keys/'.A::id('door');
         $this->api->answer('DELETE', '/api/v1/integrationKeys/'.A::id('door'), 200, A::integrationKey('door', 'Door reader', revokedAt: A::MOMENT));
 
@@ -76,7 +76,7 @@ final class SetUpInPlaceTest extends AdminScreenTestCase
 
     public function test_the_presses_whose_answer_shows_a_secret_once_are_pages_and_name_no_part(): void
     {
-        $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.manage', 'system.client.view', 'system.client.manage']);
+        $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.create', 'system.integrationKey.delete', 'system.integrationKey.edit', 'system.integrationKey.replace', 'system.client.view', 'system.client.create', 'system.client.delete', 'system.client.edit']);
         $this->api->answer('GET', '/api/v1/integrationKeys', 200, A::list([A::integrationKey('door', 'Door reader')]));
         $this->api->answer('GET', '/api/v1/integrationKeys/'.A::id('door'), 200, A::integrationKey('door', 'Door reader'));
         $this->api->answer('GET', '/api/v1/clients', 200, A::list([A::client('app', 'Sample app')]));
@@ -95,7 +95,7 @@ final class SetUpInPlaceTest extends AdminScreenTestCase
 
     public function test_a_change_of_an_app_closes_its_modal_into_the_head_and_the_addresses_redrawn(): void
     {
-        $this->signInHolding(['system.client.view', 'system.client.manage']);
+        $this->signInHolding(['system.client.view', 'system.client.create', 'system.client.delete', 'system.client.edit']);
         $appPage = 'http://localhost/admin/clients/'.A::id('app');
         $this->api->answer('PATCH', '/api/v1/clients/'.A::id('app'), 200, A::client('app', 'Renamed app', ['https://app.example.org/back']));
 

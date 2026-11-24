@@ -71,7 +71,7 @@ final class KeyBroadcastTest extends BroadcastsTestCase
         $this->callOperation('GET', '/api/v1/broadcasts/'.$broadcast->public_id, headers: $seeing)->assertStatus(200)->assertJsonPath('sendOrderedByIntegrationKeyId', $made->key->public_id);
         $this->callOperation('GET', '/api/v1/broadcasts/'.$broadcast->public_id, headers: $unseeing)->assertStatus(200)->assertJsonMissingPath('sendOrderedByIntegrationKeyId');
 
-        $this->callOperationFromRead('DELETE', '/api/v1/broadcasts/'.$broadcast->public_id.'/send', headers: $seeing)->assertStatus(200)->assertJsonPath('status', 'draft')->assertJsonPath('sendOrderedByIntegrationKeyId', null);
+        $this->callOperationFromRead('POST', '/api/v1/broadcasts/'.$broadcast->public_id.'/cancelSend', headers: $seeing)->assertStatus(200)->assertJsonPath('status', 'draft')->assertJsonPath('sendOrderedByIntegrationKeyId', null);
 
         $canceled = $this->broadcast($broadcast->public_id);
         $this->assertSame([null, null], [$canceled->ordered_by_person_id, $canceled->ordered_by_integration_key_id], 'A canceled send names nobody as its orderer.');
@@ -182,7 +182,7 @@ final class KeyBroadcastTest extends BroadcastsTestCase
      */
     private function send(Broadcast $broadcast, array $headers, ?string $at = null): TestResponse
     {
-        return $this->callOperationFromRead('PUT', '/api/v1/broadcasts/'.$broadcast->public_id.'/send', ['sendAt' => $at ?? now()->addHour()->toIso8601String()], $headers);
+        return $this->callOperationFromRead('POST', '/api/v1/broadcasts/'.$broadcast->public_id.'/send', ['sendAt' => $at ?? now()->addHour()->toIso8601String()], $headers);
     }
 
     /**

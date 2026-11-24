@@ -85,10 +85,10 @@ final readonly class ReadSignatureRequest
     {
         $event = $this->requests->eventOf($request);
         if ($event !== null) {
-            return $this->permissions->forRecord($caller, Permission::EventsRosterView, $event) === true;
+            return $this->permissions->forRecord($caller, [Permission::EventsEventRosterView, Permission::EventsEventRosterMineView], $event) === true;
         }
         $subject = $this->requests->subjectOf($request);
 
-        return $subject !== null && $this->permissions->forRecord($caller, Permission::MembersAgreementRecordPaper, $subject['person']) === true;
+        return $subject !== null && $this->permissions->forRecord($caller, Permission::MembersSignatureRequestView, $subject['person']) === true;
     }
 }

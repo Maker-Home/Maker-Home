@@ -19,7 +19,7 @@ final class CourseCertificationsTest extends CoursesTestCase
     public function test_a_course_sets_what_it_grants_and_requires_whole_and_answers_them_with_what_it_refreshes(): void
     {
         $admin = $this->keeper();
-        [, $as] = $this->signedIn([Permission::EventsCourseManage, Permission::EventsCourseView, Permission::CertificationsCertificationView, Permission::CertificationsCertificationManage]);
+        [, $as] = $this->signedIn([Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete, Permission::EventsCourseView, Permission::CertificationsCertificationView, Permission::CertificationsCertificationCreate, Permission::CertificationsCertificationDelete, Permission::CertificationsCertificationEdit, Permission::CertificationsCertificationDocumentCreate]);
         $other = $this->courses->forMembers()->public_id;
         $saw = $this->certification($admin, ['name' => 'B saw', 'courseId' => $other]);
         $guard = $this->certification($admin, ['name' => 'A guard']);
@@ -45,7 +45,7 @@ final class CourseCertificationsTest extends CoursesTestCase
     public function test_choosing_what_a_course_grants_asks_the_permission_to_manage_certifications_and_requiring_one_it_grants_is_refused(): void
     {
         $admin = $this->keeper();
-        [, $as] = $this->signedIn([Permission::EventsCourseManage, Permission::EventsCourseView, Permission::CertificationsCertificationView]);
+        [, $as] = $this->signedIn([Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete, Permission::EventsCourseView, Permission::CertificationsCertificationView]);
         $course = $this->courses->forMembers()->public_id;
         $grants = $this->certification($admin, ['courseId' => $course]);
         $other = $this->certification($admin);
@@ -68,7 +68,7 @@ final class CourseCertificationsTest extends CoursesTestCase
     public function test_a_certification_a_course_requires_is_not_deleted_and_one_a_course_only_grants_is(): void
     {
         $admin = $this->keeper();
-        [, $as] = $this->signedIn([Permission::EventsCourseManage, Permission::EventsCourseView, Permission::CertificationsCertificationView]);
+        [, $as] = $this->signedIn([Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete, Permission::EventsCourseView, Permission::CertificationsCertificationView]);
         $course = $this->courses->forMembers()->public_id;
         $required = $this->certification($admin);
         $granted = $this->certification($admin, ['courseId' => $course]);
@@ -83,7 +83,7 @@ final class CourseCertificationsTest extends CoursesTestCase
     public function test_a_certification_is_not_given_a_course_that_requires_it(): void
     {
         $admin = $this->keeper();
-        [, $as] = $this->signedIn([Permission::EventsCourseManage, Permission::EventsCourseView, Permission::CertificationsCertificationView]);
+        [, $as] = $this->signedIn([Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete, Permission::EventsCourseView, Permission::CertificationsCertificationView]);
         $course = $this->courses->forMembers()->public_id;
         $required = $this->certification($admin);
         $this->callOperationFromRead('PATCH', '/api/v1/courses/'.$course, ['requiredCertificationIds' => [$required]], $as)->assertStatus(200);
@@ -111,7 +111,7 @@ final class CourseCertificationsTest extends CoursesTestCase
      */
     private function keeper(): array
     {
-        return $this->signedIn([Permission::CertificationsCertificationManage, Permission::CertificationsCertificationView])[1];
+        return $this->signedIn([Permission::CertificationsCertificationCreate, Permission::CertificationsCertificationDelete, Permission::CertificationsCertificationEdit, Permission::CertificationsCertificationDocumentCreate, Permission::CertificationsCertificationView])[1];
     }
 
     /**

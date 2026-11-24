@@ -43,7 +43,7 @@ final readonly class EventAudiences
         if (! $caller->hasToken()) {
             return new CalendarViewer(self::outside($members));
         }
-        $answer = $this->permissions->forRecord($caller, Permission::EventsEventRead, $members);
+        $answer = $this->permissions->forRecord($caller, Permission::EventsEventMineView, $members);
 
         return new CalendarViewer($answer === true ? null : ($answer->code === RefusalCode::AudienceExcludes ? $answer : self::outside($members)));
     }
@@ -60,12 +60,12 @@ final readonly class EventAudiences
      */
     public function readsEveryEvent(Caller $caller): bool
     {
-        if ($caller->isNobody() || ! TokenChoice::admits($caller, Permission::EventsEventViewAll, false)) {
+        if ($caller->isNobody() || ! TokenChoice::admits($caller, Permission::EventsEventView, false)) {
             return false;
         }
 
         // Asked without stamping a use: only giving what no other caller is given stamps it (PRM-8).
-        return $this->reach->holdsForEveryRecordUnstamped($caller, Permission::EventsEventViewAll) === true;
+        return $this->reach->holdsForEveryRecordUnstamped($caller, Permission::EventsEventView) === true;
     }
 
     /**
@@ -76,7 +76,7 @@ final readonly class EventAudiences
      */
     public function readsEveryEventInUse(Caller $caller): bool
     {
-        return $this->readsEveryEvent($caller) && $this->permissions->holdsForEveryRecord($caller, Permission::EventsEventViewAll) === true;
+        return $this->readsEveryEvent($caller) && $this->permissions->holdsForEveryRecord($caller, Permission::EventsEventView) === true;
     }
 
     /**
@@ -92,7 +92,7 @@ final readonly class EventAudiences
     {
         foreach ($events as $event) {
             if ($event->published_at === null || $event->private) {
-                $this->permissions->holdsForEveryRecord($caller, Permission::EventsEventViewAll);
+                $this->permissions->holdsForEveryRecord($caller, Permission::EventsEventView);
 
                 return;
             }

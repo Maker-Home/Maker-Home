@@ -122,7 +122,7 @@ final class EventPurchaseRacesTest extends EventPurchasesTestCase
         $event = $this->openClass(seats: 4, nonmember: 0, member: 0);
         $started = $this->buy($event, $this->nonmember())->assertStatus(201);
         $id = (string) $started->json('purchase.id');
-        $this->callOperationFromRead('POST', '/api/v1/purchases/'.$id.'/completion', ['secret' => (string) $started->json('secret')], ['Idempotency-Key' => 'complete-'.$this->unknownId()->value])->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/purchases/'.$id.'/complete', ['secret' => (string) $started->json('secret')], ['Idempotency-Key' => 'complete-'.$this->unknownId()->value])->assertStatus(200);
         $purchase = $this->stored(Purchase::class)->where('public_id', $id)->sole();
         $registration = $this->stored(Registration::class)->where('purchase_id', $purchase->id)->sole();
         $gate = 'test.gate:twoPresses-'.bin2hex(random_bytes(4));

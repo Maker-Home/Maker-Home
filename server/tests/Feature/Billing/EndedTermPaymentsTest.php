@@ -62,8 +62,8 @@ final class EndedTermPaymentsTest extends CheckoutsTestCase
             ->assertStatus(409)->assertJsonPath('error.code', 'termEnded')
             ->assertJsonPath('error.message', 'What this was for has ended, so it is not paid now. To come back, start a new term.');
         $this->start($invoice, $plugin, $as)->assertStatus(409)->assertJsonPath('error.code', 'termEnded');
-        [, $desk] = $this->signedIn([Permission::MoneyPaymentRecordOutside, Permission::MembersPersonView]);
-        $this->callOperationFromRead('POST', '/api/v1/invoices/'.$invoice->public_id.'/outsidePayments', ['amount' => ['amount' => 2500, 'currency' => self::CURRENCY], 'method' => 'cash', 'receivedOn' => $this->ledgerRows->day(0)], [...$desk, 'Idempotency-Key' => 'cash-'.$this->unknownId()->value])
+        [, $desk] = $this->signedIn([Permission::MoneyInvoiceRecordOutsidePayment, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        $this->callOperationFromRead('POST', '/api/v1/invoices/'.$invoice->public_id.'/recordOutsidePayment', ['amount' => ['amount' => 2500, 'currency' => self::CURRENCY], 'method' => 'cash', 'receivedOn' => $this->ledgerRows->day(0)], [...$desk, 'Idempotency-Key' => 'cash-'.$this->unknownId()->value])
             ->assertStatus(409)->assertJsonPath('error.code', 'termEnded');
 
         $this->work();
@@ -96,8 +96,8 @@ final class EndedTermPaymentsTest extends CheckoutsTestCase
         $this->payInvoiceFromRead($scheduled->public_id, [...$as, 'Idempotency-Key' => 'pay-'.$this->unknownId()->value])
             ->assertStatus(409)->assertJsonPath('error.code', 'termEnded');
         $this->start($scheduled, $plugin, $as)->assertStatus(409)->assertJsonPath('error.code', 'termEnded');
-        [, $desk] = $this->signedIn([Permission::MoneyPaymentRecordOutside, Permission::MembersPersonView]);
-        $this->callOperationFromRead('POST', '/api/v1/invoices/'.$scheduled->public_id.'/outsidePayments', ['amount' => ['amount' => 900, 'currency' => self::CURRENCY], 'method' => 'cash', 'receivedOn' => $this->ledgerRows->day(0)], [...$desk, 'Idempotency-Key' => 'cash-'.$this->unknownId()->value])
+        [, $desk] = $this->signedIn([Permission::MoneyInvoiceRecordOutsidePayment, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        $this->callOperationFromRead('POST', '/api/v1/invoices/'.$scheduled->public_id.'/recordOutsidePayment', ['amount' => ['amount' => 900, 'currency' => self::CURRENCY], 'method' => 'cash', 'receivedOn' => $this->ledgerRows->day(0)], [...$desk, 'Idempotency-Key' => 'cash-'.$this->unknownId()->value])
             ->assertStatus(409)->assertJsonPath('error.code', 'termEnded');
         $ended = $this->app->make(EndedTerms::class);
         $this->assertTrue($ended->hasEndedForGood($this->linesOf($scheduled)[0]), 'A schedule\'s term of an expired tote is voided, though it begins after the tote\'s last paid day.');

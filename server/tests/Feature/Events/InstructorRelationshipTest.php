@@ -59,7 +59,7 @@ final class InstructorRelationshipTest extends EventsTestCase
         $this->teach($own, [$teacher]);
         $caller = $this->callers->caller($teacher);
 
-        foreach ([Permission::EventsEventManage, Permission::EventsEventViewAll, Permission::EventsRegistrationViewAll, Permission::EventsRegistrationManage] as $permission) {
+        foreach ([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView, Permission::EventsEventPurchaseDelete, Permission::EventsEventRegistrationCreate] as $permission) {
             $this->assertNotTrue($this->answers->forRecord($caller, $permission, $own), $permission->value);
         }
     }
@@ -113,7 +113,7 @@ final class InstructorRelationshipTest extends EventsTestCase
     public function test_a_role_at_the_edit_level_in_events_takes_every_events_attendance_without_teaching(): void
     {
         [$own, $sibling] = $this->twoClassesOfOneCourse();
-        [$admin] = $this->signedIn([Permission::EventsAttendanceTake]);
+        [$admin] = $this->signedIn([Permission::EventsEventSubmitAttendance, Permission::EventsEventAttendanceEdit, Permission::EventsEventCheckInDelete, Permission::EventsEventCheckInEdit]);
         $caller = $this->callers->caller($admin);
 
         $this->assertTrue($this->answers->holdsForEveryRecord($caller, Permission::EventsAttendanceTake));

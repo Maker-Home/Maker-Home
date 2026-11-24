@@ -83,9 +83,9 @@ final class PermissionFormsTest extends TestCase
         $text = FormSamples::add($this->router, 'PATCH', '/events/{eventId}/text', 'Events\\ChangeEventText', [CheckPermission::byPath(resource: 'eventText')]);
         $replay = FormSamples::add($this->router, 'POST', '/hooks/{hookId}/replay', 'Hooks\\ReplayHook', [CheckPermission::byPath(resource: 'webhookDelivery')]);
 
-        $this->assertPermissionMissing('events.eventText.edit', $this->call($text));
+        $this->assertPermissionMissing('events.eventText.edit', 'events.eventText.mine.edit', $this->call($text));
         $this->assertPermissionMissing('system.webhookDelivery.replay', $this->call($replay));
-        $this->permissions->hold($this->person, Permission::EventsEventTextEdit);
+        $this->permissions->hold($this->person, Permission::EventsEventTextEdit, Permission::EventsEventTextMineEdit);
         $this->permissions->hold($this->person, Permission::SystemWebhookDeliveryReplay);
         $this->assertSame(200, $this->call($text)->getStatusCode());
         $this->assertSame(200, $this->call($replay)->getStatusCode());

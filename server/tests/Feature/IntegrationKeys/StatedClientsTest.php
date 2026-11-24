@@ -20,7 +20,7 @@ final class StatedClientsTest extends IntegrationKeysTestCase
     public function test_a_name_with_a_version_is_kept_and_shown_and_null_before_any_call(): void
     {
         $admin = $this->admin();
-        $made = $this->makeKey($admin['headers'], ['system.job.view']);
+        $made = $this->makeKey($admin['headers'], ['system.job.view', 'system.scheduledJob.view']);
         $this->read($admin['headers'], $made['id'])->assertJsonPath('clientName', null)->assertJsonPath('clientVersion', null)->assertJsonPath('lastUsedAt', null);
 
         $this->callOperation('GET', '/api/v1/integrationKeys/current', headers: [...$this->withKey($made['key']), 'User-Agent' => 'makerhome-reader/1.4.0 (bench)'])->assertStatus(200);
@@ -34,7 +34,7 @@ final class StatedClientsTest extends IntegrationKeysTestCase
     public function test_a_name_alone_is_kept_with_no_version(): void
     {
         $admin = $this->admin();
-        $made = $this->makeKey($admin['headers'], ['system.job.view']);
+        $made = $this->makeKey($admin['headers'], ['system.job.view', 'system.scheduledJob.view']);
 
         $this->callOperation('GET', '/api/v1/integrationKeys/current', headers: [...$this->withKey($made['key']), 'User-Agent' => 'sampleProgram'])->assertStatus(200);
 
@@ -50,7 +50,7 @@ final class StatedClientsTest extends IntegrationKeysTestCase
             'a version too long' => 'sample/'.str_repeat('9', 33),
             'a mark a token may not hold' => 'sam"ple/1.0',
         ] as $case => $header) {
-            $made = $this->makeKey($admin['headers'], ['system.job.view']);
+            $made = $this->makeKey($admin['headers'], ['system.job.view', 'system.scheduledJob.view']);
 
             $this->callOperation('GET', '/api/v1/integrationKeys/current', headers: [...$this->withKey($made['key']), 'User-Agent' => $header])->assertStatus(200);
 
@@ -58,7 +58,7 @@ final class StatedClientsTest extends IntegrationKeysTestCase
             $this->assertNotNull($read->json('lastUsedAt'), $case);
             $this->assertSame([null, null], [$read->json('clientName'), $read->json('clientVersion')], $case);
         }
-        $missing = $this->makeKey($admin['headers'], ['system.job.view']);
+        $missing = $this->makeKey($admin['headers'], ['system.job.view', 'system.scheduledJob.view']);
         $this->assertNotNull($this->app->make(IntegrationKeyVerifier::class)->verify($missing['key'], $this->address, null));
         $this->read($admin['headers'], $missing['id'])->assertJsonPath('clientName', null)->assertJsonPath('clientVersion', null);
         $this->assertNotNull($this->read($admin['headers'], $missing['id'])->json('lastUsedAt'));
@@ -67,7 +67,7 @@ final class StatedClientsTest extends IntegrationKeysTestCase
     public function test_two_calls_in_ten_seconds_write_once_and_a_call_writes_no_audit_entry(): void
     {
         $admin = $this->admin();
-        $made = $this->makeKey($admin['headers'], ['system.job.view']);
+        $made = $this->makeKey($admin['headers'], ['system.job.view', 'system.scheduledJob.view']);
         $this->travelTo(now()->startOfMinute());
         $entries = DB::table('audit_entries')->count();
 
@@ -86,7 +86,7 @@ final class StatedClientsTest extends IntegrationKeysTestCase
     public function test_a_call_at_the_token_address_keeps_its_client_too(): void
     {
         $admin = $this->admin();
-        $made = $this->makeKey($admin['headers'], ['system.job.view']);
+        $made = $this->makeKey($admin['headers'], ['system.job.view', 'system.scheduledJob.view']);
 
         $this->call('POST', '/oauth/token', ['grant_type' => 'refresh_token', 'client_id' => 'none', 'client_secret' => 'none', 'refresh_token' => 'none'], [], [], [
             'HTTP_ACCEPT' => 'application/json',

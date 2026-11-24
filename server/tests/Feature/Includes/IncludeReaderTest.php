@@ -69,7 +69,7 @@ final class IncludeReaderTest extends PeopleOperationsTestCase
         $this->held->holdNotLive(Permission::MembersPersonList);
         $this->held->holdNotLive(Permission::MembersPersonView);
         $first = $this->sample(SampleInclude::First, Permission::MembersPersonList);
-        $third = $this->sample(SampleInclude::Third, Permission::MessagesRecordView);
+        $third = $this->sample(SampleInclude::Third, Permission::MessagesMessageView, Permission::MessagesMessageMineView);
 
         $included = $this->read([$first, $this->sample(SampleInclude::Second, Permission::MembersPersonView), $third], [SampleInclude::First, SampleInclude::Third]);
 
@@ -125,11 +125,11 @@ final class IncludeReaderTest extends PeopleOperationsTestCase
     {
         $this->held->hold(Permission::MembersPersonList);
         $this->held->hold(Permission::MembersPersonView);
-        $this->held->hold(Permission::MessagesRecordView);
+        $this->held->hold(Permission::MessagesMessageView, Permission::MessagesMessageMineView);
         $throws = new SampleRecordInclude(SampleInclude::First, Permission::MembersPersonList, static fn (): object => throw new \RuntimeException('A secret in the message.'));
         $refuses = new SampleRecordInclude(SampleInclude::Second, Permission::MembersPersonView, static fn (): object => StandardRefusals::notFound());
 
-        $included = $this->read([$throws, $refuses, $this->sample(SampleInclude::Third, Permission::MessagesRecordView)], [SampleInclude::First, SampleInclude::Second, SampleInclude::Third]);
+        $included = $this->read([$throws, $refuses, $this->sample(SampleInclude::Third, Permission::MessagesMessageView, Permission::MessagesMessageMineView)], [SampleInclude::First, SampleInclude::Second, SampleInclude::Third]);
 
         $this->assertSame(['third'], array_keys($included->values));
         $this->assertSame([SampleInclude::First, SampleInclude::Second, SampleInclude::Third], $included->includable, 'One that failed may be asked for again.');

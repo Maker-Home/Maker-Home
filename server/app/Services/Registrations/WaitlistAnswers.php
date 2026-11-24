@@ -44,7 +44,7 @@ final readonly class WaitlistAnswers
      */
     public function read(EventWaitlistEntry $entry, Caller $caller): WaitlistEntryAnswer
     {
-        return $this->of([$entry], true, $this->permissions->holdsForEveryRecord($caller, Permission::EventsRegistrationViewAll) === true)[0];
+        return $this->of([$entry], true, $this->permissions->holdsForEveryRecord($caller, Permission::EventsEventWaitlistEntryView) === true)[0];
     }
 
     /**

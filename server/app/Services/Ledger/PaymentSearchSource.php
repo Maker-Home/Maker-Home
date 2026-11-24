@@ -68,11 +68,13 @@ final readonly class PaymentSearchSource implements SearchSource
     /**
      * The permission its group asks, whose area a personal token its person narrowed must be given for the
      * group to be asked at all (API-18).
+     *
+     * @return list<Permission>
      */
     #[\Override]
-    public function permission(): Permission
+    public function permissions(): array
     {
-        return Permission::MoneyPaymentList;
+        return [Permission::MoneyPaymentView];
     }
 
     /**
@@ -248,7 +250,7 @@ final readonly class PaymentSearchSource implements SearchSource
      */
     private function mayList(Caller $caller): bool
     {
-        return $this->permissions->holdsForEveryRecord($caller, Permission::MoneyPaymentList) === true
+        return $this->permissions->holdsForEveryRecord($caller, Permission::MoneyPaymentView) === true
             && $this->sight->forEveryone($caller) === true;
     }
 }

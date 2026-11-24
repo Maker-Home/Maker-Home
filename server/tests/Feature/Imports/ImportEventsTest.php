@@ -889,8 +889,8 @@ final class ImportEventsTest extends ImportsTestCase
         $class = $this->broughtEvent($source, 'ev-1');
         $permissions = $this->app->make(PermissionFunction::class);
         $caller = $this->app->make(CallerFixture::class)->caller($host);
-        $this->assertTrue($permissions->forRecord($caller, Permission::EventsRosterView, $class), 'The roster of the class they teach.');
-        foreach ([Permission::EventsEventManage, Permission::EventsEventViewAll, Permission::EventsRegistrationViewAll, Permission::EventsRegistrationManage] as $permission) {
+        $this->assertTrue($permissions->forRecord($caller, Permission::EventsEventRosterView, Permission::EventsEventRosterMineView, $class), 'The roster of the class they teach.');
+        foreach ([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView, Permission::EventsEventPurchaseDelete, Permission::EventsEventRegistrationCreate] as $permission) {
             $this->assertNotTrue($permissions->forRecord($caller, $permission, $class), $permission->value);
         }
         $this->assertSame($held, [$this->stored(RoleGrant::class)->where('person_id', $host->id)->count(), $this->stored(CertificationHolding::class)->where('person_id', $host->id)->count()], 'No role and no certification is given.');

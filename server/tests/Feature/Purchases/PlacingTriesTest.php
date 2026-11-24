@@ -132,7 +132,7 @@ final class PlacingTriesTest extends PurchasesTestCase
         $started = $this->purchases->made([0], email: $email);
         $this->type->notGiven = 'The class was removed.';
 
-        $this->callOperationFromRead('POST', '/api/v1/purchases/'.$started->view->purchase->public_id.'/completion', ['secret' => $started->secret])
+        $this->callOperationFromRead('POST', '/api/v1/purchases/'.$started->view->purchase->public_id.'/complete', ['secret' => $started->secret])
             ->assertStatus(503)->assertJsonPath('error.code', RefusalCode::Unavailable->value)->assertJsonPath('error.message', 'This could not be completed. Nothing was charged.');
 
         $this->assertSame(PurchaseState::Open, $this->app->make(Purchases::class)->stateOf($this->stand($started)));

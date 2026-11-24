@@ -137,15 +137,15 @@ final readonly class RecurringItemAnswers
      */
     private function yours(RecurringItemView $view, Caller $caller): RecurringItemYours
     {
-        $mayTake = $this->permissions->forRecord($caller, Permission::MembersRecurringItemTake, $view->holding) === true;
+        $mayTake = $this->permissions->forRecord($caller, [Permission::MembersRecurringItemMineEnd, Permission::MembersRecurringItemMineRenew], $view->holding) === true;
         $renewal = null;
-        if ($mayTake && TokenChoice::admits($caller, Permission::MembersRecurringItemTake, true, ...self::RENEWING_SCOPES)) {
+        if ($mayTake && TokenChoice::admits($caller, Permission::MembersRecurringItemMineRenew, true, ...self::RENEWING_SCOPES)) {
             $price = $this->holdings->renewalPrice($view);
             $renewal = $price instanceof ItemTakePrice && (! $price->charges() || $this->charges->refusal($caller, $view) === null) ? RecurringItemRenewal::of($price) : null;
         }
 
         return new RecurringItemYours(
-            $mayTake && TokenChoice::admits($caller, Permission::MembersRecurringItemTake, true, ...self::ENDING_SCOPES),
+            $mayTake && TokenChoice::admits($caller, Permission::MembersRecurringItemMineEnd, true, ...self::ENDING_SCOPES),
             $renewal,
         );
     }

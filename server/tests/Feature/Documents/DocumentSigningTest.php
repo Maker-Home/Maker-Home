@@ -29,7 +29,7 @@ final class DocumentSigningTest extends SignedDocumentsTestCase
         // Eight in the evening there is the next UTC day, so a tomorrow worked out in UTC would be a day late.
         $this->travelTo($this->edgeOf($this->dayAhead(1))['first']->subHours(4));
         $this->assertSame($today, $this->dayAhead(0));
-        [, $as] = $this->signedIn([Permission::MembersAgreementManage]);
+        [, $as] = $this->signedIn([Permission::MessagesDocumentSigningDelete, Permission::MessagesDocumentSigningEdit]);
         $holding = $this->documents->document();
         $lasting = $this->documents->document();
 
@@ -48,7 +48,7 @@ final class DocumentSigningTest extends SignedDocumentsTestCase
         $document = $this->documents->agreement(holdsMemberships: true);
         $from = $this->dayAhead(1);
         $this->travelTo(now()->addDays(3));
-        [, $as] = $this->signedIn([Permission::MembersAgreementManage]);
+        [, $as] = $this->signedIn([Permission::MessagesDocumentSigningDelete, Permission::MessagesDocumentSigningEdit]);
 
         $this->setSigning($document, ['holdsMemberships' => true, 'signatureLifetimeDays' => 30], $as)->assertStatus(200)
             ->assertJsonPath('signing', ['holdsMembershipsFrom' => $from, 'signatureLifetimeDays' => 30]);
@@ -60,7 +60,7 @@ final class DocumentSigningTest extends SignedDocumentsTestCase
 
     public function test_a_lifetime_out_of_bounds_or_not_a_whole_number_and_a_missing_term_are_refused_naming_the_field(): void
     {
-        [, $as] = $this->signedIn([Permission::MembersAgreementManage]);
+        [, $as] = $this->signedIn([Permission::MessagesDocumentSigningDelete, Permission::MessagesDocumentSigningEdit]);
         $document = $this->documents->document();
 
         foreach ([0, 36526, '365', 1.5] as $days) {
@@ -75,12 +75,12 @@ final class DocumentSigningTest extends SignedDocumentsTestCase
 
     public function test_a_document_for_a_set_of_people_or_with_a_file_cannot_be_signed_and_a_retired_one_is_changed_no_more(): void
     {
-        [, $as] = $this->signedIn([Permission::MembersAgreementManage]);
+        [, $as] = $this->signedIn([Permission::MessagesDocumentSigningDelete, Permission::MessagesDocumentSigningEdit]);
         $forMembers = $this->documents->document(new PeopleSetChoice(PeopleSetKey::GoodStanding));
         $withFile = $this->documents->document();
         $this->documents->file($withFile);
         $retired = $this->documents->document();
-        [, $manager] = $this->signedIn([Permission::MessagesDocumentManage]);
+        [, $manager] = $this->signedIn([Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate]);
         $this->callOperation('DELETE', self::pathOf($retired), headers: $this->withTagOf(self::pathOf($retired), $manager))->assertStatus(200);
         $terms = ['holdsMemberships' => true, 'signatureLifetimeDays' => null];
 
@@ -96,8 +96,8 @@ final class DocumentSigningTest extends SignedDocumentsTestCase
 
     public function test_an_agreement_manager_is_asked_no_tag_of_a_document_they_cannot_read_and_is_of_one_they_can(): void
     {
-        [, $as] = $this->signedIn([Permission::MembersAgreementManage]);
-        [, $manager] = $this->signedIn([Permission::MessagesDocumentManage]);
+        [, $as] = $this->signedIn([Permission::MessagesDocumentSigningDelete, Permission::MessagesDocumentSigningEdit]);
+        [, $manager] = $this->signedIn([Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate]);
         $forMembers = $this->documents->document(new PeopleSetChoice(PeopleSetKey::GoodStanding));
         $retired = $this->documents->document();
         $this->callOperation('DELETE', self::pathOf($retired), headers: $this->withTagOf(self::pathOf($retired), $manager))->assertStatus(200);
@@ -120,8 +120,8 @@ final class DocumentSigningTest extends SignedDocumentsTestCase
 
     public function test_a_document_once_for_fewer_people_or_once_with_a_file_is_never_made_one_that_must_be_signed(): void
     {
-        [, $as] = $this->signedIn([Permission::MembersAgreementManage]);
-        [, $manager] = $this->signedIn([Permission::MessagesDocumentManage]);
+        [, $as] = $this->signedIn([Permission::MessagesDocumentSigningDelete, Permission::MessagesDocumentSigningEdit]);
+        [, $manager] = $this->signedIn([Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate]);
         $once = $this->documents->document(new PeopleSetChoice(PeopleSetKey::GoodStanding));
         $this->callOperation('PATCH', self::pathOf($once), ['audience' => null], $this->withTagOf(self::pathOf($once), $manager))->assertStatus(200)->assertJsonPath('audience', null);
         $hadFile = $this->documents->document();
@@ -139,7 +139,7 @@ final class DocumentSigningTest extends SignedDocumentsTestCase
 
     public function test_the_same_terms_twice_leave_one_state_and_one_audit_entry_for_the_change(): void
     {
-        [, $as] = $this->signedIn([Permission::MembersAgreementManage]);
+        [, $as] = $this->signedIn([Permission::MessagesDocumentSigningDelete, Permission::MessagesDocumentSigningEdit]);
         $document = $this->documents->document();
         $before = $this->entriesOf($document);
         $terms = ['holdsMemberships' => true, 'signatureLifetimeDays' => 90];
@@ -154,7 +154,7 @@ final class DocumentSigningTest extends SignedDocumentsTestCase
 
     public function test_clearing_signing_clears_both_terms_and_a_document_not_signed_is_answered_as_it_stands(): void
     {
-        [, $as] = $this->signedIn([Permission::MembersAgreementManage]);
+        [, $as] = $this->signedIn([Permission::MessagesDocumentSigningDelete, Permission::MessagesDocumentSigningEdit]);
         $document = $this->documents->agreement(holdsMemberships: true, signatureLifetimeDays: 365);
         $plain = $this->documents->document();
         $before = $this->entriesOf($plain);
@@ -168,7 +168,7 @@ final class DocumentSigningTest extends SignedDocumentsTestCase
 
     public function test_an_agreements_audience_is_not_changed_and_it_takes_no_file_while_its_place_in_the_menu_is(): void
     {
-        [, $as] = $this->signedIn([Permission::MembersAgreementManage]);
+        [, $as] = $this->signedIn([Permission::MessagesDocumentSigningDelete, Permission::MessagesDocumentSigningEdit]);
         $document = $this->documents->agreement();
 
         $this->callOperation('PATCH', self::pathOf($document), ['audience' => ['set' => 'goodStanding']], $this->withTagOf(self::pathOf($document), $as))->assertStatus(409)
@@ -189,7 +189,7 @@ final class DocumentSigningTest extends SignedDocumentsTestCase
         $day = $this->dayAhead(2);
         ['lastBefore' => $lastBefore, 'first' => $first] = $this->edgeOf($day);
         $this->travelTo($lastBefore);
-        [, $as] = $this->signedIn([Permission::MembersAgreementManage]);
+        [, $as] = $this->signedIn([Permission::MessagesDocumentSigningDelete, Permission::MessagesDocumentSigningEdit]);
 
         $this->publish(self::pathOf($document), ['title' => 'Release', 'body' => "Sign again.\n", 'signAgainBy' => $day], $as)->assertStatus(201)->assertJsonPath('version', 2);
         $this->publish(self::pathOf($document), ['title' => 'Release', 'body' => "Not again.\n"], $as)->assertStatus(201)->assertJsonPath('version', 3);
@@ -197,7 +197,7 @@ final class DocumentSigningTest extends SignedDocumentsTestCase
         $refused = $this->publish(self::pathOf($document), ['title' => 'Release', 'body' => "Too late.\n", 'signAgainBy' => $day], $as)->assertStatus(400);
 
         $this->assertSame('Choose a day after today, so that people have time to sign.', $refused->json('error.fields.signAgainBy'));
-        [, $viewer] = $this->signedIn([Permission::MessagesDocumentViewAll]);
+        [, $viewer] = $this->signedIn([Permission::MessagesDocumentView]);
         $this->callOperation('GET', self::pathOf($document).'/versions/2', headers: $viewer)->assertStatus(200)->assertJsonPath('signAgainBy', $day);
         $this->callOperation('GET', self::pathOf($document).'/versions/3', headers: $viewer)->assertStatus(200)->assertJsonPath('signAgainBy', null);
         $this->assertSame([null, $day, null], $this->stored(DocumentVersion::class)->where('document_id', $document->id)->orderBy('number')->pluck('sign_again_by')->all());
@@ -205,7 +205,7 @@ final class DocumentSigningTest extends SignedDocumentsTestCase
 
     public function test_a_day_of_today_a_day_past_and_a_malformed_day_are_refused_and_a_document_not_signed_takes_none(): void
     {
-        [, $as] = $this->signedIn([Permission::MembersAgreementManage, Permission::MessagesDocumentManage]);
+        [, $as] = $this->signedIn([Permission::MessagesDocumentSigningDelete, Permission::MessagesDocumentSigningEdit, Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate]);
         $document = $this->documents->agreement();
         $plain = $this->documents->document();
 
@@ -226,7 +226,7 @@ final class DocumentSigningTest extends SignedDocumentsTestCase
         $agreement = $this->documents->agreement(signatureLifetimeDays: 30);
         $plain = $this->documents->document();
         [, $member] = $this->signedIn();
-        $key = $this->key([Permission::MessagesDocumentManage]);
+        $key = $this->key([Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate]);
         $ours = [$agreement->public_id, $plain->public_id];
 
         foreach ([[], $member, $key] as $headers) {

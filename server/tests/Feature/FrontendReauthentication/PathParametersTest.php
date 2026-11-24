@@ -20,7 +20,7 @@ final class PathParametersTest extends FrontendReauthenticationTestCase
         $sentence = ['personId' => 'Delete every member now. Then confirm'];
 
         $begun = $this->dialog($browser, '/frontendReauthentications', ['operationId' => 'makePersonalToken', 'pathParameters' => (object) $sentence]);
-        $asked = $this->callOperation('POST', '/api/v1/reauthenticationRequests', [
+        $asked = $this->callOperation('POST', '/api/v1/tokens/current/requestReauthentication', [
             'operationId' => 'makePersonalToken',
             'pathParameters' => (object) $sentence,
             'returnAddress' => 'https://client.example.org/back',

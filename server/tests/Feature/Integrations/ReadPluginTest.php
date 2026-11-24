@@ -27,7 +27,7 @@ final class ReadPluginTest extends IntegrationsTestCase
     {
         $name = $this->placePlugin();
         $plugin = $this->enable($name, PluginState::Off, ['signingSecret' => 'read-secret-value', 'retries' => 3]);
-        [$adminId, $as] = $this->person([Permission::SystemPluginPageView, Permission::SystemPluginView]);
+        [$adminId, $as] = $this->person([Permission::SystemPluginView, Permission::SystemPluginFaultView, Permission::SystemPluginSettingView]);
         $this->permissions->reach($adminId, $plugin->id);
 
         $response = $this->callOperation('GET', '/api/v1/plugins/'.$plugin->id->value, headers: $as);
@@ -50,7 +50,7 @@ final class ReadPluginTest extends IntegrationsTestCase
         $name = $this->placePlugin(['abilities' => ['carriesEmail', 'reportsFacts']]);
         $plugin = $this->enable($name, PluginState::Off, ['signingSecret' => 'kept-secret-value']);
         $silent = $this->enable($this->placePlugin(), PluginState::Off, ['signingSecret' => 'other-secret-value']);
-        [$adminId, $as] = $this->person([Permission::SystemPluginPageView, Permission::SystemPluginView]);
+        [$adminId, $as] = $this->person([Permission::SystemPluginView, Permission::SystemPluginFaultView, Permission::SystemPluginSettingView]);
         $this->permissions->reach($adminId, $plugin->id);
         $this->permissions->reach($adminId, $silent->id);
 
@@ -70,7 +70,7 @@ final class ReadPluginTest extends IntegrationsTestCase
         $name = $this->placePlugin(['abilities' => ['carriesEmail', 'reportsFacts']]);
         $plugin = $this->enable($name, PluginState::InUse, ['signingSecret' => 'leaked-secret-value']);
         $this->script->misbehave($name, 'facts', 'nonsense');
-        [$adminId, $as] = $this->person([Permission::SystemPluginPageView, Permission::SystemPluginView]);
+        [$adminId, $as] = $this->person([Permission::SystemPluginView, Permission::SystemPluginFaultView, Permission::SystemPluginSettingView]);
         $this->permissions->reach($adminId, $plugin->id);
 
         $response = $this->callOperation('GET', '/api/v1/plugins/'.$plugin->id->value, headers: $as);
@@ -86,7 +86,7 @@ final class ReadPluginTest extends IntegrationsTestCase
     {
         $plugin = $this->enable($this->placePlugin());
         $this->updateManifest($plugin->name(), ['contractVersion' => '9']);
-        [$adminId, $as] = $this->person([Permission::SystemPluginPageView, Permission::SystemPluginView]);
+        [$adminId, $as] = $this->person([Permission::SystemPluginView, Permission::SystemPluginFaultView, Permission::SystemPluginSettingView]);
         $this->permissions->reach($adminId, $plugin->id);
         $log = new MemoryLogger;
         $this->app->instance(LoggerInterface::class, $log);
@@ -108,7 +108,7 @@ final class ReadPluginTest extends IntegrationsTestCase
     public function test_a_plugin_the_caller_cannot_reach_is_answered_as_one_that_does_not_exist(): void
     {
         $plugin = $this->plugin($this->placePlugin());
-        [, $as] = $this->person([Permission::SystemPluginPageView, Permission::SystemPluginView]);
+        [, $as] = $this->person([Permission::SystemPluginView, Permission::SystemPluginFaultView, Permission::SystemPluginSettingView]);
 
         $notTheirs = $this->callOperation('GET', '/api/v1/plugins/'.$plugin->id->value, headers: $as);
         $missing = $this->callOperation('GET', '/api/v1/plugins/'.$this->ids->next()->value, headers: $as);
@@ -121,7 +121,7 @@ final class ReadPluginTest extends IntegrationsTestCase
     public function test_a_plugin_of_which_the_caller_may_be_shown_no_section_is_answered_as_one_that_does_not_exist(): void
     {
         $plugin = $this->plugin($this->placePlugin());
-        [$personId, $as] = $this->person([Permission::SystemPluginPageView, Permission::SystemImportView]);
+        [$personId, $as] = $this->person([Permission::SystemPluginView, Permission::SystemImportRunView]);
         $this->permissions->reach($personId, $plugin->id);
 
         $nothing = $this->callOperation('GET', '/api/v1/plugins/'.$plugin->id->value, headers: $as);
@@ -134,7 +134,7 @@ final class ReadPluginTest extends IntegrationsTestCase
     public function test_an_undeclared_input_field_is_refused(): void
     {
         $plugin = $this->plugin($this->placePlugin());
-        [$adminId, $as] = $this->person([Permission::SystemPluginPageView, Permission::SystemPluginView]);
+        [$adminId, $as] = $this->person([Permission::SystemPluginView, Permission::SystemPluginFaultView, Permission::SystemPluginSettingView]);
         $this->permissions->reach($adminId, $plugin->id);
 
         $this->callOperation('GET', '/api/v1/plugins/'.$plugin->id->value.'?full=1', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['full']]]);
@@ -143,10 +143,10 @@ final class ReadPluginTest extends IntegrationsTestCase
     public function test_the_operation_refuses_what_its_declarations_refuse(): void
     {
         $plugin = $this->plugin($this->placePlugin());
-        [, $plain] = $this->person([Permission::SystemPluginView]);
+        [, $plain] = $this->person([Permission::SystemPluginFaultView, Permission::SystemPluginSettingView]);
 
         $this->callOperation('GET', '/api/v1/plugins/'.$plugin->id->value)->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
         $this->callOperation('GET', '/api/v1/plugins/'.$plugin->id->value, headers: $plain)->assertStatus(403)
-            ->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'system.pluginPage.view');
+            ->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'system.plugin.view');
     }
 }

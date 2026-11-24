@@ -104,9 +104,9 @@ final class CertificationRecordsTest extends CertificationsTestCase
         $this->travel(10)->days();
         $admin = $this->keeper();
         $this->grant($admin['headers'], $merged, $id)->assertStatus(200);
-        $made = KeysAlone::make($this->app, $this->people, [Permission::MembersPersonMerge, Permission::MembersPersonView]);
+        $made = KeysAlone::make($this->app, $this->people, [Permission::MembersPersonMerge, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
 
-        $this->callOperation('POST', '/api/v1/people/'.$kept->public_id.'/merges', ['mergedPersonId' => $merged->public_id], $this->withTagOf('/api/v1/people/'.$kept->public_id, ['MH-Integration-Key' => $made->text->text()]))->assertStatus(200);
+        $this->callOperation('POST', '/api/v1/people/'.$kept->public_id.'/merge', ['mergedPersonId' => $merged->public_id], $this->withTagOf('/api/v1/people/'.$kept->public_id, ['MH-Integration-Key' => $made->text->text()]))->assertStatus(200);
 
         $revoked = $this->stored(CertificationHolding::class)->where('public_id', $older)->sole();
         $this->assertNotNull($revoked->revoked_at);
@@ -124,7 +124,7 @@ final class CertificationRecordsTest extends CertificationsTestCase
         $renewal = $this->grant($admin['headers'], $person, $id)->assertStatus(200);
         $this->travel(1)->days();
         $admin = $this->keeper();
-        $this->callOperationFromRead('PUT', '/api/v1/certificationHoldings/'.$first->json('id').'/revocation', ['reason' => 'Revoked for the activity.'], $admin['headers'])->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/certificationHoldings/'.$first->json('id').'/revoke', ['reason' => 'Revoked for the activity.'], $admin['headers'])->assertStatus(200);
         $source = $this->app->make(ActivitySources::class)->sourceOf(ActivityType::Certification);
 
         $lines = $source->lines($person, ActivityBound::newest(), 10);

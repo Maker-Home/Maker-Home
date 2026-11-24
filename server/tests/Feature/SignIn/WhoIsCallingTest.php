@@ -47,7 +47,7 @@ final class WhoIsCallingTest extends IntegrationKeysTestCase
         $read->assertJsonPath('personId', $member['person']->public_id)
             ->assertJsonPath('personName', $member['person']->display_name)
             ->assertJsonPath('signInAddress', $this->signInAddressOf($member['person']))
-            ->assertJsonPath('permissionsHeld', [Permission::MembersWebsiteDirectorySearch->value, Permission::AccessToolView->value, Permission::MembersReferralOwn->value]);
+            ->assertJsonPath('permissionsHeld', [Permission::MembersWebsiteDirectoryView->value, Permission::AccessToolView->value, Permission::MembersPersonReferralView, Permission::MembersReferralCodeEdit->value]);
         $this->assertNotNull($read->json('signInAddress'));
         $this->assertSame('no-store', $read->headers->get('Cache-Control'));
     }

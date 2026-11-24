@@ -30,7 +30,7 @@ final class EventCheckInTabletsScreensTest extends EventsScreenTestCase
 
     public function test_each_tablet_is_drawn_with_where_it_is_and_the_press_its_state_takes(): void
     {
-        $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsEventManage);
+        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['state' => 'published']));
         $this->api->answer('GET', self::TABLETS, 200, ['items' => [
             self::tablet('free', 'Front door tablet', available: true, seen: true),
@@ -63,7 +63,7 @@ final class EventCheckInTabletsScreensTest extends EventsScreenTestCase
 
     public function test_no_tablet_says_none_is_set_up(): void
     {
-        $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsEventManage);
+        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed());
 
         $card = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), CheckInTabletsCard::PART);
@@ -86,7 +86,7 @@ final class EventCheckInTabletsScreensTest extends EventsScreenTestCase
 
     public function test_point_here_redraws_the_card_in_place_or_the_page_whole(): void
     {
-        $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsEventManage);
+        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
         $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['state' => 'published']));
         $this->api->fallback('PUT', self::TABLETS.'/'.A::id('free'), 200, self::tablet('free', 'Front door tablet', pointedHere: true));
         $this->api->answer('GET', self::TABLETS, 200, ['items' => [self::tablet('free', 'Front door tablet', pointedHere: true)]]);
@@ -103,7 +103,7 @@ final class EventCheckInTabletsScreensTest extends EventsScreenTestCase
 
     public function test_release_redraws_the_card_in_place_or_the_page_whole(): void
     {
-        $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsEventManage);
+        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
         $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['state' => 'published']));
         $this->api->fallback('DELETE', self::TABLETS.'/'.A::id('here'), 204);
         $this->api->answer('GET', self::TABLETS, 200, ['items' => [self::tablet('here', 'Shop tablet', available: true)]]);
@@ -120,7 +120,7 @@ final class EventCheckInTabletsScreensTest extends EventsScreenTestCase
 
     public function test_a_refused_point_is_drawn_in_the_tablets_row_in_the_servers_words(): void
     {
-        $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsEventManage);
+        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
         $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['state' => 'published']));
         $this->api->answer('PUT', self::TABLETS.'/'.A::id('free'), 409, A::refusal('takenByAnother', 'Another class took this tablet a moment ago.'));
         $this->api->answer('GET', self::TABLETS, 200, ['items' => [self::tablet('free', 'Front door tablet', available: true)]]);

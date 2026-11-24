@@ -267,11 +267,11 @@ final readonly class RegistrationAnswers
         foreach ($registrations as $registration) {
             $byPerson[$registration->person_id][] = $registration;
         }
-        $mayRead = $this->permissions->forOperation($caller, Permission::MembersAgreementView) === true;
+        $mayRead = $this->permissions->forOperation($caller, Permission::MembersAgreementSignatureView, Permission::MembersAgreementSignatureMineView) === true;
         $toSign = [];
         foreach ($byPerson as $personKey => $theirs) {
             $person = $people[$personKey] ?? throw new \LogicException('A registration names a person on file.');
-            if (! $mayRead || $this->permissions->forRecord($caller, Permission::MembersAgreementView, $person) !== true) {
+            if (! $mayRead || $this->permissions->forRecord($caller, [Permission::MembersAgreementSignatureView, Permission::MembersAgreementSignatureMineView], $person) !== true) {
                 continue;
             }
             $coming = array_values(array_filter($theirs, fn (Registration $registration): bool => $registration->canceled_at === null && ! $this->events->isOver($meetings[$registration->event_id] ?? [])));
@@ -479,7 +479,7 @@ final readonly class RegistrationAnswers
             return null;
         }
         foreach ($granted as $certification) {
-            if ($this->permissions->forRecord($caller, Permission::CertificationsHoldingView, $certification) !== true) {
+            if ($this->permissions->forRecord($caller, [Permission::CertificationsCertificationHoldingView, Permission::CertificationsCertificationHoldingMineView], $certification) !== true) {
                 return null;
             }
         }

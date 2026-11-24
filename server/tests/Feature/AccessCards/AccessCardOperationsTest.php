@@ -187,15 +187,15 @@ final class AccessCardOperationsTest extends AccessCardsTestCase
         $member = $this->callers->signedIn();
         $person = $member['person'];
         $viewer = $this->cardAdmin([], [Area::Members->value => Level::Manage, Area::Access->value => Level::Manage]);
-        $key = $this->makeKey($this->admin([Area::System->value => Level::Manage, Area::Access->value => Level::Manage, Area::Members->value => Level::Manage])['headers'], ['access.check.start']);
+        $key = $this->makeKey($this->admin([Area::System->value => Level::Manage, Area::Access->value => Level::Manage, Area::Members->value => Level::Manage])['headers'], ['access.access.check', 'access.toolSession.end']);
         $body = ['number' => $this->newNumber()];
 
         $this->callOperation('POST', $this->cardsOf($person), $body, $member['headers'])
-            ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'access.accessCard.assign');
+            ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'access.accessCard.create');
         $this->callOperation('POST', $this->cardsOf($person), $body, $viewer['headers'])
-            ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'access.accessCard.assign');
+            ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'access.accessCard.create');
         $this->callOperation('POST', $this->cardsOf($person), $body, $key['headers'])
-            ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'access.accessCard.assign');
+            ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'access.accessCard.create');
         $this->callOperation('POST', $this->cardsOf($person), $body)->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
         $this->assertSame(0, $this->stored(AccessCard::class)->where('person_id', $person->id)->count());
     }
@@ -209,8 +209,8 @@ final class AccessCardOperationsTest extends AccessCardsTestCase
             }
         }
         $this->assertNotNull($role);
-        $this->assertContains(Permission::AccessAccessCardAssign, $role->permissionsApart);
-        $this->assertContains(Permission::AccessAccessCardUnassign, $role->permissionsApart);
+        $this->assertContains(Permission::AccessAccessCardCreate, $role->permissionsApart);
+        $this->assertContains(Permission::AccessAccessCardDelete, Permission::AccessAccessCardMineDelete, $role->permissionsApart);
         $signedIn = $this->callers->admin();
         $made = $this->app->make(RoleService::class)->create(new RoleDefinition('Membership '.$this->ids->next()->value, $role->levels, $role->permissionsApart));
         $this->app->make(RoleGrantService::class)->give($signedIn['person'], $made, null, ActedBy::system());

@@ -16,7 +16,7 @@ use App\Support\Contract\ShownWith;
  * and the page.
  */
 #[Describes('Only the classes whose attendance was submitted in this calendar year, in the organization\'s time zone; this year when left out.', field: 'year')]
-#[Filter('year', shownWith: new ShownWith(Permission::MoneyInstructorPayView))]
+#[Filter('year', shownWith: new ShownWith(Permission::MoneyInstructorEarningView, Permission::MoneyInstructorEarningMineView))]
 final class ListPersonTaughtEventsRequest extends ApiRequest
 {
     use PagedRequest;

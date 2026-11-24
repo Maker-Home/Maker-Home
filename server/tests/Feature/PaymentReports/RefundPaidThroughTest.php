@@ -53,7 +53,7 @@ final class RefundPaidThroughTest extends PaymentReportsTestCase
             ->assertStatus(201)->assertJsonPath('movesPaidThroughBack', true);
         $orderId = (string) $ordered->json('id');
         $this->assertSame([$this->ledgerRows->day(25), Standing::Good], $this->standingOf($term['membership']), 'Nothing moves at the order.');
-        $this->callOperationFromRead('POST', '/api/v1/refundOrders/'.$orderId.'/confirmations', null, [...$as, ...$this->key()])->assertStatus(202);
+        $this->callOperationFromRead('POST', '/api/v1/refundOrders/'.$orderId.'/confirm', null, [...$as, ...$this->key()])->assertStatus(202);
         $this->assertSame([$this->ledgerRows->day(25), Standing::Good], $this->standingOf($term['membership']), 'Nothing moves while the refund is under way.');
         $this->work();
 
@@ -70,7 +70,7 @@ final class RefundPaidThroughTest extends PaymentReportsTestCase
             $term = $this->paidTerm();
             $ordered = $this->callOperationFromRead('POST', $this->orderPath($term['payment']), ['amount' => ['amount' => 2500, 'currency' => self::CURRENCY], 'reason' => 'Back.', ...$answer], [...$as, ...$this->key()])
                 ->assertStatus(201)->assertJsonPath('movesPaidThroughBack', false);
-            $this->callOperationFromRead('POST', '/api/v1/refundOrders/'.$ordered->json('id').'/confirmations', null, [...$as, ...$this->key()])->assertStatus(202);
+            $this->callOperationFromRead('POST', '/api/v1/refundOrders/'.$ordered->json('id').'/confirm', null, [...$as, ...$this->key()])->assertStatus(202);
             $this->work();
 
             $this->assertSame(PaymentReportsRefundState::Succeeded, $this->stored(RefundOrder::class)->where('public_id', (string) $ordered->json('id'))->sole()->state);
@@ -165,6 +165,6 @@ final class RefundPaidThroughTest extends PaymentReportsTestCase
      */
     private function orderPath(Payment $payment): string
     {
-        return '/api/v1/payments/'.$payment->public_id.'/refundOrders';
+        return '/api/v1/payments/'.$payment->public_id.'/refund';
     }
 }

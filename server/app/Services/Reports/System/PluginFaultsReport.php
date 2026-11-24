@@ -131,11 +131,13 @@ final readonly class PluginFaultsReport implements WholeReport
 
     /**
      * The permission that reads the plugins.
+     *
+     * @return list<Permission>
      */
     #[\Override]
-    public function permission(): Permission
+    public function permissions(): array
     {
-        return Permission::SystemPluginView;
+        return [Permission::SystemPluginFaultView];
     }
 
     /**

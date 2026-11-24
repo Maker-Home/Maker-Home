@@ -232,7 +232,7 @@ final readonly class HardwareAnswers
             return $unlocks;
         }
         $standing = $this->keys->keyAndStanding($caller->integrationKeyId);
-        if ($standing === null || $standing[0]->hardware_id === null || in_array(Permission::AccessCheckStart, $standing[1]->held, true)) {
+        if ($standing === null || $standing[0]->hardware_id === null || in_array(Permission::AccessAccessCheck, $standing[1]->held, true)) {
             return $unlocks;
         }
         foreach ($hardware as $index => $piece) {

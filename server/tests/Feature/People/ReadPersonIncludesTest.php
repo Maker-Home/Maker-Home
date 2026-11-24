@@ -158,7 +158,7 @@ final class ReadPersonIncludesTest extends PeopleOperationsTestCase
     public function test_a_key_is_given_each_include_by_its_grant_and_none_waits(): void
     {
         $person = $this->person();
-        $key = $this->key([Permission::MembersPersonView, Permission::MembersAgreementView]);
+        $key = $this->key([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersAgreementSignatureView]);
 
         $answer = $this->read($person, $key, self::ALL)->assertStatus(200);
 

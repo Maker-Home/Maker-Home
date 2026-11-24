@@ -26,7 +26,7 @@ use Tests\Support\IntegrationKeys\KeysAlone;
 final class PeopleRegistrationFiltersTest extends StudentsTestCase
 {
     /** What lets a caller list every person and see standing. */
-    private const array LISTS_EVERYONE = [Permission::MembersPersonList, Permission::MembersPersonView, Permission::CertificationsHoldingView];
+    private const array LISTS_EVERYONE = [Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::CertificationsCertificationHoldingView];
 
     #[\Override]
     protected function setUp(): void
@@ -48,7 +48,7 @@ final class PeopleRegistrationFiltersTest extends StudentsTestCase
         $this->registered($soon, $ended);
         $this->travel(3)->days();
         $all = [$coming, $canceled, $eventCanceled, $ended, $none];
-        [, $as] = $this->signedIn([...self::LISTS_EVERYONE, Permission::EventsRegistrationViewAll]);
+        [, $as] = $this->signedIn([...self::LISTS_EVERYONE, Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView]);
 
         $this->assertSame(self::ids($coming), $this->listedIds($as, $all, 'hasComingRegistration=true'));
         $this->assertEqualsCanonicalizing(self::ids($canceled, $eventCanceled, $ended, $none), $this->listedIds($as, $all, 'hasComingRegistration=false'));
@@ -68,7 +68,7 @@ final class PeopleRegistrationFiltersTest extends StudentsTestCase
                 $this->assertSame($before + 1, $this->refusalsCountedFor($subject), "The {$who}'s refusal on {$path} is counted.");
             }
         }
-        $given = KeysAlone::make($this->app, $this->people, [...self::LISTS_EVERYONE, Permission::EventsRegistrationViewAll]);
+        $given = KeysAlone::make($this->app, $this->people, [...self::LISTS_EVERYONE, Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView]);
         foreach ($this->paths($someone) as $path) {
             $this->callOperation('GET', $path, headers: KeysAlone::headers($given))->assertStatus(200);
         }
@@ -78,7 +78,7 @@ final class PeopleRegistrationFiltersTest extends StudentsTestCase
     {
         $someone = $this->member(null);
         $person = $this->member(null);
-        $this->give($person, [...self::LISTS_EVERYONE, Permission::EventsRegistrationViewAll]);
+        $this->give($person, [...self::LISTS_EVERYONE, Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView]);
         $notLive = $this->notLive($person);
 
         foreach ($this->paths($someone) as $path) {
@@ -91,7 +91,7 @@ final class PeopleRegistrationFiltersTest extends StudentsTestCase
     {
         $someone = $this->member(null);
         [$with, $without] = [$this->member(null), $this->member(null)];
-        $this->give($with, [...self::LISTS_EVERYONE, Permission::EventsRegistrationViewAll]);
+        $this->give($with, [...self::LISTS_EVERYONE, Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView]);
         $this->give($without, self::LISTS_EVERYONE);
         [$withToken, $withoutToken] = [$this->personalToken($with), $this->personalToken($without)];
 

@@ -17,7 +17,7 @@ final class EventPagesTest extends EventsScreenTestCase
 {
     public function test_the_list_shows_every_event_with_its_state_and_offers_new_event_and_book_an_area_to_who_may_manage(): void
     {
-        $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsEventManage);
+        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
         $this->api->answer('GET', '/api/v1/events', 200, A::list([
             self::managed(),
             self::managed(['state' => 'private', 'runEndsOn' => substr(self::at('+60 days'), 0, 10)], ['id' => 'PrivatePrivatePrivate01', 'title' => 'Held for a meeting', 'type' => 'generalEvent', 'course' => null, 'audience' => 'members', 'registration' => 'none']),
@@ -39,7 +39,7 @@ final class EventPagesTest extends EventsScreenTestCase
 
     public function test_an_empty_list_says_what_to_do(): void
     {
-        $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsEventManage);
+        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
         $this->api->answer('GET', '/api/v1/events', 200, A::list([]));
         $this->api->answer('GET', '/api/v1/eventCategories', 200, A::list([]));
 
@@ -72,7 +72,7 @@ final class EventPagesTest extends EventsScreenTestCase
     public function test_the_list_and_an_event_drawn_with_the_view_permission_alone_leave_out_no_control(): void
     {
         foreach ([[self::managed()], []] as $events) {
-            $this->assertControlsDisabledNotLeftOut('/admin/events', [PermissionKey::EventsEventViewAll], function () use ($events): void {
+            $this->assertControlsDisabledNotLeftOut('/admin/events', [PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView], function () use ($events): void {
                 $this->api->answer('GET', '/api/v1/events', 200, A::list($events));
                 $this->api->fallback('GET', '/api/v1/eventCategories', 200, A::list([]));
                 $this->api->fallback('GET', '/api/v1/courses', 200, A::list([]));
@@ -80,7 +80,7 @@ final class EventPagesTest extends EventsScreenTestCase
             });
         }
         foreach ([self::managed(), self::managed([], ['meetings' => []])] as $event) {
-            $this->assertControlsDisabledNotLeftOut('/admin/events/'.self::EVENT, [PermissionKey::EventsEventViewAll, PermissionKey::EventsRegistrationViewAll], function () use ($event): void {
+            $this->assertControlsDisabledNotLeftOut('/admin/events/'.self::EVENT, [PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventPurchaseView, PermissionKey::EventsEventRegistrationView, PermissionKey::EventsEventWaitlistEntryView], function () use ($event): void {
                 $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, $event);
                 $this->api->fallback('GET', '/api/v1/courses/'.self::COURSE.'/instructors', 200, A::list([['etag' => '"r60767608d1518e52b58a9eb4ef381d2d"', 'person' => A::personSummary('blake', 'Blake Example'), 'active' => true]]));
                 $this->api->fallback('GET', '/api/v1/events/'.self::EVENT.'/registrations', 200, A::list([]));
@@ -92,7 +92,7 @@ final class EventPagesTest extends EventsScreenTestCase
 
     public function test_a_draft_offers_publish_edit_start_from_and_cancel_and_no_press_of_its_own_for_its_times(): void
     {
-        $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsEventManage);
+        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed());
 
         $page = $this->get('/admin/events/'.self::EVENT);
@@ -108,7 +108,7 @@ final class EventPagesTest extends EventsScreenTestCase
 
     public function test_a_published_event_is_edited_or_canceled_and_never_published_again(): void
     {
-        $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsEventManage);
+        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['state' => 'published', 'publishedAt' => self::at('-1 hour')], [
             'move' => ['movedAt' => self::at('-10 minutes'), 'reason' => 'The room was needed.'],
         ]));
@@ -121,7 +121,7 @@ final class EventPagesTest extends EventsScreenTestCase
 
     public function test_a_private_event_is_never_offered_publishing(): void
     {
-        $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsEventManage);
+        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['state' => 'private'], ['audience' => 'members', 'registration' => 'none']));
 
         $page = $this->get('/admin/events/'.self::EVENT)->assertOk();
@@ -132,7 +132,7 @@ final class EventPagesTest extends EventsScreenTestCase
 
     public function test_a_canceled_event_shows_why_and_offers_nothing(): void
     {
-        $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsEventManage);
+        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['state' => 'canceled'], [
             'cancellation' => ['canceledAt' => self::at('-5 minutes'), 'reason' => 'The instructor is ill.'],
         ]));
@@ -150,7 +150,7 @@ final class EventPagesTest extends EventsScreenTestCase
 
     public function test_an_event_whose_last_meeting_ended_is_not_moved_published_or_canceled(): void
     {
-        $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsEventManage);
+        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed([], ['over' => true]));
 
         $page = $this->get('/admin/events/'.self::EVENT)->assertOk();
@@ -194,7 +194,7 @@ final class EventPagesTest extends EventsScreenTestCase
 
     public function test_the_menu_offers_events_only_to_who_may_see_every_event_and_the_list_is_not_read_for_anyone_else(): void
     {
-        $this->holding(PermissionKey::EventsCourseView);
+        $this->holding(PermissionKey::EventsCourseView, PermissionKey::EventsCourseMineView);
         $this->api->fallback('GET', '/api/v1/eventCategories', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/courses', 200, A::list([]));
 
@@ -206,7 +206,7 @@ final class EventPagesTest extends EventsScreenTestCase
 
     public function test_an_events_page_is_not_read_for_a_person_whose_role_does_not_read_every_event(): void
     {
-        $this->holding(PermissionKey::EventsCourseView);
+        $this->holding(PermissionKey::EventsCourseView, PermissionKey::EventsCourseMineView);
 
         $this->get('/admin/events/'.self::EVENT)->assertForbidden()->assertSee('You do not have permission to do that.');
 
@@ -245,7 +245,7 @@ final class EventPagesTest extends EventsScreenTestCase
     #[DataProvider('eventPages')]
     public function test_an_admin_page_of_an_event_asks_for_the_role_before_it_reads_anything(string $method, string $path, array $body): void
     {
-        $this->holding(PermissionKey::EventsCourseView, PermissionKey::EventsEventManage);
+        $this->holding(PermissionKey::EventsCourseView, PermissionKey::EventsCourseMineView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
         $before = count($this->api->callsBesideTheOrganization());
 
         $page = $method === 'GET' ? $this->get($path) : $this->post($path, $body);

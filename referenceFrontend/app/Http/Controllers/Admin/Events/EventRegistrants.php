@@ -56,7 +56,7 @@ final readonly class EventRegistrants
     public function of(string $eventId, ?string $cursor): array
     {
         if (! $this->person->holds(PermissionKey::EventsRegistrationViewAll)) {
-            return ['shown' => false, 'mayManage' => $this->person->holds(PermissionKey::EventsRegistrationManage), 'maySendPass' => $this->person->holds(PermissionKey::EventsRegistrationReissuePass), 'paymentOf' => [], 'list' => null, 'refused' => null];
+            return ['shown' => false, 'mayManage' => $this->person->holds(PermissionKey::EventsRegistrationManage), 'maySendPass' => $this->person->holds(PermissionKey::EventsEventRegistrationReissuePass, PermissionKey::EventsEventRegistrationMineReissuePass), 'paymentOf' => [], 'list' => null, 'refused' => null];
         }
         $list = $this->api->listEventRegistrations($eventId, $cursor, self::PAGE);
         $paymentOf = [];
@@ -71,7 +71,7 @@ final readonly class EventRegistrants
         return [
             'shown' => true,
             'mayManage' => $this->person->holds(PermissionKey::EventsRegistrationManage),
-            'maySendPass' => $this->person->holds(PermissionKey::EventsRegistrationReissuePass),
+            'maySendPass' => $this->person->holds(PermissionKey::EventsEventRegistrationReissuePass, PermissionKey::EventsEventRegistrationMineReissuePass),
             'paymentOf' => $paymentOf,
             'list' => $list instanceof Refusal ? null : $list,
             'refused' => $list instanceof Refusal ? $this->refusals->forPerson($list, 'listEventRegistrations') : null,

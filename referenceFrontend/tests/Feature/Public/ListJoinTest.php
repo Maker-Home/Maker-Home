@@ -73,7 +73,7 @@ final class ListJoinTest extends TestCase
      */
     private static function signUps(string $word): string
     {
-        return '/api/v1/mailingLists/'.A::id($word).'/subscriptionRequests';
+        return '/api/v1/mailingLists/'.A::id($word).'/subscribe';
     }
 
     /**
