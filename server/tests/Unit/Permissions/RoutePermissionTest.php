@@ -129,6 +129,25 @@ final class RoutePermissionTest extends TestCase
         ], $failures);
     }
 
+    public function test_a_preview_that_comes_back_to_itself_fails_and_a_route_outside_the_api_is_no_operation(): void
+    {
+        $router = FormSamples::router();
+        FormSamples::add($router, 'GET', '/tools/{toolId}/firstPreview', 'Tools\\PreviewFirst', [CheckPermission::preview('previewSecond')]);
+        FormSamples::add($router, 'GET', '/tools/{toolId}/secondPreview', 'Tools\\PreviewSecond', [CheckPermission::preview('previewFirst')]);
+        $router->addRoute(['DELETE'], 'admin/tools/{toolId}', ['uses' => FormSamples::CONTROLLERS.'Tools\\RetireTool@__invoke'])->middleware([CheckPermission::class.':access.tool.manage']);
+        $routes = new RoutePermission(FormSamples::frame(), $router);
+        $failures = [];
+        foreach (['previewFirst', 'retireTool'] as $previewed) {
+            try {
+                $routes->keyOf('GET', 'api/v1/tools/{toolId}/x', FormSamples::CONTROLLERS.'Tools\\PreviewX', PermissionRoute::of(CheckPermission::preview($previewed)));
+            } catch (\LogicException $failure) {
+                $failures[] = $failure->getMessage();
+            }
+        }
+
+        $this->assertSame(['The preview of previewFirst comes back to itself.', 'No route is the operation retireTool, which a preview names.'], $failures);
+    }
+
     public function test_the_mine_key_beside_an_every_record_key_has_mine_before_its_action(): void
     {
         $this->assertSame('money.invoice.mine.view', RoutePermission::mineKeyOf('money.invoice.view'));

@@ -55,7 +55,8 @@ final class PermissionCatalogueTest extends TestCase
     {
         $operations = [...self::operations(), ...self::read([
             ['GET', '/tools', 'Tools\\ListTools', [CheckPermission::byPath(inGoodStanding: true)]],
-            ['GET', '/tools/{toolId}', 'Tools\\ReadTool', [CheckPermission::byPath(alsoFor: [BuiltInHolder::GoodStanding])]],
+            ['GET', '/tools/{toolId}', 'Tools\\ReadTool', [CheckPermission::byPath(inGoodStanding: true)]],
+            ['GET', '/people/{personId}/referralCode', 'People\\ReadPersonReferralCode', [CheckPermission::byPath(alsoFor: [BuiltInHolder::GoodStanding])]],
             ['GET', '/people/websiteDirectory', 'People\\SearchWebsiteDirectory', [CheckPermission::byPath(onlyFor: [BuiltInHolder::GoodStanding])]],
         ])];
 
@@ -63,7 +64,8 @@ final class PermissionCatalogueTest extends TestCase
 
         $this->assertTrue($catalogues['permissions']['access.tool.view']['heldInGoodStanding']);
         $this->assertArrayNotHasKey('builtIn', $catalogues['permissions']['access.tool.view'], 'Good standing beside a role leaves the key one a role is given.');
-        $this->assertSame(['goodStanding'], $catalogues['permissions']['access.tool.mine.view']['builtInFor'], 'Good standing named as a holder gives the mine key, as a relationship does.');
+        $this->assertSame(['goodStanding'], $catalogues['permissions']['members.referralCode.mine.view']['builtInFor'], 'Good standing named as a holder gives the mine key, as a relationship does.');
+        $this->assertArrayNotHasKey('heldInGoodStanding', $catalogues['permissions']['members.referralCode.view']);
         $this->assertSame(['heldInGoodStanding' => true, 'builtIn' => true, 'builtInFor' => ['goodStanding']],
             array_intersect_key($catalogues['permissions']['members.websiteDirectory.view'], ['heldInGoodStanding' => 1, 'builtIn' => 1, 'builtInFor' => 1, 'row' => 1]), 'Built in alone for good standing alone, the every-record key is built in and on no row.');
         $this->assertSame(['people', 'signIn', 'memberships', 'events', 'tools'], array_column($catalogues['permissionRows'], 'name'));
@@ -103,6 +105,43 @@ final class PermissionCatalogueTest extends TestCase
         }
     }
 
+    public function test_a_resource_s_group_is_the_tag_of_its_collection_or_record_whatever_the_order_of_the_routes(): void
+    {
+        $forwards = $this->catalogue()->catalogues(self::operations())['permissions'];
+        $backwards = $this->catalogue()->catalogues(array_reverse(self::operations()))['permissions'];
+
+        $this->assertSame('people', $forwards['members.person.view']['group']);
+        $this->assertSame('people', $backwards['members.person.view']['group'], 'A custom method filed under another tag does not place its record\'s resource.');
+        $this->assertSame('memberships', $backwards['members.person.sendSetUpLink']['group'], 'A verb is still drawn in the group of its own operation.');
+        $this->assertSame($forwards, $backwards);
+    }
+
+    public function test_one_key_has_one_set_of_holders_across_its_operations(): void
+    {
+        $standing = [...self::operations(), ...self::read([
+            ['GET', '/tools', 'Tools\\ListTools', [CheckPermission::byPath(inGoodStanding: true)]],
+            ['GET', '/tools/{toolId}', 'Tools\\ReadTool', [CheckPermission::byPath()]],
+        ])];
+        $alone = [...self::operations(), ...self::read([
+            ['GET', '/tools', 'Tools\\ListTools', [CheckPermission::byPath()]],
+            ['GET', '/tools/{toolId}', 'Tools\\ReadTool', [CheckPermission::byPath(resource: 'tool', onlyFor: [BuiltInHolder::GoodStanding])]],
+        ])];
+        $signedIn = [...self::operations(), ...self::read([
+            ['GET', '/people/current/tokens', 'People\\ListOwnTokens', [CheckPermission::byPath(onlyFor: [BuiltInHolder::SignedIn])]],
+            ['GET', '/people/{personId}/tokens', 'People\\ListPersonTokens', [CheckPermission::byPath(onlyFor: [Relationship::Own])]],
+        ])];
+        $sameInAnotherOrder = [...self::operations(), ...self::read([
+            ['GET', '/people/{personId}/z', 'People\\ReadPersonZ', [CheckPermission::byPath(resource: 'person', alsoFor: [Relationship::Payer, Relationship::Own])]],
+        ])];
+
+        $this->assertContains('readTool: does not say good standing gives access.tool.view, which listTools does', $this->problems(self::facts(), $standing), 'Good standing given by one operation of a key and not another fails.');
+        $this->assertContains('readTool: builds access.tool.view in alone, which listTools lets a role be given', $this->problems(self::facts(), $alone), 'A key a role can be given, built in alone for good standing elsewhere, fails.');
+        $this->assertContains('listPersonTokens: names other people for members.token.mine.view than listOwnTokens does', $this->problems(self::facts(), $signedIn), 'Any signed-in person is a holder as a relationship is.');
+        $this->assertSame([], $this->problems(self::facts(), $sameInAnotherOrder), 'The same holders named in another order are one set.');
+        $nobody = [...self::operations(), ...self::read([['GET', '/people/{personId}/x', 'People\\ReadPersonX', [CheckPermission::byPath(resource: 'person', onlyFor: [])]]])];
+        $this->assertContains('readPersonX: builds members.person.mine.view in for nobody', $this->problems(self::facts(), $nobody));
+    }
+
     public function test_each_rule_the_facts_and_the_declarations_break_fails_the_generation_by_name(): void
     {
         $facts = self::facts();
@@ -120,12 +159,26 @@ final class PermissionCatalogueTest extends TestCase
             'the second row profileFields of events has nothing under it' => new PermissionFacts(...[...self::factArguments(), 'secondRows' => [...$facts->secondRows, 'events' => ['title' => 'Profile fields', 'resources' => [], 'permissions' => []]]]),
             'the cell people.delete has a sentence and is not drawn' => new PermissionFacts(...[...self::factArguments(), 'cellSentences' => ['people.delete' => 'Delete people.']]),
             'the resource events.timeEntry of events.timeEntry.mine.start has no group: no route names it by its path, and the facts give it none' => new PermissionFacts(...[...self::factArguments(), 'groups' => ['members.dateOfBirth' => 'people']]),
+            'two ticks of the row people are named merge' => new PermissionFacts(...[...self::factArguments(), 'ticks' => [...$facts->ticks, ['tag' => 'people', 'label' => 'Merge', 'permissions' => ['members.person.create'], 'sentence' => '']]]),
+            'members.person.create is drawn in two places: on the tick create and in a cell' => new PermissionFacts(...[...self::factArguments(), 'ticks' => [...$facts->ticks, ['tag' => 'people', 'label' => 'Create', 'permissions' => ['members.person.create'], 'sentence' => '']], 'columns' => ['members.person.create' => 'create']]),
+            'the facts give the resource members.person a group, which its routes place in people' => new PermissionFacts(...[...self::factArguments(), 'groups' => [...$facts->groups, 'members.person' => 'people']]),
+            'the facts\' groups name the resource members.plan, which no operation declares a key of' => new PermissionFacts(...[...self::factArguments(), 'groups' => [...$facts->groups, 'members.plan' => 'memberships']]),
+            'the facts\' groups name the tag plans, which is no tag of the API' => new PermissionFacts(...[...self::factArguments(), 'groups' => ['events.timeEntry' => 'plans', 'members.dateOfBirth' => 'people']]),
+            'the facts\' nouns name the resource members.plan, which no operation declares a key of' => new PermissionFacts(...[...self::factArguments(), 'nouns' => ['members.plan' => 'plans']]),
+            'the facts\' second rows\' resources name the resource members.plan, which no operation declares a key of' => new PermissionFacts(...[...self::factArguments(), 'secondRows' => ['people' => ['title' => 'Sign-in', 'resources' => ['members.secondFactor', 'members.plan'], 'permissions' => ['members.secondFactor.reset']]]]),
+            'the facts\' second rows name the tag plans, which is no tag of the API' => new PermissionFacts(...[...self::factArguments(), 'secondRows' => [...$facts->secondRows, 'plans' => ['title' => 'Prices', 'resources' => [], 'permissions' => []]]]),
+            'the facts\' ticks name the tag plans, which is no tag of the API' => new PermissionFacts(...[...self::factArguments(), 'ticks' => [...$facts->ticks, ['tag' => 'plans', 'label' => 'Create', 'permissions' => ['members.person.create'], 'sentence' => '']]]),
+            'the tick Create is of the tag events, and names members.person.create, which is of the group people' => new PermissionFacts(...[...self::factArguments(), 'ticks' => [...$facts->ticks, ['tag' => 'events', 'label' => 'Create', 'permissions' => ['members.person.create'], 'sentence' => '']]]),
         ];
         foreach ($cases as $problem => $broken) {
             $this->assertContains($problem, $this->problems($broken, self::operations()));
         }
         $differing = [...self::operations(), ...self::read([['GET', '/people/{personId}/x', 'People\\ReadPersonX', [CheckPermission::byPath(resource: 'person', alsoFor: [Relationship::Guardian])]]])];
         $this->assertContains('readPersonX: names other people for members.person.mine.view than readPerson does', $this->problems(self::facts(), $differing));
+        $twoTags = [...self::operations(), ...self::read([['GET', '/people/{personId}', 'Memberships\\ReadMembershipPerson', [CheckPermission::byPath(alsoFor: [Relationship::Own, Relationship::Payer])]]])];
+        $this->assertContains('the resource members.person is named at its collection or record by routes of two tags: people, memberships', $this->problems(self::facts(), $twoTags));
+        $unknownAction = [...self::operations(), ...self::read([['GET', '/people', 'People\\ListPeopleAgain', [CheckPermission::byPath(), AlsoAsks::using('members.person.archive')]]])];
+        $this->assertContains('members.person.archive is declared, and its action archive is neither a standard one nor a verb of the catalogue', $this->problems(self::facts(), $unknownAction), 'A key also asked whose action is no action is named, never thrown.');
     }
 
     /**

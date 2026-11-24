@@ -76,6 +76,12 @@ final readonly class PermissionRoute
     /** The value of a part that is a mark and holds nothing more. */
     public const string MARKED = 'true';
 
+    /** How the word a part names is written: one word in lowerCamelCase. */
+    private const string WORD = '/^[a-z][A-Za-z0-9]*$/';
+
+    /** The parts whose one value is a word: a resource, a record or an operation. */
+    private const array WORD_PARTS = [self::RESOURCE, self::RECORD, self::OPERATION];
+
     /**
      * @param  string  $form  The form's word, one of {@see self::FORMS}.
      * @param  array<string, list<string>>  $parts  Each part by its name, with its values in order.
@@ -91,7 +97,8 @@ final readonly class PermissionRoute
      * @param  list<string>  $values  The middleware's parameters.
      *
      * @throws \InvalidArgumentException When the first is no form's word, or a part is not `name=value`, is
-     *                                   named twice, is not one this form takes, or one it needs is missing.
+     *                                   named twice, is not one this form takes, or one it needs is missing, or
+     *                                   a resource, a record or an operation is not one word, or is `mine`.
      */
     public static function parse(array $values): self
     {
@@ -109,6 +116,9 @@ final readonly class PermissionRoute
                 throw new \InvalidArgumentException("the part {$name} is named twice");
             }
             $parts[$name] = $value === '' ? [] : explode('|', $value);
+            if (in_array($name, self::WORD_PARTS, true) && (count($parts[$name]) !== 1 || preg_match(self::WORD, $parts[$name][0]) !== 1 || $parts[$name][0] === RoutePermission::MINE)) {
+                throw new \InvalidArgumentException("the {$name} '{$value}' is not one word in lowerCamelCase");
+            }
         }
         foreach (self::requiredOf($form) as $name) {
             if (! isset($parts[$name])) {
@@ -127,13 +137,15 @@ final readonly class PermissionRoute
      */
     private static function partsOf(string $form): array
     {
-        $builtIn = [self::ALSO_FOR, self::ONLY_FOR, self::ALSO_FOR_EACH, self::ONLY_FOR_EACH, self::IN_GOOD_STANDING, self::OWN_RECORDS, self::EACH_RECORD, self::NAMING_PERSON];
+        $today = [self::OWN_RECORDS, self::EACH_RECORD, self::NAMING_PERSON];
+        $builtIn = [self::ALSO_FOR, self::ONLY_FOR, self::ALSO_FOR_EACH, self::ONLY_FOR_EACH, self::IN_GOOD_STANDING, ...$today];
 
+        // A preview asks what the operation it names asks, so it is built in for nobody of its own.
         return match ($form) {
             self::BY_PATH => [self::RESOURCE, ...$builtIn],
             self::PART_OF => [self::RECORD, ...$builtIn],
-            self::PREVIEW => [self::OPERATION, ...$builtIn],
-            default => [self::OWN_RECORDS, self::EACH_RECORD, self::NAMING_PERSON],
+            self::PREVIEW => [self::OPERATION, ...$today],
+            default => $today,
         };
     }
 

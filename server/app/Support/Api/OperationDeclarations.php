@@ -107,7 +107,9 @@ use Illuminate\Validation\Rules\In;
  * from the route ({@see RoutePermission}), with whom it is built in for, and the keys the operation also asks
  * ({@see AlsoAsks}). A form it cannot read, a holder that is neither a relationship of the catalogue nor a
  * {@see BuiltInHolder}, a relationship to a path parameter the path does not have, a key it cannot work out,
- * and built in as well beside built in alone are problems, as is a key also asked that is not one.
+ * built in as well beside built in alone, good standing beside built in alone, a holder the path cannot give
+ * and a part's record the path does not name above the part are problems, as is a key also asked that is not
+ * one ({@see self::reachProblems()}).
  */
 final readonly class OperationDeclarations
 {
@@ -777,6 +779,10 @@ final readonly class OperationDeclarations
         if (($form->has(PermissionRoute::ALSO_FOR) || $form->has(PermissionRoute::ALSO_FOR_EACH)) && $form->isBuiltInAlone()) {
             $problems[] = 'builds its permission in as well and alone at once: it declares alsoFor beside onlyFor';
         }
+        if ($form->heldInGoodStanding() && $form->isBuiltInAlone()) {
+            $problems[] = 'declares inGoodStanding beside onlyFor, which asks nothing a role is given: built in alone, good standing is named among onlyFor';
+        }
+        $problems = [...$problems, ...self::reachProblems($route, $form)];
         $classes = $form->has(PermissionRoute::NAMING_PERSON) ? $this->many(VisibilityClass::class, $form->part(PermissionRoute::NAMING_PERSON), 'visibility class', $problems) : [];
         try {
             $key = $this->routePermission->keyOf($route->methods()[0], $route->uri(), (string) $route->getControllerClass(), $form);
@@ -792,6 +798,53 @@ final readonly class OperationDeclarations
         }
 
         return [true, $permission, $form->has(PermissionRoute::OWN_RECORDS), $form->has(PermissionRoute::NAMING_PERSON), $eachRecord, $classes, $key, $form->form, $form->builtInFor(), $form->builtInForEach(), $form->isBuiltInAlone(), $form->heldInGoodStanding()];
+    }
+
+    /**
+     * What a form builds in, or names as its record, that its path cannot give (docs/design.md PRM-15). A
+     * relationship is to a record, so on a path that names no record it reaches nothing, unless the operation's
+     * own code asks each record (`eachRecord`), or, for `own`, it acts on the caller's own records alone
+     * (`ownRecords`), where the person themselves is the caller. Any signed-in person is built in only where the
+     * path names no record, or the operation acts on the caller's own records alone: anywhere else it would give
+     * every signed-in person another's records. A part of a record names the record of the path above its own
+     * part: a word of the path, in the singular, that an id or `current` follows before the part's own word.
+     *
+     * @param  Route  $route  The route.
+     * @param  PermissionRoute  $form  Its form.
+     * @return list<string>
+     */
+    private static function reachProblems(Route $route, PermissionRoute $form): array
+    {
+        $problems = [];
+        $namesRecord = $route->parameterNames() !== [];
+        $eachRecord = $form->has(PermissionRoute::EACH_RECORD);
+        $ownRecords = $form->has(PermissionRoute::OWN_RECORDS);
+        foreach ($form->builtInFor() as $holder) {
+            $relationship = Relationship::tryFrom($holder);
+            if ($relationship !== null && ! $namesRecord && ! $eachRecord && ! ($ownRecords && $relationship === Relationship::Own)) {
+                $problems[] = "builds its permission in for the relationship {$holder}, and its path names no record for it to reach: only eachRecord allows it, or ownRecords for own";
+            }
+            if ($holder === BuiltInHolder::SignedIn->value && $namesRecord && ! $ownRecords) {
+                $problems[] = 'builds its permission in for any signed-in person, and its path names a record: only an operation on the caller\'s own records alone (ownRecords) may';
+            }
+        }
+        if ($form->form === PermissionRoute::PART_OF) {
+            $record = $form->part(PermissionRoute::RECORD)[0] ?? '';
+            $segments = RoutePermission::segments($route->uri());
+            $above = [];
+            for ($at = 0; $at < count($segments) - 2; $at++) {
+                $next = $segments[$at + 1];
+                if (! str_starts_with($segments[$at], '{') && $segments[$at] !== 'current' && (str_starts_with($next, '{') || $next === 'current')) {
+                    $above[] = RoutePermission::singular($segments[$at]);
+                }
+            }
+            $last = $segments === [] ? '' : $segments[count($segments) - 1];
+            if (str_starts_with($last, '{') || $last === 'current' || ! in_array($record, $above, true)) {
+                $problems[] = "declares itself a part of the record {$record}, which is no record its path names above its own part";
+            }
+        }
+
+        return $problems;
     }
 
     /**

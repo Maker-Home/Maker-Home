@@ -233,7 +233,9 @@ final readonly class OperationDescriber
             // the choice that include it by its permission's area and its method (API-18, API-24).
             'x-scopes' => array_values(array_unique(array_map(static fn (TokenScope $scope): string => $scope->value, [
                 ...$declared->scopes,
-                ...(TokenChoice::decides($declared) && $declared->permission !== null ? TokenChoice::entriesIncluding($declared->permission, $declared->method !== 'GET') : []),
+                // Read from the key, never from the catalogue the process loaded, so a new key's entries are written
+                // on the run that adds it.
+                ...(TokenChoice::decides($declared) && $declared->permissionKey !== null ? TokenChoice::entriesIncluding($declared->permissionKey, $declared->method !== 'GET') : []),
             ]))),
             // A permission held through a relationship reaches the caller's own records alone.
             ...($declared->ownRecordsOnly ? ['x-ownRecords' => true] : []),

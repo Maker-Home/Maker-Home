@@ -44,6 +44,9 @@ final class RoutePermission
     /** @var array<string, string> The key each previewed operation asks, by its id, once worked out. */
     private array $previewed = [];
 
+    /** @var array<string, true> The previewed operations whose key is being worked out now, by their id. */
+    private array $previewing = [];
+
     /**
      * @param  ContractFrame  $frame  The tags, with the area of each.
      * @param  ?Router  $router  The router whose routes a preview's operation is found among; none where no
@@ -200,15 +203,24 @@ final class RoutePermission
      *
      * @param  string  $operationId  The operation's id.
      *
-     * @throws \LogicException When no route of the router is that operation's, or it declares no form.
+     * @throws \LogicException When no operation's route under the prefix is that operation's, it declares no
+     *                         permission, or the previews it leads through come back to it.
      */
     private function previewKey(string $operationId): string
     {
-        foreach ($this->router?->getRoutes()->getRoutes() ?? [] as $route) {
-            $controller = (string) $route->getControllerClass();
-            if (lcfirst(substr((string) strrchr('\\'.$controller, '\\'), 1)) === $operationId) {
-                return $this->keyOfRoute($route) ?? throw new \LogicException("The operation {$operationId}, which a preview names, declares no form of its permission.");
+        if (isset($this->previewing[$operationId])) {
+            throw new \LogicException("The preview of {$operationId} comes back to itself.");
+        }
+        $this->previewing[$operationId] = true;
+        try {
+            foreach ($this->router?->getRoutes()->getRoutes() ?? [] as $route) {
+                $controller = (string) $route->getControllerClass();
+                if (str_starts_with($route->uri().'/', self::PREFIX.'/') && lcfirst(substr((string) strrchr('\\'.$controller, '\\'), 1)) === $operationId) {
+                    return $this->keyOfRoute($route) ?? throw new \LogicException("The operation {$operationId}, which a preview names, declares no permission.");
+                }
             }
+        } finally {
+            unset($this->previewing[$operationId]);
         }
 
         throw new \LogicException("No route is the operation {$operationId}, which a preview names.");

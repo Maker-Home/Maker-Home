@@ -147,23 +147,24 @@ final readonly class TokenChoice
     /**
      * The entry an operation falls into by its permission and whether it changes.
      *
-     * @param  Permission  $permission  The permission it declares.
+     * @param  Permission|string  $permission  The permission it declares, or its key, which may be one the catalogue
+     *                                         the process loaded does not hold yet: its area is its first word.
      * @param  bool  $changes  Whether it changes: any method but GET.
      */
-    public static function entryFor(Permission $permission, bool $changes): TokenScope
+    public static function entryFor(Permission|string $permission, bool $changes): TokenScope
     {
-        return TokenScope::entry($permission->area(), $changes);
+        return TokenScope::entry($permission instanceof Permission ? $permission->area() : Area::from(explode('.', $permission)[0]), $changes);
     }
 
     /**
      * The entries that include an operation: its own, and for a read the entry for changing its area too.
      * The entry of the admin work, which a permission only a role or a certification gives asks beside them, is not one of them.
      *
-     * @param  Permission  $permission  The permission it declares.
+     * @param  Permission|string  $permission  The permission it declares, or its key ({@see self::entryFor()}).
      * @param  bool  $changes  Whether it changes.
      * @return list<TokenScope>
      */
-    public static function entriesIncluding(Permission $permission, bool $changes): array
+    public static function entriesIncluding(Permission|string $permission, bool $changes): array
     {
         return $changes ? [self::entryFor($permission, true)] : [self::entryFor($permission, false), self::entryFor($permission, true)];
     }
@@ -202,7 +203,7 @@ final readonly class TokenChoice
      */
     public static function decides(OperationDeclaration $declared): bool
     {
-        return $declared->permission !== null && ! $declared->firstParty && $declared->credentialChange === null
+        return $declared->permissionKey !== null && ! $declared->firstParty && $declared->credentialChange === null
             && in_array(TokenScope::Everything, $declared->scopes, true);
     }
 

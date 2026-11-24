@@ -29,7 +29,7 @@ final class FormSamples
     public const string CONTROLLERS = 'App\\Http\\Controllers\\Api\\';
 
     /**
-     * A frame of the sample tags: tools in access, people in members, events in events, hooks in system.
+     * A frame of the sample tags: tools and areas in access, people in members, events in events, hooks in system.
      */
     public static function frame(): ContractFrame
     {
@@ -37,6 +37,7 @@ final class FormSamples
             'people' => ['area' => Area::Members, 'title' => 'People', 'description' => 'People.'],
             'events' => ['area' => Area::Events, 'title' => 'Events', 'description' => 'Events.'],
             'tools' => ['area' => Area::Access, 'title' => 'Tools', 'description' => 'Tools.'],
+            'areas' => ['area' => Area::Access, 'title' => 'Areas', 'description' => 'Areas.'],
             'hooks' => ['area' => Area::System, 'title' => 'Webhooks', 'description' => 'Webhooks.'],
         ]);
     }

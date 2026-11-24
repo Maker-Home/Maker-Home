@@ -172,32 +172,18 @@ final readonly class CheckPermission
     }
 
     /**
-     * The declaration of a preview that is a read: whatever the operation it names asks. The rest is named as
-     * {@see self::byPath()} names it.
+     * The declaration of a preview that is a read: whatever the operation it names asks. It is built in for
+     * nobody of its own, since what it asks is the other operation's; today's marks beside it are named.
      *
      * @param  string  $operationId  The id of the operation previewed, such as `retireArea`.
-     * @param  ?list<Relationship|BuiltInHolder>  $alsoFor  Built in as well, for any one of these.
-     * @param  ?list<Relationship|BuiltInHolder>  $onlyFor  Built in alone, for any one of these.
-     * @param  ?array<string, Relationship>  $alsoForEach  Built in as well, for the relationship to each path parameter's record.
-     * @param  ?array<string, Relationship>  $onlyForEach  Built in alone, for the relationship to each path parameter's record.
-     * @param  bool  $inGoodStanding  Whether good standing gives the every-record key, beside a role.
      * @param  bool  $ownRecords  Today's mark of an operation on the caller's own records alone.
      * @param  bool  $eachRecord  Today's mark of an operation whose own code asks each record.
      * @param  ?list<VisibilityClass>  $namingPerson  Today's mark of an operation about its path's person.
      */
-    public static function preview(
-        string $operationId,
-        ?array $alsoFor = null,
-        ?array $onlyFor = null,
-        ?array $alsoForEach = null,
-        ?array $onlyForEach = null,
-        bool $inGoodStanding = false,
-        bool $ownRecords = false,
-        bool $eachRecord = false,
-        ?array $namingPerson = null,
-    ): string {
+    public static function preview(string $operationId, bool $ownRecords = false, bool $eachRecord = false, ?array $namingPerson = null): string
+    {
         return PermissionRoute::declare(PermissionRoute::PREVIEW, [PermissionRoute::OPERATION => [$operationId]],
-            $alsoFor, $onlyFor, $alsoForEach, $onlyForEach, $inGoodStanding, $ownRecords, $eachRecord, $namingPerson)->middleware();
+            ownRecords: $ownRecords, eachRecord: $eachRecord, namingPerson: $namingPerson)->middleware();
     }
 
     /**

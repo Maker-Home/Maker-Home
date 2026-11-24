@@ -136,6 +136,34 @@ final readonly class OperationDeclaration
     }
 
     /**
+     * Who holds each key it declares, by the key: whether a role may be given it, and whom the code builds it in
+     * for, in one order whatever order the route names them in. The key it asks is given by a role unless it is
+     * built in alone, and is built in for good standing where good standing gives it; the mine key beside it,
+     * where it is built in as well, is built in for its holders alone. One key has one set of holders, so every
+     * operation that declares a key must say the same of it.
+     *
+     * @return array<string, array{roles: bool, builtIn: list<string|array{forEach: array<string, string>}>}>
+     */
+    public function holdersByKey(): array
+    {
+        if ($this->permissionKey === null) {
+            return [];
+        }
+        $named = array_values(array_unique($this->builtInFor));
+        sort($named, SORT_STRING);
+        $holders = [...$named, ...($this->builtInForEach !== [] ? [['forEach' => $this->builtInForEach]] : [])];
+        if ($this->builtInAlone) {
+            return [$this->permissionKey => ['roles' => false, 'builtIn' => $holders]];
+        }
+        $held = [$this->permissionKey => ['roles' => true, 'builtIn' => $this->heldInGoodStanding ? [BuiltInHolder::GoodStanding->value] : []]];
+        if ($holders !== []) {
+            $held[RoutePermission::mineKeyOf($this->permissionKey)] = ['roles' => false, 'builtIn' => $holders];
+        }
+
+        return $held;
+    }
+
+    /**
      * Whether the operation is public: it requires no permission and consults no scope.
      */
     public function isPublic(): bool

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Contract;
 
 use App\Enums\Catalogue\Verb;
+use App\Enums\Permissions\BuiltInHolder;
 use App\Http\Middleware\PermissionRoute;
 use App\Support\Api\OperationDeclaration;
 use App\Support\Contract\ContractError;
@@ -25,12 +26,14 @@ use App\Support\Permissions\RoutePermission;
  * its own operation. The grid a screen draws (rows, cells, extra ticks and minor verbs) is read from the facts
  * ({@see PermissionFacts}).
  *
- * The generation fails, naming each: a fact for a key no operation declares; a tick whose permissions are of
- * two rows; a tick or a second row that names a built-in permission; a verb's permission a role can be given
- * with neither a tick nor a line among the minor verbs, or both; a permission a role can be given in no cell
- * and on no tick, or in two; a second row that names a resource of another group; a row with nothing under
- * it; a sentence for a cell that is not drawn; a resource with no group; and two operations of one mine key
- * that name different people.
+ * The generation fails, naming each: a fact for a key no operation declares, for a resource no key is of, or
+ * for a tag that is none of the API's; a tick whose permissions are of two rows, or of another group than its
+ * tag; a tick or a second row that names a built-in permission; a verb's permission a role can be given with
+ * neither a tick nor a line among the minor verbs, or both; a permission a role can be given in no cell and on
+ * no tick, or in two; a second row that names a resource of another group; a row with nothing under it; a
+ * sentence for a cell that is not drawn; a resource with no group, or named at its collection or record under
+ * two tags; a key whose action is neither a standard one nor a verb; a key built in for nobody; and two
+ * operations of one key that say otherwise of who holds it ({@see self::holderDisagreements()}).
  */
 final readonly class PermissionCatalogue
 {
@@ -122,22 +125,32 @@ final readonly class PermissionCatalogue
     {
         $problems = [];
         $gathered = self::gather($operations, $problems);
-        $resources = $this->groupsOf($gathered, $operations, $problems);
+        $resources = self::resourceGroups($operations, $this->facts->groups, $problems);
         $keys = [];
         foreach ($gathered as $key => $found) {
             $parts = explode('.', $key);
             $plain = in_array($key, self::NOT_RESOURCE_AND_ACTION, true);
             $resource = count($parts) >= 3 ? $parts[1] : null;
             $action = $plain ? null : $parts[count($parts) - 1];
+            if ($action !== null && ! isset(self::ACTION_WORDS[$action]) && Verb::tryFrom($action) === null) {
+                $problems[] = "{$key} is declared, and its action {$action} is neither a standard one nor a verb of the catalogue";
+
+                continue;
+            }
+            $mine = RoutePermission::isMineKey($key);
+            $holders = $found['held']['builtIn'] ?? [];
             $resourceGroup = $resource === null ? null : ($resources[$parts[0].'.'.$resource] ?? null);
             $group = $action !== null && Verb::tryFrom($action) !== null && $found['verbTag'] !== null ? $found['verbTag'] : ($resourceGroup ?? $found['tag']);
-            $keys[$key] = ['area' => $parts[0], 'resource' => $resource, 'action' => $action, 'mine' => count($parts) === 4, 'group' => $group,
-                'builtIn' => $found['builtIn'], 'holders' => $found['holders'], 'goodStanding' => $found['goodStanding'], 'words' => '', 'row' => null, 'column' => null, 'tick' => null];
+            $keys[$key] = ['area' => $parts[0], 'resource' => $resource, 'action' => $action, 'mine' => $mine, 'group' => $group,
+                // Every mine key is built in, and so is an every-record key that nothing a role is given answers.
+                'builtIn' => $mine || ($found['held'] !== null && ! $found['held']['roles']), 'holders' => $holders,
+                // Good standing gives an every-record key where it is among its holders, beside a role or alone.
+                'goodStanding' => ! $mine && in_array(BuiltInHolder::GoodStanding->value, $holders, true), 'words' => '', 'row' => null, 'column' => null, 'tick' => null];
         }
         foreach ($keys as $key => $entry) {
             $keys[$key]['words'] = $this->wordsOf($key, $entry);
         }
-        $this->factProblems($keys, $problems);
+        $this->factProblems($keys, $resources, $problems);
         $rows = $this->grid($keys, $resources, $problems);
         if ($problems !== []) {
             throw new ContractError($problems);
@@ -150,12 +163,13 @@ final readonly class PermissionCatalogue
 
     /**
      * Every key some operation declares, with the tag of the first operation that declares it, the tag of the
-     * first whose own path ends in its verb, whether it is built in (every mine key, and an every-record key an
-     * operation builds in alone), whom it is built in for, and whether good standing gives an every-record key.
+     * first whose own path ends in its verb, and who holds it ({@see OperationDeclaration::holdersByKey()}); null
+     * for a key only `AlsoAsks` names. Operations that disagree on who holds one key, and one built in for
+     * nobody, are problems.
      *
      * @param  list<OperationDeclaration>  $operations  Every operation.
      * @param  list<string>  $problems  The problems met so far.
-     * @return array<string, array{tag: string, verbTag: ?string, holders: list<string|array{forEach: array<string, string>}>, goodStanding: bool, builtIn: bool, by: ?string}>
+     * @return array<string, array{tag: string, verbTag: ?string, held: ?array{roles: bool, builtIn: list<string|array{forEach: array<string, string>}>}}>
      *
      * @param-out list<string> $problems
      */
@@ -164,94 +178,158 @@ final readonly class PermissionCatalogue
         $keys = [];
         foreach ($operations as $operation) {
             $tag = RoutePermission::tagOf($operation->controller);
-            $key = $operation->permissionKey;
-            if ($key !== null) {
-                $verb = RoutePermission::verbOf($operation->method, $operation->path);
-                $verbTag = $verb !== null && str_ends_with($key, '.'.$verb->value) ? $tag : null;
-                $builtIn = $operation->builtInKey();
-                $holders = $operation->builtInHolders();
-                // Good standing gives the every-record key where the route says so beside a role, and where it is
-                // the one holder of an every-record key built in alone.
-                self::add($keys, $key, $tag, $verbTag, $operation->heldInGoodStanding || ($builtIn === $key && ! RoutePermission::isMineKey($key)));
-                if ($builtIn !== null) {
-                    self::add($keys, $builtIn, $tag, $verbTag, builtIn: true);
-                    if ($keys[$builtIn]['by'] !== null && $keys[$builtIn]['holders'] !== $holders) {
-                        $problems[] = "{$operation->operationId}: names other people for {$builtIn} than {$keys[$builtIn]['by']} does";
-                    } elseif ($keys[$builtIn]['by'] === null) {
-                        $keys[$builtIn]['holders'] = $holders;
-                        $keys[$builtIn]['by'] = $operation->operationId;
-                    }
+            $verb = RoutePermission::verbOf($operation->method, $operation->path);
+            foreach ($operation->holdersByKey() as $key => $held) {
+                $keys[$key] ??= ['tag' => $tag, 'verbTag' => null, 'held' => null];
+                $keys[$key]['verbTag'] ??= $verb !== null && str_ends_with($key, '.'.$verb->value) ? $tag : null;
+                if ($held['roles'] || $held['builtIn'] !== []) {
+                    $keys[$key]['held'] ??= $held;
+                } else {
+                    $problems[] = "{$operation->operationId}: builds {$key} in for nobody";
                 }
             }
             foreach ($operation->alsoAsks as $also) {
-                self::add($keys, $also, $tag, null);
+                $keys[$also] ??= ['tag' => $tag, 'verbTag' => null, 'held' => null];
             }
+        }
+        foreach (self::holderDisagreements($operations) as [$operation, $detail]) {
+            $problems[] = "{$operation->operationId}: {$detail}";
         }
 
         return $keys;
     }
 
     /**
-     * Add a key, once, with the tag of the first operation that declares it, and the tag of the first whose own
-     * path ends in its verb.
+     * Each operation that says otherwise of who holds a key than the first operation that declares it: one key,
+     * one set of holders (docs/design.md PRM-15). They disagree where one lets a role be given the key and the
+     * other builds it in alone, where one says good standing gives it beside a role and the other does not, and
+     * where they name other people, a relationship, any signed-in person or good standing. An operation that
+     * builds a key in for nobody is left to its own finding.
      *
-     * @param  array<string, array{tag: string, verbTag: ?string, holders: list<string|array{forEach: array<string, string>}>, goodStanding: bool, builtIn: bool, by: ?string}>  $keys  The keys so far.
-     * @param  string  $key  The key.
-     * @param  string  $tag  The tag of the operation that declares it.
-     * @param  ?string  $verbTag  That tag, where the operation's own path ends in the key's verb.
-     * @param  bool  $goodStanding  Whether the operation says a member in good standing holds the key.
-     * @param  bool  $builtIn  Whether the operation builds the key in, as every mine key is.
-     *
-     * @param-out array<string, array{tag: string, verbTag: ?string, holders: list<string|array{forEach: array<string, string>}>, goodStanding: bool, builtIn: bool, by: ?string}> $keys
+     * @param  list<OperationDeclaration>  $operations  Every operation.
+     * @return list<array{0: OperationDeclaration, 1: string}> Each operation, and what it says otherwise.
      */
-    private static function add(array &$keys, string $key, string $tag, ?string $verbTag, bool $goodStanding = false, bool $builtIn = false): void
+    public static function holderDisagreements(array $operations): array
     {
-        $entry = $keys[$key] ?? ['tag' => $tag, 'verbTag' => null, 'holders' => [], 'goodStanding' => false, 'builtIn' => RoutePermission::isMineKey($key), 'by' => null];
-        $entry['verbTag'] ??= $verbTag;
-        $entry['goodStanding'] = $entry['goodStanding'] || $goodStanding;
-        $entry['builtIn'] = $entry['builtIn'] || $builtIn;
-        $keys[$key] = $entry;
+        $first = [];
+        $found = [];
+        foreach ($operations as $operation) {
+            foreach ($operation->holdersByKey() as $key => $held) {
+                if (! $held['roles'] && $held['builtIn'] === []) {
+                    continue;
+                }
+                if (! isset($first[$key])) {
+                    $first[$key] = [$operation->operationId, $held];
+                } elseif ($first[$key][1] !== $held) {
+                    $found[] = [$operation, self::disagreement($key, $held, ...$first[$key])];
+                }
+            }
+        }
+
+        return $found;
     }
 
     /**
-     * The group of each resource: the tag of the first route that names it by the rule, its own collection or
-     * record, or the group the facts give it.
+     * What one operation says otherwise of who holds a key.
      *
-     * @param  array<string, array{tag: string, verbTag: ?string, holders: list<string|array{forEach: array<string, string>}>, goodStanding: bool, builtIn: bool, by: ?string}>  $gathered  Every key.
+     * @param  string  $key  The key.
+     * @param  array{roles: bool, builtIn: list<string|array{forEach: array<string, string>}>}  $held  Who this operation says holds it.
+     * @param  string  $by  The operation that declared it first.
+     * @param  array{roles: bool, builtIn: list<string|array{forEach: array<string, string>}>}  $was  Who that one says holds it.
+     */
+    private static function disagreement(string $key, array $held, string $by, array $was): string
+    {
+        if ($held['roles'] !== $was['roles']) {
+            return $held['roles'] ? "lets a role be given {$key}, which {$by} builds in alone" : "builds {$key} in alone, which {$by} lets a role be given";
+        }
+        $standing = in_array(BuiltInHolder::GoodStanding->value, $held['builtIn'], true);
+        if ($held['roles'] && $standing !== in_array(BuiltInHolder::GoodStanding->value, $was['builtIn'], true)) {
+            return $standing ? "says good standing gives {$key}, which {$by} does not" : "does not say good standing gives {$key}, which {$by} does";
+        }
+
+        return "names other people for {$key} than {$by} does";
+    }
+
+    /**
+     * The group of each resource some declared key is of, by `area.resource` (docs/design.md API-10): the tag of
+     * the routes that name it by the rule at its own collection or record, whatever order the routes are in; where
+     * none does, the group the facts give it; where none is given, the tag of the custom methods that name it by
+     * their path. Routes of two tags that name one resource at its collection or record, custom methods of two
+     * tags with no group given, a resource with no group, a group the facts give a resource its routes place
+     * already, and one they give a resource no key is of, are problems.
+     *
      * @param  list<OperationDeclaration>  $operations  Every operation.
+     * @param  array<string, string>  $factGroups  The facts' group of a resource no route places, by `area.resource`.
      * @param  list<string>  $problems  The problems met so far.
      * @return array<string, string> The tag, by `area.resource`.
      *
      * @param-out list<string> $problems
      */
-    private function groupsOf(array $gathered, array $operations, array &$problems): array
+    public static function resourceGroups(array $operations, array $factGroups, array &$problems): array
     {
-        $named = [];
+        $asked = [];
+        $byRecord = [];
+        $byVerb = [];
         foreach ($operations as $operation) {
-            if ($operation->permissionForm !== PermissionRoute::BY_PATH || $operation->permissionKey === null) {
-                continue;
+            foreach ([...array_keys($operation->holdersByKey()), ...$operation->alsoAsks] as $key) {
+                $resource = self::resourceOf($key);
+                if ($resource !== null) {
+                    $asked[$resource] ??= $key;
+                }
             }
-            $parts = explode('.', $operation->permissionKey);
-            if (count($parts) >= 3 && $parts[1] === RoutePermission::ruleResource($operation->method, $operation->path)) {
-                $named[$parts[0].'.'.$parts[1]] ??= RoutePermission::tagOf($operation->controller);
+            $resource = $operation->permissionKey === null ? null : self::resourceOf($operation->permissionKey);
+            if ($resource !== null && $operation->permissionForm === PermissionRoute::BY_PATH && explode('.', $resource)[1] === RoutePermission::ruleResource($operation->method, $operation->path)) {
+                $tag = RoutePermission::tagOf($operation->controller);
+                if (RoutePermission::verbOf($operation->method, $operation->path) === null) {
+                    $byRecord[$resource][$tag] = true;
+                } else {
+                    $byVerb[$resource][$tag] = true;
+                }
             }
         }
         $groups = [];
-        foreach (array_keys($gathered) as $key) {
-            $parts = explode('.', $key);
-            if (count($parts) < 3 || in_array($key, self::NOT_RESOURCE_AND_ACTION, true)) {
+        foreach ($asked as $resource => $key) {
+            $tags = array_keys($byRecord[$resource] ?? []);
+            $verbTags = array_keys($byVerb[$resource] ?? []);
+            if (count($tags) > 1) {
+                $problems[] = "the resource {$resource} is named at its collection or record by routes of two tags: ".implode(', ', $tags);
+
                 continue;
             }
-            $resource = $parts[0].'.'.$parts[1];
-            $group = $named[$resource] ?? $this->facts->groups[$resource] ?? null;
+            if ($tags !== [] && isset($factGroups[$resource])) {
+                $problems[] = "the facts give the resource {$resource} a group, which its routes place in {$tags[0]}";
+            }
+            if ($tags === [] && ! isset($factGroups[$resource]) && count($verbTags) > 1) {
+                $problems[] = "the resource {$resource} is named only by custom methods of two tags, ".implode(', ', $verbTags).', and the facts give it no group';
+
+                continue;
+            }
+            $group = $tags[0] ?? $factGroups[$resource] ?? $verbTags[0] ?? null;
             if ($group === null) {
                 $problems[] = "the resource {$resource} of {$key} has no group: no route names it by its path, and the facts give it none";
             } else {
                 $groups[$resource] = $group;
             }
         }
+        foreach (array_keys($factGroups) as $resource) {
+            if (! isset($asked[$resource])) {
+                $problems[] = "the facts' groups name the resource {$resource}, which no operation declares a key of";
+            }
+        }
 
         return $groups;
+    }
+
+    /**
+     * The resource a key is of, as `area.resource`; null for a key that is not a resource and an action.
+     *
+     * @param  string  $key  The key.
+     */
+    private static function resourceOf(string $key): ?string
+    {
+        $parts = explode('.', $key);
+
+        return count($parts) < 3 || in_array($key, self::NOT_RESOURCE_AND_ACTION, true) ? null : $parts[0].'.'.$parts[1];
     }
 
     /**
@@ -283,14 +361,16 @@ final readonly class PermissionCatalogue
     }
 
     /**
-     * Each fact named for a key no operation declares.
+     * Each fact named for a key no operation declares, for a resource no key is of, or for a tag that is none of
+     * the frame's; and each tick whose permissions are of another group than the tag it names.
      *
      * @param  array<string, array<string, mixed>>  $keys  Every key.
+     * @param  array<string, string>  $resources  The group of each resource some key is of.
      * @param  list<string>  $problems  The problems met so far.
      *
      * @param-out list<string> $problems
      */
-    private function factProblems(array $keys, array &$problems): void
+    private function factProblems(array $keys, array $resources, array &$problems): void
     {
         $named = [
             'marks' => array_keys($this->facts->marks),
@@ -306,6 +386,42 @@ final readonly class PermissionCatalogue
             foreach (array_unique($named) as $key) {
                 if (! isset($keys[$key])) {
                     $problems[] = "the facts' {$fact} name {$key}, which no operation declares";
+                }
+            }
+        }
+        $declared = [];
+        foreach ($keys as $entry) {
+            if ($entry['resource'] !== null) {
+                $declared[$entry['area'].'.'.$entry['resource']] = true;
+            }
+        }
+        $byResource = [
+            'nouns' => array_keys($this->facts->nouns),
+            'second rows\' resources' => array_merge([], ...array_map(static fn (array $row): array => $row['resources'], array_values($this->facts->secondRows))),
+        ];
+        foreach ($byResource as $fact => $named) {
+            foreach (array_unique($named) as $resource) {
+                if (! isset($declared[$resource])) {
+                    $problems[] = "the facts' {$fact} name the resource {$resource}, which no operation declares a key of";
+                }
+            }
+        }
+        $byTag = [
+            'groups' => array_values($this->facts->groups),
+            'second rows' => array_keys($this->facts->secondRows),
+            'ticks' => array_column($this->facts->ticks, 'tag'),
+        ];
+        foreach ($byTag as $fact => $named) {
+            foreach (array_unique($named) as $tag) {
+                if (! isset($this->frame->tags[$tag])) {
+                    $problems[] = "the facts' {$fact} name the tag {$tag}, which is no tag of the API";
+                }
+            }
+        }
+        foreach ($this->facts->ticks as $tick) {
+            foreach ($tick['permissions'] as $key) {
+                if (isset($keys[$key]) && $keys[$key]['group'] !== $tick['tag']) {
+                    $problems[] = "the tick {$tick['label']} is of the tag {$tick['tag']}, and names {$key}, which is of the group {$keys[$key]['group']}";
                 }
             }
         }
@@ -407,9 +523,6 @@ final readonly class PermissionCatalogue
                 $problems[] = "{$key} is in no cell and on no tick: its column {$column} is none of ".implode(', ', self::COLUMNS);
 
                 continue;
-            }
-            if ($entry['tick'] === null && $column === null && ! $verb) {
-                $problems[] = "{$key} is in no cell and on no tick";
             }
             if ($entry['tick'] === null && $column !== null) {
                 $keys[$key]['column'] = $column;

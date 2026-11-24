@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Api;
 
+use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
@@ -21,6 +22,7 @@ use Illuminate\Routing\Route;
 use Illuminate\Routing\Router;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Response;
+use Tests\Support\Api\EveryRecordPermissionAnswer;
 use Tests\Support\Api\RecordingRefusedPermissions;
 use Tests\Support\Api\ScriptedPermissionAnswer;
 use Tests\Support\Permissions\FormSamples;
@@ -128,7 +130,7 @@ final class PermissionFormsTest extends TestCase
         $aloneForEach = FormSamples::add($this->router, 'GET', '/events/{eventId}/people/{personId}', 'People\\ReadEventPerson', [CheckPermission::byPath(onlyForEach: ['eventId' => Relationship::Instructor, 'personId' => Relationship::Own])]);
         $also = FormSamples::add($this->router, 'GET', '/people/{personId}/x', 'People\\ReadPersonX', [CheckPermission::byPath(resource: 'person', alsoFor: [Relationship::Own, BuiltInHolder::GoodStanding], alsoForEach: ['personId' => Relationship::Guardian], inGoodStanding: true)]);
 
-        $signedIn = FormSamples::add($this->router, 'GET', '/people/{personId}/tokens', 'People\\ListPersonTokens', [CheckPermission::byPath(onlyFor: [BuiltInHolder::SignedIn])]);
+        $signedIn = FormSamples::add($this->router, 'GET', '/people/{personId}/tokens', 'People\\ListPersonTokens', [CheckPermission::byPath(onlyFor: [BuiltInHolder::SignedIn], ownRecords: true)]);
         $directory = FormSamples::add($this->router, 'GET', '/people/directory', 'People\\SearchDirectory', [CheckPermission::byPath(resource: 'websiteDirectory', onlyFor: [BuiltInHolder::GoodStanding])]);
 
         $this->assertPermissionMissing('members.person.mine.view', $this->call($alone), 'Built in alone, nothing a role is given answers.');
@@ -144,6 +146,15 @@ final class PermissionFormsTest extends TestCase
         $route = FormSamples::add($this->router, 'GET', '/tools', 'Tools\\ListTools', [CheckPermission::byPath(ownRecords: true, eachRecord: true, namingPerson: [VisibilityClass::Admin])]);
 
         $this->assertSame(200, $this->call($route)->getStatusCode());
+    }
+
+    public function test_by_role_alone_asks_whether_the_caller_holds_the_key_for_every_record(): void
+    {
+        $route = FormSamples::add($this->router, 'GET', '/tools', 'Tools\\ListTools', [CheckPermission::byRoleAlone(Permission::AccessToolView)]);
+
+        $this->assertPermissionMissing('access.tool.view', $this->call($route, answers: new EveryRecordPermissionAnswer(false)), 'A caller who holds it only through a relationship is refused, named.');
+        $this->assertCount(1, $this->refusals->counted, 'The refusal is counted.');
+        $this->assertSame(200, $this->call($route, answers: new EveryRecordPermissionAnswer(true))->getStatusCode(), 'A caller who holds it for every record passes.');
     }
 
     public function test_public_asks_nothing_and_no_credential_is_refused_by_every_form(): void
@@ -189,13 +200,14 @@ final class PermissionFormsTest extends TestCase
      *
      * @param  Route  $route  The route.
      * @param  ?Caller  $caller  The caller; the sample person's token when none.
+     * @param  ?PermissionAnswer  $answers  The permission function; the scripted one when none.
      */
-    private function call(Route $route, ?Caller $caller = null): Response
+    private function call(Route $route, ?Caller $caller = null, ?PermissionAnswer $answers = null): Response
     {
         $request = Request::create('/'.$route->uri(), $route->methods()[0]);
         $request->setRouteResolver(static fn (): Route => $route);
         ($caller ?? new Caller(CredentialType::Token, $this->person, PublicId::fromBits(str_repeat("\2", 16)), [TokenScope::Everything]))->keepOn($request);
-        $middleware = new CheckPermission($this->permissions, $this->refusals, new RoutePermission(FormSamples::frame(), $this->router));
+        $middleware = new CheckPermission($answers ?? $this->permissions, $this->refusals, new RoutePermission(FormSamples::frame(), $this->router));
         $declaration = '';
         foreach ($route->middleware() as $entry) {
             if (str_starts_with($entry, CheckPermission::class.':')) {

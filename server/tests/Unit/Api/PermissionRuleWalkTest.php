@@ -7,6 +7,7 @@ namespace Tests\Unit\Api;
 use App\Enums\Catalogue\CredentialChange;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\Relationship;
+use App\Enums\Permissions\BuiltInHolder;
 use App\Http\Middleware\AlsoAsks;
 use App\Http\Middleware\ChangesCredentials;
 use App\Http\Middleware\CheckPermission;
@@ -79,7 +80,7 @@ final class PermissionRuleWalkTest extends TestCase
     {
         $passing = [
             FormSamples::add($this->router, 'GET', '/tools', 'Tools\\ListTools', [CheckPermission::byPath(inGoodStanding: true)]),
-            FormSamples::add($this->router, 'GET', '/tools/{toolId}', 'Tools\\ReadTool', [CheckPermission::byPath(alsoFor: [Relationship::Own])]),
+            FormSamples::add($this->router, 'GET', '/tools/{toolId}', 'Tools\\ReadTool', [CheckPermission::byPath(alsoFor: [Relationship::Own], inGoodStanding: true)]),
             FormSamples::add($this->router, 'POST', '/tools/{toolId}/returnToService', 'Tools\\ReturnToolToService', [CheckPermission::byPath()]),
             FormSamples::add($this->router, 'POST', '/tools/{toolId}/check', 'Tools\\CheckTool', [CheckPermission::allPermissions()]),
             FormSamples::add($this->router, 'PUT', '/tools/{toolId}/hours', 'Tools\\SetToolHours', [CheckPermission::partOf('tool')]),
@@ -91,6 +92,40 @@ final class PermissionRuleWalkTest extends TestCase
         $walk = new PermissionRuleWalk($this->declarations(), new PathRule(['/tools/*/hours' => ['PUT']], [], [], []), ['setToolHours' => PartType::Fact], new PermissionFacts(groups: ['access.toolHours' => 'tools', 'access.area' => 'areas']));
 
         $this->assertSame([], $walk->findings($passing, true));
+    }
+
+    public function test_one_key_one_set_of_holders_a_put_that_creates_two_tags_of_one_resource_and_a_public_controller_each_fail(): void
+    {
+        $routes = [
+            FormSamples::add($this->router, 'GET', '/tools', 'Tools\\ListTools', [CheckPermission::byPath(inGoodStanding: true)]),
+            FormSamples::add($this->router, 'GET', '/tools/{toolId}', 'Tools\\ReadTool', [CheckPermission::byPath()]),
+            FormSamples::add($this->router, 'GET', '/tools/{toolId}/near', 'Tools\\ListToolsNear', [CheckPermission::byPath(resource: 'tool', onlyFor: [BuiltInHolder::GoodStanding])]),
+            FormSamples::add($this->router, 'PUT', '/people/{personId}/guardians/{guardianId}', 'People\\AddGuardian', [CheckPermission::using(Permission::MembersPersonCreate)]),
+            FormSamples::add($this->router, 'GET', '/people', 'People\\ListPeople', [CheckPermission::byPath()]),
+            FormSamples::add($this->router, 'GET', '/rooms', 'Tools\\ListRooms', [CheckPermission::byPath()]),
+            FormSamples::add($this->router, 'GET', '/rooms/{roomId}', 'Areas\\ReadRoom', [CheckPermission::byPath()]),
+            $this->router->addRoute(['GET'], 'api/v1/toolHours', ['uses' => ReadToolHours::class.'@__invoke'])->middleware([
+                OperationDeclarations::GROUP, CheckPermission::public(),
+                ...array_slice(FormSamples::add(FormSamples::router(), 'GET', '/x', 'Tools\\X', [CheckPermission::public()])->middleware(), 2),
+            ]),
+        ];
+
+        $findings = $this->walk()->findings($routes, true);
+
+        $this->assertContains('GET api/v1/tools/{toolId}: does not say good standing gives access.tool.view, which listTools does', $findings);
+        $this->assertContains('GET api/v1/tools/{toolId}/near: builds access.tool.view in alone, which listTools lets a role be given', $findings);
+        $this->assertContains('PUT api/v1/people/{personId}/guardians/{guardianId}: is a PUT that asks members.person.create: an operation that makes a record is a POST to its collection, and a PUT asks edit', $findings);
+        $this->assertContains('the resource access.room is named at its collection or record by routes of two tags: tools, areas', $findings);
+        $this->assertContains('GET api/v1/toolHours: its controller names the permission access.tool.manage, which its route declares neither by its path nor by AlsoAsks', $findings, 'A public operation\'s controller is read too.');
+        $this->assertContains('the facts give the resource members.person a group, which its routes place in people', $this->walkWithGroup()->findings([$routes[4]], true));
+    }
+
+    /**
+     * The walk with a group the facts need not give.
+     */
+    private function walkWithGroup(): PermissionRuleWalk
+    {
+        return new PermissionRuleWalk($this->declarations(), new PathRule([], [], [], []), [], new PermissionFacts(groups: ['members.person' => 'people']));
     }
 
     /**

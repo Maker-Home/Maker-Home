@@ -9,6 +9,7 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\Verb;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\PermissionRoute;
+use App\Services\Contract\PermissionCatalogue;
 use App\Support\Api\OperationDeclaration;
 use App\Support\Api\OperationDeclarations;
 use App\Support\Api\Page;
@@ -33,12 +34,16 @@ use Tests\Support\Standards\StandardsChecker;
  *   a line of that census whose route no longer declares it, one whose path ends in a verb, and one that declares
  *   a credential change;
  * - a verb of the catalogue whose name breaks the rule of a verb's name;
- * - two operations of one mine key that name different people;
+ * - two operations of one key that say otherwise of who holds it: a role, good standing, any signed-in person
+ *   or a relationship ({@see PermissionCatalogue::holderDisagreements()});
  * - a built-in permission that names nobody;
+ * - a PUT whose permission's action is create: an operation that makes a record a client reads under that name
+ *   is a POST to its collection, and a PUT asks edit;
  * - a relationship to a path parameter the path does not have, which the declarations' own problems name
  *   ({@see OperationDeclarations}) and the route walk reports;
  * - a controller whose code names a permission its route declares neither by its path nor by `AlsoAsks`;
- * - a resource with no group;
+ * - a resource with no group, or named at its collection or record under two tags
+ *   ({@see PermissionCatalogue::resourceGroups()});
  * - a tag whose operations ask permissions of two areas, All permissions aside.
  *
  * Today's routes name their keys and break the path rule by design, until every route declares its permission
@@ -98,7 +103,7 @@ final readonly class PermissionRuleWalk
                 $findings[] = "{$where}: {$finding}";
             }
         }
-        $findings = [...$findings, ...$this->partOfFindings($declared), ...$this->mineFindings($declared)];
+        $findings = [...$findings, ...$this->partOfFindings($declared), ...$this->holderFindings($declared)];
         foreach (StandardsChecker::verbFindings(array_map(static fn (Verb $verb): string => $verb->value, Verb::cases())) as $finding) {
             $findings[] = "the verb {$finding->function}: {$finding->detail}";
         }
@@ -120,18 +125,25 @@ final readonly class PermissionRuleWalk
     private function routeFindings(OperationDeclaration $operation, ?PermissionRoute $form, bool $everyRoute): array
     {
         $key = $operation->permissionKey;
-        if ($key === null || ($form === null && ! $everyRoute)) {
+        if ($form === null && ! $everyRoute) {
             return [];
         }
-        $findings = [];
+        // A public operation's controller is read too: a permission its code asks must be declared beside it.
+        $findings = $everyRoute ? $this->undeclaredInCode($operation) : [];
+        if ($key === null) {
+            return $findings;
+        }
         $verb = RoutePermission::verbOf($operation->method, $operation->path);
-        $action = in_array($key, ['system.globalAdmin', 'system.callerAddress.state', 'system.signIn.pass'], true) ? null : substr($key, (int) strrpos($key, '.') + 1);
+        $action = in_array($key, PermissionCatalogue::NOT_RESOURCE_AND_ACTION, true) ? null : substr($key, (int) strrpos($key, '.') + 1);
         if ($form !== null && $form->has(PermissionRoute::RESOURCE) && $form->part(PermissionRoute::RESOURCE)[0] === RoutePermission::ruleResource($operation->method, $operation->path)) {
             $findings[] = "names its resource {$form->part(PermissionRoute::RESOURCE)[0]}, which its path's own word already reads as";
         }
         $methodAction = $verb->value ?? (['GET' => 'view', 'HEAD' => 'view', 'POST' => 'create', 'PUT' => 'edit', 'PATCH' => 'edit', 'DELETE' => 'delete'][$operation->method] ?? '');
         if ($form === null && $action !== $methodAction) {
             $findings[] = "asks {$key}, whose action is not ".($verb !== null ? "its path's verb {$verb->value}" : "its method's, {$methodAction}").', and it declares no form that allows another';
+        }
+        if ($operation->method === 'PUT' && $action === 'create') {
+            $findings[] = "is a PUT that asks {$key}: an operation that makes a record is a POST to its collection, and a PUT asks edit";
         }
         if ($verb !== null && $action !== $verb->value && ($form === null || $form->form !== PermissionRoute::ALL_PERMISSIONS)) {
             $findings[] = "is a custom method whose permission {$key} does not ask its path's verb {$verb->value}";
@@ -140,11 +152,22 @@ final readonly class PermissionRuleWalk
         if ($builtIn && $operation->builtInHolders() === []) {
             $findings[] = "builds {$key} in for nobody";
         }
-        if ($everyRoute) {
-            foreach ($this->namedInCode($operation->controller) as $named) {
-                if ($named !== $key && ! in_array($named, $operation->alsoAsks, true)) {
-                    $findings[] = "its controller names the permission {$named}, which its route declares neither by its path nor by AlsoAsks";
-                }
+
+        return $findings;
+    }
+
+    /**
+     * Each permission a controller's code names that its route declares neither by its path nor by `AlsoAsks`.
+     *
+     * @param  OperationDeclaration  $operation  What it declares.
+     * @return list<string>
+     */
+    private function undeclaredInCode(OperationDeclaration $operation): array
+    {
+        $findings = [];
+        foreach ($this->namedInCode($operation->controller) as $named) {
+            if ($named !== $operation->permissionKey && ! in_array($named, $operation->alsoAsks, true)) {
+                $findings[] = "its controller names the permission {$named}, which its route declares neither by its path nor by AlsoAsks";
             }
         }
 
@@ -188,28 +211,15 @@ final readonly class PermissionRuleWalk
     }
 
     /**
-     * Two operations of one built-in key that name different people.
+     * Two operations of one key that say otherwise of who holds it.
      *
      * @param  list<array{0: Route, 1: OperationDeclaration, 2: ?PermissionRoute}>  $declared  The routes.
      * @return list<string>
      */
-    private function mineFindings(array $declared): array
+    private function holderFindings(array $declared): array
     {
-        $findings = [];
-        $first = [];
-        foreach ($declared as [, $operation]) {
-            $holders = $operation->builtInHolders();
-            $mine = $operation->builtInKey();
-            if ($mine === null) {
-                continue;
-            }
-            if (isset($first[$mine]) && $first[$mine][1] !== $holders) {
-                $findings[] = "{$operation->method} {$operation->path}: names other people for {$mine} than {$first[$mine][0]} does";
-            }
-            $first[$mine] ??= [$operation->operationId, $holders];
-        }
-
-        return $findings;
+        return array_map(static fn (array $found): string => "{$found[0]->method} {$found[0]->path}: {$found[1]}",
+            PermissionCatalogue::holderDisagreements(array_map(static fn (array $entry): OperationDeclaration => $entry[1], $declared)));
     }
 
     /**
@@ -227,33 +237,16 @@ final readonly class PermissionRuleWalk
     }
 
     /**
-     * Each resource a key is of that has no group: no route names it by its path, and the facts give it none.
+     * Each resource a key is of that has no group, or that routes of two tags name at its collection or record,
+     * and each group the facts give that they need not or cannot.
      *
      * @param  list<array{0: Route, 1: OperationDeclaration, 2: ?PermissionRoute}>  $declared  The routes.
      * @return list<string>
      */
     private function groupFindings(array $declared): array
     {
-        $named = [];
-        $asked = [];
-        foreach ($declared as [, $operation, $form]) {
-            foreach ([$operation->permissionKey, ...$operation->alsoAsks] as $key) {
-                $parts = explode('.', (string) $key);
-                if ($key === null || count($parts) < 3 || in_array($key, ['system.callerAddress.state', 'system.signIn.pass'], true)) {
-                    continue;
-                }
-                $asked[$parts[0].'.'.$parts[1]] ??= $key;
-                if ($key === $operation->permissionKey && $form?->form === PermissionRoute::BY_PATH && $parts[1] === RoutePermission::ruleResource($operation->method, $operation->path)) {
-                    $named[$parts[0].'.'.$parts[1]] = true;
-                }
-            }
-        }
         $findings = [];
-        foreach ($asked as $resource => $key) {
-            if (! isset($named[$resource]) && ! isset($this->facts->groups[$resource])) {
-                $findings[] = "the resource {$resource} of {$key} has no group: no route names it by its path, and the facts give it none";
-            }
-        }
+        PermissionCatalogue::resourceGroups(array_map(static fn (array $entry): OperationDeclaration => $entry[1], $declared), $this->facts->groups, $findings);
 
         return $findings;
     }
