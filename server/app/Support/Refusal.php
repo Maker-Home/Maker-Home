@@ -41,7 +41,8 @@ final readonly class Refusal
      * @param  string  $message  What the person is told.
      * @param  string  $devMessage  What the developer who called is told.
      * @param  array<string, string>  $fields  Input field name to what is wrong with it.
-     * @param  ?Permission  $permission  The permission that was missing, for the code `permissionMissing` alone.
+     * @param  Permission|string|null  $permission  The permission that was missing, for the code `permissionMissing`
+     *                                              alone: a case, or the key a route's form worked out that is none.
      * @param  ?PeopleSetChoice  $audience  The set of people the record is for, for the code `audienceExcludes` alone.
      * @param  list<array{id: string, name: string}|array{id: string, name: string, unmetRequirements: list<array{type: string, document: ?array{id: string, title: string, mustBeSigned: bool}, accepts: ?string}>}>  $certifications  The certifications the person does not hold, each by its id and name, for the code `certificationRequired`; or those whose requirements the person does not meet, each with what is missing, for the code `requirementsNotMet`; for no other code.
      * @param  array<string, mixed>  $checkIn  The check-in as its answer writes it, for the code `alreadyCheckedIn` alone; empty for none.
@@ -61,7 +62,7 @@ final readonly class Refusal
         public string $message,
         public string $devMessage,
         public array $fields = [],
-        public ?Permission $permission = null,
+        public Permission|string|null $permission = null,
         public ?PeopleSetChoice $audience = null,
         public array $certifications = [],
         public array $checkIn = [],

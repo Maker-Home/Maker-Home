@@ -14,6 +14,8 @@ use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\RateLimit;
 use App\Support\Api\OperationDeclarations;
+use App\Support\Contract\ContractFrame;
+use App\Support\Permissions\RoutePermission;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Route;
 use PHPUnit\Framework\TestCase;
@@ -55,7 +57,7 @@ final class AnswerOriginsTest extends TestCase
         $request = Request::create('/api/v1/sampleSignIns', 'POST', server: ['HTTP_ORIGIN' => 'https://another-site.example.org']);
         $request->setRouteResolver(static fn (): Route => $route);
 
-        return (new AnswerOrigins(new OperationDeclarations))->handle($request, static function () use ($alreadySaid): Response {
+        return (new AnswerOrigins(new OperationDeclarations(new RoutePermission(new ContractFrame))))->handle($request, static function () use ($alreadySaid): Response {
             $response = new Response;
             if ($alreadySaid !== null) {
                 $response->headers->set(AnswerOrigins::HEADER, $alreadySaid);

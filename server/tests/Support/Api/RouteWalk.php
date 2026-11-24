@@ -56,6 +56,10 @@ use Illuminate\Support\Facades\Route as RouteFacade;
  * And it holds a census of the filters of lists (API-5, SEC-10): every filter of a list and of a
  * neighbors read says which field of a row it reads, or the permission that shows what it reads, or is
  * in {@see self::filtersEveryoneSees()} with its reason.
+ *
+ * And it holds how each operation declares its permission ({@see PermissionRuleWalk}): over today's routes the
+ * checks of the forms and the verbs' names, and every check once {@see PermissionRuleWalk::EVERY_ROUTE_DECLARES_BY_RULE}
+ * is true.
  */
 final readonly class RouteWalk
 {
@@ -134,7 +138,8 @@ final readonly class RouteWalk
             }
         }
 
-        return [...$findings, ...$this->includeFindings($operations, $routes), ...$this->filterFindings($routes), ...$this->credentialFindings($operations, $routes), ...self::choiceFindings($operations, $routes, false)];
+        return [...$findings, ...$this->includeFindings($operations, $routes), ...$this->filterFindings($routes), ...$this->credentialFindings($operations, $routes), ...self::choiceFindings($operations, $routes, false),
+            ...(new PermissionRuleWalk($operations))->findings($routes, PermissionRuleWalk::EVERY_ROUTE_DECLARES_BY_RULE)];
     }
 
     /**

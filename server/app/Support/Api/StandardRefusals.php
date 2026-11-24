@@ -59,14 +59,17 @@ final class StandardRefusals
      * The caller does not hold the permission the operation requires; the answer names it in its own field,
      * and the devMessage names it too (PRM-8, R238).
      *
-     * @param  Permission  $permission  The permission required.
+     * @param  Permission|string  $permission  The permission required, or the key a route's form worked out
+     *                                         that no case of the catalogue is, which nobody holds.
      */
-    public static function permissionMissing(Permission $permission): Refusal
+    public static function permissionMissing(Permission|string $permission): Refusal
     {
+        $key = $permission instanceof Permission ? $permission->value : $permission;
+
         return new Refusal(
             RefusalCode::PermissionMissing,
             'You do not have permission to do that.',
-            'The operation requires the permission '.$permission->value.', which the caller does not hold.',
+            'The operation requires the permission '.$key.', which the caller does not hold.',
             permission: $permission,
         );
     }

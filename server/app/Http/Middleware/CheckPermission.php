@@ -9,12 +9,15 @@ use App\Contracts\RateLimits\RefusedPermissions;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\VisibilityClass;
+use App\Enums\Permissions\BuiltInHolder;
 use App\Support\Api\Caller;
 use App\Support\Api\RefusalResponse;
 use App\Support\Api\StandardRefusals;
+use App\Support\Permissions\RoutePermission;
 use App\Support\Refusal;
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Route;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -58,6 +61,15 @@ use Symfony\Component\HttpFoundation\Response;
  * so: `CheckPermission::byRoleAlone($permission)`. Its caller is asked here whether
  * they hold the permission for every record, so a caller whose role does not give it is refused for the
  * missing permission, named (PRM-8), ahead of the path, and nothing tells which records exist.
+ *
+ * A route may instead declare its permission by rule, in one of the forms that name no key
+ * ({@see PermissionRoute}): `CheckPermission::byPath()`, `byPath(resource: 'eventRoster')`, `partOf('event')`,
+ * `preview('retireArea')` and `allPermissions()`. Each is one call that returns the route's string, with who it
+ * is built in for and today's marks beside it as named arguments: `byPath(alsoFor: [Relationship::Own])`,
+ * `partOf('event', onlyFor: [Relationship::Instructor])`, `byPath(onlyFor: [BuiltInHolder::GoodStanding])`,
+ * `byPath(inGoodStanding: true, eachRecord: true)`. The key is worked out from the route ({@see RoutePermission}) and asked of the permission function as
+ * a key named on the route is. A worked-out key that is no case of the permissions' catalogue is a permission
+ * nobody holds: the caller is refused it, named.
  */
 final readonly class CheckPermission
 {
@@ -82,11 +94,123 @@ final readonly class CheckPermission
     /**
      * @param  PermissionAnswer  $permissions  The permission function.
      * @param  RefusedPermissions  $refusals  Counts each refusal as a security event.
+     * @param  RoutePermission  $routes  Works out the key a form of the route asks.
      */
     public function __construct(
         private PermissionAnswer $permissions,
         private RefusedPermissions $refusals,
+        private RoutePermission $routes,
     ) {}
+
+    /**
+     * The declaration of the permission the rule gives the route: the path's last resource, or the one named
+     * where it has another name than the path's word; the method's action, or the verb the path ends in; the
+     * area of the tag the controller is filed under; every record. Who it is built in for, and today's marks
+     * beside it, are named: `CheckPermission::byPath(alsoFor: [Relationship::Own, Relationship::Payer])`,
+     * `CheckPermission::byPath(resource: 'timeEntry', onlyForEach: ['eventId' => Relationship::Instructor, 'personId' => Relationship::Own])`,
+     * `CheckPermission::byPath(onlyFor: [BuiltInHolder::GoodStanding])`.
+     *
+     * @param  ?string  $resource  The resource's name, where it is not the path's word.
+     * @param  ?list<Relationship|BuiltInHolder>  $alsoFor  Built in as well: beside the every-record key, the
+     *                                                      operation is open by the mine key to any one of these.
+     * @param  ?list<Relationship|BuiltInHolder>  $onlyFor  Built in alone: the operation asks the mine key, open to
+     *                                                      any one of these, and nothing a role is given; for good
+     *                                                      standing alone, the every-record key.
+     * @param  ?array<string, Relationship>  $alsoForEach  Built in as well, for a caller who stands in every
+     *                                                     relationship named, each to the record of its path parameter.
+     * @param  ?array<string, Relationship>  $onlyForEach  Built in alone, as {@see $alsoForEach} names them.
+     * @param  bool  $inGoodStanding  Whether good standing gives the every-record key, beside a role.
+     * @param  bool  $ownRecords  Today's mark: the operation acts only on the caller's own records ({@see self::ownRecords()}).
+     * @param  bool  $eachRecord  Today's mark: its own code asks each record its body names ({@see self::eachRecord()}).
+     * @param  ?list<VisibilityClass>  $namingPerson  Today's mark: it is about the person its path names
+     *                                                ({@see self::namingPerson()}), with what the caller must see of
+     *                                                them; their name when empty.
+     */
+    public static function byPath(
+        ?string $resource = null,
+        ?array $alsoFor = null,
+        ?array $onlyFor = null,
+        ?array $alsoForEach = null,
+        ?array $onlyForEach = null,
+        bool $inGoodStanding = false,
+        bool $ownRecords = false,
+        bool $eachRecord = false,
+        ?array $namingPerson = null,
+    ): string {
+        return PermissionRoute::declare(PermissionRoute::BY_PATH, $resource === null ? [] : [PermissionRoute::RESOURCE => [$resource]],
+            $alsoFor, $onlyFor, $alsoForEach, $onlyForEach, $inGoodStanding, $ownRecords, $eachRecord, $namingPerson)->middleware();
+    }
+
+    /**
+     * The declaration of a part of a record: the record's view for a GET, its edit otherwise, in the area of
+     * the route's tag. Never on a path that ends in a verb. The rest is named as {@see self::byPath()} names it:
+     * `CheckPermission::partOf('event', alsoFor: [Relationship::Instructor])`.
+     *
+     * @param  string  $record  The record's resource, such as `event`.
+     * @param  ?list<Relationship|BuiltInHolder>  $alsoFor  Built in as well, for any one of these.
+     * @param  ?list<Relationship|BuiltInHolder>  $onlyFor  Built in alone, for any one of these.
+     * @param  ?array<string, Relationship>  $alsoForEach  Built in as well, for the relationship to each path parameter's record.
+     * @param  ?array<string, Relationship>  $onlyForEach  Built in alone, for the relationship to each path parameter's record.
+     * @param  bool  $inGoodStanding  Whether good standing gives the every-record key, beside a role.
+     * @param  bool  $ownRecords  Today's mark of an operation on the caller's own records alone.
+     * @param  bool  $eachRecord  Today's mark of an operation whose own code asks each record.
+     * @param  ?list<VisibilityClass>  $namingPerson  Today's mark of an operation about its path's person.
+     */
+    public static function partOf(
+        string $record,
+        ?array $alsoFor = null,
+        ?array $onlyFor = null,
+        ?array $alsoForEach = null,
+        ?array $onlyForEach = null,
+        bool $inGoodStanding = false,
+        bool $ownRecords = false,
+        bool $eachRecord = false,
+        ?array $namingPerson = null,
+    ): string {
+        return PermissionRoute::declare(PermissionRoute::PART_OF, [PermissionRoute::RECORD => [$record]],
+            $alsoFor, $onlyFor, $alsoForEach, $onlyForEach, $inGoodStanding, $ownRecords, $eachRecord, $namingPerson)->middleware();
+    }
+
+    /**
+     * The declaration of a preview that is a read: whatever the operation it names asks. The rest is named as
+     * {@see self::byPath()} names it.
+     *
+     * @param  string  $operationId  The id of the operation previewed, such as `retireArea`.
+     * @param  ?list<Relationship|BuiltInHolder>  $alsoFor  Built in as well, for any one of these.
+     * @param  ?list<Relationship|BuiltInHolder>  $onlyFor  Built in alone, for any one of these.
+     * @param  ?array<string, Relationship>  $alsoForEach  Built in as well, for the relationship to each path parameter's record.
+     * @param  ?array<string, Relationship>  $onlyForEach  Built in alone, for the relationship to each path parameter's record.
+     * @param  bool  $inGoodStanding  Whether good standing gives the every-record key, beside a role.
+     * @param  bool  $ownRecords  Today's mark of an operation on the caller's own records alone.
+     * @param  bool  $eachRecord  Today's mark of an operation whose own code asks each record.
+     * @param  ?list<VisibilityClass>  $namingPerson  Today's mark of an operation about its path's person.
+     */
+    public static function preview(
+        string $operationId,
+        ?array $alsoFor = null,
+        ?array $onlyFor = null,
+        ?array $alsoForEach = null,
+        ?array $onlyForEach = null,
+        bool $inGoodStanding = false,
+        bool $ownRecords = false,
+        bool $eachRecord = false,
+        ?array $namingPerson = null,
+    ): string {
+        return PermissionRoute::declare(PermissionRoute::PREVIEW, [PermissionRoute::OPERATION => [$operationId]],
+            $alsoFor, $onlyFor, $alsoForEach, $onlyForEach, $inGoodStanding, $ownRecords, $eachRecord, $namingPerson)->middleware();
+    }
+
+    /**
+     * The declaration of an operation that asks All permissions, with today's marks beside it, named.
+     *
+     * @param  bool  $ownRecords  Today's mark of an operation on the caller's own records alone.
+     * @param  bool  $eachRecord  Today's mark of an operation whose own code asks each record.
+     * @param  ?list<VisibilityClass>  $namingPerson  Today's mark of an operation about its path's person.
+     */
+    public static function allPermissions(bool $ownRecords = false, bool $eachRecord = false, ?array $namingPerson = null): string
+    {
+        return PermissionRoute::declare(PermissionRoute::ALL_PERMISSIONS, ownRecords: $ownRecords, eachRecord: $eachRecord, namingPerson: $namingPerson)->middleware();
+    }
 
     /**
      * The declaration of the permission a route requires.
@@ -159,15 +283,14 @@ final readonly class CheckPermission
      *
      * @param  Request  $request  The request.
      * @param  Closure(Request): Response  $next  The rest of the layer.
-     * @param  string  $permission  The permission's key, or `public`.
-     * @param  string  $reach  `ownRecords` for an operation on the caller's own records alone,
-     *                         `namesPerson` for one about the person its path names, or `eachRecord` for
-     *                         one whose own code asks each record, each read by the step for records;
-     *                         `byRoleAlone` for one where only a role gives the permission, read here.
-     * @param  string  ...$classes  For `namesPerson`, the classes of the person's fields it needs, which the
-     *                              step for records reads.
+     * @param  string  $permission  The permission's key, `public`, or the word of a form that names no key.
+     * @param  string  ...$rest  After a key: `ownRecords` for an operation on the caller's own records alone,
+     *                           `namesPerson` and the classes of the person's fields it needs for one about the
+     *                           person its path names, or `eachRecord` for one whose own code asks each record,
+     *                           each read by the step for records; `byRoleAlone` for one where only a role gives
+     *                           the permission, read here. After a form's word: its parts.
      */
-    public function handle(Request $request, Closure $next, string $permission, string $reach = '', string ...$classes): Response
+    public function handle(Request $request, Closure $next, string $permission, string ...$rest): Response
     {
         if ($permission === self::PUBLIC) {
             return $next($request);
@@ -176,9 +299,11 @@ final readonly class CheckPermission
         if ($caller->isNobody()) {
             return new RefusalResponse(StandardRefusals::noCredential());
         }
-        $answer = $reach === self::BY_ROLE_ALONE
-            ? $this->permissions->holdsForEveryRecord($caller, Permission::from($permission))
-            : $this->permissions->forOperation($caller, Permission::from($permission));
+        $answer = match (true) {
+            in_array($permission, PermissionRoute::FORMS, true) => $this->byForm($request, $caller, PermissionRoute::parse([$permission, ...array_values($rest)])),
+            ($rest[0] ?? '') === self::BY_ROLE_ALONE => $this->permissions->holdsForEveryRecord($caller, Permission::from($permission)),
+            default => $this->permissions->forOperation($caller, Permission::from($permission)),
+        };
         if ($answer instanceof Refusal) {
             $this->refusals->refusedPermission($caller->logName());
 
@@ -186,5 +311,27 @@ final readonly class CheckPermission
         }
 
         return $next($request);
+    }
+
+    /**
+     * Ask the key a form works out of the permission function, as a key named on the route is asked; a key
+     * that is no case of the catalogue is held by nobody.
+     *
+     * @param  Request  $request  The request, whose route is worked out.
+     * @param  Caller  $caller  The caller.
+     * @param  PermissionRoute  $form  The form.
+     *
+     * @throws \LogicException When the request has no route.
+     */
+    private function byForm(Request $request, Caller $caller, PermissionRoute $form): true|Refusal
+    {
+        $route = $request->route();
+        if (! $route instanceof Route) {
+            throw new \LogicException('A permission declared by its route is asked of a request with no route.');
+        }
+        $key = $this->routes->keyOf($route->methods()[0], $route->uri(), (string) $route->getControllerClass(), $form);
+        $case = Permission::tryFrom($key);
+
+        return $case === null ? StandardRefusals::permissionMissing($key) : $this->permissions->forOperation($caller, $case);
     }
 }

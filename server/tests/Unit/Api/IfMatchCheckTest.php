@@ -22,6 +22,8 @@ use App\Support\Api\RecordShapes;
 use App\Support\Api\RecordTag;
 use App\Support\Api\ResolvedPath;
 use App\Support\Api\SeenClasses;
+use App\Support\Contract\ContractFrame;
+use App\Support\Permissions\RoutePermission;
 use App\Support\PublicId;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Route;
@@ -189,7 +191,7 @@ final class IfMatchCheckTest extends TestCase
             }
         });
 
-        return new IfMatchCheck($paths, $this->writer(), new OperationDeclarations);
+        return new IfMatchCheck($paths, $this->writer(), new OperationDeclarations(new RoutePermission(new ContractFrame)));
     }
 
     /**
@@ -320,7 +322,7 @@ final class IfMatchCheckTest extends TestCase
             }
         });
 
-        return new IfMatchCheck($paths, $this->writer(), new OperationDeclarations);
+        return new IfMatchCheck($paths, $this->writer(), new OperationDeclarations(new RoutePermission(new ContractFrame)));
     }
 
     /**

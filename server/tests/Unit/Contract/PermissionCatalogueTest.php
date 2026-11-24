@@ -1,0 +1,244 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Unit\Contract;
+
+use App\Enums\Catalogue\Area;
+use App\Enums\Catalogue\Relationship;
+use App\Enums\Permissions\BuiltInHolder;
+use App\Http\Middleware\AlsoAsks;
+use App\Http\Middleware\CheckPermission;
+use App\Services\Contract\PermissionCatalogue;
+use App\Support\Api\OperationDeclaration;
+use App\Support\Api\OperationDeclarations;
+use App\Support\Contract\ContractError;
+use App\Support\Contract\ContractFrame;
+use App\Support\Permissions\PermissionFacts;
+use App\Support\Permissions\RoutePermission;
+use PhpParser\ParserFactory;
+use PHPUnit\Framework\TestCase;
+use Tests\Support\Permissions\FormSamples;
+
+/**
+ * The catalogue of permissions is generated from what the operations declare (docs/design.md API-1, API-10, PRM-1,
+ * PRM-15): every key some operation declares, by its route or by `AlsoAsks`, its group, whom a mine key is built
+ * in for, the grid's rows, cells and ticks from the facts, and the text of the two enums, the same on a second
+ * run. Each rule the declarations and the facts can break fails the generation, by name.
+ */
+final class PermissionCatalogueTest extends TestCase
+{
+    public function test_the_catalogue_holds_every_key_declared_with_its_group_its_place_and_whom_it_is_built_in_for(): void
+    {
+        $catalogues = $this->catalogue()->catalogues(self::operations());
+        $permissions = $catalogues['permissions'];
+
+        $this->assertSame(['events.event.mine.view', 'events.event.publish', 'events.event.sendTest', 'events.timeEntry.mine.start', 'members.dateOfBirth.view', 'members.person.create',
+            'members.person.merge', 'members.person.mine.view', 'members.person.reinstate', 'members.person.sendSetUpLink', 'members.person.suspend', 'members.person.view',
+            'members.secondFactor.reset', 'system.globalAdmin'], array_keys($permissions), 'One row for each key some operation declares, by its route or by AlsoAsks.');
+        $this->assertSame(['area' => 'members', 'group' => 'people', 'resource' => 'person', 'action' => 'view', 'words' => 'View people', 'sentence' => 'Everyone on record.',
+            'meaning' => 'Read people\'s records.', 'readsPersonalData' => true, 'mayBeLimitedTo' => ['area'], 'row' => 'people', 'column' => 'view'], $permissions['members.person.view']);
+        $this->assertSame(['area' => 'members', 'group' => 'people', 'resource' => 'person', 'action' => 'view', 'words' => 'View people', 'meaning' => 'View people',
+            'builtIn' => true, 'builtInFor' => ['own', 'payer']], $permissions['members.person.mine.view'], 'A mine key takes its twin\'s words and names its operations\' people.');
+        $this->assertSame(['forEach' => ['eventId' => 'instructor', 'personId' => 'own']], $permissions['events.timeEntry.mine.start']['builtInFor'][0], 'A pair that must hold at once is one holder.');
+        $this->assertSame('events', $permissions['events.timeEntry.mine.start']['group'], 'A resource no route names takes its group from the facts.');
+        $this->assertSame(['memberships', 'sendSetUpLink', 'edit'], [$permissions['members.person.sendSetUpLink']['group'], $permissions['members.person.sendSetUpLink']['verb'], $permissions['members.person.sendSetUpLink']['column']], 'A verb is drawn in the group of its own operation; a minor verb in its cell.');
+        $this->assertSame(['row' => 'people', 'tick' => 'suspend'], array_intersect_key($permissions['members.person.reinstate'], ['row' => 1, 'tick' => 1]));
+        $this->assertSame(['signIn', 'resetSecondFactor'], [$permissions['members.secondFactor.reset']['row'], $permissions['members.secondFactor.reset']['tick']], 'A permission of a second row is drawn there.');
+        $this->assertTrue($permissions['events.event.mine.view']['builtIn']);
+        $this->assertArrayNotHasKey('action', $permissions['system.globalAdmin'], 'All permissions is not a resource and an action.');
+        $this->assertArrayNotHasKey('row', $permissions['system.globalAdmin']);
+        $this->assertSame('All permissions', $permissions['system.globalAdmin']['words']);
+    }
+
+    public function test_good_standing_marks_its_key_and_the_rows_are_in_the_frames_order_with_their_cells_and_ticks(): void
+    {
+        $operations = [...self::operations(), ...self::read([
+            ['GET', '/tools', 'Tools\\ListTools', [CheckPermission::byPath(inGoodStanding: true)]],
+            ['GET', '/tools/{toolId}', 'Tools\\ReadTool', [CheckPermission::byPath(alsoFor: [BuiltInHolder::GoodStanding])]],
+            ['GET', '/people/websiteDirectory', 'People\\SearchWebsiteDirectory', [CheckPermission::byPath(onlyFor: [BuiltInHolder::GoodStanding])]],
+        ])];
+
+        $catalogues = $this->catalogue()->catalogues($operations);
+
+        $this->assertTrue($catalogues['permissions']['access.tool.view']['heldInGoodStanding']);
+        $this->assertArrayNotHasKey('builtIn', $catalogues['permissions']['access.tool.view'], 'Good standing beside a role leaves the key one a role is given.');
+        $this->assertSame(['goodStanding'], $catalogues['permissions']['access.tool.mine.view']['builtInFor'], 'Good standing named as a holder gives the mine key, as a relationship does.');
+        $this->assertSame(['heldInGoodStanding' => true, 'builtIn' => true, 'builtInFor' => ['goodStanding']],
+            array_intersect_key($catalogues['permissions']['members.websiteDirectory.view'], ['heldInGoodStanding' => 1, 'builtIn' => 1, 'builtInFor' => 1, 'row' => 1]), 'Built in alone for good standing alone, the every-record key is built in and on no row.');
+        $this->assertSame(['people', 'signIn', 'memberships', 'events', 'tools'], array_column($catalogues['permissionRows'], 'name'));
+        $this->assertSame(['name' => 'people', 'title' => 'People', 'area' => 'members', 'group' => 'people', 'cells' => ['view' => 'See people and their records.'],
+            'ticks' => [['name' => 'merge', 'label' => 'Merge', 'permissions' => ['members.person.merge']], ['name' => 'suspend', 'label' => 'Suspend', 'permissions' => ['members.person.suspend', 'members.person.reinstate'], 'sentence' => 'Suspend a person and reinstate them.']]],
+            $catalogues['permissionRows'][0]);
+        $this->assertSame(['name' => 'signIn', 'title' => 'Sign-in', 'area' => 'members', 'group' => 'people'], array_intersect_key($catalogues['permissionRows'][1], ['name' => 1, 'title' => 1, 'area' => 1, 'group' => 1]));
+        $this->assertCount(82, $catalogues['verbs']);
+        $this->assertSame(['name' => 'payOutCredit', 'label' => 'Pay out credit'], $catalogues['verbs'][34]);
+    }
+
+    public function test_the_two_enums_are_written_from_the_declared_keys_and_a_second_run_writes_the_same(): void
+    {
+        $folder = sys_get_temp_dir().'/permissionCatalogue'.bin2hex(random_bytes(6));
+        mkdir($folder);
+        try {
+            $this->catalogue()->write(self::operations(), $folder);
+            $permission = (string) file_get_contents($folder.'/Permission.php');
+            $resource = (string) file_get_contents($folder.'/PermissionResource.php');
+            $this->catalogue()->write(self::operations(), $folder);
+
+            $this->assertSame($permission, file_get_contents($folder.'/Permission.php'), 'A second run writes the same.');
+            $this->assertSame($resource, file_get_contents($folder.'/PermissionResource.php'));
+        } finally {
+            array_map(unlink(...), glob($folder.'/*') ?: []);
+            rmdir($folder);
+        }
+        $this->assertStringContainsString(PermissionCatalogue::GENERATED, $permission);
+        $this->assertStringContainsString("    case MembersPersonMineView = 'members.person.mine.view';", $permission);
+        $this->assertStringContainsString("            self::MembersPersonMineView => ['own', 'payer'],", $permission);
+        $this->assertStringContainsString("            self::EventsTimeEntryMineStart => [['forEach' => ['eventId' => 'instructor', 'personId' => 'own']]],", $permission);
+        $this->assertStringContainsString("    case MembersSecondFactor = 'members.secondFactor';", $resource);
+        $this->assertStringContainsString("            self::EventsTimeEntry => 'events',", $resource);
+        $this->assertStringNotContainsString('SystemGlobalAdmin', $resource, 'A key that is not a resource and an action has no resource.');
+        foreach ([$permission, $resource] as $text) {
+            $this->assertNotNull((new ParserFactory)->createForNewestSupportedVersion()->parse($text), 'Each is PHP.');
+        }
+    }
+
+    public function test_each_rule_the_facts_and_the_declarations_break_fails_the_generation_by_name(): void
+    {
+        $facts = self::facts();
+        $cases = [
+            'the facts\' meanings name members.person.list, which no operation declares' => new PermissionFacts(...[...self::factArguments(), 'meanings' => ['members.person.list' => 'List.']]),
+            'the tick Publish names permissions of two rows: events, people' => new PermissionFacts(...[...self::factArguments(), 'ticks' => [...$facts->ticks, ['tag' => 'events', 'label' => 'Publish', 'permissions' => ['events.event.publish', 'members.person.create'], 'sentence' => '']]]),
+            'the tick Mine names members.person.mine.view, which is built in' => new PermissionFacts(...[...self::factArguments(), 'ticks' => [...$facts->ticks, ['tag' => 'people', 'label' => 'Mine', 'permissions' => ['members.person.mine.view'], 'sentence' => '']]]),
+            'the second row of people names events.event.mine.view, which is built in' => new PermissionFacts(...[...self::factArguments(), 'secondRows' => ['people' => ['title' => 'Sign-in', 'resources' => ['members.secondFactor'], 'permissions' => ['members.secondFactor.reset', 'events.event.mine.view']]]]),
+            'events.event.publish is a verb a role can be given, with neither a tick nor a line among the minor verbs' => new PermissionFacts(...[...self::factArguments(), 'ticks' => array_values(array_filter($facts->ticks, static fn (array $tick): bool => $tick['label'] !== 'Publish'))]),
+            'events.event.sendTest is a verb a role can be given, with both a tick and a line among the minor verbs' => new PermissionFacts(...[...self::factArguments(), 'ticks' => [...$facts->ticks, ['tag' => 'events', 'label' => 'Send test', 'permissions' => ['events.event.sendTest'], 'sentence' => '']]]),
+            'members.person.create is in no cell and on no tick: its column approve is none of view, create, edit, delete' => new PermissionFacts(...[...self::factArguments(), 'columns' => ['members.person.create' => 'approve']]),
+            'members.person.merge is on two ticks, merge and mergeAgain' => new PermissionFacts(...[...self::factArguments(), 'ticks' => [...$facts->ticks, ['tag' => 'people', 'label' => 'Merge again', 'permissions' => ['members.person.merge'], 'sentence' => '']]]),
+            'the second row of people names the resource events.event, which is of the group events' => new PermissionFacts(...[...self::factArguments(), 'secondRows' => ['people' => ['title' => 'Sign-in', 'resources' => ['members.secondFactor', 'events.event'], 'permissions' => ['members.secondFactor.reset']]]]),
+            'the tick Nothing has nothing under it' => new PermissionFacts(...[...self::factArguments(), 'ticks' => [...$facts->ticks, ['tag' => 'people', 'label' => 'Nothing', 'permissions' => [], 'sentence' => '']]]),
+            'the second row profileFields of events has nothing under it' => new PermissionFacts(...[...self::factArguments(), 'secondRows' => [...$facts->secondRows, 'events' => ['title' => 'Profile fields', 'resources' => [], 'permissions' => []]]]),
+            'the cell people.delete has a sentence and is not drawn' => new PermissionFacts(...[...self::factArguments(), 'cellSentences' => ['people.delete' => 'Delete people.']]),
+            'the resource events.timeEntry of events.timeEntry.mine.start has no group: no route names it by its path, and the facts give it none' => new PermissionFacts(...[...self::factArguments(), 'groups' => ['members.dateOfBirth' => 'people']]),
+        ];
+        foreach ($cases as $problem => $broken) {
+            $this->assertContains($problem, $this->problems($broken, self::operations()));
+        }
+        $differing = [...self::operations(), ...self::read([['GET', '/people/{personId}/x', 'People\\ReadPersonX', [CheckPermission::byPath(resource: 'person', alsoFor: [Relationship::Guardian])]]])];
+        $this->assertContains('readPersonX: names other people for members.person.mine.view than readPerson does', $this->problems(self::facts(), $differing));
+    }
+
+    /**
+     * The problems a generation fails with.
+     *
+     * @param  PermissionFacts  $facts  The facts.
+     * @param  list<OperationDeclaration>  $operations  The operations.
+     * @return list<string>
+     */
+    private function problems(PermissionFacts $facts, array $operations): array
+    {
+        try {
+            (new PermissionCatalogue(self::frame(), $facts))->catalogues($operations);
+        } catch (ContractError $failure) {
+            return $failure->problems;
+        }
+
+        return [];
+    }
+
+    /**
+     * The generator with the samples' frame and facts.
+     */
+    private function catalogue(): PermissionCatalogue
+    {
+        return new PermissionCatalogue(self::frame(), self::facts());
+    }
+
+    /**
+     * The samples' tags: two in members, one in events, one in access and one in system.
+     */
+    private static function frame(): ContractFrame
+    {
+        return new ContractFrame([
+            'people' => ['area' => Area::Members, 'title' => 'People', 'description' => 'People.'],
+            'memberships' => ['area' => Area::Members, 'title' => 'Memberships', 'description' => 'Memberships.'],
+            'events' => ['area' => Area::Events, 'title' => 'Events', 'description' => 'Events.'],
+            'tools' => ['area' => Area::Access, 'title' => 'Tools', 'description' => 'Tools.'],
+            'roles' => ['area' => Area::System, 'title' => 'Roles', 'description' => 'Roles.'],
+        ]);
+    }
+
+    /**
+     * The sample operations, read from their routes.
+     *
+     * @return list<OperationDeclaration>
+     */
+    private static function operations(): array
+    {
+        return self::read([
+            ['GET', '/people', 'People\\ListPeople', [CheckPermission::byPath()]],
+            ['GET', '/people/{personId}', 'People\\ReadPerson', [CheckPermission::byPath(alsoFor: [Relationship::Own, Relationship::Payer]), AlsoAsks::using('members.dateOfBirth.view')]],
+            ['POST', '/people', 'People\\CreatePerson', [CheckPermission::byPath()]],
+            ['POST', '/people/{personId}/merge', 'People\\MergePeople', [CheckPermission::byPath()]],
+            ['POST', '/people/{personId}/suspend', 'People\\SuspendPerson', [CheckPermission::byPath()]],
+            ['POST', '/people/{personId}/reinstate', 'People\\ReinstatePerson', [CheckPermission::byPath()]],
+            ['POST', '/people/{personId}/secondFactors/reset', 'People\\ResetSecondFactor', [CheckPermission::byPath()]],
+            ['POST', '/people/{personId}/sendSetUpLink', 'Memberships\\SendMembershipPersonSetUpLink', [CheckPermission::byPath()]],
+            ['POST', '/people/{personId}/roles', 'Roles\\GiveRole', [CheckPermission::allPermissions()]],
+            ['GET', '/events/{eventId}', 'Events\\ReadEvent', [CheckPermission::byPath(onlyFor: [Relationship::Audience])]],
+            ['POST', '/events/{eventId}/publish', 'Events\\PublishEvent', [CheckPermission::byPath()]],
+            ['POST', '/events/{eventId}/sendTest', 'Events\\SendEventTest', [CheckPermission::byPath()]],
+            ['POST', '/events/{eventId}/people/{personId}/start', 'Events\\StartClass', [CheckPermission::byPath(resource: 'timeEntry', onlyForEach: ['eventId' => Relationship::Instructor, 'personId' => Relationship::Own])]],
+        ]);
+    }
+
+    /**
+     * Operations read from routes registered for them.
+     *
+     * @param  list<array{0: string, 1: string, 2: string, 3: list<string>}>  $routes  Each route's method, path, controller and declarations.
+     * @return list<OperationDeclaration>
+     */
+    private static function read(array $routes): array
+    {
+        $router = FormSamples::router();
+        $declarations = new OperationDeclarations(new RoutePermission(self::frame(), $router));
+
+        return array_map(static fn (array $route): OperationDeclaration => $declarations->read(FormSamples::add($router, ...$route)), $routes);
+    }
+
+    /**
+     * The samples' facts.
+     */
+    private static function facts(): PermissionFacts
+    {
+        return new PermissionFacts(...self::factArguments());
+    }
+
+    /**
+     * The samples' facts, by the name of each.
+     *
+     * @return array<string, mixed>
+     */
+    private static function factArguments(): array
+    {
+        return [
+            'marks' => ['members.person.view' => ['mayBeLimitedTo' => ['area'], 'readsPersonalData' => true]],
+            'meanings' => ['members.person.view' => 'Read people\'s records.'],
+            'words' => ['members.person.merge' => 'Merge people', 'system.globalAdmin' => 'All permissions'],
+            'groups' => ['events.timeEntry' => 'events', 'members.dateOfBirth' => 'people'],
+            'secondRows' => ['people' => ['title' => 'Sign-in', 'resources' => ['members.secondFactor'], 'permissions' => ['members.secondFactor.reset']]],
+            'ticks' => [
+                ['tag' => 'people', 'label' => 'Merge', 'permissions' => ['members.person.merge'], 'sentence' => ''],
+                ['tag' => 'people', 'label' => 'Suspend', 'permissions' => ['members.person.suspend', 'members.person.reinstate'], 'sentence' => 'Suspend a person and reinstate them.'],
+                ['tag' => 'people', 'label' => 'Reset second factor', 'permissions' => ['members.secondFactor.reset'], 'sentence' => ''],
+                ['tag' => 'events', 'label' => 'Publish', 'permissions' => ['events.event.publish'], 'sentence' => ''],
+            ],
+            'minorVerbs' => [
+                'events.event.sendTest' => ['column' => 'edit', 'reason' => 'A test goes to the caller alone.'],
+                'members.person.sendSetUpLink' => ['column' => 'edit', 'reason' => 'It goes to the one person the record is about.'],
+            ],
+            'cellSentences' => ['people.view' => 'See people and their records.'],
+            'permissionSentences' => ['members.person.view' => 'Everyone on record.'],
+        ];
+    }
+}

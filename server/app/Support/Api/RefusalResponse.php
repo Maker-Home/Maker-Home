@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\Api;
 
+use App\Enums\Catalogue\Permission;
 use App\Enums\RefusalType;
 use App\Support\Refusal;
 use Illuminate\Http\JsonResponse;
@@ -37,7 +38,7 @@ final class RefusalResponse extends JsonResponse
                     'message' => $refusal->message,
                     'devMessage' => $refusal->devMessage,
                     'fields' => (object) $refusal->fields,
-                    ...($refusal->permission === null ? [] : ['permission' => $refusal->permission->value]),
+                    ...($refusal->permission === null ? [] : ['permission' => $refusal->permission instanceof Permission ? $refusal->permission->value : $refusal->permission]),
                     ...($refusal->audience === null ? [] : ['audience' => ['set' => $refusal->audience->key->value, 'recordId' => $refusal->audience->recordId]]),
                     ...($refusal->certifications === [] ? [] : ['certifications' => $refusal->certifications]),
                     ...($refusal->registrations === [] ? [] : ['registrations' => $refusal->registrations]),

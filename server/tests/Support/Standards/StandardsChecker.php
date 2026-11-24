@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Support\Standards;
 
+use App\Enums\Catalogue\Verb;
 use PhpParser\Error;
 use PhpParser\Node;
 use PhpParser\NodeFinder;
@@ -105,6 +106,9 @@ use PhpParser\ParserFactory;
  *   or a connection class that extends it. It keeps a `ConnectionResolverInterface` and asks it for the
  *   connection at each call, since one instance can outlive the connection it was given when the process
  *   moves to another database. A connection given as a method's argument is not kept and is allowed.
+ * - `verbName`: every case of the catalogue of verbs, `App\Enums\Catalogue\Verb`, keeps the rule of a verb's
+ *   name ({@see VerbNames}): lowerCamelCase, none of the prepositions as a word of its own but in the three it
+ *   names, and no standard method's word first.
  */
 final class StandardsChecker
 {
@@ -153,6 +157,9 @@ final class StandardsChecker
         'referenceFrontend/app/', 'referenceFrontend/routes/', 'referenceFrontend/resources/views/', 'referenceFrontend/public/assets/',
     ];
 
+    /** The file, from the repository's root, of the catalogue of verbs. */
+    private const string VERBS_HOME = 'server/app/Enums/Catalogue/Verb.php';
+
     /** The two Laravel apps, whose folders are classified alike. */
     private const array APPS = ['server/', 'referenceFrontend/'];
 
@@ -192,9 +199,27 @@ final class StandardsChecker
         foreach ($this->phpFiles() as $relative) {
             $sources[$relative] = (string) file_get_contents($this->root.'/'.$relative);
         }
-        $findings = $this->checkSources($sources);
+        $findings = [...$this->checkSources($sources), ...self::verbFindings(array_map(static fn (Verb $verb): string => $verb->value, Verb::cases()))];
         foreach ($this->textFiles() as $relative) {
             array_push($findings, ...$this->checkText((string) file_get_contents($this->root.'/'.$relative), $relative));
+        }
+
+        return $findings;
+    }
+
+    /**
+     * Each verb of the catalogue whose name breaks the rule of a verb's name.
+     *
+     * @param  list<string>  $verbs  The verbs.
+     * @return list<Finding>
+     */
+    public static function verbFindings(array $verbs): array
+    {
+        $findings = [];
+        foreach ($verbs as $verb) {
+            foreach (VerbNames::problems($verb) as $problem) {
+                $findings[] = new Finding(self::VERBS_HOME, $verb, 'verbName', $problem);
+            }
         }
 
         return $findings;

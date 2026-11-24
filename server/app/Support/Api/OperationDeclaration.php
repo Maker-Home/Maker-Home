@@ -12,6 +12,9 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Contract\NoIfMatch;
+use App\Enums\Permissions\BuiltInHolder;
+use App\Http\Middleware\AlsoAsks;
+use App\Support\Permissions\RoutePermission;
 
 /**
  * What one operation declares on its route (docs/design.md API-10, API-4), read back by
@@ -60,6 +63,20 @@ final readonly class OperationDeclaration
      *                              parameter, or the record's registered type; null where it takes none (API-26).
      * @param  ?NoIfMatch  $noIfMatch  Why a write takes no tag, where it declares that it takes none; null where
      *                                 it takes one, or declares neither.
+     * @param  ?string  $permissionKey  The key it asks: for a form that names no key, the key worked out from the
+     *                                  route, which may be no case of the catalogue; for a key named on the route,
+     *                                  its value; null when it is public.
+     * @param  ?string  $permissionForm  The form's word (`byPath`, `partOf`, `preview`, `allPermissions`); null
+     *                                   for a route that names its key, or is public.
+     * @param  list<string>  $builtInFor  Whom its built-in key is built in for, any one of whom is answered: the
+     *                                    holders of `alsoFor` or `onlyFor`, each a relationship or `signedIn` or
+     *                                    `goodStanding` ({@see BuiltInHolder}).
+     * @param  array<string, string>  $builtInForEach  The relationship to each path parameter's record, by the
+     *                                                 parameter, all of which a caller must stand in.
+     * @param  bool  $builtInAlone  Whether it asks its built-in key alone, and nothing a role is given.
+     * @param  list<string>  $alsoAsks  The keys its own code asks a second time, or that only a field, a report or a
+     *                                  page of it reads ({@see AlsoAsks}).
+     * @param  bool  $heldInGoodStanding  Whether good standing gives the every-record key it asks, beside a role.
      */
     public function __construct(
         public string $operationId,
@@ -85,14 +102,45 @@ final readonly class OperationDeclaration
         public bool $countsMarkedAnswers = false,
         public ?string $ifMatchOf = null,
         public ?NoIfMatch $noIfMatch = null,
+        public ?string $permissionKey = null,
+        public ?string $permissionForm = null,
+        public array $builtInFor = [],
+        public array $builtInForEach = [],
+        public bool $builtInAlone = false,
+        public array $alsoAsks = [],
+        public bool $heldInGoodStanding = false,
     ) {}
+
+    /**
+     * The key its built-in holders hold: the key it asks, where it is built in alone; the mine key beside it, where
+     * it is built in as well; null where it is built in for nobody.
+     */
+    public function builtInKey(): ?string
+    {
+        if ($this->permissionKey === null || $this->builtInHolders() === []) {
+            return null;
+        }
+
+        return $this->builtInAlone ? $this->permissionKey : RoutePermission::mineKeyOf($this->permissionKey);
+    }
+
+    /**
+     * Whom its built-in key names: each holder any one of whom is answered, then, where a caller must stand in
+     * several relationships at once, those as one holder `{"forEach": {…}}`.
+     *
+     * @return list<string|array{forEach: array<string, string>}>
+     */
+    public function builtInHolders(): array
+    {
+        return [...$this->builtInFor, ...($this->builtInForEach !== [] ? [['forEach' => $this->builtInForEach]] : [])];
+    }
 
     /**
      * Whether the operation is public: it requires no permission and consults no scope.
      */
     public function isPublic(): bool
     {
-        return $this->permission === null;
+        return $this->permission === null && $this->permissionKey === null;
     }
 
     /**

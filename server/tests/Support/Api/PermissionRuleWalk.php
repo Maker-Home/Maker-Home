@@ -1,0 +1,354 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Support\Api;
+
+use App\Enums\Catalogue\Area;
+use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\Verb;
+use App\Http\Middleware\CheckPermission;
+use App\Http\Middleware\PermissionRoute;
+use App\Support\Api\OperationDeclaration;
+use App\Support\Api\OperationDeclarations;
+use App\Support\Api\Page;
+use App\Support\Permissions\PermissionFacts;
+use App\Support\Permissions\RoutePermission;
+use Illuminate\Routing\Route;
+use Tests\Support\Standards\PartType;
+use Tests\Support\Standards\PathCensus;
+use Tests\Support\Standards\PathRoute;
+use Tests\Support\Standards\PathRule;
+use Tests\Support\Standards\StandardsChecker;
+
+/**
+ * The standards test's checks of how operations declare their permissions (docs/design.md API-10, PRM-15;
+ * docs/codingStandards.md, API), each failing a route by name with its reason:
+ *
+ * - a path that breaks the path rule ({@see PathRule});
+ * - a resource named by `byPath(resource:)` where the path's own word already reads as that name;
+ * - an action that is not the method's or the path's verb, outside the forms that name no key;
+ * - a custom method whose permission's action is not its path's verb, but for one that asks All permissions;
+ * - a route declared a part of its record that is not in the census of such routes ({@see PathCensus::PART_OF}),
+ *   a line of that census whose route no longer declares it, one whose path ends in a verb, and one that declares
+ *   a credential change;
+ * - a verb of the catalogue whose name breaks the rule of a verb's name;
+ * - two operations of one mine key that name different people;
+ * - a built-in permission that names nobody;
+ * - a relationship to a path parameter the path does not have, which the declarations' own problems name
+ *   ({@see OperationDeclarations}) and the route walk reports;
+ * - a controller whose code names a permission its route declares neither by its path nor by `AlsoAsks`;
+ * - a resource with no group;
+ * - a tag whose operations ask permissions of two areas, All permissions aside.
+ *
+ * Today's routes name their keys and break the path rule by design, until every route declares its permission
+ * by rule. So over them the walk holds the checks of the forms, which only a route of a form meets, and the verbs'
+ * names. Six checks hold every route only once {@see self::EVERY_ROUTE_DECLARES_BY_RULE} is true: the path rule,
+ * the action and the custom method's verb over keys named on routes, the controllers' names, the groups and one
+ * area for a tag. On constructed routes the tests hold all of them.
+ */
+final readonly class PermissionRuleWalk
+{
+    /**
+     * The switch: whether every route of the API declares its permission by rule, so that every check holds every
+     * route. The package that moves the routes onto the forms sets it true.
+     */
+    public const bool EVERY_ROUTE_DECLARES_BY_RULE = false;
+
+    /** How a key is found written as text in a controller's code. */
+    private const string KEY_IN_TEXT = "/'((?:members|money|events|certifications|access|messages|reports|system)\\.[a-z][A-Za-z0-9]*(?:\\.[a-z][A-Za-z0-9]*){0,2})'/";
+
+    /**
+     * @param  OperationDeclarations  $operations  Reads each route's declarations.
+     * @param  PathRule  $pathRule  The path rule, with its censuses.
+     * @param  array<string, PartType>  $partOf  The census of routes declared a part of their record.
+     * @param  PermissionFacts  $facts  The facts, whose groups place a resource no route names.
+     */
+    public function __construct(
+        private OperationDeclarations $operations,
+        private PathRule $pathRule = new PathRule,
+        private array $partOf = PathCensus::PART_OF,
+        private PermissionFacts $facts = new PermissionFacts,
+    ) {}
+
+    /**
+     * Every finding over a set of operations' routes.
+     *
+     * @param  list<Route>  $routes  The routes.
+     * @param  bool  $everyRoute  Whether every check holds every route, or only a route of a form those of the forms.
+     * @return list<string>
+     */
+    public function findings(array $routes, bool $everyRoute): array
+    {
+        $declared = [];
+        foreach ($routes as $route) {
+            if (! $this->operations->isOperation($route)) {
+                continue;
+            }
+            try {
+                $declared[] = [$route, $this->operations->read($route), $this->formOf($route)];
+            } catch (\LogicException) {
+                // A route that does not declare itself whole is the walk's finding already.
+            }
+        }
+        $findings = [];
+        foreach ($declared as [, $operation, $form]) {
+            $where = "{$operation->method} {$operation->path}";
+            foreach ($this->routeFindings($operation, $form, $everyRoute) as $finding) {
+                $findings[] = "{$where}: {$finding}";
+            }
+        }
+        $findings = [...$findings, ...$this->partOfFindings($declared), ...$this->mineFindings($declared)];
+        foreach (StandardsChecker::verbFindings(array_map(static fn (Verb $verb): string => $verb->value, Verb::cases())) as $finding) {
+            $findings[] = "the verb {$finding->function}: {$finding->detail}";
+        }
+        if ($everyRoute) {
+            $findings = [...$findings, ...$this->pathFindings($declared), ...$this->groupFindings($declared), ...$this->areaFindings($declared)];
+        }
+
+        return $findings;
+    }
+
+    /**
+     * What is wrong with one route's own declaration.
+     *
+     * @param  OperationDeclaration  $operation  What it declares.
+     * @param  ?PermissionRoute  $form  Its form; null for a route that names its key or is public.
+     * @param  bool  $everyRoute  Whether a route that names its key is held too.
+     * @return list<string>
+     */
+    private function routeFindings(OperationDeclaration $operation, ?PermissionRoute $form, bool $everyRoute): array
+    {
+        $key = $operation->permissionKey;
+        if ($key === null || ($form === null && ! $everyRoute)) {
+            return [];
+        }
+        $findings = [];
+        $verb = RoutePermission::verbOf($operation->method, $operation->path);
+        $action = in_array($key, ['system.globalAdmin', 'system.callerAddress.state', 'system.signIn.pass'], true) ? null : substr($key, (int) strrpos($key, '.') + 1);
+        if ($form !== null && $form->has(PermissionRoute::RESOURCE) && $form->part(PermissionRoute::RESOURCE)[0] === RoutePermission::ruleResource($operation->method, $operation->path)) {
+            $findings[] = "names its resource {$form->part(PermissionRoute::RESOURCE)[0]}, which its path's own word already reads as";
+        }
+        $methodAction = $verb->value ?? (['GET' => 'view', 'HEAD' => 'view', 'POST' => 'create', 'PUT' => 'edit', 'PATCH' => 'edit', 'DELETE' => 'delete'][$operation->method] ?? '');
+        if ($form === null && $action !== $methodAction) {
+            $findings[] = "asks {$key}, whose action is not ".($verb !== null ? "its path's verb {$verb->value}" : "its method's, {$methodAction}").', and it declares no form that allows another';
+        }
+        if ($verb !== null && $action !== $verb->value && ($form === null || $form->form !== PermissionRoute::ALL_PERMISSIONS)) {
+            $findings[] = "is a custom method whose permission {$key} does not ask its path's verb {$verb->value}";
+        }
+        $builtIn = $form !== null && ($form->has(PermissionRoute::ALSO_FOR) || $form->has(PermissionRoute::ONLY_FOR) || $form->has(PermissionRoute::ALSO_FOR_EACH) || $form->has(PermissionRoute::ONLY_FOR_EACH));
+        if ($builtIn && $operation->builtInHolders() === []) {
+            $findings[] = "builds {$key} in for nobody";
+        }
+        if ($everyRoute) {
+            foreach ($this->namedInCode($operation->controller) as $named) {
+                if ($named !== $key && ! in_array($named, $operation->alsoAsks, true)) {
+                    $findings[] = "its controller names the permission {$named}, which its route declares neither by its path nor by AlsoAsks";
+                }
+            }
+        }
+
+        return $findings;
+    }
+
+    /**
+     * The census of routes declared a part of their record: each so declared is a line, each line's route is so
+     * declared, and none ends in a verb or declares a credential change.
+     *
+     * @param  list<array{0: Route, 1: OperationDeclaration, 2: ?PermissionRoute}>  $declared  The routes.
+     * @return list<string>
+     */
+    private function partOfFindings(array $declared): array
+    {
+        $findings = [];
+        $declaring = [];
+        foreach ($declared as [, $operation, $form]) {
+            if ($form?->form !== PermissionRoute::PART_OF) {
+                continue;
+            }
+            $where = "{$operation->method} {$operation->path}";
+            $declaring[$operation->operationId] = true;
+            if (! isset($this->partOf[$operation->operationId])) {
+                $findings[] = "{$where}: declares itself a part of its record, and {$operation->operationId} is no line of the census of parts declared so";
+            }
+            if (RoutePermission::verbOf($operation->method, $operation->path) !== null) {
+                $findings[] = "{$where}: declares itself a part of its record, and its path ends in a verb";
+            }
+            if ($operation->credentialChange !== null) {
+                $findings[] = "{$where}: declares itself a part of its record, and declares a credential change";
+            }
+        }
+        foreach (array_keys($this->partOf) as $operationId) {
+            if (! isset($declaring[$operationId])) {
+                $findings[] = "the census of parts declared so names {$operationId}, which no longer declares itself a part of its record";
+            }
+        }
+
+        return $findings;
+    }
+
+    /**
+     * Two operations of one built-in key that name different people.
+     *
+     * @param  list<array{0: Route, 1: OperationDeclaration, 2: ?PermissionRoute}>  $declared  The routes.
+     * @return list<string>
+     */
+    private function mineFindings(array $declared): array
+    {
+        $findings = [];
+        $first = [];
+        foreach ($declared as [, $operation]) {
+            $holders = $operation->builtInHolders();
+            $mine = $operation->builtInKey();
+            if ($mine === null) {
+                continue;
+            }
+            if (isset($first[$mine]) && $first[$mine][1] !== $holders) {
+                $findings[] = "{$operation->method} {$operation->path}: names other people for {$mine} than {$first[$mine][0]} does";
+            }
+            $first[$mine] ??= [$operation->operationId, $holders];
+        }
+
+        return $findings;
+    }
+
+    /**
+     * The path rule over the routes.
+     *
+     * @param  list<array{0: Route, 1: OperationDeclaration, 2: ?PermissionRoute}>  $declared  The routes.
+     * @return list<string>
+     */
+    private function pathFindings(array $declared): array
+    {
+        $routes = array_map(static fn (array $entry): PathRoute => new PathRoute($entry[1]->method, '/'.implode('/', RoutePermission::segments($entry[1]->path)), $entry[1]->operationId,
+            $entry[1]->firstParty, $entry[1]->method === 'GET' && self::answersPage($entry[1]->controller)), $declared);
+
+        return array_map(static fn (string $line): string => "the path rule: {$line}", $this->pathRule->lines($routes));
+    }
+
+    /**
+     * Each resource a key is of that has no group: no route names it by its path, and the facts give it none.
+     *
+     * @param  list<array{0: Route, 1: OperationDeclaration, 2: ?PermissionRoute}>  $declared  The routes.
+     * @return list<string>
+     */
+    private function groupFindings(array $declared): array
+    {
+        $named = [];
+        $asked = [];
+        foreach ($declared as [, $operation, $form]) {
+            foreach ([$operation->permissionKey, ...$operation->alsoAsks] as $key) {
+                $parts = explode('.', (string) $key);
+                if ($key === null || count($parts) < 3 || in_array($key, ['system.callerAddress.state', 'system.signIn.pass'], true)) {
+                    continue;
+                }
+                $asked[$parts[0].'.'.$parts[1]] ??= $key;
+                if ($key === $operation->permissionKey && $form?->form === PermissionRoute::BY_PATH && $parts[1] === RoutePermission::ruleResource($operation->method, $operation->path)) {
+                    $named[$parts[0].'.'.$parts[1]] = true;
+                }
+            }
+        }
+        $findings = [];
+        foreach ($asked as $resource => $key) {
+            if (! isset($named[$resource]) && ! isset($this->facts->groups[$resource])) {
+                $findings[] = "the resource {$resource} of {$key} has no group: no route names it by its path, and the facts give it none";
+            }
+        }
+
+        return $findings;
+    }
+
+    /**
+     * Each tag whose operations ask permissions of two areas, All permissions aside.
+     *
+     * @param  list<array{0: Route, 1: OperationDeclaration, 2: ?PermissionRoute}>  $declared  The routes.
+     * @return list<string>
+     */
+    private function areaFindings(array $declared): array
+    {
+        $areas = [];
+        foreach ($declared as [, $operation]) {
+            if ($operation->permissionKey !== null && $operation->permissionKey !== RoutePermission::ALL_PERMISSIONS) {
+                $areas[RoutePermission::tagOf($operation->controller)][explode('.', $operation->permissionKey)[0]] = true;
+            }
+        }
+        $findings = [];
+        foreach ($areas as $tag => $of) {
+            if (count($of) > 1) {
+                $findings[] = "the tag {$tag}: its operations ask permissions of the areas ".implode(', ', array_keys($of));
+            }
+        }
+
+        return $findings;
+    }
+
+    /**
+     * The keys a controller's code names: a case of the catalogue, or a key written as text.
+     *
+     * @param  string  $controller  The controller's class.
+     * @return list<string>
+     */
+    private function namedInCode(string $controller): array
+    {
+        if (! class_exists($controller)) {
+            return [];
+        }
+        $code = (string) file_get_contents((string) (new \ReflectionClass($controller))->getFileName());
+        $named = [];
+        preg_match_all('/\bPermission::([A-Z][A-Za-z0-9]*)\b/', $code, $cases);
+        foreach ($cases[1] as $case) {
+            $permission = defined(Permission::class.'::'.$case) ? constant(Permission::class.'::'.$case) : null;
+            if ($permission instanceof Permission) {
+                $named[] = $permission->value;
+            }
+        }
+        preg_match_all(self::KEY_IN_TEXT, $code, $texts);
+        foreach ($texts[1] as $text) {
+            if (Area::tryFrom(explode('.', $text)[0]) !== null && substr_count($text, '.') >= 1) {
+                $named[] = $text;
+            }
+        }
+
+        return array_values(array_unique($named));
+    }
+
+    /**
+     * The form a route declares its permission by; null for one that names its key or is public.
+     *
+     * @param  Route  $route  The route.
+     */
+    private function formOf(Route $route): ?PermissionRoute
+    {
+        foreach ($route->middleware() as $middleware) {
+            $middleware = (string) $middleware;
+            if (str_starts_with($middleware, CheckPermission::class.':')) {
+                $values = explode(',', substr($middleware, strlen(CheckPermission::class) + 1));
+
+                return in_array($values[0], PermissionRoute::FORMS, true) ? PermissionRoute::parse($values) : null;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Whether a controller's `__invoke` answers a page of `items`.
+     *
+     * @param  string  $controller  The controller's class.
+     */
+    private static function answersPage(string $controller): bool
+    {
+        if (! method_exists($controller, '__invoke')) {
+            return false;
+        }
+        $returned = (new \ReflectionMethod($controller, '__invoke'))->getReturnType();
+        foreach ($returned instanceof \ReflectionUnionType ? $returned->getTypes() : [$returned] as $type) {
+            $name = $type instanceof \ReflectionNamedType ? $type->getName() : null;
+            if ($name !== null && ($name === Page::class || (class_exists($name) && property_exists($name, 'items')))) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+}

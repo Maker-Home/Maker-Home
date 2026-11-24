@@ -9,6 +9,7 @@ use App\Contracts\ShapedPathRecordAnswer;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Catalogue\VisibilityClass;
+use App\Enums\Permissions\BuiltInHolder;
 use App\Http\Middleware\RequireIfMatch;
 use App\Http\Requests\ApiRequest;
 use App\Support\Api\CountedTarget;
@@ -24,6 +25,7 @@ use App\Support\Contract\ContractError;
 use App\Support\Contract\ContractFrame;
 use App\Support\Contract\PathParameterSchemas;
 use App\Support\Contract\SchemaRegistry;
+use App\Support\Permissions\RoutePermission;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Routing\Route;
 
@@ -219,7 +221,12 @@ final readonly class OperationDescriber
         }
         $operation += [
             'operationId' => $declared->operationId,
-            'x-permission' => $declared->permission->value ?? 'public',
+            // The key it asks, worked out from its route or named on it; absent where it is built in alone.
+            ...($declared->builtInAlone ? [] : ['x-permission' => $declared->permissionKey ?? 'public']),
+            // Whom it is built in for: any one of them, or each to the record of its path parameter.
+            ...self::builtIn($declared),
+            // The keys its own code asks a second time, and those only a field, a report or a page reads.
+            ...($declared->alsoAsks !== [] ? ['x-alsoAsks' => $declared->alsoAsks] : []),
             'x-rateLimitClass' => $declared->rateLimitClass->value,
             'x-reauthentication' => $declared->reauthentication->value,
             // The scopes it declares and, where a narrowed personal token's choice decides it, the entries of
@@ -299,9 +306,26 @@ final readonly class OperationDescriber
      */
     public function tagOf(string $controller): string
     {
-        $segments = explode('\\', $controller);
+        return RoutePermission::tagOf($controller);
+    }
 
-        return lcfirst($segments[count($segments) - 2] ?? '');
+    /**
+     * The contract's `x-builtIn` of an operation built in for somebody: `for`, whom any one of answers, with
+     * `goodStanding` among them where good standing gives it, or `forEach`, the relationship to the record of
+     * each path parameter, all of which a caller must stand in; nothing for one built in for nobody.
+     *
+     * @param  OperationDeclaration  $declared  What the operation declares.
+     * @return array{}|array{'x-builtIn': array{for?: list<string>, forEach?: array<string, string>}}
+     */
+    private static function builtIn(OperationDeclaration $declared): array
+    {
+        $for = array_values(array_unique([...$declared->builtInFor, ...($declared->heldInGoodStanding ? [BuiltInHolder::GoodStanding->value] : [])]));
+        $builtIn = [
+            ...($for !== [] ? ['for' => $for] : []),
+            ...($declared->builtInForEach !== [] ? ['forEach' => $declared->builtInForEach] : []),
+        ];
+
+        return $builtIn === [] ? [] : ['x-builtIn' => $builtIn];
     }
 
     /**
@@ -395,9 +419,9 @@ final readonly class OperationDescriber
     private function security(OperationDeclaration $declared, bool $opaque): array
     {
         if ($declared->firstParty) {
-            return $declared->permission === null ? [['integrationKey' => []]] : [['personToken' => [], 'integrationKey' => []]];
+            return $declared->isPublic() ? [['integrationKey' => []]] : [['personToken' => [], 'integrationKey' => []]];
         }
-        if ($declared->permission === null) {
+        if ($declared->isPublic()) {
             return $opaque ? [new \stdClass] : [new \stdClass, ['integrationKey' => []]];
         }
         $security = [['personToken' => []], ['personToken' => [], 'integrationKey' => []]];
