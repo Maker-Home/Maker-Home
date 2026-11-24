@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Portal\Home;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\CurrentToken;
+use App\ApiClient\GivenRole;
+use App\ApiClient\GivenRoleStatus;
 use App\ApiClient\LedgerBalance;
 use App\ApiClient\NoShowWarning;
 use App\ApiClient\Person;
@@ -68,7 +71,8 @@ use Psr\Log\LoggerInterface;
  * - **Your children:** each child the person is a guardian of, leading to the child's page.
  * - **Admin:** for a person the API says holds a permission a role gives, beyond what their standing
  *   gives, how many of the queues given to a role
- *   they hold have something waiting (`listQueues`), as one link to the admin's home (QUE-1).
+ *   they hold have something waiting (`listQueues`), as one link to the admin's home (QUE-1); while their
+ *   roles do not count, the second factor that makes them count, with no call.
  * - The cards later packages add (App\Support\Portal\PortalSlots).
  *
  * The home is the shell every other page is reached from, so it always opens: what the API refused is
@@ -95,6 +99,9 @@ final readonly class ShowHome
 
     /** The name of the form that acknowledges the warning for a missed class, as its refusal names it. */
     public const string NO_SHOW_FORM = 'noShowAcknowledgment';
+
+    /** The server's words when the person's roles do not count now, as it refuses the queues then. */
+    public const string ROLE_LAPSED = 'Verify with your second factor to use this role, or set one up on the security page if you have none.';
 
     /** How a day is said: "Friday, December 18", as the server says it. */
     private const string DAY = 'l, F j';
@@ -171,7 +178,7 @@ final readonly class ShowHome
             'agreementsRefused' => $agreements instanceof Refusal ? $this->refusals->forPerson($agreements, 'listPersonAgreements') : null,
             'balance' => $balance instanceof LedgerBalance && self::owesOrHolds($balance) ? $balance : null,
             'children' => $this->person->children(),
-            ...$this->waiting($admin),
+            ...$this->waiting($admin, $person),
             'faults' => FormFaults::fromSession($this->session),
             'emailLinkKey' => $this->keys->forForm($request, self::EMAIL_LINK_FORM),
             'calendar' => $this->calendar->shown($request->query(), $this->urls->route('portal.home')),
@@ -184,14 +191,21 @@ final readonly class ShowHome
      * API says holds a permission a role gives. A person whose roles give no queue is told that nothing needs
      * attention; any other refusal is told in the API's words in the card.
      *
+     * The queues are not asked for where the server could only answer that the second factor is needed
+     * ({@see self::lapsed()}): the card tells that in the server's words, with no call.
+     *
      * @param  bool  $admin  Whether the API says the person holds a permission a role gives.
+     * @param  ?Person  $person  The person's own record; null where it could not be read.
      * @return array{waiting: ?int, waitingRefused: ?ShownRefusal} `waiting` is null where the card is not
      *                                                             drawn.
      */
-    private function waiting(bool $admin): array
+    private function waiting(bool $admin, ?Person $person): array
     {
         if (! $admin) {
             return ['waiting' => null, 'waitingRefused' => null];
+        }
+        if ($this->lapsed($person)) {
+            return ['waiting' => 0, 'waitingRefused' => new ShownRefusal(RefusalCode::SecondFactorNeeded->value, self::ROLE_LAPSED)];
         }
         try {
             $queues = $this->api->listQueues(null, self::QUEUES_READ);
@@ -205,6 +219,24 @@ final readonly class ShowHome
         $shown = $this->refusals->forPerson($queues, 'listQueues');
 
         return ['waiting' => 0, 'waitingRefused' => $queues->error->code === RefusalCode::PermissionMissing->value ? null : $shown];
+    }
+
+    /**
+     * Whether the server could only refuse the queues because the second factor is needed: the read of who
+     * is calling says the person's roles do not count now, and their own record says they hold a role
+     * that counts with no limit, whose holder the server answers so whatever the queues are. Where the
+     * record carries no roles, or every role is held within a limit, the server is asked.
+     *
+     * @param  ?Person  $person  The person's own record; null where it could not be read.
+     */
+    private function lapsed(?Person $person): bool
+    {
+        $token = $this->access->token();
+        if (! $token instanceof CurrentToken || $token->rolePowersLive || $person?->roles === null) {
+            return false;
+        }
+
+        return array_any($person->roles, static fn (GivenRole $role): bool => $role->limit === null && $role->status === GivenRoleStatus::Counting);
     }
 
     /**

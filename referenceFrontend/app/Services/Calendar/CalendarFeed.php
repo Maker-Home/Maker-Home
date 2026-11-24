@@ -49,6 +49,9 @@ use Psr\Log\LoggerInterface;
  * say "Private event". A private event is no class, not free, of no category, needs no sign-up and is
  * nobody's own, so a chip shows none, and the list of what is coming shows none since nobody can come.
  *
+ * The events read are kept for the rest of the page ({@see CalendarPageEvents}), so a card of the same page
+ * asks the server nothing it has already answered.
+ *
  * When the events cannot be read, the calendar says it cannot be shown now, never that nothing is on.
  * When the categories cannot be read, the calendar is drawn with no category's chip, and a category the
  * address names is dropped, as one the organization does not offer is. When the busy times cannot be
@@ -73,6 +76,7 @@ final readonly class CalendarFeed
      * @param  UrlGenerator  $urls  The address of an event's own page.
      * @param  LoggerInterface  $log  Where an answer that cannot be read is told.
      * @param  SignedInSession  $session  Whether a person is signed in, for whom Mine is a filter.
+     * @param  CalendarPageEvents  $read  Where the events read are kept for the rest of the page.
      */
     public function __construct(
         private ApiClient $api,
@@ -82,6 +86,7 @@ final readonly class CalendarFeed
         private UrlGenerator $urls,
         private LoggerInterface $log,
         private SignedInSession $session,
+        private CalendarPageEvents $read,
     ) {}
 
     /**
@@ -112,6 +117,7 @@ final readonly class CalendarFeed
         if (! is_array($answers)) {
             return new CalendarShown([], $categories, $answers, $query, $today, $page, null, $signedIn);
         }
+        $this->read->keep($query, $span, $answers);
         $lines = [];
         foreach ($answers as $answer) {
             $line = CalendarLines::line($answer, $this->urls->to('/events/'.rawurlencode($answer->id)), $zone, $span, ShownEventPicture::of($answer, $signedIn));

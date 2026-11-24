@@ -21,6 +21,7 @@ use App\Http\Controllers\Public\Events\MemberSides;
 use App\Http\Controllers\Public\Events\TermsWords;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
+use App\Services\Calendar\CalendarPageEvents;
 use App\Services\Events\EventToSign;
 use App\Services\Portal\PortalPerson;
 use App\Support\Admin\MoneyWords;
@@ -38,7 +39,8 @@ use Psr\Clock\ClockInterface;
  *   registration stands and whether it may be canceled now from `yours`, and what canceling now gives
  *   back, from the event's terms, what the registration rests on and what rests on it, and the
  *   documents its class's course carries, as the event's `documents` give them, and what of them is
- *   still theirs to sign, as `yours.toSign` names it.
+ *   still theirs to sign, as `yours.toSign` names it. The card "Yours" takes the next of them from the
+ *   calendar the home already read, where that holds them for sure.
  * - **Every registration:** their registrations as the server lists them (`listPersonEventRegistrations`),
  *   canceled ones included, a page at a time, each with the documents its class's course carries, as
  *   the registration's `documents` give them; and, the same way, a child's, for their guardian's page of
@@ -66,6 +68,7 @@ final readonly class RegistrationsReader
      * @param  RefusalsForPeople  $refusals  A refusal as a page shows it.
      * @param  UrlGenerator  $urls  Each event's page.
      * @param  EventToSign  $toSign  What of each is still the person's to sign, with the page that signs it.
+     * @param  CalendarPageEvents  $calendar  The events the calendar of the same page read.
      */
     public function __construct(
         private ApiClient $api,
@@ -75,6 +78,7 @@ final readonly class RegistrationsReader
         private RefusalsForPeople $refusals,
         private UrlGenerator $urls,
         private EventToSign $toSign,
+        private CalendarPageEvents $calendar,
     ) {}
 
     /**
@@ -92,15 +96,56 @@ final readonly class RegistrationsReader
      */
     public function coming(): array|ShownRefusal
     {
-        $zone = $this->organization->zone();
         $now = \DateTimeImmutable::createFromInterface($this->clock->now());
-        $today = $now->setTimezone($zone);
+        $answer = $this->comingRead($now);
+
+        return $answer instanceof ShownRefusal ? $answer : $this->rows($answer, $now);
+    }
+
+    /**
+     * The next events coming up that the person is registered for, the soonest first, as {@see coming()}
+     * gives them first: for the card "Yours" on their home. Where the calendar of the same page already
+     * read them for sure ({@see CalendarPageEvents::ownFrom()}), they are taken from it, and the server is
+     * asked nothing more.
+     *
+     * @param  int  $count  How many.
+     * @return list<array{registrationId: string, registrationTag: string, eventId: string, title: string, href: string, when: string, where: ?string, paying: bool, cancelable: bool, givenBack: string, restsOn: list<RegistrationRestsOn>, heldUp: list<HeldUpRegistration>, documents: list<DocumentSummary>, links: list<EventLink>, toSign: list<array{documentId: string, title: string, href: string}>, started: bool}>|ShownRefusal
+     */
+    public function next(int $count): array|ShownRefusal
+    {
+        $now = \DateTimeImmutable::createFromInterface($this->clock->now());
+        $answer = $this->calendar->ownFrom($now->setTimezone($this->organization->zone()), $count) ?? $this->comingRead($now);
+
+        return $answer instanceof ShownRefusal ? $answer : array_slice($this->rows($answer, $now), 0, $count);
+    }
+
+    /**
+     * The events the server lists as the person's from today through the longest span it lists at once,
+     * those not over.
+     *
+     * @param  \DateTimeImmutable  $now  Now.
+     * @return list<CalendarEvent>|ShownRefusal
+     */
+    private function comingRead(\DateTimeImmutable $now): array|ShownRefusal
+    {
+        $today = $now->setTimezone($this->organization->zone());
         $answer = $this->api->listEvents($today->format('Y-m-d'), $today->modify('+'.self::DAYS.' days')->format('Y-m-d'), coming: true, mine: true, limit: self::MOST);
-        if ($answer instanceof Refusal) {
-            return $this->refusals->forPerson($answer, 'listEvents');
-        }
+
+        return $answer instanceof Refusal ? $this->refusals->forPerson($answer, 'listEvents') : $answer->items;
+    }
+
+    /**
+     * The events the person is registered for, each as a line of what is coming up draws it.
+     *
+     * @param  list<CalendarEvent>  $events  The events, in the server's order.
+     * @param  \DateTimeImmutable  $now  Now.
+     * @return list<array{registrationId: string, registrationTag: string, eventId: string, title: string, href: string, when: string, where: ?string, paying: bool, cancelable: bool, givenBack: string, restsOn: list<RegistrationRestsOn>, heldUp: list<HeldUpRegistration>, documents: list<DocumentSummary>, links: list<EventLink>, toSign: list<array{documentId: string, title: string, href: string}>, started: bool}>
+     */
+    private function rows(array $events, \DateTimeImmutable $now): array
+    {
+        $zone = $this->organization->zone();
         $rows = [];
-        foreach ($answer->items as $event) {
+        foreach ($events as $event) {
             $registration = $event->yours?->registration;
             if ($registration === null) {
                 continue;
