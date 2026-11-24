@@ -813,7 +813,7 @@ Not built: earning a certification from an online course is Next (CERT-14). What
 
 ### W-132 Setting up a trained orientation instructor
 **Who:** a system admin, a holder of the Membership role, and the person who is to bring new members on. **Starts when:** the hackerspace wants people outside the membership team to onboard new members.
-1. A system admin sets the orientation course's roster scope to Members who have not completed the course (EVT-1), lists the private photo, the date of birth and the emergency contact among its editable fields, and attaches to its instructor certification, within its course, the ID check, reading checks, `members.courseField.set` and the grant. The screen shows before saving who holds it now and what they would gain. They reauthenticate (W-108), and every system admin is told (PRM-3, PRM-5, PRM-7).
+1. A system admin sets the orientation course's roster scope to Members who have not completed the course (EVT-1), lists the private photo, the date of birth and the emergency contact among its editable fields, and attaches to its instructor certification, within its course, the ID check, reading checks, `members.courseField.edit` and the grant. The screen shows before saving who holds it now and what they would gain. They reauthenticate (W-108), and every system admin is told (PRM-3, PRM-5, PRM-7).
 2. A holder of the Membership role opens the orientation course and adds the person to its instructors, which grants the certification (CERT-11). Anyone who does not hold the steps through a role is refused, and so is the person adding themselves (PRM-7).
 3. The person sets up a second factor before those permissions start (SEC-2).
 4. The person onboards the course's students, the members who have not completed it, at a class of the orientation course or with the tool started by itself (W-3).
@@ -823,7 +823,7 @@ Not built: earning a certification from an online course is Next (CERT-14). What
 **Ends with:** an instructor who onboards the course's students for as long as the certification counts.
 **Goes wrong:** the instructor tries to add another instructor to the course (refused: they hold the steps only through the certification, PRM-7); the global admin permission is to be attached (refused: a certification can run out, PRM-7); a scheduled class's instructor's certification runs out (the class keeps them, and its page says they are not certified to teach the course now, CERT-11).
 
-A certification that carries permissions, and the guards on it, are built on the server (PRM-3, PRM-7). A course's roster scope and a certification's permissions reaching the course's students are built on the server (EVT-1, PRM-5, MEM-22). The editable fields are built on the server, with `members.courseField.set`, and the roster scope and the editable fields are set on the course's form (EVT-1). The certification's page shows what it carries and a system admin sets it there, in a modal, as step 1 does (CERT-2), and a class's instructors mark one who is no longer certified to teach its course. Not built yet: the course's page saying that an instructor is no longer certified (CERT-11).
+A certification that carries permissions, and the guards on it, are built on the server (PRM-3, PRM-7). A course's roster scope and a certification's permissions reaching the course's students are built on the server (EVT-1, PRM-5, MEM-22). The editable fields are built on the server, with `members.courseField.edit`, and the roster scope and the editable fields are set on the course's form (EVT-1). The certification's page shows what it carries and a system admin sets it there, in a modal, as step 1 does (CERT-2), and a class's instructors mark one who is no longer certified to teach its course. Not built yet: the course's page saying that an instructor is no longer certified (CERT-11).
 
 **Needs:** EVT-1, PRM-3, PRM-5, PRM-7, PRM-15, CERT-6, CERT-8, CERT-11, MEM-22, SEC-2, SEC-59.
 
@@ -1444,7 +1444,7 @@ Getting a copy off the premises is left to how that folder is set up (OPS-34). W
 
 ### W-65 Giving a person a role
 1. A system admin opens the person and adds a role. The system admin role carries the global admin permission, and only its holder gives, changes or ends a role. They can give any role.
-2. The screen shows what the role allows: its level in each area (view, edit or manage).
+2. The screen shows what the role allows: a card for each area, with a row for each of the API's groups and its ticks (ADM-3).
 3. They limit it to one shop, course or mailing list if that is all it is for, and give it an end if it is temporary. Later, the holding's Change changes the limit or the end in place (PRM-5, PRM-6).
 4. They reauthenticate (W-108). The role is given at once and recorded. When the role is system admin, the board is told afterwards.
 5. The person sets up a second factor before the admin's powers start: a code from an authenticator app, or a passkey or security key, whichever they choose (W-109).
@@ -1452,12 +1452,12 @@ Getting a copy off the premises is left to how that folder is set up (OPS-34). W
 When a role ends or its holder is suspended, an integration key they made keeps what it was given, and the report of who may do what lists it. A system admin who holds those permissions replaces the key to take it over (PRM-12). The person's own personal tokens hold only what the person may still do.
 
 **Goes wrong:** someone without the global admin permission tries to give, change or end a role (refused); the admin tries to change their own roles (refused); the role is to be limited to a type of record that none of its permissions can be limited to (refused); a role held with a limit is taken for the role itself (it never counts as the role held: it gives only the permissions that can be limited to that type of record, on the records under its limit, and it makes nobody a system admin).
-**Needs:** PRM-2 to PRM-7, PRM-12, SEC-2, SEC-3, SEC-11, SEC-59.
+**Needs:** PRM-3 to PRM-7, PRM-12, ADM-3, SEC-2, SEC-3, SEC-11, SEC-59.
 
 ### W-88 Changing what a role or an age band may do
 **Who:** a system admin. **Starts when:** the board changes who is permitted what.
-1. They open the permission screen: roles and age bands across the top, areas down the side.
-2. For a role, they set its level in each area and tick any of the permissions that stand apart, such as exporting personal data. They may also say which certifications the role needs: it then counts only while they do, and the screen names the holders who would stop now (PRM-7).
+1. They open the role's permissions: a card for each area, and in it a row for each of the API's groups, with View, Create, Edit and Delete and the row's extra ticks (ADM-3). The age bands are on a page of their own beside it (PRM-9).
+2. For a role, they tick the cells and the extra ticks it holds, such as exporting personal data, or open a row and tick its single permissions. They may also say which certifications the role needs: it then counts only while they do, and the screen names the holders who would stop now (PRM-7).
 3. For the age bands, they set where the lines between them fall and each band's default for a newly added tool, area or course. The lines for one particular tool, area or course are set on that thing (W-34).
 4. Before saving, the screen shows who is affected and what each gains or loses. They confirm with a reauthentication (W-108).
 5. The change applies at once, everywhere: screens, the API and the readers.

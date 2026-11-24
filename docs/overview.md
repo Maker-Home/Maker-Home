@@ -25,7 +25,7 @@
 
 The Requirement column gives the requirement, decision, section or question in `design.md`. The tables use the words its section 4 defines: the portal is the member page, a tool is a machine, hardware is what the hackerspace attaches to a tool or places in the building, a certification is a sign-off, and a slice is a part of a phase that can be built and used before the rest of the phase.
 
-In the whole section, built: 305 of 350. Partly built: 12. Not started: 33.
+In the whole section, built: 302 of 350. Partly built: 15. Not started: 33.
 
 ### Members and plans
 Built: 30 of 33.
@@ -366,7 +366,7 @@ Built: 8 of 9.
 | Commands typed in Slack: my standing, what can I use, coming classes | Later | Useful | SLK-8 | |
 
 ### Admin screens, queues and reports
-Built: 23 of 23.
+Built: 21 of 23.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -376,15 +376,15 @@ Built: 23 of 23.
 | A Search page for admins: whether search is working, how many records of each type there are and how many its copy holds, and a rebuild of the copy | Launch | Useful | ADM-15 | ✓ |
 | A System status page for admins: which database changes are applied, and when, and which wait, each slow step that runs afterwards with its state, its error and when it last ran, and whether the database is up to date with the code. A step that failed is scheduled again from the page. Applying a change stays a command on the server | Launch | Asked | ADM-17 | ✓ |
 | The person page: one head, and tabs for Overview, Billing, Access, Registrations, Messages and Activity. Every card is read-only and is changed by a form opened from its head | Launch | WA | ADM-2 | ✓ |
-| Admin roles with a level in each area: view, edit, manage | Launch | Asked | PRM-2, PRM-3 | ✓ |
+| Admin roles hold permissions one by one. A screen shows a row for each of the API's groups, with view, create, edit and delete following the API's paths and methods, and after them a tick for each named act of the row, as Publish, Cancel and Message on Events. The single permissions stand under a row for finer control. What the system decides by itself, for a person's own record or an instructor's own class, is on no row and is listed in one closed section, Advanced. Every screen that shows or sets permissions draws them the same way | Launch | Asked | PRM-1, PRM-3, ADM-3 | Part: permissions held one by one, the rows of the API's groups with their ticks, and Advanced |
 | Roles limited to one area, course or list, or given for a time | Launch | Asked | PRM-5, PRM-6 | ✓ |
 | Only a system admin gives, changes or ends a role | Launch | Asked | PRM-7 | ✓ |
-| Of the roles that are given levels, only the treasurer's creates or changes a membership plan, its price included | Launch | Asked | PRM-3 | ✓ |
-| The System admin always has all. A person who holds the global admin permission passes every permission check, money included, and a change of the levels of a role that carries that permission is refused | Launch | Asked | PRM-3 | ✓ |
+| Of the starting roles, only the treasurer's creates or changes a membership plan, its price included | Launch | Asked | PRM-3 | ✓ |
+| The System admin always has all. A person who holds the global admin permission passes every permission check, money included, and a role that carries that permission lists beside it only the two marks of a frontend's key | Launch | Asked | PRM-3 | ✓ |
 | Who may do what, and which role or certification gives it | Launch | Useful | PRM-8 | ✓ |
-| A permission held through a certification: a certification carries levels and permissions apart as a role does, everywhere, within its area or within its course, and never the global admin permission. What it carries ends when it stops counting, and asks for the second factor as a role's permissions do. Only a system admin sets what it carries. It is granted only by a person who holds what it carries through a role, never to themselves, and its holders cannot pass it on. Within its course, what it carries about a person reaches the course's students, and the hackerspace's orientation course's carries the steps of onboarding this way | Launch | Asked | PRM-1, PRM-3, PRM-5, PRM-7, CERT-2, CERT-4 | ✓ |
+| A permission held through a certification: a certification carries permissions as a role does, everywhere, within its area or within its course, and never the global admin permission. What it carries ends when it stops counting, and asks for the second factor as a role's permissions do. Only a system admin sets what it carries. It is granted only by a person who holds what it carries through a role, never to themselves, and its holders cannot pass it on. Within its course, what it carries about a person reaches the course's students, and the hackerspace's orientation course's carries the steps of onboarding this way | Launch | Asked | PRM-1, PRM-3, PRM-5, PRM-7, CERT-2, CERT-4 | Part: a certification carrying permissions one by one |
 | A role that needs a certification counts only while the certification does. A role that carries the global admin permission keeps working past a lapse, and the board and the other system admins are told | Launch | Asked | PRM-7, CERT-8 | ✓ |
-| Age bands set on the same permission screen, as limits no role lifts | Launch | Asked | PRM-9, PRM-10 | ✓ |
+| Age bands set on the same permission screen, as limits no role lifts. Who sees and changes a date of birth, a legal name and a private photo is decided in code, and no permission reaches past it | Launch | Asked | PRM-9, PRM-10 | ✓ |
 | Queues per role that empty by fact | Launch | Asked | QUE-1 to QUE-3 | ✓ |
 | A role's home in three bands: shortcuts, cards under "Needs Attention" only while something waits, then the numbers | Launch | Asked | QUE-1 | ✓ |
 | Reports with written definitions | Launch | Asked | REP-1 | ✓ |
@@ -452,7 +452,7 @@ Built: 24 of 32.
 | Signing in with a passkey in place of a password | Next | Safe | question 32 | |
 
 ### The integration platform
-Built: 16 of 16.
+Built: 15 of 16.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -465,7 +465,7 @@ Built: 16 of 16.
 | Signed outgoing webhooks with a delivery log | Launch | Asked | INT-8 | ✓ |
 | Rules: extra say in access, price and tax decisions | Launch | Asked | INT-10 | ✓ |
 | Published API documentation: the server serves the contract and a plain page of it, and the admin's screens show it in a viewer. A page with the viewer open without a sign-in comes later | Launch | Asked | API-9 | ✓ |
-| Many different clients can connect, and the website is only the first-party example. The description of the API that they build against is written from what the code declares, with nothing guessed | Launch | Asked | API-1, D169 | ✓ |
+| Many different clients can connect, and the website is only the first-party example. The description of the API that they build against is written from what the code declares, with nothing guessed. The API follows Google's API design guide. An act that no standard method says is a custom method, a POST whose path ends in its verb | Launch | Asked | API-1, D169 | Part: the custom methods' paths |
 | A check stops any change that would break a client already built on that description | Launch | Asked | API-2 | ✓ |
 | A save made from an older version of a record is refused by the API, so two people on one form never silently undo each other's change. Every record carries a version tag, and a change sends back the tag it was drawn from | Launch | Asked | API-26, D314 | ✓ |
 | Two writes made at the same moment never block each other for good: a write the database ends for it is run again by the server, so the person sees it done and not an error | Launch | Asked | API-28 | ✓ |
