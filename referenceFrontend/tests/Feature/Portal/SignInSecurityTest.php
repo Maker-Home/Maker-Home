@@ -40,6 +40,19 @@ final class SignInSecurityTest extends SignInSecurityTestCase
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/frontendReauthentications'), 'Reading asks no reauthentication.');
     }
 
+    public function test_the_page_reads_with_the_persons_token_and_never_with_the_key_alone(): void
+    {
+        $this->signInAsMember();
+        $this->scriptSecurity();
+
+        $this->get('/portal/security/signIn')->assertOk();
+
+        $calls = $this->api->callsTo('GET', '/api/v1/people/'.$this->personId.'/signInSecurity');
+        $this->assertCount(1, $calls);
+        $this->assertArrayHasKey(ApiTransport::FIRST_PARTY, $calls[0]['headers']);
+        $this->assertArrayNotHasKey(ApiTransport::KEY_ONLY, $calls[0]['headers'], 'A read of the person\'s own record goes with their token, which the server asks.');
+    }
+
     public function test_a_person_whose_password_signs_nobody_in_is_offered_to_set_one(): void
     {
         $this->signInAsMember();

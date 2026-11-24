@@ -902,7 +902,7 @@ final readonly class ApiClient
     /**
      * Read an invitation to take a place on a plan.
      *
-     * `GET /api/v1/membershipInvitations/{membershipInvitationId}`, public.
+     * `GET /api/v1/membershipInvitations/{membershipInvitationId}`, built in for scopeSubject.
      *
      * @param  string  $membershipInvitationId  The membership invitation's id.
      *
@@ -943,7 +943,7 @@ final readonly class ApiClient
     /**
      * Accept an invitation to take a place on a plan.
      *
-     * `POST /api/v1/membershipInvitations/{membershipInvitationId}/accept`, public.
+     * `POST /api/v1/membershipInvitations/{membershipInvitationId}/accept`, built in for scopeSubject.
      *
      * @param  string  $membershipInvitationId  The membership invitation's id.
      * @param  AcceptMembershipInvitationRequest  $body  What the operation takes.
@@ -966,7 +966,7 @@ final readonly class ApiClient
     /**
      * Decline an invitation to take a place on a plan.
      *
-     * `POST /api/v1/membershipInvitations/{membershipInvitationId}/decline`, public.
+     * `POST /api/v1/membershipInvitations/{membershipInvitationId}/decline`, built in for scopeSubject.
      *
      * @param  string  $membershipInvitationId  The membership invitation's id.
      * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
@@ -1551,7 +1551,7 @@ final readonly class ApiClient
     /**
      * Sign the current version of an agreement for a person.
      *
-     * `POST /api/v1/people/{personId}/agreementSignatures`, public.
+     * `POST /api/v1/people/{personId}/agreementSignatures`, built in for guardian and own and scopeSubject.
      *
      * @param  string  $personId  The person's id.
      * @param  SignAgreementRequest  $body  What the operation takes.
@@ -2002,7 +2002,7 @@ final readonly class ApiClient
     /**
      * Ask what taking an item now would charge a person.
      *
-     * `POST /api/v1/people/{personId}/recurringItems/previewTake`, public.
+     * `POST /api/v1/people/{personId}/recurringItems/previewTake`, built in for own and payer and scopeSubject.
      *
      * @param  string  $personId  The person's id.
      * @param  PreviewItemTakeRequest  $body  What the operation takes.
@@ -2022,7 +2022,7 @@ final readonly class ApiClient
     /**
      * Take an item for a person, or give one.
      *
-     * `POST /api/v1/people/{personId}/recurringItems/take`, public.
+     * `POST /api/v1/people/{personId}/recurringItems/take`, built in for own and payer and scopeSubject.
      *
      * @param  string  $personId  The person's id.
      * @param  TakeItemRequest  $body  What the operation takes.
@@ -2137,7 +2137,7 @@ final readonly class ApiClient
     /**
      * End a holding of an extra item.
      *
-     * `POST /api/v1/recurringItems/{recurringItemId}/end`, public.
+     * `POST /api/v1/recurringItems/{recurringItemId}/end`, built in for own and payer and scopeSubject.
      *
      * @param  string  $recurringItemId  The recurring item's id.
      * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
@@ -2159,7 +2159,7 @@ final readonly class ApiClient
     /**
      * Renew a holding of an extra item that is in grace or has expired, as when a unit included with a plan is no longer included and its member keeps it by paying.
      *
-     * `POST /api/v1/recurringItems/{recurringItemId}/renew`, public.
+     * `POST /api/v1/recurringItems/{recurringItemId}/renew`, built in for own and payer.
      *
      * @param  string  $recurringItemId  The recurring item's id.
      * @param  RenewRecurringItemRequest  $body  What the operation takes.
@@ -2285,7 +2285,7 @@ final readonly class ApiClient
     /**
      * Join the waitlist of an extra item for a person.
      *
-     * `POST /api/v1/people/{personId}/itemWaitlistEntries`, public.
+     * `POST /api/v1/people/{personId}/itemWaitlistEntries`, built in for own and payer.
      *
      * @param  string  $personId  The person's id.
      * @param  JoinItemWaitlistRequest  $body  What the operation takes.
@@ -2451,7 +2451,7 @@ final readonly class ApiClient
     /**
      * Read a person's own choices for the website directory, and whether it shows them now.
      *
-     * `GET /api/v1/people/{personId}/websiteDirectoryListing`, public.
+     * `GET /api/v1/people/{personId}/websiteDirectoryListing`, built in for own.
      *
      * @param  string  $personId  The person's id.
      *
@@ -2470,7 +2470,7 @@ final readonly class ApiClient
     /**
      * Make a person's own choices for the website directory, in place of those they had.
      *
-     * `PUT /api/v1/people/{personId}/websiteDirectoryListing`, public.
+     * `PUT /api/v1/people/{personId}/websiteDirectoryListing`, built in for own.
      *
      * @param  string  $personId  The person's id.
      * @param  ChangeWebsiteDirectoryListingRequest  $body  What the operation takes.
@@ -2493,7 +2493,7 @@ final readonly class ApiClient
     /**
      * Search the website directory by name and by the values people show, such as their interests and skills, in small pages, in name order.
      *
-     * `GET /api/v1/websiteDirectoryListings`, public.
+     * `GET /api/v1/websiteDirectoryListings`, built in for goodStanding.
      *
      * @param  string|null  $words  Words to find, separated by spaces, of which the first five are searched for: a person is found whose name, or a value they show, holds every one, ignoring case. Left out, everyone the website directory shows is found.
      * @param  string|null  $cursor  The nextCursor of the page before; left out for the first page.
@@ -2524,7 +2524,7 @@ final readonly class ApiClient
     /**
      * Read one person's entry in the website directory.
      *
-     * `GET /api/v1/websiteDirectoryListings/{personId}`, public.
+     * `GET /api/v1/websiteDirectoryListings/{personId}`, built in for goodStanding.
      *
      * @param  string  $personId  The person's id.
      *
@@ -2543,7 +2543,7 @@ final readonly class ApiClient
     /**
      * Read the photo of a person in the website directory, as the file.
      *
-     * `GET /api/v1/websiteDirectoryListings/{personId}/photo`, public.
+     * `GET /api/v1/websiteDirectoryListings/{personId}/photo`, built in for goodStanding.
      *
      * @param  string  $personId  The person's id.
      *
@@ -2562,7 +2562,7 @@ final readonly class ApiClient
     /**
      * Read what an app keeps about a person.
      *
-     * `GET /api/v1/people/{personId}/appData/{clientId}`, public.
+     * `GET /api/v1/people/{personId}/appData/{clientId}`, built in for own.
      *
      * @param  string  $personId  The person's id.
      * @param  string  $clientId  The client's id.
@@ -2582,7 +2582,7 @@ final readonly class ApiClient
     /**
      * Change what an app keeps about a person, by a JSON Merge Patch (RFC 7396) of the object.
      *
-     * `PATCH /api/v1/people/{personId}/appData/{clientId}`, public.
+     * `PATCH /api/v1/people/{personId}/appData/{clientId}`, built in for own.
      *
      * @param  string  $personId  The person's id.
      * @param  string  $clientId  The client's id.
@@ -2622,7 +2622,7 @@ final readonly class ApiClient
     /**
      * End the single-purpose link's token in use, and its session.
      *
-     * `DELETE /api/v1/linkSessions/current`, public.
+     * `DELETE /api/v1/linkSessions/current`, built in for scopeSubject.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
@@ -2835,7 +2835,7 @@ final readonly class ApiClient
     /**
      * Begin a reauthentication in a first-party frontend's dialog.
      *
-     * `POST /api/v1/frontendReauthentications`, first-party only, with the frontend's marked key alone and no person's token.
+     * `POST /api/v1/frontendReauthentications`, first-party only, with the frontend's marked key, built in for own.
      *
      * @param  BeginReauthenticationRequest  $body  What the operation takes.
      *
@@ -2845,7 +2845,6 @@ final readonly class ApiClient
     {
         $headers = [];
         $headers[ApiTransport::FIRST_PARTY] = '1';
-        $headers[ApiTransport::KEY_ONLY] = '1';
         $response = $this->transport->send('POST', '/api/v1/frontendReauthentications', [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
@@ -2857,7 +2856,7 @@ final readonly class ApiClient
     /**
      * Give a reauthentication by pressing the emailed link this browser opened.
      *
-     * `POST /api/v1/frontendReauthentications/linkPresses`, first-party only, with the frontend's marked key alone and no person's token.
+     * `POST /api/v1/frontendReauthentications/linkPresses`, first-party only, with the frontend's marked key, built in for own.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
@@ -2865,7 +2864,6 @@ final readonly class ApiClient
     {
         $headers = [];
         $headers[ApiTransport::FIRST_PARTY] = '1';
-        $headers[ApiTransport::KEY_ONLY] = '1';
         $response = $this->transport->send('POST', '/api/v1/frontendReauthentications/linkPresses', [], null, $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
@@ -2877,7 +2875,7 @@ final readonly class ApiClient
     /**
      * Open a reauthentication's emailed link, as the frontend's landing page passes its secret on.
      *
-     * `POST /api/v1/frontendReauthentications/openedLinks`, first-party only, with the frontend's marked key alone and no person's token.
+     * `POST /api/v1/frontendReauthentications/openedLinks`, first-party only, with the frontend's marked key, built in for own.
      *
      * @param  OpenReauthenticationLinkRequest  $body  What the operation takes.
      *
@@ -2887,7 +2885,6 @@ final readonly class ApiClient
     {
         $headers = [];
         $headers[ApiTransport::FIRST_PARTY] = '1';
-        $headers[ApiTransport::KEY_ONLY] = '1';
         $response = $this->transport->send('POST', '/api/v1/frontendReauthentications/openedLinks', [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
@@ -2899,7 +2896,7 @@ final readonly class ApiClient
     /**
      * Give a reauthentication in a first-party frontend's dialog.
      *
-     * `POST /api/v1/frontendReauthentications/{reauthenticationId}/answers`, first-party only, with the frontend's marked key alone and no person's token.
+     * `POST /api/v1/frontendReauthentications/{reauthenticationId}/answers`, first-party only, with the frontend's marked key, built in for own.
      *
      * @param  string  $reauthenticationId  The reauthentication's id.
      * @param  AnswerReauthenticationRequest  $body  What the operation takes.
@@ -2910,7 +2907,6 @@ final readonly class ApiClient
     {
         $headers = [];
         $headers[ApiTransport::FIRST_PARTY] = '1';
-        $headers[ApiTransport::KEY_ONLY] = '1';
         $response = $this->transport->send('POST', strtr('/api/v1/frontendReauthentications/{reauthenticationId}/answers', ['{reauthenticationId}' => rawurlencode((string) $reauthenticationId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
@@ -2922,7 +2918,7 @@ final readonly class ApiClient
     /**
      * Send a new emailed link that gives a reauthentication, for a person who has no second factor.
      *
-     * `POST /api/v1/frontendReauthentications/{reauthenticationId}/links`, first-party only, with the frontend's marked key alone and no person's token.
+     * `POST /api/v1/frontendReauthentications/{reauthenticationId}/links`, first-party only, with the frontend's marked key, built in for own.
      *
      * @param  string  $reauthenticationId  The reauthentication's id.
      *
@@ -2932,7 +2928,6 @@ final readonly class ApiClient
     {
         $headers = [];
         $headers[ApiTransport::FIRST_PARTY] = '1';
-        $headers[ApiTransport::KEY_ONLY] = '1';
         $response = $this->transport->send('POST', strtr('/api/v1/frontendReauthentications/{reauthenticationId}/links', ['{reauthenticationId}' => rawurlencode((string) $reauthenticationId)]), [], null, $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
@@ -2944,7 +2939,7 @@ final readonly class ApiClient
     /**
      * Give the second factor again on a first-party frontend.
      *
-     * `POST /api/v1/frontendReauthentications/secondFactorAgainAnswers`, first-party only, with the frontend's marked key alone and no person's token.
+     * `POST /api/v1/frontendReauthentications/secondFactorAgainAnswers`, first-party only, with the frontend's marked key, built in for own.
      *
      * @param  GiveSecondFactorAgainRequest  $body  What the operation takes.
      *
@@ -2954,7 +2949,6 @@ final readonly class ApiClient
     {
         $headers = [];
         $headers[ApiTransport::FIRST_PARTY] = '1';
-        $headers[ApiTransport::KEY_ONLY] = '1';
         $response = $this->transport->send('POST', '/api/v1/frontendReauthentications/secondFactorAgainAnswers', [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
@@ -2966,7 +2960,7 @@ final readonly class ApiClient
     /**
      * Begin giving the second factor again on a first-party frontend.
      *
-     * `POST /api/v1/frontendReauthentications/secondFactorAgainSteps`, first-party only, with the frontend's marked key alone and no person's token.
+     * `POST /api/v1/frontendReauthentications/secondFactorAgainSteps`, first-party only, with the frontend's marked key, built in for own.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
@@ -2974,7 +2968,6 @@ final readonly class ApiClient
     {
         $headers = [];
         $headers[ApiTransport::FIRST_PARTY] = '1';
-        $headers[ApiTransport::KEY_ONLY] = '1';
         $response = $this->transport->send('POST', '/api/v1/frontendReauthentications/secondFactorAgainSteps', [], null, $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
@@ -2986,7 +2979,7 @@ final readonly class ApiClient
     /**
      * Change your sign-in address.
      *
-     * `POST /api/v1/people/{personId}/ownSignInAddressChanges`, first-party only, with the frontend's marked key alone and no person's token.
+     * `POST /api/v1/people/{personId}/ownSignInAddressChanges`, first-party only, with the frontend's marked key, built in for own.
      *
      * @param  string  $personId  The person's id.
      * @param  RequestOwnSignInAddressChangeRequest  $body  What the operation takes.
@@ -2997,7 +2990,6 @@ final readonly class ApiClient
     {
         $headers = [];
         $headers[ApiTransport::FIRST_PARTY] = '1';
-        $headers[ApiTransport::KEY_ONLY] = '1';
         $response = $this->transport->send('POST', strtr('/api/v1/people/{personId}/ownSignInAddressChanges', ['{personId}' => rawurlencode((string) $personId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
@@ -3009,7 +3001,7 @@ final readonly class ApiClient
     /**
      * Change your password.
      *
-     * `PUT /api/v1/people/{personId}/password`, first-party only, with the frontend's marked key alone and no person's token.
+     * `PUT /api/v1/people/{personId}/password`, first-party only, with the frontend's marked key, built in for own.
      *
      * @param  string  $personId  The person's id.
      * @param  ChangeOwnPasswordRequest  $body  What the operation takes.
@@ -3020,7 +3012,6 @@ final readonly class ApiClient
     {
         $headers = [];
         $headers[ApiTransport::FIRST_PARTY] = '1';
-        $headers[ApiTransport::KEY_ONLY] = '1';
         $response = $this->transport->send('PUT', strtr('/api/v1/people/{personId}/password', ['{personId}' => rawurlencode((string) $personId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
@@ -3032,7 +3023,7 @@ final readonly class ApiClient
     /**
      * Read how the person signs in.
      *
-     * `GET /api/v1/people/{personId}/signInSecurity`, first-party only, with the frontend's marked key alone and no person's token.
+     * `GET /api/v1/people/{personId}/signInSecurity`, first-party only, with the frontend's marked key, built in for own.
      *
      * @param  string  $personId  The person's id.
      *
@@ -3042,7 +3033,6 @@ final readonly class ApiClient
     {
         $headers = [];
         $headers[ApiTransport::FIRST_PARTY] = '1';
-        $headers[ApiTransport::KEY_ONLY] = '1';
         $response = $this->transport->send('GET', strtr('/api/v1/people/{personId}/signInSecurity', ['{personId}' => rawurlencode((string) $personId)]), [], null, $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
@@ -3054,7 +3044,7 @@ final readonly class ApiClient
     /**
      * Set up an authenticator app.
      *
-     * `POST /api/v1/people/{personId}/authenticatorSetUps`, first-party only, with the frontend's marked key alone and no person's token.
+     * `POST /api/v1/people/{personId}/authenticatorSetUps`, first-party only, with the frontend's marked key, built in for own.
      *
      * @param  string  $personId  The person's id.
      *
@@ -3064,7 +3054,6 @@ final readonly class ApiClient
     {
         $headers = [];
         $headers[ApiTransport::FIRST_PARTY] = '1';
-        $headers[ApiTransport::KEY_ONLY] = '1';
         $response = $this->transport->send('POST', strtr('/api/v1/people/{personId}/authenticatorSetUps', ['{personId}' => rawurlencode((string) $personId)]), [], null, $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
@@ -3076,7 +3065,7 @@ final readonly class ApiClient
     /**
      * Confirm a new authenticator app with the first code it made, on a first-party frontend.
      *
-     * `POST /api/v1/people/{personId}/authenticators`, first-party only, with the frontend's marked key alone and no person's token.
+     * `POST /api/v1/people/{personId}/authenticators`, first-party only, with the frontend's marked key, built in for own.
      *
      * @param  string  $personId  The person's id.
      * @param  ConfirmAuthenticatorSetUpRequest  $body  What the operation takes.
@@ -3087,7 +3076,6 @@ final readonly class ApiClient
     {
         $headers = [];
         $headers[ApiTransport::FIRST_PARTY] = '1';
-        $headers[ApiTransport::KEY_ONLY] = '1';
         $response = $this->transport->send('POST', strtr('/api/v1/people/{personId}/authenticators', ['{personId}' => rawurlencode((string) $personId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
@@ -3099,7 +3087,7 @@ final readonly class ApiClient
     /**
      * Remove an authenticator app.
      *
-     * `DELETE /api/v1/people/{personId}/authenticators/{authenticatorId}`, first-party only, with the frontend's marked key alone and no person's token.
+     * `DELETE /api/v1/people/{personId}/authenticators/{authenticatorId}`, first-party only, with the frontend's marked key, built in for own.
      *
      * @param  string  $personId  The person's id.
      * @param  string  $authenticatorId  The authenticator's id.
@@ -3110,7 +3098,6 @@ final readonly class ApiClient
     {
         $headers = [];
         $headers[ApiTransport::FIRST_PARTY] = '1';
-        $headers[ApiTransport::KEY_ONLY] = '1';
         $response = $this->transport->send('DELETE', strtr('/api/v1/people/{personId}/authenticators/{authenticatorId}', ['{personId}' => rawurlencode((string) $personId), '{authenticatorId}' => rawurlencode((string) $authenticatorId)]), [], null, $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
@@ -3122,7 +3109,7 @@ final readonly class ApiClient
     /**
      * Make new recovery codes.
      *
-     * `POST /api/v1/people/{personId}/recoveryCodeSets`, first-party only, with the frontend's marked key alone and no person's token.
+     * `POST /api/v1/people/{personId}/recoveryCodeSets`, first-party only, with the frontend's marked key, built in for own.
      *
      * @param  string  $personId  The person's id.
      *
@@ -3132,7 +3119,6 @@ final readonly class ApiClient
     {
         $headers = [];
         $headers[ApiTransport::FIRST_PARTY] = '1';
-        $headers[ApiTransport::KEY_ONLY] = '1';
         $response = $this->transport->send('POST', strtr('/api/v1/people/{personId}/recoveryCodeSets', ['{personId}' => rawurlencode((string) $personId)]), [], null, $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
@@ -3144,7 +3130,7 @@ final readonly class ApiClient
     /**
      * Read a person's own second factors on a first-party frontend.
      *
-     * `GET /api/v1/people/{personId}/secondFactors`, first-party only, with the frontend's marked key alone and no person's token.
+     * `GET /api/v1/people/{personId}/secondFactors`, first-party only, with the frontend's marked key, built in for own.
      *
      * @param  string  $personId  The person's id.
      *
@@ -3154,7 +3140,6 @@ final readonly class ApiClient
     {
         $headers = [];
         $headers[ApiTransport::FIRST_PARTY] = '1';
-        $headers[ApiTransport::KEY_ONLY] = '1';
         $response = $this->transport->send('GET', strtr('/api/v1/people/{personId}/secondFactors', ['{personId}' => rawurlencode((string) $personId)]), [], null, $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
@@ -3166,7 +3151,7 @@ final readonly class ApiClient
     /**
      * Set up a passkey or security key.
      *
-     * `POST /api/v1/people/{personId}/passkeySetUps`, first-party only, with the frontend's marked key alone and no person's token.
+     * `POST /api/v1/people/{personId}/passkeySetUps`, first-party only, with the frontend's marked key, built in for own.
      *
      * @param  string  $personId  The person's id.
      *
@@ -3176,7 +3161,6 @@ final readonly class ApiClient
     {
         $headers = [];
         $headers[ApiTransport::FIRST_PARTY] = '1';
-        $headers[ApiTransport::KEY_ONLY] = '1';
         $response = $this->transport->send('POST', strtr('/api/v1/people/{personId}/passkeySetUps', ['{personId}' => rawurlencode((string) $personId)]), [], null, $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
@@ -3188,7 +3172,7 @@ final readonly class ApiClient
     /**
      * Register the passkey or security key the browser made for the set-up waiting in it.
      *
-     * `POST /api/v1/people/{personId}/passkeys`, first-party only, with the frontend's marked key alone and no person's token.
+     * `POST /api/v1/people/{personId}/passkeys`, first-party only, with the frontend's marked key, built in for own.
      *
      * @param  string  $personId  The person's id.
      * @param  RegisterPasskeyRequest  $body  What the operation takes.
@@ -3199,7 +3183,6 @@ final readonly class ApiClient
     {
         $headers = [];
         $headers[ApiTransport::FIRST_PARTY] = '1';
-        $headers[ApiTransport::KEY_ONLY] = '1';
         $response = $this->transport->send('POST', strtr('/api/v1/people/{personId}/passkeys', ['{personId}' => rawurlencode((string) $personId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
@@ -3211,7 +3194,7 @@ final readonly class ApiClient
     /**
      * Remove a passkey or security key.
      *
-     * `DELETE /api/v1/people/{personId}/passkeys/{passkeyId}`, first-party only, with the frontend's marked key alone and no person's token.
+     * `DELETE /api/v1/people/{personId}/passkeys/{passkeyId}`, first-party only, with the frontend's marked key, built in for own.
      *
      * @param  string  $personId  The person's id.
      * @param  string  $passkeyId  The passkey's id.
@@ -3222,7 +3205,6 @@ final readonly class ApiClient
     {
         $headers = [];
         $headers[ApiTransport::FIRST_PARTY] = '1';
-        $headers[ApiTransport::KEY_ONLY] = '1';
         $response = $this->transport->send('DELETE', strtr('/api/v1/people/{personId}/passkeys/{passkeyId}', ['{personId}' => rawurlencode((string) $personId), '{passkeyId}' => rawurlencode((string) $passkeyId)]), [], null, $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
@@ -3259,7 +3241,7 @@ final readonly class ApiClient
     /**
      * List what a person may choose for a personal token as they make it.
      *
-     * `GET /api/v1/people/{personId}/personalTokenScopes`, public.
+     * `GET /api/v1/people/{personId}/personalTokenScopes`, built in for own.
      *
      * @param  string  $personId  The person's id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
@@ -3315,7 +3297,7 @@ final readonly class ApiClient
     /**
      * Make a personal token.
      *
-     * `POST /api/v1/people/{personId}/personalTokens`, public.
+     * `POST /api/v1/people/{personId}/personalTokens`, built in for own.
      *
      * @param  string  $personId  The person's id.
      * @param  MakePersonalTokenRequest  $body  What the operation takes.
@@ -3472,7 +3454,7 @@ final readonly class ApiClient
     /**
      * Read what the server holds about the token in use.
      *
-     * `GET /api/v1/tokens/current`, public.
+     * `GET /api/v1/tokens/current`, built in for own.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
@@ -3489,7 +3471,7 @@ final readonly class ApiClient
     /**
      * Revoke the token in use.
      *
-     * `DELETE /api/v1/tokens/current`, public.
+     * `DELETE /api/v1/tokens/current`, built in for own.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
@@ -3506,7 +3488,7 @@ final readonly class ApiClient
     /**
      * Ask for a reauthentication for one operation.
      *
-     * `POST /api/v1/tokens/current/requestReauthentication`, public.
+     * `POST /api/v1/tokens/current/requestReauthentication`, built in for own.
      *
      * @param  RequestReauthenticationRequest  $body  What the operation takes.
      *
@@ -4409,7 +4391,7 @@ final readonly class ApiClient
     /**
      * Remove a person's saved payment method.
      *
-     * `DELETE /api/v1/people/{personId}/paymentMethods/{paymentMethodId}`, public.
+     * `DELETE /api/v1/people/{personId}/paymentMethods/{paymentMethodId}`, built in for own and scopeSubject.
      *
      * @param  string  $personId  The person's id.
      * @param  string  $paymentMethodId  The payment method's id.
@@ -4559,7 +4541,7 @@ final readonly class ApiClient
     /**
      * Start a checkout that replaces a person's saved payment method in one step, and charges nothing.
      *
-     * `POST /api/v1/people/{personId}/paymentMethods/replace`, public.
+     * `POST /api/v1/people/{personId}/paymentMethods/replace`, built in for own and scopeSubject.
      *
      * @param  string  $personId  The person's id.
      * @param  ReplacePaymentMethodRequest  $body  What the operation takes.
@@ -4582,7 +4564,7 @@ final readonly class ApiClient
     /**
      * Start a checkout that saves a payment method for a person who has none, and charges nothing.
      *
-     * `POST /api/v1/people/{personId}/paymentMethods/save`, public.
+     * `POST /api/v1/people/{personId}/paymentMethods/save`, built in for own and scopeSubject.
      *
      * @param  string  $personId  The person's id.
      * @param  SavePaymentMethodRequest  $body  What the operation takes.
@@ -6807,7 +6789,7 @@ final readonly class ApiClient
     /**
      * Schedule a class of a course one is an instructor of, from the member's side.
      *
-     * `POST /api/v1/courses/{courseId}/classes`, public.
+     * `POST /api/v1/courses/{courseId}/classes`, built in for courseInstructor.
      *
      * @param  string  $courseId  The course's id.
      * @param  ScheduleClassRequest  $body  What the operation takes.
@@ -7432,7 +7414,7 @@ final readonly class ApiClient
     /**
      * Read what the form that schedules a class needs, in one read.
      *
-     * `GET /api/v1/people/{personId}/classScheduling`, public.
+     * `GET /api/v1/people/{personId}/classScheduling`, built in for own.
      *
      * @param  string  $personId  The person's id.
      *
@@ -7641,7 +7623,7 @@ final readonly class ApiClient
     /**
      * Make the secret address of one's own calendar feed, behind a recent reauthentication.
      *
-     * `POST /api/v1/people/{personId}/calendarFeed/resetAddress`, public.
+     * `POST /api/v1/people/{personId}/calendarFeed/resetAddress`, built in for own.
      *
      * @param  string  $personId  The person's id.
      *
@@ -7749,7 +7731,7 @@ final readonly class ApiClient
     /**
      * Acknowledge the warning for a missed class.
      *
-     * `POST /api/v1/eventRegistrations/{eventRegistrationId}/acknowledgeNoShow`, public.
+     * `POST /api/v1/eventRegistrations/{eventRegistrationId}/acknowledgeNoShow`, built in for guardian and own.
      *
      * @param  string  $eventRegistrationId  The event registration's id.
      * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
@@ -7843,7 +7825,7 @@ final readonly class ApiClient
     /**
      * Prove the address a registration's confirmation went to.
      *
-     * `POST /api/v1/eventRegistrations/{eventRegistrationId}/confirmAddress`, public.
+     * `POST /api/v1/eventRegistrations/{eventRegistrationId}/confirmAddress`, built in for scopeSubject.
      *
      * @param  string  $eventRegistrationId  The event registration's id.
      *
@@ -8475,7 +8457,7 @@ final readonly class ApiClient
     /**
      * Add a walk-in.
      *
-     * `POST /api/v1/events/{eventId}/walkInCodes`, public.
+     * `POST /api/v1/events/{eventId}/walkInCodes`, built in for instructor.
      *
      * @param  string  $eventId  The event's id.
      * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
@@ -8559,7 +8541,7 @@ final readonly class ApiClient
     /**
      * Register for an event.
      *
-     * `POST /api/v1/people/{personId}/eventRegistrations`, public.
+     * `POST /api/v1/people/{personId}/eventRegistrations`, built in for guardian and own.
      *
      * @param  string  $personId  The person's id.
      * @param  RegisterForEventRequest  $body  What the operation takes.
@@ -8792,7 +8774,7 @@ final readonly class ApiClient
     /**
      * Ask for a class.
      *
-     * `POST /api/v1/people/{personId}/classRequests`, public.
+     * `POST /api/v1/people/{personId}/classRequests`, built in for own.
      *
      * @param  string  $personId  The person's id.
      * @param  RequestClassRequest  $body  What the operation takes.
@@ -8857,7 +8839,7 @@ final readonly class ApiClient
     /**
      * Offer to teach.
      *
-     * `POST /api/v1/people/{personId}/teachingOffers`, public.
+     * `POST /api/v1/people/{personId}/teachingOffers`, built in for own.
      *
      * @param  string  $personId  The person's id.
      * @param  OfferToTeachRequest  $body  What the operation takes.
@@ -8921,7 +8903,7 @@ final readonly class ApiClient
     /**
      * Withdraw an offer to teach.
      *
-     * `DELETE /api/v1/teachingOffers/{teachingOfferId}`, public.
+     * `DELETE /api/v1/teachingOffers/{teachingOfferId}`, built in for own.
      *
      * @param  string  $teachingOfferId  The teaching offer's id.
      * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
@@ -9032,7 +9014,7 @@ final readonly class ApiClient
     /**
      * Withdraw an instructor application.
      *
-     * `DELETE /api/v1/instructorApplications/{instructorApplicationId}`, public.
+     * `DELETE /api/v1/instructorApplications/{instructorApplicationId}`, built in for own.
      *
      * @param  string  $instructorApplicationId  The instructor application's id.
      * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
@@ -9143,7 +9125,7 @@ final readonly class ApiClient
     /**
      * Apply to teach a course.
      *
-     * `POST /api/v1/people/{personId}/instructorApplications`, public.
+     * `POST /api/v1/people/{personId}/instructorApplications`, built in for own.
      *
      * @param  string  $personId  The person's id.
      * @param  ApplyToTeachRequest  $body  What the operation takes.
@@ -9218,7 +9200,7 @@ final readonly class ApiClient
     /**
      * Withdraw a request to move or cancel a class.
      *
-     * `DELETE /api/v1/eventChangeRequests/{eventChangeRequestId}`, public.
+     * `DELETE /api/v1/eventChangeRequests/{eventChangeRequestId}`, built in for instructor.
      *
      * @param  string  $eventChangeRequestId  The event change request's id.
      * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
@@ -9322,7 +9304,7 @@ final readonly class ApiClient
     /**
      * Ask for a class one teaches to be moved or canceled.
      *
-     * `POST /api/v1/events/{eventId}/changeRequests`, public.
+     * `POST /api/v1/events/{eventId}/changeRequests`, built in for instructor.
      *
      * @param  string  $eventId  The event's id.
      * @param  RequestEventChangeRequest  $body  What the operation takes.
@@ -9392,7 +9374,7 @@ final readonly class ApiClient
     /**
      * Appeal a no-show, with the person's words.
      *
-     * `POST /api/v1/eventRegistrations/{eventRegistrationId}/noShowAppeals`, public.
+     * `POST /api/v1/eventRegistrations/{eventRegistrationId}/noShowAppeals`, built in for guardian and own and scopeSubject.
      *
      * @param  string  $eventRegistrationId  The event registration's id.
      * @param  AppealNoShowRequest  $body  What the operation takes.
@@ -9714,7 +9696,7 @@ final readonly class ApiClient
     /**
      * End class.
      *
-     * `POST /api/v1/eventMeetings/{meetingId}/timeEntries/{personId}/end`, public.
+     * `POST /api/v1/eventMeetings/{meetingId}/timeEntries/{personId}/end`, built in for instructor of meetingId and own of personId.
      *
      * @param  string  $meetingId  The meeting's id.
      * @param  string  $personId  The person's id.
@@ -9734,7 +9716,7 @@ final readonly class ApiClient
     /**
      * Start class.
      *
-     * `POST /api/v1/eventMeetings/{meetingId}/timeEntries/{personId}/start`, public.
+     * `POST /api/v1/eventMeetings/{meetingId}/timeEntries/{personId}/start`, built in for instructor of meetingId and own of personId.
      *
      * @param  string  $meetingId  The meeting's id.
      * @param  string  $personId  The person's id.
@@ -10430,7 +10412,7 @@ final readonly class ApiClient
     /**
      * Enroll a phone for one's own badge.
      *
-     * `POST /api/v1/people/{personId}/badgeEnrollments`, public.
+     * `POST /api/v1/people/{personId}/badgeEnrollments`, built in for own.
      *
      * @param  string  $personId  The person's id.
      * @param  EnrollBadgeRequest  $body  What the operation takes.
@@ -11677,7 +11659,7 @@ final readonly class ApiClient
     /**
      * Change what a person chose for one notification.
      *
-     * `PUT /api/v1/people/{personId}/notificationPreferences/{notificationKey}`, public.
+     * `PUT /api/v1/people/{personId}/notificationPreferences/{notificationKey}`, built in for own.
      *
      * @param  string  $personId  The person's id.
      * @param  string  $notificationKey  The notification's key in the catalogue of notifications.
@@ -11701,7 +11683,7 @@ final readonly class ApiClient
     /**
      * Text a code to a person's phone number for messages, to confirm that it is theirs.
      *
-     * `POST /api/v1/people/{personId}/phoneConfirmations`, public.
+     * `POST /api/v1/people/{personId}/phoneConfirmations`, built in for own and scopeSubject.
      *
      * @param  string  $personId  The person's id.
      * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
@@ -11725,7 +11707,7 @@ final readonly class ApiClient
     /**
      * Answer the code texted to a person's phone number.
      *
-     * `POST /api/v1/people/{personId}/phoneConfirmations/answer`, first-party only, with the frontend's marked key alone and no person's token.
+     * `POST /api/v1/people/{personId}/phoneConfirmations/answer`, first-party only, with the frontend's marked key, built in for own and scopeSubject.
      *
      * @param  string  $personId  The person's id.
      * @param  AnswerPhoneConfirmationRequest  $body  What the operation takes.
@@ -11736,7 +11718,6 @@ final readonly class ApiClient
     {
         $headers = [];
         $headers[ApiTransport::FIRST_PARTY] = '1';
-        $headers[ApiTransport::KEY_ONLY] = '1';
         $response = $this->transport->send('POST', strtr('/api/v1/people/{personId}/phoneConfirmations/answer', ['{personId}' => rawurlencode((string) $personId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
@@ -11767,7 +11748,7 @@ final readonly class ApiClient
     /**
      * Record a person's consent to texts.
      *
-     * `PUT /api/v1/people/{personId}/textConsent`, public.
+     * `PUT /api/v1/people/{personId}/textConsent`, built in for own and scopeSubject.
      *
      * @param  string  $personId  The person's id.
      * @param  GiveTextConsentRequest  $body  What the operation takes.
@@ -11812,7 +11793,7 @@ final readonly class ApiClient
     /**
      * Read what an address is sent.
      *
-     * `GET /api/v1/addressSubscriptions`, public.
+     * `GET /api/v1/addressSubscriptions`, built in for own and scopeSubject.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
@@ -11829,7 +11810,7 @@ final readonly class ApiClient
     /**
      * Choose what an address is sent.
      *
-     * `PUT /api/v1/addressSubscriptions`, public.
+     * `PUT /api/v1/addressSubscriptions`, built in for own and scopeSubject.
      *
      * @param  ChangeAddressSubscriptionsRequest  $body  What the operation takes.
      * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
@@ -11851,7 +11832,7 @@ final readonly class ApiClient
     /**
      * Confirm a sign-up to a mailing list.
      *
-     * `POST /api/v1/addressSubscriptions/confirm`, public.
+     * `POST /api/v1/addressSubscriptions/confirm`, built in for own and scopeSubject.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
@@ -12038,7 +12019,7 @@ final readonly class ApiClient
     /**
      * Read what a person is sent of the mailing lists.
      *
-     * `GET /api/v1/people/{personId}/listSubscriptions`, public.
+     * `GET /api/v1/people/{personId}/listSubscriptions`, built in for own and scopeSubject.
      *
      * @param  string  $personId  The person's id.
      *
@@ -12057,7 +12038,7 @@ final readonly class ApiClient
     /**
      * Choose one mailing list for a person, or leave it.
      *
-     * `PUT /api/v1/people/{personId}/listSubscriptions/{mailingListId}`, public.
+     * `PUT /api/v1/people/{personId}/listSubscriptions/{mailingListId}`, built in for own and scopeSubject.
      *
      * @param  string  $personId  The person's id.
      * @param  string  $mailingListId  The mailing list's id.
@@ -13083,7 +13064,7 @@ final readonly class ApiClient
     /**
      * List the saved views a caller is given, of every report or of one, the oldest first.
      *
-     * `GET /api/v1/savedViews`, public.
+     * `GET /api/v1/savedViews`, built in for own.
      *
      * @param  string|null  $reportKey  Only the views of the report of this key. A key of no report answers an empty page.
      * @param  bool|null  $mine  Only the caller's own views, with true; with false or left out, the views other people share as well.
@@ -13118,7 +13099,7 @@ final readonly class ApiClient
     /**
      * Save a view of a report.
      *
-     * `POST /api/v1/savedViews`, public.
+     * `POST /api/v1/savedViews`, built in for own.
      *
      * @param  CreateSavedViewRequest  $body  What the operation takes.
      * @param  string  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space, new for each new request and the same for a repeat of one. The operation is refused without it, so that a repeat does it once, and a repeat with the same value is answered with the first result (API-4).
@@ -13140,7 +13121,7 @@ final readonly class ApiClient
     /**
      * Change one of the caller's saved views.
      *
-     * `PATCH /api/v1/savedViews/{savedViewId}`, public.
+     * `PATCH /api/v1/savedViews/{savedViewId}`, built in for own.
      *
      * @param  string  $savedViewId  The saved view's id.
      * @param  ChangeSavedViewRequest  $body  What the operation takes.
@@ -13163,7 +13144,7 @@ final readonly class ApiClient
     /**
      * Remove one of the caller's saved views.
      *
-     * `DELETE /api/v1/savedViews/{savedViewId}`, public.
+     * `DELETE /api/v1/savedViews/{savedViewId}`, built in for own.
      *
      * @param  string  $savedViewId  The saved view's id.
      * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
@@ -13528,7 +13509,7 @@ final readonly class ApiClient
     /**
      * List the caller's queues, with a count on each and when its oldest item began.
      *
-     * `GET /api/v1/queues`, public.
+     * `GET /api/v1/queues`, built in for queueRole.
      *
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
@@ -13597,7 +13578,7 @@ final readonly class ApiClient
     /**
      * List the items of a queue.
      *
-     * `GET /api/v1/queues/{queueKey}/items`, public.
+     * `GET /api/v1/queues/{queueKey}/items`, built in for queueRole.
      *
      * @param  QueueKey  $queueKey  The queue's key.
      * @param  bool|null  $taken  Only items that are, or are not, taken.
@@ -13629,7 +13610,7 @@ final readonly class ApiClient
     /**
      * Add a note to a queue item.
      *
-     * `POST /api/v1/queues/{queueKey}/items/{queueItemId}/notes`, public.
+     * `POST /api/v1/queues/{queueKey}/items/{queueItemId}/notes`, built in for queueRole.
      *
      * @param  QueueKey  $queueKey  The queue's key.
      * @param  string  $queueItemId  The queue item's id.
@@ -13655,7 +13636,7 @@ final readonly class ApiClient
     /**
      * Give a queue item back.
      *
-     * `POST /api/v1/queues/{queueKey}/items/{queueItemId}/release`, public.
+     * `POST /api/v1/queues/{queueKey}/items/{queueItemId}/release`, built in for queueRole.
      *
      * @param  QueueKey  $queueKey  The queue's key.
      * @param  string  $queueItemId  The queue item's id.
@@ -13678,7 +13659,7 @@ final readonly class ApiClient
     /**
      * Take a queue item.
      *
-     * `POST /api/v1/queues/{queueKey}/items/{queueItemId}/take`, public.
+     * `POST /api/v1/queues/{queueKey}/items/{queueItemId}/take`, built in for queueRole.
      *
      * @param  QueueKey  $queueKey  The queue's key.
      * @param  string  $queueItemId  The queue item's id.

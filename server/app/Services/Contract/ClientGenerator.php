@@ -1166,17 +1166,21 @@ final class ClientGenerator
     /**
      * What an operation asks of a caller, in words: a first-party operation says so, and one that is
      * key-only says that it is called with the frontend's key and no person's token, where any other
-     * public operation is public.
+     * public operation is public; one built in alone names whom it is built in for.
      *
      * @param  array<string, mixed>  $operation  The operation.
      */
     private function permissionText(array $operation): string
     {
-        $permission = (string) ($operation['x-permission'] ?? 'public');
         if (self::isKeyOnly($operation)) {
             return 'first-party only, with the frontend\'s marked key alone and no person\'s token';
         }
-        $text = $permission === 'public' ? 'public' : 'permission '.$permission;
+        $permission = $operation['x-permission'] ?? null;
+        $text = match (true) {
+            $permission === null => 'built in for '.self::builtInText($operation),
+            $permission === 'public' => 'public',
+            default => 'permission '.(is_string($permission) ? $permission : ''),
+        };
 
         return self::isFirstParty($operation) ? 'first-party only, with the frontend\'s marked key, '.$text : $text;
     }
@@ -1193,13 +1197,33 @@ final class ClientGenerator
 
     /**
      * Whether an operation is first-party and called with the frontend's key alone: its permission is
-     * `public`, so no person's token goes with it (docs/design.md API-13).
+     * `public`, so no person's token goes with it (docs/design.md API-13). An operation built in alone carries
+     * no `x-permission` and is called with the person's token, since it is the person's own.
      *
      * @param  array<string, mixed>  $operation  The operation.
      */
     private static function isKeyOnly(array $operation): bool
     {
-        return self::isFirstParty($operation) && ($operation['x-permission'] ?? 'public') === 'public';
+        return self::isFirstParty($operation) && ($operation['x-permission'] ?? null) === 'public';
+    }
+
+    /**
+     * Whom an operation built in alone is built in for, in words: its holders, or each path parameter's relationship.
+     *
+     * @param  array<string, mixed>  $operation  The operation.
+     */
+    private static function builtInText(array $operation): string
+    {
+        $builtIn = is_array($operation['x-builtIn'] ?? null) ? $operation['x-builtIn'] : [];
+        $names = [];
+        foreach (is_array($builtIn['for'] ?? null) ? $builtIn['for'] : [] as $holder) {
+            $names[] = is_string($holder) ? $holder : '';
+        }
+        foreach (is_array($builtIn['forEach'] ?? null) ? $builtIn['forEach'] : [] as $parameter => $relationship) {
+            $names[] = (is_string($relationship) ? $relationship : '').' of '.$parameter;
+        }
+
+        return $names === [] ? 'nobody' : implode(' and ', $names);
     }
 
     /**

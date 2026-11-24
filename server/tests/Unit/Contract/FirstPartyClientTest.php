@@ -127,6 +127,33 @@ final class FirstPartyClientTest extends TestCase
         $this->assertStringContainsString("        'listPeople' => Reauthentication::None,", $committed);
     }
 
+    public function test_the_client_calls_with_the_key_alone_exactly_the_operations_whose_security_is_the_key_alone(): void
+    {
+        $contract = ContractFiles::read($this->app->make(ContractFiles::class)->contractPath());
+        $client = $this->app->make(ClientGenerator::class)->files($contract)['ApiClient.php'];
+        $keyOnly = [];
+        $expected = [];
+        foreach ($contract['paths'] as $operations) {
+            foreach ($operations as $operation) {
+                if (! is_array($operation) || ! isset($operation['operationId'])) {
+                    continue;
+                }
+                $id = (string) $operation['operationId'];
+                $start = strpos($client, '    public function '.$id.'(');
+                $this->assertNotFalse($start, $id);
+                $end = strpos($client, '    public function ', $start + 1);
+                $body = substr($client, $start, $end === false ? null : $end - $start);
+                $keyOnly[$id] = str_contains($body, 'ApiTransport::KEY_ONLY');
+                $expected[$id] = ($operation['x-firstParty'] ?? false) === true && $operation['security'] === [['integrationKey' => []]];
+            }
+        }
+
+        $this->assertSame($expected, $keyOnly, 'A first-party operation that takes the person\'s token is never called without it.');
+        $this->assertFalse($keyOnly['readSignInSecurity'], 'An operation built in for the caller\'s own record alone carries the person\'s token.');
+        $this->assertFalse($keyOnly['beginSecondFactorAgain']);
+        $this->assertTrue($keyOnly['signInWithPassword']);
+    }
+
     public function test_a_reauthentication_the_catalogue_does_not_hold_stops_the_client(): void
     {
         $contract = $this->contract();
