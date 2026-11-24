@@ -82,8 +82,8 @@ A development site uses no plugin that reaches a real outside system. One that h
 | `Dockerfile` | The one PHP image, in three stages: `base`, used everywhere; `composer`, production's tool that installs packages; and `development`, which adds the debugger and Composer |
 | `phpIni.ini` | PHP's settings in every stage: no call's arguments in a trace, no version in a header, errors logged and never shown |
 | `phpFpm.conf` | PHP-FPM's pool settings for every PHP service |
-| `phpFpmRequestTemp.conf` | The same for the two services that answer requests: a request's temporary files are kept in memory |
-| `phpFpmServer.conf` | The same for the server alone: no body is read into files |
+| `phpFpmRequestTemp.conf` | The same for the two services that answer requests: a request's temporary files are kept in memory, and five workers, which the frontend keeps |
+| `phpFpmServer.conf` | The same for the server alone: ten workers kept ready, and no body is read into files. The memory folders in the compose files are sized from both numbers |
 | `xdebug.ini` | The debugger, in the development stage only. It starts on request |
 | `phpEntrypoint.sh` | Every PHP service: prepares Laravel's storage on the service's own volume, then runs its command |
 | `serverEntrypoint.sh` | `mh-server`: installs both `vendor/` folders on a fresh checkout, then runs PHP-FPM |

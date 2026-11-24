@@ -224,18 +224,24 @@ final class ProductionFilesTest extends TestCase
         $this->assertSame($limits[0], $limits[1], 'Development and production take the same bodies.');
         $body = $limits[0];
         $this->assertGreaterThan(LimitRequestSize::DEFAULT_BYTES, $body, 'A request past the server\'s limit reaches the server, which refuses it in its own envelope, and not nginx\'s page.');
-        if (preg_match('/^pm\.max_children = (\d+)$/m', (string) file_get_contents(self::root().'/dev/phpFpmRequestTemp.conf'), $children) !== 1) {
-            $this->fail('The pool that writes to the memory folder names no number of workers.');
-        }
-        $workers = (int) $children[1];
+        $workers = ['mh-server' => self::workers('dev/phpFpmServer.conf'), 'mh-frontend' => self::workers('dev/phpFpmRequestTemp.conf')];
 
         foreach (self::composeFiles() as $file => $compose) {
             $services = self::services($compose);
-            foreach (['mh-server', 'mh-frontend'] as $service) {
-                $this->assertGreaterThanOrEqual(($workers + 1) * 2 * $body, self::tmpfsSize($services[$service], '/var/lib/makerhome/requestTemp'), "{$file}: {$service}'s folder holds two bodies for each worker, its own and the copy it passes on, and a worker more.");
+            foreach ($workers as $service => $count) {
+                $this->assertGreaterThanOrEqual(($count + 1) * 2 * $body, self::tmpfsSize($services[$service], '/var/lib/makerhome/requestTemp'), "{$file}: {$service}'s folder holds two bodies for each of its own workers, its own and the copy it passes on, and a worker more.");
             }
-            $this->assertGreaterThanOrEqual((2 * $workers + 2) * $body, self::tmpfsSize($services['mh-web'], '/var/cache/nginx/client_temp'), "{$file}: nginx's buffer holds a body for each worker of both apps and two more.");
+            $this->assertGreaterThanOrEqual((array_sum($workers) + 2) * $body, self::tmpfsSize($services['mh-web'], '/var/cache/nginx/client_temp'), "{$file}: nginx's buffer holds a body for each worker of both apps and two more.");
         }
+    }
+
+    public function test_the_servers_php_keeps_ten_workers_ready_and_the_frontend_keeps_five(): void
+    {
+        $server = (string) file_get_contents(self::root().'/dev/phpFpmServer.conf');
+
+        $this->assertSame(1, preg_match('/^pm = static$/m', $server), 'The server\'s workers are all started and kept ready, not forked under a burst.');
+        $this->assertSame(10, self::workers('dev/phpFpmServer.conf'), 'Two pages of four reads at once leave the readers\' checks two free workers.');
+        $this->assertSame(5, self::workers('dev/phpFpmRequestTemp.conf'), 'The frontend keeps five.');
     }
 
     public function test_the_frontend_reaches_the_web_server_alone_and_never_the_servers_php_or_the_database(): void
@@ -569,6 +575,20 @@ final class ProductionFilesTest extends TestCase
     private static function composeFiles(): array
     {
         return ['compose.yml' => self::shared(), 'compose.override.yml' => (string) file_get_contents(self::root().'/compose.override.yml'), 'production/compose.yml' => self::production()];
+    }
+
+    /**
+     * The number of workers a PHP-FPM pool file names.
+     *
+     * @param  string  $pool  The pool file's path from the repository's root.
+     */
+    private static function workers(string $pool): int
+    {
+        if (preg_match_all('/^pm\.max_children = (\d+)$/m', (string) file_get_contents(self::root().'/'.$pool), $children) !== 1) {
+            self::fail("{$pool} names its number of workers once.");
+        }
+
+        return (int) $children[1][0];
     }
 
     /**

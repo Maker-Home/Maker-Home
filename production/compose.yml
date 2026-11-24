@@ -92,11 +92,12 @@ services:
             - ./server/public:/srv/makerhome/server/public:ro
             - ./referenceFrontend/public:/srv/makerhome/referenceFrontend/public:ro
             # A request's body too large to hold is buffered here, in memory, never on a disk (SEC-17);
-            # room for a body at the 26m limit for each PHP worker of both apps, and two more.
+            # room for a body at the 26m limit for each PHP worker of both apps, the server's ten and the
+            # frontend's five, and two more.
             - type: tmpfs
               target: /var/cache/nginx/client_temp
               tmpfs:
-                  size: 335544320
+                  size: 469762048
         ports:
             - "443:443"
         logging: *journal
@@ -120,11 +121,11 @@ services:
             - files:/var/lib/makerhome/files
             # A request's body and its uploaded files are written here, in memory, never on a disk
             # (dev/phpFpmRequestTemp.conf, SEC-17); two bodies at the web server's 26m limit for each
-            # worker, with room for one worker more.
+            # of its ten workers (dev/phpFpmServer.conf), with room for one worker more.
             - type: tmpfs
               target: /var/lib/makerhome/requestTemp
               tmpfs:
-                  size: 335544320
+                  size: 603979776
                   mode: 01777
             - ./dev/phpFpmRequestTemp.conf:/usr/local/etc/php-fpm.d/zz-makerhome-requestTemp.conf:ro
             - ./dev/phpFpmServer.conf:/usr/local/etc/php-fpm.d/zz-makerhome-server.conf:ro
@@ -146,7 +147,7 @@ services:
             - ./production/phpEntrypoint.sh:/srv/makerhome/production/phpEntrypoint.sh:ro
             # A request's body and the files it sends or fetches are written here, in memory, never on a
             # disk (dev/phpFpmRequestTemp.conf, SEC-17); two bodies at the web server's 26m limit for
-            # each worker, with room for one worker more.
+            # each of its five workers, with room for one worker more.
             - type: tmpfs
               target: /var/lib/makerhome/requestTemp
               tmpfs:

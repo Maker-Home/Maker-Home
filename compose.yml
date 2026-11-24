@@ -57,11 +57,12 @@ services:
             # Removes the sockets an unclean stop left behind, so nginx can bind them again.
             - ./dev/clearTunnelSockets.sh:/docker-entrypoint.d/04-clearTunnelSockets.sh:ro
             # A request's body too large to hold is buffered here, in memory, never on a disk (SEC-17);
-            # room for a body at the 26m limit for each PHP worker of both apps, and two more.
+            # room for a body at the 26m limit for each PHP worker of both apps, the server's ten and the
+            # frontend's five, and two more.
             - type: tmpfs
               target: /var/cache/nginx/client_temp
               tmpfs:
-                  size: 335544320
+                  size: 469762048
         restart: unless-stopped
 
     # The API server: server/, a Laravel app, under PHP-FPM, from this repository's image (dev/Dockerfile).
@@ -91,11 +92,11 @@ services:
             - files:/var/lib/makerhome/files
             # A request's body and its uploaded files are written here, in memory, never on a disk
             # (dev/phpFpmRequestTemp.conf, SEC-17); two bodies at the web server's 26m limit for each
-            # worker, with room for one worker more.
+            # of its ten workers (dev/phpFpmServer.conf), with room for one worker more.
             - type: tmpfs
               target: /var/lib/makerhome/requestTemp
               tmpfs:
-                  size: 335544320
+                  size: 603979776
                   mode: 01777
             - ./dev/phpFpmRequestTemp.conf:/usr/local/etc/php-fpm.d/zz-makerhome-requestTemp.conf:ro
             - ./dev/phpFpmServer.conf:/usr/local/etc/php-fpm.d/zz-makerhome-server.conf:ro
@@ -123,7 +124,7 @@ services:
             - frontendStorage:/var/lib/makerhome/storage
             # A request's body and the files it sends or fetches are written here, in memory, never on a
             # disk (dev/phpFpmRequestTemp.conf, SEC-17); two bodies at the web server's 26m limit for
-            # each worker, with room for one worker more.
+            # each of its five workers, with room for one worker more.
             - type: tmpfs
               target: /var/lib/makerhome/requestTemp
               tmpfs:
