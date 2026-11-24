@@ -33,7 +33,7 @@ final class PermissionRuleTest extends TestCase
     private const array PRIVATE_DETAILS = ['members.dateOfBirth.view', 'members.dateOfBirth.edit', 'members.legalName.edit', 'members.privatePhoto.view', 'members.privatePhoto.edit'];
 
     /** How many permissions each starting role but the system admin holds, in the order of PRM-3's table. */
-    private const array STARTING_COUNTS = ['Board member' => 145, 'Membership' => 140, 'Treasurer' => 101, 'Events' => 140, 'Communications' => 67, 'Employee' => 91];
+    private const array STARTING_COUNTS = ['Board member' => 146, 'Membership' => 141, 'Treasurer' => 102, 'Events' => 141, 'Communications' => 68, 'Employee' => 92];
 
     /** The column each letter of PRM-3's table stands for. */
     private const array COLUMNS = ['V' => 'view', 'C' => 'create', 'E' => 'edit', 'D' => 'delete'];
@@ -261,8 +261,8 @@ final class PermissionRuleTest extends TestCase
             $this->assertSame($expected, $actual, $name.' holds the cells and ticks of PRM-3\'s table.');
             $this->assertCount(self::STARTING_COUNTS[$name], $actual, $name);
             $this->assertContains('members.privatePhoto.view', $actual, $name.' sees a private photo.');
-            $this->assertContains('members.referral.view', $actual, $name.' holds the half of Referrals\' View it names.');
-            $this->assertNotContains('members.personReferral.view', $actual, $name.' holds Referrals\' View in part.');
+            $this->assertContains('members.referral.view', $actual, $name.' lists every referral.');
+            $this->assertContains('members.personReferral.view', $actual, $name.' reads one person\'s referrals, so holds Referrals\' View whole.');
         }
         $this->assertSame([...self::NOT_RESOURCE_AND_ACTION], $held[StartingRoles::SYSTEM_ADMIN]);
     }

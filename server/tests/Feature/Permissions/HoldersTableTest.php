@@ -25,7 +25,11 @@ use Tests\Support\Permissions\Holders\HoldersTable;
  *   the tablet's id was in the path (a gap of the measuring), which the code now answers as the requirement says;
  * - a change of an item's tax class by the token of Money that changes with the admin work: the item moved to
  *   Members (the design's section 8, "Three resources move between areas"), and the tool reads the tag it sends
- *   as another caller than the one that writes, whose tag shows a field of Members it does not see.
+ *   as another caller than the one that writes, whose tag shows a field of Members it does not see;
+ * - the six starting roles but the system admin reading one person's referrals (PRM-3, package PO-R1): each
+ *   was given `members.personReferral.view` beside `members.referral.view`, so each is now answered, is
+ *   shown the five fields of a referral that permission reads, and a board member whose powers are not live
+ *   is refused for want of a second factor where it was refused for want of the permission.
  *
  * It asks every operation of the API about seventy times, so it is in the group slow, which the default run
  * leaves out and a landing runs: `mh test phpunit integration --group slow`. `MH_HOLDERS_REPORT`, a path, writes
@@ -44,6 +48,20 @@ final class HoldersTableTest extends HoldersTable
         'readLegacySubscriptionComparison', 'listRosterTypes', 'listClassRequests', 'listTeachingOffers', 'listInstructorApplications', 'listInstructorEarnings',
         'listInstructorPayments', 'listInstructorPaymentsDue', 'listCertificationHoldings',
     ];
+
+    /**
+     * The starting roles given `members.personReferral.view` by PRM-3, as the table names its callers.
+     *
+     * @var list<string>
+     */
+    private const array GIVEN_PERSON_REFERRALS = ['boardMember', 'membership', 'treasurer', 'events', 'communications', 'frontDesk'];
+
+    /**
+     * The fields of one person's referrals that the starting roles given `members.personReferral.view` are now shown.
+     *
+     * @var list<string>
+     */
+    private const array PERSON_REFERRAL_FIELDS = ['field:referral.detail', 'field:referral.qualifiesOn', 'field:referral.referred', 'field:referral.reward', 'field:referral.settledAt'];
 
     /**
      * The operations whose scope moves with their resource: the area a narrowed token reached them by, and the
@@ -168,6 +186,15 @@ final class HoldersTableTest extends HoldersTable
         }
         if ($cell['asker'] === 'setItemTaxClass' && $cell['caller'] === 'token:moneyChange+rolePowers' && $cell['table'] === '200' && $cell['now'] === '412:changedSinceRead') {
             return 'design 8, three resources move between areas: the item moved to Members, and the tool reads the tag as another caller than the one that writes';
+        }
+        if ($cell['asker'] === 'listPersonReferrals' && in_array($cell['caller'], self::GIVEN_PERSON_REFERRALS, true) && $cell['table'] === '403:permissionMissing' && $cell['now'] === '200') {
+            return 'PRM-3, package PO-R1: the six starting roles but the system admin read one person\'s referrals';
+        }
+        if (in_array($cell['asker'], self::PERSON_REFERRAL_FIELDS, true) && in_array($cell['caller'], self::GIVEN_PERSON_REFERRALS, true) && $cell['table'] === '403:permissionMissing' && $cell['now'] === 'shown') {
+            return 'PRM-3, package PO-R1: a field of one person\'s referrals is shown with the permission that reads it';
+        }
+        if (in_array($cell['asker'], ['listPersonReferrals', ...self::PERSON_REFERRAL_FIELDS], true) && $cell['caller'] === 'notLive' && $cell['table'] === '403:permissionMissing' && $cell['now'] === '403:secondFactorNeeded') {
+            return 'PRM-3, package PO-R1: a board member whose powers are not live is refused for want of a second factor, a refusal for a refusal';
         }
 
         return null;
