@@ -5,10 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Money\DiscountCodes;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
-use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\Money\OrganizationDays;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
@@ -42,7 +40,6 @@ final readonly class ListDiscountCodeClaims
      * @param  DiscountCodeClaimList  $claims  The list's calls to the API.
      * @param  ListRegistry  $lists  The registered lists, this one among them.
      * @param  ListBars  $bars  The list's bar.
-     * @param  CurrentPerson  $access  What the person may do.
      * @param  RefusalsForPeople  $refusals  A refused list, as the page shows it.
      * @param  Factory  $views  Blade.
      * @param  ApiClient  $api  The code, for its head.
@@ -53,7 +50,6 @@ final readonly class ListDiscountCodeClaims
         private DiscountCodeClaimList $claims,
         private ListRegistry $lists,
         private ListBars $bars,
-        private CurrentPerson $access,
         private RefusalsForPeople $refusals,
         private Factory $views,
         private ApiClient $api,
@@ -98,7 +94,6 @@ final readonly class ListDiscountCodeClaims
             'bar' => $bar,
             'cursor' => $query->get(ListDeclaration::CURSOR),
             'kept' => [...$code, ...$query->withoutPage()],
-            'mayManage' => $this->access->holds(PermissionKey::MoneyDiscountCodeManage),
         ])->render(), $refusal === null ? 200 : AdminAnswers::statusOf($refusal));
     }
 }

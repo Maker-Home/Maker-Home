@@ -4,9 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Courses;
 
-use App\Enums\Catalogue\Area as PermissionArea;
 use App\Enums\Catalogue\HoldingLimitType;
-use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Courses\RosterScope;
 use App\Models\AccessCards\AccessCard;
@@ -19,7 +17,6 @@ use App\Models\Permissions\RoleGrant;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
 use App\Support\ActedBy;
-use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\HoldingLimit;
 use App\Support\Permissions\RoleDefinition;
 use Illuminate\Support\Facades\DB;
@@ -122,7 +119,7 @@ final class CourseLimitStudentsTest extends StudentsTestCase
         $this->limitedRole($outsider, $course);
         $this->limitedRole($guide, $course);
         // Who sees everyone's names, so only the limit stands between them and the person.
-        $this->give($outsider, [Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        $this->give($outsider, [Permission::MembersPersonView]);
         $outside = $this->live($outsider);
         $this->readPerson($waiting, $outside)->assertStatus(200);
 
@@ -137,7 +134,7 @@ final class CourseLimitStudentsTest extends StudentsTestCase
     public function test_a_card_is_assigned_to_a_student_by_the_certification_within_the_course_and_refused_for_anyone_else(): void
     {
         [$course, , $orientation, $guide] = $this->guided();
-        $this->carries($course, ['certifications' => Level::Edit, PermissionArea::Access->value => Level::View], [Permission::MembersIdentityCheckCreate, Permission::MembersIdentityCheckView, Permission::AccessAccessCardCreate]);
+        $this->carries($course, [Permission::CertificationsCertificationView, Permission::CertificationsCertificationHoldingCreate, Permission::CertificationsCertificationHoldingView, Permission::AccessAccessCardView, Permission::MembersIdentityCheckCreate, Permission::MembersIdentityCheckView, Permission::AccessAccessCardCreate]);
         $waiting = $this->member(null);
         $completed = $this->member(null);
         $this->holds($completed, $orientation);
@@ -156,7 +153,7 @@ final class CourseLimitStudentsTest extends StudentsTestCase
     public function test_a_holder_off_the_courses_list_still_named_on_a_class_reaches_none_of_its_registrants_by_the_limit(): void
     {
         [$course, $event, , $guide] = $this->guided();
-        $this->carries($course, ['certifications' => Level::Edit, PermissionArea::Access->value => Level::View], [Permission::MembersIdentityCheckCreate, Permission::MembersIdentityCheckView, Permission::AccessAccessCardCreate]);
+        $this->carries($course, [Permission::CertificationsCertificationView, Permission::CertificationsCertificationHoldingCreate, Permission::CertificationsCertificationHoldingView, Permission::AccessAccessCardView, Permission::MembersIdentityCheckCreate, Permission::MembersIdentityCheckView, Permission::AccessAccessCardCreate]);
         $registrant = $this->member(null);
         $this->registered($event, $registrant);
         $this->limitedRole($guide, $course);
@@ -182,7 +179,7 @@ final class CourseLimitStudentsTest extends StudentsTestCase
         [$event, $course, $orientation] = $this->scopedClass(RosterScope::NotCompleted, idCheck: true);
         $guide = $this->member(null);
         $this->teach($event, [$guide]);
-        $this->carries($course, ['certifications' => Level::Edit], [Permission::MembersIdentityCheckCreate, Permission::MembersIdentityCheckView]);
+        $this->carries($course, [Permission::CertificationsCertificationView, Permission::CertificationsCertificationHoldingCreate, Permission::CertificationsCertificationHoldingView, Permission::MembersIdentityCheckCreate, Permission::MembersIdentityCheckView]);
 
         return [$course, $event, $orientation, $guide];
     }
@@ -195,11 +192,7 @@ final class CourseLimitStudentsTest extends StudentsTestCase
      */
     private function limitedRole(Person $person, Course $course): void
     {
-        $levels = [];
-        foreach (PermissionArea::cases() as $area) {
-            $levels[$area->value] = $area === PermissionArea::Access ? Level::View : Level::None;
-        }
-        $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Course steps '.$this->ids->next()->value, new AreaLevels($levels), array_values(array_filter(self::ABOUT_A_PERSON, static fn (Permission $permission): bool => $permission->level() === null))));
+        $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Course steps '.$this->ids->next()->value, self::ABOUT_A_PERSON));
         $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($person, $role, null, ActedBy::system(), new HoldingLimit(HoldingLimitType::Course, $course->public_id)));
     }
 

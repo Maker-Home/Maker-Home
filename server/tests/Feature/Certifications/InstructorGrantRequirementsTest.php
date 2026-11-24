@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Certifications;
 
-use App\Enums\Catalogue\Level;
+use App\Enums\Catalogue\Permission;
 use App\Enums\Courses\RosterScope;
 use App\Enums\Requirements\RequirementType;
 use App\Models\Areas\Area;
@@ -39,7 +39,7 @@ final class InstructorGrantRequirementsTest extends StudentsTestCase
         $this->assertNotInstanceOf(Refusal::class, $set);
         $guide = $this->member(null);
         $this->teach($event, [$guide]);
-        $this->carries($course, ['certifications' => Level::Edit], []);
+        $this->carries($course, [Permission::CertificationsCertificationView, Permission::CertificationsCertificationHoldingCreate, Permission::CertificationsCertificationHoldingView]);
         $waiting = $this->member(null);
 
         $refused = $this->callOperation('POST', '/api/v1/people/'.$waiting->public_id.'/certificationHoldings', ['certificationId' => $orientation->public_id, 'note' => 'Shown round.'], [...$this->live($guide), 'Idempotency-Key' => 'grant-'.$this->unknownId()->value]);

@@ -9,10 +9,10 @@
  * card in each state (/components/certifications), and onboarding's list of steps (/components/onboarding),
  * and a sample guided tour over the sample form
  * (/components/tour), and a strip of tabs that switch in place (/components/tabs, /components/tabs/reading), and the parts that act in place with the addresses their presses send to, the
- * note's form and the guests' sheet (/components/inPlace), served in the local and testing environments only: in
+ * note's form and the guests' sheet (/components/inPlace), and the permissions with the address their sample form sends to (/components/permissions), served in the local and testing environments only: in
  * production none of these routes exists (App\Http\Controllers\Kit\ShowComponents, ShowComponentShell,
  * ShowSampleForm, SaveSampleForm, ShowSketch, ShowRosterParts, SendRosterSample, SendScanSample, ShowCertificationParts,
- * ShowOnboardingParts, ShowTourParts, ShowTabParts, ShowInPlaceParts, ShowInPlaceNote, ShowInPlaceGuests, ShowInPlaceMark, SendInPlaceSample).
+ * ShowOnboardingParts, ShowTourParts, ShowTabParts, ShowInPlaceParts, ShowInPlaceNote, ShowInPlaceGuests, ShowInPlaceMark, SendInPlaceSample, ShowPermissionParts, SendPermissionsSample).
  */
 
 declare(strict_types=1);
@@ -23,6 +23,7 @@ use App\Enums\KitSketch;
 use App\Enums\PageArea;
 use App\Http\Controllers\Kit\SaveSampleForm;
 use App\Http\Controllers\Kit\SendInPlaceSample;
+use App\Http\Controllers\Kit\SendPermissionsSample;
 use App\Http\Controllers\Kit\SendRosterSample;
 use App\Http\Controllers\Kit\SendScanSample;
 use App\Http\Controllers\Kit\ShowCertificationParts;
@@ -33,6 +34,7 @@ use App\Http\Controllers\Kit\ShowInPlaceMark;
 use App\Http\Controllers\Kit\ShowInPlaceNote;
 use App\Http\Controllers\Kit\ShowInPlaceParts;
 use App\Http\Controllers\Kit\ShowOnboardingParts;
+use App\Http\Controllers\Kit\ShowPermissionParts;
 use App\Http\Controllers\Kit\ShowRosterParts;
 use App\Http\Controllers\Kit\ShowSampleForm;
 use App\Http\Controllers\Kit\ShowSketch;
@@ -65,5 +67,7 @@ if (EnvironmentName::fromVariable(is_string($environment) ? $environment : null)
     Route::post('/components/inPlace/{press}', SendInPlaceSample::class)
         ->whereIn('press', array_map(static fn (KitInPlacePress $press): string => $press->value, KitInPlacePress::cases()))
         ->name('kit.inPlace.send');
+    Route::get('/components/permissions', ShowPermissionParts::class)->name('kit.permissions');
+    Route::post('/components/permissions', SendPermissionsSample::class)->name('kit.permissions.send');
     Route::get('/components/{face?}', ShowComponents::class)->whereIn('face', ShowComponents::FACES)->name('kit.components');
 }

@@ -5,11 +5,16 @@ declare(strict_types=1);
 namespace App\Services\Admin;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\BuiltInHolder;
 use App\ApiClient\CurrentToken;
 use App\ApiClient\PermissionKey;
+use App\ApiClient\Person;
+use App\ApiClient\PersonSummary;
 use App\ApiClient\Refusal;
+use App\ApiClient\Relationship;
 use App\ApiClient\UnexpectedAnswer;
 use App\Services\SignIn\SignedInSession;
+use App\Support\Api\OperationPermission;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -33,6 +38,12 @@ final class CurrentPerson
 
     /** Whether a refusal of the token has been told in the log in this request. */
     private bool $refusalTold = false;
+
+    /** Whether the person's own record has been read in this request. */
+    private bool $ownRead = false;
+
+    /** The person's own record as the API answered it, once read; null where it could not be read. */
+    private ?Person $own = null;
 
     /**
      * @param  ApiClient  $api  The API.
@@ -156,12 +167,194 @@ final class CurrentPerson
     }
 
     /**
-     * Whether the API says the person holds a permission.
+     * Whether the person may make a call of the API on their own record: as {@see mayCall()}, or as the
+     * record's own person, where the operation is built in for them (or for a member in good standing, and
+     * they are one). A page of the person's own asks this, so a member is offered what the server would answer.
      *
-     * @param  PermissionKey  $permission  The permission.
+     * @param  string  $operationId  The operation's id, as the client names its method.
      */
-    public function holds(PermissionKey $permission): bool
+    public function mayCallOnOwn(string $operationId): bool
     {
-        return in_array($permission->value, $this->permissions(), true);
+        return $this->mayCallAs($operationId, [Relationship::Own]);
+    }
+
+    /**
+     * Whether the person may make a call of the API on a record they stand in these relationships to: as
+     * {@see mayCall()}, or where the operation is built in for one of them (for each of its records, all
+     * of those it names). The page works out the relationships from the record it has read (the person's
+     * own id, the class's instructors, the membership's payer), and only what it read; the API still
+     * refuses what the person may not do.
+     *
+     * @param  string  $operationId  The operation's id, as the client names its method.
+     * @param  list<Relationship>  $relationships  What the person is to the record.
+     */
+    public function mayCallAs(string $operationId, array $relationships): bool
+    {
+        if ($this->mayCall($operationId)) {
+            return true;
+        }
+        if ($relationships === [] || ! OperationPermission::exists($operationId) || ! $this->token() instanceof CurrentToken) {
+            return false;
+        }
+        $own = in_array(Relationship::Own, $relationships, true);
+        foreach (OperationPermission::builtInFor($operationId) as $holder) {
+            if (in_array($holder, $relationships, true) || ($own && $holder === BuiltInHolder::GoodStanding && $this->inGoodStanding())) {
+                return true;
+            }
+        }
+        $forEach = OperationPermission::builtInForEach($operationId);
+
+        return $forEach !== [] && array_all($forEach, static fn (Relationship $each): bool => in_array($each, $relationships, true));
+    }
+
+    /**
+     * Whether the person may make a call of the API, on any record: whether the operation is public, or they
+     * hold the permission it asks, or it is built in for anyone signed in, or, built in alone for members in
+     * good standing, they are one, as the generated client carries it ({@see OperationPermission}). What a
+     * relationship to one record gives is not known here ({@see mayCallAs()}). An operation the client does
+     * not have is refused and told in the log. A control and a read a page makes only when it is allowed ask
+     * this, by the operation's id, so neither is enabled by a permission other than its call's; the API still
+     * refuses what the person may not do.
+     *
+     * @param  string  $operationId  The operation's id, as the client names its method.
+     */
+    public function mayCall(string $operationId): bool
+    {
+        if (! OperationPermission::exists($operationId)) {
+            $this->log->warning('A page asked about an operation the API does not have, so its control is drawn disabled', ['operation' => $operationId]);
+
+            return false;
+        }
+        if (OperationPermission::isPublic($operationId)) {
+            return true;
+        }
+        $permission = OperationPermission::of($operationId);
+        if ($permission !== OperationPermission::NONE && in_array($permission, $this->permissions(), true)) {
+            return true;
+        }
+        $holders = OperationPermission::builtInFor($operationId);
+        if (! $this->token() instanceof CurrentToken) {
+            return false;
+        }
+
+        return in_array(BuiltInHolder::SignedIn, $holders, true)
+            || ($permission === OperationPermission::NONE && $holders === [BuiltInHolder::GoodStanding] && $this->inGoodStanding());
+    }
+
+    /**
+     * Whether the person may open another person's page (`readPerson`): as {@see mayCall()}, or by what
+     * they are to that person ({@see relationshipsTo()}). A list's link to a person asks this, so a
+     * guardian, a household's payer or one of its adults is offered the page the server answers them.
+     *
+     * @param  string  $personId  The person the link leads to.
+     */
+    public function mayOpenPerson(string $personId): bool
+    {
+        return $this->mayCall('readPerson') || $this->mayCallAs('readPerson', $this->relationshipsTo($personId));
+    }
+
+    /**
+     * What the signed-in person is to another person known only by id, as the server works it out
+     * (docs/design.md PRM-15): the person themselves; the guardian of a child under 18; the payer of
+     * their household; or one of its other people, an adult of it only where a recorded date of birth
+     * says they are 18 or more. All but the first are read from the person's own record, once in a
+     * request and only when asked.
+     *
+     * @param  string  $personId  The other person's id.
+     * @return list<Relationship>
+     */
+    public function relationshipsTo(string $personId): array
+    {
+        $id = $this->id();
+        if ($id === null) {
+            return [];
+        }
+        if ($personId === $id) {
+            return [Relationship::Own];
+        }
+        $own = $this->ownRecord();
+        if ($own === null) {
+            return [];
+        }
+        $named = static fn (array $people): bool => array_any($people, static fn (PersonSummary $other): bool => $other->id === $personId);
+        $relationships = [];
+        $household = $own->household;
+        if ($household !== null && $named($household->people)) {
+            $relationships[] = $this->householdRelationship($household->payer->id);
+        }
+        if ($named($own->guardianOf ?? [])) {
+            $relationships[] = Relationship::Guardian;
+        }
+
+        return $relationships;
+    }
+
+    /**
+     * What the signed-in person is to another person of a household they share: its payer, else an adult
+     * of it where a recorded date of birth says they are 18 or more, else one under 18, as the server
+     * counts them (a person whose date of birth is not on record is not known to be an adult).
+     *
+     * @param  string  $payerId  The household's payer's id.
+     */
+    public function householdRelationship(string $payerId): Relationship
+    {
+        if ($payerId === $this->id()) {
+            return Relationship::Payer;
+        }
+        $own = $this->ownRecord();
+
+        return $own !== null && $own->dateOfBirth !== null && $own->under18 === false ? Relationship::HouseholdAdult : Relationship::HouseholdUnder18;
+    }
+
+    /**
+     * The signed-in person's own record (`readPerson`), read once in a request and only when a
+     * relationship needs it.
+     *
+     * @return ?Person Null where nobody is signed in, or the API refused or could not be read.
+     */
+    private function ownRecord(): ?Person
+    {
+        if ($this->ownRead) {
+            return $this->own;
+        }
+        $this->ownRead = true;
+        $id = $this->id();
+        if ($id === null) {
+            return null;
+        }
+        try {
+            $read = $this->api->readPerson($id);
+        } catch (UnexpectedAnswer $failure) {
+            $this->log->warning('The signed-in person\'s own record could not be read', ['reason' => $failure->getMessage()]);
+
+            return null;
+        }
+        $this->own = $read instanceof Person ? $read : null;
+
+        return $this->own;
+    }
+
+    /**
+     * Whether the person is a member in good standing or in grace now, as the read of who is calling answers it.
+     */
+    private function inGoodStanding(): bool
+    {
+        $token = $this->token();
+
+        return $token instanceof CurrentToken && $token->member;
+    }
+
+    /**
+     * Whether the person may make what a read or a control asks: a call of the API, by the operation's id
+     * ({@see mayCall()}), or, where the operation's own code asks a second permission that no operation asks
+     * as its own (`x-alsoAsks`), that permission, named as data and held as the read of who is calling lists it.
+     *
+     * @param  PermissionKey|string  $operationOrPermission  The operation's id, or the permission.
+     */
+    public function allows(PermissionKey|string $operationOrPermission): bool
+    {
+        return $operationOrPermission instanceof PermissionKey
+            ? in_array($operationOrPermission->value, $this->permissions(), true)
+            : $this->mayCall($operationOrPermission);
     }
 }

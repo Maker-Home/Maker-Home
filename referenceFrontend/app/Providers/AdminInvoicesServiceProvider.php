@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
-use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\Money\Invoices\InvoiceList;
 use App\Support\Admin\AdminMenu;
 use App\Support\Admin\AdminMenuEntry;
@@ -34,7 +33,7 @@ final class AdminInvoicesServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('Invoices', 'admin.invoices.index', 10, PermissionKey::MoneyInvoiceView))->in(AdminMenuGroup::Money));
+            $menu->add((new AdminMenuEntry('Invoices', 'admin.invoices.index', 10, 'listInvoices'))->in(AdminMenuGroup::Money));
         });
         $this->callAfterResolving(ListRegistry::class, static function (ListRegistry $lists): void {
             $lists->add(InvoiceList::declaration());

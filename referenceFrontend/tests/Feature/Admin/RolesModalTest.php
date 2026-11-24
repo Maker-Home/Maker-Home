@@ -12,6 +12,7 @@ use App\Services\Admin\Reauthentications;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\Admin\PermissionsFormAssertions;
 use Tests\Support\InPlace;
 
 /**
@@ -23,6 +24,8 @@ use Tests\Support\InPlace;
  */
 final class RolesModalTest extends AdminScreenTestCase
 {
+    use PermissionsFormAssertions;
+
     /** The header the script sends. */
     private const array FROM_MODAL = [AnswerModal::HEADER => '1'];
 
@@ -36,19 +39,9 @@ final class RolesModalTest extends AdminScreenTestCase
      */
     private static function bodyOf(TestResponse $page): string
     {
-        self::assertSame(1, preg_match('#<section class="mh-modal-page" data-mh-modal-body.*?</section>#s', (string) $page->getContent(), $found), 'The page holds the modal\'s body.');
+        self::assertSame(1, preg_match('#<section class="mh-modal-page[^"]*" data-mh-modal-body.*?</section>#s', (string) $page->getContent(), $found), 'The page holds the modal\'s body.');
 
         return $found[0] ?? '';
-    }
-
-    /**
-     * Every level of every area, as the form sends them.
-     *
-     * @return array<string, string>
-     */
-    private static function levels(string $level = 'none'): array
-    {
-        return array_fill_keys(['members', 'money', 'events', 'certifications', 'access', 'messages', 'reports', 'system'], $level);
     }
 
     /**
@@ -67,7 +60,8 @@ final class RolesModalTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::MAY_CHANGE);
         $this->api->answer('GET', '/api/v1/roles', 200, A::list([A::role('front', 'Employee')]));
-        $this->api->answer('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
+        $this->api->fallback('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
+        $this->api->fallback('GET', '/api/v1/roles', 200, A::list([]));
 
         $this->get('/admin/roles')->assertOk()->assertSee('href="http://localhost/admin/roles/new" data-mh-modal data-mh-page data-testid="newRole">New role</a>', false);
         $page = $this->get('/admin/roles/new', self::FROM_MODAL)->assertOk()->assertHeader('Cache-Control', 'no-store, private');
@@ -79,8 +73,8 @@ final class RolesModalTest extends AdminScreenTestCase
         $this->assertStringContainsString('<a class="btn btn-link" href="http://localhost/admin/roles" data-mh-modal-close>Cancel</a>', $body);
         $this->assertSame(1, substr_count($body, 'type="submit"'), 'One Save.');
         $this->assertStringContainsString('>Create the role</button>', $body);
-        $this->assertStringContainsString('name="levels[members]" value="none" checked', $body, 'A new role starts at none in each area.');
-        $this->assertSame(8 * 4, substr_count($body, 'type="radio"'), 'Each area\'s level is four plain choices.');
+        self::assertEveryBoxIsAPermissionByItsWords($body, self::givableKeys());
+        $this->assertSame([], array_filter(self::permissionBoxes($body), static fn (array $box): bool => $box['checked']), 'A new role starts with nothing ticked.');
         $this->assertStringNotContainsString('<select', $body);
         $this->assertStringNotContainsString('data-mh-modal-refusal', $body);
         $this->assertDoesNotMatchRegularExpression('/\sstyle\s*=|<style\b|<script(?![^>]*\ssrc=)[^>]*>/i', (string) $page->getContent());
@@ -90,9 +84,10 @@ final class RolesModalTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::MAY_CHANGE);
         $this->api->answer('POST', '/api/v1/roles', 400, A::refusal('malformed', 'Some of what was entered needs another look.', ['name' => 'Choose a shorter name.']));
-        $this->api->answer('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
+        $this->api->fallback('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
+        $this->api->fallback('GET', '/api/v1/roles', 200, A::list([]));
 
-        $this->from('/admin/roles')->post('/admin/roles', ['name' => 'Employee', 'levels' => self::levels('view'), 'permissionsApart' => ['members.secondFactor.reset']], self::FROM_MODAL)
+        $this->from('/admin/roles')->post('/admin/roles', ['name' => 'Employee', 'permissions' => ['members.secondFactor.reset']], self::FROM_MODAL)
             ->assertStatus(303)->assertRedirect('http://localhost/admin/roles/new');
         $body = self::bodyOf($this->get('/admin/roles/new', self::FROM_MODAL)->assertOk());
 
@@ -100,19 +95,7 @@ final class RolesModalTest extends AdminScreenTestCase
         $this->assertStringContainsString('Some of what was entered needs another look.', $body);
         $this->assertMatchesRegularExpression('/class="form-control is-invalid" id="roleName" name="name" value="Employee"/', $body);
         $this->assertStringContainsString('Choose a shorter name.', $body);
-        $this->assertStringContainsString('name="levels[money]" value="view" checked', $body);
-        $this->assertStringContainsString('value="members.secondFactor.reset" checked', $body);
-    }
-
-    public function test_a_level_not_among_the_choices_is_refused_on_the_forms_own_page_before_the_api_is_asked(): void
-    {
-        $this->signInHolding(self::MAY_CHANGE);
-
-        $this->from('/admin/roles')->post('/admin/roles', ['name' => 'Helpers', 'levels' => ['members' => 'everything']], self::FROM_MODAL)
-            ->assertStatus(303)->assertRedirect('http://localhost/admin/roles/new');
-
-        $this->assertSame('Choose one of the levels.', session(AdminFeedback::REFUSAL.'.fields')['levels.members'] ?? null);
-        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/roles'));
+        $this->assertTrue(self::permissionBoxes($body)['members.secondFactor.reset']['checked']);
     }
 
     public function test_a_new_role_saved_from_the_modal_closes_it_and_goes_to_the_role(): void
@@ -120,7 +103,7 @@ final class RolesModalTest extends AdminScreenTestCase
         $this->signInHolding(self::MAY_CHANGE);
         $this->api->answer('POST', '/api/v1/roles', 201, A::role('helpers', 'Helpers'));
 
-        $saved = $this->from('/admin/roles')->post('/admin/roles', ['name' => 'Helpers', 'levels' => self::levels()], self::FROM_MODAL);
+        $saved = $this->from('/admin/roles')->post('/admin/roles', ['name' => 'Helpers', 'permissions' => []], self::FROM_MODAL);
 
         $saved->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/roles/'.A::id('helpers'))->assertHeaderMissing('Location');
         $this->assertSame('The role was created.', session(AdminFeedback::DONE));
@@ -135,7 +118,7 @@ final class RolesModalTest extends AdminScreenTestCase
         $this->api->answer('POST', '/api/v1/frontendReauthentications/'.A::id('reauthentication').'/answers', 204);
         $this->api->answer('POST', '/api/v1/roles', 201, A::role('helpers', 'Helpers'));
 
-        $asked = $this->from('/admin/roles')->post('/admin/roles', ['name' => 'Helpers', 'levels' => self::levels()], self::FROM_MODAL);
+        $asked = $this->from('/admin/roles')->post('/admin/roles', ['name' => 'Helpers', 'permissions' => []], self::FROM_MODAL);
 
         $asked->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, '/admin/roles');
         $this->assertNull(session(AdminFeedback::REFUSAL), 'A reauthentication asked keeps no refusal, so the modal closes.');
@@ -154,7 +137,8 @@ final class RolesModalTest extends AdminScreenTestCase
         $personId = A::id('sam');
         $this->api->answer('GET', '/api/v1/people/'.$personId, 200, ['etag' => '"r6e260ff6b02c35d79ee6736dd1f06c01"', ...A::person('sam', 'Sample Holder'), 'roles' => [A::givenRole('holding', 'sam', 'Sample Holder', 'front', 'Employee')]]);
         $this->api->answer('GET', '/api/v1/people/'.$personId.'/permissions', 200, A::list([]));
-        $this->api->answer('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
+        $this->api->fallback('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
+        $this->api->fallback('GET', '/api/v1/roles', 200, A::list([]));
         $this->giveFormReads($personId);
 
         $person = $this->get('/admin/roles/people/'.$personId)->assertOk();
@@ -245,14 +229,14 @@ final class RolesModalTest extends AdminScreenTestCase
     public function test_the_roles_table_scrolls_in_its_own_box_with_the_role_kept_in_view_and_the_four_pages_share_tabs(): void
     {
         $this->signInHolding(self::MAY_CHANGE);
-        $this->api->answer('GET', '/api/v1/roles', 200, A::list([A::role('front', 'Employee', ['members' => 'edit'], ['members.secondFactor.reset'])]));
+        $this->api->answer('GET', '/api/v1/roles', 200, A::list([A::role('front', 'Employee', ['members.person.view', 'members.secondFactor.reset'])]));
+        $this->api->fallback('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
 
         $html = (string) $this->get('/admin/roles')->assertOk()->getContent();
 
         $this->assertMatchesRegularExpression('#<div class="mh-table-box" tabindex="0" role="region" aria-label="The roles, which scrolls sideways on a narrow screen">\s*<table class="table table-vcenter mh-table card-table mh-table--scroll"#', $html);
         $this->assertStringContainsString('<th scope="row" data-label="Role"><a href="http://localhost/admin/roles/'.A::id('front').'">Employee</a></th>', $html);
-        $this->assertStringContainsString('<td data-label="Members">Edit</td>', $html);
-        $this->assertStringContainsString('<td data-label="Extra permissions">1</td>', $html);
+        $this->assertStringContainsString('<td data-testid="roleCount-members" data-label="Members">2 of 66</td>', $html);
         $this->assertStringNotContainsString('table-responsive', $html);
         $this->assertMatchesRegularExpression('#<nav class="mh-tabs mb-3" aria-label="Roles and permissions"\s+id="tabStrip" data-mh-part\s*>\s*<a href="http://localhost/admin/roles"[^>]*\saria-current="page"\s*>Roles</a>#', $html);
         foreach (['/admin/roles/holdings' => 'Who has which role', '/admin/roles/permissions' => 'Permissions', '/admin/roles/ageBands' => 'Age groups'] as $address => $tab) {
@@ -269,7 +253,8 @@ final class RolesModalTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::MAY_CHANGE);
         $this->api->answer('GET', '/api/v1/roles', 200, A::list([]));
-        $this->api->answer('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
+        $this->api->fallback('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
+        $this->api->fallback('GET', '/api/v1/roles', 200, A::list([]));
 
         $roles = (string) $this->get('/admin/roles')->assertOk()->getContent();
         $permissions = (string) $this->get('/admin/roles/permissions', InPlace::read('tabHead tabStrip tabPanel'))->assertOk()->getContent();
@@ -286,8 +271,9 @@ final class RolesModalTest extends AdminScreenTestCase
         $roleId = A::id('front');
         $script = function () use ($roleId): void {
             $this->api->answer('GET', '/api/v1/roles', 200, A::list([A::role('front', 'Employee')]));
-            $this->api->answer('GET', '/api/v1/roles/'.$roleId, 200, A::role('front', 'Employee', ['money' => 'view'], ['members.secondFactor.reset']));
-            $this->api->answer('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
+            $this->api->answer('GET', '/api/v1/roles/'.$roleId, 200, A::role('front', 'Employee', ['money.payment.view', 'members.secondFactor.reset']));
+            $this->api->fallback('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
+            $this->api->fallback('GET', '/api/v1/roles', 200, A::list([]));
             $this->api->answer('GET', '/api/v1/givenRoles', 200, A::list([]));
         };
         $this->signInHolding(['system.role.view']);
@@ -302,7 +288,9 @@ final class RolesModalTest extends AdminScreenTestCase
         self::assertControlDisabled($role, 'retireRole');
         self::assertControlDisabled($role, 'reviewRoleChange');
         $this->assertMatchesRegularExpression('#data-testid="roleForm" id="roleForm">\s*<input type="hidden" name="_token"[^>]*>\s*<fieldset disabled>#', (string) $role->getContent(), 'The role is drawn in a disabled form.');
-        $role->assertSeeInOrder(['data-testid="roleLevels"', 'Money', 'name="levels[money]" value="view" checked', 'Extra permissions', 'value="members.secondFactor.reset" checked'], false);
+        $boxes = self::permissionBoxes((string) $role->getContent());
+        $this->assertTrue($boxes['money.payment.view']['checked']);
+        $this->assertTrue($boxes['members.secondFactor.reset']['checked']);
         $role->assertSee('Nobody has this role.');
         $this->assertControlsDisabledNotLeftOut('/admin/roles', [PermissionKey::SystemRoleView], $script);
         $this->assertControlsDisabledNotLeftOut('/admin/roles/'.$roleId, [PermissionKey::SystemRoleView], $script);

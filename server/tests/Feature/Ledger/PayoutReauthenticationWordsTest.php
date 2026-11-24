@@ -59,7 +59,7 @@ final class PayoutReauthenticationWordsTest extends LedgerTestCase
     {
         $made = $this->callers->signedIn();
         $this->app->make(SignInSessions::class)->prove($made['session'], SignInFactor::AuthenticatorCode);
-        $this->give($made['person'], [Permission::MoneyAccountPayOutCredit, Permission::MoneyCreditPayoutOrderConfirm, Permission::MoneyCreditPayoutOrderView, Permission::MoneyPaymentReleaseCredit, Permission::MoneyAccountView]);
+        $this->give($made['person'], [Permission::MoneyCreditPayoutOrderCreate, Permission::MoneyCreditPayoutOrderConfirm, Permission::MoneyCreditPayoutOrderView, Permission::MoneyPaymentReleaseCredit, Permission::MoneyAccountView]);
         $order = $this->orderFor($this->people->person(name: 'Sample Payer'), $made['person']);
 
         $this->assertSame([$order->public_id], $this->app->make(ReauthenticationWords::class)->records($this->reauthenticationFor($made, $order->public_id)));
@@ -69,7 +69,7 @@ final class PayoutReauthenticationWordsTest extends LedgerTestCase
     {
         $made = $this->callers->signedIn();
         $this->app->make(SignInSessions::class)->prove($made['session'], SignInFactor::AuthenticatorCode);
-        $this->give($made['person'], [Permission::MoneyAccountPayOutCredit, Permission::MoneyCreditPayoutOrderConfirm, Permission::MoneyCreditPayoutOrderView, Permission::MoneyPaymentReleaseCredit, Permission::MoneyAccountView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        $this->give($made['person'], [Permission::MoneyCreditPayoutOrderCreate, Permission::MoneyCreditPayoutOrderConfirm, Permission::MoneyCreditPayoutOrderView, Permission::MoneyPaymentReleaseCredit, Permission::MoneyAccountView, Permission::MembersPersonView]);
         $order = $this->orderFor($this->people->person(name: 'Sample Payer'), $made['person']);
 
         $this->assertSame(['A payout of $2.00 to Sample Payer by check'], $this->app->make(ReauthenticationWords::class)->records($this->reauthenticationFor($made, $order->public_id)));

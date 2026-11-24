@@ -146,7 +146,7 @@ final class CreditAwaitingDecisionTest extends PaymentReportsTestCase
         [, $as] = $this->releaser();
         $body = ['reason' => 'Keep it.'];
 
-        $this->callOperationFromRead('POST', $this->releasePath($awaiting['payment']), $body, [...$own, ...$this->key()])->assertStatus(403)->assertJsonPath('error.permission', 'money.credit.payOut');
+        $this->callOperationFromRead('POST', $this->releasePath($awaiting['payment']), $body, [...$own, ...$this->key()])->assertStatus(403)->assertJsonPath('error.permission', 'money.payment.releaseCredit');
         $this->callOperationFromRead('POST', '/api/v1/payments/'.$this->unknownId()->value.'/releaseCredit', $body, [...$as, ...$this->key()])->assertStatus(404);
         $this->callOperationFromRead('POST', $this->releasePath($awaiting['payment']), [...$body, 'amount' => 5], [...$as, ...$this->key()])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
         $this->callOperationFromRead('POST', $this->releasePath($awaiting['payment']), ['reason' => ''], [...$as, ...$this->key()])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
@@ -185,7 +185,7 @@ final class CreditAwaitingDecisionTest extends PaymentReportsTestCase
     {
         [, $as] = $this->releaser();
         $this->reauthentications->given = true;
-        $holds = [Permission::MoneyAccountPayOutCredit, Permission::MoneyCreditPayoutOrderConfirm, Permission::MoneyCreditPayoutOrderView, Permission::MoneyPaymentReleaseCredit, Permission::MoneyInvoiceView, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MoneyAccountView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView];
+        $holds = [Permission::MoneyCreditPayoutOrderCreate, Permission::MoneyCreditPayoutOrderConfirm, Permission::MoneyCreditPayoutOrderView, Permission::MoneyPaymentReleaseCredit, Permission::MoneyInvoiceView, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MoneyAccountView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView];
         [, $token] = $this->signedInWithPersonalToken($holds, KeyActorChecks::withFactor($this->app, $this->people));
         $key = KeysAlone::headers(KeysAlone::make($this->app, $this->people, $holds));
 
@@ -271,7 +271,7 @@ final class CreditAwaitingDecisionTest extends PaymentReportsTestCase
      */
     private function releaser(): array
     {
-        return $this->signedIn([Permission::MoneyAccountPayOutCredit, Permission::MoneyCreditPayoutOrderConfirm, Permission::MoneyCreditPayoutOrderView, Permission::MoneyPaymentReleaseCredit, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        return $this->signedIn([Permission::MoneyCreditPayoutOrderCreate, Permission::MoneyCreditPayoutOrderConfirm, Permission::MoneyCreditPayoutOrderView, Permission::MoneyPaymentReleaseCredit, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MembersPersonView, Permission::MoneyAccountView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
     }
 
     /**

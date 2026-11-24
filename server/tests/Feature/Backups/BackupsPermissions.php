@@ -11,13 +11,17 @@ use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
 use App\Support\PublicId;
 use App\Support\Refusal;
+use Tests\Support\Permissions\AnswersEachKey;
+use Tests\Support\Permissions\AnswersOneKey;
 
 /**
  * The permission function for the backups part's tests: the test says which permissions a person holds.
  * Anything not said is refused, no record is reached and no field of a person is shown.
  */
-final class BackupsPermissions implements PermissionAnswer
+final class BackupsPermissions implements AnswersOneKey, PermissionAnswer
 {
+    use AnswersEachKey;
+
     /** @var array<string, list<Permission>> A person's id to what they hold. */
     private array $held = [];
 
@@ -39,7 +43,7 @@ final class BackupsPermissions implements PermissionAnswer
      * @param  Permission  $permission  What is required.
      */
     #[\Override]
-    public function forOperation(Caller $caller, Permission $permission): true|Refusal
+    public function operationAnswer(Caller $caller, Permission $permission): true|Refusal
     {
         return in_array($permission, $this->held[$caller->personId->value ?? ''] ?? [], true) ? true : StandardRefusals::permissionMissing($permission);
     }
@@ -52,7 +56,7 @@ final class BackupsPermissions implements PermissionAnswer
      * @param  object  $record  The record the path named.
      */
     #[\Override]
-    public function forRecord(Caller $caller, Permission $permission, object $record): true|Refusal
+    public function recordAnswer(Caller $caller, Permission $permission, object $record): true|Refusal
     {
         return $this->reaches($caller, $permission, $record) ? true : StandardRefusals::notFound();
     }

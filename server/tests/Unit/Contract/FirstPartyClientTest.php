@@ -25,9 +25,9 @@ use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Facades\Route as Routes;
 use Tests\TestCase;
 use Tests\Unit\Contract\Samples\MisplacedSecretRequest;
+use Tests\Unit\Contract\Samples\People\SignInSketch;
 use Tests\Unit\Contract\Samples\SampleSketches;
 use Tests\Unit\Contract\Samples\SignInSketchRequest;
-use Tests\Unit\Contract\Samples\Sketches\SignInSketch;
 
 /**
  * What the contract and the generated client carry for signing in on a first-party frontend
@@ -97,7 +97,7 @@ final class FirstPartyClientTest extends TestCase
 
         $this->assertStringContainsString("     * `POST /api/v1/sketchSignIns`, first-party only, with the frontend's marked key alone and no person's token.", $client);
         $this->assertStringContainsString("     * `POST /api/v1/sketches`, first-party only, with the frontend's marked key, permission members.person.create.", $client);
-        $this->assertStringContainsString('     * `DELETE /api/v1/sketches/{sketchId}`, permission members.person.update.', $client);
+        $this->assertStringContainsString('     * `DELETE /api/v1/sketches/{sketchId}`, permission members.sketch.delete.', $client);
         $this->assertStringContainsString('     * `POST /api/v1/sketchNotices`, public.', $client);
     }
 
@@ -141,9 +141,9 @@ final class FirstPartyClientTest extends TestCase
     {
         $routes = $this->routes();
         $generator = $this->app->make(ContractGenerator::class);
-        $contract = ContractFiles::encode($generator->generate($routes, SampleSketches::frame(), everyWebhook: false));
+        $contract = ContractFiles::encode($generator->generate($routes, SampleSketches::frame()));
 
-        $this->assertSame($contract, ContractFiles::encode($generator->generate($routes, SampleSketches::frame(), everyWebhook: false)), 'The contract with its secrets is the same bytes each time.');
+        $this->assertSame($contract, ContractFiles::encode($generator->generate($routes, SampleSketches::frame())), 'The contract with its secrets is the same bytes each time.');
         $this->assertSame(
             $this->app->make(ClientGenerator::class)->files($this->marked(ContractFiles::decode($contract))),
             (new ClientGenerator)->files($this->marked(ContractFiles::decode($contract))),
@@ -158,7 +158,7 @@ final class FirstPartyClientTest extends TestCase
      */
     private function contract(): array
     {
-        return $this->marked(ContractFiles::decode(ContractFiles::encode($this->app->make(ContractGenerator::class)->generate($this->routes(), SampleSketches::frame(), everyWebhook: false))));
+        return $this->marked(ContractFiles::decode(ContractFiles::encode($this->app->make(ContractGenerator::class)->generate($this->routes(), SampleSketches::frame()))));
     }
 
     /**

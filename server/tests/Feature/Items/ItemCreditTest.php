@@ -108,7 +108,7 @@ final class ItemCreditTest extends RecurringItemsTestCase
         $item = $this->items->item(takenBy: ItemTakenBy::AdminsAssign, yearly: self::YEARLY);
         $this->items->unit($item);
         $this->items->unit($item);
-        $assigns = [Permission::MembersRecurringItemCreate, Permission::MoneyInvoicePay, Permission::MoneyCheckoutCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MoneyAccountView];
+        $assigns = [Permission::MembersRecurringItemCreate, Permission::MoneyInvoicePay, Permission::MoneyCheckoutCreate, Permission::MembersPersonView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MoneyAccountView];
         [, $admin] = $this->signedIn($assigns);
         $made = KeysAlone::make($this->app, $this->people, $assigns);
 

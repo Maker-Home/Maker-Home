@@ -222,7 +222,7 @@ final class PayerBillingWholeTest extends AdminScreenTestCase
 
         $page->assertSee('Older invoices are not shown here.')->assertSee('Older payments are not shown here.');
         $page->assertSee('href="http://localhost/admin/invoices?personId='.A::id('payer').'" data-testid="theirInvoices"', false);
-        self::assertControlDisabled($page, 'theirPayments');
+        $page->assertSee('href="http://localhost/admin/payments?personId='.A::id('payer').'" data-testid="theirPayments"', false);
 
         $this->scriptPayer(lists: self::everyList());
         $this->tab()->assertDontSee('data-testid="moreInvoices"', false)->assertDontSee('data-testid="morePayments"', false)

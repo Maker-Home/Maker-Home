@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\People;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\PersonalToken;
 use App\ApiClient\PersonalTokenList;
 use App\ApiClient\Refusal;
@@ -50,7 +49,7 @@ final readonly class PersonSignIns
 
     /**
      * Whether the caller may end a person's sign-ins and revoke their tokens from the person's page: they
-     * hold `members.signIn.revoke` and the reach to see the person, and the record is not their own,
+     * may end them (endAllSignInSessions) and read the person, and the record is not their own,
      * whose card leads to their own sign-ins instead. The recovery confirms point to the card only then.
      *
      * @param  CurrentPerson  $caller  What the caller may do.
@@ -58,7 +57,7 @@ final readonly class PersonSignIns
      */
     public static function revocableBy(CurrentPerson $caller, string $personId): bool
     {
-        return $caller->holds(PermissionKey::MembersSignInRevoke) && $caller->holds(PermissionKey::MembersPersonView) && $caller->id() !== $personId;
+        return $caller->mayCall('endAllSignInSessions') && $caller->mayCall('readPerson') && $caller->id() !== $personId;
     }
 
     /**

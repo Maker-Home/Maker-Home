@@ -5,8 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Permissions;
 
 use App\Contracts\People\PersonMerger;
-use App\Enums\Catalogue\Level;
-use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\Area;
 use App\Models\People\Person;
 use App\Services\Settings\SettingsStore;
 use App\Support\Permissions\ShellAccessSettings;
@@ -110,7 +109,7 @@ final class ShellAccessMergeTest extends PermissionsTestCase
     public function test_a_merge_of_a_listed_person_is_refused_to_a_caller_who_may_not_change_system_settings(): void
     {
         $manager = $this->person();
-        $this->give($manager, $this->role(['members' => Level::Manage->value], [Permission::MembersPersonMergeWithSignIn]));
+        $this->give($manager, $this->role(self::everyPermissionOf([Area::Members])));
         $listed = $this->asSomeone(fn (): Person => $this->fixture->withSignIn());
         $kept = $this->person();
         $this->list((object) [$listed->public_id => true]);
@@ -119,11 +118,11 @@ final class ShellAccessMergeTest extends PermissionsTestCase
 
         $refused = $this->callOperation('POST', $uri, $body, $this->withTagOf('/api/v1/people/'.$kept->public_id, $this->signedIn($manager)));
 
-        $refused->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'system.setting.manage');
+        $refused->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'system.setting.edit');
         $this->assertNull($this->stored(Person::class)->whereKey($listed->id)->value('merged_into_person_id'));
         $this->assertTrue($this->listed()[$listed->public_id] ?? null, 'The list is as it was.');
         $admin = $this->admin();
-        $this->give($admin, $this->role(['members' => Level::Manage->value], [Permission::MembersPersonMergeWithSignIn]));
+        $this->give($admin, $this->role(self::everyPermissionOf([Area::Members])));
         $this->callOperation('POST', $uri, $body, $this->withTagOf('/api/v1/people/'.$kept->public_id, $this->signedIn($admin)))->assertStatus(200);
         $this->assertSame([$kept->public_id => true], array_intersect_key($this->listed(), [$listed->public_id => true, $kept->public_id => true]));
         $unlisted = $this->asSomeone(fn (): Person => $this->fixture->withSignIn());

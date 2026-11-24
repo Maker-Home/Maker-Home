@@ -6,7 +6,6 @@ namespace App\Http\Controllers\Admin\ClassDemand;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\CourseDemand;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Setting;
 use App\ApiClient\UnexpectedAnswer;
 use App\Services\Admin\CurrentPerson;
@@ -42,7 +41,7 @@ final readonly class ExpiringDemand
      */
     public function shown(array $demands): bool
     {
-        if ($this->access->holds(PermissionKey::SystemSettingView)) {
+        if ($this->access->mayCall('readSetting')) {
             try {
                 $setting = $this->api->readSetting(self::SETTING);
             } catch (UnexpectedAnswer) {

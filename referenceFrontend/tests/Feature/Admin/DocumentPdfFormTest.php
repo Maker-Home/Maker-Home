@@ -43,7 +43,7 @@ final class DocumentPdfFormTest extends AdminScreenTestCase
     {
         return ['id' => A::id('kilnForm'), 'etag' => self::TAG, 'title' => 'Kiln release form', 'body' => "I load the kiln with care.\n", 'bodyFormat' => 'marks', 'pdf' => null,
             'audience' => null, 'inMenu' => false, 'signing' => ['holdsMembershipsFrom' => null, 'signatureLifetimeDays' => null], 'version' => 2, 'changedAt' => A::MOMENT,
-            'retiredAt' => null, 'linkAddress' => null, 'yours' => ['mayChange' => true], 'audienceInUse' => true, 'files' => [], ...$fields];
+            'retiredAt' => null, 'linkAddress' => null, 'yours' => ['mayChange' => true, 'mayPublish' => true, 'mayRetire' => true], 'audienceInUse' => true, 'files' => [], ...$fields];
     }
 
     /**

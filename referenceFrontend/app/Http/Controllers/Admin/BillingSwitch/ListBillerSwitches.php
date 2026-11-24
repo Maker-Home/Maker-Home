@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\BillingSwitch;
 
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
@@ -30,7 +29,7 @@ use Illuminate\Http\Response;
  * is asked with that, paged by its cursor. An address the reader had to mend is answered with a redirect
  * to the address as mended before anything is read. A refusal is shown above the rows in the API's words.
  *
- * Each row offers Refresh ({@see RefreshSwitchMember}), and Switch or Hand back ({@see SetMembershipBiller})
+ * Each row offers Refresh ({@see RefreshSwitchMember}), and Switch or Hand back ({@see SwitchMembershipBiller})
  * by who bills it, each behind the kit's "are you sure", which says before it is pressed what follows in
  * the row's own figures. Each acts in place and redraws the list's results ({@see self::ROWS}). After a
  * refresh the row says so and offers Reload, which reads the list again. After a refusal the row's box is
@@ -98,9 +97,9 @@ final readonly class ListBillerSwitches
         $links = ['membership' => [], 'invoice' => [], 'payment' => []];
         if (! $rows instanceof Refusal) {
             $mayOpen = [
-                'membership' => $this->person->holds(PermissionKey::MembersMembershipView),
-                'invoice' => $this->person->holds(PermissionKey::MoneyInvoiceView, PermissionKey::MoneyInvoiceMineView),
-                'payment' => $this->person->holds(PermissionKey::MoneyPaymentView),
+                'membership' => $this->person->mayCall('readMembership'),
+                'invoice' => $this->person->mayCall('readInvoice'),
+                'payment' => $this->person->mayCall('readPayment'),
             ];
             foreach ($rows->items as $row) {
                 if ($mayOpen['membership']) {
@@ -124,8 +123,6 @@ final readonly class ListBillerSwitches
             'kept' => $filters,
             'address' => $query->with([ListDeclaration::CURSOR => $query->get(ListDeclaration::CURSOR)]),
             'refreshing' => is_string($refreshing) ? $refreshing : null,
-            'mayManage' => $this->person->holds(PermissionKey::MoneySwitchManage),
-            'mayRefresh' => $this->person->holds(PermissionKey::MembersPersonRefresh),
             'links' => $links,
         ])->render(), $refusal === null ? 200 : AdminAnswers::statusOf($refusal));
     }

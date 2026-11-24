@@ -8,7 +8,6 @@ use App\Contracts\People\ChildrenAwaitingSignIn;
 use App\Contracts\People\PlanChildren;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\HookName;
-use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Models\AccessCards\AccessCard;
 use App\Services\AccessCards\AccessCards;
@@ -186,8 +185,8 @@ final class AccessCardOperationsTest extends AccessCardsTestCase
     {
         $member = $this->callers->signedIn();
         $person = $member['person'];
-        $viewer = $this->cardAdmin([], [Area::Members->value => Level::Manage, Area::Access->value => Level::Manage]);
-        $key = $this->makeKey($this->admin([Area::System->value => Level::Manage, Area::Access->value => Level::Manage, Area::Members->value => Level::Manage])['headers'], ['access.access.check', 'access.toolSession.end']);
+        $viewer = $this->cardAdmin(self::everyPermissionOf([Area::Members, Area::Access], except: [Permission::AccessAccessCardCreate]));
+        $key = $this->makeKey($this->admin(self::everyPermissionOf([Area::System, Area::Access, Area::Members]))['headers'], ['access.access.check', 'access.toolSession.end']);
         $body = ['number' => $this->newNumber()];
 
         $this->callOperation('POST', $this->cardsOf($person), $body, $member['headers'])
@@ -209,10 +208,10 @@ final class AccessCardOperationsTest extends AccessCardsTestCase
             }
         }
         $this->assertNotNull($role);
-        $this->assertContains(Permission::AccessAccessCardCreate, $role->permissionsApart);
-        $this->assertContains(Permission::AccessAccessCardDelete, Permission::AccessAccessCardMineDelete, $role->permissionsApart);
+        $this->assertContains(Permission::AccessAccessCardCreate, $role->permissions);
+        $this->assertContains(Permission::AccessAccessCardDelete, $role->permissions);
         $signedIn = $this->callers->admin();
-        $made = $this->app->make(RoleService::class)->create(new RoleDefinition('Membership '.$this->ids->next()->value, $role->levels, $role->permissionsApart));
+        $made = $this->app->make(RoleService::class)->create(new RoleDefinition('Membership '.$this->ids->next()->value, $role->permissions));
         $this->app->make(RoleGrantService::class)->give($signedIn['person'], $made, null, ActedBy::system());
         $person = $this->people->person();
 
@@ -248,7 +247,7 @@ final class AccessCardOperationsTest extends AccessCardsTestCase
     {
         $person = $this->people->person(name: 'Sample Hidden Person');
         $card = $this->cardOf($person);
-        $admin = $this->cardAdmin([]);
+        $admin = $this->cardAdmin([Permission::MembersPersonView, Permission::AccessAccessCardView]);
         $member = $this->callers->signedIn();
 
         $this->callOperation('GET', $this->cardsOf($person), headers: $admin['headers'])->assertStatus(200)->assertJsonPath('items.0.id', $card->public_id);
@@ -282,7 +281,7 @@ final class AccessCardOperationsTest extends AccessCardsTestCase
         $person = $this->people->person();
         $card = $this->cardOf($person);
         $admin = $this->cardAdmin();
-        $viewer = $this->cardAdmin([]);
+        $viewer = $this->cardAdmin([Permission::MembersPersonView, Permission::AccessAccessCardView]);
         $path = $this->cardsOf($person).'/'.$card->public_id;
 
         // Unassigning is also a person's own, so a caller without it is answered as for a card not theirs.

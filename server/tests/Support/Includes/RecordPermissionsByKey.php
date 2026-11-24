@@ -12,14 +12,18 @@ use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
 use App\Support\PublicId;
 use App\Support\Refusal;
+use Tests\Support\Permissions\AnswersEachKey;
+use Tests\Support\Permissions\AnswersOneKey;
 
 /**
  * A permission function scripted by permission key, for the reader of includes: each permission is held
  * for every record, held by a role whose powers are not live, or not held, whoever calls. Every caller
  * sees every class of every person, and holds nothing apart from a record.
  */
-final class RecordPermissionsByKey implements PermissionAnswer
+final class RecordPermissionsByKey implements AnswersOneKey, PermissionAnswer
 {
+    use AnswersEachKey;
+
     /** @var array<string, true|Refusal> A permission's key to the answer for any record. */
     private array $answers = [];
 
@@ -50,7 +54,7 @@ final class RecordPermissionsByKey implements PermissionAnswer
      * @param  Permission  $permission  What is required.
      */
     #[\Override]
-    public function forOperation(Caller $caller, Permission $permission): Refusal
+    public function operationAnswer(Caller $caller, Permission $permission): Refusal
     {
         return StandardRefusals::permissionMissing($permission);
     }
@@ -63,7 +67,7 @@ final class RecordPermissionsByKey implements PermissionAnswer
      * @param  object  $record  The record.
      */
     #[\Override]
-    public function forRecord(Caller $caller, Permission $permission, object $record): true|Refusal
+    public function recordAnswer(Caller $caller, Permission $permission, object $record): true|Refusal
     {
         return $this->answers[$permission->value] ?? StandardRefusals::notFound();
     }

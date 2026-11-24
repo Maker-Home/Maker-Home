@@ -86,7 +86,7 @@ final class PlaceScreensTest extends AdminScreenTestCase
             self::area('class', 'Classroom', parent: 'main', address: $address, addressFrom: ['id' => A::id('main'), 'etag' => '"reb265f673158133517c66a9bc393b3bf"', 'name' => 'Main building']),
             self::area('shed', 'Shed'),
         ]));
-        $this->api->answer('GET', '/api/v1/permissions/access.area.manage/holders', 200, A::list([
+        $this->api->answer('GET', '/api/v1/permissions/access.area.edit/holders', 200, A::list([
             ['etag' => '"r1c1fcee11929c9928e3f0cfd69804305"', 'person' => A::personSummary('sam', 'Sam Steward'), 'roles' => [A::roleSummary('steward', 'Shop steward')], 'certifications' => [], 'limitedTo' => [['type' => 'area', 'recordId' => A::id('wood')]]],
             ['etag' => '"r6aad85f178c74ece10fb0f94b1ceea3e"', 'person' => A::personSummary('ada', 'Ada Admin'), 'roles' => [A::roleSummary('admin', 'System admin')], 'certifications' => [], 'limitedTo' => []],
         ]));
@@ -116,7 +116,7 @@ final class PlaceScreensTest extends AdminScreenTestCase
         $this->api->answer('GET', '/api/v1/areas/'.$id, 200, $wood);
         $this->api->answer('GET', '/api/v1/areas', 200, A::list([self::area('main', 'Main building'), self::area('wood', 'Wood shop', parent: 'main'), self::area('room', 'Wood room', parent: 'wood'), self::area('bench', 'Bench', parent: 'room')]));
         $this->api->answer('GET', '/api/v1/tools', 200, A::list([self::tool('saw', 'Table saw', area: ['id' => $id, 'etag' => '"r780ca3c4b272090fed6272e0296af927"', 'name' => 'Wood shop']), self::tool('planer', 'Planer', area: ['id' => A::id('room'), 'etag' => '"rad38e41605690354a151393a0970d92f"', 'name' => 'Wood room'])]));
-        $this->api->answer('GET', '/api/v1/permissions/access.area.manage/holders', 200, A::list([
+        $this->api->answer('GET', '/api/v1/permissions/access.area.edit/holders', 200, A::list([
             ['etag' => '"r1c1fcee11929c9928e3f0cfd69804305"', 'person' => A::personSummary('sam', 'Sam Steward'), 'roles' => [A::roleSummary('steward', 'Shop steward')], 'certifications' => [], 'limitedTo' => [['type' => 'area', 'recordId' => A::id('main')]]],
         ]));
 
@@ -132,7 +132,7 @@ final class PlaceScreensTest extends AdminScreenTestCase
 
     public function test_a_tools_page_shows_its_hardware_and_offers_add_hardware_here(): void
     {
-        $this->signInHolding(['access.tool.view', 'access.hardware.view', 'access.hardwareRelease.view', 'access.hardware.create', 'access.hardware.delete', 'access.hardware.edit', 'access.hardware.endDemonstration', 'access.hardware.installRelease', 'access.hardware.startDemonstration', 'access.hardwareRelease.create', 'access.hardwareRelease.delete', 'access.area.returnToService', 'access.area.takeOutOfService', 'access.tool.returnToService', 'access.tool.takeOutOfService']);
+        $this->signInHolding(['access.tool.view', 'access.hardware.view', 'access.hardwareRelease.view', 'access.hardware.create', 'access.hardware.delete', 'access.hardware.edit', 'access.hardware.endDemonstration', 'access.hardware.installRelease', 'access.hardware.startDemonstration', 'access.hardwareRelease.delete', 'access.area.returnToService', 'access.area.takeOutOfService', 'access.tool.returnToService', 'access.tool.takeOutOfService']);
         $id = A::id('laser');
         $this->api->answer('GET', '/api/v1/tools/'.$id, 200, ['hardware' => [self::piece('front', 'Laser reader')], 'inService' => false, 'outOfServiceReason' => 'Lens cracked', 'outOfServiceSince' => self::moment()] + self::tool('laser', 'Laser cutter'));
 
@@ -160,7 +160,7 @@ final class PlaceScreensTest extends AdminScreenTestCase
 
     public function test_a_deleted_tool_offers_nothing_to_change(): void
     {
-        $this->signInHolding(['access.tool.view', 'access.tool.create', 'access.tool.delete', 'access.tool.edit', 'access.area.returnToService', 'access.area.takeOutOfService', 'access.tool.returnToService', 'access.tool.takeOutOfService', 'access.hardware.create', 'access.hardware.delete', 'access.hardware.edit', 'access.hardware.endDemonstration', 'access.hardware.installRelease', 'access.hardware.startDemonstration', 'access.hardwareRelease.create', 'access.hardwareRelease.delete']);
+        $this->signInHolding(['access.tool.view', 'access.tool.create', 'access.tool.delete', 'access.tool.edit', 'access.area.returnToService', 'access.area.takeOutOfService', 'access.tool.returnToService', 'access.tool.takeOutOfService', 'access.hardware.create', 'access.hardware.delete', 'access.hardware.edit', 'access.hardware.endDemonstration', 'access.hardware.installRelease', 'access.hardware.startDemonstration', 'access.hardwareRelease.delete']);
         $id = A::id('old');
         $this->api->answer('GET', '/api/v1/tools/'.$id, 200, ['retiredAt' => self::moment(), 'hardware' => []] + self::tool('old', 'Old drill'));
 
@@ -180,7 +180,7 @@ final class PlaceScreensTest extends AdminScreenTestCase
             $this->api->fallback('GET', '/api/v1/tools/'.A::id('laser'), 200, $tool);
             $this->api->fallback('GET', '/api/v1/areas', 200, $areas);
             $this->api->fallback('GET', '/api/v1/areas/'.A::id('wood'), 200, ['hardware' => []] + self::area('wood', 'Wood shop', parent: 'main'));
-            $this->api->fallback('GET', '/api/v1/permissions/access.area.manage/holders', 200, A::list([]));
+            $this->api->fallback('GET', '/api/v1/permissions/access.area.edit/holders', 200, A::list([]));
             $this->api->fallback('GET', '/api/v1/toolSessions', 200, A::list([]));
         };
 
@@ -216,7 +216,7 @@ final class PlaceScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['access.tool.view', 'access.tool.create', 'access.tool.delete', 'access.tool.edit']);
         $this->api->answer('GET', '/api/v1/areas', 200, A::list([]));
-        $this->api->answer('POST', '/api/v1/tools', 403, A::refusal('permissionMissing', 'Choose your own area for this tool.', permission: 'access.tool.manage'));
+        $this->api->answer('POST', '/api/v1/tools', 403, A::refusal('permissionMissing', 'Choose your own area for this tool.', permission: 'access.tool.create'));
 
         $this->assertBackWithRefusal($this->from('/admin/tools/new')->post('/admin/tools', ['name' => 'Saw', 'areaId' => '', 'sessionMode' => 'onAndOff', 'sessionMinutes' => '240', 'idempotencyKey' => str_repeat('b', 32)]), '/admin/tools/new', 'Choose your own area for this tool.');
     }

@@ -6,7 +6,6 @@ namespace App\Http\Controllers\Admin\Events;
 
 use App\ApiClient\AccessAreaList;
 use App\ApiClient\ApiClient;
-use App\ApiClient\PermissionKey;
 use App\Services\Admin\CurrentPerson;
 use App\Support\Admin\Lists\RecordChoices;
 
@@ -36,7 +35,7 @@ final readonly class AreaChoices implements RecordChoices
     #[\Override]
     public function choices(): ?array
     {
-        if (! $this->access->holds(PermissionKey::AccessAreaView)) {
+        if (! $this->access->mayCall('listAreas')) {
             return null;
         }
         $areas = $this->api->listAreas(limit: self::AREAS);

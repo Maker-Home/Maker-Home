@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Money\PaymentSettings;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
@@ -62,9 +61,8 @@ final readonly class ShowPaymentSettings
         return new Response($this->views->make('admin.money.paymentSettings.index', [
             'settings' => $settings,
             'uses' => PluginUses::of($settings->uses->value),
-            'mayManage' => $this->access->holds(PermissionKey::SystemSettingManage),
-            'mayListPeople' => $this->access->holds(PermissionKey::MembersPersonList),
-            'mayViewPlugins' => $this->access->holds(PermissionKey::SystemPluginView),
+            'maySetUses' => $this->access->mayCall('setSetting'),
+            'mayChangeRefunds' => $this->access->mayCall('changeSetting'),
         ])->render());
     }
 }

@@ -6,7 +6,6 @@ namespace Tests\Feature\IntegrationKeys;
 
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\HookName;
-use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Enums\IntegrationKeys\IntegrationKeyType;
 use App\Models\Permissions\Role;
@@ -35,11 +34,11 @@ final class MakeIntegrationKeyTest extends IntegrationKeysTestCase
     {
         $log = new MemoryLogger;
         $this->app->instance(LoggerInterface::class, $log);
-        $admin = $this->admin([Area::System->value => Level::Manage, Area::Members->value => Level::View]);
+        $admin = $this->admin(self::everyPermissionOf([Area::System, Area::Members]));
 
         $response = $this->callOperation('POST', '/api/v1/integrationKeys', [
             'name' => 'Door program',
-            'permissions' => [Permission::SystemIntegrationKeyView->value, Permission::SystemJobView, Permission::SystemScheduledJobView->value, Permission::SystemIntegrationKeyView->value],
+            'permissions' => [Permission::SystemIntegrationKeyView->value, Permission::SystemJobView->value, Permission::SystemScheduledJobView->value],
             'heartbeatIntervalSeconds' => 3600,
         ], $admin['headers']);
 
@@ -84,7 +83,7 @@ final class MakeIntegrationKeyTest extends IntegrationKeysTestCase
 
     public function test_a_frontends_key_holds_its_one_permission_and_never_beside_another(): void
     {
-        $admin = $this->admin(apart: [Permission::SystemCallerAddressState]);
+        $admin = $this->admin([...self::everyPermissionOf([Area::System]), Permission::SystemCallerAddressState]);
 
         $this->callOperation('POST', '/api/v1/integrationKeys', ['name' => 'Frontend', 'permissions' => ['system.callerAddress.state', 'system.job.view', 'system.scheduledJob.view']], $admin['headers'])
             ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['permissions']]]);
@@ -97,10 +96,10 @@ final class MakeIntegrationKeyTest extends IntegrationKeysTestCase
 
     public function test_changing_a_saved_payment_method_is_a_payers_own_so_no_maker_gives_it_to_a_key(): void
     {
-        $admin = $this->admin(apart: [Permission::SystemGlobalAdmin, Permission::ReportsReportRunExportPersonalData]);
+        $admin = $this->admin([Permission::SystemGlobalAdmin]);
         $before = DB::table('integration_keys')->count();
 
-        $this->callOperation('POST', '/api/v1/integrationKeys', ['name' => 'Cards', 'permissions' => ['system.job.view', 'system.scheduledJob.view', Permission::MoneyPaymentMethodChange->value]], $admin['headers'])
+        $this->callOperation('POST', '/api/v1/integrationKeys', ['name' => 'Cards', 'permissions' => ['system.job.view', 'system.scheduledJob.view', Permission::MoneyPaymentMethodMineSave->value]], $admin['headers'])
             ->assertStatus(422)->assertJsonPath('error.code', 'permissionNotHeld')->assertJsonStructure(['error' => ['fields' => ['permissions']]]);
 
         $this->assertSame($before, DB::table('integration_keys')->count());
@@ -121,8 +120,8 @@ final class MakeIntegrationKeyTest extends IntegrationKeysTestCase
 
     public function test_a_key_that_reads_personal_data_needs_the_export_permission_and_an_end(): void
     {
-        $withoutExport = $this->admin([Area::System->value => Level::Manage, Area::Members->value => Level::View]);
-        $withExport = $this->admin([Area::System->value => Level::Manage, Area::Members->value => Level::View], [Permission::ReportsReportRunExportPersonalData]);
+        $withoutExport = $this->admin(self::everyPermissionOf([Area::System, Area::Members]));
+        $withExport = $this->admin([...self::everyPermissionOf([Area::System, Area::Members]), Permission::ReportsReportRunExportPersonalData]);
         $expiresAt = now()->addDays(30)->startOfSecond()->utc();
         $body = ['name' => 'Roster export', 'permissions' => ['members.person.identify', 'members.personList.view']];
 

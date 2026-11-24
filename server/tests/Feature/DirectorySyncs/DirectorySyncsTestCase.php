@@ -5,8 +5,6 @@ declare(strict_types=1);
 namespace Tests\Feature\DirectorySyncs;
 
 use App\Contracts\PermissionAnswer;
-use App\Enums\Catalogue\Area;
-use App\Enums\Catalogue\Level;
 use App\Enums\Integrations\PluginState;
 use App\Enums\PeopleSets\PeopleSetKey;
 use App\Http\Requests\DirectorySyncs\CreateDirectorySyncRequest;
@@ -28,7 +26,6 @@ use App\Support\ActedBy;
 use App\Support\DirectorySyncs\DirectorySyncWriting;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\PeopleSets\PeopleSetChoice;
-use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\RoleDefinition;
 use App\Support\Permissions\StartingRoles;
 use Illuminate\Support\Facades\Bus;
@@ -42,6 +39,7 @@ use Tests\Support\DirectorySyncs\KeepingTransport;
 use Tests\Support\DirectorySyncs\KeptPlaces;
 use Tests\Support\FakeActorContext;
 use Tests\Support\Integrations\FakeMessageTransportPlugin;
+use Tests\Support\Roles\GivesPermissions;
 
 /**
  * The base of the channels part's tests: the notifications part's base, with a chat transport that keeps
@@ -51,6 +49,8 @@ use Tests\Support\Integrations\FakeMessageTransportPlugin;
  */
 abstract class DirectorySyncsTestCase extends NotificationsTestCase
 {
+    use GivesPermissions;
+
     protected KeptPlaces $kept;
 
     protected FakeMessageTransportPlugin $fake;
@@ -144,16 +144,11 @@ abstract class DirectorySyncsTestCase extends NotificationsTestCase
     }
 
     /**
-     * A role of the test's own, with nothing in any area.
+     * A role of the test's own, holding no permission.
      */
     protected function role(): Role
     {
-        $levels = [];
-        foreach (Area::cases() as $area) {
-            $levels[$area->value] = Level::None;
-        }
-
-        return $this->actors->actingAs(FakeActorContext::person(), fn (): Role => DB::transaction(fn (): Role => $this->app->make(RoleService::class)->create(new RoleDefinition('Channel role '.$this->ids->next()->value, new AreaLevels($levels), []))));
+        return $this->actors->actingAs(FakeActorContext::person(), fn (): Role => DB::transaction(fn (): Role => $this->app->make(RoleService::class)->create(new RoleDefinition('Channel role '.$this->ids->next()->value, []))));
     }
 
     /**

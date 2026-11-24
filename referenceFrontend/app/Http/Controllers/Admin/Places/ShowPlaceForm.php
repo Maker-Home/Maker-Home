@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Places;
 
 use App\ApiClient\HardwareLocationType;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\AdminFeedback;
@@ -72,7 +71,7 @@ final readonly class ShowPlaceForm
             return $this->pages->refusedPage($place, Places::operation('read', $type), $title);
         }
         // A tool's Edit for a person who may not see areas draws its area in words, so it reads no list.
-        $areas = $place !== null && $type === HardwareLocationType::Tool && ! $this->access->holds(PermissionKey::AccessAreaView)
+        $areas = $place !== null && $type === HardwareLocationType::Tool && ! $this->access->mayCall('listAreas')
             ? null : $this->places->all(HardwareLocationType::Area);
         if ($areas instanceof Refusal) {
             return $this->pages->refusedPage($areas, 'listAreas', $title);
@@ -89,7 +88,7 @@ final readonly class ShowPlaceForm
             'idempotencyKey' => $placeId === null ? $this->keys->forForm($request, SavePlace::FORM) : null,
             'etag' => RecordTags::forForm($request, SavePlace::FORM, $place?->etag),
             'othersSaved' => SeveralCallSave::othersSaved($this->feedback),
-            'mayManage' => $this->access->holds($type === HardwareLocationType::Area ? PermissionKey::AccessAreaManage : PermissionKey::AccessToolManage),
+            'mayManage' => $this->access->mayCall(Places::operation($placeId === null ? 'create' : 'change', $type)),
             'drawnFacts' => $place === null ? null : $drawn(ChangePlace::DRAWN_FACTS, ChangePlace::facts($place, $type)),
             'drawnAgeLines' => $place?->ageLines === null ? null : $drawn(ChangePlace::DRAWN_AGE_LINES, ChangePlace::ageLinesDrawn($place)),
             'drawnHours' => $place?->hours === null ? null : $drawn(ChangePlace::DRAWN_HOURS, HoursInput::drawn($place->hours)),

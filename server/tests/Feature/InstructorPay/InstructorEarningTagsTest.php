@@ -61,7 +61,7 @@ final class InstructorEarningTagsTest extends InstructorPaymentsTestCase
         $row = '/api/v1/instructorEarnings';
 
         return [
-            'approveInstructorEarning' => ['record' => $waiting, 'write' => fn (string $read, array $headers): TestResponse => $this->callOperation('PUT', $read.'/approval', headers: $headers), 'meanwhile' => $this->corrected(...), 'stored' => $this->storedOf(...), 'row' => $row],
+            'approveInstructorEarning' => ['record' => $waiting, 'write' => fn (string $read, array $headers): TestResponse => $this->callOperation('POST', $read.'/approve', headers: $headers), 'meanwhile' => $this->corrected(...), 'stored' => $this->storedOf(...), 'row' => $row],
             'correctInstructorEarning' => ['record' => $waiting, 'write' => fn (string $read, array $headers): TestResponse => $this->callOperation('POST', $read.'/correct', ['amount' => $this->amount(4000), 'reason' => 'The second hour was cut short.'], [...$headers, 'Idempotency-Key' => 'change-'.$this->unknownId()->value]), 'meanwhile' => $this->approved(...), 'stored' => $this->storedOf(...), 'row' => $row, 'answersOther' => true],
         ];
     }
@@ -83,7 +83,7 @@ final class InstructorEarningTagsTest extends InstructorPaymentsTestCase
      */
     private function approved(string $read): void
     {
-        $this->callOperationFromRead('PUT', $read.'/approval', headers: $this->treasurer()[1])->assertStatus(200);
+        $this->callOperationFromRead('POST', $read.'/approve', headers: $this->treasurer()[1])->assertStatus(200);
     }
 
     /**

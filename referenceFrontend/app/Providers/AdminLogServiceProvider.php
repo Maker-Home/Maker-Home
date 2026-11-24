@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
-use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\Log\LogList;
 use App\Support\Admin\AdminMenu;
 use App\Support\Admin\AdminMenuEntry;
@@ -28,7 +27,7 @@ final class AdminLogServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('Log', 'admin.log', 70, PermissionKey::SystemLogEntryView))->in(AdminMenuGroup::System));
+            $menu->add((new AdminMenuEntry('Log', 'admin.log', 70, 'listLogEntries'))->in(AdminMenuGroup::System));
         });
         $this->callAfterResolving(ListRegistry::class, static function (ListRegistry $lists): void {
             $lists->add(LogList::declaration());

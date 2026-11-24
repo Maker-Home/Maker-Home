@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Places;
 
 use App\ApiClient\HardwareLocationType;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
@@ -88,11 +87,11 @@ final readonly class ShowPlace
                 return $this->pages->refusedPage($areas, 'listAreas', $place->name);
             }
             $tree = AreaTree::of($areas);
-            $tools = $this->access->holds(PermissionKey::AccessToolView) ? $this->places->toolsIn($place->id) : [];
+            $tools = $this->access->mayCall('listTools') ? $this->places->toolsIn($place->id) : [];
             if ($tools instanceof Refusal) {
                 return $this->pages->refusedPage($tools, 'listTools', $place->name);
             }
-            if ($this->access->holds(PermissionKey::SystemRoleView, PermissionKey::SystemRoleMineView)) {
+            if ($this->access->mayCall('listPermissionHolders')) {
                 $stewards = $this->places->stewards();
                 if ($stewards instanceof Refusal) {
                     return $this->pages->refusedPage($stewards, 'listPermissionHolders', $place->name);
@@ -111,13 +110,11 @@ final readonly class ShowPlace
             'place' => $place,
             'inside' => $tree === null ? [] : array_values(array_filter(array_column($tree->rows, 'area'), static fn (PlaceShown $one): bool => $one->area?->id === $place->id)),
             'areaTools' => $areaTools,
-            'retireWords' => $area ? PlaceWords::retireLacking(array_filter($areaTools, static fn (PlaceShown $tool): bool => ! $tool->retired) !== [], ($place->hardware ?? []) !== [], $this->access->holds(PermissionKey::AccessToolManage), $this->access->holds(PermissionKey::AccessHardwareManage)) : null,
+            'retireWords' => $area && $this->access->mayCall('retireArea') ? PlaceWords::retireLacking(array_filter($areaTools, static fn (PlaceShown $tool): bool => ! $tool->retired) !== [], ($place->hardware ?? []) !== [], $this->access->mayCall('changeTool'), $this->access->mayCall('setHardwareLocation')) : null,
             'tree' => $tree,
             'stewards' => $stewards?->of($place, $tree ?? AreaTree::of([])),
             'now' => $this->clock->now(),
-            'mayManage' => $this->access->holds($area ? PermissionKey::AccessAreaManage : PermissionKey::AccessToolManage),
-            'mayMark' => $this->access->holds(PermissionKey::AccessOutOfServiceMark),
-            'mayAddHardware' => $this->access->holds(PermissionKey::AccessHardwareManage),
+            'maySetRequirements' => $this->access->mayCall($area ? 'setAreaRequirements' : 'setToolRequirements'),
             'sessions' => $sessions,
         ])->render());
     }

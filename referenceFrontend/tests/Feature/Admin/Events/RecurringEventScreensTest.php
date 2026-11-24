@@ -25,7 +25,7 @@ final class RecurringEventScreensTest extends EventsScreenTestCase
 
     public function test_edit_draws_repeat_under_the_meetings_with_does_not_repeat_first_and_the_usual_choices(): void
     {
-        $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
+        $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->scriptChoices();
         $local = self::dayOfMonth(10);
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::startingAt($local));
@@ -53,7 +53,7 @@ final class RecurringEventScreensTest extends EventsScreenTestCase
 
     public function test_the_monthly_choices_follow_the_events_day_in_its_month(): void
     {
-        $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
+        $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->scriptChoices();
         $last = self::dayOfMonth(25);
         $fifth = self::dayOfMonth(29);
@@ -103,7 +103,7 @@ final class RecurringEventScreensTest extends EventsScreenTestCase
     #[DataProvider('choices')]
     public function test_each_choice_is_sent_as_its_recurrence_and_unchanged_times_are_not_sent(int $dayOfMonth, array $typed, array $sent): void
     {
-        $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
+        $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $local = self::dayOfMonth($dayOfMonth);
         $own = strtoupper(substr($local->format('D'), 0, 2));
         $until = $local->modify('+150 days')->format('Y-m-d');
@@ -131,7 +131,7 @@ final class RecurringEventScreensTest extends EventsScreenTestCase
 
     public function test_a_custom_last_weekday_is_refused_on_its_choice_for_a_day_that_is_not_it(): void
     {
-        $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
+        $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $event = self::startingAt(self::dayOfMonth(10));
 
         $this->patch('/admin/events/'.self::EVENT, [...self::unchangedEdit($event), 'repeat' => 'custom', 'recurrence' => ['frequency' => 'monthly', 'interval' => '1', 'count' => '12'], 'monthlyOn' => 'last', 'ends' => 'after'])
@@ -143,7 +143,7 @@ final class RecurringEventScreensTest extends EventsScreenTestCase
 
     public function test_a_repeat_added_to_a_published_event_moves_nothing_asks_no_reason_and_says_how_many_or_that_it_now_repeats(): void
     {
-        $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
+        $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $event = self::startingAt(self::dayOfMonth(10), ['state' => 'published', 'publishedAt' => self::at('-1 day')]);
         $this->api->answer('POST', '/api/v1/events/'.self::EVENT.'/repeat', 201, ['items' => [self::managed(), self::managed(), self::managed()]]);
         $this->api->answer('POST', '/api/v1/events/'.self::EVENT.'/repeat', 201, ['items' => [self::managed(), self::managed()]]);
@@ -161,7 +161,7 @@ final class RecurringEventScreensTest extends EventsScreenTestCase
 
     public function test_times_moved_with_a_repeat_are_saved_first_then_repeated_from_the_new_start(): void
     {
-        $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
+        $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $local = self::dayOfMonth(10);
         $event = self::startingAt($local);
         $later = $local->modify('+1 day');
@@ -179,7 +179,7 @@ final class RecurringEventScreensTest extends EventsScreenTestCase
 
     public function test_a_refused_move_saves_nothing_and_the_form_comes_back_as_sent(): void
     {
-        $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
+        $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->scriptChoices();
         $local = self::dayOfMonth(10);
         $event = self::startingAt($local);
@@ -200,7 +200,7 @@ final class RecurringEventScreensTest extends EventsScreenTestCase
 
     public function test_a_repeat_refused_after_the_times_were_saved_says_so_draws_the_times_as_saved_and_its_save_sends_the_repeat_alone(): void
     {
-        $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
+        $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->scriptChoices();
         $local = self::dayOfMonth(10);
         $event = self::startingAt($local);
@@ -231,7 +231,7 @@ final class RecurringEventScreensTest extends EventsScreenTestCase
 
     public function test_a_refusal_is_drawn_on_its_field_or_under_repeat_where_its_field_is_not_drawn(): void
     {
-        $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
+        $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->scriptChoices();
         $event = self::startingAt(self::dayOfMonth(10));
         $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, $event);
@@ -253,7 +253,7 @@ final class RecurringEventScreensTest extends EventsScreenTestCase
 
     public function test_new_event_draws_repeat_under_its_times_and_one_save_creates_the_event_then_its_repeats(): void
     {
-        $this->holding(PermissionKey::EventsEventManage);
+        $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
         $this->scriptChoices();
         $local = self::dayOfMonth(10);
         $this->api->answer('POST', '/api/v1/events', 201, self::managed());
@@ -279,7 +279,7 @@ final class RecurringEventScreensTest extends EventsScreenTestCase
 
     public function test_a_rule_with_no_start_is_refused_on_repeat_and_nothing_is_created(): void
     {
-        $this->holding(PermissionKey::EventsEventManage);
+        $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
         $this->scriptChoices();
         $typed = self::newEvent(self::dayOfMonth(10));
         $typed['meetings'] = [['startsAt' => '', 'endsAt' => '']];
@@ -293,7 +293,7 @@ final class RecurringEventScreensTest extends EventsScreenTestCase
 
     public function test_a_new_events_refused_repeat_opens_its_edit_with_the_rule_as_sent_and_the_repeats_own_key(): void
     {
-        $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
+        $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->scriptChoices();
         $local = self::dayOfMonth(10);
         $this->api->answer('POST', '/api/v1/events', 201, self::startingAt($local));
@@ -322,7 +322,7 @@ final class RecurringEventScreensTest extends EventsScreenTestCase
 
     public function test_the_events_page_says_its_rule_in_one_line_and_leads_to_all_events_in_its_series(): void
     {
-        $this->holding(PermissionKey::EventsEventViewAll);
+        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $ends = substr(self::at('+60 days'), 0, 10);
         $rule = ['frequency' => 'weekly', 'interval' => 1, 'byDay' => ['TU', 'TH'], 'byMonthDay' => [], 'count' => 10, 'until' => null];
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['runEndsOn' => $ends, 'firstOfRunId' => self::FIRST, 'recurrence' => $rule]));
@@ -370,7 +370,7 @@ final class RecurringEventScreensTest extends EventsScreenTestCase
 
     public function test_cancel_of_an_event_of_a_run_offers_three_plain_choices_and_the_button_carries_the_count(): void
     {
-        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
+        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
         $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, self::ofRun(['thisEvent' => [1, 1], 'thisAndFollowing' => [3, 4], 'allEvents' => [0, 0]]));
         $this->api->answer('POST', '/api/v1/events/'.self::EVENT.'/cancel', 200, self::managed(['state' => 'canceled']));
         $this->api->answer('POST', '/api/v1/events/'.self::EVENT.'/cancel', 200, self::managed(['state' => 'canceled']));
@@ -399,7 +399,7 @@ final class RecurringEventScreensTest extends EventsScreenTestCase
 
     public function test_a_refusal_of_a_range_opens_the_box_again_with_the_servers_words_and_the_choice_kept(): void
     {
-        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
+        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
         $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, self::ofRun(['thisEvent' => [1, 0], 'thisAndFollowing' => [2, 0], 'allEvents' => [5, 2]]));
         $this->api->answer('POST', '/api/v1/events/'.self::EVENT.'/cancel', 400, self::refused('malformed', 'Some of what was entered needs another look.', ['range' => 'You can\'t cancel more than 400 events at once.']));
 
@@ -414,7 +414,7 @@ final class RecurringEventScreensTest extends EventsScreenTestCase
 
     public function test_cancel_of_an_event_of_no_run_asks_no_choice(): void
     {
-        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
+        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['ranges' => ['thisEvent' => ['events' => 1, 'people' => 2], 'thisAndFollowing' => null, 'allEvents' => null]]));
 
         $box = self::between((string) $this->get('/admin/events/'.self::EVENT)->assertOk()->getContent(), 'data-testid="cancelBox"', '</details>');
@@ -426,7 +426,7 @@ final class RecurringEventScreensTest extends EventsScreenTestCase
 
     public function test_edit_of_an_event_of_a_run_moves_its_times_by_the_same_choice_sends_the_range_and_draws_its_rule_disabled(): void
     {
-        $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
+        $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->scriptChoices();
         $event = self::ofRun(['thisEvent' => [1, 2], 'thisAndFollowing' => [0, 0], 'allEvents' => [6, 9]], ['recurrence' => ['frequency' => 'weekly', 'interval' => 1, 'byDay' => ['TU', 'TH'], 'byMonthDay' => [], 'count' => 10, 'until' => null]]);
         $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, $event);

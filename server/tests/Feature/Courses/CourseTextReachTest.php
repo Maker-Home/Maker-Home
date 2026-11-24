@@ -53,7 +53,7 @@ final class CourseTextReachTest extends InstructorClassActsTestCase
         $this->assertTrue($this->app->make(EventInstructors::class)->set($class, [$teacher, $named]));
         $gone = $this->people->withSignIn();
         $this->assertTrue($this->app->make(CourseInstructors::class)->add(null, $course, $gone));
-        [, $admin] = $this->signedIn([Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete, Permission::CertificationsCertificationHoldingRevoke, Permission::CertificationsCertificationView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $admin] = $this->signedIn([Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete, Permission::CertificationsCertificationHoldingRevoke, Permission::CertificationsCertificationView, Permission::MembersPersonView]);
         foreach ([$named, $gone] as $off) {
             $this->callOperationFromRead('DELETE', '/api/v1/courses/'.$course->public_id.'/instructors/'.$off->public_id, headers: $admin)->assertStatus(204);
         }

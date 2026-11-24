@@ -219,7 +219,7 @@ final class EventReportsTest extends AttendanceTestCase
         $this->travelTo($start->addHour());
         $this->joinedToday($after);
         $this->travelTo($start->addHours(2));
-        [, $reader] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView]);
+        [, $reader] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView, Permission::MembersMembershipView]);
 
         $rows = array_column((array) $this->runReport('nonmembersWhoJoined', [], $reader)->json('result.rows'), 'cells', 'personId');
 
@@ -258,7 +258,7 @@ final class EventReportsTest extends AttendanceTestCase
         $this->travelTo($this->at(25));
         $this->fixture->inGoodStanding(holder: $this->stored(Person::class)->whereKey($visitor->person_id)->sole());
         $joinedOn = $this->fixture->day(-10);
-        [, $reader] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView]);
+        [, $reader] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView, Permission::MembersMembershipView]);
 
         $response = $this->runReport('nonmembersWhoJoined', ['from' => $this->firstDay(), 'to' => $this->days()->today()], $reader);
 
@@ -352,14 +352,14 @@ final class EventReportsTest extends AttendanceTestCase
     }
 
     /**
-     * A caller who runs reports and reads every event, and lists every payment or not.
+     * A caller who runs reports and reads every event and its demand, and lists every payment or not.
      *
      * @param  bool  $payments  Whether they list every payment.
      * @return array<string, string> The header that names them.
      */
     private function reader(bool $payments): array
     {
-        return $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::EventsEventView, Permission::EventsEventPublisherView, ...($payments ? [Permission::MoneyChargeView, Permission::MoneyPaymentView, Permission::MoneyRefundOrderView] : [])])[1];
+        return $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::EventsDemandView, ...($payments ? [Permission::MoneyChargeView, Permission::MoneyPaymentView, Permission::MoneyRefundOrderView] : [])])[1];
     }
 
     /**

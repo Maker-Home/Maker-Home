@@ -10,7 +10,7 @@ use App\Contracts\People\Guardianships;
 use App\Contracts\Permissions\SystemAdmins;
 use App\Contracts\ReauthenticationVerifier;
 use App\Enums\Catalogue\Area;
-use App\Enums\Catalogue\Level;
+use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\QueueKey;
 use App\Enums\Integrations\PluginState;
 use App\Http\Requests\PagedListRequest;
@@ -19,7 +19,6 @@ use App\Http\Requests\Queues\ChangeQueueRequest;
 use App\Http\Requests\Queues\ListQueueItemsRequest;
 use App\Models\People\Person;
 use App\Models\Permissions\Role;
-use App\Models\Permissions\RoleGrant;
 use App\Models\SignIn\SignInSession;
 use App\Services\Integrations\PluginAdministration;
 use App\Services\Integrations\PluginFolders;
@@ -28,10 +27,7 @@ use App\Services\People\GuardianshipService;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
 use App\Services\SignIn\SigningKeys;
-use App\Support\ActedBy;
 use App\Support\Integrations\InstalledPlugin;
-use App\Support\Permissions\AreaLevels;
-use App\Support\Permissions\RoleDefinition;
 use App\Support\PublicIdGenerator;
 use Database\Fixtures\CallerFixture;
 use Database\Fixtures\MembershipFixture;
@@ -49,6 +45,7 @@ use Tests\Support\FakeActorContext;
 use Tests\Support\Integrations\TestPluginFolders;
 use Tests\Support\Notifications\RecordingTransport;
 use Tests\Support\Notifications\TransportOutbox;
+use Tests\Support\Roles\GivesPermissions;
 
 /**
  * The base of the queues part's tests: every step real, end to end. People sign in through the sign-in
@@ -62,6 +59,8 @@ use Tests\Support\Notifications\TransportOutbox;
  */
 abstract class QueuesTestCase extends ApiTestCase
 {
+    use GivesPermissions;
+
     protected RecordingHookAnnouncer $hooks;
 
     protected CallerFixture $callers;
@@ -131,34 +130,27 @@ abstract class QueuesTestCase extends ApiTestCase
     }
 
     /**
-     * A person signed in with a token who has just given a second factor, holding a role of this test's
-     * own: every area at none but those named.
+     * A person signed in with a token, holding a role of this test's own with exactly the permissions given.
      *
-     * @param  array<string, Level>  $levels  Area value to level; every area at none when not given.
+     * @param  list<Permission>  $permissions  The role's permissions; none when not given.
      * @return array{person: Person, role: Role, headers: array<string, string>, session: SignInSession}
      */
-    protected function signedIn(array $levels = []): array
+    protected function signedIn(array $permissions = []): array
     {
         $signedIn = $this->callers->admin();
-        $all = [];
-        foreach (Area::cases() as $area) {
-            $all[$area->value] = $levels[$area->value] ?? Level::None;
-        }
-        $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Role '.$this->ids->next()->value, new AreaLevels($all), []));
-        $grant = $this->app->make(RoleGrantService::class)->give($signedIn['person'], $role, null, ActedBy::system());
-        $this->assertInstanceOf(RoleGrant::class, $grant);
+        $role = $this->givePermissions($signedIn['person'], $permissions);
 
         return ['person' => $signedIn['person'], 'role' => $role, 'headers' => $signedIn['headers'], 'session' => $signedIn['session']];
     }
 
     /**
-     * A person who may change queues: the system area at manage.
+     * A person who may change queues: every permission of the system area.
      *
      * @return array{person: Person, role: Role, headers: array<string, string>, session: SignInSession}
      */
     protected function manager(): array
     {
-        return $this->signedIn([Area::System->value => Level::Manage]);
+        return $this->signedIn(self::everyPermissionOf([Area::System]));
     }
 
     /**
@@ -201,14 +193,14 @@ abstract class QueuesTestCase extends ApiTestCase
     }
 
     /**
-     * A person who works the queues about people: members at edit, which shows a person's name, profile
+     * A person who works the queues about people: every permission of the members area, which shows a person's name, profile
      * and age (R106).
      *
      * @return array{person: Person, role: Role, headers: array<string, string>, session: SignInSession}
      */
     protected function worker(): array
     {
-        return $this->signedIn([Area::Members->value => Level::Edit]);
+        return $this->signedIn(self::everyPermissionOf([Area::Members]));
     }
 
     /**

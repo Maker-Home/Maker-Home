@@ -52,8 +52,8 @@ final class MembershipTagsTest extends BillingTestCase
 
     /** What the admin who makes each write holds, with the classes that read the answer whole. */
     private const array ADMIN = [
-        Permission::MembersMembershipCancel, Permission::MembersMembershipReactivate, Permission::MembersMembershipPlanChangeCreate, Permission::MembersMembershipPlanChangeDelete, Permission::MembersMembershipPlanChangePreview, Permission::MembersFreeMonthGrantCreate, Permission::MembersFreeMonthGrantDelete, Permission::MembersMembershipCreate, Permission::MembersMembershipEnd, Permission::MoneyGraceExtensionDelete, Permission::MoneyGraceExtensionEdit, Permission::MoneyRecoveryCaseClose, Permission::MoneyRecoveryCaseEdit, Permission::MoneyRecoveryCaseHold, Permission::MoneyRecoveryCaseRelease, Permission::MoneyRecoveryCaseSendReminder,
-        Permission::MembersPlanCreate, Permission::MembersPlanEdit, Permission::MembersPlanView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView,
+        Permission::MembersMembershipCancel, Permission::MembersMembershipReactivate, Permission::MembersMembershipPlanChangeCreate, Permission::MembersMembershipPlanChangeDelete, Permission::MembersFreeMonthGrantCreate, Permission::MembersFreeMonthGrantDelete, Permission::MembersMembershipCreate, Permission::MembersMembershipEnd, Permission::MoneyGraceExtensionDelete, Permission::MoneyGraceExtensionEdit, Permission::MoneyRecoveryCaseClose, Permission::MoneyRecoveryCaseEdit, Permission::MoneyRecoveryCaseHold, Permission::MoneyRecoveryCaseRelease,
+        Permission::MembersPlanCreate, Permission::MembersPlanEdit, Permission::MembersPlanView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MembersPersonView,
     ];
 
     /** The reason an admin gives. */
@@ -185,7 +185,7 @@ final class MembershipTagsTest extends BillingTestCase
 
                     return '/api/v1/memberships/'.$assigned->public_id;
                 },
-                'write' => fn (string $read, array $headers): TestResponse => $this->callOperation('PUT', $read.'/end', ['reason' => self::REASON], $headers),
+                'write' => fn (string $read, array $headers): TestResponse => $this->callOperation('POST', $read.'/end', ['reason' => self::REASON], $headers),
                 'meanwhile' => $renamed,
                 'stored' => $stored,
             ],

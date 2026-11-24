@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Hooks;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\WebhookSubscription;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\CurrentPerson;
@@ -28,7 +27,7 @@ final readonly class ShowWebhookSubscription
      * @param  Factory  $views  Blade.
      * @param  IntegrationScreenAnswers  $answers  A refused read as a page.
      * @param  AdminFeedback  $feedback  What the last form's call said.
-     * @param  CurrentPerson  $permissions  Which forms to offer.
+     * @param  CurrentPerson  $permissions  Whether the person may change the webhook.
      */
     public function __construct(
         private ApiClient $api,
@@ -52,8 +51,7 @@ final readonly class ShowWebhookSubscription
 
         return $this->views->make('admin.hooks.subscription', [
             'subscription' => $subscription,
-            'mayManage' => $this->permissions->holds(PermissionKey::SystemWebhookSubscriptionManage),
-            'mayReadDeliveries' => $this->permissions->holds(PermissionKey::SystemWebhookDeliveryView),
+            'mayChange' => $this->permissions->mayCall('changeWebhookSubscription'),
             'refusal' => $this->feedback->refusal(),
             'notice' => $this->feedback->notice(),
         ]);

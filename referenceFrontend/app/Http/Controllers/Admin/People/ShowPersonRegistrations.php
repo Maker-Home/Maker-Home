@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\People;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\ApiClient\RegistrationSort;
 use App\Http\Controllers\Admin\NoShows\NoShowHistory;
@@ -14,6 +13,7 @@ use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\Relationships;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -77,8 +77,9 @@ final readonly class ShowPersonRegistrations
         if ($person instanceof Refusal) {
             return $this->pages->refusedPage($person, 'readPerson', 'Registrations');
         }
+        $relationships = Relationships::toPerson($person, $this->access);
         $registrations = null;
-        if ($this->access->holds(PermissionKey::EventsEventRegistrationView, PermissionKey::EventsEventRegistrationMineView)) {
+        if ($this->access->mayCallAs('listPersonEventRegistrations', $relationships)) {
             $read = $this->api->listPersonEventRegistrations($personId, sort: RegistrationSort::MinusCreatedAt, cursor: FormInput::query($request, self::CURSOR), limit: self::PAGE);
             $registrations = $read instanceof Refusal ? $this->refusals->forPerson($read, 'listPersonEventRegistrations') : $read;
         }
@@ -86,12 +87,10 @@ final readonly class ShowPersonRegistrations
         return new Response($this->views->make('admin.people.registrations', [
             'person' => $person,
             'currentPerson' => $this->access,
-            'maySuspend' => $this->access->holds(PermissionKey::MembersPersonSuspend),
-            'mayReset' => $this->access->holds(PermissionKey::MembersSecondFactorReset),
-            'mayMerge' => $this->access->holds(PermissionKey::MembersPersonList) && ($this->access->holds(PermissionKey::MembersPersonMerge) || $this->access->holds(PermissionKey::MembersPersonMergeWithSignIn)),
-            'mayDecide' => $this->access->holds(PermissionKey::EventsRegistrationBlockDecide),
+            'relationships' => $relationships,
+            'mayDecide' => $this->access->mayCall('excuseNoShow'),
             'registrations' => $registrations,
-            'noShowHistory' => $this->access->holds(PermissionKey::EventsRegistrationBlockView)
+            'noShowHistory' => $this->access->mayCallAs('listPersonNoShows', $relationships)
                 ? $this->history->of($personId, FormInput::query($request, NoShowHistory::CURSOR)) : null,
             'zone' => $this->time->zone(),
         ])->render());

@@ -43,7 +43,7 @@ final class RecoveryOperationsTest extends RecoveryTestCase
         ['invoice' => $invoice, 'charge' => $charge] = $this->chargedInvoice($payer, 'neverWorks');
         $case = $this->openCase($invoice, $charge);
         [, $unnaming] = $this->signedIn([Permission::MoneyRecoveryCaseView]);
-        [, $naming] = $this->signedIn([Permission::MoneyRecoveryCaseView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $naming] = $this->signedIn([Permission::MoneyRecoveryCaseView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MoneyAccountView]);
 
         foreach (['/recoveryCases/'.$case->public_id => '/recoveryCases/'.$this->unknownId()->value, '/people/'.$payer->public_id.'/recoveryCases' => '/people/'.$this->unknownId()->value.'/recoveryCases'] as $path => $unknownPath) {
             $hidden = $this->callOperation('GET', '/api/v1'.$path, headers: $unnaming);
@@ -59,13 +59,13 @@ final class RecoveryOperationsTest extends RecoveryTestCase
         $payer = $this->people->person();
         ['invoice' => $invoice, 'charge' => $charge] = $this->chargedInvoice($payer, 'tryAgainLater');
         $case = $this->openCase($invoice, $charge);
-        [$admin, $as] = $this->signedIn([Permission::MoneyGraceExtensionDelete, Permission::MoneyGraceExtensionEdit, Permission::MoneyRecoveryCaseClose, Permission::MoneyRecoveryCaseEdit, Permission::MoneyRecoveryCaseHold, Permission::MoneyRecoveryCaseRelease, Permission::MoneyRecoveryCaseSendReminder, Permission::MoneyRecoveryCaseView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [$admin, $as] = $this->signedIn([Permission::MoneyGraceExtensionDelete, Permission::MoneyGraceExtensionEdit, Permission::MoneyRecoveryCaseClose, Permission::MoneyRecoveryCaseEdit, Permission::MoneyRecoveryCaseHold, Permission::MoneyRecoveryCaseRelease, Permission::MoneyRecoveryCaseView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MoneyAccountView]);
         $path = '/api/v1/recoveryCases/'.$case->public_id.'/close';
 
-        $closed = $this->callOperationFromRead('PUT', $path, ['reason' => 'Paid in cash at the front desk.'], $as)->assertStatus(200)->assertHeader('Cache-Control', 'no-store')
+        $closed = $this->callOperationFromRead('POST', $path, ['reason' => 'Paid in cash at the front desk.'], $as)->assertStatus(200)->assertHeader('Cache-Control', 'no-store')
             ->assertJsonPath('id', $case->public_id)->assertJsonPath('standing', 'ended');
         $this->assertNotNull($closed->json('closedAt'));
-        $this->callOperationFromRead('PUT', $path, ['reason' => 'Again.'], $as)->assertStatus(200)->assertJsonPath('closedAt', $closed->json('closedAt'));
+        $this->callOperationFromRead('POST', $path, ['reason' => 'Again.'], $as)->assertStatus(200)->assertJsonPath('closedAt', $closed->json('closedAt'));
         $this->assertSame($admin->id, $this->stored(RecoveryClosure::class)->where('recovery_case_id', $case->id)->sole()->closed_by_person_id);
         $this->travel(3)->days();
         $this->runRetries();
@@ -80,18 +80,18 @@ final class RecoveryOperationsTest extends RecoveryTestCase
         [$payer, $own] = $this->signedIn();
         ['invoice' => $invoice, 'charge' => $charge] = $this->chargedInvoice($payer, 'tryAgainLater');
         $case = $this->openCase($invoice, $charge);
-        [, $as] = $this->signedIn([Permission::MoneyGraceExtensionDelete, Permission::MoneyGraceExtensionEdit, Permission::MoneyRecoveryCaseClose, Permission::MoneyRecoveryCaseEdit, Permission::MoneyRecoveryCaseHold, Permission::MoneyRecoveryCaseRelease, Permission::MoneyRecoveryCaseSendReminder, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
-        [, $unnaming] = $this->signedIn([Permission::MoneyGraceExtensionDelete, Permission::MoneyGraceExtensionEdit, Permission::MoneyRecoveryCaseClose, Permission::MoneyRecoveryCaseEdit, Permission::MoneyRecoveryCaseHold, Permission::MoneyRecoveryCaseRelease, Permission::MoneyRecoveryCaseSendReminder]);
+        [, $as] = $this->signedIn([Permission::MoneyGraceExtensionDelete, Permission::MoneyGraceExtensionEdit, Permission::MoneyRecoveryCaseClose, Permission::MoneyRecoveryCaseEdit, Permission::MoneyRecoveryCaseHold, Permission::MoneyRecoveryCaseRelease, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MoneyAccountView]);
+        [, $unnaming] = $this->signedIn([Permission::MoneyGraceExtensionDelete, Permission::MoneyGraceExtensionEdit, Permission::MoneyRecoveryCaseClose, Permission::MoneyRecoveryCaseEdit, Permission::MoneyRecoveryCaseHold, Permission::MoneyRecoveryCaseRelease]);
         $path = '/api/v1/recoveryCases/'.$case->public_id.'/close';
 
-        $this->callOperationFromRead('PUT', $path, ['reason' => 'Mine.'], $own)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $hidden = $this->callOperationFromRead('PUT', $path, ['reason' => 'Hidden.'], $unnaming)->assertStatus(404);
+        $this->callOperationFromRead('POST', $path, ['reason' => 'Mine.'], $own)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $hidden = $this->callOperationFromRead('POST', $path, ['reason' => 'Hidden.'], $unnaming)->assertStatus(404);
         $this->assertSame($this->callOperationFromRead('POST', '/api/v1/recoveryCases/'.$this->unknownId()->value.'/close', ['reason' => 'Hidden.'], $unnaming)->assertStatus(404)->getContent(), $hidden->getContent(), 'A payer the caller may not name is answered as an unknown case.');
-        $this->callOperationFromRead('PUT', $path, ['reason' => 'Closed.', 'refund' => true], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
-        $this->callOperationFromRead('PUT', $path, ['reason' => ''], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperationFromRead('POST', $path, ['reason' => 'Closed.', 'refund' => true], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperationFromRead('POST', $path, ['reason' => ''], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
         $this->ledgerRows->pay($invoice);
 
-        $this->callOperationFromRead('PUT', $path, ['reason' => 'Too late.'], $as)->assertStatus(409)->assertJsonPath('error.code', 'caseNotOpen');
+        $this->callOperationFromRead('POST', $path, ['reason' => 'Too late.'], $as)->assertStatus(409)->assertJsonPath('error.code', 'caseNotOpen');
         $this->assertSame(0, $this->stored(RecoveryClosure::class)->where('recovery_case_id', $case->id)->count());
     }
 

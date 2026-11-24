@@ -3,7 +3,7 @@
     The header names the payer, with where it stands. The page says that nothing is done to the member,
     and, for one open or lost, that its payment is not refunded here, and why. Where the bank took the
     money back and no report came, Record a chargeback leads to the payment's form that records it, drawn
-    disabled for a person who may not refund ($mayRecordRefund). The
+    disabled for a person who may not record a refund made outside. The
     summary leads to the person, the charge and the payment; then every report of it, oldest first, with
     the amount each named, and the notes, with the form that adds one, carrying $noteKey, its field and its submit drawn
     disabled for a person who may not work disputes ($mayNote).
@@ -32,7 +32,7 @@
             <p>The bank decided for the organization, and the money stays. Nothing is done to the member.</p>
         @endif
         @if ($dispute->paymentId !== null && MoneyWords::disputeStopsRefunds($dispute->state))
-            <x-permitted-action :when="$mayRecordRefund" label="Record a chargeback" testid="recordChargeback" small>
+            <x-permitted-action operation="recordOutsideRefund" label="Record a chargeback" testid="recordChargeback" small>
                 <a class="btn btn-outline-secondary btn-sm" href="{{ route('admin.payments.outsideRefund', ['paymentId' => $dispute->paymentId]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Money\Disputes\ShowDispute::HEAD }}" data-testid="recordChargeback">Record a chargeback</a>
             </x-permitted-action>
         @endif
@@ -85,7 +85,7 @@
                 <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $noteKey }}">
                 @include('admin.shared.formRefusal', ['form' => ShowDispute::NOTE_FORM])
                 @include('admin.shared.field', ['form' => ShowDispute::NOTE_FORM, 'field' => 'words', 'name' => 'words', 'label' => 'Add a note', 'type' => 'textarea', 'required' => true, 'value' => '', 'hint' => 'What you sent the payment company, or what the payer said.', 'noPermission' => ! $mayNote])
-                <x-permitted-action :when="$mayNote" label="Add the note" testid="addNote">
+                <x-permitted-action operation="addDisputeNote" label="Add the note" testid="addNote">
                     <button type="submit" class="btn btn-primary" data-testid="addNote">Add the note</button>
                 </x-permitted-action>
             </form>

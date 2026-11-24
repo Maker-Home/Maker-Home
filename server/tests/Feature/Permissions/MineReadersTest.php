@@ -25,7 +25,6 @@ use App\Support\Refusal;
 use PragmaRX\Google2FA\Google2FA;
 use Tests\Feature\Registrations\RegistrationsTestCase;
 use Tests\Support\Api\ScriptedReauthentications;
-use Tests\Support\Roles\GivesPermissions;
 
 /**
  * The readers away from a route that ask a resource's every-record key and its mine twin together, one of each
@@ -36,8 +35,6 @@ use Tests\Support\Roles\GivesPermissions;
  */
 final class MineReadersTest extends RegistrationsTestCase
 {
-    use GivesPermissions;
-
     public function test_a_guard_asks_a_recent_reauthentication_of_an_admin_and_not_of_the_person_acting_on_their_own_record(): void
     {
         $this->app->instance(ReauthenticationVerifier::class, new ScriptedReauthentications);
@@ -95,6 +92,7 @@ final class MineReadersTest extends RegistrationsTestCase
         [, $asManager] = $this->holding([Permission::SystemGlobalAdmin]);
         [, $asWorker, $role] = $this->holdingRole([Permission::MembersPersonView]);
         [, $asOther] = $this->holding([Permission::MembersPersonView]);
+        $this->assertNotNull($role);
         $this->callOperationFromRead('PATCH', '/api/v1/queues/'.QueueKey::GoneQuiet->value, ['roleIds' => [$role->public_id]], $asManager)->assertStatus(200);
 
         $this->assertContains(QueueKey::GoneQuiet->value, array_column((array) $this->callOperation('GET', '/api/v1/queues', headers: $asWorker)->assertStatus(200)->json('items'), 'key'));

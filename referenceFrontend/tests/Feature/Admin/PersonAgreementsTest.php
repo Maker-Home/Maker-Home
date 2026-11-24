@@ -473,7 +473,7 @@ final class PersonAgreementsTest extends AdminTestCase
     private static function agreement(string $key, string $name, int $version): array
     {
         return ['id' => $key, 'etag' => '"r1336f2dd7274d2a280f4b3adcdc47b8a"', 'title' => $name, 'version' => $version, 'changedAt' => self::at('-30 days'), 'audience' => null, 'inMenu' => false,
-            'signing' => ['holdsMembershipsFrom' => null, 'signatureLifetimeDays' => null], 'retiredAt' => null, 'linkAddress' => null, 'yours' => ['mayChange' => false]];
+            'signing' => ['holdsMembershipsFrom' => null, 'signatureLifetimeDays' => null], 'retiredAt' => null, 'linkAddress' => null, 'yours' => ['mayChange' => false, 'mayPublish' => false, 'mayRetire' => false]];
     }
 
     /**

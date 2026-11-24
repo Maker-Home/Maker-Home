@@ -27,6 +27,9 @@ use Tests\Support\Audit\AuditedModelCensus;
  */
 final class EventChangeRequestOperationsTest extends EventChangeRequestsTestCase
 {
+    /** What an admin who runs events and decides change requests holds. */
+    private const array EVENTS_ADMIN = [Permission::EventsEventChangeRequestApprove, Permission::EventsEventChangeRequestDecline, Permission::EventsEventChangeRequestView, Permission::EventsEventChangeRequestListView, Permission::EventsEventView, Permission::EventsEventEdit, Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventPublish, Permission::EventsEventPublisherView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView];
+
     public function test_a_second_request_while_one_waits_is_refused_carrying_it_and_a_move_that_changes_nothing_is_refused(): void
     {
         [$event, $teacher] = $this->taughtClass();
@@ -155,7 +158,7 @@ final class EventChangeRequestOperationsTest extends EventChangeRequestsTestCase
     {
         [$event, $teacher] = $this->taughtClass();
         $id = (string) $this->ask($event, ['type' => 'cancel', 'reason' => 'I have to be away.'], $this->signedIn(person: $teacher)[1])->json('id');
-        [$admin, $as] = $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit]);
+        [$admin, $as] = $this->signedIn(self::EVENTS_ADMIN);
         $this->decline($id, $as)->assertStatus(200);
         $keptTeacher = $this->people->person();
         $keptAdmin = $this->people->person();

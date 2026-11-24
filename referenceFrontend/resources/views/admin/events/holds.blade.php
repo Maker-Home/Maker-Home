@@ -1,10 +1,10 @@
 {{--
     The seats being held at an event, on the admins' page of it (admin/events/show.blade.php, SEC-13),
-    drawn only for an admin the API says may see every registration ($holds['shown'],
+    drawn only for an admin who may call listEventPurchases ($holds['shown'],
     App\Http\Controllers\Admin\Events\EventHolds): each open purchase of seats with its seats, the guests
     it brings among them, since and
     until when, and whether it is being paid, the newest first. It names nobody. "Let go" on each, an
-    "are you sure" box, drawn disabled for an admin who may not manage registrations. A refusal of the list or of letting one
+    "are you sure" box, drawn disabled for an admin who may not call cancelEventPurchase. A refusal of the list or of letting one
     go is drawn in the server's words. It is drawn in the part #eventHolds, always, so a press can redraw
     it, and Release redraws it with the summary's seats (ShowEvent::HOLDS).
 --}}
@@ -34,7 +34,7 @@
                         <td><x-moment :at="$hold->expiresAt" /></td>
                         <td>{{ $hold->paymentUnderWay ? 'Yes' : 'No' }}</td>
                         <td>
-                            <x-permitted-action :when="$holds['mayManage']" label="Release" testid="letHoldGo" small>
+                            <x-permitted-action operation="cancelEventPurchase" label="Release" testid="letHoldGo" small>
                                 <x-confirm-action :id="'letHoldGo'.$hold->id" testid="letHoldGo" label="Release" title="Release these seats?"
                                                   confirm="Release the seats" small :keep="route('admin.events.show', ['eventId' => $event->id], false)"
                                                   :action="route('admin.events.holds.cancel', ['eventId' => $event->id, 'purchaseId' => $hold->id])" :target="\App\Http\Controllers\Admin\Events\ShowEvent::HOLDS">

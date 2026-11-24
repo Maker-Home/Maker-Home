@@ -182,7 +182,7 @@ final class TermGivenBackWholeTest extends BillingTestCase
      */
     private function refund(array $renewed, int $amount): void
     {
-        [$admin] = $this->signedIn([Permission::MoneyPaymentRefund, Permission::MoneyPaymentEdit, Permission::MoneyPaymentRecordOutsideRefund, Permission::MoneyRefundOrderConfirm, Permission::MoneyRefundOrderSettle]);
+        [$admin] = $this->signedIn([Permission::MoneyRefundOrderCreate, Permission::MoneyPaymentEdit, Permission::MoneyRefundCreate, Permission::MoneyRefundOrderConfirm, Permission::MoneyRefundOrderSettle]);
         $orders = $this->app->make(RefundOrders::class);
         $order = $orders->order($renewed['payment'], new Money($amount, self::CURRENCY), null, 'A part given back.', ActedBy::person($admin));
         $this->assertInstanceOf(RefundOrder::class, $order);

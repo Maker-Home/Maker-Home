@@ -45,7 +45,7 @@ final class EventLinksScreensTest extends EventsScreenTestCase
 
     public function test_the_page_lists_the_courses_documents_then_the_links_each_opening_in_a_new_tab_with_no_press(): void
     {
-        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
+        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
         $this->scriptPage(self::withLinks(['documents' => [self::handout()]]));
 
         $page = $this->get(self::PAGE)->assertOk();
@@ -61,7 +61,7 @@ final class EventLinksScreensTest extends EventsScreenTestCase
 
     public function test_a_general_events_links_are_listed_and_an_event_with_neither_says_none(): void
     {
-        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
+        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
         $this->scriptPage(self::withLinks([], true, ['type' => 'generalEvent', 'course' => null, 'title' => 'Open evening']));
         $this->api->answer('GET', self::API, 200, self::managed(['links' => []]));
 
@@ -72,7 +72,7 @@ final class EventLinksScreensTest extends EventsScreenTestCase
 
     public function test_edit_is_enabled_for_a_person_the_event_says_may_set_its_links_alone(): void
     {
-        $this->holding(PermissionKey::EventsEventViewAll);
+        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->scriptPage(self::withLinks());
         $this->api->answer('GET', self::API, 200, self::withLinks([], false));
 
@@ -312,7 +312,7 @@ final class EventLinksScreensTest extends EventsScreenTestCase
      */
     private function managing(): void
     {
-        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
+        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
         $this->scriptChoices();
     }
 
@@ -322,7 +322,7 @@ final class EventLinksScreensTest extends EventsScreenTestCase
      */
     private function managingThePay(): void
     {
-        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::MoneyInstructorEarningView, PermissionKey::MoneyInstructorPaymentView, PermissionKey::MoneyPayArrangementDelete, PermissionKey::MoneyPayArrangementEdit);
+        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::MoneyInstructorEarningView, PermissionKey::MoneyInstructorPaymentView, PermissionKey::MoneyPayArrangementDelete, PermissionKey::MoneyPayArrangementEdit);
         $this->scriptChoices();
     }
 
@@ -340,7 +340,7 @@ final class EventLinksScreensTest extends EventsScreenTestCase
         return self::managed([
             'links' => [['title' => 'Slides', 'address' => 'https://slides.example.org/wood'], ['title' => 'Safety video', 'address' => 'https://video.example.org/saw']],
             'yours' => ['registration' => null, 'mayRegister' => false, 'missing' => null, 'toSign' => [], 'paymentUnderWay' => false, 'waitlistEntry' => null,
-                'mayMoveOrCancel' => false, 'mayMessage' => false, 'maySetLinks' => $maySetLinks, 'mayTakeAttendance' => false],
+                'mayMoveOrCancel' => false, 'mayMessage' => false, 'maySetLinks' => $maySetLinks, 'mayTakeAttendance' => false, 'maySubmitAttendance' => false],
             ...$managed,
         ], $event);
     }

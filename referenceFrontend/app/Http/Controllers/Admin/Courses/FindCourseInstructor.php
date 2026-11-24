@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Courses;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Api\RefusalsForPeople;
@@ -57,7 +56,7 @@ final readonly class FindCourseInstructor
      */
     public function __invoke(Request $request, string $courseId): Response
     {
-        $unopened = $this->pages->unlessRoleGives(PermissionKey::EventsCourseView, PermissionKey::EventsCourseMineView, self::TITLE);
+        $unopened = $this->pages->unlessRoleGives('readCourse', self::TITLE);
         if ($unopened !== null) {
             return $unopened;
         }

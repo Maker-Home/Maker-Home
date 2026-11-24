@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\InstructorPay;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Support\Admin\FormInput;
@@ -67,7 +66,7 @@ final readonly class ShowVoidInstructorPayment
      */
     public function __invoke(Request $request, string $instructorPaymentId): Response
     {
-        $unopened = $this->pages->unlessRoleGives(PermissionKey::MoneyInstructorPayManage, InstructorPayTabs::TITLE);
+        $unopened = $this->pages->unlessRoleGives('voidInstructorPayment', InstructorPayTabs::TITLE);
         if ($unopened !== null) {
             return $unopened;
         }

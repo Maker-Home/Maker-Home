@@ -87,7 +87,7 @@ final class StudentReadsTest extends StudentsTestCase
     {
         [$instructor, $student] = $this->taughtStudent();
         $this->give($instructor, [Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace]);
-        $this->assertInstanceOf(Refusal::class, $this->app->make(KeyGrantRules::class)->typeForNamedMaker($instructor, [Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersPersonIdentify, Permission::MembersPersonListView], null), 'Teaching a student gives the instructor nothing to give a key.');
+        $this->assertInstanceOf(Refusal::class, $this->app->make(KeyGrantRules::class)->typeForNamedMaker($instructor, [Permission::MembersPersonView, Permission::MembersPersonIdentify, Permission::MembersPersonListView], null), 'Teaching a student gives the instructor nothing to give a key.');
         $made = DB::transaction(fn (): MadeKey => $this->app->make(IntegrationKeyService::class)->make('Key '.bin2hex(random_bytes(6)), [Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace], null, null, $instructor->publicId()));
 
         $this->readPerson($student, $this->personalToken($instructor))->assertStatus(200)->assertJsonPath('id', $student->public_id);

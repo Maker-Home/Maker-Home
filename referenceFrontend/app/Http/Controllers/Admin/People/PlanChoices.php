@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\People;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\PlanList;
 use App\Services\Admin\CurrentPerson;
 use App\Support\Admin\Lists\RecordChoices;
@@ -36,7 +35,7 @@ final readonly class PlanChoices implements RecordChoices
     #[\Override]
     public function choices(): ?array
     {
-        if (! $this->access->holds(PermissionKey::MembersPlanView)) {
+        if (! $this->access->mayCall('listPlans')) {
             return null;
         }
         $plans = $this->api->listPlans(limit: self::PLANS);

@@ -27,7 +27,7 @@ final class KeyTimeEntryCorrectionTest extends TimeEntriesTestCase
     use KeyActs;
 
     /** What correcting an entry asks. */
-    private const array CORRECTING = [Permission::MoneyTimeEntryCorrect, Permission::EventsTimeEntryView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView];
+    private const array CORRECTING = [Permission::MoneyTimeEntryCorrect, Permission::EventsTimeEntryView, Permission::MembersPersonView];
 
     public function test_a_key_corrects_an_entry_in_its_own_name_and_the_same_correction_again_leaves_one(): void
     {
@@ -53,7 +53,7 @@ final class KeyTimeEntryCorrectionTest extends TimeEntriesTestCase
     {
         $this->freezeTime();
         [$meeting, $teacher] = $this->timedMeeting();
-        $unable = KeysAlone::make($this->app, $this->people, [Permission::EventsTimeEntryView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        $unable = KeysAlone::make($this->app, $this->people, [Permission::EventsTimeEntryView, Permission::MembersPersonView]);
         [$treasurer, $as] = $this->treasurer();
 
         $this->correct($meeting, $teacher, $this->body($meeting), KeysAlone::headers($unable))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');

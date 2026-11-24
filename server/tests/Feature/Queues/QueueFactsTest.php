@@ -14,7 +14,6 @@ use App\Contracts\SettingsReader;
 use App\Enums\Backups\BackupOutcome;
 use App\Enums\Backups\BackupRunType;
 use App\Enums\Catalogue\Area;
-use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\QueueKey;
 use App\Enums\Integrations\BackupType;
 use App\Enums\Integrations\PluginFaultType;
@@ -143,7 +142,7 @@ final class QueueFactsTest extends QueuesTestCase
     public function test_an_item_of_security_events_gives_its_counts_and_what_they_were_counted_against_only_to_a_worker_who_may_see_limits(): void
     {
         $manager = $this->manager();
-        $limits = $this->signedIn([Area::System->value => Level::View]);
+        $limits = $this->signedIn(self::everyPermissionOf([Area::System]));
         $blind = $this->signedIn();
         $this->giveQueue(QueueKey::SecurityEvents, [$limits['role'], $blind['role']], $manager['headers']);
         $this->travelTo(CarbonImmutable::now()->startOfHour()->addMinutes(5));
@@ -173,7 +172,7 @@ final class QueueFactsTest extends QueuesTestCase
     public function test_a_plugin_fault_names_its_plugin_and_a_logged_error_says_it_is_no_backup_watchs_only_to_a_worker_who_may_see_them(): void
     {
         $manager = $this->manager();
-        $viewer = $this->signedIn([Area::System->value => Level::View]);
+        $viewer = $this->signedIn(self::everyPermissionOf([Area::System]));
         $blind = $this->signedIn();
         $this->giveQueue(QueueKey::SystemFaults, [$viewer['role'], $blind['role']], $manager['headers']);
         $message = 'A sample failure '.$this->ids->next()->value;
@@ -283,17 +282,17 @@ final class QueueFactsTest extends QueuesTestCase
         $made->assertStatus(201);
         $keyId = (string) $made->json('integrationKey.id');
         $key = ['MH-Integration-Key' => (string) $made->json('key')];
-        $taker = '/api/v1/queues/goneQuiet/items/'.$keyId.'/taker';
+        $item = '/api/v1/queues/goneQuiet/items/'.$keyId;
 
         $this->travel(9)->minutes();
         $this->assertArrayNotHasKey($keyId, $this->itemsOf(QueueKey::GoneQuiet, $worker['headers']), 'Not quiet within its time.');
         $this->travel(3)->minutes();
         $quiet = $this->itemsOf(QueueKey::GoneQuiet, $worker['headers']);
-        $this->callOperationFromRead('PUT', $taker, headers: $worker['headers'])->assertStatus(200);
+        $this->callOperationFromRead('POST', $item.'/take', headers: $worker['headers'])->assertStatus(200);
         $this->travel(1)->minutes();
         $this->callOperation('GET', '/api/v1/integrationKeys?limit=1', headers: $key)->assertStatus(200);
         $heard = $this->itemsOf(QueueKey::GoneQuiet, $worker['headers']);
-        $this->callOperationFromRead('PUT', $taker, headers: $worker['headers'])->assertStatus(404);
+        $this->callOperationFromRead('POST', $item.'/take', headers: $worker['headers'])->assertStatus(404);
         $this->travel(12)->minutes();
         $again = $this->itemsOf(QueueKey::GoneQuiet, $worker['headers']);
 

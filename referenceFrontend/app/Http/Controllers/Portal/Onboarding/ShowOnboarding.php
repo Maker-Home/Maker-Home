@@ -8,7 +8,6 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\CertificationList;
 use App\ApiClient\Course;
 use App\ApiClient\CourseList;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Person;
 use App\ApiClient\PersonList;
 use App\ApiClient\PersonSort;
@@ -132,14 +131,14 @@ final readonly class ShowOnboarding
     {
         $permitted = OnboardingPermissions::anyHeld($this->caller);
         $name = trim(FormInput::query($request, self::NAME) ?? '');
-        $byCourse = $permitted && ! $this->caller->holds(PermissionKey::MembersPersonList);
+        $byCourse = $permitted && ! $this->caller->mayCall('listPeople');
         $sections = null;
         $results = null;
         $waiting = null;
         if ($byCourse) {
             $sections = $this->sections($request, $name);
         } elseif ($permitted) {
-            $seesHoldings = $this->caller->holds(PermissionKey::CertificationsCertificationHoldingView, PermissionKey::CertificationsCertificationHoldingMineView);
+            $seesHoldings = $this->caller->mayCall('listCertificationHoldings');
             $noneRequired = $this->noneRequired();
             $results = $name !== '' ? $this->results($name, $seesHoldings && ! $noneRequired) : null;
             $waiting = $seesHoldings ? ($noneRequired ? ['rows' => [], 'more' => null, 'refusal' => null, 'empty' => self::NONE_REQUIRED] : $this->waiting($name, self::after($request))) : NoPermission::WORDS;
@@ -337,7 +336,7 @@ final readonly class ShowOnboarding
      */
     private function noneRequired(): bool
     {
-        if (! $this->caller->holds(PermissionKey::CertificationsCertificationView)) {
+        if (! $this->caller->mayCall('listCertifications')) {
             return false;
         }
         $required = $this->api->listCertifications(requiredToEnter: true, limit: 1);

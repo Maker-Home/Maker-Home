@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Feature\Areas;
 
 use App\Enums\Catalogue\Area;
-use App\Enums\Catalogue\Level;
 use App\Models\Hardware\Hardware;
 use App\Models\IntegrationKeys\IntegrationKey;
 
@@ -105,7 +104,7 @@ final class HardwareLocationTest extends AreasTestCase
         $toolId = $this->tool($admin['headers'], $areaId);
         $reader = $this->addReader($admin['headers'], 'Reader at '.$toolId);
         $this->locate($admin['headers'], $reader['id'], 'tool', $toolId)->assertStatus(200);
-        $toolsOnly = $this->makeKey($this->admin([Area::System->value => Level::Manage, Area::Access->value => Level::View])['headers'], ['access.tool.view']);
+        $toolsOnly = $this->makeKey($this->admin(self::everyPermissionOf([Area::System, Area::Access]))['headers'], ['access.tool.view']);
 
         $read = $this->callOperation('GET', '/api/v1/tools/'.$toolId, headers: $admin['headers'])->assertStatus(200);
         $this->assertSame([$reader['id'], 'notSetUp'], [$read->json('hardware.0.id'), $read->json('hardware.0.state')]);

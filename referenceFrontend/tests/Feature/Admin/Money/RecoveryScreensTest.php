@@ -21,7 +21,7 @@ final class RecoveryScreensTest extends AdminScreenTestCase
     private const string TAG = '"r0000000000000000000000000000a5a5"';
 
     /** Everything an admin who follows failed payments does. */
-    private const array FOLLOWS = ['money.recoveryCase.view', 'money.graceExtension.delete', 'money.graceExtension.edit', 'money.recoveryCase.close', 'money.recoveryCase.edit', 'money.recoveryCase.hold', 'money.recoveryCase.release', 'money.recoveryCase.sendReminder', 'money.account.view', 'members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view', 'money.billingRun.view'];
+    private const array FOLLOWS = ['money.recoveryCase.view', 'money.graceExtension.delete', 'money.graceExtension.edit', 'money.recoveryCase.close', 'money.recoveryCase.edit', 'money.recoveryCase.hold', 'money.recoveryCase.release', 'money.recoveryCase.edit', 'money.account.view', 'members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view', 'money.billingRun.view'];
 
     public function test_the_account_page_lists_the_persons_cases_and_leads_to_their_billing(): void
     {
@@ -48,7 +48,7 @@ final class RecoveryScreensTest extends AdminScreenTestCase
         $page = $this->get('/admin/people/'.A::id('payer').'/account');
 
         $page->assertDontSee('Recovery cases');
-        self::assertControlDisabled($page, 'theirBilling');
+        $page->assertSee('href="http://localhost/admin/people/'.A::id('payer').'/billing"', false);
         $this->assertCount(0, $this->api->callsTo('GET', '/api/v1/people/'.A::id('payer').'/recoveryCases'));
     }
 
@@ -98,7 +98,7 @@ final class RecoveryScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::FOLLOWS);
         $path = '/api/v1/recoveryCases/'.A::id('case').'/close';
-        $this->api->answer('PUT', $path, 200, B::recoveryCase('case', ['standing' => 'ended', 'closedAt' => A::MOMENT]));
+        $this->api->answer('POST', $path, 200, B::recoveryCase('case', ['standing' => 'ended', 'closedAt' => A::MOMENT]));
         $this->api->fallback('GET', '/api/v1/recoveryCases/'.A::id('case'), 200, B::recoveryCase('case'));
 
         $form = $this->get('/admin/recoveryCases/'.A::id('case').'/close');
@@ -107,11 +107,11 @@ final class RecoveryScreensTest extends AdminScreenTestCase
 
         $this->assertBackWithRefusal($this->post('/admin/recoveryCases/'.A::id('case').'/closure', ['etag' => self::TAG, 'reason' => '  ']),
             '/admin/recoveryCases/'.A::id('case').'/close', 'Nothing was sent. Correct the fields marked.', 'closeRecoveryCase-reason');
-        $this->assertCount(0, $this->api->callsTo('PUT', $path));
+        $this->assertCount(0, $this->api->callsTo('POST', $path));
 
         $this->post('/admin/recoveryCases/'.A::id('case').'/closure', ['etag' => self::TAG, 'reason' => 'Moved away; agreed with the treasurer.'])
             ->assertRedirect('http://localhost/admin/recoveryCases/'.A::id('case'));
-        $this->assertSame(['reason' => 'Moved away; agreed with the treasurer.'], $this->api->callsTo('PUT', $path)[0]['body']);
+        $this->assertSame(['reason' => 'Moved away; agreed with the treasurer.'], $this->api->callsTo('POST', $path)[0]['body']);
         $this->assertSame('The case is closed. No more messages or retries follow, and what it owes stays owed.', session('admin.done'));
     }
 
@@ -127,7 +127,7 @@ final class RecoveryScreensTest extends AdminScreenTestCase
 
     public function test_the_queue_of_payments_to_recover_leads_each_case_to_its_page(): void
     {
-        $this->signInHolding([...self::FOLLOWS, 'system.queue.work']);
+        $this->signInHolding([...self::FOLLOWS, 'system.queueItem.mine.edit', 'system.queueItem.mine.release', 'system.queueItem.mine.take', 'system.queueItem.mine.view']);
         $this->api->answer('GET', '/api/v1/queues/paymentsToRecover/items', 200, A::list([[
             'id' => A::id('item'),
             'etag' => '"r8f2e07bbede710b45d3e02edac5b420e"', 'queueKey' => 'paymentsToRecover', 'record' => ['type' => 'recoveryCase', 'id' => A::id('case'), 'etag' => '"rfac824d1565a64f5f4b4c55f243b081a"'],

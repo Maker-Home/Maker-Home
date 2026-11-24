@@ -78,7 +78,7 @@ final class ChangeRequestsTest extends PortalTestCase
     {
         $event = C::event(self::CLASS_WORD, 'Woodshop basics', $this->now->addDay()->setTime(18, 0), [
             'priceFor' => 'member',
-            'yours' => ['registration' => null, 'mayRegister' => false, 'missing' => null, 'toSign' => [], 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => $atOnce, 'mayMessage' => false, 'maySetLinks' => false, 'mayTakeAttendance' => true],
+            'yours' => ['registration' => null, 'mayRegister' => false, 'missing' => null, 'toSign' => [], 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => $atOnce, 'mayMessage' => false, 'maySetLinks' => false, 'mayTakeAttendance' => true, 'maySubmitAttendance' => true],
             'instructors' => [['id' => A::id('signedIn'), 'etag' => '"rdca38957793b630deedc159ce6e52fed"', 'name' => 'Sample Member', 'hasPhoto' => false]],
         ], 2);
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\EventChangeRequests;
 
 use App\Contracts\PermissionAnswer;
+use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\Permission;
 use App\Enums\CredentialType;
 use App\Enums\EventChangeRequests\EventChangeRequestType;
@@ -24,8 +25,8 @@ use Illuminate\Testing\TestResponse;
  * Who may ask for a class to be moved or canceled, and who may decide (docs/design.md EVT-11, PRM-12,
  * PRM-15, SEC-2): the critical test set. An instructor of the class asks; an instructor of another class of
  * the same course, one whose right over the class is over, one with no live second factor, a personal
- * token and a key are refused. An admin who manages events decides; one with the events role's edit level
- * only, and the instructor themselves, with or without a role that does not manage events, are refused;
+ * token and a key are refused. An admin who holds the deciding decides; one who holds every other permission
+ * of events, and the instructor themselves, with or without a role that does not decide, are refused;
  * deciding is for a person, so a key that manages events decides nothing and a decided request names who
  * decided it. An instructor lists only the requests they asked, and withdraws only their own; one request
  * is read by an admin who reads them all and by its asker alone; and the list of every request is an
@@ -33,6 +34,9 @@ use Illuminate\Testing\TestResponse;
  */
 final class EventChangeRequestPermissionsTest extends EventChangeRequestsTestCase
 {
+    /** What an admin who runs events and decides change requests holds. */
+    private const array EVENTS_ADMIN = [Permission::EventsEventChangeRequestApprove, Permission::EventsEventChangeRequestDecline, Permission::EventsEventChangeRequestView, Permission::EventsEventChangeRequestListView, Permission::EventsEventView, Permission::EventsEventEdit, Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventPublish, Permission::EventsEventPublisherView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView];
+
     public function test_an_instructor_of_the_class_asks_and_the_request_waits(): void
     {
         [$event, $teacher] = $this->taughtClass();
@@ -60,7 +64,7 @@ final class EventChangeRequestPermissionsTest extends EventChangeRequestsTestCas
         $this->answered($this->ask($event, $body, $lapsed), 403, 'no live second factor')->assertJsonPath('error.code', 'secondFactorNeeded');
         $this->assertStringContainsString('ask for a change to a class you teach', (string) $this->ask($event, $body, $lapsed)->json('error.message'));
         $key = new Caller(CredentialType::IntegrationKey, integrationKeyId: $this->unknownId());
-        $this->assertInstanceOf(Refusal::class, $this->app->make(PermissionAnswer::class)->forRecord($key, Permission::EventsChangeRequestMake, $event));
+        $this->assertInstanceOf(Refusal::class, $this->app->make(PermissionAnswer::class)->forRecord($key, Permission::EventsEventChangeRequestMineCreate, $event));
 
         [$over, $overTeacher] = $this->taughtClass(1);
         $this->travelTo($this->meetings($over)[0]->ends_at->addMinute());
@@ -75,16 +79,15 @@ final class EventChangeRequestPermissionsTest extends EventChangeRequestsTestCas
         $this->assertSame($before, $this->stored(EventChangeRequest::class)->count());
     }
 
-    public function test_an_admin_who_manages_events_decides_and_an_edit_level_admin_and_the_instructor_are_refused(): void
+    public function test_an_admin_who_holds_the_deciding_decides_and_one_with_every_other_events_permission_and_the_instructor_are_refused(): void
     {
         [$event, $teacher] = $this->taughtClass();
         [, $asTeacher] = $this->signedIn(person: $teacher);
         $id = (string) $this->ask($event, ['type' => 'cancel', 'reason' => 'I have to be away.'], $asTeacher)->json('id');
-        [, $editor] = $this->signedIn([Permission::EventsEventSubmitAttendance, Permission::EventsEventAttendanceEdit, Permission::EventsEventCheckInDelete, Permission::EventsEventCheckInEdit]);
-        $this->assertSame('edit', Permission::EventsAttendanceTake->level()?->value, 'The events role\'s edit level gives taking attendance and not managing events.');
+        [, $editor] = $this->signedIn(self::everyPermissionOf([Area::Events], [Permission::EventsEventChangeRequestApprove, Permission::EventsEventChangeRequestDecline]));
         [, $teacherWithRole] = $this->signedIn([Permission::EventsEventSubmitAttendance, Permission::EventsEventAttendanceEdit, Permission::EventsEventCheckInDelete, Permission::EventsEventCheckInEdit], person: $teacher);
 
-        foreach (['an admin with the edit level' => $editor, 'the instructor' => $asTeacher, 'the instructor with a role that does not manage events' => $teacherWithRole] as $who => $as) {
+        foreach (['an admin with every other permission of events' => $editor, 'the instructor' => $asTeacher, 'the instructor with a role that does not decide' => $teacherWithRole] as $who => $as) {
             $this->answered($this->approve($id, $as), 403, $who.' approving')->assertJsonPath('error.code', 'permissionMissing');
             $this->answered($this->decline($id, $as), 403, $who.' declining')->assertJsonPath('error.code', 'permissionMissing');
         }
@@ -143,7 +146,7 @@ final class EventChangeRequestPermissionsTest extends EventChangeRequestsTestCas
         $this->answered($this->decline($id, $key), 403, 'a key declining')->assertJsonPath('error.code', 'permissionMissing');
         $this->assertSame('pending', $this->stored(EventChangeRequest::class)->where('public_id', $id)->sole()->state->value);
 
-        [$admin, $as] = $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit]);
+        [$admin, $as] = $this->signedIn(self::EVENTS_ADMIN);
         $this->decline($id, $as)->assertStatus(200)->assertJsonPath('decidedBy.id', $admin->public_id);
         $this->assertSame($admin->id, $this->stored(EventChangeRequest::class)->where('public_id', $id)->sole()->decided_by_person_id);
     }
@@ -175,7 +178,7 @@ final class EventChangeRequestPermissionsTest extends EventChangeRequestsTestCas
         $listed = fn (string $state): array => array_map(static fn (array $item): string => (string) $item['id'], (array) $this->callOperation('GET', '/api/v1/eventChangeRequests?state='.$state.'&limit=200', headers: $this->eventsAdmin())->assertStatus(200)->json('items'));
 
         $this->answered($this->callOperation('GET', '/api/v1/eventChangeRequests', headers: $asTeacher), 403, 'an instructor')->assertJsonPath('error.code', 'permissionMissing');
-        $this->answered($this->callOperation('GET', '/api/v1/eventChangeRequests', headers: $this->signedIn([Permission::EventsEventSubmitAttendance, Permission::EventsEventAttendanceEdit, Permission::EventsEventCheckInDelete, Permission::EventsEventCheckInEdit])[1]), 403, 'an admin with the edit level');
+        $this->answered($this->callOperation('GET', '/api/v1/eventChangeRequests', headers: $this->signedIn(self::everyPermissionOf([Area::Events], [Permission::EventsEventChangeRequestListView]))[1]), 403, 'an admin with every other permission of events');
         $this->assertContains($waiting, $listed('pending'));
         $this->assertNotContains($declined, $listed('pending'));
         $this->assertContains($declined, $listed('declined'));
@@ -188,11 +191,11 @@ final class EventChangeRequestPermissionsTest extends EventChangeRequestsTestCas
      */
     private function eventsKey(): array
     {
-        [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace, Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit]);
+        [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace, Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit]);
         $key = $this->callOperationFromRead('POST', '/api/v1/integrationKeys', [
             'name' => 'Key '.$this->unknownId()->value,
             'expiresAt' => CarbonImmutable::now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z'),
-            'permissions' => [Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit->value],
+            'permissions' => [Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit->value],
         ], $admin)->assertStatus(201)->json('key');
 
         return ['MH-Integration-Key' => (string) $key];

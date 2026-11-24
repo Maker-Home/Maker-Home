@@ -6,8 +6,8 @@
     waits to be posted by hand shows what to post: its picture small with Download, or "No picture.", and
     its Title, Text and Link, each with Copy (assets/copy.js, which shows the button and acts in the browser
     alone). Under them Mark as posted, Mark as changed or Mark as canceled, by what is due, opens the form
-    of App\Http\Controllers\Admin\Events\Listings\ShowMarkListing in a modal, drawn disabled where $mayManage
-    says the person may not manage events. Its save redraws this card (ShowEvent::LISTINGS). It is drawn in
+    of App\Http\Controllers\Admin\Events\Listings\ShowMarkListing in a modal, drawn disabled where the person
+    may not call markEventListingPosted. Its save redraws this card (ShowEvent::LISTINGS). It is drawn in
     the part #eventListings, always, and holds nothing where the answer carries no listings.
 --}}
 @use('App\ApiClient\EventListingStatus')
@@ -67,7 +67,7 @@
                         @endif
                         @if ($listing->status === EventListingStatus::Waiting && $mark !== null)
                             <div class="mt-2">
-                                <x-permitted-action :when="$mayManage" :label="$mark" testid="markListing" small>
+                                <x-permitted-action operation="markEventListingPosted" :label="$mark" testid="markListing" small>
                                     <a class="btn btn-sm btn-primary" href="{{ route('admin.events.listings.mark', ['eventId' => $event->id, 'publisherId' => $place]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Events\ShowEvent::LISTINGS }}" data-testid="markListing">{{ $mark }}</a>
                                 </x-permitted-action>
                             </div>

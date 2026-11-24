@@ -6,7 +6,6 @@ namespace Tests\Feature\People;
 
 use App\Contracts\People\SignInAddressConfirmations;
 use App\Contracts\People\SignInAddresses;
-use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Enums\People\SignInAddressOutcome;
 use App\Models\People\Person;
@@ -100,14 +99,14 @@ final class ChangeSignInAddressForPersonTest extends PeopleOperationsTestCase
 
     public function test_for_a_person_who_holds_a_role_it_belongs_to_a_system_admin(): void
     {
-        $person = $this->staff(Level::View);
+        $person = $this->staff([Permission::MembersPersonView]);
         $body = ['newAddress' => 'staff-'.$this->unknownId().'@example.org', 'idTypeSeen' => 'Passport'];
 
         $this->callOperation('POST', $this->path($person), $body, $this->signedIn($this->addressAdmin()))->assertStatus(403)->assertJsonPath('error.code', 'roleHolder');
         $this->assertSame(0, $this->stored(SignInAddressCheck::class)->where('person_id', $person->id)->count());
 
         $admin = $this->admin();
-        $this->give($admin, $this->role([], [Permission::MembersPersonChangeSignInAddress]));
+        $this->give($admin, $this->role([Permission::MembersPersonChangeSignInAddress]));
         $this->callOperation('POST', $this->path($person), $body, $this->signedIn($admin))->assertStatus(202);
         $this->assertSame(1, $this->stored(SignInAddressCheck::class)->where('person_id', $person->id)->count());
     }
@@ -115,7 +114,7 @@ final class ChangeSignInAddressForPersonTest extends PeopleOperationsTestCase
     public function test_a_system_admin_naming_their_own_record_is_refused_and_no_check_is_kept(): void
     {
         $admin = $this->admin();
-        $this->give($admin, $this->role([], [Permission::MembersPersonChangeSignInAddress]));
+        $this->give($admin, $this->role([Permission::MembersPersonChangeSignInAddress]));
         $this->asSomeone(fn (): mixed => $this->app->make(SignInAddresses::class)->changeOwn($admin, 'own-'.$this->unknownId().'@example.org'));
         $body = ['newAddress' => 'mine-'.$this->unknownId().'@example.org', 'idTypeSeen' => 'Passport'];
 
@@ -150,7 +149,7 @@ final class ChangeSignInAddressForPersonTest extends PeopleOperationsTestCase
         $old = $this->app->make(SignInAddresses::class)->of($person)?->value;
         $address = 'later-'.$this->unknownId().'@example.org';
         $this->callOperation('POST', $this->path($person), ['newAddress' => $address, 'idTypeSeen' => 'Passport'], $this->signedIn($this->addressAdmin()))->assertStatus(202);
-        $this->give($person, $this->role(['members' => Level::View->value]));
+        $this->give($person, $this->role([Permission::MembersPersonView]));
 
         $confirmed = $this->asSomeone(fn (): SignInAddressOutcome|Refusal => $this->app->make(SignInAddresses::class)->changeForAnother($person, $address, $this->confirmations->asked[0]['check']));
 
@@ -159,7 +158,7 @@ final class ChangeSignInAddressForPersonTest extends PeopleOperationsTestCase
         $this->assertSame($old, $this->app->make(SignInAddresses::class)->of($person)?->value);
 
         $admin = $this->admin();
-        $this->give($admin, $this->role([], [Permission::MembersPersonChangeSignInAddress]));
+        $this->give($admin, $this->role([Permission::MembersPersonChangeSignInAddress]));
         $this->callOperation('POST', $this->path($person), ['newAddress' => $address, 'idTypeSeen' => 'Passport'], $this->signedIn($admin))->assertStatus(202);
         $byAdmin = $this->asSomeone(fn (): SignInAddressOutcome|Refusal => $this->app->make(SignInAddresses::class)->changeForAnother($person, $address, $this->confirmations->asked[1]['check']));
         $this->assertSame(SignInAddressOutcome::Changed, $byAdmin);
@@ -205,12 +204,12 @@ final class ChangeSignInAddressForPersonTest extends PeopleOperationsTestCase
     }
 
     /**
-     * An admin who holds the permission to change a sign-in address for another, and the members area at
-     * view alone, so that they may see the name of the person they change it for (R129).
+     * An admin who holds the permission to change a sign-in address for another, and the permission to
+     * see a person, so that they may see the name of the person they change it for (R129).
      */
     private function addressAdmin(): Person
     {
-        return $this->staff(Level::View, [Permission::MembersPersonChangeSignInAddress]);
+        return $this->staff([Permission::MembersPersonView, Permission::MembersPersonChangeSignInAddress]);
     }
 
     /**

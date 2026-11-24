@@ -114,7 +114,8 @@ final class InstructorClassReachTest extends InstructorClassActsTestCase
     {
         $event = $this->eventWithAgeLines([], $this->at(10));
         $this->registered($event);
-        [, $admin] = $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView]);
+        [$person, $admin] = $this->signedIn();
+        $this->grantStartingRole($person, 'events');
         $this->allThree($event, $admin, 'the events role');
     }
 

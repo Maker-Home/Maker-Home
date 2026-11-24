@@ -25,11 +25,16 @@ final class AdminScreensFixtureTest extends QueuesTestCase
         $pair = $fixture->lookalikes('Twin Sample '.$this->ids->next()->value);
         $headers = $this->callers->admin($admin['person'])['headers'];
 
-        $permissions = $this->callOperation('GET', '/api/v1/people/'.$admin['person']->public_id.'/permissions?limit=200', null, $headers)->assertOk()->json('items.*.permission');
+        $permissions = [];
+        $cursor = null;
+        do {
+            $page = $this->callOperation('GET', '/api/v1/people/'.$admin['person']->public_id.'/permissions?'.http_build_query(['limit' => 200, ...($cursor === null ? [] : ['cursor' => $cursor])]), null, $headers)->assertOk();
+            $permissions = [...$permissions, ...(array) $page->json('items.*.permission')];
+            $cursor = $page->json('nextCursor');
+        } while (is_string($cursor));
         $queue = $this->callOperation('GET', '/api/v1/queues/guardianMissing/items?limit=200', null, $headers)->assertOk()->json('items.*.record.id');
         $duplicates = $this->callOperation('GET', '/api/v1/people/'.$pair['kept']->public_id.'/possibleDuplicates', null, $headers)->assertOk()->json('items.*.id');
 
-        $this->assertIsArray($permissions);
         foreach (['members.person.identify', 'members.personList.view', 'members.person.suspend', 'members.person.reinstate', 'members.person.mergeWithSignIn', 'members.freeMonthGrant.create', 'members.freeMonthGrant.delete', 'members.membership.create', 'members.membership.end', 'members.plan.create', 'members.plan.edit', 'system.globalAdmin'] as $permission) {
             $this->assertContains($permission, $permissions);
         }

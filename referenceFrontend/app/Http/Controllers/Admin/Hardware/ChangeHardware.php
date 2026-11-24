@@ -8,7 +8,6 @@ use App\ApiClient\AccessCredentialType;
 use App\ApiClient\ApiClient;
 use App\ApiClient\ChangeHardwareRequest;
 use App\ApiClient\Hardware;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\ApiClient\SetHardwareCredentialTypesRequest;
 use App\ApiClient\SetHardwareLocationRequest;
@@ -44,8 +43,8 @@ use Illuminate\Http\Request;
  *    in their order; a layout left empty with no lines clears it, and the hardware shows its default
  *    screen. The form of a type that states its layouts sends the layout chosen and no lines.
  *
- * Every group asks the permission to manage hardware, and Location also the permissions to see tools and
- * areas, which its choices are read with: the form draws a group disabled for anyone without them, so
+ * Each group is read only where the person may make its call, and Location also only where they may list
+ * tools and areas, which its choices are read with: the form draws a group disabled for anyone without them, so
  * nothing of it arrives, and what is posted anyway is not read. A refusal with nothing saved yet comes
  * back to the form in the server's words, with what was typed, or, for a reauthentication, as its dialog;
  * one after an earlier call saved comes back with the refusal at its field and the line that the other
@@ -110,11 +109,10 @@ final readonly class ChangeHardware
         if ($etag === null) {
             return $this->outcome->untagged($request, 'changeHardware', self::FORM, $form);
         }
-        $manages = $this->access->holds(PermissionKey::AccessHardwareManage);
-        $location = $manages && self::mayPlace($this->access) ? self::locationToSet($request) : null;
-        $reads = $manages ? self::readsToSet($request) : null;
-        $name = $manages ? self::nameToSet($request) : null;
-        $screen = $manages ? self::screenToSet($request) : null;
+        $location = $this->access->mayCall('setHardwareLocation') && self::mayPlace($this->access) ? self::locationToSet($request) : null;
+        $reads = $this->access->mayCall('setHardwareCredentialTypes') ? self::readsToSet($request) : null;
+        $name = $this->access->mayCall('changeHardware') ? self::nameToSet($request) : null;
+        $screen = $this->access->mayCall('setHardwareScreen') ? self::screenToSet($request) : null;
         $save = new SeveralCallSave($etag, count(array_filter([$location, $reads, $name, $screen], static fn (mixed $group): bool => $group !== null)));
         $for = ['hardwareId' => $hardwareId];
         if ($location !== null) {
@@ -155,7 +153,7 @@ final readonly class ChangeHardware
      */
     public static function mayPlace(CurrentPerson $access): bool
     {
-        return $access->holds(PermissionKey::AccessToolView) && $access->holds(PermissionKey::AccessAreaView);
+        return $access->mayCall('listTools') && $access->mayCall('listAreas');
     }
 
     /**

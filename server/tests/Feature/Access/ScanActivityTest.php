@@ -11,25 +11,18 @@ use App\Contracts\Permissions\LimitedReach;
 use App\Enums\Activity\ActivityType;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\HoldingLimitType;
-use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Http\Requests\Activity\ListPersonActivityRequest;
 use App\Models\Access\AccessRecord;
 use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\People\Person;
-use App\Models\Permissions\RoleGrant;
 use App\Services\Access\AccessRecords;
 use App\Services\Access\ScanActivitySource;
 use App\Services\Activity\ActivitySources;
-use App\Services\Permissions\RoleGrantService;
-use App\Services\Permissions\RoleService;
-use App\Support\ActedBy;
 use App\Support\Activity\ActivityBound;
 use App\Support\Activity\ActivityLine;
 use App\Support\Api\Caller;
-use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\HoldingLimit;
-use App\Support\Permissions\RoleDefinition;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\MembershipFixture;
 use Database\Fixtures\PersonFixture;
@@ -171,7 +164,7 @@ final class ScanActivityTest extends AreasTestCase
         $reader = $this->recordReader();
         $person = $this->member();
         $this->scan($this->badgeOf($person), $this->reader($reader['headers'])['key']);
-        $viewer = $this->admin([Area::Members->value => Level::View]);
+        $viewer = $this->admin([Permission::MembersPersonView, Permission::MembersActivityView]);
         $before = $this->readsOf($person);
 
         $response = $this->activity($person, $viewer['headers'])->assertStatus(200);
@@ -252,8 +245,8 @@ final class ScanActivityTest extends AreasTestCase
         $this->scan($this->badgeOf($person), $this->readerAt($admin['headers'], 'tool', $this->tool($admin['headers'], $own))['key']);
         $this->scan($this->badgeOf($person), $this->readerAt($admin['headers'], 'area', $other)['key']);
         $steward = $this->callers->admin();
-        $this->giveRole($steward['person'], [Area::Access->value => Level::Manage], new HoldingLimit(HoldingLimitType::Area, $own));
-        $this->giveRole($steward['person'], [Area::Members->value => Level::View]);
+        $this->grantPermissions($steward['person'], self::everyPermissionOf([Area::Access]), new HoldingLimit(HoldingLimitType::Area, $own));
+        $this->grantPermissions($steward['person'], [Permission::MembersPersonView, Permission::MembersActivityView]);
 
         $offered = $this->activity($person, $steward['headers'])->assertStatus(200);
         $stewardCaller = $this->callers->caller($steward['person']);
@@ -270,7 +263,7 @@ final class ScanActivityTest extends AreasTestCase
 
     public function test_an_integration_key_that_holds_the_permissions_reads_the_scans_and_its_reading_is_recorded(): void
     {
-        $maker = $this->admin([Area::Access->value => Level::Manage, Area::Members->value => Level::Manage, Area::System->value => Level::Manage], [Permission::ReportsReportRunExportPersonalData]);
+        $maker = $this->admin([...self::everyPermissionOf([Area::Access, Area::Members, Area::System]), Permission::ReportsReportRunExportPersonalData]);
         $person = $this->member();
         $this->scan($this->badgeOf($person), $this->reader($maker['headers'])['key']);
         $key = $this->makeKey($maker['headers'], ['members.activity.view', 'members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view', 'access.accessRecord.view', 'access.toolSession.view', 'system.integrationKey.view'], ['expiresAt' => now()->addDays(30)->utc()->format('Y-m-d\\TH:i:s\\Z')]);
@@ -290,7 +283,7 @@ final class ScanActivityTest extends AreasTestCase
 
         $this->assertInstanceOf(ScanActivitySource::class, $source);
         $this->assertInstanceOf(ActivitySource::class, $source);
-        $this->assertSame([Permission::AccessAccessRecordView, Permission::AccessToolSessionView, true], [$source->permission(), $source->asksReauthentication()]);
+        $this->assertSame([[Permission::AccessAccessRecordView], true], [$source->permissions(), $source->asksReauthentication()]);
     }
 
     /**
@@ -320,26 +313,9 @@ final class ScanActivityTest extends AreasTestCase
      */
     private function recordReader(bool $seesKeys = true): array
     {
-        $admin = $this->admin([Area::Access->value => Level::Manage, Area::Members->value => Level::View, ...($seesKeys ? [Area::System->value => Level::View] : [])]);
+        $admin = $this->admin([...self::everyPermissionOf([Area::Access]), Permission::MembersPersonView, Permission::MembersActivityView, ...($seesKeys ? [Permission::SystemIntegrationKeyView] : [])]);
 
         return ['personId' => $admin['person']->public_id, 'headers' => $admin['headers'], 'person' => $admin['person']];
-    }
-
-    /**
-     * Give a person a role of the test's own at some levels, every other area at none.
-     *
-     * @param  Person  $person  The person.
-     * @param  array<string, Level>  $levels  Area value to level.
-     * @param  ?HoldingLimit  $limit  What the holding is limited to; null for every record.
-     */
-    private function giveRole(Person $person, array $levels, ?HoldingLimit $limit = null): void
-    {
-        $all = [];
-        foreach (Area::cases() as $area) {
-            $all[$area->value] = $levels[$area->value] ?? Level::None;
-        }
-        $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Role '.$this->ids->next()->value, new AreaLevels($all), []));
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($person, $role, null, ActedBy::system(), $limit));
     }
 
     /**

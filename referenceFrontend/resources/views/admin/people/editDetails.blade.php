@@ -7,7 +7,7 @@
     of is drawn disabled and marked Imported: the legal name, never the display name, which the import
     does not bring. Where an ID check accepted the legal name ($person->legalNameLocked), its hint says
     so, with the check's day where the read gave it ($acceptedOn), and Reason is asked under it, sent with
-    a changed legal name; on the caller's own record ($ownRecord) the locked name is drawn disabled. The form carries the values it was drawn with, so a save sends only what was typed otherwise.
+    a changed legal name; on the caller's own record ($ownRecord) the locked name, the date of birth and the private photo are drawn disabled, since the server lets another admin alone change them. The form carries the values it was drawn with, so a save sends only what was typed otherwise.
     After them, one input for each field the organization defines that the read gave the caller
     ($ownFields, from App\Http\Controllers\Admin\People\ShowEditDetails, or the refusal of their read
     drawn in their place), by the field's type (admin.shared.profileFieldInput), labelled with its name
@@ -66,7 +66,7 @@
             @if (! $imported)
                 <input type="hidden" name="{{ PersonInput::DRAWN }}[dateOfBirth]" value="{{ $person->dateOfBirth ?? '' }}">
             @endif
-            @include('admin.shared.field', ['form' => 'details', 'field' => 'dateOfBirth', 'name' => 'dateOfBirth', 'label' => 'Date of birth', 'type' => 'date', 'autocomplete' => 'off', 'value' => $person->dateOfBirth ?? '', 'disabled' => $imported, 'noPermission' => ! $mayCorrectBirth, 'hint' => $imported ? 'Imported' : null])
+            @include('admin.shared.field', ['form' => 'details', 'field' => 'dateOfBirth', 'name' => 'dateOfBirth', 'label' => 'Date of birth', 'type' => 'date', 'autocomplete' => 'off', 'value' => $person->dateOfBirth ?? '', 'disabled' => $imported || $ownRecord, 'noPermission' => ! $mayCorrectBirth, 'hint' => $imported ? 'Imported' : ($ownRecord ? "You can't change your own date of birth. Another admin can." : null)])
         @endif
         @if ($person->contactPoints !== null)
             @include('admin.people.detailsFields', ['form' => 'details', 'imported' => $imported, 'drawn' => $mayChangeContact, 'noPermission' => ! $mayChangeContact])

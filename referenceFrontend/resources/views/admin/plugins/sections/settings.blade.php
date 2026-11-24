@@ -7,7 +7,7 @@
     person changes is sent (a yes or no as three plain choices: not set, yes, no); and its recent
     problems. A key (a secret setting) is never drawn back: the API sends none, its field is always empty
     and kept out of the browser's password store, and it is removed only by its tick. The settings form
-    holds keys, so it is never opened in a modal. For a person who lacks the permission to change them
+    holds keys, so it is never opened in a modal. For a person who may not change them
     ($mayChangeSettings) the form is drawn inside a disabled fieldset with its values, a key's field still
     empty, and Save the settings drawn disabled with the kit's sentence.
 --}}
@@ -101,7 +101,7 @@
                         </div>
                     @endforeach
                     <p class="text-secondary">You will be asked to confirm it is you.</p>
-                    <x-permitted-action :when="$mayChangeSettings" label="Save the settings" testid="saveSettings">
+                    <x-permitted-action operation="changePluginSettings" label="Save the settings" testid="saveSettings">
                         <button type="submit" class="btn btn-primary" data-testid="saveSettings">Save the settings</button>
                     </x-permitted-action>
                 </fieldset>

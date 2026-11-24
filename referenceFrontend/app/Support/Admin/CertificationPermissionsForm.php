@@ -5,16 +5,17 @@ declare(strict_types=1);
 namespace App\Support\Admin;
 
 use App\ApiClient\GivenWithin;
-use App\ApiClient\RoleLevelsInput;
+use App\Support\Admin\Permissions\PermissionGrid;
+use App\Support\Admin\Permissions\PermissionsShown;
 use App\Support\Admin\Roles\RoleForm;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Http\Request;
 
 /**
  * The form of what a certification carries (docs/design.md PRM-3, PRM-5, CERT-2), as its two steps read
- * it: a level in each area and the extra permissions, as a role's form sends them ({@see RoleForm}), and
- * where they reach. A form that does not hold a level for each area, or a reach this frontend knows, is
- * refused here with nothing sent. The form's refusal and its idempotency key go by {@see FORM}.
+ * it: the single permissions ticked, as a role's form sends them ({@see RoleForm}), and where they reach.
+ * A form that does not hold a reach this frontend knows is refused here with nothing sent. The form's
+ * refusal and its idempotency key go by {@see FORM}.
  */
 final readonly class CertificationPermissionsForm
 {
@@ -25,15 +26,49 @@ final readonly class CertificationPermissionsForm
     public const string WITHIN = 'within';
 
     /**
-     * @param  RoleLevelsInput  $levels  The level in each area.
-     * @param  list<string>  $apart  The extra permissions ticked, each once.
+     * @param  list<string>  $permissions  The single permissions ticked, each once.
      * @param  GivenWithin  $within  Where they reach.
+     * @param  list<string>  $dropped  The permissions ticked that the reach can't carry, left out ({@see withinReach()}).
      */
     private function __construct(
-        public RoleLevelsInput $levels,
-        public array $apart,
+        public array $permissions,
         public GivenWithin $within,
+        public array $dropped = [],
     ) {}
+
+    /**
+     * The same form with only what its reach can carry: within an area or a course, a permission that can't
+     * be limited to that type gives nothing there, so it is left out of what is sent and stored, and named
+     * among what was dropped, which the review says. Everywhere carries all.
+     *
+     * @param  PermissionGrid  $grid  The catalogue, which says what may be limited to each type.
+     */
+    public function withinReach(PermissionGrid $grid): self
+    {
+        $kept = self::carried($grid, $this->permissions, $this->within);
+
+        return new self($kept, $this->within, array_values(array_diff($this->permissions, $kept)));
+    }
+
+    /**
+     * Of a certification's permissions, those its reach carries, which are all it gives: within an area or
+     * a course, those that may be limited to that type; everywhere, all.
+     *
+     * @param  PermissionGrid  $grid  The catalogue.
+     * @param  list<string>  $permissions  The permissions it holds or is sent.
+     * @param  GivenWithin|string|null  $within  Its reach, as answered or sent.
+     * @return list<string>
+     */
+    public static function carried(PermissionGrid $grid, array $permissions, GivenWithin|string|null $within): array
+    {
+        $type = self::limitedTo($within);
+        if ($type === PermissionsShown::EVERYWHERE) {
+            return $permissions;
+        }
+        $reached = $grid->limitedTo($type);
+
+        return array_values(array_filter($permissions, static fn (string $key): bool => in_array($key, $reached, true)));
+    }
 
     /**
      * What the form sent, or the refusal of a form that cannot be sent.
@@ -42,30 +77,28 @@ final readonly class CertificationPermissionsForm
      */
     public static function read(Request $request): self|ShownRefusal
     {
-        $levels = RoleForm::levels($request);
-        if ($levels instanceof ShownRefusal) {
-            return $levels;
-        }
         $within = GivenWithin::tryFrom(FormInput::text($request, self::WITHIN));
         if ($within === null) {
             return new ShownRefusal('malformed', 'Choose where the permissions reach.', [self::WITHIN => 'Choose one.']);
         }
 
-        return new self($levels, array_values(array_unique(FormInput::values($request, RoleForm::APART))), $within);
+        return new self(RoleForm::permissions($request), $within);
     }
 
     /**
-     * The levels as the words of a certification's card take them.
+     * What the permissions component is limited to for a reach: the type of record for its area or its
+     * course, and everywhere for a reach not limited; everywhere where the reach is not known.
      *
-     * @return array<string, string> Each area's level, by the area's key.
+     * @param  GivenWithin|string|null  $within  The reach, as answered or sent.
      */
-    public function levelsByArea(): array
+    public static function limitedTo(GivenWithin|string|null $within): string
     {
-        $by = [];
-        foreach ($this->levels->toArray() as $area => $level) {
-            $by[(string) $area] = is_string($level) ? $level : '';
-        }
+        $known = $within instanceof GivenWithin ? $within : GivenWithin::tryFrom($within ?? '');
 
-        return $by;
+        return match ($known) {
+            GivenWithin::Area => 'area',
+            GivenWithin::Course => 'course',
+            default => PermissionsShown::EVERYWHERE,
+        };
     }
 }

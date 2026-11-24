@@ -144,7 +144,7 @@ func TestEndingASessionAndReadingTheStateCallTheirAddresses(t *testing.T) {
 	if err != nil || guarded.InService {
 		t.Fatalf("guarded %+v, err %v", guarded, err)
 	}
-	if paths[0] != "PUT /api/v1/toolSessions/c9/end" || paths[1] != "GET /api/v1/integrationKeys/current" {
+	if paths[0] != "POST /api/v1/toolSessions/c9/end" || paths[1] != "GET /api/v1/integrationKeys/current" {
 		t.Fatalf("paths %q", paths)
 	}
 }
@@ -162,7 +162,7 @@ func TestEndingASessionSendsItsReasonAndItsMomentInUTCToTheMillisecond(t *testin
 	if err := client.End(context.Background(), "ts_7/a", core.EndTimeUp, ended); err != nil {
 		t.Fatal(err)
 	}
-	if method != http.MethodPut || path != "/api/v1/toolSessions/ts_7/a/end" || key != "mhk_test" || contentType != "application/json" {
+	if method != http.MethodPost || path != "/api/v1/toolSessions/ts_7/a/end" || key != "mhk_test" || contentType != "application/json" {
 		t.Fatalf("sent %s %s, key %q, type %q", method, path, key, contentType)
 	}
 	if len(body) != 2 || body["reason"] != "timeUp" || body["endedAt"] != "2030-01-02T05:04:05.123Z" {
@@ -299,7 +299,7 @@ func TestAnAnswerAsTheServersFirstSliceGivesItIsRead(t *testing.T) {
 
 func TestTheStateReadCarriesTheWaitingScreenInTheServersOrder(t *testing.T) {
 	client, _ := server(t, func(w http.ResponseWriter, r *http.Request) {
-		_, _ = w.Write([]byte(`{"permissionsHeld":["access.check.start"],"screen":{"layout":"welcome","values":{"place":"Wood Shop","heading":"Welcome","count":3,"note":["a","list"],"note2":"Open daily","link":"https://example.org","deep":{"x":"y"}}}}`))
+		_, _ = w.Write([]byte(`{"permissionsHeld":["access.access.check"],"screen":{"layout":"welcome","values":{"place":"Wood Shop","heading":"Welcome","count":3,"note":["a","list"],"note2":"Open daily","link":"https://example.org","deep":{"x":"y"}}}}`))
 	})
 	guarded, err := client.State(context.Background())
 	if err != nil {
@@ -349,11 +349,12 @@ func TestTheStateReadIsTheKeysOwnWithNoIDOrQueryForADoorAndADevice(t *testing.T)
 		mayCheck bool
 		every    time.Duration
 	}{
-		{`{"name":"Sample reader","permissionsHeld":["access.check.start"],"expectedEverySeconds":null,"endsAt":null,"screen":{"layout":"","values":{}},"demonstration":null}`, "", true, 0},
-		{`{"name":"Sample reader","permissionsHeld":["access.check.start"],"expectedEverySeconds":null,"endsAt":null,"screen":{"layout":"welcome","values":{"heading":"Welcome","place":"Sample place","link":"https://example.org","note":"Scan your code here"}},"demonstration":null}`, "welcome", true, 0},
+		{`{"name":"Sample reader","permissionsHeld":["access.access.check"],"expectedEverySeconds":null,"endsAt":null,"screen":{"layout":"","values":{}},"demonstration":null}`, "", true, 0},
+		{`{"name":"Sample reader","permissionsHeld":["access.access.check"],"expectedEverySeconds":null,"endsAt":null,"screen":{"layout":"welcome","values":{"heading":"Welcome","place":"Sample place","link":"https://example.org","note":"Scan your code here"}},"demonstration":null}`, "welcome", true, 0},
 		{`{"name":"Sample reader","permissionsHeld":[],"expectedEverySeconds":120,"endsAt":"2030-01-01T00:00:00Z","screen":{"layout":"","values":{}},"demonstration":null}`, "", false, 2 * time.Minute},
-		{`{"name":"Sample reader","permissionsHeld":["access.check.start"],"expectedEverySeconds":null,"endsAt":null,"screen":{"layout":"welcome","values":{"heading":"Welcome"}},"demonstration":{"name":"laserFree","endsAt":"2030-01-01T02:00:00Z"}}`, "welcome", true, 0},
+		{`{"name":"Sample reader","permissionsHeld":["access.access.check"],"expectedEverySeconds":null,"endsAt":null,"screen":{"layout":"welcome","values":{"heading":"Welcome"}},"demonstration":{"name":"laserFree","endsAt":"2030-01-01T02:00:00Z"}}`, "welcome", true, 0},
 		{`{"permissionsHeld":["something.else"],"screen":{"layout":"","values":{"place":"no layout"}}}`, "", false, 0},
+		{`{"permissionsHeld":["access.check.start","access.toolSession.end"],"screen":{"layout":"","values":{}}}`, "", false, 0},
 	} {
 		for _, device := range []string{"", "laser1"} {
 			var path, query string
@@ -458,7 +459,7 @@ func TestWantedIsTheVersionTheStateReadOrdersExactlyAsGiven(t *testing.T) {
 		`{"hardware":{"release":null}}`:                       "",
 		`{"hardware":{"state":"online"}}`:                     "",
 		`{"hardware":{"release":{"version":4}}}`:              "",
-		`{"permissionsHeld":["access.check.start"]}`:          "",
+		`{"permissionsHeld":["access.access.check"]}`:         "",
 		`{"hardware":null,"release":{"version":"0.4.0"}}`:     "",
 		`{"hardware":{"release":{"orderedAt":"2030-01-02"}}}`: "",
 	} {
@@ -684,25 +685,25 @@ func TestTheStateReadTakesTheHardwaresScreenAndDemonstrationFirstAndTheTopsFromA
 		every                           time.Duration
 	}{
 		{"hardware with both inside",
-			`{"permissionsHeld":["access.check.start"],"hardware":{"id":"hw_1","kind":"reader","state":"working","place":null,"heartbeat":{"lastHeardAt":null,"connected":false,"expectedEverySeconds":30,"quiet":false},"screen":{"layout":"device","values":{"name":"Laser"}},"demonstration":{"name":"laserFree","endsAt":"2030-01-02T15:04:05Z"},"key":null,"addedBy":null}}`,
+			`{"permissionsHeld":["access.access.check"],"hardware":{"id":"hw_1","kind":"reader","state":"working","place":null,"heartbeat":{"lastHeardAt":null,"connected":false,"expectedEverySeconds":30,"quiet":false},"screen":{"layout":"device","values":{"name":"Laser"}},"demonstration":{"name":"laserFree","endsAt":"2030-01-02T15:04:05Z"},"key":null,"addedBy":null}}`,
 			"device", "", "laserFree", 30 * time.Second},
 		{"no hardware, both at the top, as a server before hardware",
-			`{"permissionsHeld":["access.check.start"],"expectedEverySeconds":120,"screen":{"layout":"welcome","values":{"note":"x"}},"demonstration":{"name":"printer","endsAt":"2030-01-02T15:04:05Z"}}`,
+			`{"permissionsHeld":["access.access.check"],"expectedEverySeconds":120,"screen":{"layout":"welcome","values":{"note":"x"}},"demonstration":{"name":"printer","endsAt":"2030-01-02T15:04:05Z"}}`,
 			"welcome", "", "printer", 2 * time.Minute},
 		{"hardware null",
-			`{"permissionsHeld":["access.check.start"],"hardware":null,"expectedEverySeconds":120,"screen":{"layout":"welcome","values":{"note":"x"}},"demonstration":null}`,
+			`{"permissionsHeld":["access.access.check"],"hardware":null,"expectedEverySeconds":120,"screen":{"layout":"welcome","values":{"note":"x"}},"demonstration":null}`,
 			"welcome", "", "", 2 * time.Minute},
 		{"both places filled, the hardware's wins, but a pace at the top wins over the heartbeat's",
-			`{"permissionsHeld":["access.check.start"],"expectedEverySeconds":120,"screen":{"layout":"welcome","values":{"note":"top"}},"demonstration":{"name":"printer"},"hardware":{"state":"working","place":{"kind":"area","id":"a_1","name":"Wood Shop"},"heartbeat":{"expectedEverySeconds":30},"screen":{"layout":"classInSession","values":{"title":"inside"}},"demonstration":{"name":"laserFree","endsAt":"2030-01-02T15:04:05Z"}}}`,
+			`{"permissionsHeld":["access.access.check"],"expectedEverySeconds":120,"screen":{"layout":"welcome","values":{"note":"top"}},"demonstration":{"name":"printer"},"hardware":{"state":"working","place":{"kind":"area","id":"a_1","name":"Wood Shop"},"heartbeat":{"expectedEverySeconds":30},"screen":{"layout":"classInSession","values":{"title":"inside"}},"demonstration":{"name":"laserFree","endsAt":"2030-01-02T15:04:05Z"}}}`,
 			"classInSession", "Wood Shop", "laserFree", 2 * time.Minute},
 		{"hardware with no screen or demonstration of its own, and none taken from the top",
-			`{"permissionsHeld":["access.check.start"],"screen":{"layout":"welcome","values":{"note":"top"}},"demonstration":{"name":"printer"},"expectedEverySeconds":120,"hardware":{"state":"working","screen":null,"demonstration":null}}`,
+			`{"permissionsHeld":["access.access.check"],"screen":{"layout":"welcome","values":{"note":"top"}},"demonstration":{"name":"printer"},"expectedEverySeconds":120,"hardware":{"state":"working","screen":null,"demonstration":null}}`,
 			"", "", "", 2 * time.Minute},
 		{"hardware that is not an object, read as none",
-			`{"permissionsHeld":["access.check.start"],"hardware":"a reader","screen":{"layout":"welcome","values":{"note":"top"}}}`,
+			`{"permissionsHeld":["access.access.check"],"hardware":"a reader","screen":{"layout":"welcome","values":{"note":"top"}}}`,
 			"welcome", "", "", 0},
 		{"fields of the hardware that cannot be read are none",
-			`{"permissionsHeld":["access.check.start"],"hardware":{"state":7,"place":"Wood Shop","heartbeat":{"expectedEverySeconds":"often"},"screen":{"layout":"welcome","values":{"note":"x"}},"demonstration":null,"saysItIs":{"name":3}}}`,
+			`{"permissionsHeld":["access.access.check"],"hardware":{"state":7,"place":"Wood Shop","heartbeat":{"expectedEverySeconds":"often"},"screen":{"layout":"welcome","values":{"note":"x"}},"demonstration":null,"saysItIs":{"name":3}}}`,
 			"welcome", "", "", 0},
 	} {
 		client, _ := server(t, func(w http.ResponseWriter, r *http.Request) { _, _ = w.Write([]byte(c.body)) })
@@ -719,7 +720,7 @@ func TestTheStateReadTakesTheHardwaresScreenAndDemonstrationFirstAndTheTopsFromA
 func TestHardwareRevokedOrRetiredByItsOldNameIsARefusedKeyAndEveryOtherStateWorks(t *testing.T) {
 	for state, refused := range map[string]bool{"working": false, "notSetUp": false, "somethingNew": false, "cutOff": true, "retired": true} {
 		client, _ := server(t, func(w http.ResponseWriter, r *http.Request) {
-			_, _ = w.Write([]byte(`{"permissionsHeld":["access.check.start"],"hardware":{"state":"` + state + `"}}`))
+			_, _ = w.Write([]byte(`{"permissionsHeld":["access.access.check"],"hardware":{"state":"` + state + `"}}`))
 		})
 		_, err := client.State(context.Background())
 		if errors.Is(err, core.ErrKeyRefused) != refused || (!refused && err != nil) {
@@ -732,7 +733,7 @@ func TestAScannedKeyIsCheckedByTheStateReadWithTheKeyInItsHeaderAlone(t *testing
 	const key = "mhk_AbCdEfGh1234_0123456789abcdefghijABCDEFGHIJ01"
 	var asked []string
 	var sent, agent, bearer string
-	status, answer := http.StatusOK, `{"name":"Front door","permissionsHeld":["access.check.start"],"hardware":{"id":"hw_1","state":"online"}}`
+	status, answer := http.StatusOK, `{"name":"Front door","permissionsHeld":["access.access.check"],"hardware":{"id":"hw_1","state":"online"}}`
 	stand := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		text, _ := io.ReadAll(r.Body)
 		asked = append(asked, r.Method+" "+r.URL.RequestURI()+" "+string(text))
@@ -799,7 +800,7 @@ func stateWith(t *testing.T, body string) (core.Guarded, error) {
 }
 
 func TestEachRenamedFieldIsReadByItsOldNameAloneItsNewNameAloneAndTheNewOneWins(t *testing.T) {
-	const held = `"permissionsHeld":["access.check.start"]`
+	const held = `"permissionsHeld":["access.access.check"]`
 	for _, c := range []struct {
 		what, body string
 		every      time.Duration
@@ -869,7 +870,7 @@ func TestEachRenamedFieldIsReadByItsOldNameAloneItsNewNameAloneAndTheNewOneWins(
 }
 
 func TestWhenTheKeyRunsOutIsIgnoredUnderEitherName(t *testing.T) {
-	const rest = `"permissionsHeld":["access.check.start"],"expectedEverySeconds":30,"hardware":{"state":"online","screen":{"layout":"welcome","values":{"note":"x"}}}`
+	const rest = `"permissionsHeld":["access.access.check"],"expectedEverySeconds":30,"hardware":{"state":"online","screen":{"layout":"welcome","values":{"note":"x"}}}`
 	without, err := stateWith(t, `{`+rest+`}`)
 	if err != nil {
 		t.Fatal(err)
@@ -884,7 +885,7 @@ func TestWhenTheKeyRunsOutIsIgnoredUnderEitherName(t *testing.T) {
 
 func TestTheHardwaresStateByEitherNameIsAWorkingKeyOrAGuardAgainstOneGone(t *testing.T) {
 	for state, gone := range map[string]bool{"working": false, "online": false, "offline": false, "notSetUp": false, "cutOff": true, "revoked": true, "retired": true} {
-		_, err := stateWith(t, `{"permissionsHeld":["access.check.start"],"hardware":{"state":"`+state+`"}}`)
+		_, err := stateWith(t, `{"permissionsHeld":["access.access.check"],"hardware":{"state":"`+state+`"}}`)
 		if errors.Is(err, core.ErrKeyRefused) != gone || (!gone && err != nil) {
 			t.Fatalf("%s: %v", state, err)
 		}
@@ -907,14 +908,14 @@ func TestACallFromOutsideTheBuildingsNetworkIsToldApart(t *testing.T) {
 }
 
 func TestTheStateReadInTheNamesBeforeHeartbeatIntervalIsRead(t *testing.T) {
-	guarded, err := stateWith(t, `{"name":"Bench reader","permissionsHeld":["access.check.start"],"expectedEverySeconds":30,"endsAt":null,"hardware":{"id":"hw_1","name":"Bench reader","createdAt":"2030-01-01T00:00:00Z","kind":"reader","location":null,"state":"offline","setUpEndsAt":null,"lastSeenAt":"2030-01-01T00:00:00Z","software":{"name":"makerhome-reader","version":"0.7.6"},"screen":{"layout":"welcome","values":{"note":"Hello"}},"demonstration":null,"key":null,"addedBy":null}}`)
+	guarded, err := stateWith(t, `{"name":"Bench reader","permissionsHeld":["access.access.check"],"expectedEverySeconds":30,"endsAt":null,"hardware":{"id":"hw_1","name":"Bench reader","createdAt":"2030-01-01T00:00:00Z","kind":"reader","location":null,"state":"offline","setUpEndsAt":null,"lastSeenAt":"2030-01-01T00:00:00Z","software":{"name":"makerhome-reader","version":"0.7.6"},"screen":{"layout":"welcome","values":{"note":"Hello"}},"demonstration":null,"key":null,"addedBy":null}}`)
 	if err != nil || !guarded.MayCheck || guarded.Every != 30*time.Second || guarded.Screen.Layout != "welcome" || guarded.Place != "" || guarded.Demonstration != "" || !guarded.InService {
 		t.Fatalf("guarded %+v, err %v", guarded, err)
 	}
 }
 
 func TestTheStateReadAsTheServerSendsItIsRead(t *testing.T) {
-	guarded, err := stateWith(t, `{"name":"Bench reader","permissionsHeld":["access.check.start"],"heartbeatIntervalSeconds":30,"expiresAt":null,"hardware":{"id":"hw_1","name":"Bench reader","createdAt":"2030-01-01T00:00:00Z","type":"reader","location":{"type":"area","id":"a_1","name":"Wood Shop"},"state":"online","setUpExpiresAt":null,"lastSeenAt":"2030-01-01T00:00:00Z","software":{"name":"makerhome-reader","version":"0.7.9"},"screen":{"layout":"welcome","values":{"note":"Hello"}},"demonstration":{"name":"laserFree","endsAt":"2030-01-02T15:04:05Z"},"key":null,"addedBy":null}}`)
+	guarded, err := stateWith(t, `{"name":"Bench reader","permissionsHeld":["access.access.check"],"heartbeatIntervalSeconds":30,"expiresAt":null,"hardware":{"id":"hw_1","name":"Bench reader","createdAt":"2030-01-01T00:00:00Z","type":"reader","location":{"type":"area","id":"a_1","name":"Wood Shop"},"state":"online","setUpExpiresAt":null,"lastSeenAt":"2030-01-01T00:00:00Z","software":{"name":"makerhome-reader","version":"0.7.9"},"screen":{"layout":"welcome","values":{"note":"Hello"}},"demonstration":{"name":"laserFree","endsAt":"2030-01-02T15:04:05Z"},"key":null,"addedBy":null}}`)
 	if err != nil || !guarded.MayCheck || guarded.Every != 30*time.Second || guarded.Screen.Layout != "welcome" || guarded.Place != "Wood Shop" || guarded.Demonstration != "laserFree" || !guarded.InService {
 		t.Fatalf("guarded %+v, err %v", guarded, err)
 	}
@@ -924,7 +925,7 @@ func TestTheStateReadAsTheServerSendsItIsRead(t *testing.T) {
 }
 
 func TestTheServersServiceIsReadInsideTheHardware(t *testing.T) {
-	const top = `"name":"Bench reader","permissionsHeld":["access.check.start"],"heartbeatIntervalSeconds":30,"expiresAt":null`
+	const top = `"name":"Bench reader","permissionsHeld":["access.access.check"],"heartbeatIntervalSeconds":30,"expiresAt":null`
 	for _, c := range []struct {
 		what, hardware, why string
 		in                  bool

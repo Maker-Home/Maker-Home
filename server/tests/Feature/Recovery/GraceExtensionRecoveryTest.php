@@ -36,7 +36,7 @@ use Illuminate\Support\Facades\DB;
 final class GraceExtensionRecoveryTest extends RecoveryTestCase
 {
     /** What an admin who works recovery cases holds. */
-    private const array ADMIN = [Permission::MoneyRecoveryCaseView, Permission::MoneyRecoveryCaseView, Permission::MoneyGraceExtensionDelete, Permission::MoneyGraceExtensionEdit, Permission::MoneyRecoveryCaseClose, Permission::MoneyRecoveryCaseEdit, Permission::MoneyRecoveryCaseHold, Permission::MoneyRecoveryCaseRelease, Permission::MoneyRecoveryCaseSendReminder, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MoneyAccountView, Permission::MessagesMessageView];
+    private const array ADMIN = [Permission::MoneyRecoveryCaseView, Permission::MoneyGraceExtensionDelete, Permission::MoneyGraceExtensionEdit, Permission::MoneyRecoveryCaseClose, Permission::MoneyRecoveryCaseEdit, Permission::MoneyRecoveryCaseHold, Permission::MoneyRecoveryCaseRelease, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MoneyAccountView, Permission::MessagesMessageView];
 
     /** The reason given. */
     private const string REASON = 'Lost a job; paying in instalments from the next paycheck.';

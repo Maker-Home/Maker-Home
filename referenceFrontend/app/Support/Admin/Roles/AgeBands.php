@@ -44,8 +44,9 @@ final readonly class AgeBands
     {
         $byAge = [];
         foreach ($catalogue as $permission) {
-            if ($permission->relationshipsUnder18 !== []) {
-                $byAge[] = ['permission' => $permission, 'relationships' => $permission->relationshipsUnder18];
+            $under18 = $permission->relationshipsUnder18 ?? [];
+            if ($under18 !== []) {
+                $byAge[] = ['permission' => $permission, 'relationships' => $under18];
             }
         }
 
@@ -59,19 +60,16 @@ final readonly class AgeBands
     }
 
     /**
-     * What a relationship tied to age means, in words: a relationship this page has no words for, one a
-     * newer server may add, is shown by its key.
+     * Who a relationship tied to age is, in the catalogue's words (its title): a relationship this client
+     * does not know, one a newer server may add, is shown by its key.
      *
      * @param  Relationship|string  $relationship  A relationship the catalogue says holds only under 18.
      */
     public static function meaning(Relationship|string $relationship): string
     {
-        return match ($relationship) {
-            Relationship::HouseholdUnder18 => 'A household member under 18, or with no date of birth on record',
-            Relationship::Guardian => 'A guardian, for their child under 18',
-            Relationship::Child => 'A child under 18, for their guardian',
-            default => $relationship instanceof Relationship ? $relationship->value : $relationship,
-        };
+        $known = $relationship instanceof Relationship ? $relationship : Relationship::tryFrom($relationship);
+
+        return $known === null ? (string) $relationship : $known->title();
     }
 
     /**

@@ -6,7 +6,6 @@ namespace App\Http\Controllers\Admin\ClassDemand;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\Course;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\Events\EventChoices;
@@ -58,7 +57,7 @@ final readonly class ShowAcceptOffer
      */
     public function __invoke(Request $request, string $teachingOfferId): Response
     {
-        $unopened = $this->pages->unlessRoleGives(PermissionKey::EventsTeachingOfferDecide, self::TITLE);
+        $unopened = $this->pages->unlessRoleGives('acceptTeachingOffer', self::TITLE);
         if ($unopened !== null) {
             return $unopened;
         }

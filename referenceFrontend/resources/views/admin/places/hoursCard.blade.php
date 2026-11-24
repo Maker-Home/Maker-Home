@@ -3,18 +3,17 @@
     no tool's page: $place as read, whose hours are its own periods and whose hoursAbove are each area
     above it that has hours of its own, the nearest first, as the API answered them. Its own periods, one
     row each in words (App\Support\Admin\HoursWords), or "Every hour" where it has none; then, for each area
-    above, "Also limited by" that area, named with a link to its page where the person may see areas, and
+    above, "Also limited by" that area, named with a link to its page where the person may read the area, and
     its periods; then a line that says who the hours hold for. The card works out nothing: it draws what the
     server answered. It has no press of its own: the hours are a group of the area's one Edit
     (admin.places.form). The card is inside the area's page's body (placeHours), which Edit's save redraws
     in place. It is drawn empty where the read left the hours out.
 --}}
 @inject('access', 'App\Services\Admin\CurrentPerson')
-@use('App\ApiClient\PermissionKey')
 @use('App\Support\Admin\HoursWords')
 @if ($place->hours !== null)
     @php
-        $areaLinks = $access->holds(PermissionKey::AccessAreaView);
+        $areaLinks = $access->mayCall('readArea');
     @endphp
     <section id="placeHours" data-mh-part class="card" aria-labelledby="placeHoursTitle" data-testid="placeHours">
         <div class="card-header">

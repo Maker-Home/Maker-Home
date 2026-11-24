@@ -1,7 +1,7 @@
 {{--
     One discount code (App\Http\Controllers\Admin\Money\DiscountCodes\ShowDiscountCode, PAY-17): $code as
-    read, with its newest claims that stand, $today the organization's day, and $mayManage whether Edit, End
-    now and Release work; each is drawn disabled where not. The summary gives what it takes off, of which type of line, for whom, its
+    read, with its newest claims that stand, $today the organization's day, and Edit, End now
+    and Release, each drawn disabled where the person may not make the call it makes. The summary gives what it takes off, of which type of line, for whom, its
     limits, its days and its uses; then its newest claims. It is the Overview tab of the code
     (admin/money/discountCodes/head.blade.php), and the Claims tab holds every claim of it.
 

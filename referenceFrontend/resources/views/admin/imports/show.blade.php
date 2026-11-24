@@ -2,11 +2,11 @@
     One import run (App\Http\Controllers\Admin\Imports\ShowImportRun). A finished dry run of every record
     ($realRunReady) leads with the real run of its plugin, in the page's header, behind an "are you sure"
     that names the plugin and says it writes, drawn disabled, with the kit's sentence, where
-    $mayStartRealRun says the person lacks the permission. Then why it failed; beside the main column the run's facts with what it made, changed, left
+    the person may not start a run (startImportRun). Then why it failed; beside the main column the run's facts with what it made, changed, left
     and was refused (what it would do, for a trial run); in the main column its comparison with the outside
     system, which stacks into one block a line on a phone, and the records it could not place, a page at a
     time, each settled by hand from its row as the API says it can be (admin/imports/unplacedActions.blade.php,
-    drawn disabled where $mayLink says the person lacks the permission).
+    each drawn disabled where the person may not make its call).
 
     Undo the link and Mark as resolved act in place (public/assets/parts.js) and redraw the records with
     the run's facts (ShowImportRun::RECORDS). What was done is said as the notice ($notice); a refusal of a
@@ -25,7 +25,7 @@
         <span class="badge {{ IntegrationWords::stateBadge($run->state) }}" data-testid="runState">{{ IntegrationWords::importState($run->state) }}</span>
         @if ($realRunReady)
             <x-slot:actions>
-                <x-permitted-action :when="$mayStartRealRun" label="Start the real run" testid="realRunForm">
+                <x-permitted-action operation="startImportRun" label="Start the real run" testid="realRunForm">
                     <x-confirm-action id="realRun" testid="realRunForm" tone="primary" label="Start the real run" :title="'Start the real import from '.($sourceName ?? 'this system').'?'" confirm="Start the real run" :action="route('admin.plugins.runs.startReal', ['pluginId' => $run->pluginId])" page>
                         <p>A real run reads {{ $source }} again and saves what it finds here. This dry run would add {{ $run->madeCount }} records, change {{ $run->changedCount }} and skip {{ $run->refusedCount }}. The numbers may differ if anything changed there since.</p>
                         <p class="mb-0">It starts immediately and runs in the background.</p>
@@ -116,7 +116,7 @@
                             <td><code>{{ $record->sourceReference }}</code></td>
                             <td>{{ IntegrationWords::importType($record->type) }}</td>
                             <td>{{ $record->reason }}</td>
-                            <td>@include('admin.imports.unplacedActions', ['run' => $run, 'record' => $record, 'mayLink' => $mayLink, 'cursor' => $cursor, 'refusal' => $refusedFor === $record->sourceReference ? $rowRefusal : null])</td>
+                            <td>@include('admin.imports.unplacedActions', ['run' => $run, 'record' => $record, 'cursor' => $cursor, 'refusal' => $refusedFor === $record->sourceReference ? $rowRefusal : null])</td>
                         </tr>
                     @endforeach
                 </x-table>

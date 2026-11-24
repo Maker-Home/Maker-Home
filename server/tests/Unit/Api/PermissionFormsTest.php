@@ -15,6 +15,7 @@ use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\PermissionRoute;
 use App\Support\Api\Caller;
 use App\Support\Api\RefusalResponse;
+use App\Support\Permissions\NoKeyPermissions;
 use App\Support\Permissions\RoutePermission;
 use App\Support\PublicId;
 use Illuminate\Http\Request;
@@ -22,7 +23,6 @@ use Illuminate\Routing\Route;
 use Illuminate\Routing\Router;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Response;
-use Tests\Support\Api\EveryRecordPermissionAnswer;
 use Tests\Support\Api\RecordingRefusedPermissions;
 use Tests\Support\Api\ScriptedPermissionAnswer;
 use Tests\Support\Permissions\FormSamples;
@@ -30,8 +30,8 @@ use Tests\Support\Permissions\FormSamples;
 /**
  * The permission middleware asks the key a route's form works out (docs/design.md API-10, PRM-8, PRM-11, SEC-28),
  * as it asks a key named on the route: a caller who holds it passes, one who does not is refused for it, named,
- * and the refusal is counted; a call with no credential is refused for it; and a worked-out key that is no case
- * of the catalogue is held by nobody. Each form writes the string its route's list holds.
+ * and the refusal is counted; and a call with no credential is refused for it. Each form writes the string its
+ * route's list holds.
  */
 final class PermissionFormsTest extends TestCase
 {
@@ -67,13 +67,13 @@ final class PermissionFormsTest extends TestCase
         $this->assertCount(3, $this->refusals->counted, 'Each refusal is counted.');
     }
 
-    public function test_by_path_on_a_change_and_a_removal_asks_the_methods_action_which_nobody_holds_today(): void
+    public function test_by_path_on_a_change_and_a_removal_asks_the_methods_action(): void
     {
-        $this->permissions->hold($this->person, Permission::AccessToolManage);
+        $this->permissions->hold($this->person, Permission::AccessToolView);
         $change = FormSamples::add($this->router, 'PATCH', '/tools/{toolId}', 'Tools\\ChangeTool', [CheckPermission::byPath()]);
         $remove = FormSamples::add($this->router, 'DELETE', '/tools/{toolId}', 'Tools\\RetireTool', [CheckPermission::byPath()]);
 
-        $this->assertPermissionMissing('access.tool.edit', $this->call($change), 'A worked-out key that is no case of the catalogue is refused, named.');
+        $this->assertPermissionMissing('access.tool.edit', $this->call($change), 'A caller who holds the view of the resource is refused its edit, named.');
         $this->assertPermissionMissing('access.tool.delete', $this->call($remove));
         $this->assertCount(2, $this->refusals->counted);
     }
@@ -83,9 +83,9 @@ final class PermissionFormsTest extends TestCase
         $text = FormSamples::add($this->router, 'PATCH', '/events/{eventId}/text', 'Events\\ChangeEventText', [CheckPermission::byPath(resource: 'eventText')]);
         $replay = FormSamples::add($this->router, 'POST', '/hooks/{hookId}/replay', 'Hooks\\ReplayHook', [CheckPermission::byPath(resource: 'webhookDelivery')]);
 
-        $this->assertPermissionMissing('events.eventText.edit', 'events.eventText.mine.edit', $this->call($text));
+        $this->assertPermissionMissing('events.eventText.edit', $this->call($text));
         $this->assertPermissionMissing('system.webhookDelivery.replay', $this->call($replay));
-        $this->permissions->hold($this->person, Permission::EventsEventTextEdit, Permission::EventsEventTextMineEdit);
+        $this->permissions->hold($this->person, Permission::EventsEventTextEdit);
         $this->permissions->hold($this->person, Permission::SystemWebhookDeliveryReplay);
         $this->assertSame(200, $this->call($text)->getStatusCode());
         $this->assertSame(200, $this->call($replay)->getStatusCode());
@@ -148,15 +148,6 @@ final class PermissionFormsTest extends TestCase
         $this->assertSame(200, $this->call($route)->getStatusCode());
     }
 
-    public function test_by_role_alone_asks_whether_the_caller_holds_the_key_for_every_record(): void
-    {
-        $route = FormSamples::add($this->router, 'GET', '/tools', 'Tools\\ListTools', [CheckPermission::byRoleAlone(Permission::AccessToolView)]);
-
-        $this->assertPermissionMissing('access.tool.view', $this->call($route, answers: new EveryRecordPermissionAnswer(false)), 'A caller who holds it only through a relationship is refused, named.');
-        $this->assertCount(1, $this->refusals->counted, 'The refusal is counted.');
-        $this->assertSame(200, $this->call($route, answers: new EveryRecordPermissionAnswer(true))->getStatusCode(), 'A caller who holds it for every record passes.');
-    }
-
     public function test_public_asks_nothing_and_no_credential_is_refused_by_every_form(): void
     {
         $public = FormSamples::add($this->router, 'GET', '/tools', 'Tools\\ListTools', [CheckPermission::public()]);
@@ -207,7 +198,7 @@ final class PermissionFormsTest extends TestCase
         $request = Request::create('/'.$route->uri(), $route->methods()[0]);
         $request->setRouteResolver(static fn (): Route => $route);
         ($caller ?? new Caller(CredentialType::Token, $this->person, PublicId::fromBits(str_repeat("\2", 16)), [TokenScope::Everything]))->keepOn($request);
-        $middleware = new CheckPermission($answers ?? $this->permissions, $this->refusals, new RoutePermission(FormSamples::frame(), $this->router));
+        $middleware = new CheckPermission($answers ?? $this->permissions, $this->refusals, new RoutePermission(FormSamples::frame(), $this->router), new NoKeyPermissions);
         $declaration = '';
         foreach ($route->middleware() as $entry) {
             if (str_starts_with($entry, CheckPermission::class.':')) {

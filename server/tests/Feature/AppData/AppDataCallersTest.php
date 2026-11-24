@@ -125,12 +125,12 @@ final class AppDataCallersTest extends AppDataTestCase
     public function test_every_key_alone_is_refused_for_the_missing_permission_a_links_token_by_its_scope_and_no_credential_as_such(): void
     {
         [$person, , $client] = $this->throughApp();
-        $general = KeysAlone::headers($this->key([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersPersonEdit, Permission::MembersPersonSendEmailConfirmationLink]));
+        $general = KeysAlone::headers($this->key([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersPersonEdit]));
         [, $frontend] = $this->besideFrontendKey([]);
         $keys = ['a general key' => $general, 'a frontend\'s key' => ['MH-Integration-Key' => $frontend['MH-Integration-Key']], 'a hardware\'s key' => $this->hardwareKey()];
 
         foreach ($keys as $which => $headers) {
-            $this->read($person, $client, $headers)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'members.appData.own');
+            $this->read($person, $client, $headers)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'members.appData.mine.view');
             $this->change($person, $client, ['a' => 1], $headers)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         }
         $link = $this->linkToken($person);
@@ -158,7 +158,7 @@ final class AppDataCallersTest extends AppDataTestCase
     private function hardwareKey(): array
     {
         $this->settings->set(IntegrationKeySettings::BUILDING_NETWORK_RANGES, ['127.0.0.0/8', '::1', '2001:db8:68::/48']);
-        [$person, $admin] = $this->signedIn([Permission::AccessHardwareCreate, Permission::AccessHardwareDelete, Permission::AccessHardwareEdit, Permission::AccessHardwareEndDemonstration, Permission::AccessHardwareInstallRelease, Permission::AccessHardwareStartDemonstration, Permission::AccessHardwareReleaseCreate, Permission::AccessHardwareReleaseDelete]);
+        [$person, $admin] = $this->signedIn([Permission::AccessHardwareCreate, Permission::AccessHardwareDelete, Permission::AccessHardwareEdit, Permission::AccessHardwareEndDemonstration, Permission::AccessHardwareInstallRelease, Permission::AccessHardwareStartDemonstration]);
         $added = $this->callOperation('POST', '/api/v1/hardware', ['name' => 'Reader '.bin2hex(random_bytes(4)), 'type' => 'reader'], $admin)->assertStatus(201);
 
         return ['MH-Integration-Key' => DeviceKeys::make($this->app, (new Hardware)->newQuery()->where('public_id', (string) $added->json('id'))->sole(), $person->publicId())->text->text()];

@@ -10,11 +10,11 @@
     made says why, with the amount owed (App\Support\Admin\QueueWords::refundNotMade()), and under it
     Refund (not for one paid outside this site) and Record a refund made outside, each opening the payment's
     own form in a modal holding the amount owed and the item's lines (App\Http\Controllers\Admin\Money\Payments\RefundOfItem),
-    each drawn disabled where the person may not refund ($mayRefund). An item of instructor pay says whose
+    each drawn disabled where the person may not make the call its form makes. An item of instructor pay says whose
     pay it is, how much, for which class and where it stands (QueueWords::instructorEarning()). An item of the
     listings to post names its event and what is due at its place (QueueWords::eventListing()), and leads to the event's card "Posted to". An item out of step with the source says what the source should show of its
     person, the two days paid through where both are given, whose record at the source judges them and what the hourly write of the roll last did for them (QueueWords::sourceRollWanted(), sourceRollDays(), sourceRollJudgedBy(), sourceRollWrite()), and leads to the membership's page. List settings opens the queue's settings in a modal, and
-    is drawn disabled where the person may not change them ($mayManage). Every form carries the filter and the page it was sent from, a note's form its
+    is drawn disabled where the person may not change them. Every form carries the filter and the page it was sent from, a note's form its
     idempotency key (App\Support\Admin\IdempotencyKeys), and an answer about an item no longer on this
     page is shown at the top of the items.
 
@@ -43,7 +43,7 @@
 <x-layouts.admin :title="QueueWords::title($queue, 2)">
     <x-page-header :title="QueueWords::title($queue, 2)" :back="route('admin.home')" back-label="Needs Attention">
         <x-slot:actions>
-            <x-permitted-action :when="$mayManage" label="List settings" testid="listSettings">
+            <x-permitted-action operation="changeQueue" label="List settings" testid="listSettings">
                 <a class="btn btn-outline-secondary" href="{{ route('admin.queues.settings', ['queueKey' => $queue->value]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Queues\ShowQueue::ITEMS }}" data-testid="listSettings">List settings</a>
             </x-permitted-action>
         </x-slot:actions>
@@ -93,11 +93,11 @@
                                     <p data-testid="itemRefundNotMade">{{ QueueWords::refundNotMade($item->refundNotMade) }}</p>
                                     <div class="btn-list mb-3">
                                         @if (QueueWords::refundsHere($item->refundNotMade))
-                                            <x-permitted-action :when="$mayRefund" label="Refund" testid="itemRefund">
+                                            <x-permitted-action operation="orderRefund" label="Refund" testid="itemRefund">
                                                 <a class="btn btn-primary" href="{{ route('admin.payments.refund', ['paymentId' => $item->record->id, ...RefundOfItem::query($item->refundNotMade)]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Queues\ShowQueue::ITEMS }}" data-testid="itemRefund">Refund</a>
                                             </x-permitted-action>
                                         @endif
-                                        <x-permitted-action :when="$mayRefund" label="Record a refund made outside" testid="itemOutsideRefund">
+                                        <x-permitted-action operation="recordOutsideRefund" label="Record a refund made outside" testid="itemOutsideRefund">
                                             <a class="btn btn-outline-primary" href="{{ route('admin.payments.outsideRefund', ['paymentId' => $item->record->id, ...RefundOfItem::query($item->refundNotMade)]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Queues\ShowQueue::ITEMS }}" data-testid="itemOutsideRefund">Record a refund made outside</a>
                                         </x-permitted-action>
                                     </div>

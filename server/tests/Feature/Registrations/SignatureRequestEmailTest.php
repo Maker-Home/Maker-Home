@@ -129,7 +129,7 @@ final class SignatureRequestEmailTest extends SignatureRequestsTestCase
     public function test_an_admin_who_takes_every_classes_attendance_sends_it_and_others_are_refused(): void
     {
         $at = $this->arrivedWaiting();
-        [$admin, $as] = $this->signedIn([Permission::EventsEventSubmitAttendance, Permission::EventsEventAttendanceEdit, Permission::EventsEventCheckInDelete, Permission::EventsEventCheckInEdit, Permission::EventsEventRosterView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [$admin, $as] = $this->signedIn([Permission::EventsEventSubmitAttendance, Permission::EventsEventAttendanceEdit, Permission::EventsEventCheckInDelete, Permission::EventsEventCheckInEdit, Permission::EventsEventRosterView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::EventsEventCheckInCreate, Permission::EventsEventRegistrationSearchView, Permission::EventsEventView, Permission::EventsCheckInSignatureRequestCreate]);
         $made = $this->email($at['checkInId'], $as)->assertStatus(201);
         $this->assertSame($admin->id, $this->stored(SignatureRequest::class)->where('public_id', (string) $made->json('id'))->sole()->made_by_person_id);
 
@@ -140,7 +140,7 @@ final class SignatureRequestEmailTest extends SignatureRequestsTestCase
         $this->answered($this->email($at['checkInId'], $this->signedIn(person: $otherTeacher)[1]), 404, 'an instructor of another class');
         $this->answered($this->email($at['checkInId'], $this->signedIn(person: $at['person'])[1]), 404, 'the attendee');
         $key = new Caller(CredentialType::IntegrationKey, integrationKeyId: $this->unknownId());
-        $this->assertInstanceOf(Refusal::class, $this->app->make(PermissionAnswer::class)->forRecord($key, Permission::EventsAttendanceTake, $this->checkInNow($at['checkInId'])), 'A key alone reaches no check-in.');
+        $this->assertInstanceOf(Refusal::class, $this->app->make(PermissionAnswer::class)->forRecord($key, [Permission::EventsCheckInSignatureRequestCreate, Permission::EventsCheckInSignatureRequestMineCreate], $this->checkInNow($at['checkInId'])), 'A key alone reaches no check-in.');
         $this->answered($this->press($at['checkInId'], $at['as'], body: ['delivery' => 'code', 'email' => 'someone@example.org']), 400, 'an address with a code')->assertJsonPath('error.code', 'malformed');
         $this->answered($this->email($at['checkInId'], $at['as'], 'not an address'), 400, 'a malformed address')->assertJsonPath('error.code', 'malformed');
         $this->assertSame($before, $this->stored(SignatureRequest::class)->count(), 'Nothing refused is stored.');

@@ -7,7 +7,7 @@
     its step, and the excuse that stands on it. An appeal that waits
     offers Excuse, the no-show's own box that asks the reason; End block, a box that asks the reason, while
     the block the no-show called for holds; and Decline, a box that asks the reason, sending $declineKey.
-    Each is drawn disabled where the person may not decide blocks ($mayDecide), saying so in the page's
+    Each is drawn disabled where the person may not make its call (excuseNoShow, endRegistrationBlock, declineNoShowAppeal), saying so in the page's
     words (ShowAppeal::NO_PERMISSION). Under them, the person's no-shows ($noShows) and blocks ($blocks),
     each or its refusal (admin.noShows.tables). Each act acts in place (public/assets/parts.js) and redraws
     the head, the facts and the history (ShowAppeal::WHOLE). Decline carries the appeal's version tag,
@@ -33,7 +33,7 @@
         <x-slot:actions>
             @if ($waits)
                 <div class="btn-list">
-                    <x-permitted-action :when="$mayDecide" label="Excuse" testid="appealExcuse" :words="ShowAppeal::NO_PERMISSION">
+                    <x-permitted-action operation="excuseNoShow" label="Excuse" testid="appealExcuse" :words="ShowAppeal::NO_PERMISSION">
                         <x-confirm-action id="appealExcuse" testid="appealExcuse" label="Excuse" tone="primary" title="Excuse this no-show?" confirm="Excuse" method="put"
                                           :action="route('admin.noShows.excuse', ['eventRegistrationId' => $registration->id])"
                                           :target="\App\Http\Controllers\Admin\NoShows\ShowAppeal::WHOLE"
@@ -46,7 +46,7 @@
                         </x-confirm-action>
                     </x-permitted-action>
                     @if ($blockHolds)
-                        <x-permitted-action :when="$mayDecide" label="End block" testid="appealEndBlock" :words="ShowAppeal::NO_PERMISSION">
+                        <x-permitted-action operation="endRegistrationBlock" label="End block" testid="appealEndBlock" :words="ShowAppeal::NO_PERMISSION">
                             <x-confirm-action id="appealEndBlock" testid="appealEndBlock" label="End block" title="End this block?" confirm="End block" method="put"
                                               :action="route('admin.noShows.end', ['registrationBlockId' => $appeal->block->id])"
                                               :target="\App\Http\Controllers\Admin\NoShows\ShowAppeal::WHOLE"
@@ -60,7 +60,7 @@
                             </x-confirm-action>
                         </x-permitted-action>
                     @endif
-                    <x-permitted-action :when="$mayDecide" label="Decline" testid="appealDecline" :words="ShowAppeal::NO_PERMISSION">
+                    <x-permitted-action operation="declineNoShowAppeal" label="Decline" testid="appealDecline" :words="ShowAppeal::NO_PERMISSION">
                         <x-confirm-action id="appealDecline" testid="appealDecline" label="Decline" title="Decline this appeal?" confirm="Decline"
                                           :action="route('admin.noShows.appeal.decline', ['noShowAppealId' => $appeal->id])"
                                           :target="\App\Http\Controllers\Admin\NoShows\ShowAppeal::WHOLE"

@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Documents;
 
-use App\Enums\Catalogue\Area;
-use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Integrations\PluginState;
 use App\Http\Requests\Documents\AddDocumentFileRequest;
@@ -24,7 +22,6 @@ use App\Services\Integrations\PluginRegistry;
 use App\Services\Permissions\RoleService;
 use App\Support\Files\FilesSettings;
 use App\Support\Integrations\InstalledPlugin;
-use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\RoleDefinition;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\DocumentFixture;
@@ -161,12 +158,7 @@ abstract class DocumentsTestCase extends MembershipsTestCase
      */
     protected function role(): Role
     {
-        $levels = [];
-        foreach (Area::cases() as $area) {
-            $levels[$area->value] = Level::None;
-        }
-
-        return $this->app->make(RoleService::class)->create(new RoleDefinition('Readers '.$this->ids->next()->value, new AreaLevels($levels), []));
+        return $this->app->make(RoleService::class)->create(new RoleDefinition('Readers '.$this->ids->next()->value, []));
     }
 
     /**

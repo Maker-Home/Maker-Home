@@ -19,7 +19,7 @@
         <x-page-header :title="$plan->name" :back="route('admin.plans.index')" back-label="Plans">
             {{ MembershipWords::price($plan->price, $plan->term) }}
             <x-slot:actions>
-                <x-permitted-action :when="$mayListPeople" label="People on this plan" testid="planMemberships">
+                <x-permitted-action operation="listPeople" label="People on this plan" testid="planMemberships">
                     <a class="btn btn-outline-secondary" href="{{ route('admin.people.index', ['planId' => $plan->id]) }}" data-testid="planMemberships">People on this plan</a>
                 </x-permitted-action>
             </x-slot:actions>
@@ -37,7 +37,7 @@
                     @include('admin.memberships.planFields', ['form' => 'plan', 'drawn' => true])
                     @include('admin.memberships.planAreasFields', ['form' => 'plan', 'choices' => $areaChoices, 'whyOff' => $mayManage && $mayViewAreas ? null : NoPermission::WORDS])
                     @include('admin.memberships.planHoursFields', ['form' => 'plan', 'whyOff' => $mayManage ? null : NoPermission::WORDS])
-                    <x-permitted-action :when="$mayManage" label="Save the plan" testid="savePlan" class="mt-3">
+                    <x-permitted-action operation="changePlan" label="Save the plan" testid="savePlan" class="mt-3">
                         <button type="submit" class="btn btn-primary mt-3" data-testid="savePlan">Save the plan</button>
                     </x-permitted-action>
                 </fieldset>

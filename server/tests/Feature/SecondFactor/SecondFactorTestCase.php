@@ -16,11 +16,9 @@ use App\Contracts\SettingsReader;
 use App\Contracts\SignIn\SignInSessions;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\HookName;
-use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Enums\SignIn\SignInFactor;
 use App\Models\People\Person;
-use App\Models\Permissions\RoleGrant;
 use App\Models\SignIn\SignInSession;
 use App\Services\Permissions\PermissionFunction;
 use App\Services\Permissions\RoleGrantService;
@@ -30,9 +28,6 @@ use App\Services\SecondFactor\SecondFactorService;
 use App\Services\SecondFactor\SessionRolePowers;
 use App\Services\SecondFactor\WrongAnswers;
 use App\Services\SignIn\SigningKeys;
-use App\Support\ActedBy;
-use App\Support\Permissions\AreaLevels;
-use App\Support\Permissions\RoleDefinition;
 use App\Support\PublicIdGenerator;
 use App\Support\Refusal;
 use App\Support\SettingDeclarations;
@@ -54,6 +49,7 @@ use Tests\Support\Api\ScriptedReauthentications;
 use Tests\Support\FakeActorContext;
 use Tests\Support\Integrations\StoppedClock;
 use Tests\Support\MemoryLogger;
+use Tests\Support\Roles\GivesPermissions;
 use Tests\Support\SecondFactor\ClockedAppCodes;
 use Tests\Support\StaticSettings;
 
@@ -69,6 +65,8 @@ use Tests\Support\StaticSettings;
  */
 abstract class SecondFactorTestCase extends ApiTestCase
 {
+    use GivesPermissions;
+
     protected RecordingHookAnnouncer $hooks;
 
     protected ScriptedReauthentications $reauthentications;
@@ -173,21 +171,15 @@ abstract class SecondFactorTestCase extends ApiTestCase
     }
 
     /**
-     * Give a person a role of this test's own: every area at none but those named, and the permissions
-     * apart given.
+     * Give a person a role of this test's own, holding exactly the permissions given: by default every
+     * permission of the members area.
      *
      * @param  Person  $person  The person.
-     * @param  array<string, Level>  $levels  Area value to level.
-     * @param  list<Permission>  $apart  The role's permissions apart.
+     * @param  ?list<Permission>  $permissions  The role's permissions; null for every one of the members area.
      */
-    protected function giveRole(Person $person, array $levels = [Area::Members->value => Level::Manage], array $apart = []): void
+    protected function giveRole(Person $person, ?array $permissions = null): void
     {
-        $all = [];
-        foreach (Area::cases() as $area) {
-            $all[$area->value] = $levels[$area->value] ?? Level::None;
-        }
-        $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Role '.$this->ids->next()->value, new AreaLevels($all), $apart));
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($person, $role, null, ActedBy::system()));
+        $this->grantPermissions($person, $permissions ?? self::everyPermissionOf([Area::Members]));
     }
 
     /**

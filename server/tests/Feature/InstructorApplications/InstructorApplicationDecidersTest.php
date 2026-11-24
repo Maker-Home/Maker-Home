@@ -32,7 +32,7 @@ final class InstructorApplicationDecidersTest extends InstructorApplicationsTest
         $course = $this->neededCourse();
         [$person, $as] = $this->member();
         [, $other] = $this->member();
-        [, $global] = $this->signedIn(Permission::cases());
+        [, $global] = $this->signedIn(self::everyPermissionARoleCanBeGiven());
         $body = ['courseId' => $course->public_id, 'note' => 'Me.'];
 
         $this->apply($person, $body, $other)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
@@ -83,7 +83,7 @@ final class InstructorApplicationDecidersTest extends InstructorApplicationsTest
         [$id, $person, $as] = $this->opened();
         [$other, , $asOther] = $this->opened();
         [, $admin] = $this->eventsAdmin();
-        [, $global] = $this->signedIn(Permission::cases());
+        [, $global] = $this->signedIn(self::everyPermissionARoleCanBeGiven());
 
         $this->withdraw($other, $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->withdraw($id, $asOther)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
@@ -120,13 +120,13 @@ final class InstructorApplicationDecidersTest extends InstructorApplicationsTest
         $this->assertSame($person->id, $this->applicationRecord($id)->person_id);
 
         [$second] = $this->opened();
-        $this->app->instance(PermissionAnswer::class, new WithholdingPermissionAnswer($this->app->make(PermissionAnswer::class), Permission::EventsCourseManage));
+        $this->app->instance(PermissionAnswer::class, new WithholdingPermissionAnswer($this->app->make(PermissionAnswer::class), Permission::EventsCourseInstructorCreate));
         foreach ($this->app->make(Router::class)->getRoutes()->getRoutes() as $route) {
             if ($route->getControllerClass() === AcceptInstructorApplication::class) {
                 $route->flushController();
             }
         }
-        $this->accept($second, $asAdmin)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', Permission::EventsCourseManage->value);
+        $this->accept($second, $asAdmin)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', Permission::EventsCourseInstructorCreate->value);
         $this->assertOpen($second, HookName::InstructorApplicationAccepted);
     }
 
@@ -147,10 +147,10 @@ final class InstructorApplicationDecidersTest extends InstructorApplicationsTest
     {
         [$id, $person, , $course] = $this->opened();
         $this->assertNull($course->instructor_certification_id);
-        [, $notDefining] = $this->signedIn([...array_values(array_filter(self::DECIDING, static fn (Permission $permission): bool => $permission !== Permission::CertificationsCertificationManage)), Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $notDefining] = $this->signedIn([...array_values(array_filter(self::DECIDING, static fn (Permission $permission): bool => $permission !== Permission::CertificationsCertificationCreate)), Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $certifications = $this->stored(Certification::class)->count();
 
-        $this->accept($id, $notDefining)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', Permission::CertificationsCertificationManage->value);
+        $this->accept($id, $notDefining)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', Permission::CertificationsCertificationCreate->value);
 
         $this->assertOpen($id, HookName::InstructorApplicationAccepted);
         $this->assertNull($this->stored(Course::class)->whereKey($course->id)->value('instructor_certification_id'));

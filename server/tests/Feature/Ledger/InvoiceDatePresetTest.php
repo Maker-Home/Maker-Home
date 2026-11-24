@@ -17,7 +17,7 @@ use Tests\Support\Lists\OrganizationDays;
 final class InvoiceDatePresetTest extends LedgerTestCase
 {
     /** What the list's callers hold. */
-    private const array LISTS = [Permission::MoneyInvoiceView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView];
+    private const array LISTS = [Permission::MoneyInvoiceView, Permission::MoneyAccountView, Permission::MembersPersonView];
 
     public function test_a_preset_lists_what_its_two_moments_list_and_steps_through_the_same_invoices(): void
     {

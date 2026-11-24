@@ -48,7 +48,7 @@ final readonly class SaveCertificationPermissions
     /**
      * Send it.
      *
-     * @param  Request  $request  The form: the levels, the extra permissions, where they reach and the key.
+     * @param  Request  $request  The form: the permissions, where they reach and the key.
      * @param  string  $certificationId  The certification's id, from the path.
      */
     public function __invoke(Request $request, string $certificationId): RedirectResponse
@@ -65,7 +65,7 @@ final readonly class SaveCertificationPermissions
         if ($etag === null) {
             return $this->outcome->untagged($request, 'setCertificationPermissions', CertificationPermissionsForm::FORM, $backTo);
         }
-        $set = $this->api->setCertificationPermissions($certificationId, new SetCertificationPermissionsRequest($sent->levels, $sent->apart, $sent->within),
+        $set = $this->api->setCertificationPermissions($certificationId, new SetCertificationPermissionsRequest($sent->permissions, $sent->within),
             $etag, FormInput::filled($request, IdempotencyKeys::FIELD) ?? $this->keys->forForm($request, CertificationPermissionsForm::FORM));
         if ($set instanceof Refusal) {
             return $this->outcome->refused($request, $set, 'setCertificationPermissions', CertificationPermissionsForm::FORM, $backTo, ['certificationId' => $certificationId]);

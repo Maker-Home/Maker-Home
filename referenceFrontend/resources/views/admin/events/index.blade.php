@@ -6,10 +6,10 @@
     Category and Meets, the rest under Add filter, sent by its one Apply; then Clear all. A refusal of a
     saved view's form is shown above the bar. $filtered says whether a
     filter is set, and $kept and $cursor are the address's filters and page, for the pager. New event and
-    Book an area open their form in a modal, and are drawn disabled where $mayManage says the person may
-    not manage events; each saves into the new event's page, so it is a page of its own. Posting defaults
+    Book an area open their form in a modal, and are drawn disabled where the person may
+    not call createEvent; each saves into the new event's page, so it is a page of its own. Posting defaults
     opens where each place posts a class and a general event by default (EVT-38) in a modal, drawn
-    disabled in the same way, and its save redraws the list's results under it. Each row names the event, which leads to its page carrying the list's address ($bar->from), so
+    disabled where the person may not call setEventPublisherDefaults, and its save redraws the list's results under it. Each row names the event, which leads to its page carrying the list's address ($bar->from), so
     that page steps through this list. A table that stacks on a phone. The run, set only by an event's
     All events of the run (EventList::RUN), is drawn above the bar as "One run" with Remove filter, a part
     of its own (ListBar::ELSEWHERE) whose link draws the list again in place.
@@ -26,13 +26,13 @@
     <x-page-header title="Events">
         Every event, drafts and private uses of an area among them, by when each first meets.
         <x-slot:actions>
-            <x-permitted-action :when="$mayManage" label="New event" testid="newEvent">
+            <x-permitted-action operation="createEvent" label="New event" testid="newEvent">
                 <a class="btn btn-primary" href="{{ route('admin.events.new') }}" data-mh-modal data-mh-page data-testid="newEvent">New event</a>
             </x-permitted-action>
-            <x-permitted-action :when="$mayManage" label="Book an area" testid="bookArea">
+            <x-permitted-action operation="createEvent" label="Book an area" testid="bookArea">
                 <a class="btn btn-outline-secondary" href="{{ route('admin.events.new', ['hold' => '1']) }}" data-mh-modal data-mh-page data-testid="bookArea">Book an area</a>
             </x-permitted-action>
-            <x-permitted-action :when="$mayManage" :label="\App\Support\Admin\Events\ListingWords::DEFAULTS" testid="postingDefaults">
+            <x-permitted-action operation="setEventPublisherDefaults" :label="\App\Support\Admin\Events\ListingWords::DEFAULTS" testid="postingDefaults">
                 <a class="btn btn-outline-secondary" href="{{ route('admin.events.postingDefaults') }}" data-mh-modal data-mh-target="{{ \App\Support\Admin\Lists\ListBar::RESULTS }}" data-testid="postingDefaults">{{ \App\Support\Admin\Events\ListingWords::DEFAULTS }}</a>
             </x-permitted-action>
         </x-slot:actions>
@@ -61,7 +61,7 @@
                     <x-empty icon="calendar-event" testid="noEvents">
                         No event yet. A new event starts as a draft, which nobody else sees until it is published.
                         <x-slot:action>
-                            <x-permitted-action :when="$mayManage" label="New event" testid="newEventEmpty">
+                            <x-permitted-action operation="createEvent" label="New event" testid="newEventEmpty">
                                 <a class="btn btn-primary" href="{{ route('admin.events.new') }}" data-mh-modal data-mh-page data-testid="newEventEmpty">New event</a>
                             </x-permitted-action>
                         </x-slot:action>

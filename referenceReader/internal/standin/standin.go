@@ -24,7 +24,7 @@
 //
 // A device's session is the server's: the state read names it while it is open, a rescan by its holder
 // ends it (on and off) or extends it (on only), another person's scan is refused as in use, and it ends
-// by itself at its limit. Ending one is PUT at paths.ToolSessions, answered as the server answers it.
+// by itself at its limit. Ending one is POST at paths.ToolSessions, answered as the server answers it.
 //
 // What a scene answers, by the scanned text, is the demonstration package's script (Play.Answer), and:
 //   - "scene:<name>": plays that scene, and is refused with two lines that name it, so the reader's
@@ -357,7 +357,11 @@ const checkPattern = "POST " + paths.Check
 func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc(checkPattern, s.keyed(s.check))
-	mux.HandleFunc("PUT "+paths.ToolSessions+"{id}"+paths.ToolSessionEndSuffix, s.keyed(s.end))
+	mux.HandleFunc("POST "+paths.ToolSessions+"{id}"+paths.ToolSessionEndSuffix, s.keyed(s.end))
+	// The server answers a method its path does not take as no such operation: 404 notFound.
+	mux.HandleFunc(paths.ToolSessions+"{id}"+paths.ToolSessionEndSuffix, func(w http.ResponseWriter, _ *http.Request) {
+		refuseCaller(w, "notFound", nil)
+	})
 	mux.HandleFunc("GET "+paths.State, s.keyed(s.state))
 	mux.HandleFunc("PUT "+paths.Health, s.keyed(s.health))
 	mux.HandleFunc("GET "+paths.ReleaseFiles+"{version}"+paths.StatementSuffix, s.keyed(s.releaseFile))
@@ -425,7 +429,7 @@ func refuseCaller(w http.ResponseWriter, code string, fields map[string]string) 
 	}
 	body := map[string]any{"error": map[string]any{"code": code, "message": "Refused by the stand-in server", "devMessage": "the stand-in refused this call as the server would", "fields": fields}}
 	if code == "permissionMissing" {
-		body["error"].(map[string]any)["permission"] = "access.check.start"
+		body["error"].(map[string]any)["permission"] = "access.access.check"
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
@@ -618,7 +622,7 @@ func (s *Server) state(w http.ResponseWriter, r *http.Request, version string) {
 	defer s.mu.Unlock()
 	s.expireDemonstration()
 	play := s.play
-	held := []string{"access.check.start"}
+	held := []string{"access.access.check", "access.toolSession.end"}
 	if refusesChecks(r, play) {
 		held = []string{}
 	}

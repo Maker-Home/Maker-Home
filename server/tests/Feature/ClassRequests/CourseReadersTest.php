@@ -66,7 +66,7 @@ final class CourseReadersTest extends ClassRequestsTestCase
     {
         $course = $this->course();
         [, $reader] = $this->signedIn();
-        [, $viewer] = $this->signedIn([Permission::EventsCourseView]);
+        [, $viewer] = $this->signedIn([Permission::EventsCourseView, Permission::EventsCourseInstructorView]);
 
         $read = (array) $this->callOperation('GET', '/api/v1/courses/'.$course->id, headers: $reader)->assertStatus(200)->json();
         $listed = $this->itemOf($reader, $course->id);
@@ -108,10 +108,10 @@ final class CourseReadersTest extends ClassRequestsTestCase
         $key = new Caller(CredentialType::IntegrationKey, integrationKeyId: $this->unknownId());
 
         foreach ([$link, $key] as $caller) {
-            $this->assertNotTrue($permissions->forRecord($caller, Permission::EventsCourseView, Permission::EventsCourseMineView, $record));
-            $this->assertSame([], $permissions->reachedThrough($caller, Permission::EventsCourseView, Permission::EventsCourseMineView, $record));
+            $this->assertNotTrue($permissions->forRecord($caller, Permission::EventsCourseMineView, $record));
+            $this->assertSame([], $permissions->reachedThrough($caller, Permission::EventsCourseMineView, $record));
         }
-        $this->assertTrue($permissions->forRecord($this->app->make(CallerFixture::class)->caller($person), Permission::EventsCourseView, Permission::EventsCourseMineView, $record));
+        $this->assertTrue($permissions->forRecord($this->app->make(CallerFixture::class)->caller($person), Permission::EventsCourseMineView, $record));
         $keyHeaders = $this->key([]);
         $this->callOperation('GET', '/api/v1/courses', headers: $keyHeaders)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('GET', '/api/v1/courses/'.$course->id, headers: $keyHeaders)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');

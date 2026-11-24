@@ -10,7 +10,6 @@ use App\Enums\Catalogue\CountedBy;
 use App\Enums\Catalogue\HoldingLimitType;
 use App\Enums\Catalogue\HookArea;
 use App\Enums\Catalogue\HookName;
-use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\QueueKey;
 use App\Enums\Catalogue\RateLimitClass;
@@ -26,11 +25,11 @@ use App\Enums\SignIn\SinglePurposeLinkType;
 use App\Enums\WorkingTable;
 use App\Enums\WorkingTableWriter;
 use App\Services\Contract\CatalogueBlock;
+use App\Services\Contract\ContractFiles;
 use App\Services\RateLimits\SourceLimiter;
 use App\Services\SignInPages\AddressFingerprints;
 use App\Support\Api\AddressFacts;
 use App\Support\Api\Caller;
-use App\Support\Permissions\LevelPermissions;
 use App\Support\Permissions\RoleDefinition;
 use App\Support\Permissions\StartingRoles;
 use App\Support\PublicId;
@@ -43,7 +42,7 @@ use Tests\TestCase;
 
 /**
  * What every catalogue value holds, so that one a part adds is whole (docs/design.md API-10, PRM-2,
- * PRM-14, R190): each has a meaning, each permission sits at a level or stands apart and is reachable, the
+ * PRM-14, R190): each has a meaning, each mine key is given by a relationship, the
  * two marks reach the contract, each scope of a link or a hand-over carries nothing of its person's, each
  * queue starts with a starting role, and the two classes now counted by target are counted so.
  */
@@ -51,7 +50,7 @@ final class CatalogueAdditionsTest extends TestCase
 {
     public function test_every_value_of_every_catalogue_that_carries_meanings_has_one(): void
     {
-        $block = $this->app->make(CatalogueBlock::class)->block();
+        $block = $this->app->make(CatalogueBlock::class)->block([]);
         foreach (['relationships', 'permissions', 'rateLimitClasses', 'reauthentication', 'scopes', 'visibilityClasses', 'queues', 'refusalCodes'] as $name) {
             $catalogue = $block[$name];
             $this->assertIsArray($catalogue);
@@ -85,19 +84,18 @@ final class CatalogueAdditionsTest extends TestCase
         }
     }
 
-    public function test_every_permission_sits_at_a_level_or_stands_apart_and_one_at_none_is_reached_another_way(): void
+    public function test_every_mine_key_is_given_by_a_relationship_and_a_household_payer_never_charges_anothers_invoice(): void
     {
         foreach (Permission::cases() as $permission) {
-            $this->assertTrue($permission->level() !== null || LevelPermissions::standsApart($permission), $permission->value);
-            if ($permission->level() === Level::None) {
-                $this->assertTrue($permission->relationships() !== [] || $permission->heldInGoodStanding(), "{$permission->value} is at none, so a relationship or good standing gives it.");
+            if ($permission->isMine()) {
+                $this->assertFalse($permission->roleMayHold(), $permission->value);
+                $this->assertNotSame([], $permission->builtInFor(), "{$permission->value} is a mine key, so a relationship gives it.");
             }
         }
-        $this->assertSame(Level::Edit, Permission::MoneyInvoicePay->level(), 'An admin who raises an invoice can charge it.');
-        $this->assertSame([Relationship::Own, Relationship::ScopeSubject], Permission::MoneyInvoicePay->relationships(), 'A household\'s payer never charges another person\'s invoice to their saved method.');
+        $this->assertSame([Relationship::Own, Relationship::ScopeSubject], Permission::MoneyInvoiceMinePay->builtInRelationships(), 'A household\'s payer never charges another person\'s invoice to their saved method.');
     }
 
-    public function test_charging_a_saved_method_is_held_by_the_system_admin_and_the_roles_at_money_edit_and_never_by_the_employee_role(): void
+    public function test_charging_a_saved_method_is_held_by_the_system_admin_and_three_starting_roles_and_never_by_the_employee_role(): void
     {
         $holders = [];
         foreach (StartingRoles::all() as $role) {
@@ -114,7 +112,7 @@ final class CatalogueAdditionsTest extends TestCase
     {
         $workers = [];
         foreach (StartingRoles::all() as $role) {
-            if (in_array(Permission::MoneyRecoveryWork, $role->gives(), true)) {
+            if (in_array(Permission::MoneyRecoveryCaseEdit, $role->gives(), true)) {
                 $workers[] = $role->name;
                 $this->assertContains(Permission::MoneyInvoicePay, $role->gives(), "{$role->name} works a case, so it can retry the charge under the permission that charges.");
             }
@@ -123,29 +121,24 @@ final class CatalogueAdditionsTest extends TestCase
         $this->assertSame(['System admin', 'Membership', 'Treasurer', 'Events'], $workers, 'The system admin has all permissions.');
     }
 
-    public function test_running_a_report_and_the_accounting_export_read_personal_data_and_a_refund_is_for_a_person_at_manage(): void
+    public function test_running_a_report_and_the_accounting_export_read_personal_data(): void
     {
-        $this->assertTrue(Permission::ReportsReportRun->readsPersonalData());
+        $this->assertTrue(Permission::ReportsReportRunCreate->readsPersonalData());
         $this->assertTrue(Permission::MoneyAccountingExportView->readsPersonalData());
-        $this->assertSame(Level::Manage, Permission::MoneyPaymentRefund->level());
-        $this->assertSame(Level::Edit, Permission::MoneyHeldPaymentAssign->level(), 'Giving a held payment to its member stays at edit; refunding it is asked under the refund.');
     }
 
     public function test_the_two_new_marks_reach_the_contracts_catalogue_and_good_standing_is_for_a_person_only(): void
     {
-        $catalogue = $this->app->make(CatalogueBlock::class);
         /** @var array<string, array<string, mixed>> $permissions */
-        $permissions = $catalogue->block()['permissions'];
+        $permissions = ContractFiles::read(dirname(base_path()).'/api/openapi.json')['x-catalogues']['permissions'];
 
         foreach (Permission::cases() as $permission) {
             $entry = $permissions[$permission->value];
             $this->assertSame($permission->heldInGoodStanding(), $entry['heldInGoodStanding'] ?? false, $permission->value);
             $this->assertSame(array_map(static fn (HoldingLimitType $type): string => $type->value, $permission->mayBeLimitedTo()), $entry['mayBeLimitedTo'] ?? [], $permission->value);
-            if ($permission->heldInGoodStanding() && $permission->readsPersonalData()) {
-            }
         }
         $this->assertTrue($permissions[Permission::MembersWebsiteDirectoryView->value]['heldInGoodStanding'] ?? false);
-        $this->assertSame(['mailingList'], $permissions[Permission::MessagesBroadcastSend, Permission::MessagesAnnouncementCreate, Permission::MessagesAnnouncementDelete, Permission::MessagesAnnouncementEdit, Permission::MessagesBroadcastCancelSend->value]['mayBeLimitedTo'] ?? null);
+        $this->assertSame(['mailingList'], $permissions[Permission::MessagesBroadcastSend->value]['mayBeLimitedTo'] ?? null);
     }
 
     public function test_money_is_seen_by_its_payer_and_the_adults_of_the_account_and_never_by_a_child(): void
@@ -153,7 +146,7 @@ final class CatalogueAdditionsTest extends TestCase
         $this->assertSame([Relationship::Own, Relationship::Payer, Relationship::HouseholdAdult], VisibilityClass::Money->seenThrough());
         $this->assertNotContains(Relationship::HouseholdUnder18, VisibilityClass::Money->seenThrough());
         $this->assertNotContains(Relationship::Child, VisibilityClass::Money->seenThrough());
-        $this->assertSame(Permission::MoneyAccountView, Permission::MoneyAccountMineView, VisibilityClass::Money->seenWith());
+        $this->assertSame(Permission::MoneyAccountView, VisibilityClass::Money->seenWith());
     }
 
     public function test_the_scope_of_a_link_or_a_hand_over_carries_no_roles_reaches_nobody_else_and_gives_no_reauthentication(): void

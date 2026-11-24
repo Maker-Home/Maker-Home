@@ -31,8 +31,9 @@ final class ScheduledJobTagsTest extends JobsTestCase
     public function test_removing_a_job_is_refused_without_the_tag_and_from_a_stale_one_and_taken_from_the_current_one(): void
     {
         [$adminId, $as] = $this->person();
-        $this->permissions->hold($adminId, Permission::SystemJobSchedule);
-        $this->permissions->hold($adminId, Permission::SystemJobView);
+        $this->permissions->hold($adminId, Permission::SystemScheduledJobCreate);
+        $this->permissions->hold($adminId, Permission::SystemScheduledJobDelete);
+        $this->permissions->hold($adminId, Permission::SystemScheduledJobView);
         $this->reauthentications->given = true;
         $writes = ['removeScheduledJob' => [
             'record' => function () use ($adminId, $as): string {

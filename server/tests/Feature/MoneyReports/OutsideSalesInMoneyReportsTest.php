@@ -104,7 +104,7 @@ final class OutsideSalesInMoneyReportsTest extends PaymentReportsTestCase
 
         $board = $this->boardIncome($first, $first);
         $this->assertSame(['Donation' => 500, 'Fee' => 5000, 'Sales at a register' => 1360, 'Tax collected at a register' => 140, 'Total' => 7000], array_map(static fn (array $line): int => $line[0], $board));
-        $this->assertSame([Permission::MoneyOutsideSaleView, Permission::MoneyChargeView, Permission::MoneyPaymentView, Permission::MoneyRefundOrderView, Permission::MoneyOutsideSaleView, Permission::MoneyOutsideSaleView, Permission::MoneyOutsideSaleView], array_values(array_map(static fn (array $line): ?Permission => $line[1], $board)), 'The total over the register\'s lines asks their permission too.');
+        $this->assertSame([Permission::MoneyOutsideSaleView, Permission::MoneyPaymentView, Permission::MoneyOutsideSaleView, Permission::MoneyOutsideSaleView, Permission::MoneyOutsideSaleView], array_values(array_map(static fn (array $line): ?Permission => $line[1], $board)), 'The total over the register\'s lines asks their permission too.');
 
         // In the next month, 800 of it is given back: 56 of its tax and the whole of its donation.
         $this->travelTo(CarbonImmutable::now()->addMonthsNoOverflow(1)->setDay(15));
@@ -214,7 +214,7 @@ final class OutsideSalesInMoneyReportsTest extends PaymentReportsTestCase
         $this->sell($plugin, 1000, tax: 70);
         $period = ['from' => $first, 'to' => $first];
 
-        // A role holds every permission of its level of an area, so only a key can hold the one without the other.
+        // A key holds the one without the other.
         $without = $this->keyWith([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MoneyChargeView, Permission::MoneyPaymentView, Permission::MoneyRefundOrderView]);
         $told = $this->callOperation('POST', '/api/v1/reports/incomeByType/runs', $period, $without)->assertStatus(202);
         $this->assertAnswersAsDeclared($told);

@@ -8,8 +8,6 @@ use App\Contracts\Notifications\Notifier;
 use App\Contracts\People\SignInAddresses;
 use App\Contracts\Permissions\SystemAdmins;
 use App\Contracts\SettingsReader;
-use App\Enums\Catalogue\Area;
-use App\Enums\Catalogue\Level;
 use App\Enums\People\SignInAddressOutcome;
 use App\Jobs\IntegrationKeys\SendKeySummaries;
 use App\Models\Notifications\Message;
@@ -55,7 +53,7 @@ final class KeySummariesTest extends IntegrationKeysTestCase
     #[Group('slow')]
     public function test_the_keys_made_and_given_a_new_secret_are_named_to_each_system_admin_once_the_next_morning(): void
     {
-        $admin = $this->admin([Area::System->value => Level::Manage]);
+        $admin = $this->admin();
         $this->app->make(SystemAdmins::class)->make($admin['person']);
         $made = $this->makeKey($admin['headers'], ['system.integrationKey.view']);
         $replaced = $this->makeKey($admin['headers'], ['system.integrationKey.view']);
@@ -77,7 +75,7 @@ final class KeySummariesTest extends IntegrationKeysTestCase
 
     public function test_a_day_with_no_key_made_or_replaced_sends_nothing(): void
     {
-        $admin = $this->admin([Area::System->value => Level::Manage]);
+        $admin = $this->admin();
         $this->app->make(SystemAdmins::class)->make($admin['person']);
         $this->travelTo(CarbonImmutable::now('UTC')->addDay()->startOfDay()->addHours(KeySummaries::SENT_FROM_HOUR + 1));
 
@@ -165,7 +163,7 @@ final class KeySummariesTest extends IntegrationKeysTestCase
     #[Group('slow')]
     public function test_an_admin_a_run_cannot_reach_is_handed_it_by_a_later_run(): void
     {
-        $admin = $this->admin([Area::System->value => Level::Manage]);
+        $admin = $this->admin();
         $this->app->make(SystemAdmins::class)->make($admin['person']);
         $this->makeKey($admin['headers'], ['system.integrationKey.view']);
         $notifier = new NotYetNotifier($this->app->make(Notifier::class));
@@ -210,7 +208,7 @@ final class KeySummariesTest extends IntegrationKeysTestCase
     #[Group('slow')]
     public function test_an_address_nobody_confirmed_is_told_the_short_ids_and_counts_and_no_name(): void
     {
-        $admin = $this->admin([Area::System->value => Level::Manage]);
+        $admin = $this->admin();
         // A person who signs in is written to at their sign-in address or one they confirmed (MEM-21), so
         // the address nobody confirmed is that of a system admin with no sign-in.
         $unconfirmed = $this->app->make(PersonFixture::class)->person();
@@ -280,7 +278,7 @@ final class KeySummariesTest extends IntegrationKeysTestCase
      */
     private function systemAdmin(): array
     {
-        $admin = $this->admin([Area::System->value => Level::Manage]);
+        $admin = $this->admin();
         $this->app->make(SystemAdmins::class)->make($admin['person']);
         $address = (string) (new ContactPoint)->newQuery()->where('person_id', $admin['person']->id)->where('for_messages', true)->where('type', 'email')->value('value');
         $this->assertSame(SignInAddressOutcome::Changed, $this->app->make(SignInAddresses::class)->changeOwn($admin['person'], $address));

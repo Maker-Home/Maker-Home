@@ -42,7 +42,7 @@ final class PersonTagsTest extends KeyActsTestCase
     private ?array $other = null;
 
     /** What the caller who reads and writes people holds. */
-    private const array WRITER = [Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersPersonEdit, Permission::MembersPersonSendEmailConfirmationLink, Permission::MembersDateOfBirthEdit, Permission::MembersLegalNameEdit, Permission::MembersPersonSuspend, Permission::MembersPersonReinstate, Permission::MembersPersonMerge, Permission::MembersPersonMergeWithSignIn];
+    private const array WRITER = [Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersPersonEdit, Permission::MembersDateOfBirthView, Permission::MembersDateOfBirthEdit, Permission::MembersLegalNameEdit, Permission::MembersPersonSuspend, Permission::MembersPersonReinstate, Permission::MembersPersonMerge, Permission::MembersPersonMergeWithSignIn];
 
     /**
      * @return list<class-string>
@@ -71,7 +71,7 @@ final class PersonTagsTest extends KeyActsTestCase
     public function test_a_personal_token_and_an_integration_key_are_held_to_the_tag_as_a_person_is(): void
     {
         [, $token] = $this->withPersonalToken(self::WRITER);
-        $key = $this->key([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersPersonEdit, Permission::MembersPersonSendEmailConfirmationLink]);
+        $key = $this->key([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersPersonEdit]);
 
         $this->assertGuardedFor($this->writes()['changePerson'], $token, 'A personal token');
         $this->assertGuardedFor($this->writes()['changePerson'], ['MH-Integration-Key' => $key->text->text()], 'An integration key');
@@ -79,7 +79,7 @@ final class PersonTagsTest extends KeyActsTestCase
 
     public function test_a_caller_not_shown_a_persons_age_is_refused_it_and_the_age_kept(): void
     {
-        $key = ['MH-Integration-Key' => $this->key([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersPersonEdit, Permission::MembersPersonSendEmailConfirmationLink, Permission::MembersDateOfBirthEdit, Permission::MembersLegalNameEdit])->text->text()];
+        $key = ['MH-Integration-Key' => $this->key([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersPersonEdit, Permission::MembersDateOfBirthEdit, Permission::MembersLegalNameEdit])->text->text()];
         $person = $this->people->person();
         $read = '/api/v1/people/'.$person->public_id;
         $born = $person->date_of_birth;
@@ -91,11 +91,11 @@ final class PersonTagsTest extends KeyActsTestCase
 
     public function test_a_caller_who_may_not_save_an_age_is_told_the_permission_before_whether_they_are_shown_it(): void
     {
-        $key = ['MH-Integration-Key' => $this->key([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersPersonEdit, Permission::MembersPersonSendEmailConfirmationLink])->text->text()];
+        $key = ['MH-Integration-Key' => $this->key([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersPersonEdit])->text->text()];
         $person = $this->people->person();
         $read = '/api/v1/people/'.$person->public_id;
 
-        $this->callOperation('PATCH', $read, ['statedAge' => 'adult'], $this->withTagOf($read, $key))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'members.person.correct');
+        $this->callOperation('PATCH', $read, ['statedAge' => 'adult'], $this->withTagOf($read, $key))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'members.dateOfBirth.edit');
         $this->assertNull($this->stored(Person::class)->whereKey($person->id)->sole()->stated_age);
     }
 

@@ -30,7 +30,7 @@
                 @include('admin.people.accessCardsCard')
                 @include('admin.people.badgeCard')
                 <div data-testid="scans">
-                    <x-permitted-action :when="$mayViewScans" label="Scans at doors and machines" testid="scansLink">
+                    <x-permitted-action operation="listAccessRecords" label="Scans at doors and machines" testid="scansLink">
                         <a class="btn btn-outline-secondary" href="{{ route('admin.accessRecords', ['personId' => $person->id, 'action' => \App\ApiClient\AccessAction::Start->value]) }}" data-testid="scansLink">Scans at doors and machines</a>
                     </x-permitted-action>
                 </div>

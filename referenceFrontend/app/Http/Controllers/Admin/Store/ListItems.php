@@ -5,10 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Store;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
-use App\Services\Admin\CurrentPerson;
 use App\Support\Admin\FormInput;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
@@ -30,13 +28,11 @@ final readonly class ListItems
 
     /**
      * @param  ApiClient  $api  The API.
-     * @param  CurrentPerson  $access  What the person may do.
      * @param  AdminAnswers  $pages  The page when the API refuses.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
         private ApiClient $api,
-        private CurrentPerson $access,
         private AdminAnswers $pages,
         private Factory $views,
     ) {}
@@ -57,7 +53,6 @@ final readonly class ListItems
         return new Response($this->views->make('admin.store.index', [
             'items' => $items,
             'cursor' => $cursor,
-            'mayManage' => $this->access->holds(PermissionKey::MoneyItemManage),
         ])->render());
     }
 }

@@ -124,7 +124,7 @@ type endRequest struct {
 // EndedAtFormat is how the moment a session ended is written: RFC 3339 in UTC, to the millisecond.
 const EndedAtFormat = "2006-01-02T15:04:05.000Z07:00"
 
-// End tells the server a session this reader opened has ended (ACC-9): PUT
+// End tells the server a session this reader opened has ended (ACC-9): POST
 // /api/v1/toolSessions/{id}/end with the reason and the moment, answered 204. A session that is not
 // this key's or not there (404, or the code notFound), and an end the server cannot read (400
 // malformed), are answered core.ErrEndNotTaken beside the refusal, since sending it again would change
@@ -134,7 +134,7 @@ func (c *Client) End(ctx context.Context, sessionID, reason string, endedAt time
 	if err != nil {
 		return fmt.Errorf("writing the end of a session: %w", err)
 	}
-	err = c.call(ctx, http.MethodPut, paths.ToolSessions+url.PathEscape(sessionID)+paths.ToolSessionEndSuffix, body, nil)
+	err = c.call(ctx, http.MethodPost, paths.ToolSessions+url.PathEscape(sessionID)+paths.ToolSessionEndSuffix, body, nil)
 	var status *StatusError
 	if errors.As(err, &status) && (status.Status == http.StatusNotFound || status.Code == "notFound" || status.Status == http.StatusBadRequest || status.Code == "malformed") {
 		return fmt.Errorf("%w: %w", core.ErrEndNotTaken, err)
@@ -304,7 +304,7 @@ func demonstrationNamed(raw json.RawMessage) (string, time.Time) {
 }
 
 // CheckPermission is the permission a key must hold for the reader to make the access check.
-const CheckPermission = "access.check.start"
+const CheckPermission = "access.access.check"
 
 // screen is a waiting screen as the server sends it. A value is one line of text, and anything else is
 // dropped. Nothing in it can fail the read: a screen that cannot be read is no screen.

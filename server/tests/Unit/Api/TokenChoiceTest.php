@@ -26,10 +26,10 @@ final class TokenChoiceTest extends TestCase
         $read = self::token([TokenScope::EventsRead]);
         $change = self::token([TokenScope::EventsChange]);
 
-        $this->assertTrue(TokenChoice::admits($read, Permission::EventsEventRegistrationView, Permission::EventsEventRegistrationMineView, false));
-        $this->assertFalse(TokenChoice::admits($read, Permission::EventsRegistrationRegister, true));
-        $this->assertTrue(TokenChoice::admits($change, Permission::EventsEventRegistrationView, Permission::EventsEventRegistrationMineView, false), 'Changing includes reading.');
-        $this->assertTrue(TokenChoice::admits($change, Permission::EventsRegistrationRegister, true));
+        $this->assertTrue(TokenChoice::admits($read, Permission::EventsEventRegistrationView, false));
+        $this->assertFalse(TokenChoice::admits($read, Permission::EventsEventRegistrationMineCreate, true));
+        $this->assertTrue(TokenChoice::admits($change, Permission::EventsEventRegistrationView, false), 'Changing includes reading.');
+        $this->assertTrue(TokenChoice::admits($change, Permission::EventsEventRegistrationMineCreate, true));
         $this->assertFalse(TokenChoice::admits($change, Permission::MoneyInvoicePay, true));
         $this->assertFalse(TokenChoice::admits($change, Permission::MembersPersonView, false), 'Another area is not given.');
     }
@@ -46,9 +46,9 @@ final class TokenChoiceTest extends TestCase
         $this->assertNull(TokenChoice::refusal(self::token([TokenScope::MembersRead, TokenScope::RolePowers]), Permission::MembersDateOfBirthView, false));
         $this->assertNull(TokenChoice::refusal(self::token([TokenScope::MembersRead]), Permission::MembersPersonView, false), 'A relationship gives it, so no role is asked.');
         $this->assertTrue(TokenChoice::needsRolePowers(Permission::MembersDateOfBirthView));
-        $this->assertTrue(TokenChoice::needsRolePowers(Permission::SystemQueueWork), 'Only a role held gives queueRole.');
+        $this->assertTrue(TokenChoice::needsRolePowers(Permission::SystemQueueItemMineTake), 'Only a role held gives queueRole.');
         $this->assertFalse(TokenChoice::needsRolePowers(Permission::MembersWebsiteDirectoryView), 'Good standing is the person\'s.');
-        $this->assertFalse(TokenChoice::needsRolePowers(Permission::EventsRegistrationRegister));
+        $this->assertFalse(TokenChoice::needsRolePowers(Permission::EventsEventRegistrationMineCreate));
     }
 
     public function test_a_caller_that_is_not_a_narrowed_token_is_held_to_the_scopes_declared_alone(): void
@@ -61,9 +61,9 @@ final class TokenChoiceTest extends TestCase
         $this->assertNull(TokenChoice::refusal($everything, Permission::MoneyInvoicePay, true));
         $this->assertTrue(TokenChoice::admits($key, Permission::MoneyInvoicePay, true), 'A key alone consults no scope.');
         $this->assertTrue(TokenChoice::admits(Caller::nobody(), Permission::MoneyInvoicePay, true));
-        $this->assertFalse(TokenChoice::admits($link, Permission::MembersRecurringItemTake, true));
-        $this->assertTrue(TokenChoice::admits($link, Permission::MembersRecurringItemTake, true, TokenScope::Everything, TokenScope::StopDonationLink));
-        $this->assertFalse(TokenChoice::admits(self::token([TokenScope::MembersChange]), Permission::MembersRecurringItemTake, true, TokenScope::StopDonationLink), 'A choice reaches only what takes everything.');
+        $this->assertFalse(TokenChoice::admits($link, Permission::MembersRecurringItemMineTake, true));
+        $this->assertTrue(TokenChoice::admits($link, Permission::MembersRecurringItemMineTake, true, TokenScope::Everything, TokenScope::StopDonationLink));
+        $this->assertFalse(TokenChoice::admits(self::token([TokenScope::MembersChange]), Permission::MembersRecurringItemMineTake, true, TokenScope::StopDonationLink), 'A choice reaches only what takes everything.');
         $this->assertFalse(TokenChoice::isNarrowed($everything));
         $this->assertFalse(TokenChoice::isNarrowed(self::token([TokenScope::Everything, TokenScope::MembersRead])), 'A token that carries everything is not narrowed.');
         $this->assertFalse(TokenChoice::isNarrowed($key));

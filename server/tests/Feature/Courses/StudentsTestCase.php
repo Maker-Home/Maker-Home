@@ -5,8 +5,6 @@ declare(strict_types=1);
 namespace Tests\Feature\Courses;
 
 use App\Contracts\SignIn\SignInSessions;
-use App\Enums\Catalogue\Area as PermissionArea;
-use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Courses\RosterScope;
@@ -29,7 +27,6 @@ use App\Support\ActedBy;
 use App\Support\Certifications\CertificationFacts;
 use App\Support\Certifications\CertificationPermissionSet;
 use App\Support\Courses\CourseChange;
-use App\Support\Permissions\AreaLevels;
 use App\Support\Refusal;
 use App\Support\Requirements\RequirementToSet;
 use Illuminate\Testing\TestResponse;
@@ -114,17 +111,12 @@ abstract class StudentsTestCase extends AttendanceTestCase
      * Have a course's instructor certification carry permissions within the course, as a system admin sets them.
      *
      * @param  Course  $course  The course, with an instructor on its list.
-     * @param  array<string, Level>  $levels  Its level in some areas, by the area's key; none in every other.
-     * @param  list<Permission>  $apart  The permissions apart it carries.
+     * @param  list<Permission>  $permissions  The permissions it carries.
      */
-    protected function carries(Course $course, array $levels, array $apart): void
+    protected function carries(Course $course, array $permissions): void
     {
         $certification = $this->stored(Certification::class)->whereKey($this->stored(Course::class)->whereKey($course->id)->sole()->instructor_certification_id)->sole();
-        $all = [];
-        foreach (PermissionArea::cases() as $area) {
-            $all[$area->value] = $levels[$area->value] ?? Level::None;
-        }
-        $set = $this->app->make(CertificationPermissions::class)->set($certification, new CertificationPermissionSet(new AreaLevels($all), $apart, GivenWithin::Course), ActedBy::system());
+        $set = $this->app->make(CertificationPermissions::class)->set($certification, new CertificationPermissionSet($permissions, GivenWithin::Course), ActedBy::system());
         $this->assertNotInstanceOf(Refusal::class, $set);
     }
 

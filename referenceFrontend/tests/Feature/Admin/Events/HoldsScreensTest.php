@@ -20,7 +20,7 @@ final class HoldsScreensTest extends EventsScreenTestCase
 {
     public function test_an_admin_who_may_see_registrations_sees_each_hold_with_release_disabled(): void
     {
-        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventPurchaseView, PermissionKey::EventsEventRegistrationView, PermissionKey::EventsEventWaitlistEntryView);
+        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventPurchaseView, PermissionKey::EventsEventRegistrationView, PermissionKey::EventsEventRosterView, PermissionKey::EventsEventWaitlistEntryView);
         $this->scriptPage();
 
         $page = $this->get('/admin/events/'.self::EVENT)->assertOk();
@@ -28,7 +28,7 @@ final class HoldsScreensTest extends EventsScreenTestCase
         $page->assertSeeInOrder(['Seats being held', 'Seats', 'Since', 'Until', 'Paying', '3', 'No', '1', 'Yes']);
         self::assertControlDisabled($page, 'letHoldGo');
         $page->assertDontSee('/purchases/', false);
-        $this->assertControlsDisabledNotLeftOut('/admin/events/'.self::EVENT, [PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventPurchaseView, PermissionKey::EventsEventRegistrationView, PermissionKey::EventsEventWaitlistEntryView], function (): void {
+        $this->assertControlsDisabledNotLeftOut('/admin/events/'.self::EVENT, [PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventPurchaseView, PermissionKey::EventsEventRegistrationView, PermissionKey::EventsEventRosterView, PermissionKey::EventsEventWaitlistEntryView], function (): void {
             $this->scriptPage();
             $this->api->fallback('GET', '/api/v1/courses/'.self::COURSE.'/instructors', 200, A::list([['etag' => '"r93ff465696a373a03886c80d6b9225e0"', 'person' => A::personSummary('blake', 'Blake Example'), 'active' => true]]));
         });
@@ -37,7 +37,7 @@ final class HoldsScreensTest extends EventsScreenTestCase
 
     public function test_an_admin_who_may_manage_registrations_lets_a_hold_go(): void
     {
-        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventPurchaseView, PermissionKey::EventsEventRegistrationView, PermissionKey::EventsEventWaitlistEntryView, PermissionKey::EventsEventPurchaseDelete, PermissionKey::EventsEventRegistrationCreate);
+        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventPurchaseView, PermissionKey::EventsEventRegistrationView, PermissionKey::EventsEventRosterView, PermissionKey::EventsEventWaitlistEntryView, PermissionKey::EventsEventPurchaseDelete, PermissionKey::EventsEventRegistrationCreate);
         $this->scriptPage();
         $html = (string) $this->get('/admin/events/'.self::EVENT)->assertOk()->getContent();
         $this->assertSame(2, substr_count($html, 'data-testid="letHoldGo"'));
@@ -53,7 +53,7 @@ final class HoldsScreensTest extends EventsScreenTestCase
 
     public function test_a_refused_let_go_is_drawn_in_the_servers_words(): void
     {
-        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventPurchaseView, PermissionKey::EventsEventRegistrationView, PermissionKey::EventsEventWaitlistEntryView, PermissionKey::EventsEventPurchaseDelete, PermissionKey::EventsEventRegistrationCreate);
+        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventPurchaseView, PermissionKey::EventsEventRegistrationView, PermissionKey::EventsEventRosterView, PermissionKey::EventsEventWaitlistEntryView, PermissionKey::EventsEventPurchaseDelete, PermissionKey::EventsEventRegistrationCreate);
         $this->api->answer('DELETE', '/api/v1/events/'.self::EVENT.'/purchases/'.A::id('paying'), 409, A::refusal('paymentUnderWay', 'The payment for this is still going through. Wait for it to finish.'));
 
         $this->post('/admin/events/'.self::EVENT.'/holds/'.A::id('paying').'/cancellation')->assertRedirect('http://localhost/admin/events/'.self::EVENT);
@@ -64,7 +64,7 @@ final class HoldsScreensTest extends EventsScreenTestCase
 
     public function test_an_admin_who_may_not_see_registrations_sees_no_holds_and_nothing_is_asked(): void
     {
-        $this->holding(PermissionKey::EventsEventViewAll);
+        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed());
 
         $this->get('/admin/events/'.self::EVENT)->assertOk()->assertDontSee('Seats being held');

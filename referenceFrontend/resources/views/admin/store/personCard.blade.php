@@ -4,7 +4,7 @@
     admin may not see holdings, which draws nothing. Each row names the item with a link to the holding, the
     unit, where it stands, its last paid day and what comes next; under the item, what it is included with, or
     that it is no longer included and until when it is kept (IncludedWords::adminLine). Assign item opens its form in a modal,
-    and is drawn disabled, with the kit's sentence, for a person who may not assign items ($mayGive). The card
+    and is drawn disabled, with the kit's sentence, for a person who may not assign items. The card
     is a part of the person's page (personRecurring): the modal's save, which may charge the saved card of the
     person who pays and may ask the admin to confirm it is them, is sent once and closes into the card
     redrawn, with its sentence as the notice.
@@ -18,7 +18,7 @@
         <div class="card-header">
             <h2 class="card-title" id="recurringItemsTitle">Recurring</h2>
             <div class="card-actions">
-                <x-permitted-action :when="$mayGive" label="Assign item" testid="giveItem">
+                <x-permitted-action operation="assignItem" label="Assign item" testid="giveItem">
                     <a class="btn btn-outline-primary" href="{{ route('admin.people.items.create', ['personId' => $personId]) }}" data-mh-modal data-mh-target="personRecurring" data-testid="giveItem">Assign item</a>
                 </x-permitted-action>
             </div>

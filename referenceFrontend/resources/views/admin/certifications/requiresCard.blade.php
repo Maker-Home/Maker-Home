@@ -23,7 +23,6 @@
 --}}
 @inject('access', 'App\Services\Admin\CurrentPerson')
 @use('App\ApiClient\HardwareLocationType')
-@use('App\ApiClient\PermissionKey')
 @use('App\Http\Controllers\Admin\Certifications\RemoveRequirement')
 @use('App\Services\Admin\PlaceRequirements')
 @use('App\Support\Admin\PlaceWords')
@@ -35,7 +34,8 @@
         $own = PlaceRequirements::ownRows($place);
         $above = PlaceRequirements::fromAbove($place);
         $changeable = ! $place->retired;
-        $links = $access->holds(PermissionKey::CertificationsCertificationView)
+        $setOperation = $area ? 'setAreaRequirements' : 'setToolRequirements';
+        $links = $access->mayCall('readCertification')
             ? array_column(array_map(static fn ($requirement): array => [$requirement->certification->id, route('admin.certifications.show', ['certificationId' => $requirement->certification->id])], [...$own, ...$above]), 1, 0)
             : [];
     @endphp
@@ -44,7 +44,7 @@
             <h2 class="card-title" id="placeRequiresTitle">Requires</h2>
             @if ($changeable)
                 <div class="card-actions">
-                    <x-permitted-action :when="$mayManage" label="Add" testid="addRequirement">
+                    <x-permitted-action :operation="$setOperation" label="Add" testid="addRequirement">
                         <a class="btn btn-outline-primary" href="{{ route($routes.'requirements.new', ['placeId' => $place->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Places\ShowPlace::REQUIRES }}" data-testid="addRequirement">Add</a>
                     </x-permitted-action>
                 </div>
@@ -69,7 +69,7 @@
                         <td data-testid="requirementRequired">{{ $area ? ($requirement->required ? 'Yes' : 'No') : 'This tool' }}</td>
                         @if ($changeable)
                             <td>
-                                <x-permitted-action :when="$mayManage" label="Remove" testid="removeRequirement" small>
+                                <x-permitted-action :operation="$setOperation" label="Remove" testid="removeRequirement" small>
                                     <x-confirm-action :id="'removeRequirement'.$loop->index" testid="removeRequirement" label="Remove" small :title="'Remove '.$requirement->certification->name.' from '.$place->name.'?'" confirm="Remove it" method="delete" :target="\App\Http\Controllers\Admin\Places\ShowPlace::REQUIRES"
                                                       :action="route($routes.'requirements.remove', ['placeId' => $place->id, 'certificationId' => $requirement->certification->id])"
                                                       :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Admin\Certifications\RemoveRequirement::FORM, $place->etag)">
@@ -106,7 +106,7 @@
                     <h3 class="card-title mb-0" id="areaRequirementsTitle">Requirements</h3>
                     @if ($area && $changeable)
                         <div class="ms-auto">
-                            <x-permitted-action :when="$mayManage" label="Edit requirements" testid="editAreaRequirements">
+                            <x-permitted-action operation="setAreaRequirements" label="Edit requirements" testid="editAreaRequirements">
                                 <a class="btn btn-outline-primary" href="{{ route('admin.areas.requirements.edit', ['placeId' => $place->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Places\ShowPlace::REQUIRES }}" data-testid="editAreaRequirements">Edit requirements</a>
                             </x-permitted-action>
                         </div>

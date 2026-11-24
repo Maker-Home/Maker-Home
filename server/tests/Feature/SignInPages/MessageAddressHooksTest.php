@@ -12,7 +12,7 @@ use App\Contracts\People\PersonMerger;
 use App\Contracts\People\PersonRecords;
 use App\Contracts\People\SignInAddresses;
 use App\Contracts\People\Suspensions;
-use App\Enums\Catalogue\Level;
+use App\Enums\Catalogue\Area;
 use App\Models\People\Person;
 use App\Support\Hooks\HookQueue;
 use App\Support\People\NewPerson;
@@ -64,7 +64,7 @@ final class MessageAddressHooksTest extends PeopleOperationsTestCase
 
     public function test_a_person_made_with_an_address_through_the_api_is_sent_one_link(): void
     {
-        $as = $this->signedIn($this->staff(Level::Edit));
+        $as = $this->signedIn($this->staff(self::everyPermissionOf([Area::Members])));
         $typed = 'made-'.Str::lower(Str::random(10)).'@example.org';
 
         $this->callOperation('POST', '/api/v1/people', ['legalName' => 'Sample Person', 'email' => $typed], $as)->assertStatus(201);

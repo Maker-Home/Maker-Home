@@ -30,7 +30,7 @@ final class PluginTagsTest extends IntegrationsTestCase
     use GuardedWrites;
 
     /** What an admin who opens a plugin's page and keeps it holds. */
-    private const array KEEPER = [Permission::SystemPluginView, Permission::SystemPluginFaultView, Permission::SystemPluginSettingView, Permission::SystemPluginSettingEdit, Permission::SystemPluginDisable, Permission::SystemPluginEnable, Permission::SystemPluginTest];
+    private const array KEEPER = [Permission::SystemPluginView, Permission::SystemPluginFaultView, Permission::SystemPluginSettingView, Permission::SystemPluginSettingEdit, Permission::SystemPluginDisable, Permission::SystemPluginEnable];
 
     public function test_each_write_of_a_plugin_is_refused_without_the_tag_and_from_a_stale_one_and_taken_from_the_current_one(): void
     {
@@ -51,7 +51,7 @@ final class PluginTagsTest extends IntegrationsTestCase
         };
         $writes = [
             'changePluginSettings' => ['record' => $record, 'write' => fn (string $read, array $headers): TestResponse => $this->callOperation('PATCH', $read.'/settings', ['settings' => ['fromName' => 'Front desk']], $headers), 'meanwhile' => $meanwhile, 'stored' => $stored],
-            'changePluginState' => ['record' => $record, 'write' => fn (string $read, array $headers): TestResponse => $this->callOperation('PUT', $read.'/state', ['state' => 'off'], $headers), 'meanwhile' => $meanwhile, 'stored' => $stored],
+            'disablePlugin' => ['record' => $record, 'write' => fn (string $read, array $headers): TestResponse => $this->callOperation('POST', $read.'/disable', null, $headers), 'meanwhile' => $meanwhile, 'stored' => $stored],
         ];
 
         $this->assertRefusedWithoutTag($writes, $as);
@@ -73,18 +73,18 @@ final class PluginTagsTest extends IntegrationsTestCase
             'listensTo' => [],
         ]));
         $saves = [
-            'facts' => [$reporter, 'PATCH', '/settings', ['settings' => ['fromName' => 'Front desk']], ['settings' => ['fromName' => 'Back desk']]],
-            'importRuns' => [$source, 'PUT', '/state', ['state' => 'off'], ['state' => 'inUse']],
+            'facts' => [$reporter, 'PATCH', '/settings', '/settings', ['settings' => ['fromName' => 'Front desk']], ['settings' => ['fromName' => 'Back desk']]],
+            'importRuns' => [$source, 'POST', '/disable', '/enable', null, null],
         ];
 
-        foreach ($saves as $section => [$plugin, $method, $write, $first, $second]) {
+        foreach ($saves as $section => [$plugin, $method, $write, $writeAgain, $first, $second]) {
             $this->permissions->reach($adminId, $plugin->id);
             $read = '/api/v1/plugins/'.$plugin->id->value;
             $drawn = $this->withTagOf($read, $as);
 
             $once = $this->callOperation($method, $read.$write, $first, $drawn)->assertStatus(200);
             $answered = [...$as, RequireIfMatch::HEADER => (string) $once->headers->get(EntityTagHeader::HEADER)];
-            $twice = $this->callOperation($method, $read.$write, $second, $answered);
+            $twice = $this->callOperation($method, $read.$writeAgain, $second, $answered);
             $stale = $this->callOperation($method, $read.$write, $first, $answered);
 
             $this->assertContains($section, array_column((array) $once->json('sections'), 'type'), "{$section}: the write answers the whole page");

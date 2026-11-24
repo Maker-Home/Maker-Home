@@ -1,7 +1,7 @@
 {{--
     How one line a run could not place is settled (docs/design.md MIG-3, MIG-25), each offered where the
-    API says the line takes it, and drawn disabled, with the kit's sentence, where $mayLink says the person
-    lacks the permission:
+    API says the line takes it, and drawn disabled, with the kit's sentence, where the person may not make
+    its call (unlinkImportedRecord, linkImportedRecord, settleGoneImportRecord):
     - a person's record linked by hand says so, with its person, and offers the undo of a link made by
       mistake (App\Http\Controllers\Admin\Imports\UnlinkImportedRecord) behind an "are you sure" that says
       what follows;
@@ -32,7 +32,7 @@
     @if ($record->personId !== null)
         <a href="{{ route('admin.people.show', ['personId' => $record->personId]) }}">The person</a>
         @if (! $record->gone && $record->type === ImportLineType::People->value)
-            <x-permitted-action :when="$mayLink" label="Undo the link" testid="unlinkForm" small>
+            <x-permitted-action operation="unlinkImportedRecord" label="Undo the link" testid="unlinkForm" small>
                 <x-confirm-action :id="'unlink-'.$rowId" testid="unlinkForm" small label="Undo the link" :title="'Undo the link for record '.$record->sourceReference.'?'" confirm="Undo the link" :action="route('admin.plugins.runs.unlink', ['pluginId' => $run->pluginId, 'importRunId' => $run->id, 'personId' => $record->personId])" method="delete" :level="3" :target="\App\Http\Controllers\Admin\Imports\ShowImportRun::RECORDS">
                     <x-slot:fields>
                         <input type="hidden" name="pluginId" value="{{ $run->pluginId }}">
@@ -46,7 +46,7 @@
         @endif
     @endif
 @elseif ($record->linkable)
-    <x-permitted-action :when="$mayLink" label="Find the person" testid="findPersonToLink" small>
+    <x-permitted-action operation="linkImportedRecord" label="Find the person" testid="findPersonToLink" small>
         <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.plugins.runs.findPerson', ['pluginId' => $run->pluginId, 'importRunId' => $run->id, 'sourceReference' => $record->sourceReference]) }}" data-testid="findPersonToLink">Find the person</a>
     </x-permitted-action>
 @elseif ($record->gone && $record->linkEnd === \App\ApiClient\ImportLinkEnd::Undone)
@@ -54,7 +54,7 @@
 @elseif ($record->gone && $record->linkEnd === \App\ApiClient\ImportLinkEnd::LeftHousehold)
     <span class="text-secondary" data-testid="unplacedLinkEnded">Gone from the system you are importing from. Its link ended when the person left the household</span>
 @elseif ($record->gone)
-    <x-permitted-action :when="$mayLink" label="Mark as resolved" testid="settleForm" small>
+    <x-permitted-action operation="settleGoneImportRecord" label="Mark as resolved" testid="settleForm" small>
         <x-confirm-action :id="'settle-'.$rowId" testid="settleForm" tone="primary" small label="Mark as resolved" :title="'Mark record '.$record->sourceReference.' as resolved?'" confirm="Mark as resolved" :action="route('admin.plugins.runs.settle', ['pluginId' => $run->pluginId, 'importRunId' => $run->id])" :level="3" :opens="$thisRow" :target="\App\Http\Controllers\Admin\Imports\ShowImportRun::RECORDS">
             <x-slot:fields>
                 <input type="hidden" name="pluginId" value="{{ $run->pluginId }}">

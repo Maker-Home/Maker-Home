@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Areas;
 
 use App\Enums\Catalogue\Area;
-use App\Enums\Catalogue\Level;
+use App\Enums\Catalogue\Permission;
 use App\Models\Areas\Area as AreaRecord;
 use App\Models\People\Person;
 use Database\Fixtures\PersonFixture;
@@ -130,7 +130,7 @@ final class AreaOperationsTest extends AreasTestCase
     public function test_a_viewer_reads_and_may_change_nothing_and_another_persons_id_is_not_found_as_none(): void
     {
         $admin = $this->manager();
-        $viewer = $this->admin([Area::Access->value => Level::View]);
+        $viewer = $this->admin([Permission::AccessAreaView, Permission::AccessToolView]);
         $toolId = $this->tool($admin['headers']);
         $areaId = $this->area($admin['headers']);
         $person = $this->app->make(PersonFixture::class)->person();

@@ -6,10 +6,8 @@ namespace App\Http\Controllers\Admin\Broadcasts;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\BroadcastStatus;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
-use App\Services\Admin\CurrentPerson;
 use App\Support\Admin\FormInput;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
@@ -35,13 +33,11 @@ final readonly class ListBroadcasts
 
     /**
      * @param  ApiClient  $api  The API.
-     * @param  CurrentPerson  $access  What the person may do.
      * @param  AdminAnswers  $pages  The page when the API refuses.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
         private ApiClient $api,
-        private CurrentPerson $access,
         private AdminAnswers $pages,
         private Factory $views,
     ) {}
@@ -64,7 +60,6 @@ final readonly class ListBroadcasts
             'broadcasts' => $broadcasts,
             'status' => $status,
             'cursor' => $cursor,
-            'mayWrite' => $this->access->holds(PermissionKey::MessagesBroadcastWrite),
         ])->render());
     }
 }

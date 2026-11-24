@@ -47,7 +47,8 @@ final class UnknownCodeCapMigrationTest extends RateLimitsTestCase
     {
         $this->useStaticSettings()->set(RateLimitSettings::alertAt(SecurityEventType::BadCredential), 1);
         [$adminId, $as] = $this->person();
-        $this->permissions->hold($adminId, Permission::SystemRateLimitView);
+        $this->permissions->hold($adminId, Permission::SystemBlockedAddressView);
+        $this->permissions->hold($adminId, Permission::SystemSecurityEventView);
         $admin = (int) DB::table('people')->where('public_id', $adminId->value)->value('id');
         $subject = $this->ownAddress();
         DB::beginTransaction();

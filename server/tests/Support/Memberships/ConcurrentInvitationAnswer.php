@@ -6,7 +6,6 @@ namespace Tests\Support\Memberships;
 
 use App\Contracts\ActorContext;
 use App\Contracts\NamedLock;
-use App\Enums\Memberships\MembershipInvitationResponse;
 use App\Models\Memberships\MembershipInvitation;
 use App\Services\Memberships\MembershipInvitations;
 use App\Support\Refusal;
@@ -60,7 +59,7 @@ final class ConcurrentInvitationAnswer
             throw new \RuntimeException('The gate did not open.');
         }
         $locks->releaseSession($gate);
-        $answer = $app->make(MembershipInvitations::class)->respond($invitation, MembershipInvitationResponse::Accepted, $dateOfBirth);
+        $answer = $app->make(MembershipInvitations::class)->acceptInvitation($invitation, $dateOfBirth);
         fwrite(STDOUT, $answer instanceof Refusal ? $answer->code->value : 'accepted');
     }
 }

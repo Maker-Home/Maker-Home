@@ -91,8 +91,7 @@ final class PayArrangementPermissionsTest extends InstructorPayTestCase
         $this->assertSame(0, $this->stored(CoursePayArrangement::class)->where('course_id', $course->id)->count());
 
         $key = new Caller(CredentialType::IntegrationKey, integrationKeyId: $this->unknownId());
-        $this->assertInstanceOf(Refusal::class, $this->app->make(PermissionAnswer::class)->forRecord($key, Permission::MoneyPayArrangementSet, $course));
-        $this->assertNull(Permission::MoneyPayArrangementSet->level(), 'It stands apart from the levels.');
+        $this->assertInstanceOf(Refusal::class, $this->app->make(PermissionAnswer::class)->forRecord($key, Permission::MoneyPayArrangementEdit, $course));
     }
 
     public function test_a_holder_of_the_set_permission_alone_reads_it_wherever_it_is_given(): void

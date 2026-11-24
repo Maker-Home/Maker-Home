@@ -40,7 +40,7 @@ final class ModalTest extends AdminTestCase
      */
     private function mayAssign(): void
     {
-        $this->holding(PermissionKey::MembersMembershipAssign);
+        $this->holding(PermissionKey::MembersFreeMonthGrantCreate, PermissionKey::MembersFreeMonthGrantDelete, PermissionKey::MembersMembershipCreate, PermissionKey::MembersMembershipEnd);
         $this->api->always('GET', '/api/v1/people/'.self::OTHER, 200, self::person(self::OTHER, ['displayName' => 'To Assign']));
         $this->api->always('GET', '/api/v1/plans', 200, self::page([self::plan(self::PLAN)]));
     }

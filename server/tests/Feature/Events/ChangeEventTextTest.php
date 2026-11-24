@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Events;
 
+use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\HookName;
-use App\Enums\Catalogue\Permission;
 use App\Models\Events\Event;
 use App\Services\Events\EventBook;
 use App\Support\Refusal;
@@ -56,7 +56,7 @@ final class ChangeEventTextTest extends InstructorClassActsTestCase
         [, $as] = $this->signedIn(person: $teacher);
         $this->changeText($class, ['description' => 'New words.'], $as)->assertStatus(422)->assertJsonPath('error.code', 'setOnTheCourse')
             ->assertJsonPath('error.message', "A class's description is its course's. Change it on the course.")->assertJsonPath('error.fields.description', "A class's description is its course's. Change it on the course.");
-        [, $admin] = $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView]);
+        [, $admin] = $this->signedIn(self::everyPermissionOf([Area::Events]));
         $this->changeText($class, ['description' => 'New words.'], $admin)->assertStatus(422)->assertJsonPath('error.code', 'setOnTheCourse');
 
         $event = $this->eventWithAgeLines([], $this->at(10));

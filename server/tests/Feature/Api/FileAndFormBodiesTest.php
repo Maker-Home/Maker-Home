@@ -10,7 +10,6 @@ use App\Contracts\IntegrationKeyVerifier;
 use App\Contracts\PermissionAnswer;
 use App\Contracts\Permissions\FieldsShownByRole;
 use App\Contracts\SettingsReader;
-use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
@@ -44,10 +43,10 @@ use Illuminate\Support\Facades\Route;
 use Plugins\LocalDisk\LocalDiskStorage;
 use Psr\Log\LoggerInterface;
 use Tests\ApiTestCase;
-use Tests\Support\Api\Operations\KeepSamplePicture;
-use Tests\Support\Api\Operations\ReadSamplePicture;
-use Tests\Support\Api\Operations\TakeSampleForm;
 use Tests\Support\Api\OwnPersonPermissionAnswer;
+use Tests\Support\Api\People\KeepSamplePicture;
+use Tests\Support\Api\People\ReadSamplePicture;
+use Tests\Support\Api\People\TakeSampleForm;
 use Tests\Support\Api\RecordingFieldsShown;
 use Tests\Support\Api\RecordingKeyVerifier;
 use Tests\Support\Api\ScriptedCallerIdentifier;
@@ -106,14 +105,14 @@ final class FileAndFormBodiesTest extends ApiTestCase
 
         Route::prefix('api/v1')->middleware(OperationDeclarations::GROUP)->group(static function (): void {
             Route::put('/people/{personId}/samplePicture', KeepSamplePicture::class)->middleware([
-                CheckPermission::using(Permission::MembersPersonUpdate),
+                CheckPermission::partOf('person'),
                 RateLimit::using(RateLimitClass::SignedInMember),
                 CheckReauthentication::using(Reauthentication::None),
                 CheckScope::using(TokenScope::Everything),
                 DeclareRefusals::using(RefusalCode::FileRefused, RefusalCode::Unavailable),
             ]);
             Route::get('/people/{personId}/samplePicture', ReadSamplePicture::class)->middleware([
-                CheckPermission::using(Permission::MembersPersonView),
+                CheckPermission::partOf('person'),
                 RateLimit::using(RateLimitClass::SignedInMember),
                 CheckReauthentication::using(Reauthentication::None),
                 CheckScope::using(TokenScope::Everything),

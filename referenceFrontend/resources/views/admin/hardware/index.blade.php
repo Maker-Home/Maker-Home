@@ -11,13 +11,12 @@
     Add hardware leads, a form that opens in a modal, and each piece that is not retired offers Edit, its one
     form of its name, where it is, what it reads and what it shows, and to start or end a demonstration, each
     a form that opens in a modal, and Delete, an "are you sure" box that carries the piece's version tag as the row read it (App\Support\Admin\RecordTags).
-    Each is drawn disabled, with the kit's sentence, where $mayManage says the person lacks the permission
-    to manage hardware. A piece that holds no working key, not set up or revoked, offers Set up, an "are you
+    Each is drawn disabled, with the kit's sentence, where the person may not make the call it makes. A piece that holds no working key, not set up or revoked, offers Set up, an "are you
     sure" box that makes its key; a piece that holds one offers Replace key, another such box, and Revoke
-    key, which opens the box that reads the key for its tag. Set up is drawn disabled with the kit's
-    sentence without $mayManage, with its own words without $mayManageKeys, the permission to manage API
-    keys, and with "Set the building network first" while $buildingNetworkEmpty; Replace key and Revoke key
-    with their own words without $mayManageKeys, or where the person may not see the piece's key. Set up's
+    key, which opens the box that reads the key for its tag. Set up is drawn disabled with its own words
+    where the person may not make an API key, and with "Set the building network first" while
+    $buildingNetworkEmpty; Replace key and Revoke key with their own words where the person may not replace
+    or revoke the key, or may not see it. Set up's
     and Replace key's answers show the key once, so each is a page of its own (data-mh-page) and never
     drawn into a part. A piece whose
     location is out of service says so, with the reason. An area's steward is shown their own area's
@@ -44,7 +43,7 @@
     types that take releases, and the table of releases on file, each with Delete behind its "are you
     sure". Each press in the card redraws the card, the list and the head, and its refusal is drawn in the
     card. Upload, Delete, Update and Update all are drawn disabled with ListHardware::MANAGE_NOT_HELD
-    without $mayManage.
+    where the person may not make the call each makes; $mayUpload says whether the upload's fields are open.
 --}}
 @inject('moments', 'App\Services\Admin\OrganizationTime')
 @use('App\ApiClient\HardwareState')
@@ -63,12 +62,12 @@
     <x-page-header title="Hardware" part="hardwareHead">
         Everything attached or placed here: readers, tablets, stations and screens.
         <x-slot:actions>
-            <x-permitted-action :when="$mayManage" label="Update all" testid="updateAll" :words="ListHardware::MANAGE_NOT_HELD">
+            <x-permitted-action operation="installHardwareRelease" label="Update all" testid="updateAll" :words="ListHardware::MANAGE_NOT_HELD">
                 <x-permitted-action :when="$updateAllOffered" label="Update all" testid="updateAll" :words="ListHardware::UPDATE_ONE_FIRST">
                     <a class="btn btn-outline-primary" href="{{ route('admin.hardware.updateAll') }}" data-mh-modal data-mh-target="hardwareList hardwareHead" data-testid="updateAll">Update all</a>
                 </x-permitted-action>
             </x-permitted-action>
-            <x-permitted-action :when="$mayManage" label="Add hardware" testid="addHardware">
+            <x-permitted-action operation="addHardware" label="Add hardware" testid="addHardware">
                 <a class="btn btn-primary" href="{{ route('admin.hardware.new') }}" data-mh-modal data-mh-target="hardwareList" data-testid="addHardware">Add hardware</a>
             </x-permitted-action>
         </x-slot:actions>
@@ -146,55 +145,53 @@
                             <td>
                                 @if (! $retired)
                                     @if (HardwareWords::mayBeSetUp($piece))
-                                        <x-permitted-action :when="$mayManage" label="Set up" testid="setUpHardware" small>
-                                            <x-permitted-action :when="$mayManageKeys" label="Set up" testid="setUpHardware" small :words="ListHardware::MAKE_KEYS_NOT_HELD">
-                                                <x-permitted-action :when="! $buildingNetworkEmpty" label="Set up" testid="setUpHardware" small :words="ListHardware::NO_BUILDING_NETWORK">
-                                                    <x-confirm-action :id="'setUp'.$loop->index" testid="setUpHardware" label="Set up" :title="'Set up '.$piece->name.'?'" confirm="Set up" tone="primary" small page
-                                                                      :action="route('admin.hardware.setUp', ['hardwareId' => $piece->id])">
-                                                        <p class="mb-0">Its key is shown once, as text and as a QR code. You may be asked to confirm it is you.</p>
-                                                    </x-confirm-action>
-                                                </x-permitted-action>
+                                        <x-permitted-action operation="makeIntegrationKey" label="Set up" testid="setUpHardware" small :words="ListHardware::MAKE_KEYS_NOT_HELD">
+                                            <x-permitted-action operation="makeIntegrationKey" :when="! $buildingNetworkEmpty" label="Set up" testid="setUpHardware" small :words="ListHardware::NO_BUILDING_NETWORK">
+                                                <x-confirm-action :id="'setUp'.$loop->index" testid="setUpHardware" label="Set up" :title="'Set up '.$piece->name.'?'" confirm="Set up" tone="primary" small page
+                                                                  :action="route('admin.hardware.setUp', ['hardwareId' => $piece->id])">
+                                                    <p class="mb-0">Its key is shown once, as text and as a QR code. You may be asked to confirm it is you.</p>
+                                                </x-confirm-action>
                                             </x-permitted-action>
                                         </x-permitted-action>
                                     @endif
                                     @if ($setUp && $piece->key !== null)
-                                        <x-permitted-action :when="$mayManageKeys" label="Replace key" testid="replaceHardwareKey" small :words="ListHardware::MANAGE_KEYS_NOT_HELD">
+                                        <x-permitted-action operation="replaceIntegrationKey" label="Replace key" testid="replaceHardwareKey" small :words="ListHardware::MANAGE_KEYS_NOT_HELD">
                                             <x-confirm-action :id="'replaceKey'.$loop->index" testid="replaceHardwareKey" label="Replace key" :title="'Set up '.$piece->name.' again?'" confirm="Replace key" tone="primary" small page
                                                               :action="route('admin.hardware.replaceKey', ['hardwareId' => $piece->id, 'integrationKeyId' => $piece->key->id])">
                                                 <p class="mb-0">Its key gets a new value, shown once as text and as a QR code. The old value stops working at once. You may be asked to confirm it is you.</p>
                                             </x-confirm-action>
                                         </x-permitted-action>
-                                        <x-permitted-action :when="$mayManageKeys" label="Revoke key" testid="revokeHardwareKey" small :words="ListHardware::MANAGE_KEYS_NOT_HELD">
+                                        <x-permitted-action operation="revokeIntegrationKey" label="Revoke key" testid="revokeHardwareKey" small :words="ListHardware::MANAGE_KEYS_NOT_HELD">
                                             <a class="btn btn-sm btn-outline-danger" href="{{ route('admin.hardware.revokeKey', ['hardwareId' => $piece->id, 'integrationKeyId' => $piece->key->id]) }}" data-mh-modal data-mh-target="hardwareList" data-testid="revokeHardwareKey">Revoke key</a>
                                         </x-permitted-action>
                                     @elseif ($setUp)
                                         {{-- The person may not see the piece's key, so its presses name no key and cannot be pressed. --}}
-                                        <x-permitted-action :when="false" label="Replace key" testid="replaceHardwareKey" small :words="ListHardware::MANAGE_KEYS_NOT_HELD" />
-                                        <x-permitted-action :when="false" label="Revoke key" testid="revokeHardwareKey" small :words="ListHardware::MANAGE_KEYS_NOT_HELD" />
+                                        <x-permitted-action operation="replaceIntegrationKey" :when="false" label="Replace key" testid="replaceHardwareKey" small :words="ListHardware::MANAGE_KEYS_NOT_HELD" />
+                                        <x-permitted-action operation="revokeIntegrationKey" :when="false" label="Revoke key" testid="revokeHardwareKey" small :words="ListHardware::MANAGE_KEYS_NOT_HELD" />
                                     @endif
                                     @if (HardwareWords::mayBeUpdated($piece))
-                                        <x-permitted-action :when="$mayManage" label="Update" testid="updateHardware" small :words="ListHardware::MANAGE_NOT_HELD">
+                                        <x-permitted-action operation="installHardwareRelease" label="Update" testid="updateHardware" small :words="ListHardware::MANAGE_NOT_HELD">
                                             <x-permitted-action :when="$releasedTypes === null || in_array($piece->type, $releasedTypes, true)" label="Update" testid="updateHardware" small :words="ListHardware::UPLOAD_FIRST">
                                                 <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.hardware.update', ['hardwareId' => $piece->id]) }}" data-mh-modal data-mh-target="hardwareList hardwareHead" data-testid="updateHardware">Update</a>
                                             </x-permitted-action>
                                         </x-permitted-action>
                                     @endif
-                                    <x-permitted-action :when="$mayManage" label="Edit" testid="editHardware" small>
+                                    <x-permitted-action operation="changeHardware" label="Edit" testid="editHardware" small>
                                         <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.hardware.edit', ['hardwareId' => $piece->id]) }}" data-mh-modal data-mh-target="hardwareList" data-testid="editHardware">Edit</a>
                                     </x-permitted-action>
                                     @php($demonstrationLabel = $piece->demonstration === null ? 'Start a demonstration' : 'Edit the demonstration')
-                                    <x-permitted-action :when="$mayManage" :label="$demonstrationLabel" testid="startDemonstration" small>
+                                    <x-permitted-action operation="startHardwareDemonstration" :label="$demonstrationLabel" testid="startDemonstration" small>
                                         <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.hardware.demonstration', ['hardwareId' => $piece->id]) }}" data-mh-modal data-mh-target="hardwareList" data-testid="startDemonstration">{{ $demonstrationLabel }}</a>
                                     </x-permitted-action>
                                     @if ($piece->demonstration !== null)
-                                        <x-permitted-action :when="$mayManage" label="End the demonstration" testid="endDemonstration" small>
+                                        <x-permitted-action operation="endHardwareDemonstration" label="End the demonstration" testid="endDemonstration" small>
                                             <x-confirm-action :id="'endDemonstration'.$loop->index" testid="endDemonstration" label="End the demonstration" :title="'End the demonstration on '.$piece->name.'?'" confirm="End it" method="delete" tone="primary" small target="hardwareList"
                                                               :action="route('admin.hardware.endDemonstration', ['hardwareId' => $piece->id])" :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Admin\Hardware\ListHardware::rowForm($piece->id), $piece->etag)">
                                                 <p class="mb-0">It goes back to checking codes and letting people in as usual.</p>
                                             </x-confirm-action>
                                         </x-permitted-action>
                                     @endif
-                                    <x-permitted-action :when="$mayManage" label="Delete" testid="retireHardware" small>
+                                    <x-permitted-action operation="retireHardware" label="Delete" testid="retireHardware" small>
                                         <x-confirm-action :id="'retire'.$loop->index" testid="retireHardware" label="Delete" :title="'Delete '.$piece->name.'?'" confirm="Delete it" method="delete" small target="hardwareList"
                                                           :action="route('admin.hardware.retire', ['hardwareId' => $piece->id])" :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Admin\Hardware\ListHardware::rowForm($piece->id), $piece->etag)">
                                             <p class="mb-0">It is kept in the history and can no longer be used. It stops working immediately. You may be asked to confirm it is you.</p>
@@ -223,7 +220,7 @@
                 @if ($uploadRefused !== null)
                     <x-refusal :refusal="$uploadRefused" />
                 @endif
-                <fieldset {{ $mayManage ? '' : 'disabled' }}>
+                <fieldset {{ $mayUpload ? '' : 'disabled' }}>
                     <div class="row g-2 align-items-end">
                         <div class="col-sm-auto">
                             <label class="form-label" for="releaseType">Type</label>
@@ -242,7 +239,7 @@
                             <input type="text" @class(['form-control', 'is-invalid' => $uploadRefused?->concerns(UploadHardwareRelease::VERSION_FIELD)]) id="releaseVersion" name="{{ UploadHardwareRelease::VERSION_FIELD }}" value="{{ $uploadRefused !== null ? old(UploadHardwareRelease::VERSION_FIELD, '') : '' }}" placeholder="0.4.0" maxlength="32" required autocomplete="off" data-testid="releaseVersion">
                         </div>
                         <div class="col-sm-auto">
-                            <x-permitted-action :when="$mayManage" label="Upload" testid="uploadReleaseSubmit" :words="ListHardware::MANAGE_NOT_HELD">
+                            <x-permitted-action operation="uploadHardwareRelease" label="Upload" testid="uploadReleaseSubmit" :words="ListHardware::MANAGE_NOT_HELD">
                                 <button type="submit" class="btn btn-primary" data-testid="uploadReleaseSubmit">Upload</button>
                             </x-permitted-action>
                         </div>
@@ -268,7 +265,7 @@
                         <td>{{ $moments->show($release->createdAt) }}</td>
                         <td>{{ HardwareWords::uploadedBy($release) }}</td>
                         <td>
-                            <x-permitted-action :when="$mayManage" label="Delete" testid="deleteRelease" small :words="ListHardware::MANAGE_NOT_HELD">
+                            <x-permitted-action operation="removeHardwareRelease" label="Delete" testid="deleteRelease" small :words="ListHardware::MANAGE_NOT_HELD">
                                 <x-confirm-action :id="'deleteRelease'.$loop->index" testid="deleteRelease" label="Delete" :title="'Delete release '.$release->version.'?'" confirm="Delete it" method="delete" small target="hardwareReleases hardwareList hardwareHead"
                                                   :action="route('admin.hardware.deleteRelease', ['hardwareReleaseId' => $release->id])">
                                     <p class="mb-0">Its program is deleted, and an update ordered to it ends. A release a reader runs is kept. You may be asked to confirm it is you.</p>

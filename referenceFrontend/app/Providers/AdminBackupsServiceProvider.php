@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
-use App\ApiClient\PermissionKey;
 use App\Support\Admin\AdminMenu;
 use App\Support\Admin\AdminMenuEntry;
 use App\Support\Admin\AdminMenuGroup;
@@ -26,7 +25,7 @@ final class AdminBackupsServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('Backups', 'admin.backups', 80, PermissionKey::SystemBackupView))->in(AdminMenuGroup::System));
+            $menu->add((new AdminMenuEntry('Backups', 'admin.backups', 80, 'readBackupStatus'))->in(AdminMenuGroup::System));
         });
     }
 }

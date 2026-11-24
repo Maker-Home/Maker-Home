@@ -40,30 +40,40 @@ final class AdminMenuTest extends TestCase
     {
         $menu = new AdminMenu;
         $menu->add(new AdminMenuEntry('Home', 'admin.home', 0));
-        $menu->add(new AdminMenuEntry('Settings', 'admin.settings', 70, PermissionKey::SystemSettingView));
-        $menu->add(new AdminMenuEntry('Jobs', 'admin.jobs', 71, PermissionKey::SystemJobView));
+        $menu->add(new AdminMenuEntry('Settings', 'admin.settings', 70, 'readPaymentSettings'));
+        $menu->add(new AdminMenuEntry('Jobs', 'admin.jobs', 71, 'listJobQueueItems'));
         $asked = [];
 
-        $offered = $menu->entriesFor(static function (PermissionKey $permission) use (&$asked): bool {
+        $offered = $menu->entriesFor(static function (PermissionKey|string $permission) use (&$asked): bool {
             $asked[] = $permission;
 
-            return $permission === PermissionKey::SystemJobView;
+            return $permission === 'listJobQueueItems';
         });
 
         $this->assertSame(['Home', 'Jobs'], array_map(static fn (AdminMenuEntry $entry): string => $entry->label, $offered));
-        $this->assertSame([PermissionKey::SystemSettingView, PermissionKey::SystemJobView, PermissionKey::SystemScheduledJobView], $asked, 'Only an entry that names a permission is asked about.');
+        $this->assertSame(['readPaymentSettings', 'listJobQueueItems'], $asked, 'Only an entry that names a permission is asked about.');
+    }
+
+    public function test_an_entry_whose_read_also_asks_a_permission_is_offered_to_its_holder(): void
+    {
+        $menu = new AdminMenu;
+        $menu->add(new AdminMenuEntry('Documents', 'admin.documents.index', 70, PermissionKey::MessagesDocumentView, 'setDocumentSigning'));
+
+        $this->assertSame([], $menu->entriesFor(static fn (PermissionKey|string $asked): bool => $asked === 'listDocuments'), 'Its read answers neither the public read alone nor nothing.');
+        $this->assertCount(1, $menu->entriesFor(static fn (PermissionKey|string $asked): bool => $asked === PermissionKey::MessagesDocumentView));
+        $this->assertCount(1, $menu->entriesFor(static fn (PermissionKey|string $asked): bool => $asked === 'setDocumentSigning'));
     }
 
     public function test_a_person_is_offered_the_entries_that_ask_nothing_and_those_whose_permission_they_hold(): void
     {
         $menu = new AdminMenu;
         $menu->add(new AdminMenuEntry('Home', 'admin.home', 0));
-        $menu->add(new AdminMenuEntry('Plugins', 'admin.plugins', 70, PermissionKey::SystemPluginView));
-        $menu->add(new AdminMenuEntry('Imports', 'admin.imports', 78, PermissionKey::SystemImportRunView));
+        $menu->add(new AdminMenuEntry('Plugins', 'admin.plugins', 70, 'listPlugins'));
+        $menu->add(new AdminMenuEntry('Imports', 'admin.imports', 78, 'listImportRuns'));
 
-        $offered = $menu->entriesFor(static fn (PermissionKey $permission): bool => $permission === PermissionKey::SystemImportRunView);
+        $offered = $menu->entriesFor(static fn (PermissionKey|string $permission): bool => $permission === 'listImportRuns');
 
         $this->assertSame(['Home', 'Imports'], array_map(static fn (AdminMenuEntry $entry): string => $entry->label, $offered));
-        $this->assertSame(['Home'], array_map(static fn (AdminMenuEntry $entry): string => $entry->label, $menu->entriesFor(static fn (PermissionKey $permission): bool => false)));
+        $this->assertSame(['Home'], array_map(static fn (AdminMenuEntry $entry): string => $entry->label, $menu->entriesFor(static fn (PermissionKey|string $permission): bool => false)));
     }
 }

@@ -315,7 +315,7 @@ final class PeopleListViewsTest extends AdminTestCase
 
     public function test_an_admin_whose_role_gives_what_it_gives_keeps_views_of_the_list(): void
     {
-        $byRole = array_values(array_filter(PermissionKey::cases(), static fn (PermissionKey $permission): bool => $permission !== PermissionKey::ReportsSavedViewOwn));
+        $byRole = array_values(array_filter(PermissionKey::cases(), static fn (PermissionKey $permission): bool => ! str_starts_with($permission->value, 'reports.savedView.mine.')));
         $this->holding(...$byRole);
         $this->api->always('GET', self::PEOPLE, 200, self::page([self::person(self::OTHER)]));
         $this->api->always('GET', '/api/v1/plans', 200, self::page([]));
@@ -377,7 +377,7 @@ final class PeopleListViewsTest extends AdminTestCase
             'etag' => '"r84fe720a95b01122194fced796bbc777"', 'reportKey' => 'peopleList', 'name' => $name, 'groupBy' => null,
             'parameters' => $parameters === [] ? new \stdClass : $parameters, 'sort' => $sort, 'shared' => $shared,
             'madeBy' => $mine ? ['id' => self::ME, 'etag' => '"r0d033ce70c1d04f3704a4cd5c94a6cf8"', 'name' => 'Account Holder'] : ($by === null ? null : ['id' => self::THIRD, 'etag' => '"rbe216f9b67f4382395bb35081061df61"', 'name' => $by]),
-            'yours' => ['mayChange' => $mine], 'createdAt' => self::at('-2 days'), 'updatedAt' => self::at('-1 day'),
+            'yours' => ['mayChange' => $mine, 'mayRemove' => $mine], 'createdAt' => self::at('-2 days'), 'updatedAt' => self::at('-1 day'),
         ];
     }
 

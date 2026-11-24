@@ -8,7 +8,7 @@
     $read holds it (EarningWords). Approve sends the row's line at once; Change amount opens its form in a
     modal (admin.instructorPay.changeAmount), carrying the page of the list shown ($cursor) so its Save
     comes back to it. Both are drawn disabled, with the kit's sentence, for
-    a person who may not manage instructor pay ($mayManage). The list is the part #waitingList, which both
+    a person who may not make the call each makes. The list is the part #waitingList, which both
     presses and the pager redraw in place. A refusal of Approve is drawn in its row, or at the top of the
     list where its row is no longer on it.
 --}}
@@ -40,7 +40,7 @@
                                     <td data-testid="earningType">{{ EarningWords::type($line, $read) }}</td>
                                     <td>
                                         <div class="btn-list flex-nowrap">
-                                            <x-permitted-action :when="$mayManage" label="Approve" testid="approve" small>
+                                            <x-permitted-action operation="approveInstructorEarning" label="Approve" testid="approve" small>
                                                 <form method="post" action="{{ route('admin.instructorPay.approve', ['instructorEarningId' => $line->id]) }}" class="d-inline" data-mh-target="waitingList">
                                                     @csrf
                                                     @method('PUT')
@@ -48,7 +48,7 @@
                                                     <button type="submit" class="btn btn-sm btn-primary" data-testid="approve">Approve<span class="visually-hidden"> {{ $line->instructor->name }}'s pay</span></button>
                                                 </form>
                                             </x-permitted-action>
-                                            <x-permitted-action :when="$mayManage" label="Change amount" testid="changeAmount" small>
+                                            <x-permitted-action operation="correctInstructorEarning" label="Change amount" testid="changeAmount" small>
                                                 <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.instructorPay.amount', array_filter(['eventId' => $line->event->id, 'instructorEarningId' => $line->id, 'cursor' => $cursor])) }}" data-mh-modal data-mh-target="waitingList" data-testid="changeAmount">Change amount<span class="visually-hidden"> of {{ $line->instructor->name }}'s pay</span></a>
                                             </x-permitted-action>
                                         </div>

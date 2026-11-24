@@ -6,7 +6,6 @@ namespace App\Http\Controllers\Admin\Money\Billing;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\InvoiceLineType;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\PlanTerm;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
@@ -104,7 +103,7 @@ final readonly class ShowPayerBilling
         // A membership is read only by someone who may read memberships: the page asks for nothing it
         // would be refused, and shows no hold reasons to anyone else, as before. Its row's presses then carry
         // no tag, and the server asks none of a caller not given the membership.
-        $mayReadMemberships = $this->access->holds(PermissionKey::MembersMembershipView);
+        $mayReadMemberships = $this->access->mayCall('readMembership');
         foreach ($account->things as $thing) {
             if ($thing->type === InvoiceLineType::MembershipTerm && ! array_key_exists($thing->forId, $holds)) {
                 $membership = $mayReadMemberships ? $this->api->readMembership($thing->forId) : null;
@@ -139,20 +138,14 @@ final readonly class ShowPayerBilling
             'recurringRefused' => $this->listed($recurring, 'listPersonRecurringItems', 'recurring items'),
             'invoices' => $invoices instanceof Refusal ? [] : $invoices->items,
             'moreInvoices' => ! $invoices instanceof Refusal && $invoices->nextCursor !== null,
-            'mayListInvoices' => $this->access->holds(PermissionKey::MoneyInvoiceView),
             'invoicesRefused' => $this->listed($invoices, 'listPersonInvoices', 'invoices'),
             'payments' => $payments instanceof Refusal ? [] : $payments->items,
             'morePayments' => ! $payments instanceof Refusal && $payments->nextCursor !== null,
-            'mayListPayments' => $this->access->holds(PermissionKey::MoneyPaymentList),
             'paymentsRefused' => $this->listed($payments, 'listPersonPayments', 'payments'),
             'cases' => $cases instanceof Refusal ? [] : $cases->items,
             'casesRefused' => $this->listed($cases, 'listPersonRecoveryCases', 'failed payments'),
-            'mayRun' => $this->access->holds(PermissionKey::MoneyBillingRun),
             'currentPerson' => $this->access,
-            'maySuspend' => $this->access->holds(PermissionKey::MembersPersonSuspend),
-            'mayResetSecondFactor' => $this->access->holds(PermissionKey::MembersSecondFactorReset),
             'signInsRevocable' => PersonSignIns::revocableBy($this->access, $person->id),
-            'mayMerge' => $this->access->holds(PermissionKey::MembersPersonList) && ($this->access->holds(PermissionKey::MembersPersonMerge) || $this->access->holds(PermissionKey::MembersPersonMergeWithSignIn)),
         ])->render());
     }
 

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Unit\Contract;
 
 use App\Enums\Catalogue\HookName;
-use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\Relationship;
@@ -24,8 +23,8 @@ use App\Support\Contract\SchemaRegistry;
 use Illuminate\Support\Facades\Route as Routes;
 use Tests\Support\Api\RouteWalk;
 use Tests\TestCase;
+use Tests\Unit\Contract\Samples\People\ReadSketchType;
 use Tests\Unit\Contract\Samples\SampleSketches;
-use Tests\Unit\Contract\Samples\Sketches\ReadSketchType;
 
 /**
  * The generator writes each operation from what its route, form request and resource classes declare,
@@ -37,7 +36,7 @@ final class ContractGeneratorTest extends TestCase
     {
         $make = $this->contract()['paths']['/api/v1/sketches']['post'];
 
-        $this->assertSame(['sketches'], $make['tags']);
+        $this->assertSame(['people'], $make['tags']);
         $this->assertSame('Make a sketch', $make['summary']);
         $this->assertSame('makeSketch', $make['operationId']);
         $this->assertSame('members.person.create', $make['x-permission']);
@@ -46,7 +45,7 @@ final class ContractGeneratorTest extends TestCase
         $this->assertSame(['everything', 'membersChange'], $make['x-scopes'], 'A narrowed personal token reaches it by its permission\'s area and its method.');
         $this->assertArrayNotHasKey('x-ownRecords', $make);
         $list = $this->contract()['paths']['/api/v1/sketches']['get'];
-        $this->assertSame(['x-permission', 'x-rateLimitClass', 'x-reauthentication', 'x-scopes', 'x-ownRecords'], array_values(array_filter(array_keys($list), static fn (int|string $key): bool => str_starts_with((string) $key, 'x-'))), 'A permission held for the caller\'s own records alone says so.');
+        $this->assertSame(['x-permission', 'x-builtIn', 'x-rateLimitClass', 'x-reauthentication', 'x-scopes', 'x-ownRecords'], array_values(array_filter(array_keys($list), static fn (int|string $key): bool => str_starts_with((string) $key, 'x-'))), 'A permission held for the caller\'s own records alone says so.');
         $this->assertTrue($list['x-ownRecords']);
         $this->assertSame([['personToken' => []], ['personToken' => [], 'integrationKey' => []], ['integrationKey' => []]], $make['security'], 'A key alone stands for a reauthentication.');
         $this->assertSame([['$ref' => '#/components/parameters/idempotencyKey'], ['$ref' => '#/components/parameters/callerAddress'], ['$ref' => '#/components/parameters/callerKey']], $make['parameters']);
@@ -109,11 +108,11 @@ final class ContractGeneratorTest extends TestCase
     public function test_no_permission_is_for_a_person_only_so_an_operation_that_asks_one_takes_a_key_alone(): void
     {
         /** @var array<string, array<string, mixed>> $permissions */
-        $permissions = $this->app->make(CatalogueBlock::class)->block()['permissions'];
+        $permissions = ContractFiles::read(dirname(base_path()).'/api/openapi.json')['x-catalogues']['permissions'];
 
-        $this->assertSame([], array_keys(array_filter($permissions, static fn (array $entry): bool => array_diff(array_keys($entry), ['area', 'level', 'meaning', ...RouteWalk::PERMISSION_MARKS]) !== [])), 'No row carries a mark that keeps it from a key.');
+        $this->assertSame([], array_keys(array_filter($permissions, static fn (array $entry): bool => array_diff(array_keys($entry), [...RouteWalk::PERMISSION_PLACE, ...RouteWalk::PERMISSION_MARKS]) !== [])), 'No row carries a mark that keeps it from a key.');
         $list = $this->contract()['paths']['/api/v1/sketches']['get'];
-        $this->assertSame('members.signIn.own', $list['x-permission']);
+        $this->assertSame('members.sketch.view', $list['x-permission']);
         $this->assertSame([['personToken' => []], ['personToken' => [], 'integrationKey' => []], ['integrationKey' => []]], $list['security'], 'A key alone calls it, holding what its permissions allow.');
     }
 
@@ -121,16 +120,13 @@ final class ContractGeneratorTest extends TestCase
     {
         $schemas = $this->app->make(TypeSchemas::class);
         $registry = new SchemaRegistry;
-        $schemas->enum(Level::class, $registry);
         $schemas->enum(Relationship::class, $registry);
         $schemas->enum(HookName::class, $registry);
         $written = $registry->all();
 
-        $this->assertStringContainsString("\n\n- `none`: ", $written['level']['description']);
-        $this->assertSame(count(Level::cases()), substr_count($written['level']['description'], "\n- `"));
         $this->assertSame(count(HookName::cases()), substr_count($written['hookName']['description'], "\n- `"), 'Each hook says what it marks.');
         $this->assertStringNotContainsString("\n- `", $written['relationship']['description'], 'The catalogue block says what each relationship means.');
-        $block = $this->app->make(CatalogueBlock::class)->block();
+        $block = $this->app->make(CatalogueBlock::class)->block([]);
         $this->assertArrayHasKey('meaning', $block['relationships']['own']);
         $this->assertArrayNotHasKey('meaning', $block['hooks']['person.created']);
         $this->assertNotSame('', $block['queues']['disputes']['item']);
@@ -261,7 +257,7 @@ final class ContractGeneratorTest extends TestCase
         $this->assertSame(['openapi', 'info', 'servers', 'x-catalogues', 'x-signInPages', 'tags', 'paths', 'components'], array_keys($contract));
         $this->assertSame(['/api/v1/sketchNotices', '/api/v1/sketchTypes/{sketchType}', '/api/v1/sketches', '/api/v1/sketches/{sketchId}'], array_keys($contract['paths']), 'Within a tag, paths in byte order.');
         $this->assertSame(['parameters', 'get', 'delete'], array_keys($contract['paths']['/api/v1/sketches/{sketchId}']));
-        $this->assertSame([['name' => 'sketches', 'description' => 'Sample sketches.', 'x-area' => 'system', 'x-displayName' => 'Sample sketches']], $contract['tags']);
+        $this->assertSame([['name' => 'people', 'description' => ContractFrame::TAGS['people']['description'], 'x-area' => 'members', 'x-displayName' => 'People']], $contract['tags']);
         $names = array_keys($contract['components']['schemas']);
         $sorted = $names;
         sort($sorted, SORT_STRING);
@@ -327,8 +323,8 @@ final class ContractGeneratorTest extends TestCase
         $routes = SampleSketches::register($this->app);
 
         $this->expectException(ContractError::class);
-        $this->expectExceptionMessage('listSketches (GET /api/v1/sketches): its tag sketches is not one of the contract frame\'s tags');
-        $this->app->make(ContractGenerator::class)->generate($routes, new ContractFrame, everyWebhook: false);
+        $this->expectExceptionMessage('listSketches (GET /api/v1/sketches): its tag people is not one of the contract frame\'s tags');
+        $this->app->make(ContractGenerator::class)->generate($routes, new ContractFrame(array_diff_key(ContractFrame::TAGS, ['people' => true])), everyWebhook: false);
     }
 
     public function test_two_paths_equal_but_for_a_parameters_name_are_not_written(): void

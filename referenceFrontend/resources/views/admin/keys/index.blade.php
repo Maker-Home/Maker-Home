@@ -27,12 +27,13 @@
 @endphp
 <x-layouts.admin title="API keys">
     <x-slot:scripts>
+        <script src="/assets/permissions.js?v={{ (int) filemtime(public_path('assets/permissions.js')) }}" defer></script>
         <script src="/assets/listBar.js?v={{ (int) filemtime(public_path('assets/listBar.js')) }}" defer></script>
     </x-slot:scripts>
     <x-page-header title="API keys">
         An API key lets a script, a door reader or another system use MakerHome without a person signing in.
         <x-slot:actions>
-            <x-permitted-action :when="$mayManage" label="New key" testid="newKey">
+            <x-permitted-action operation="makeIntegrationKey" label="New key" testid="newKey">
                 <a class="btn btn-primary" href="{{ route('admin.keys.new') }}" data-mh-modal data-mh-page data-testid="newKey">New key</a>
             </x-permitted-action>
         </x-slot:actions>
@@ -52,7 +53,7 @@
                     <x-empty testid="noKeys">
                         No key has been created yet.
                         <x-slot:action>
-                            <x-permitted-action :when="$mayManage" label="New key" testid="newKeyFromEmpty">
+                            <x-permitted-action operation="makeIntegrationKey" label="New key" testid="newKeyFromEmpty">
                                 <a class="btn btn-outline-primary" href="{{ route('admin.keys.new') }}" data-mh-modal data-mh-page data-testid="newKeyFromEmpty">New key</a>
                             </x-permitted-action>
                         </x-slot:action>

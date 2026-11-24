@@ -6,7 +6,6 @@ namespace Tests\Feature\Areas;
 
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\HoldingLimitType;
-use App\Enums\Catalogue\Level;
 use App\Http\Requests\Areas\ChangeAreaRequest;
 use App\Http\Requests\Areas\CreateAreaRequest;
 use App\Http\Requests\Areas\ListAreasRequest;
@@ -17,13 +16,7 @@ use App\Http\Requests\Places\OutOfServiceMarkRequest;
 use App\Http\Requests\Tools\ChangeToolRequest;
 use App\Http\Requests\Tools\CreateToolRequest;
 use App\Http\Requests\Tools\ListToolsRequest;
-use App\Models\Permissions\RoleGrant;
-use App\Services\Permissions\RoleGrantService;
-use App\Services\Permissions\RoleService;
-use App\Support\ActedBy;
-use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\HoldingLimit;
-use App\Support\Permissions\RoleDefinition;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Hardware\HardwareTestCase;
@@ -64,12 +57,7 @@ abstract class AreasTestCase extends HardwareTestCase
     protected function steward(string $areaId): array
     {
         $signedIn = $this->callers->admin();
-        $levels = [];
-        foreach (Area::cases() as $area) {
-            $levels[$area->value] = $area === Area::Access ? Level::Manage : Level::None;
-        }
-        $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Steward '.$this->ids->next()->value, new AreaLevels($levels), []));
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($signedIn['person'], $role, null, ActedBy::system(), new HoldingLimit(HoldingLimitType::Area, $areaId)));
+        $this->grantPermissions($signedIn['person'], self::everyPermissionOf([Area::Access]), new HoldingLimit(HoldingLimitType::Area, $areaId));
 
         return ['personId' => $signedIn['person']->public_id, 'headers' => $signedIn['headers']];
     }

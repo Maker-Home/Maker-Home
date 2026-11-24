@@ -41,32 +41,51 @@
                     <td>
                         @if (! $place->retired)
                             <div class="btn-list">
-                                <x-permitted-action :when="$mayManage" label="Edit" testid="editPlace" small>
-                                    <a class="btn btn-sm btn-outline-primary" href="{{ route($routes.'edit', ['placeId' => $place->id]) }}" data-mh-modal data-mh-target="placesList" data-testid="editPlace">Edit</a>
-                                </x-permitted-action>
-                                @if ($place->markedHere())
-                                    <x-permitted-action :when="$mayMark" label="Return to service" testid="returnToService" small>
+                                @if ($tools)
+                                    <x-permitted-action operation="changeTool" label="Edit" testid="editPlace" small>
+                                        <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.tools.edit', ['placeId' => $place->id]) }}" data-mh-modal data-mh-target="placesList" data-testid="editPlace">Edit</a>
+                                    </x-permitted-action>
+                                @else
+                                    <x-permitted-action operation="changeArea" label="Edit" testid="editPlace" small>
+                                        <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.areas.edit', ['placeId' => $place->id]) }}" data-mh-modal data-mh-target="placesList" data-testid="editPlace">Edit</a>
+                                    </x-permitted-action>
+                                @endif
+                                @if ($place->markedHere() && $tools)
+                                    <x-permitted-action operation="returnToolToService" label="Return to service" testid="returnToService" small>
                                         <x-confirm-action :id="'return'.$loop->index" testid="returnToService" label="Return to service" :title="'Return '.$place->name.' to service?'" confirm="Return it" method="delete" tone="primary" small
-                                                          :action="route($routes.'returnToService', ['placeId' => $place->id])" target="placesList" :etag="$place->etag ?? ''">
+                                                          :action="route('admin.tools.returnToService', ['placeId' => $place->id])" target="placesList" :etag="$place->etag ?? ''">
                                             <p class="mb-0">Scans there are checked as usual again, unless an area it is inside is out of service.</p>
                                         </x-confirm-action>
                                     </x-permitted-action>
+                                @elseif ($place->markedHere())
+                                    <x-permitted-action operation="returnAreaToService" label="Return to service" testid="returnToService" small>
+                                        <x-confirm-action :id="'return'.$loop->index" testid="returnToService" label="Return to service" :title="'Return '.$place->name.' to service?'" confirm="Return it" method="delete" tone="primary" small
+                                                          :action="route('admin.areas.returnToService', ['placeId' => $place->id])" target="placesList" :etag="$place->etag ?? ''">
+                                            <p class="mb-0">Scans there are checked as usual again, unless an area it is inside is out of service.</p>
+                                        </x-confirm-action>
+                                    </x-permitted-action>
+                                @elseif ($tools)
+                                    <x-permitted-action operation="takeToolOutOfService" label="Take out of service" testid="takeOutOfService" small>
+                                        <a class="btn btn-sm btn-outline-danger" href="{{ route('admin.tools.outOfService', ['placeId' => $place->id]) }}" data-mh-modal data-mh-target="placesList" data-testid="takeOutOfService">Take out of service</a>
+                                    </x-permitted-action>
                                 @else
-                                    <x-permitted-action :when="$mayMark" label="Take out of service" testid="takeOutOfService" small>
-                                        <a class="btn btn-sm btn-outline-danger" href="{{ route($routes.'outOfService', ['placeId' => $place->id]) }}" data-mh-modal data-mh-target="placesList" data-testid="takeOutOfService">Take out of service</a>
+                                    <x-permitted-action operation="takeAreaOutOfService" label="Take out of service" testid="takeOutOfService" small>
+                                        <a class="btn btn-sm btn-outline-danger" href="{{ route('admin.areas.outOfService', ['placeId' => $place->id]) }}" data-mh-modal data-mh-target="placesList" data-testid="takeOutOfService">Take out of service</a>
                                     </x-permitted-action>
                                 @endif
-                                @php($lacking = $retireWords[$place->id] ?? null)
-                                <x-permitted-action :when="$mayManage && $lacking === null" label="Delete" testid="retirePlace" small :words="$mayManage && $lacking !== null ? $lacking : \App\Support\Kit\NoPermission::WORDS">
-                                    @if ($tools)
+                                @if ($tools)
+                                    <x-permitted-action operation="retireTool" label="Delete" testid="retirePlace" small>
                                         <x-confirm-action :id="'retire'.$loop->index" testid="retirePlace" label="Delete" :title="'Delete '.$place->name.'?'" confirm="Delete it" method="delete" small
-                                                          :action="route($routes.'retire', ['placeId' => $place->id])" target="placesList" :etag="$place->etag ?? ''">
+                                                          :action="route('admin.tools.retire', ['placeId' => $place->id])" target="placesList" :etag="$place->etag ?? ''">
                                             <p class="mb-0">It is kept in the history and can no longer be used. Move or delete its hardware first.</p>
                                         </x-confirm-action>
-                                    @else
+                                    </x-permitted-action>
+                                @else
+                                    @php($lacking = $retireWords[$place->id] ?? null)
+                                    <x-permitted-action operation="retireArea" :when="$lacking === null" label="Delete" testid="retirePlace" small :words="$lacking ?? \App\Support\Kit\NoPermission::WORDS">
                                         <a class="btn btn-sm btn-outline-danger" href="{{ route('admin.areas.retire.confirm', ['placeId' => $place->id]) }}" data-mh-modal data-mh-target="placesList" data-testid="retirePlace">Delete</a>
-                                    @endif
-                                </x-permitted-action>
+                                    </x-permitted-action>
+                                @endif
                             </div>
                         @endif
                     </td>

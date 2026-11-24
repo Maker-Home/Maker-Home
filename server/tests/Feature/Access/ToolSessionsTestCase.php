@@ -6,7 +6,7 @@ namespace Tests\Feature\Access;
 
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\HoldingLimitType;
-use App\Enums\Catalogue\Level;
+use App\Enums\Catalogue\Permission;
 use App\Http\Requests\Access\EndToolSessionRequest;
 use App\Http\Requests\Access\ListToolSessionsRequest;
 use App\Http\Requests\Hardware\SetHardwareLocationRequest;
@@ -16,12 +16,7 @@ use App\Models\Access\ToolSession;
 use App\Models\People\Person;
 use App\Models\Permissions\RoleGrant;
 use App\Models\Tools\Tool;
-use App\Services\Permissions\RoleGrantService;
-use App\Services\Permissions\RoleService;
-use App\Support\ActedBy;
-use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\HoldingLimit;
-use App\Support\Permissions\RoleDefinition;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -41,7 +36,7 @@ abstract class ToolSessionsTestCase extends AccessTestCase
     {
         parent::setUp();
         $this->freezeTime();
-        $this->manager = $this->admin([Area::System->value => Level::Manage, Area::Access->value => Level::Manage, Area::Members->value => Level::View]);
+        $this->manager = $this->admin([...self::everyPermissionOf([Area::System, Area::Access]), Permission::MembersPersonView, Permission::MembersActivityView]);
     }
 
     /**
@@ -174,12 +169,7 @@ abstract class ToolSessionsTestCase extends AccessTestCase
     protected function steward(string $areaId): array
     {
         $signedIn = $this->callers->admin();
-        $levels = [];
-        foreach (Area::cases() as $area) {
-            $levels[$area->value] = $area === Area::Access ? Level::Manage : Level::None;
-        }
-        $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Steward '.$this->ids->next()->value, new AreaLevels($levels), []));
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($signedIn['person'], $role, null, ActedBy::system(), new HoldingLimit(HoldingLimitType::Area, $areaId)));
+        $this->grantPermissions($signedIn['person'], self::everyPermissionOf([Area::Access]), new HoldingLimit(HoldingLimitType::Area, $areaId));
 
         return ['person' => $signedIn['person'], 'headers' => $signedIn['headers']];
     }

@@ -11,8 +11,8 @@ use Carbon\CarbonImmutable;
 
 /**
  * Who may accept, decline and withdraw an offer to teach (docs/design.md EVT-18, API-10, P12, PRM-14):
- * accepting and declining are decided by a person who holds `events.teachingOffer.decide`, and accepting
- * also asks `events.event.manage`; withdrawing is the instructor's own act on their own offer alone. Each
+ * accepting is decided by a person who holds `events.teachingOffer.accept`, declining by one who holds
+ * `events.teachingOffer.decline`, and accepting also asks `events.event.create`; withdrawing is the instructor's own act on their own offer alone. Each
  * operation is called by a role with and without the permission, by the instructor for their own offer and
  * another's, by a key that holds everything a key may, and by a personal token. Nobody refused ends the offer
  * or announces anything.
@@ -59,7 +59,7 @@ final class TeachingOfferDecidersTest extends TeachingOffersTestCase
     {
         [$id, $teacher, $as, $other] = $this->twoOffers();
         [, $asAdmin] = $this->eventsAdmin();
-        [, $asGlobal] = $this->signedIn(Permission::cases());
+        [, $asGlobal] = $this->signedIn([Permission::SystemGlobalAdmin]);
 
         $this->withdraw($other, $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->withdraw($id, $asAdmin)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
@@ -98,7 +98,7 @@ final class TeachingOfferDecidersTest extends TeachingOffersTestCase
      */
     private function key(): array
     {
-        $permissions = [Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsTeachingOfferView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView];
+        $permissions = [Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsTeachingOfferView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView];
         [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace, Permission::ReportsReportRunExportPersonalData, ...$permissions]);
         $key = $this->callOperation('POST', '/api/v1/integrationKeys', [
             'name' => 'Key '.$this->unknownId()->value,

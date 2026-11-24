@@ -31,6 +31,9 @@ use Illuminate\Http\Response;
  */
 final readonly class DocumentScreen
 {
+    /** The permission of reading every document, which the documents' reads also ask and no operation asks as its own. */
+    private const PermissionKey READS_EVERY = PermissionKey::MessagesDocumentView;
+
     /**
      * @param  AdminAnswers  $pages  The refused page.
      * @param  CurrentPerson  $person  The permissions the person's roles give.
@@ -51,11 +54,7 @@ final readonly class DocumentScreen
      */
     public function unopened(string $title): ?Response
     {
-        $permission = ! $this->person->holds(PermissionKey::MessagesDocumentView) && $this->person->holds(PermissionKey::MembersAgreementManage)
-            ? PermissionKey::MembersAgreementManage
-            : PermissionKey::MessagesDocumentView;
-
-        return $this->pages->unlessRoleGives($permission, $title);
+        return $this->pages->unlessRoleGives(! $this->readsEvery() && $this->person->mayCall('setDocumentSigning') ? 'setDocumentSigning' : self::READS_EVERY, $title);
     }
 
     /**
@@ -82,7 +81,7 @@ final readonly class DocumentScreen
      */
     public function openedToWriters(string $documentId, string $title): Document|Response
     {
-        return $this->read($documentId, $title, $this->pages->unlessRoleGives(PermissionKey::MessagesDocumentView, $title));
+        return $this->read($documentId, $title, $this->pages->unlessRoleGives(self::READS_EVERY, $title));
     }
 
     /**
@@ -94,7 +93,7 @@ final readonly class DocumentScreen
      */
     public function unopenedFile(string $documentId, string $title): ?Response
     {
-        $unopened = $this->pages->unlessRoleGives(PermissionKey::MessagesDocumentView, $title);
+        $unopened = $this->pages->unlessRoleGives(self::READS_EVERY, $title);
         if ($unopened === null) {
             return null;
         }
@@ -113,7 +112,7 @@ final readonly class DocumentScreen
      */
     public function managesIt(Document $document): bool
     {
-        return $this->person->holds($document->signing !== null ? PermissionKey::MembersAgreementManage : PermissionKey::MessagesDocumentManage);
+        return $this->person->mayCall($document->signing !== null ? 'setDocumentSigning' : 'changeDocument');
     }
 
     /**
@@ -128,7 +127,7 @@ final readonly class DocumentScreen
     public function backTo(Document $document): array
     {
         $certification = $document->certifications[0] ?? null;
-        if ($certification === null || ($this->person->holds(PermissionKey::MessagesDocumentView) || $this->person->holds(PermissionKey::MembersAgreementManage))) {
+        if ($certification === null || $this->readsEvery() || $this->person->mayCall('setDocumentSigning')) {
             return ['href' => $this->urls->route('admin.documents.index'), 'label' => 'Documents'];
         }
 
@@ -167,15 +166,25 @@ final readonly class DocumentScreen
      */
     private function mayWrite(): bool
     {
-        return $this->person->holds(PermissionKey::CertificationsCertificationManage) || $this->person->holds(PermissionKey::MessagesDocumentManage);
+        return $this->person->mayCall('changeCertification') || $this->person->mayCall('changeDocument');
     }
 
     /**
-     * The permission by which the person could write a document they do not read as an admin, of those
-     * {@see self::mayWrite()} asks.
+     * The operation by which the person could write a document they do not read as an admin, of those
+     * {@see self::mayWrite()} asks, by its id.
      */
-    private function writingPermission(): PermissionKey
+    private function writingPermission(): string
     {
-        return $this->person->holds(PermissionKey::MessagesDocumentManage) ? PermissionKey::MessagesDocumentManage : PermissionKey::CertificationsCertificationManage;
+        return $this->person->mayCall('changeDocument') ? 'changeDocument' : 'changeCertification';
+    }
+
+    /**
+     * Whether the person's roles read every document: the permission the contract says the documents'
+     * reads also ask (`x-alsoAsks`), which no operation asks as its own, so it is read from the
+     * permissions held.
+     */
+    private function readsEvery(): bool
+    {
+        return in_array(self::READS_EVERY->value, $this->person->permissions(), true);
     }
 }

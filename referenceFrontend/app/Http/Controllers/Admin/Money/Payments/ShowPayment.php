@@ -8,7 +8,6 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\LedgerPayment;
 use App\ApiClient\LedgerPaymentMethod;
 use App\ApiClient\Money;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
@@ -83,8 +82,7 @@ final readonly class ShowPayment
             'disputes' => $disputes,
             'left' => $left,
             'refundable' => $disputes === [] && $left->amount > 0 && self::refundsHere($payment),
-            'mayRefund' => $this->access->holds(PermissionKey::MoneyPaymentRefund),
-            'mayRelease' => $this->access->holds(PermissionKey::MoneyCreditPayOut),
+            'maySetCompanyReference' => $this->access->mayCall('setPaymentCompanyReference'),
             'releaseKey' => $this->keys->forForm($request, self::RELEASE_FORM),
             'asksCompanyReference' => $payment->broughtByImport && $payment->method === LedgerPaymentMethod::Plugin,
         ])->render());

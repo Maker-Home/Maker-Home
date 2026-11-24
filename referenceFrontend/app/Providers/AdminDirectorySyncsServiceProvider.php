@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
-use App\ApiClient\PermissionKey;
 use App\Support\Admin\AdminMenu;
 use App\Support\Admin\AdminMenuEntry;
 use App\Support\Admin\AdminMenuGroup;
@@ -32,7 +31,7 @@ final class AdminDirectorySyncsServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry(DirectorySyncWords::TITLE, 'admin.directorySyncs.index', self::POSITION, PermissionKey::MessagesDirectorySyncView))->in(AdminMenuGroup::Communications));
+            $menu->add((new AdminMenuEntry(DirectorySyncWords::TITLE, 'admin.directorySyncs.index', self::POSITION, 'listDirectorySyncs'))->in(AdminMenuGroup::Communications));
         });
     }
 

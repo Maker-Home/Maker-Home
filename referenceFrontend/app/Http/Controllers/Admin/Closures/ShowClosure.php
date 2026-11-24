@@ -7,12 +7,10 @@ namespace App\Http\Controllers\Admin\Closures;
 use App\ApiClient\ApiClient;
 use App\ApiClient\ClosureState;
 use App\ApiClient\EventState;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\Closures\ClosurePermission;
 use App\Services\Admin\Closures\PeriodEvents;
-use App\Services\Admin\CurrentPerson;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\View\Factory;
@@ -32,7 +30,6 @@ final readonly class ShowClosure
      * @param  ApiClient  $api  The API.
      * @param  PeriodEvents  $periodEvents  The events of its period.
      * @param  AdminAnswers  $answers  The page when the API refuses.
-     * @param  CurrentPerson  $person  What the person may do.
      * @param  RefusalsForPeople  $refusals  Makes the events' refusal fit to show.
      * @param  ClosurePermission  $permission  Whether the person may lift it.
      * @param  Factory  $views  Blade.
@@ -41,7 +38,6 @@ final readonly class ShowClosure
         private ApiClient $api,
         private PeriodEvents $periodEvents,
         private AdminAnswers $answers,
-        private CurrentPerson $person,
         private RefusalsForPeople $refusals,
         private ClosurePermission $permission,
         private Factory $views,
@@ -58,7 +54,7 @@ final readonly class ShowClosure
         if ($closure instanceof Refusal) {
             return $this->answers->refusedPage($closure, 'readClosure', 'Closure');
         }
-        $unlisted = $this->answers->unlessRoleRefusal(PermissionKey::EventsEventViewAll);
+        $unlisted = $this->answers->unlessRoleRefusal('listManagedEvents');
         $events = $unlisted ?? $this->periodEvents->between($closure->startsAt, $closure->endsAt, [EventState::Published, EventState::Canceled]);
 
         return new Response($this->views->make('admin.closures.show', [
@@ -70,8 +66,7 @@ final readonly class ShowClosure
                 default => null,
             },
             'liftable' => $closure->state !== ClosureState::Lifted,
-            'liftRefused' => $this->permission->refused(),
-            'mayReadAnnouncements' => $this->person->holds(PermissionKey::MessagesBroadcastView),
+            'liftRefused' => $this->permission->refused('liftClosure'),
         ])->render());
     }
 }

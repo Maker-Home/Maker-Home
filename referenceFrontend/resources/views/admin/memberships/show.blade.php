@@ -9,8 +9,8 @@
     review; a change of plan that waits says so, with "Cancel change" for one scheduled
     ($planChangeCancelable). "Give free months" always, the box of admin.memberships.giveFreeMonthsForm
     (PAY-73), drawn disabled with the server's sentence where it would refuse ($notGivable). Each is drawn
-    disabled, with the kit's sentence, for a person who lacks its permission: $mayEnd, $mayResume, $mayGive
-    for Give free months, and $mayChange for the rest. The summary
+    disabled, with the kit's sentence, for a person who may not make the call it makes ($mayGive says so of
+    Give free months, for its words). The summary
     (standing as the API derives it, the plan, paid through, the end) stands beside the details: who holds
     it, or for one that covers a household the household and who pays (R207); its dates; for a sponsored one
     (D309) Payment: Sponsored, and its reason and who assigned it, each only where the API shows it to the
@@ -43,20 +43,20 @@
             <span class="{{ MembershipWords::standingBadge($membership->standing) }}">{{ MembershipWords::standing($membership->standing) }}</span>
             <x-slot:actions>
                 @if ($planChangeable)
-                    <x-permitted-action :when="$mayChange" label="Change plan" testid="changePlanLink">
+                    <x-permitted-action operation="changeMembershipPlan" :relationships="$relationships" label="Change plan" testid="changePlanLink">
                         <a class="btn btn-primary" href="{{ route('admin.memberships.plan', ['membershipId' => $membership->id]) }}" data-testid="changePlanLink">Change plan</a>
                     </x-permitted-action>
                 @endif
                 @if ($cancelable)
-                    <x-permitted-action :when="$mayChange" label="Cancel membership" testid="cancelForm">
+                    <x-permitted-action operation="cancelMembership" :relationships="$relationships" label="Cancel membership" testid="cancelForm">
                         @include('admin.memberships.cancelForm')
                     </x-permitted-action>
                 @endif
-                <x-permitted-action :when="$mayGive && $notGivable === null" label="Give free months" testid="giveFreeMonthsForm" :words="$mayGive ? $notGivable : \App\Support\Kit\NoPermission::WORDS">
+                <x-permitted-action operation="giveFreeMonths" :when="$notGivable === null" label="Give free months" testid="giveFreeMonthsForm" :words="$mayGive ? $notGivable : \App\Support\Kit\NoPermission::WORDS">
                     @include('admin.memberships.giveFreeMonthsForm')
                 </x-permitted-action>
                 @if ($endable && $heldFor === null)
-                    <x-permitted-action :when="$mayEnd" label="End membership" testid="endForm">
+                    <x-permitted-action operation="endMembership" label="End membership" testid="endForm">
                         @include('admin.memberships.endForm', ['besideHold' => false])
                     </x-permitted-action>
                 @endif
@@ -70,7 +70,7 @@
                 <p @class(['mb-0' => ! $planChangeCancelable]) data-testid="planChangeWords">{{ PlanChangeWords::waiting($membership->pendingPlanChange, false) }}</p>
                 @include('admin.shared.formRefusal', ['form' => CancelPlanChange::FORM])
                 @if ($planChangeCancelable)
-                    <x-permitted-action :when="$mayChange" label="Cancel change" testid="cancelPlanChangeForm">
+                    <x-permitted-action operation="removeMembershipPlanChange" :relationships="$relationships" label="Cancel change" testid="cancelPlanChangeForm">
                         <form method="post" action="{{ route('admin.memberships.cancelPlanChange', ['membershipId' => $membership->id, 'planChangeId' => $membership->pendingPlanChange->id]) }}" data-testid="cancelPlanChangeForm" data-mh-target="{{ \App\Http\Controllers\Admin\Memberships\ShowMembership::FROM_STATE }}">
                             @csrf
                             <button type="submit" class="btn btn-outline-primary">Cancel change</button>
@@ -84,7 +84,7 @@
                 <p @class(['mb-0' => ! $keepable]) data-testid="canceledWords">Canceled: it ends on {{ MembershipWords::day($membership->endsOn) }}, and it is not charged again.</p>
                 @include('admin.shared.formRefusal', ['form' => CancelMembership::FORM])
                 @if ($keepable)
-                    <x-permitted-action :when="$mayChange" label="Keep membership" testid="keepForm">
+                    <x-permitted-action operation="reactivateMembership" :relationships="$relationships" label="Keep membership" testid="keepForm">
                         <form method="post" action="{{ route('admin.memberships.keep', ['membershipId' => $membership->id]) }}" data-testid="keepForm" data-mh-target="{{ \App\Http\Controllers\Admin\Memberships\ShowMembership::FROM_STATE }}">
                             @csrf
                             <x-record-tag :etag="\App\Support\Admin\RecordTags::forForm(request(), CancelMembership::FORM, $membership->etag)" />
@@ -99,7 +99,7 @@
                 <p data-testid="renewalHoldWords">{{ $heldFor === RenewalHoldReason::TermRefunded ? 'Renewal is on hold: the last term was refunded.' : 'Renewal is on hold: the last term was voided.' }}</p>
                 @include('admin.shared.formRefusal', ['form' => ResumeRenewal::FORM])
                 <div class="d-flex flex-wrap gap-2">
-                    <x-permitted-action :when="$mayResume" label="Resume renewal" testid="resumeRenewalForm">
+                    <x-permitted-action operation="resumeRenewal" label="Resume renewal" testid="resumeRenewalForm">
                         <form method="post" action="{{ route('admin.memberships.resumeRenewal', ['membershipId' => $membership->id]) }}" data-testid="resumeRenewalForm" data-mh-target="{{ \App\Http\Controllers\Admin\Memberships\ShowMembership::FROM_STATE }}">
                             @csrf
                             <x-record-tag :etag="\App\Support\Admin\RecordTags::forForm(request(), ResumeRenewal::FORM, $membership->etag)" />
@@ -107,7 +107,7 @@
                         </form>
                     </x-permitted-action>
                     @if ($endable)
-                        <x-permitted-action :when="$mayEnd" label="End membership" testid="endForm">
+                        <x-permitted-action operation="endMembership" label="End membership" testid="endForm">
                             @include('admin.memberships.endForm', ['besideHold' => true])
                         </x-permitted-action>
                     @endif

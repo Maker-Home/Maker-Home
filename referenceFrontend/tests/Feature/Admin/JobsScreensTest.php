@@ -201,7 +201,7 @@ final class JobsScreensTest extends SystemScreenTestCase
     public function test_running_now_schedules_it_once_at_this_moment(): void
     {
         $this->freezeTime();
-        $this->signInHolding(PermissionKey::SystemJobSchedule);
+        $this->signInHolding(PermissionKey::SystemScheduledJobCreate, PermissionKey::SystemScheduledJobDelete);
         $this->organizationIn();
         $this->answer('POST', '/api/v1/scheduledJobs', 201, self::scheduledJob(self::SCHEDULED_ID, 'scheduling.purgeRuns', 'once'));
 
@@ -236,7 +236,7 @@ final class JobsScreensTest extends SystemScreenTestCase
 
     public function test_a_repeating_schedule_sends_no_time(): void
     {
-        $this->signInHolding(PermissionKey::SystemJobSchedule);
+        $this->signInHolding(PermissionKey::SystemScheduledJobCreate, PermissionKey::SystemScheduledJobDelete);
         $this->organizationIn();
         $this->answer('POST', '/api/v1/scheduledJobs', 201, self::scheduledJob(self::SCHEDULED_ID, 'scheduling.purgeRuns', 'weekly'));
 
@@ -281,7 +281,7 @@ final class JobsScreensTest extends SystemScreenTestCase
 
     public function test_removing_a_scheduled_job_calls_the_api_and_says_so(): void
     {
-        $this->signInHolding(PermissionKey::SystemJobSchedule);
+        $this->signInHolding(PermissionKey::SystemScheduledJobCreate, PermissionKey::SystemScheduledJobDelete);
         $this->answer('DELETE', '/api/v1/scheduledJobs/'.self::SCHEDULED_ID, 204);
 
         $this->post('/admin/jobs/'.self::SCHEDULED_ID.'/remove', ['etag' => self::TAG])->assertRedirect('http://localhost/admin/jobs');

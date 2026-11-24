@@ -26,7 +26,7 @@ final class RecurringItemLifecycleTest extends RecurringItemsTestCase
         $item = $this->items->item();
         $unit = $this->items->unit($item);
         $holding = $this->holdings->given($member, $this->yearly($item), $this->people->person());
-        [, $admin] = $this->signedIn([Permission::MembersItemUnitConfirmEmpty, Permission::MembersItemUnitCreate, Permission::MembersItemUnitDelete, Permission::MembersItemUnitEdit, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView]);
+        [, $admin] = $this->signedIn([Permission::MembersItemUnitCreate, Permission::MembersItemUnitDelete, Permission::MembersItemUnitEdit, Permission::MembersItemUnitView, Permission::MembersPersonView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView]);
         $releases = '/api/v1/itemUnits/'.$unit->public_id.'/confirmEmpty';
 
         $ended = $this->callOperationFromRead('POST', '/api/v1/recurringItems/'.$holding->public_id.'/end', null, $as)->assertStatus(200)->assertJsonPath('state', 'active')->assertJsonPath('nextDueOn', null);
@@ -36,7 +36,7 @@ final class RecurringItemLifecycleTest extends RecurringItemsTestCase
 
         $this->travelTo(now()->addYears(2));
         [, $as] = $this->signedIn(person: $member);
-        [, $admin] = $this->signedIn([Permission::MembersItemUnitConfirmEmpty, Permission::MembersItemUnitCreate, Permission::MembersItemUnitDelete, Permission::MembersItemUnitEdit, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView]);
+        [, $admin] = $this->signedIn([Permission::MembersItemUnitCreate, Permission::MembersItemUnitDelete, Permission::MembersItemUnitEdit, Permission::MembersItemUnitView, Permission::MembersPersonView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView]);
 
         $this->callOperation('GET', '/api/v1/recurringItems/'.$holding->public_id, headers: $as)->assertStatus(200)->assertJsonPath('state', 'ended');
         $this->callOperation('GET', '/api/v1/itemUnits/'.$unit->public_id, headers: $admin)->assertStatus(200)
@@ -69,7 +69,7 @@ final class RecurringItemLifecycleTest extends RecurringItemsTestCase
         $this->travelTo(CarbonImmutable::parse($paidThrough)->addDays(20)->setTime(12, 0));
         [, $as] = $this->signedIn(person: $member);
         $this->callOperation('GET', '/api/v1/recurringItems/'.$holding->public_id, headers: $as)->assertJsonPath('state', 'expired');
-        [, $admin] = $this->signedIn([Permission::MembersItemWaitlistEntryView, Permission::MembersRecurringItemView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView]);
+        [, $admin] = $this->signedIn([Permission::MembersItemWaitlistEntryView, Permission::MembersRecurringItemView, Permission::MembersPersonView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView]);
         $expired = collect((array) $this->callOperation('GET', '/api/v1/recurringItems?state=expired&itemId='.$item->public_id, headers: $admin)->assertStatus(200)->json('items'));
         $this->assertSame([$holding->public_id], $expired->pluck('id')->all());
         $this->assertSame([], $this->callOperation('GET', '/api/v1/recurringItems?state=active&itemId='.$item->public_id, headers: $admin)->json('items'));
@@ -83,7 +83,7 @@ final class RecurringItemLifecycleTest extends RecurringItemsTestCase
         $item = $this->items->item();
         $unit = $this->items->unit($item);
         $this->holdings->given($member, $this->yearly($item), $this->people->person());
-        [, $viewer] = $this->signedIn([Permission::MembersItemUnitView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView]);
+        [, $viewer] = $this->signedIn([Permission::MembersItemUnitView, Permission::MembersPersonView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView]);
         [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace, Permission::MembersItemUnitView, Permission::ReportsReportRunExportPersonalData]);
         $key = $this->callOperation('POST', '/api/v1/integrationKeys', ['name' => 'Key '.$this->ids->next()->value, 'expiresAt' => now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z'), 'permissions' => [Permission::MembersItemUnitView->value, Permission::ReportsReportRunExportPersonalData->value]], $admin)
             ->assertStatus(201)->json('key');

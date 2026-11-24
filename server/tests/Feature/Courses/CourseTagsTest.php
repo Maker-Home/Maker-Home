@@ -32,7 +32,7 @@ final class CourseTagsTest extends InstructorClassActsTestCase
     /** What the admin who makes each write holds. */
     private const array ADMIN = [
         Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete, Permission::EventsCourseView, Permission::EventsCourseTextEdit, Permission::EventsCourseInstructorEdit,
-        Permission::EventsCourseInstructorView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView,
+        Permission::EventsCourseInstructorView, Permission::MembersPersonView,
     ];
 
     #[\Override]

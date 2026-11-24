@@ -50,7 +50,7 @@ final class ListMetricsTest extends MetricsTestCase
 
     public function test_the_list_keeps_to_the_keys_named_and_refuses_a_key_named_twice(): void
     {
-        $this->addSource(self::source('sampleSends', Permission::MembersMembershipList));
+        $this->addSource(self::source('sampleSends', Permission::MembersMembershipView));
         [, $as] = $this->signedIn([Permission::ReportsMetricView, Permission::MembersMembershipView, Permission::MembersReferralView]);
 
         $this->assertSame([MembershipMetrics::GRACE, 'sampleSends'], array_keys($this->metricsOf($as, '&key=sampleSends,'.MembershipMetrics::GRACE)), 'Those named, by key.');
@@ -63,8 +63,8 @@ final class ListMetricsTest extends MetricsTestCase
 
     public function test_the_list_is_paged_by_key_and_reads_only_the_sources_on_the_page(): void
     {
-        $first = self::source('sampleAlpha', Permission::MembersMembershipList);
-        $second = self::source('sampleBeta', Permission::MembersMembershipList);
+        $first = self::source('sampleAlpha', Permission::MembersMembershipView);
+        $second = self::source('sampleBeta', Permission::MembersMembershipView);
         $this->addSource($first);
         $this->addSource($second);
         [, $as] = $this->signedIn([Permission::ReportsMetricView, Permission::MembersMembershipView, Permission::MembersReferralView]);
@@ -86,7 +86,7 @@ final class ListMetricsTest extends MetricsTestCase
     {
         $from = now()->startOfMonth()->format('Y-m-d');
         $until = now()->endOfMonth()->format('Y-m-d');
-        $definition = new MetricDefinition('sampleCollected', 'Sample collected', 'A sample sum, for a test.', MetricUnit::Money, Permission::MembersMembershipList);
+        $definition = new MetricDefinition('sampleCollected', 'Sample collected', 'A sample sum, for a test.', MetricUnit::Money, Permission::MembersMembershipView);
         $this->addSource(new SampleMetricSource([$definition], [
             'sampleCollected' => new MetricValue('sampleCollected', 31000, 'USD', 90000, 25000, $from, $until, true),
         ]));

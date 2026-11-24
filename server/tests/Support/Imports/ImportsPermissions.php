@@ -14,6 +14,8 @@ use App\Support\Imports\ImportRunRecord;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\PublicId;
 use App\Support\Refusal;
+use Tests\Support\Permissions\AnswersEachKey;
+use Tests\Support\Permissions\AnswersOneKey;
 
 /**
  * The permission function for the imports part's tests: the test says which permissions a person holds,
@@ -21,8 +23,10 @@ use App\Support\Refusal;
  * role over the whole system gives it; a person only when the test says so. Anything not said is
  * refused.
  */
-final class ImportsPermissions implements PermissionAnswer
+final class ImportsPermissions implements AnswersOneKey, PermissionAnswer
 {
+    use AnswersEachKey;
+
     /** @var array<string, list<Permission>> A person's id to what they hold. */
     private array $held = [];
 
@@ -62,7 +66,7 @@ final class ImportsPermissions implements PermissionAnswer
      * @param  Permission  $permission  What is required.
      */
     #[\Override]
-    public function forOperation(Caller $caller, Permission $permission): true|Refusal
+    public function operationAnswer(Caller $caller, Permission $permission): true|Refusal
     {
         return in_array($permission, $this->held[$caller->personId->value ?? $caller->integrationKeyId->value ?? ''] ?? [], true) ? true : StandardRefusals::permissionMissing($permission);
     }
@@ -75,7 +79,7 @@ final class ImportsPermissions implements PermissionAnswer
      * @param  object  $record  The record the path named.
      */
     #[\Override]
-    public function forRecord(Caller $caller, Permission $permission, object $record): true|Refusal
+    public function recordAnswer(Caller $caller, Permission $permission, object $record): true|Refusal
     {
         return $this->reaches($caller, $permission, $record) ? true : StandardRefusals::notFound();
     }

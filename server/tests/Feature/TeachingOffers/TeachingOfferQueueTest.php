@@ -6,7 +6,6 @@ namespace Tests\Feature\TeachingOffers;
 
 use App\Contracts\SignIn\SignInSessions;
 use App\Enums\Catalogue\Area;
-use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\QueueKey;
 use App\Enums\SignIn\SignInFactor;
@@ -18,7 +17,6 @@ use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
 use App\Services\Queues\QueueSettings;
 use App\Support\ActedBy;
-use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\RoleDefinition;
 use App\Support\Queues\QueueDeclaration;
 use App\Support\Queues\QueueDeclarations;
@@ -71,7 +69,7 @@ final class TeachingOfferQueueTest extends TeachingOffersTestCase
         $class = $this->classIn($course, 48);
         $forClass = (string) $this->offer($second, ['eventId' => $class->public_id], $asSecond)->assertStatus(201)->json('id');
         [, $asAdmin] = $this->eventsAdmin();
-        $headers = $this->holder([Area::Events->value => Level::Manage, Area::Members->value => Level::View], true);
+        $headers = $this->holder([...self::everyPermissionOf([Area::Events]), Permission::MembersPersonView], true);
 
         $items = $this->items($headers);
         $this->assertSame(['type' => 'teachingOffer', 'id' => $forCourse], ApiTestCase::withoutTags($items[$forCourse]['record']));
@@ -98,9 +96,9 @@ final class TeachingOfferQueueTest extends TeachingOffersTestCase
         $course = $this->neededCourse();
         [$teacher, $as] = $this->teacherOf($course);
         $id = (string) $this->offer($teacher, ['courseId' => $course->public_id, 'starts' => $this->starts()], $as)->assertStatus(201)->json('id');
-        $notDeciding = $this->holder([Area::Members->value => Level::View], true);
-        $notNaming = $this->holder([Area::Events->value => Level::Manage], true);
-        $notGiven = $this->holder([Area::Events->value => Level::Manage, Area::Members->value => Level::View], false);
+        $notDeciding = $this->holder([Permission::MembersPersonView], true);
+        $notNaming = $this->holder(self::everyPermissionOf([Area::Events]), true);
+        $notGiven = $this->holder([...self::everyPermissionOf([Area::Events]), Permission::MembersPersonView], false);
 
         $this->assertArrayHasKey($id, $this->items($notDeciding), 'A holder of the queue sees the offer.');
         $this->accept($id, ['startsAt' => $this->starts()[0]], $notDeciding)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
@@ -113,7 +111,7 @@ final class TeachingOfferQueueTest extends TeachingOffersTestCase
 
     public function test_a_page_is_read_in_the_same_statements_however_many_offers_are_open(): void
     {
-        $headers = $this->holder([Area::Events->value => Level::Manage, Area::Members->value => Level::View], true);
+        $headers = $this->holder([...self::everyPermissionOf([Area::Events]), Permission::MembersPersonView], true);
         $course = $this->neededCourse();
         $this->openOffers($course, 1);
         $this->openOffers($this->neededCourse(), 1, true);
@@ -168,19 +166,15 @@ final class TeachingOfferQueueTest extends TeachingOffersTestCase
 
     /**
      * The headers of a person signed in with a second factor just proven, holding a role of this test's own
-     * at these levels, the queue given to that role or not.
+     * with exactly these permissions, the queue given to that role or not.
      *
-     * @param  array<string, Level>  $levels  Area value to level; every other area at none.
+     * @param  list<Permission>  $permissions  The role's permissions.
      * @param  bool  $given  Whether the queue is given to the role.
      * @return array<string, string>
      */
-    private function holder(array $levels, bool $given): array
+    private function holder(array $permissions, bool $given): array
     {
-        $all = [];
-        foreach (Area::cases() as $area) {
-            $all[$area->value] = $levels[$area->value] ?? Level::None;
-        }
-        $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Role '.$this->unknownId()->value, new AreaLevels($all), []));
+        $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Role '.$this->unknownId()->value, $permissions));
         $person = $this->people->withSignIn();
         $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($person, $role, null, ActedBy::system()));
         $made = $this->callers->signedIn($person);
@@ -221,12 +215,12 @@ final class TeachingOfferQueueTest extends TeachingOffersTestCase
      */
     private function key(): string
     {
-        [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace, Permission::ReportsReportRunExportPersonalData, Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace, Permission::ReportsReportRunExportPersonalData, Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
 
         return (string) $this->callOperation('POST', '/api/v1/integrationKeys', [
             'name' => 'Key '.$this->unknownId()->value,
             'expiresAt' => CarbonImmutable::now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z'),
-            'permissions' => [Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit->value, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView->value],
+            'permissions' => [Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit->value, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView->value],
         ], $admin)->assertStatus(201)->json('key');
     }
 }

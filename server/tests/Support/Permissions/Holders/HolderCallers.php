@@ -76,7 +76,7 @@ final class HolderCallers
      *
      * @var list<string>
      */
-    public const array MEMBERS_MANAGE = ['members.activity.view', 'members.agreementSignature.edit', 'members.agreementSignature.view', 'members.dateOfBirth.edit', 'members.dateOfBirth.view', 'members.freeMonthGrant.create', 'members.freeMonthGrant.delete', 'members.freeMonthGrant.view', 'members.guardian.create', 'members.guardian.delete', 'members.importRefresh.create', 'members.importRefresh.view', 'members.itemUnit.confirmEmpty', 'members.itemUnit.create', 'members.itemUnit.delete', 'members.itemUnit.edit', 'members.itemUnit.view', 'members.itemWaitlistEntry.delete', 'members.itemWaitlistEntry.view', 'members.legalName.edit', 'members.membership.cancel', 'members.membership.create', 'members.membership.end', 'members.membership.reactivate', 'members.membership.view', 'members.membershipInvitation.delete', 'members.membershipPerson.create', 'members.membershipPerson.delete', 'members.membershipPerson.sendSetUpLink', 'members.membershipPlanChange.create', 'members.membershipPlanChange.delete', 'members.membershipPlanChange.preview', 'members.paperSignature.create', 'members.person.create', 'members.person.edit', 'members.person.identify', 'members.person.merge', 'members.person.sendEmailConfirmationLink', 'members.person.view', 'members.personList.view', 'members.personPhoto.view', 'members.plan.view', 'members.privatePhoto.view', 'members.profileField.create', 'members.profileField.delete', 'members.profileField.edit', 'members.recurringItem.create', 'members.recurringItem.view', 'members.referral.view', 'members.signatureRequest.create', 'members.signatureRequest.view', 'messages.documentSigning.delete', 'messages.documentSigning.edit'];
+    public const array MEMBERS_MANAGE = ['members.activity.view', 'members.agreementSignature.edit', 'members.agreementSignature.view', 'members.dateOfBirth.edit', 'members.dateOfBirth.view', 'members.freeMonthGrant.create', 'members.freeMonthGrant.delete', 'members.freeMonthGrant.view', 'members.guardian.create', 'members.guardian.delete', 'members.importRefresh.create', 'members.importRefresh.view', 'members.itemUnit.create', 'members.itemUnit.delete', 'members.itemUnit.edit', 'members.itemUnit.view', 'members.itemWaitlistEntry.delete', 'members.itemWaitlistEntry.view', 'members.legalName.edit', 'members.membership.cancel', 'members.membership.create', 'members.membership.end', 'members.membership.reactivate', 'members.membership.view', 'members.membershipInvitation.delete', 'members.membershipPerson.create', 'members.membershipPerson.delete', 'members.membershipPlanChange.create', 'members.membershipPlanChange.delete', 'members.paperSignature.create', 'members.person.create', 'members.person.edit', 'members.person.identify', 'members.person.merge', 'members.person.view', 'members.personList.view', 'members.personPhoto.view', 'members.plan.view', 'members.privatePhoto.view', 'members.profileField.create', 'members.profileField.delete', 'members.profileField.edit', 'members.recurringItem.create', 'members.recurringItem.view', 'members.referral.view', 'members.signatureRequest.create', 'members.signatureRequest.view', 'messages.documentSigning.delete', 'messages.documentSigning.edit'];
 
     /**
      * What the holding of a certification's steward gave, each permission named: a role at manage of the area
@@ -92,7 +92,7 @@ final class HolderCallers
      *
      * @var list<string>
      */
-    public const array MESSAGES_EDIT = ['messages.announcement.create', 'messages.announcement.delete', 'messages.announcement.edit', 'messages.broadcast.cancelSend', 'messages.broadcast.create', 'messages.broadcast.delete', 'messages.broadcast.edit', 'messages.broadcast.preview', 'messages.broadcast.send', 'messages.broadcast.sendTest', 'messages.broadcast.view', 'messages.chatAccount.create', 'messages.chatAccount.delete', 'messages.chatTransport.view', 'messages.directorySync.view', 'messages.document.view', 'messages.mailingList.view', 'messages.mailingListMember.view', 'messages.message.view', 'messages.messageTransport.view', 'messages.notification.view', 'messages.notificationPreference.view', 'messages.textConsent.delete', 'messages.textConsent.view'];
+    public const array MESSAGES_EDIT = ['messages.announcement.create', 'messages.announcement.delete', 'messages.announcement.edit', 'messages.broadcast.cancelSend', 'messages.broadcast.create', 'messages.broadcast.delete', 'messages.broadcast.edit', 'messages.broadcast.send', 'messages.broadcast.view', 'messages.chatAccount.create', 'messages.chatAccount.delete', 'messages.chatTransport.view', 'messages.directorySync.view', 'messages.document.view', 'messages.mailingList.view', 'messages.mailingListMember.view', 'messages.message.view', 'messages.messageTransport.view', 'messages.notification.view', 'messages.notificationPreference.view', 'messages.textConsent.delete', 'messages.textConsent.view'];
 
     /** @var array<string, string> The token of each column made once, by column. */
     private array $tokens = [];
@@ -205,6 +205,20 @@ final class HolderCallers
         $world->standIn('agreementManager', [$this->holderOf($this->role(self::MEMBERS_MANAGE))]);
         $world->standIn('certificationSteward', [$this->holderOf($this->role(self::CERTIFICATIONS_MANAGE))]);
         $world->standIn('audience', [$goodStanding]);
+    }
+
+    /**
+     * The token of a fresh person signed in with a role of the run's own that holds exactly these permissions,
+     * live: a caller of one test's own, made outside any call.
+     *
+     * @param  list<string>  $keys  The role's permissions, by key.
+     */
+    public function holding(array $keys): string
+    {
+        $person = $this->freshPerson();
+        $this->giveRole($person, $this->role($keys));
+
+        return $this->signIn($person);
     }
 
     /**

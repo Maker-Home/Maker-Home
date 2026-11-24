@@ -84,7 +84,7 @@ final class NotificationsScreenTest extends IntegrationScreenTestCase
 
     public function test_one_notification_shows_each_version_with_the_channels_that_carry_it_a_preview_and_a_test(): void
     {
-        $this->holding(PermissionKey::MessagesNotificationView, PermissionKey::MessagesNotificationEdit, PermissionKey::MessagesNotificationPreview, PermissionKey::MessagesNotificationSendTest);
+        $this->holding(PermissionKey::MessagesNotificationView, PermissionKey::MessagesNotificationEdit, PermissionKey::MessagesNotificationEdit, PermissionKey::MessagesNotificationEdit);
         $this->api->answer('GET', self::PATH, 200, self::notification());
 
         $response = $this->get('/admin/notifications/'.self::KEY);
@@ -103,7 +103,7 @@ final class NotificationsScreenTest extends IntegrationScreenTestCase
 
     public function test_a_notification_by_email_alone_shows_the_long_version_alone(): void
     {
-        $this->holding(PermissionKey::MessagesNotificationView, PermissionKey::MessagesNotificationEdit, PermissionKey::MessagesNotificationPreview, PermissionKey::MessagesNotificationSendTest);
+        $this->holding(PermissionKey::MessagesNotificationView, PermissionKey::MessagesNotificationEdit, PermissionKey::MessagesNotificationEdit, PermissionKey::MessagesNotificationEdit);
         $emailOnly = self::notification(['channels' => ['email']]);
         unset($emailOnly['shortVersion']);
         $this->api->answer('GET', self::PATH, 200, $emailOnly);
@@ -116,7 +116,7 @@ final class NotificationsScreenTest extends IntegrationScreenTestCase
 
     public function test_a_channel_the_frontend_does_not_know_is_named_as_its_text(): void
     {
-        $this->holding(PermissionKey::MessagesNotificationView, PermissionKey::MessagesNotificationEdit, PermissionKey::MessagesNotificationPreview, PermissionKey::MessagesNotificationSendTest);
+        $this->holding(PermissionKey::MessagesNotificationView, PermissionKey::MessagesNotificationEdit, PermissionKey::MessagesNotificationEdit, PermissionKey::MessagesNotificationEdit);
         $this->api->answerWithAValueAdded('GET', self::PATH, 200, self::notification([
             'channels' => ['email', 'chatDirectMessage', 'pager'],
             'shortVersion' => ['body' => 'Your membership lapsed.', 'channels' => ['chatDirectMessage', 'pager']],
@@ -155,7 +155,7 @@ final class NotificationsScreenTest extends IntegrationScreenTestCase
 
     public function test_saving_sends_only_the_version_whose_wording_changed_and_nothing_when_none_did(): void
     {
-        $this->holding(PermissionKey::MessagesNotificationManage);
+        $this->holding(PermissionKey::MessagesNotificationEdit, PermissionKey::MessagesNotificationEdit, PermissionKey::MessagesNotificationEdit);
         $this->api->always('GET', self::PATH, 200, self::notification());
         $this->api->answer('PATCH', self::PATH, 200, self::notification());
 
@@ -176,7 +176,7 @@ final class NotificationsScreenTest extends IntegrationScreenTestCase
 
     public function test_the_page_draws_what_it_shows_and_a_change_made_since_by_another_admin_is_not_put_back(): void
     {
-        $this->holding(PermissionKey::MessagesNotificationView, PermissionKey::MessagesNotificationEdit, PermissionKey::MessagesNotificationPreview, PermissionKey::MessagesNotificationSendTest);
+        $this->holding(PermissionKey::MessagesNotificationView, PermissionKey::MessagesNotificationEdit, PermissionKey::MessagesNotificationEdit, PermissionKey::MessagesNotificationEdit);
         $this->api->answer('GET', self::PATH, 200, self::notification());
         $page = $this->get('/admin/notifications/'.self::KEY)->assertOk();
         $page->assertSee('name="drawn[longVersion][subject]" value="Your membership has lapsed"', false);
@@ -201,7 +201,7 @@ final class NotificationsScreenTest extends IntegrationScreenTestCase
 
     public function test_shared_places_changed_since_by_another_admin_are_not_put_back_and_unshown_places_are_never_sent(): void
     {
-        $this->holding(PermissionKey::MessagesNotificationManage);
+        $this->holding(PermissionKey::MessagesNotificationEdit, PermissionKey::MessagesNotificationEdit, PermissionKey::MessagesNotificationEdit);
         $this->api->answer('GET', self::PATH, 200, self::posted([['pluginId' => 'ChatPluginId0000000001', 'place' => 'placeAddedMeanwhile']]));
         $this->api->answer('GET', self::PATH, 200, self::notification(['sharedPlaces' => [['pluginId' => 'ChatPluginId0000000001', 'place' => 'sampleChannel']]]));
         $this->api->answer('PATCH', self::PATH, 200, self::notification());
@@ -222,7 +222,7 @@ final class NotificationsScreenTest extends IntegrationScreenTestCase
 
     public function test_a_notification_told_to_a_shared_place_edits_its_places_and_its_short_version_alone(): void
     {
-        $this->holding(PermissionKey::MessagesNotificationView, PermissionKey::MessagesNotificationEdit, PermissionKey::MessagesNotificationPreview, PermissionKey::MessagesNotificationSendTest);
+        $this->holding(PermissionKey::MessagesNotificationView, PermissionKey::MessagesNotificationEdit, PermissionKey::MessagesNotificationEdit, PermissionKey::MessagesNotificationEdit);
         $shared = self::posted([['pluginId' => 'ChatPluginId0000000001', 'place' => 'sampleChannel']]);
         $this->api->always('GET', self::PATH, 200, $shared);
 
@@ -244,7 +244,7 @@ final class NotificationsScreenTest extends IntegrationScreenTestCase
 
     public function test_with_script_off_add_channel_sends_nothing_and_draws_the_rows_as_typed_with_the_tag_they_were_sent_with(): void
     {
-        $this->holding(PermissionKey::MessagesNotificationView, PermissionKey::MessagesNotificationEdit, PermissionKey::MessagesNotificationPreview, PermissionKey::MessagesNotificationSendTest);
+        $this->holding(PermissionKey::MessagesNotificationView, PermissionKey::MessagesNotificationEdit, PermissionKey::MessagesNotificationEdit, PermissionKey::MessagesNotificationEdit);
         $this->api->always('GET', self::PATH, 200, self::posted([['pluginId' => 'ChatPluginId0000000001', 'place' => 'sampleChannel']]));
         $older = '"r00000000000000000000000000000abc"';
 
@@ -260,7 +260,7 @@ final class NotificationsScreenTest extends IntegrationScreenTestCase
 
     public function test_a_refused_wording_is_marked_on_its_field_and_kept_in_the_form(): void
     {
-        $this->holding(PermissionKey::MessagesNotificationView, PermissionKey::MessagesNotificationEdit, PermissionKey::MessagesNotificationPreview, PermissionKey::MessagesNotificationSendTest);
+        $this->holding(PermissionKey::MessagesNotificationView, PermissionKey::MessagesNotificationEdit, PermissionKey::MessagesNotificationEdit, PermissionKey::MessagesNotificationEdit);
         $this->api->always('GET', self::PATH, 200, self::notification());
         $this->api->answer('PATCH', self::PATH, 400, self::refusal('malformed', 'The wording needs another look.', ['shortVersion.body' => 'It names a field the notification does not have.']));
 
@@ -282,7 +282,7 @@ final class NotificationsScreenTest extends IntegrationScreenTestCase
 
     public function test_a_version_the_notification_cannot_take_is_marked_on_its_body(): void
     {
-        $this->holding(PermissionKey::MessagesNotificationView, PermissionKey::MessagesNotificationEdit, PermissionKey::MessagesNotificationPreview, PermissionKey::MessagesNotificationSendTest);
+        $this->holding(PermissionKey::MessagesNotificationView, PermissionKey::MessagesNotificationEdit, PermissionKey::MessagesNotificationEdit, PermissionKey::MessagesNotificationEdit);
         $this->api->always('GET', self::PATH, 200, self::notification());
         $this->api->answer('PATCH', self::PATH, 400, self::refusal('malformed', 'The wording needs another look.', ['longVersion' => 'The notification has no long version.']));
 
@@ -294,7 +294,7 @@ final class NotificationsScreenTest extends IntegrationScreenTestCase
 
     public function test_a_refused_shared_place_is_marked_on_its_row_and_its_plugin_is_chosen_by_name(): void
     {
-        $this->holding(PermissionKey::MessagesNotificationView, PermissionKey::MessagesNotificationEdit, PermissionKey::MessagesNotificationPreview, PermissionKey::MessagesNotificationSendTest, PermissionKey::SystemPluginFaultView, PermissionKey::SystemPluginSettingView);
+        $this->holding(PermissionKey::MessagesNotificationView, PermissionKey::MessagesNotificationEdit, PermissionKey::MessagesNotificationEdit, PermissionKey::MessagesNotificationEdit, PermissionKey::SystemPluginView, PermissionKey::SystemPluginFaultView, PermissionKey::SystemPluginSettingView);
         $this->api->always('GET', self::PATH, 200, self::posted([]));
         $this->api->always('GET', '/api/v1/plugins', 200, ['items' => [self::transport()], 'nextCursor' => null]);
         $this->api->answer('PATCH', self::PATH, 400, self::refusal('malformed', 'A shared place needs another look.', ['sharedPlaces.0.place' => 'There is no such place.']));
@@ -313,7 +313,7 @@ final class NotificationsScreenTest extends IntegrationScreenTestCase
 
     public function test_saving_asks_for_a_recent_reauthentication_and_finishes_with_the_kept_wording(): void
     {
-        $this->holding(PermissionKey::MessagesNotificationManage);
+        $this->holding(PermissionKey::MessagesNotificationEdit, PermissionKey::MessagesNotificationEdit, PermissionKey::MessagesNotificationEdit);
         $this->api->always('GET', self::PATH, 200, self::notification());
         $this->api->answer('PATCH', self::PATH, 403, self::reauthenticationNeeded());
         $this->reauthenticationAddressAnswered();
@@ -334,15 +334,15 @@ final class NotificationsScreenTest extends IntegrationScreenTestCase
 
     public function test_a_preview_sends_the_version_in_the_form_and_shows_what_would_be_sent(): void
     {
-        $this->holding(PermissionKey::MessagesNotificationView, PermissionKey::MessagesNotificationEdit, PermissionKey::MessagesNotificationPreview, PermissionKey::MessagesNotificationSendTest);
-        $this->api->answer('POST', self::PATH.'/previews', 200, ['version' => 'long', 'subject' => 'Unsaved subject', 'body' => 'Hello Sample Person, <b>unsaved</b>.']);
+        $this->holding(PermissionKey::MessagesNotificationView, PermissionKey::MessagesNotificationEdit, PermissionKey::MessagesNotificationEdit, PermissionKey::MessagesNotificationEdit);
+        $this->api->answer('POST', self::PATH.'/preview', 200, ['version' => 'long', 'subject' => 'Unsaved subject', 'body' => 'Hello Sample Person, <b>unsaved</b>.']);
 
         $this->post('/admin/notifications/'.self::KEY.'/previews', [
             'previewVersion' => 'long',
             'longVersion' => ['subject' => 'Unsaved subject', 'body' => 'Hello {name}, unsaved.'],
             'shortVersion' => ['body' => 'Typed beside it.'],
         ])->assertRedirect('http://localhost/admin/notifications/'.self::KEY.'#preview');
-        $this->assertSame(['version' => 'long', 'longVersion' => ['subject' => 'Unsaved subject', 'body' => 'Hello {name}, unsaved.']], $this->onlyCallTo('POST', self::PATH.'/previews')['body']);
+        $this->assertSame(['version' => 'long', 'longVersion' => ['subject' => 'Unsaved subject', 'body' => 'Hello {name}, unsaved.']], $this->onlyCallTo('POST', self::PATH.'/preview')['body']);
         $this->api->answer('GET', self::PATH, 200, self::notification());
 
         $page = $this->get('/admin/notifications/'.self::KEY);
@@ -355,42 +355,42 @@ final class NotificationsScreenTest extends IntegrationScreenTestCase
 
     public function test_a_preview_of_the_short_version_sends_its_body_alone(): void
     {
-        $this->holding(PermissionKey::MessagesNotificationView, PermissionKey::MessagesNotificationEdit, PermissionKey::MessagesNotificationPreview, PermissionKey::MessagesNotificationSendTest);
-        $this->api->answer('POST', self::PATH.'/previews', 200, ['version' => 'short', 'body' => 'Lapsed, Sample Person.']);
+        $this->holding(PermissionKey::MessagesNotificationView, PermissionKey::MessagesNotificationEdit, PermissionKey::MessagesNotificationEdit, PermissionKey::MessagesNotificationEdit);
+        $this->api->answer('POST', self::PATH.'/preview', 200, ['version' => 'short', 'body' => 'Lapsed, Sample Person.']);
 
         $this->post('/admin/notifications/'.self::KEY.'/previews', ['previewVersion' => 'short', 'shortVersion' => ['body' => 'Lapsed, {name}.']]);
-        $this->assertSame(['version' => 'short', 'shortVersion' => ['body' => 'Lapsed, {name}.']], $this->onlyCallTo('POST', self::PATH.'/previews')['body']);
+        $this->assertSame(['version' => 'short', 'shortVersion' => ['body' => 'Lapsed, {name}.']], $this->onlyCallTo('POST', self::PATH.'/preview')['body']);
         $this->api->answer('GET', self::PATH, 200, self::notification());
 
         $this->get('/admin/notifications/'.self::KEY)->assertSee('Preview of the short version')->assertSee('Lapsed, Sample Person.');
         $this->post('/admin/notifications/'.self::KEY.'/previews', ['previewVersion' => 'chatDirectMessage'])->assertSessionHas('admin.refusal');
-        $this->assertCount(1, $this->api->callsTo('POST', self::PATH.'/previews'), 'A version the frontend does not know is not asked for.');
+        $this->assertCount(1, $this->api->callsTo('POST', self::PATH.'/preview'), 'A version the frontend does not know is not asked for.');
     }
 
     public function test_a_test_is_sent_with_the_pages_idempotency_key_and_one_that_cannot_be_sent_is_refused(): void
     {
-        $this->holding(PermissionKey::MessagesNotificationManage);
-        $this->api->answer('POST', self::PATH.'/tests', 202);
+        $this->holding(PermissionKey::MessagesNotificationEdit, PermissionKey::MessagesNotificationEdit, PermissionKey::MessagesNotificationEdit);
+        $this->api->answer('POST', self::PATH.'/sendTest', 202);
 
         $this->post('/admin/notifications/'.self::KEY.'/tests', ['version' => 'long', 'idempotencyKey' => 'pageKey0'])
             ->assertSessionHas('admin.done', 'A test of the long version was sent to you alone. It is marked as a test.');
-        $call = $this->onlyCallTo('POST', self::PATH.'/tests');
+        $call = $this->onlyCallTo('POST', self::PATH.'/sendTest');
         $this->assertSame(['version' => 'long'], $call['body']);
         $this->assertSame('pageKey0', $call['headers']['Idempotency-Key'] ?? null);
 
-        $this->api->answer('POST', self::PATH.'/tests', 422, self::refusal('noWorkingChannel', 'You have no working chat account to send a test to.'));
+        $this->api->answer('POST', self::PATH.'/sendTest', 422, self::refusal('noWorkingChannel', 'You have no working chat account to send a test to.'));
         $this->post('/admin/notifications/'.self::KEY.'/tests', ['version' => 'short', 'idempotencyKey' => 'pageKey1'])
             ->assertSessionHas('admin.refusal', ['form' => 'test.short', 'code' => 'noWorkingChannel', 'message' => 'You have no working chat account to send a test to.', 'fields' => []])
             ->assertSessionMissing('admin.done');
         $this->post('/admin/notifications/'.self::KEY.'/tests', ['channel' => 'email', 'idempotencyKey' => 'pageKey2'])->assertSessionHas('admin.refusal');
-        $this->assertCount(2, $this->api->callsTo('POST', self::PATH.'/tests'), 'A channel is never chosen for a test.');
+        $this->assertCount(2, $this->api->callsTo('POST', self::PATH.'/sendTest'), 'A channel is never chosen for a test.');
     }
 
     public function test_after_a_test_whose_outcome_is_not_known_its_form_carries_the_key_that_was_sent_and_the_others_do_not(): void
     {
-        $this->holding(PermissionKey::MessagesNotificationManage);
+        $this->holding(PermissionKey::MessagesNotificationEdit, PermissionKey::MessagesNotificationEdit, PermissionKey::MessagesNotificationEdit);
         $this->api->always('GET', self::PATH, 200, self::notification());
-        $this->api->cutOff('POST', self::PATH.'/tests');
+        $this->api->cutOff('POST', self::PATH.'/sendTest');
 
         $first = (string) $this->get('/admin/notifications/'.self::KEY)->assertOk()->getContent();
         $this->assertSame(2, preg_match_all('/name="idempotencyKey" value="([0-9a-f]{32})"/', $first, $found), 'Each version\'s test carries a key the page drew.');
@@ -408,11 +408,11 @@ final class NotificationsScreenTest extends IntegrationScreenTestCase
 
     public function test_a_test_in_place_redraws_its_card_with_a_new_key_and_says_it_was_sent_and_a_refusal_stands_in_the_card(): void
     {
-        $this->holding(PermissionKey::MessagesNotificationView, PermissionKey::MessagesNotificationEdit, PermissionKey::MessagesNotificationPreview, PermissionKey::MessagesNotificationSendTest);
+        $this->holding(PermissionKey::MessagesNotificationView, PermissionKey::MessagesNotificationEdit, PermissionKey::MessagesNotificationEdit, PermissionKey::MessagesNotificationEdit);
         $page = 'http://localhost/admin/notifications/'.self::KEY;
         $this->api->always('GET', self::PATH, 200, self::notification());
-        $this->api->answer('POST', self::PATH.'/tests', 202);
-        $this->api->answer('POST', self::PATH.'/tests', 422, self::refusal('noWorkingChannel', 'You have no working chat account to send a test to.'));
+        $this->api->answer('POST', self::PATH.'/sendTest', 202);
+        $this->api->answer('POST', self::PATH.'/sendTest', 422, self::refusal('noWorkingChannel', 'You have no working chat account to send a test to.'));
 
         $this->call('POST', '/admin/notifications/'.self::KEY.'/tests', ['version' => 'long', 'idempotencyKey' => 'pageKey0'], [], [], InPlace::pressed(ShowNotification::TEST, $page))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
@@ -425,12 +425,12 @@ final class NotificationsScreenTest extends IntegrationScreenTestCase
         $this->assertStringNotContainsString('pageKey0', InPlace::part($sent, ShowNotification::TEST));
         $this->assertStringContainsString('You have no working chat account to send a test to.', InPlace::part($refused, ShowNotification::TEST));
         $this->assertStringNotContainsString('You have no working chat account', InPlace::part($refused, 'notificationWording'));
-        $this->assertCount(2, $this->api->callsTo('POST', self::PATH.'/tests'));
+        $this->assertCount(2, $this->api->callsTo('POST', self::PATH.'/sendTest'));
     }
 
     public function test_save_in_place_redraws_the_text_with_the_refusal_inside_it_and_then_says_it_was_saved(): void
     {
-        $this->holding(PermissionKey::MessagesNotificationView, PermissionKey::MessagesNotificationEdit, PermissionKey::MessagesNotificationPreview, PermissionKey::MessagesNotificationSendTest);
+        $this->holding(PermissionKey::MessagesNotificationView, PermissionKey::MessagesNotificationEdit, PermissionKey::MessagesNotificationEdit, PermissionKey::MessagesNotificationEdit);
         $page = 'http://localhost/admin/notifications/'.self::KEY;
         $this->api->always('GET', self::PATH, 200, self::notification());
         $this->api->answer('PATCH', self::PATH, 400, self::refusal('malformed', 'The wording needs another look.', ['shortVersion.body' => 'It names a field the notification does not have.']));
@@ -453,7 +453,7 @@ final class NotificationsScreenTest extends IntegrationScreenTestCase
 
     public function test_a_save_goes_with_the_tag_the_form_was_drawn_with_and_a_change_made_since_is_drawn_in_its_card_with_the_notification_as_it_stands(): void
     {
-        $this->holding(PermissionKey::MessagesNotificationView, PermissionKey::MessagesNotificationEdit, PermissionKey::MessagesNotificationPreview, PermissionKey::MessagesNotificationSendTest);
+        $this->holding(PermissionKey::MessagesNotificationView, PermissionKey::MessagesNotificationEdit, PermissionKey::MessagesNotificationEdit, PermissionKey::MessagesNotificationEdit);
         $page = 'http://localhost/admin/notifications/'.self::KEY;
         $newer = '"r5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b"';
         $since = self::notification(['etag' => $newer, 'shortVersion' => ['body' => 'Changed by another admin.', 'channels' => ['chatDirectMessage']]]);
@@ -477,10 +477,10 @@ final class NotificationsScreenTest extends IntegrationScreenTestCase
 
     public function test_a_preview_in_place_draws_the_preview_as_a_part_that_scrolls_into_view(): void
     {
-        $this->holding(PermissionKey::MessagesNotificationView, PermissionKey::MessagesNotificationEdit, PermissionKey::MessagesNotificationPreview, PermissionKey::MessagesNotificationSendTest);
+        $this->holding(PermissionKey::MessagesNotificationView, PermissionKey::MessagesNotificationEdit, PermissionKey::MessagesNotificationEdit, PermissionKey::MessagesNotificationEdit);
         $page = 'http://localhost/admin/notifications/'.self::KEY;
         $this->api->always('GET', self::PATH, 200, self::notification());
-        $this->api->answer('POST', self::PATH.'/previews', 200, ['version' => 'short', 'body' => 'Lapsed, Sample Person.']);
+        $this->api->answer('POST', self::PATH.'/preview', 200, ['version' => 'short', 'body' => 'Lapsed, Sample Person.']);
 
         $empty = InPlace::part((string) $this->get($page)->assertOk()->getContent(), 'notificationPreview');
         $this->call('POST', '/admin/notifications/'.self::KEY.'/previews', ['previewVersion' => 'short', 'shortVersion' => ['body' => 'Lapsed, {name}.']], [], [], InPlace::pressed(ShowNotification::WORDING, $page))

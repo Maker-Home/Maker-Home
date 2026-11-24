@@ -60,7 +60,7 @@ final class WaitlistLinkTokenTest extends TestCase
                 str_ends_with($path, '/linkSessions') => Http::response(['token' => self::LINK_TOKEN, 'expiresAt' => gmdate('Y-m-d\TH:i:s\Z', time() + 900), 'type' => 'waitlistEntry', 'recordId' => $this->entryId], 201),
                 str_ends_with($path, '/eventWaitlistEntries/'.$this->entryId.'/purchases') => Http::response(['purchase' => $purchase, 'secret' => 'aWaitlistPurchaseSecretOfAtLeastOneHundredTwentyEight'], 201),
                 str_ends_with($path, '/eventWaitlistEntries/'.$this->entryId) => Http::response($sent->method() === 'DELETE' ? [...array_diff_key($entry, ['position' => true, 'offerExpiresAt' => true]), 'state' => 'left'] : $entry),
-                str_ends_with($path, '/purchases/'.$this->purchaseId.'/completion') => Http::response([...$purchase, 'state' => 'completed', 'completedAt' => A::MOMENT]),
+                str_ends_with($path, '/purchases/'.$this->purchaseId.'/complete') => Http::response([...$purchase, 'state' => 'completed', 'completedAt' => A::MOMENT]),
                 str_ends_with($path, '/events/'.$this->eventId) => Http::response(C::event('event', 'Sample class', new \DateTimeImmutable('+7 days'))),
                 str_ends_with($path, '/tokens/current') => Http::response(A::currentToken($personId, A::id('thisBrowser'), [], 'Sample Member')),
                 str_ends_with($path, '/organization') => Http::response(A::organization('UTC')),
@@ -80,7 +80,7 @@ final class WaitlistLinkTokenTest extends TestCase
         foreach (['GET', 'POST', 'DELETE'] as $method) {
             Http::assertSent(fn (SentRequest $sent): bool => str_contains($sent->url(), '/eventWaitlistEntries/'.$this->entryId) && $sent->method() === $method && $sent->header('Authorization') === ['Bearer '.self::LINK_TOKEN]);
         }
-        Http::assertSent(fn (SentRequest $sent): bool => str_ends_with($sent->url(), '/purchases/'.$this->purchaseId.'/completion') && ! $sent->hasHeader('Authorization'));
+        Http::assertSent(fn (SentRequest $sent): bool => str_ends_with($sent->url(), '/purchases/'.$this->purchaseId.'/complete') && ! $sent->hasHeader('Authorization'));
         Http::assertSent(static fn (SentRequest $sent): bool => str_contains($sent->url(), '/events/') && ! $sent->hasHeader('Authorization'));
         Http::assertNotSent(static fn (SentRequest $sent): bool => (str_contains($sent->url(), '/eventWaitlistEntries/') || str_contains($sent->url(), '/purchases/') || str_contains($sent->url(), '/linkSessions') || str_contains($sent->url(), '/events/'))
             && $sent->header('Authorization') === ['Bearer '.self::MEMBER_TOKEN]);

@@ -6,7 +6,7 @@ namespace Tests\Feature\Certifications;
 
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\HoldingLimitType;
-use App\Enums\Catalogue\Level;
+use App\Enums\Catalogue\Permission;
 use App\Http\Requests\Certifications\ChangeCertificationRequest;
 use App\Http\Requests\Certifications\CreateCertificationRequest;
 use App\Http\Requests\Certifications\GrantCertificationRequest;
@@ -15,14 +15,8 @@ use App\Http\Requests\Certifications\ListCertificationsRequest;
 use App\Http\Requests\Certifications\RevokeCertificationHoldingRequest;
 use App\Http\Requests\PagedListRequest;
 use App\Models\People\Person;
-use App\Models\Permissions\RoleGrant;
 use App\Services\Memberships\MembershipDays;
-use App\Services\Permissions\RoleGrantService;
-use App\Services\Permissions\RoleService;
-use App\Support\ActedBy;
-use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\HoldingLimit;
-use App\Support\Permissions\RoleDefinition;
 use Database\Fixtures\CourseFixture;
 use Database\Fixtures\PersonFixture;
 use Illuminate\Testing\TestResponse;
@@ -67,8 +61,8 @@ abstract class CertificationsTestCase extends AreasTestCase
     }
 
     /**
-     * A person signed in who keeps certifications everywhere: access and certifications at manage, the
-     * people at view. Each call gives the person a role of its own, so a person signed in again after the
+     * A person signed in who keeps certifications everywhere: every permission of access and certifications,
+     * and seeing people. Each call gives the person a role of its own, so a person signed in again after the
      * clock moved keeps what they held.
      *
      * @param  ?Person  $person  Who signs in; a new person when null.
@@ -77,49 +71,29 @@ abstract class CertificationsTestCase extends AreasTestCase
     protected function keeper(?Person $person = null): array
     {
         $signedIn = $this->callers->admin($person);
-        $levels = [];
-        foreach (Area::cases() as $area) {
-            $levels[$area->value] = match ($area) {
-                Area::Access, Area::Certifications => Level::Manage,
-                Area::Members => Level::View,
-                default => Level::None,
-            };
-        }
-        $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Keeper '.$this->ids->next()->value, new AreaLevels($levels), []));
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($signedIn['person'], $role, null, ActedBy::system()));
+        $this->grantPermissions($signedIn['person'], [...self::everyPermissionOf([Area::Access, Area::Certifications]), Permission::MembersPersonView]);
 
         return ['person' => $signedIn['person'], 'headers' => $signedIn['headers']];
     }
 
     /**
-     * A person signed in whose role, certifications at the level given, is limited to one record, and who
-     * holds a second role, the people at view, with no limit: a limited holding gives no permission over
-     * people, so it is the second that shows them the names of the people they grant to (PRM-5, R129).
+     * A person signed in whose role, holding the permissions given (by default every permission of
+     * certifications), is limited to one record, and who holds a second role, seeing people, with no limit: a
+     * limited holding gives no permission over people, so it is the second that shows them the names of the
+     * people they grant to (PRM-5, R129).
      *
      * @param  HoldingLimitType  $type  The type of record.
      * @param  string  $recordId  The record's id.
-     * @param  Level  $level  The level in certifications.
+     * @param  ?list<Permission>  $permissions  The limited role's permissions; null for every one of certifications.
      * @param  bool  $seesPeople  Whether the second role is given.
      * @return array{person: Person, headers: array<string, string>}
      */
-    protected function limited(HoldingLimitType $type, string $recordId, Level $level = Level::Manage, bool $seesPeople = true): array
+    protected function limited(HoldingLimitType $type, string $recordId, ?array $permissions = null, bool $seesPeople = true): array
     {
         $signedIn = $this->callers->admin();
-        $roles = $this->app->make(RoleService::class);
-        $grants = $this->app->make(RoleGrantService::class);
-        $only = static function (Area $kept, Level $at): AreaLevels {
-            $levels = [];
-            foreach (Area::cases() as $area) {
-                $levels[$area->value] = $area === $kept ? $at : Level::None;
-            }
-
-            return new AreaLevels($levels);
-        };
-        $limited = $roles->create(new RoleDefinition('Limited '.$this->ids->next()->value, $only(Area::Certifications, $level), []));
-        $this->assertInstanceOf(RoleGrant::class, $grants->give($signedIn['person'], $limited, null, ActedBy::system(), new HoldingLimit($type, $recordId)));
+        $this->grantPermissions($signedIn['person'], $permissions ?? self::everyPermissionOf([Area::Certifications]), new HoldingLimit($type, $recordId));
         if ($seesPeople) {
-            $viewer = $roles->create(new RoleDefinition('People viewer '.$this->ids->next()->value, $only(Area::Members, Level::View), []));
-            $this->assertInstanceOf(RoleGrant::class, $grants->give($signedIn['person'], $viewer, null, ActedBy::system()));
+            $this->grantPermissions($signedIn['person'], [Permission::MembersPersonView]);
         }
 
         return ['person' => $signedIn['person'], 'headers' => $signedIn['headers']];

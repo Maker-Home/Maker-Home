@@ -36,7 +36,7 @@ use Illuminate\Http\Response;
  * those is asked about by their own permissions (`listPersonPermissions`): one the API answers as no
  * longer holding the permission is shown as such, and one it does not answer for this viewer (R129) is
  * shown as not among the system admins shown to them. The changed ticks are saved by a holder of
- * `system.setting.manage` (SaveShellAccess). A refusal of the setting or of the holders is shown in that
+ * `changeSetting` (SaveShellAccess). A refusal of the setting or of the holders is shown in that
  * card alone.
  *
  * Beside them, the other powers that reach past a role (PRM-8, PRM-12): for a person the API says may
@@ -126,8 +126,8 @@ final readonly class ListGivenRoles
         }
 
         $stopped = $this->stopped(FormInput::query($request, self::STOPPED_CURSOR));
-        $shell = $this->person->holds(PermissionKey::SystemSettingView) ? $this->shellAccess() : null;
-        $mayReadKeys = $this->person->holds(PermissionKey::SystemIntegrationKeyView);
+        $shell = $this->person->mayCall('readSetting') ? $this->shellAccess() : null;
+        $mayReadKeys = $this->person->mayCall('listIntegrationKeys');
 
         return new Response($this->views->make('admin.roles.holdings', [
             'holdings' => $holdings,
@@ -136,10 +136,10 @@ final readonly class ListGivenRoles
             'shell' => $shell,
             'readingKeys' => $mayReadKeys ? $this->keys(true, null, FormInput::query($request, self::READING_KEYS_CURSOR)) : null,
             'outlivingKeys' => $mayReadKeys ? $this->keys(null, true, FormInput::query($request, self::OUTLIVING_KEYS_CURSOR)) : null,
-            'carryingSubscriptions' => $this->person->holds(PermissionKey::SystemWebhookSubscriptionView)
+            'carryingSubscriptions' => $this->person->mayCall('listWebhookSubscriptions')
                 ? $this->subscriptions(FormInput::query($request, self::CARRYING_SUBSCRIPTIONS_CURSOR)) : null,
-            'mayChangeShell' => $this->person->holds(PermissionKey::SystemSettingManage),
-            'certificationHoldings' => $this->person->holds(PermissionKey::CertificationsCertificationHoldingView, PermissionKey::CertificationsCertificationHoldingMineView)
+            'mayChangeShell' => $this->person->mayCall('changeSetting'),
+            'certificationHoldings' => $this->person->mayCall('listCertificationHoldings')
                 ? $this->certificationHoldings(FormInput::query($request, self::CERTIFICATION_HOLDINGS_CURSOR)) : null,
         ])->render());
     }

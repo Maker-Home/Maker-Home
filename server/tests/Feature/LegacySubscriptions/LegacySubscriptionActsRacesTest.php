@@ -35,8 +35,8 @@ final class LegacySubscriptionActsRacesTest extends LegacySubscriptionsTestCase
         ['membership' => $membership] = $this->member();
         $this->send($this->paymentReport('I-SUB-RACE-ASSIGN', 'PAY-RACE-ASSIGN', 2500, 'nobody-'.$this->ids->next()->value.'@example.org'));
         $held = $this->stored(HeldPayment::class)->where('payment_reference', 'PAY-RACE-ASSIGN')->sole();
-        [$first, $firstSession] = $this->admin([Permission::MoneyHeldPaymentAssign, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
-        [$second, $secondSession] = $this->admin([Permission::MoneyHeldPaymentAssign, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [$first, $firstSession] = $this->admin([Permission::MoneyHeldPaymentAssign, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MoneyAccountView]);
+        [$second, $secondSession] = $this->admin([Permission::MoneyHeldPaymentAssign, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MoneyAccountView]);
 
         $answers = $this->runTogether([
             ['assign', $held->public_id, $membership->public_id, $first->public_id, $firstSession],
@@ -55,7 +55,7 @@ final class LegacySubscriptionActsRacesTest extends LegacySubscriptionsTestCase
         $now = $this->app->make(ClockInterface::class)->now();
         $this->send($this->paymentReport('I-SUB-RACE-HANDEND', 'PAY-RACE-HANDEND', 2500, $email, $now->modify('-3 days')));
         $subscription = $this->subscription('I-SUB-RACE-HANDEND');
-        [$admin] = $this->admin([Permission::MoneyLegacySubscriptionCreate, Permission::MoneyLegacySubscriptionEdit, Permission::MoneyLegacySubscriptionEnd, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [$admin] = $this->admin([Permission::MoneyLegacySubscriptionCreate, Permission::MoneyLegacySubscriptionEdit, Permission::MoneyLegacySubscriptionEnd, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MoneyAccountView]);
         $yesterday = MembershipTermDays::after($this->app->make(MembershipDays::class)->today(), -1);
 
         $answers = $this->runTogether([

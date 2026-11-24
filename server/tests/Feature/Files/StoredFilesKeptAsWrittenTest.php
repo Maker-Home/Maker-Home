@@ -52,7 +52,7 @@ final class StoredFilesKeptAsWrittenTest extends SignedDocumentsTestCase
     {
         $agreement = $this->documents->agreement();
         $person = $this->people->withSignIn();
-        [, $as] = $this->signedIn([Permission::MembersAgreementSignatureEdit, Permission::MembersPaperSignatureCreate, Permission::MembersSignatureRequestCreate, Permission::MembersSignatureRequestView]);
+        [, $as] = $this->signedIn([Permission::MembersPersonView, Permission::MembersAgreementSignatureEdit, Permission::MembersPaperSignatureCreate, Permission::MembersSignatureRequestCreate, Permission::MembersSignatureRequestView]);
         $body = ['documentId' => $agreement->public_id, 'versionNumber' => 1, 'signedOn' => $this->app->make(MembershipDays::class)->today(), 'nameAsSigned' => 'Rope Signer'];
         $signatureId = (string) $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/paperSignatures', $body, [...$as, 'Idempotency-Key' => 'paper-'.bin2hex(random_bytes(8))])->assertStatus(201)->json('items.0.id');
         $signature = $this->stored(AgreementSignature::class)->where('public_id', $signatureId)->sole();

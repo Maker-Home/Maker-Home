@@ -30,7 +30,7 @@ use Symfony\Component\HttpFoundation\Response;
 final class RecurringItemSearchTest extends ReportsTestCase
 {
     /** What a caller who reads the whole of every holding holds. */
-    private const array READS_ALL = [Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersItemWaitlistEntryView, Permission::MembersRecurringItemView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MoneyAccountView];
+    private const array READS_ALL = [Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersItemWaitlistEntryView, Permission::MembersRecurringItemView, Permission::MembersPersonView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MoneyAccountView];
 
     private ItemFixture $items;
 
@@ -82,7 +82,7 @@ final class RecurringItemSearchTest extends ReportsTestCase
 
     public function test_the_search_is_refused_to_a_caller_who_does_not_see_every_holders_account(): void
     {
-        $noAccounts = $this->key([Permission::MembersItemWaitlistEntryView, Permission::MembersRecurringItemView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        $noAccounts = $this->key([Permission::MembersItemWaitlistEntryView, Permission::MembersRecurringItemView, Permission::MembersPersonView]);
 
         $this->callOperation('GET', '/api/v1/recurringItems?search='.$this->word(), null, $noAccounts)
             ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'members.membership.view');

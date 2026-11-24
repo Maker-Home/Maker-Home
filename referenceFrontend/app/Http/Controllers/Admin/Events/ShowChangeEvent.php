@@ -6,7 +6,6 @@ namespace App\Http\Controllers\Admin\Events;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\CalendarEvent;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Http\Controllers\Admin\Courses\CourseTaxClasses;
 use App\Http\Controllers\Admin\Events\Listings\ListingChoices;
@@ -37,7 +36,7 @@ use Illuminate\Http\Response;
  *
  * After the facts, for an event that is not over, its Date and time, each meeting a row with how it repeats
  * under them, as New event asks them, and its Location, offered from the areas in use and the one it holds
- * already, read by listEventAreas for a person who may manage events; a published event adds the Reason,
+ * already, read by listEventAreas for a person who may call `changeEvent`; a published event adds the Reason,
  * which people read on the calendar beside a move. The form carries the idempotency key its repeat is sent
  * with. Where its times were saved and a later call refused ({@see ChangeEvent::TIMES_SAVED}), or a new
  * event's repeat was refused ({@see CreateEvent}), the times and location are drawn as the event holds them
@@ -53,14 +52,14 @@ use Illuminate\Http\Response;
  * For an event people register for here, after its prices and seats stands what a registration lets its
  * holder into (EVT-34, EVT-39), the fields the course form draws, offered from the areas and tools the admin
  * may see ({@see EventAccessChoices}), a door not kept unlocked yet starting at the first meeting's window.
- * They are drawn disabled with the kit's sentence for a person who may not manage events, the permission
+ * They are drawn disabled with the kit's sentence for a person who may not call `changeEvent`, the permission
  * the server checks them against. For a class, after Access stands the group Instructor pay
  * ({@see InstructorPayGroup}, INS-3), where readEvent gives the arrangement: From the course first, then the
  * fields, drawn disabled with the kit's sentence for a person who may not set the pay. After them stands the
  * group Links ({@see EventLinksInput}, EVT-11), the event's own links as rows, where readEvent gives them,
  * drawn disabled with the kit's sentence where its answer says the person may not set them
  * (`yours.maySetLinks`). The event's own fields, its times and location, its listings and its picture are
- * drawn disabled for a person who may not manage events, so a person who may set the pay or the links alone
+ * drawn disabled for a person who may not call `changeEvent`, so a person who may set the pay or the links alone
  * opens the form for that. After a later call of the save was refused, the form says that the other changes
  * were saved ({@see SeveralCallSave}).
  */
@@ -77,7 +76,7 @@ final readonly class ShowChangeEvent
      * @param  EventTaxClasses  $taxClasses  The tax classes a general event's lines are offered.
      * @param  CourseTaxClasses  $courseTaxClasses  The tax classes of a class's course, drawn read only.
      * @param  EventAccessChoices  $accessChoices  The areas and tools a registration may open.
-     * @param  CurrentPerson  $person  Whether the person may manage events, and so change the event and its access.
+     * @param  CurrentPerson  $person  Whether the person may call `changeEvent`, and so change the event and its access.
      * @param  InstructorPayGroup  $pay  A class's group Instructor pay.
      * @param  IdempotencyKeys  $keys  The key the repeat is sent with.
      */
@@ -105,7 +104,7 @@ final readonly class ShowChangeEvent
      */
     public function __invoke(Request $request, string $eventId): Response
     {
-        $unopened = $this->answers->unlessRoleGives(PermissionKey::EventsEventViewAll, 'Edit the event');
+        $unopened = $this->answers->unlessRoleGives('listManagedEvents', 'Edit the event');
         if ($unopened !== null) {
             return $unopened;
         }
@@ -117,7 +116,7 @@ final readonly class ShowChangeEvent
         $courseId = $event->course?->id;
         $read = $courseId === null ? null : $this->api->readCourse($courseId);
         $course = $read instanceof Refusal ? $this->refusals->forPerson($read, 'readCourse') : $read;
-        $mayManage = $this->person->holds(PermissionKey::EventsEventManage);
+        $mayManage = $this->person->mayCall('changeEvent');
         $timesOpen = (new EventActions($event))->meetings;
         $timesSaved = $this->feedback->kept(ChangeEvent::TIMES_SAVED);
 
@@ -129,8 +128,8 @@ final readonly class ShowChangeEvent
             'courses' => $this->choices->courses(),
             'othersSaved' => SeveralCallSave::othersSaved($this->feedback),
             'accessChoices' => $event->access === null ? null : $this->accessChoices->around($event->access, self::firstMeetingSeconds($event)),
-            'mayChangeAccess' => $this->person->holds(PermissionKey::EventsEventManage),
-            'mayManage' => $this->person->holds(PermissionKey::EventsEventManage),
+            'mayChangeAccess' => $this->person->mayCall('changeEvent'),
+            'mayManage' => $this->person->mayCall('changeEvent'),
             'timesOpen' => $timesOpen,
             'areas' => $timesOpen && $mayManage ? $this->choices->areas() : [],
             'idempotencyKey' => $this->keys->forForm($request, ChangeEvent::FORM),

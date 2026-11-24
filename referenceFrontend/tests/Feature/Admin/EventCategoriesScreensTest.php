@@ -85,7 +85,7 @@ final class EventCategoriesScreensTest extends AdminScreenTestCase
         $page->assertDontSee('apacity');
     }
 
-    public function test_a_person_who_does_not_manage_the_categories_reads_the_public_list_with_what_changes_one_disabled(): void
+    public function test_a_person_who_does_not_manage_the_categories_is_offered_the_public_list_with_what_changes_one_disabled(): void
     {
         $this->signInHolding(['events.course.view']);
         $this->api->answer('GET', self::CATEGORIES, 200, A::list([self::heading('first', 'Sample category one')]));
@@ -94,7 +94,7 @@ final class EventCategoriesScreensTest extends AdminScreenTestCase
 
         self::assertAdminPage($page);
         self::assertMenuOffers($page, 'Courses');
-        self::assertMenuDisables($page, 'Event categories');
+        self::assertMenuOffers($page, 'Event categories');
         $page->assertSee('<td data-label="Name">Sample category one</td>', false);
         foreach (['newCategory', 'renameCategory', 'retireCategory'] as $testid) {
             self::assertControlDisabled($page, $testid);

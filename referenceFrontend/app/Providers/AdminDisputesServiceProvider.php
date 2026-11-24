@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
-use App\ApiClient\PermissionKey;
 use App\Support\Admin\AdminMenu;
 use App\Support\Admin\AdminMenuEntry;
 use App\Support\Admin\AdminMenuGroup;
@@ -32,7 +31,7 @@ final class AdminDisputesServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('Disputes', 'admin.disputes.index', 30, PermissionKey::MoneyDisputeView))->in(AdminMenuGroup::Money));
+            $menu->add((new AdminMenuEntry('Disputes', 'admin.disputes.index', 30, 'listDisputes'))->in(AdminMenuGroup::Money));
         });
     }
 

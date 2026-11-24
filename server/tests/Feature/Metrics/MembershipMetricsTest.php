@@ -99,7 +99,7 @@ final class MembershipMetricsTest extends MetricsTestCase
         $this->fixture->inGoodStanding();
         $this->fixture->family();
         $this->fixture->inGrace();
-        [, $as] = $this->signedIn([Permission::ReportsMetricView, Permission::MembersMembershipView, Permission::MembersReferralView, Permission::MembersPersonIdentify, Permission::MembersPersonListView]);
+        [, $as] = $this->signedIn([Permission::ReportsMetricView, Permission::MembersMembershipView, Permission::MembersReferralView, Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView]);
 
         $metrics = $this->metricsOf($as);
 

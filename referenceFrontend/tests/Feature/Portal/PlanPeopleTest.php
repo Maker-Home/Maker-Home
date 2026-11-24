@@ -167,7 +167,7 @@ final class PlanPeopleTest extends PortalTestCase
     {
         $this->signInAsMember([], [self::family()]);
         $person = self::people().'/'.A::id('child');
-        $this->api->answer('POST', $person.'/setUpLinks', 200, self::family());
+        $this->api->answer('POST', $person.'/sendSetUpLink', 200, self::family());
         $this->api->answer('DELETE', $person, 200, self::family());
         $this->api->answer('DELETE', '/api/v1/membershipInvitations/'.A::id('invitation'), 204, null);
         $base = '/portal/memberships/'.A::id('membershipgood');
@@ -176,7 +176,7 @@ final class PlanPeopleTest extends PortalTestCase
         $this->post($base.'/people/'.A::id('child').'/remove', ['etag' => '"rTestTag"'])->assertSessionHas('admin.done', 'They are no longer on the plan. Today is their last day on it, and they have been told.');
         $this->post($base.'/invitations/'.A::id('invitation').'/remove', ['etag' => '"rTestTag"'])->assertSessionHas('admin.done', 'The invitation is canceled, and its link no longer works.');
 
-        $this->assertSame(['email' => 'robin@example.org'], $this->api->callsTo('POST', $person.'/setUpLinks')[0]['body']);
+        $this->assertSame(['email' => 'robin@example.org'], $this->api->callsTo('POST', $person.'/sendSetUpLink')[0]['body']);
         $this->assertCount(1, $this->api->callsTo('DELETE', $person));
         $this->assertCount(1, $this->api->callsTo('DELETE', '/api/v1/membershipInvitations/'.A::id('invitation')));
     }
@@ -189,7 +189,7 @@ final class PlanPeopleTest extends PortalTestCase
         $first = self::keysOf((string) $this->get('/portal/payments')->assertOk()->getContent(), $forms);
         $this->assertCount(3, array_unique($first), 'Three forms, three keys.');
 
-        $this->api->answer('POST', self::people().'/'.A::id('child').'/setUpLinks', 503, A::refusal('unavailable', 'The system cannot answer just now. Try again in a minute.'));
+        $this->api->answer('POST', self::people().'/'.A::id('child').'/sendSetUpLink', 503, A::refusal('unavailable', 'The system cannot answer just now. Try again in a minute.'));
         $this->post('/portal/memberships/'.A::id('membershipgood').'/people/'.A::id('child').'/setUpLinks', ['idempotencyKey' => $first['sendAgainForm']])->assertRedirect('http://localhost/portal/payments');
         $this->drawAfresh();
         $this->signInAsMember([], [self::family()]);
@@ -218,7 +218,7 @@ final class PlanPeopleTest extends PortalTestCase
             $this->drawAfresh();
             $this->signInAsMember([], [self::family()]);
             $this->api->answer('POST', self::people(), 200, $added);
-            $this->api->answer('POST', $person.'/setUpLinks', 200, self::family());
+            $this->api->answer('POST', $person.'/sendSetUpLink', 200, self::family());
             $this->api->answer('DELETE', $person, 200, self::family());
             $this->api->answer('DELETE', '/api/v1/membershipInvitations/'.A::id('invitation'), 204, null);
 

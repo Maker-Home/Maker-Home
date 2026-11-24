@@ -65,7 +65,7 @@ final class SignatureRequestPermissionsTest extends SignatureRequestsTestCase
     public function test_an_admin_who_takes_every_classes_attendance_makes_one(): void
     {
         $at = $this->arrivedWaiting();
-        [$admin, $as] = $this->signedIn([Permission::EventsEventSubmitAttendance, Permission::EventsEventAttendanceEdit, Permission::EventsEventCheckInDelete, Permission::EventsEventCheckInEdit, Permission::EventsEventRosterView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [$admin, $as] = $this->signedIn([Permission::EventsEventSubmitAttendance, Permission::EventsEventAttendanceEdit, Permission::EventsEventCheckInDelete, Permission::EventsEventCheckInEdit, Permission::EventsEventRosterView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::EventsEventCheckInCreate, Permission::EventsEventRegistrationSearchView, Permission::EventsEventView, Permission::EventsCheckInSignatureRequestCreate]);
 
         $made = $this->press($at['checkInId'], $as)->assertStatus(201)->assertJsonPath('status', 'open');
         $this->assertSame($admin->id, $this->stored(SignatureRequest::class)->where('public_id', (string) $made->json('id'))->sole()->made_by_person_id);
@@ -83,7 +83,7 @@ final class SignatureRequestPermissionsTest extends SignatureRequestsTestCase
         $this->answered($this->press($at['checkInId'], $this->signedIn(person: $at['person'])[1]), 404, 'the attendee')->assertJsonPath('error.code', 'notFound');
         $this->answered($this->press($this->unknownId()->value, $at['as']), 404, 'a check-in that does not exist')->assertJsonPath('error.code', 'notFound');
         $key = new Caller(CredentialType::IntegrationKey, integrationKeyId: $this->unknownId());
-        $this->assertInstanceOf(Refusal::class, $this->app->make(PermissionAnswer::class)->forRecord($key, Permission::EventsAttendanceTake, $this->checkInNow($at['checkInId'])), 'A key alone reaches no check-in.');
+        $this->assertInstanceOf(Refusal::class, $this->app->make(PermissionAnswer::class)->forRecord($key, [Permission::EventsCheckInSignatureRequestCreate, Permission::EventsCheckInSignatureRequestMineCreate], $this->checkInNow($at['checkInId'])), 'A key alone reaches no check-in.');
         $this->answered($this->read((string) $this->press($at['checkInId'], $at['as'])->json('id'), null, $this->signedIn(person: $otherTeacher)[1]), 404, 'another class\'s instructor reads with no secret');
         $this->assertSame($before + 1, $this->stored(SignatureRequest::class)->count(), 'Nothing refused is stored.');
     }
@@ -104,7 +104,7 @@ final class SignatureRequestPermissionsTest extends SignatureRequestsTestCase
 
         $canceled = $this->arrivedWaiting();
         $this->assertInstanceOf(Event::class, $this->app->make(EventBook::class)->cancel($this->stored(Event::class)->whereKey($canceled['event']->id)->sole(), 'The room flooded.'));
-        $this->assertSame('eventCanceled', $this->press($canceled['checkInId'], $this->signedIn([Permission::EventsEventSubmitAttendance, Permission::EventsEventAttendanceEdit, Permission::EventsEventCheckInDelete, Permission::EventsEventCheckInEdit, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView])[1])->json('error.code'));
+        $this->assertSame('eventCanceled', $this->press($canceled['checkInId'], $this->signedIn([Permission::EventsEventSubmitAttendance, Permission::EventsEventAttendanceEdit, Permission::EventsEventCheckInDelete, Permission::EventsEventCheckInEdit, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::EventsEventCheckInCreate, Permission::EventsEventRegistrationSearchView, Permission::EventsEventRosterView, Permission::EventsEventView, Permission::EventsCheckInSignatureRequestCreate])[1])->json('error.code'));
 
         $submitted = $this->arrivedWaiting();
         $this->callOperationFromRead('POST', '/api/v1/events/'.$submitted['event']->public_id.'/submitAttendance', headers: $submitted['as'])->assertStatus(200);

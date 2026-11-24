@@ -6,7 +6,6 @@ namespace App\Http\Controllers\Admin\BillingSwitch;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\MembershipBiller;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\RecurringItemList;
 use App\ApiClient\RecurringItemState;
 use App\ApiClient\Refusal;
@@ -21,8 +20,8 @@ use App\Support\Admin\Lists\ListReader;
  * MIG-28, listRecurringItems): where a holding stands today and whether its latest term was included,
  * shown from the start; the item, by its id, and the day the paid days end before, under Add filter; and
  * who bills it, which the page fixes to the store ({@see fixed()}), as a record's page fixes its record,
- * so the bar draws no pill for it and a saved view keeps it. Each filter is shown with
- * `members.membership.view`, as the contract says. It has no search, no orders, no stepping and no
+ * so the bar draws no pill for it and a saved view keeps it. Each filter is shown to a person
+ * who may call `listMemberships`, which asks the permission the contract shows it with. It has no search, no orders, no stepping and no
  * built-in views, since the operation takes no search or order and the server has no read of a holding's
  * neighbors. Its report, `recurringItemList`, takes its filters by the same names, so its Views menu holds
  * the person's own saved views and those others share. It asks the API for a page of
@@ -55,7 +54,7 @@ final readonly class StorageAtTheStoreList
         foreach (RecurringItemState::cases() as $state) {
             $states[$state->value] = ItemWords::state($state);
         }
-        $membership = PermissionKey::MembersMembershipView;
+        $membership = 'listMemberships';
 
         return new ListDeclaration(
             routeName: self::ROUTE,

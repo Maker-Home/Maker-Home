@@ -6,6 +6,7 @@ namespace Tests\Feature\Permissions;
 
 use App\Contracts\HookAnnouncer;
 use App\Enums\Catalogue\HookName;
+use App\Enums\Catalogue\Permission;
 use App\Jobs\Permissions\AnnounceEndedRoles;
 use App\Models\Permissions\RoleGrant;
 use App\Services\Permissions\RoleAnnouncements;
@@ -29,7 +30,7 @@ final class RoleHooksTest extends PermissionsTestCase
     {
         $admin = $this->limitedAdmin();
         $person = $this->person();
-        $role = $this->role(['events' => 'view']);
+        $role = $this->role([Permission::EventsEventView]);
         $endsAt = CarbonImmutable::now()->addWeek()->startOfSecond();
 
         $grant = $this->asSomeone(fn (): RoleGrant|Refusal => $this->app->make(RoleGrantService::class)->give($person, $role, $endsAt, ActedBy::person($admin)));

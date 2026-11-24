@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
-use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\Hooks\IncomingWebhookList;
 use App\Http\Controllers\Admin\Hooks\PluginChoices;
 use App\Http\Controllers\Admin\Hooks\WebhookDeliveryList;
@@ -34,7 +33,7 @@ final class AdminHooksServiceProvider extends ServiceProvider
     {
         $this->app->scoped(PluginChoices::class);
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('Webhooks', 'admin.webhooks', 50, PermissionKey::SystemWebhookSubscriptionView))->in(AdminMenuGroup::System));
+            $menu->add((new AdminMenuEntry('Webhooks', 'admin.webhooks', 50, 'listWebhookSubscriptions'))->in(AdminMenuGroup::System));
         });
         $this->callAfterResolving(ListRegistry::class, static function (ListRegistry $lists): void {
             $lists->add(WebhookDeliveryList::declaration());

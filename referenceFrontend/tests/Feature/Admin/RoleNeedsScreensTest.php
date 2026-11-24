@@ -31,6 +31,7 @@ final class RoleNeedsScreensTest extends AdminScreenTestCase
         $this->signInHolding(['system.role.view']);
         $roleId = A::id('steward');
         $this->api->fallback('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
+        $this->api->fallback('GET', '/api/v1/roles', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/givenRoles', 200, A::list([]));
         $this->api->answer('GET', '/api/v1/roles/'.$roleId, 200, self::role('steward', 'Shop steward', ['laser' => 'Laser cutter', 'wood' => 'Wood shop']));
         $this->api->answer('GET', '/api/v1/roles/'.$roleId, 200, self::role('steward', 'Shop steward'));
@@ -50,6 +51,7 @@ final class RoleNeedsScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['system.role.view', self::ADMIN]);
         $this->api->fallback('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
+        $this->api->fallback('GET', '/api/v1/roles', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/certifications', 200, A::list([
             self::certification('laser', 'Laser cutter'),
             self::certification('old', 'Old saw', A::MOMENT),
@@ -58,12 +60,11 @@ final class RoleNeedsScreensTest extends AdminScreenTestCase
 
         $form = $this->get('/admin/roles/new')->assertOk();
 
-        $form->assertSeeInOrder(['Extra permissions', 'Needs', 'Laser cutter', 'Wood shop', 'Create the role'], false);
+        $form->assertSeeInOrder(['data-testid="rolePermissions"', 'Needs', 'Laser cutter', 'Wood shop', 'Create the role'], false);
         $form->assertSee('name="needsDrawn" value="1"', false)->assertSee('name="needsCertifications[]" value="'.A::id('wood').'"', false)->assertDontSee('Old saw');
         $this->assertSame('200', $this->api->callsTo('GET', '/api/v1/certifications')[0]['query']['limit']);
 
-        $levels = array_fill_keys(['members', 'money', 'events', 'certifications', 'access', 'messages', 'reports', 'system'], 'none');
-        $input = ['name' => 'Shop steward', 'levels' => $levels, 'needsDrawn' => '1', 'needsCertifications' => [A::id('wood')]];
+        $input = ['name' => 'Shop steward', 'permissions' => [], 'needsDrawn' => '1', 'needsCertifications' => [A::id('wood')]];
         $this->sendThroughReauthentication('POST', '/api/v1/roles', 201, self::role('steward', 'Shop steward', ['wood' => 'Wood shop']), '/admin/roles/new', 'POST', '/admin/roles', $input, 'createRole', [])
             ->assertRedirect('/admin/roles/'.A::id('steward'));
 
@@ -76,10 +77,10 @@ final class RoleNeedsScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['system.role.view', self::ADMIN]);
         $this->api->fallback('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
+        $this->api->fallback('GET', '/api/v1/roles', 200, A::list([]));
         $this->api->answer('POST', '/api/v1/roles', 422, A::refusal('unknownReference', 'The role could not be created.', ['needsCertifications.0' => 'There is no such certification.']));
-        $levels = array_fill_keys(['members', 'money', 'events', 'certifications', 'access', 'messages', 'reports', 'system'], 'none');
 
-        $answer = $this->from('/admin/roles/new')->post('/admin/roles', ['name' => 'Shop steward', 'levels' => $levels, 'needsDrawn' => '1', 'needsCertifications' => [A::id('gone')]]);
+        $answer = $this->from('/admin/roles/new')->post('/admin/roles', ['name' => 'Shop steward', 'permissions' => [], 'needsDrawn' => '1', 'needsCertifications' => [A::id('gone')]]);
 
         $answer->assertRedirect('/admin/roles/new');
         $this->get('/admin/roles/new')->assertSee('id="needsCertificationsError">There is no such certification.</div>', false);
@@ -91,10 +92,10 @@ final class RoleNeedsScreensTest extends AdminScreenTestCase
         $roleId = A::id('steward');
         $this->api->fallback('GET', '/api/v1/roles/'.$roleId, 200, self::role('steward', 'Shop steward', ['laser' => 'Laser cutter']));
         $this->api->fallback('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
+        $this->api->fallback('GET', '/api/v1/roles', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/givenRoles', 200, A::list([A::givenRole('first', 'sam', 'Sample Holder', 'steward', 'Shop steward')]));
         $this->api->fallback('GET', '/api/v1/certifications', 200, A::list([self::certification('laser', 'Laser cutter'), self::certification('wood', 'Wood shop')]));
-        $levels = array_fill_keys(['members', 'money', 'events', 'certifications', 'access', 'messages', 'reports', 'system'], 'none');
-        $sent = ['name' => 'Shop steward', 'levels' => $levels, 'needsDrawn' => '1', 'needsCertifications' => [A::id('laser'), A::id('wood')]];
+        $sent = ['name' => 'Shop steward', 'permissions' => [], 'needsDrawn' => '1', 'needsCertifications' => [A::id('laser'), A::id('wood')]];
         $this->api->answer('POST', '/api/v1/roles/'.$roleId.'/previewNeeds', 200, ['stopping' => [A::personSummary('sam', 'Sample Holder'), A::personSummary('alex', 'Another Holder')]]);
         $this->api->answer('POST', '/api/v1/roles/'.$roleId.'/previewNeeds', 200, ['stopping' => []]);
 
@@ -124,11 +125,11 @@ final class RoleNeedsScreensTest extends AdminScreenTestCase
         $roleId = A::id('steward');
         $this->api->fallback('GET', '/api/v1/roles/'.$roleId, 200, self::role('steward', 'Shop steward'));
         $this->api->fallback('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
+        $this->api->fallback('GET', '/api/v1/roles', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/givenRoles', 200, A::list([]));
         $this->api->answer('POST', '/api/v1/roles/'.$roleId.'/previewNeeds', 422, A::refusal('unknownReference', 'There is no such certification.'));
-        $levels = array_fill_keys(['members', 'money', 'events', 'certifications', 'access', 'messages', 'reports', 'system'], 'none');
 
-        $answer = $this->from('/admin/roles/'.$roleId)->post('/admin/roles/'.$roleId.'/review', ['name' => 'Shop steward', 'levels' => $levels, 'needsDrawn' => '1', 'needsCertifications' => [A::id('gone')]]);
+        $answer = $this->from('/admin/roles/'.$roleId)->post('/admin/roles/'.$roleId.'/review', ['name' => 'Shop steward', 'permissions' => [], 'needsDrawn' => '1', 'needsCertifications' => [A::id('gone')]]);
 
         $this->assertBackWithRefusal($answer, '/admin/roles/'.$roleId, 'There is no such certification.');
     }
@@ -258,8 +259,8 @@ final class RoleNeedsScreensTest extends AdminScreenTestCase
         return [
             'id' => A::id($word), 'etag' => self::SAMPLE_TAG, 'name' => $name, 'description' => '', 'area' => null, 'validityDays' => null, 'validityAppliesFrom' => null,
             'renewalOpensDays' => 60, 'renewableDaysAfterExpiry' => 90, 'renewalMethods' => [], 'course' => null, 'refresherCourse' => null,
-            'grantedByHand' => true, 'removesFromCourseChannel' => false, 'levels' => array_fill_keys(['members', 'money', 'events', 'certifications', 'access', 'messages', 'reports', 'system'], 'none'),
-            'permissionsApart' => [], 'permissionsWithin' => 'everywhere', 'documents' => [], 'requirements' => [], 'retiredAt' => $retiredAt, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT,
+            'grantedByHand' => true, 'removesFromCourseChannel' => false,
+            'permissions' => [], 'permissionsWithin' => 'everywhere', 'documents' => [], 'requirements' => [], 'retiredAt' => $retiredAt, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT,
         ];
     }
 }

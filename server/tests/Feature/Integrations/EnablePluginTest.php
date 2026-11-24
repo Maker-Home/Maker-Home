@@ -25,7 +25,7 @@ final class EnablePluginTest extends IntegrationsTestCase
     public function test_a_plugin_is_enabled_and_the_change_is_audited(): void
     {
         $plugin = $this->plugin($this->placePlugin());
-        [$adminId, $as] = $this->person([Permission::SystemPluginEnable, Permission::SystemPluginTest]);
+        [$adminId, $as] = $this->person([Permission::SystemPluginEnable]);
         $this->permissions->reach($adminId, $plugin->id);
 
         $inUse = $this->callOperationFromRead('POST', '/api/v1/plugins/'.$plugin->id->value.'/enable', null, $as);
@@ -40,7 +40,7 @@ final class EnablePluginTest extends IntegrationsTestCase
     public function test_a_plugin_built_for_another_version_is_refused(): void
     {
         $plugin = $this->plugin($this->placePlugin(['contractVersion' => '9']));
-        [$adminId, $as] = $this->person([Permission::SystemPluginEnable, Permission::SystemPluginTest]);
+        [$adminId, $as] = $this->person([Permission::SystemPluginEnable]);
         $this->permissions->reach($adminId, $plugin->id);
 
         $this->callOperationFromRead('POST', '/api/v1/plugins/'.$plugin->id->value.'/enable', null, $as)
@@ -54,7 +54,7 @@ final class EnablePluginTest extends IntegrationsTestCase
         $settings[0]['needed'] = true;
         $settings[1]['needed'] = true;
         $plugin = $this->plugin($this->placePlugin(['settings' => $settings]));
-        [$adminId, $as] = $this->person([Permission::SystemPluginDisable, Permission::SystemPluginEnable, Permission::SystemPluginTest]);
+        [$adminId, $as] = $this->person([Permission::SystemPluginDisable, Permission::SystemPluginEnable]);
         $this->permissions->reach($adminId, $plugin->id);
         $address = '/api/v1/plugins/'.$plugin->id->value;
 
@@ -78,8 +78,8 @@ final class EnablePluginTest extends IntegrationsTestCase
     public function test_a_body_and_another_persons_plugin_are_refused(): void
     {
         $plugin = $this->plugin($this->placePlugin());
-        [$adminId, $as] = $this->person([Permission::SystemPluginEnable, Permission::SystemPluginTest]);
-        [, $other] = $this->person([Permission::SystemPluginEnable, Permission::SystemPluginTest]);
+        [$adminId, $as] = $this->person([Permission::SystemPluginEnable]);
+        [, $other] = $this->person([Permission::SystemPluginEnable]);
         $this->permissions->reach($adminId, $plugin->id);
 
         $this->callOperationFromRead('POST', '/api/v1/plugins/'.$plugin->id->value.'/enable', ['state' => 'inUse'], $as)

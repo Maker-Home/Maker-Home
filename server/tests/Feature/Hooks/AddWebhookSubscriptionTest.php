@@ -123,7 +123,7 @@ final class AddWebhookSubscriptionTest extends HooksTestCase
         [, $as] = $this->person([Permission::SystemWebhookSubscriptionCreate, Permission::SystemWebhookSubscriptionDelete, Permission::SystemWebhookSubscriptionEdit]);
         $keyId = $this->ids->next();
         $this->callers->accept('key-'.$keyId->value, new Caller(CredentialType::IntegrationKey, integrationKeyId: $keyId));
-        $this->permissions->hold($keyId, Permission::SystemWebhookSubscriptionManage);
+        $this->permissions->hold($keyId, Permission::SystemWebhookSubscriptionCreate);
 
         $this->callOperation('POST', '/api/v1/webhookSubscriptions', $body)->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
         $this->callOperation('POST', '/api/v1/webhookSubscriptions', $body, $plain)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');

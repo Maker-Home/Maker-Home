@@ -1,8 +1,8 @@
 {{--
     The categories of event (App\Http\Controllers\Admin\EventCategories\ListEventCategories, EVT-29):
-    $categories is a page of the API's list, by name, $cursor the page's cursor, and $mayManage whether the
-    API says the person may make, rename and retire a category: those buttons are drawn disabled where it
-    is false, and the list itself is public. New and Rename open their form's own page in a modal; Delete is an "are you sure" box
+    $categories is a page of the API's list, by name, $cursor the page's cursor. New, Rename and Delete
+    are each drawn disabled where the person may not make its call (createEventCategory,
+    changeEventCategory, retireEventCategory), and the list itself is public. New and Rename open their form's own page in a modal; Delete is an "are you sure" box
     that opens in place with script off. On a phone the table is a stack of blocks. The list is the part
     #categoriesList: New's and Rename's saves and Delete redraw it in place, Delete's refusal drawn at its
     top.
@@ -11,7 +11,7 @@
     <x-page-header title="Event categories">
         A category groups events on the calendar, and a person can pick one to see only those. An event can be in several.
         <x-slot:actions>
-            <x-permitted-action :when="$mayManage" label="New category" testid="newCategory">
+            <x-permitted-action operation="createEventCategory" label="New category" testid="newCategory">
                 <a class="btn btn-primary" href="{{ route('admin.eventCategories.create') }}" data-mh-modal data-mh-target="categoriesList" data-testid="newCategory">New category</a>
             </x-permitted-action>
         </x-slot:actions>
@@ -27,7 +27,7 @@
                 <x-empty testid="noCategories">
                     No category yet. Add the first one, and events can be put in it.
                     <x-slot:action>
-                        <x-permitted-action :when="$mayManage" label="New category" testid="newCategoryEmpty">
+                        <x-permitted-action operation="createEventCategory" label="New category" testid="newCategoryEmpty">
                             <a class="btn btn-primary" href="{{ route('admin.eventCategories.create') }}" data-mh-modal data-mh-target="categoriesList" data-testid="newCategoryEmpty">New category</a>
                         </x-permitted-action>
                     </x-slot:action>
@@ -40,10 +40,10 @@
                         <td>{{ $category->name }}</td>
                         <td>
                             <div class="btn-list">
-                                <x-permitted-action :when="$mayManage" label="Rename" testid="renameCategory" small>
+                                <x-permitted-action operation="changeEventCategory" label="Rename" testid="renameCategory" small>
                                     <a class="btn btn-sm btn-outline-secondary" href="{{ route('admin.eventCategories.rename', ['eventCategoryId' => $category->id]) }}" data-mh-modal data-mh-target="categoriesList" data-testid="renameCategory">Rename</a>
                                 </x-permitted-action>
-                                <x-permitted-action :when="$mayManage" label="Delete" testid="retireCategory" small>
+                                <x-permitted-action operation="retireEventCategory" label="Delete" testid="retireCategory" small>
                                     <x-confirm-action :id="'retire-'.$category->id" testid="retireCategory" label="Delete" :title="'Delete '.$category->name.'?'" confirm="Delete the category"
                                                       :action="route('admin.eventCategories.retire', ['eventCategoryId' => $category->id])" method="delete" small target="categoriesList"
                                                       :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Admin\EventCategories\RetireEventCategory::FORM, $category->etag)">

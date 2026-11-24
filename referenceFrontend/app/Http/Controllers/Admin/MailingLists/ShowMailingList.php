@@ -6,7 +6,6 @@ namespace App\Http\Controllers\Admin\MailingLists;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\MailingListType;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
@@ -68,7 +67,7 @@ final readonly class ShowMailingList
         }
         $sets = $list->type === MailingListType::Computed ? $this->choices->sets() : [];
         $members = null;
-        if ($this->access->holds(PermissionKey::MessagesMailingListMemberView)) {
+        if ($this->access->mayCall('listMailingListMembers')) {
             $read = $this->api->listMailingListMembers($mailingListId, FormInput::query($request, 'cursor'));
             $members = $read instanceof Refusal ? $this->refusals->forPerson($read, 'listMailingListMembers') : $read;
         }
@@ -76,7 +75,6 @@ final readonly class ShowMailingList
         return new Response($this->views->make('admin.mailingLists.show', [
             'list' => $list,
             'people' => MailingListWords::people($list, $sets instanceof ShownRefusal ? [] : $sets),
-            'mayManage' => $this->access->holds(PermissionKey::MessagesListManage),
             'members' => $members,
         ])->render());
     }

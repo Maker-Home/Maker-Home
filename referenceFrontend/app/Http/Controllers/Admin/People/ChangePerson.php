@@ -7,7 +7,6 @@ namespace App\Http\Controllers\Admin\People;
 use App\ApiClient\ApiClient;
 use App\ApiClient\ChangePersonDateOfBirthRequest;
 use App\ApiClient\Omitted;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Person;
 use App\ApiClient\Refusal;
 use App\ApiClient\SetPersonLegalNameRequest;
@@ -18,6 +17,7 @@ use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\FormOutcome;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\RecordTags;
+use App\Support\Admin\Relationships;
 use App\Support\Admin\SeveralCallSave;
 use App\Support\Api\ShownRefusal;
 use App\Support\Kit\FileUploads;
@@ -87,8 +87,8 @@ final readonly class ChangePerson
     {
         $form = $this->urls->route('admin.people.details.edit', ['personId' => $personId]);
         $photos = [
-            PersonPhotoInput::photo($request, $this->access->holds(PermissionKey::MembersPersonUpdate), $this->uploads),
-            PersonPhotoInput::privatePhoto($request, $this->access->holds(PermissionKey::MembersPrivatePhotoEdit), $this->uploads),
+            PersonPhotoInput::photo($request, $this->maySetPhoto($request, $personId), $this->uploads),
+            PersonPhotoInput::privatePhoto($request, $this->access->mayCall('setPersonPrivatePhoto'), $this->uploads),
         ];
         foreach ($photos as $photo) {
             $early = $photo->refusedBeforeSending();
@@ -155,6 +155,30 @@ final readonly class ChangePerson
             $done !== [] => $done[0],
             default => 'Nothing was changed.',
         });
+    }
+
+    /**
+     * Whether the caller may set the person's photo: by the permission, or, where a photo was sent or its
+     * removal ticked, as the person themselves or their guardian, as the person's record says, which is
+     * read only then.
+     *
+     * @param  Request  $request  The form's request.
+     * @param  string  $personId  The person's id.
+     */
+    private function maySetPhoto(Request $request, string $personId): bool
+    {
+        if ($this->access->mayCall('setPersonPhoto')) {
+            return true;
+        }
+        if (! $request->files->has(PersonPhotoInput::PHOTO_FIELD) && $request->input(PersonPhotoInput::REMOVE_PHOTO_FIELD) !== '1') {
+            return false;
+        }
+        if ($this->access->id() === $personId) {
+            return $this->access->mayCallOnOwn('setPersonPhoto');
+        }
+        $person = $this->api->readPerson($personId);
+
+        return $person instanceof Person && $this->access->mayCallAs('setPersonPhoto', Relationships::toPerson($person, $this->access));
     }
 
     /**

@@ -12,7 +12,6 @@ use App\ApiClient\EventListing;
 use App\ApiClient\EventPublisher;
 use App\ApiClient\EventPublisherDefaults;
 use App\ApiClient\Omitted;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Api\RefusalsForPeople;
@@ -26,7 +25,7 @@ use Illuminate\Http\Request;
  * event, as that event's listings say for its own type; since the form may make a class or a general
  * event, a tick is drawn for each, and the one of the type chosen is read. An event's ticks on its edit
  * form start as its listings say. A repeat, which is posted with the first event of its run, draws no
- * tick, and nor does a form for a person who may not read the places (`events.event.viewAll`).
+ * tick, and nor does a form for a person who may not read the places (`listEventPublishers`).
  *
  * Each place's tick is sent beside its defaults, as the form drew them, so the form sends `listingChoices`
  * whole: each place whose tick differs from its default for the type of event the form is sent as, with
@@ -94,7 +93,7 @@ final readonly class ListingChoices
      */
     public function forChange(CalendarEvent $event): ListingFieldset
     {
-        if (! $this->person->holds(PermissionKey::EventsEventViewAll)) {
+        if (! $this->person->mayCall('listEventPublishers')) {
             return new ListingFieldset(false);
         }
         if ($event->firstOfRunId !== null && $event->firstOfRunId !== $event->id) {
@@ -166,7 +165,7 @@ final readonly class ListingChoices
      */
     private function places(): array|ListingFieldset
     {
-        if (! $this->person->holds(PermissionKey::EventsEventViewAll)) {
+        if (! $this->person->mayCall('listEventPublishers')) {
             return new ListingFieldset(false);
         }
         $places = $this->api->listEventPublishers(limit: self::MOST);

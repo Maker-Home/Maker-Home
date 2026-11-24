@@ -5,8 +5,6 @@ declare(strict_types=1);
 namespace Tests\Feature\Documents;
 
 use App\Contracts\PermissionAnswer;
-use App\Enums\Catalogue\Area;
-use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Certifications\RenewalMethod;
 use App\Enums\PeopleSets\PeopleSetKey;
@@ -22,7 +20,6 @@ use App\Services\Permissions\RoleService;
 use App\Support\ActedBy;
 use App\Support\Certifications\CertificationFacts;
 use App\Support\PeopleSets\PeopleSetChoice;
-use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\RoleDefinition;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
@@ -167,12 +164,8 @@ final class DocumentOperationsTest extends DocumentsTestCase
 
     public function test_a_document_for_a_role_is_read_by_its_holders_alone(): void
     {
-        $levels = [];
-        foreach (Area::cases() as $area) {
-            $levels[$area->value] = Level::None;
-        }
-        $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Readers '.$this->ids->next()->value, new AreaLevels($levels), []));
-        $another = $this->app->make(RoleService::class)->create(new RoleDefinition('Others '.$this->ids->next()->value, new AreaLevels($levels), []));
+        $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Readers '.$this->ids->next()->value, []));
+        $another = $this->app->make(RoleService::class)->create(new RoleDefinition('Others '.$this->ids->next()->value, []));
         [$holder, $asHolder] = $this->signedIn();
         $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($holder, $role, null, ActedBy::system()));
         [$outsider, $other] = $this->memberSignedIn(fn (): Membership => $this->fixture->inGoodStanding());

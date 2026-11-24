@@ -1,7 +1,7 @@
 {{--
     The admin's home in three bands (App\Http\Controllers\Admin\Home\ShowHome, QUE-1, D262): the head,
     with the day and how many things need attention; the shortcuts ($shortcuts), every one registered, a
-    link each, drawn disabled where the person lacks its permission (`mayOpen`), one to a form opening it
+    link each, drawn disabled where the person may not make the call its page reads by (`operation`), one to a form opening it
     in a modal (`modal`), as the form's own list does, the band not drawn where
     none is registered; under the heading Needs Attention a card for each thing that waits for a person
     ($cards, App\Support\Admin\Home\HomeCard), not drawn where nothing waits; and the numbers to watch
@@ -20,7 +20,7 @@
         <section class="mb-4" aria-label="Shortcuts" data-testid="shortcuts">
             <div class="d-flex flex-wrap gap-2">
                 @foreach ($shortcuts as $shortcut)
-                    <x-permitted-action :when="$shortcut['mayOpen']" :label="$shortcut['label']" :testid="'shortcut-'.$shortcut['routeName']">
+                    <x-permitted-action :operation="$shortcut['operation']" :label="$shortcut['label']" :testid="'shortcut-'.$shortcut['routeName']">
                         <a class="btn btn-outline-secondary" href="{{ $shortcut['href'] }}" @if ($shortcut['modal']) data-mh-modal data-mh-page @endif data-testid="shortcut-{{ $shortcut['routeName'] }}"><x-icon :name="$shortcut['icon']" />{{ $shortcut['label'] }}</a>
                     </x-permitted-action>
                 @endforeach

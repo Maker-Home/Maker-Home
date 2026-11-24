@@ -41,7 +41,7 @@ use Tests\Support\FakeActorContext;
 final class CancelMembershipTest extends BillingTestCase
 {
     /** What an admin who cancels for a member holds, with the classes that read the answer whole. */
-    private const array ADMIN = [Permission::MembersMembershipCancel, Permission::MembersMembershipReactivate, Permission::MembersMembershipPlanChangeCreate, Permission::MembersMembershipPlanChangeDelete, Permission::MembersMembershipPlanChangePreview, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView];
+    private const array ADMIN = [Permission::MembersMembershipCancel, Permission::MembersMembershipReactivate, Permission::MembersMembershipPlanChangeCreate, Permission::MembersMembershipPlanChangeDelete, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MembersPersonView];
 
     /** The tables of the ledger, which canceling never writes. */
     private const array LEDGER_TABLES = ['invoices', 'invoice_lines', 'invoice_adjustments', 'payments', 'payment_allocations', 'credits', 'refunds', 'refund_lines'];
@@ -53,7 +53,7 @@ final class CancelMembershipTest extends BillingTestCase
         [, $as] = $this->signedIn(person: $holder);
         $ledger = $this->ledgerRows();
 
-        $response = $this->callOperationFromRead('PUT', $this->path($membership), null, $as);
+        $response = $this->callOperationFromRead('POST', $this->cancelPath($membership), null, $as);
 
         $response->assertStatus(200)->assertJsonPath('standing', 'good')->assertJsonPath('endsOn', $this->fixture->day(20))->assertJsonPath('paidThrough', $this->fixture->day(20));
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
@@ -67,7 +67,7 @@ final class CancelMembershipTest extends BillingTestCase
         $this->assertSame([MembershipNotices::CANCELED], $this->membershipNoticesQueued($membership));
         $this->assertSame($ledger, $this->ledgerRows(), 'Canceling moves no money.');
 
-        $this->callOperationFromRead('PUT', $this->path($membership), null, $as)->assertStatus(200)->assertJsonPath('canceledAt', $response->json('canceledAt'));
+        $this->callOperationFromRead('POST', $this->cancelPath($membership), null, $as)->assertStatus(200)->assertJsonPath('canceledAt', $response->json('canceledAt'));
         $this->assertCount(1, $this->announced(HookName::MembershipCanceled, $membership->public_id), 'A repeat announces nothing.');
         $this->assertSame([MembershipNotices::CANCELED], $this->membershipNoticesQueued($membership), 'A repeat tells nobody again.');
 
@@ -81,16 +81,16 @@ final class CancelMembershipTest extends BillingTestCase
         $membership = $this->fixture->inGoodStanding();
         $holder = $this->holderOf($membership);
         [, $as] = $this->signedIn(person: $holder);
-        $this->callOperationFromRead('PUT', $this->path($membership), null, $as)->assertStatus(200);
+        $this->callOperationFromRead('POST', $this->cancelPath($membership), null, $as)->assertStatus(200);
 
-        $kept = $this->callOperationFromRead('DELETE', $this->path($membership), null, $as);
+        $kept = $this->callOperationFromRead('POST', $this->reactivatePath($membership), null, $as);
 
         $kept->assertStatus(200)->assertJsonPath('canceledAt', null)->assertJsonPath('endsOn', null)->assertJsonPath('standing', 'good');
         $this->assertSame('no-store', $kept->headers->get('Cache-Control'));
         $this->assertNull($this->membership($membership)->canceled_by_person_id);
         $this->assertCount(1, $this->announced(HookName::MembershipCanceled, $membership->public_id), 'Keeping it announces no hook.');
         $this->assertSame([MembershipNotices::CANCELED, MembershipNotices::REACTIVATED], $this->membershipNoticesQueued($membership));
-        $this->callOperationFromRead('DELETE', $this->path($membership), null, $as)->assertStatus(200)->assertJsonPath('canceledAt', null);
+        $this->callOperationFromRead('POST', $this->reactivatePath($membership), null, $as)->assertStatus(200)->assertJsonPath('canceledAt', null);
         $this->assertCount(2, $this->membershipNoticesQueued($membership), 'One not canceled is answered as it stands, and nobody is told again.');
 
         $this->sendNotices($membership);
@@ -104,17 +104,17 @@ final class CancelMembershipTest extends BillingTestCase
         $membership = $this->fixture->inGoodStanding();
 
         $this->reauthentications->given = false;
-        $this->callOperationFromRead('PUT', $this->path($membership), null, $as)->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
-        $this->callOperationFromRead('DELETE', $this->path($membership), null, $as)->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
+        $this->callOperationFromRead('POST', $this->cancelPath($membership), null, $as)->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
+        $this->callOperationFromRead('POST', $this->reactivatePath($membership), null, $as)->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
         $this->assertNull($this->membership($membership)->canceled_at);
         $this->assertSame([], $this->membershipNoticesQueued($membership));
 
         $this->reauthentications->given = true;
-        $this->callOperationFromRead('PUT', $this->path($membership), null, $as)->assertStatus(200)->assertJsonPath('endsOn', $this->fixture->day(20));
+        $this->callOperationFromRead('POST', $this->cancelPath($membership), null, $as)->assertStatus(200)->assertJsonPath('endsOn', $this->fixture->day(20));
 
         $this->assertSame($admin->id, $this->membership($membership)->canceled_by_person_id);
         $this->assertContains(['recent', 'cancelMembership'], array_map(static fn (array $asked): array => [$asked[0]->value, $asked[1]], $this->reauthentications->asked));
-        $this->callOperationFromRead('DELETE', $this->path($membership), null, $as)->assertStatus(200)->assertJsonPath('canceledAt', null);
+        $this->callOperationFromRead('POST', $this->reactivatePath($membership), null, $as)->assertStatus(200)->assertJsonPath('canceledAt', null);
     }
 
     public function test_canceled_in_grace_it_ends_the_next_day_and_can_no_longer_be_kept_or_canceled(): void
@@ -123,14 +123,14 @@ final class CancelMembershipTest extends BillingTestCase
         $holder = $this->holderOf($membership);
         [, $as] = $this->signedIn(person: $holder);
 
-        $this->callOperationFromRead('PUT', $this->path($membership), null, $as)->assertStatus(200)->assertJsonPath('standing', 'grace')->assertJsonPath('endsOn', $this->fixture->day(0));
+        $this->callOperationFromRead('POST', $this->cancelPath($membership), null, $as)->assertStatus(200)->assertJsonPath('standing', 'grace')->assertJsonPath('endsOn', $this->fixture->day(0));
 
         $this->travel(1)->days();
         [, $later] = $this->signedIn(person: $holder);
         $this->callOperation('GET', '/api/v1/memberships/'.$membership->public_id, headers: $later)->assertStatus(200)->assertJsonPath('standing', 'ended');
-        $this->callOperationFromRead('DELETE', $this->path($membership), null, $later)->assertStatus(409)->assertJsonPath('error.code', 'membershipEnded')
+        $this->callOperationFromRead('POST', $this->reactivatePath($membership), null, $later)->assertStatus(409)->assertJsonPath('error.code', 'membershipEnded')
             ->assertJsonPath('error.message', 'This membership has ended, so it can no longer be kept. To come back, join again.');
-        $this->callOperationFromRead('PUT', $this->path($membership), null, $later)->assertStatus(409)->assertJsonPath('error.code', 'membershipEnded');
+        $this->callOperationFromRead('POST', $this->cancelPath($membership), null, $later)->assertStatus(409)->assertJsonPath('error.code', 'membershipEnded');
         $this->assertNotNull($this->membership($membership)->canceled_at, 'An ended membership stays as it was.');
     }
 
@@ -145,9 +145,9 @@ final class CancelMembershipTest extends BillingTestCase
             return $opened;
         });
 
-        $this->callOperationFromRead('PUT', $this->path($assigned), null, $as)->assertStatus(409)->assertJsonPath('error.code', 'notRenewing');
-        $this->callOperationFromRead('PUT', $this->path($imported), null, $as)->assertStatus(422)->assertJsonPath('error.code', 'inChargeElsewhere');
-        $this->callOperationFromRead('DELETE', $this->path($imported), null, $as)->assertStatus(422)->assertJsonPath('error.code', 'inChargeElsewhere');
+        $this->callOperationFromRead('POST', $this->cancelPath($assigned), null, $as)->assertStatus(409)->assertJsonPath('error.code', 'notRenewing');
+        $this->callOperationFromRead('POST', $this->cancelPath($imported), null, $as)->assertStatus(422)->assertJsonPath('error.code', 'inChargeElsewhere');
+        $this->callOperationFromRead('POST', $this->reactivatePath($imported), null, $as)->assertStatus(422)->assertJsonPath('error.code', 'inChargeElsewhere');
 
         $this->assertNull($this->membership($assigned)->canceled_at);
         $this->assertNull($this->membership($imported)->canceled_at);
@@ -160,17 +160,17 @@ final class CancelMembershipTest extends BillingTestCase
         [, $asAdult] = $this->signedIn(person: $family['adult']);
         [, $asStranger] = $this->signedIn();
         [, $asPayer] = $this->signedIn(person: $family['payer']);
-        $unknown = '/api/v1/memberships/'.$this->unknownId()->value.'/cancellation';
+        $unknown = '/api/v1/memberships/'.$this->unknownId()->value.'/cancel';
 
-        $nobody = $this->callOperationFromRead('PUT', $unknown, null, $asStranger)->assertStatus(404);
-        $this->assertSame($nobody->getContent(), $this->callOperationFromRead('PUT', $this->path($membership), null, $asStranger)->assertStatus(404)->getContent(), 'Another person\'s membership is answered as one that does not exist.');
-        $this->assertSame($nobody->getContent(), $this->callOperationFromRead('PUT', $this->path($membership), null, $asAdult)->assertStatus(404)->getContent(), 'Another adult on the plan does not cancel it (PRM-15).');
-        $this->callOperationFromRead('DELETE', $this->path($membership), null, $asAdult)->assertStatus(404);
-        $this->callOperationFromRead('PUT', $this->path($membership), ['reason' => 'Moving away.'], $asPayer)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['reason']]]);
-        $this->callOperationFromRead('DELETE', $this->path($membership), ['refund' => true], $asPayer)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['refund']]]);
+        $nobody = $this->callOperationFromRead('POST', $unknown, null, $asStranger)->assertStatus(404);
+        $this->assertSame($nobody->getContent(), $this->callOperationFromRead('POST', $this->cancelPath($membership), null, $asStranger)->assertStatus(404)->getContent(), 'Another person\'s membership is answered as one that does not exist.');
+        $this->assertSame($nobody->getContent(), $this->callOperationFromRead('POST', $this->cancelPath($membership), null, $asAdult)->assertStatus(404)->getContent(), 'Another adult on the plan does not cancel it (PRM-15).');
+        $this->callOperationFromRead('POST', $this->reactivatePath($membership), null, $asAdult)->assertStatus(404);
+        $this->callOperationFromRead('POST', $this->cancelPath($membership), ['reason' => 'Moving away.'], $asPayer)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['reason']]]);
+        $this->callOperationFromRead('POST', $this->reactivatePath($membership), ['refund' => true], $asPayer)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['refund']]]);
         $this->assertNull($this->membership($membership)->canceled_at);
 
-        $this->callOperationFromRead('PUT', $this->path($membership), null, $asPayer)->assertStatus(200);
+        $this->callOperationFromRead('POST', $this->cancelPath($membership), null, $asPayer)->assertStatus(200);
         $this->assertSame($family['payer']->id, $this->membership($membership)->canceled_by_person_id);
     }
 
@@ -179,7 +179,7 @@ final class CancelMembershipTest extends BillingTestCase
         $family = $this->fixture->family();
         $membership = $family['membership'];
         [, $as] = $this->signedIn(person: $family['payer']);
-        $this->callOperationFromRead('PUT', $this->path($membership), null, $as)->assertStatus(200);
+        $this->callOperationFromRead('POST', $this->cancelPath($membership), null, $as)->assertStatus(200);
 
         $this->sendNotices($membership);
 
@@ -204,9 +204,9 @@ final class CancelMembershipTest extends BillingTestCase
         $other = $this->paidMembership($kept, $this->planOf(), $today, MembershipTermDays::lastOf($billingDay, $today));
         [, $asCanceled] = $this->signedIn(person: $canceled);
         [, $asKept] = $this->signedIn(person: $kept);
-        $this->callOperationFromRead('PUT', $this->path($one), null, $asCanceled)->assertStatus(200)->assertJsonPath('endsOn', MembershipTermDays::lastOf($billingDay, $today));
-        $this->callOperationFromRead('PUT', $this->path($other), null, $asKept)->assertStatus(200);
-        $this->callOperationFromRead('DELETE', $this->path($other), null, $asKept)->assertStatus(200);
+        $this->callOperationFromRead('POST', $this->cancelPath($one), null, $asCanceled)->assertStatus(200)->assertJsonPath('endsOn', MembershipTermDays::lastOf($billingDay, $today));
+        $this->callOperationFromRead('POST', $this->cancelPath($other), null, $asKept)->assertStatus(200);
+        $this->callOperationFromRead('POST', $this->reactivatePath($other), null, $asKept)->assertStatus(200);
         $ledger = $this->ledgerRows();
 
         $due = $billingDay->monthsAfter($today, 1);
@@ -239,12 +239,12 @@ final class CancelMembershipTest extends BillingTestCase
         [, $asUnsent] = $this->signedIn(person: $unsent);
         [, $asPaid] = $this->signedIn(person: $paid);
 
-        $this->callOperationFromRead('PUT', $this->path($first), null, $asUnsent)->assertStatus(200);
+        $this->callOperationFromRead('POST', $this->cancelPath($first), null, $asUnsent)->assertStatus(200);
         $this->work();
 
         $this->assertSame(PaymentsChargeState::Dropped, $this->stored(Charge::class)->where('person_id', $unsent->id)->sole()->state, 'The renewal not yet sent is dropped.');
         $this->assertSame(PaymentsChargeState::Succeeded, $this->stored(Charge::class)->where('person_id', $paid->id)->sole()->state);
-        $this->callOperationFromRead('PUT', $this->path($second), null, $asPaid)->assertStatus(200)->assertJsonPath('standing', 'good')
+        $this->callOperationFromRead('POST', $this->cancelPath($second), null, $asPaid)->assertStatus(200)->assertJsonPath('standing', 'good')
             ->assertJsonPath('endsOn', MembershipTermDays::lastOf($billingDay, $due));
     }
 
@@ -265,7 +265,7 @@ final class CancelMembershipTest extends BillingTestCase
         $terms = $this->app->make(EndedTerms::class);
         $this->assertFalse($terms->hasEnded($line), 'In grace, the unpaid term is still owed.');
 
-        $this->callOperationFromRead('PUT', $this->path($membership), null, $as)->assertStatus(200)->assertJsonPath('standing', 'grace')->assertJsonPath('endsOn', MembershipTermDays::after($due, 2));
+        $this->callOperationFromRead('POST', $this->cancelPath($membership), null, $as)->assertStatus(200)->assertJsonPath('standing', 'grace')->assertJsonPath('endsOn', MembershipTermDays::after($due, 2));
 
         $this->assertTrue($terms->hasEnded($line), 'Canceled, the unpaid term is not collected.');
         $this->runVoids();
@@ -336,13 +336,23 @@ final class CancelMembershipTest extends BillingTestCase
     }
 
     /**
-     * The path of a membership's cancellation.
+     * The path that cancels a membership.
      *
      * @param  Membership  $membership  The membership.
      */
-    private function path(Membership $membership): string
+    private function cancelPath(Membership $membership): string
     {
-        return '/api/v1/memberships/'.$membership->public_id.'/cancellation';
+        return '/api/v1/memberships/'.$membership->public_id.'/cancel';
+    }
+
+    /**
+     * The path that takes a membership's cancellation back.
+     *
+     * @param  Membership  $membership  The membership.
+     */
+    private function reactivatePath(Membership $membership): string
+    {
+        return '/api/v1/memberships/'.$membership->public_id.'/reactivate';
     }
 
     /**

@@ -29,9 +29,9 @@ final class ReportsScreensTest extends AdminScreenTestCase
     /** The version tag a form sends back, as the record's read answers it. */
     private const string TAG = '"r0000000000000000000000000000a5a5"';
 
-    private const string RUN = 'reports.report.run';
+    private const array RUN = ['reports.report.view', 'reports.reportRun.create', 'reports.reportRun.view'];
 
-    private const string SCHEDULES = 'reports.schedule.manage';
+    private const array SCHEDULES = ['reports.reportSchedule.create', 'reports.reportSchedule.delete', 'reports.reportSchedule.view'];
 
     private const string PERSONAL = 'reports.reportRun.exportPersonalData';
 
@@ -59,7 +59,7 @@ final class ReportsScreensTest extends AdminScreenTestCase
             ],
             'period' => 'day',
             'comparesPeriods' => false,
-            'permission' => 'members.person.list',
+            'permission' => 'members.personList.view',
             'holdsPersonalData' => true,
             'downloadable' => false,
             'heavy' => false,
@@ -91,7 +91,7 @@ final class ReportsScreensTest extends AdminScreenTestCase
             ],
             'period' => 'period',
             'comparesPeriods' => true,
-            'permission' => 'money.payment.list',
+            'permission' => 'money.payment.view',
             'holdsPersonalData' => false,
             'downloadable' => false,
             'heavy' => false,
@@ -182,11 +182,12 @@ final class ReportsScreensTest extends AdminScreenTestCase
      *
      * @param  string  $word  The word its id is made from.
      * @param  string  $reportKey  The report it is a view of.
+     * @param  bool  $theirs  Whether the caller may change and remove it, as the server answers it.
      * @return array<string, mixed>
      */
-    private static function savedView(string $word, string $reportKey = 'peopleList'): array
+    private static function savedView(string $word, string $reportKey = 'peopleList', bool $theirs = true): array
     {
-        return ['id' => A::id($word), 'etag' => '"r900766c51cb523fde37141b1870b4c8f"', 'reportKey' => $reportKey, 'name' => 'Lapsed by standing', 'groupBy' => 'standing', 'parameters' => ['standing' => 'lapsed'], 'sort' => null, 'shared' => true, 'madeBy' => null, 'yours' => ['mayChange' => true], 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT];
+        return ['id' => A::id($word), 'etag' => '"r900766c51cb523fde37141b1870b4c8f"', 'reportKey' => $reportKey, 'name' => 'Lapsed by standing', 'groupBy' => 'standing', 'parameters' => ['standing' => 'lapsed'], 'sort' => null, 'shared' => true, 'madeBy' => null, 'yours' => ['mayChange' => $theirs, 'mayRemove' => $theirs], 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT];
     }
 
     /**
@@ -213,7 +214,7 @@ final class ReportsScreensTest extends AdminScreenTestCase
 
     public function test_the_catalogue_lists_each_report_under_its_area_and_reports_stands_first_in_reports_and_records(): void
     {
-        $this->signInHolding([self::RUN, self::SCHEDULES, 'system.auditEntry.view']);
+        $this->signInHolding([...self::RUN, ...self::SCHEDULES, 'system.auditEntry.view']);
         $this->api->answer('GET', '/api/v1/reports', 200, ['items' => [self::incomeReport(), self::peopleReport()]]);
 
         $page = $this->get('/admin/reports');
@@ -227,12 +228,12 @@ final class ReportsScreensTest extends AdminScreenTestCase
         $page->assertSeeInOrder(['<h2 class="card-title" id="reportsArea0">Members</h2>', '>People</a>', '<h2 class="card-title" id="reportsArea1">Money</h2>', '>Income by type</a>'], false);
         $page->assertSee('href="http://localhost/admin/reports/incomeByType"', false)->assertSee('What was received in each month, by type.');
         $page->assertSee('data-testid="schedulesLink"', false);
-        $page->assertDontSee('members.person.list')->assertDontSee('money.payment.list');
+        $page->assertDontSee('members.personList.view')->assertDontSee('money.payment.view');
     }
 
     public function test_the_menu_offers_reports_only_to_a_person_who_may_run_them_and_schedules_only_to_who_manages_them(): void
     {
-        $this->signInHolding([self::RUN]);
+        $this->signInHolding([...self::RUN]);
         $this->api->answer('GET', '/api/v1/reports', 200, ['items' => []]);
 
         $page = $this->get('/admin/reports');
@@ -253,7 +254,7 @@ final class ReportsScreensTest extends AdminScreenTestCase
 
     public function test_a_report_of_one_day_opens_with_its_form_its_definitions_and_the_ways_to_save_a_view(): void
     {
-        $this->signInHolding([self::RUN]);
+        $this->signInHolding([...self::RUN]);
         $this->api->answer('GET', '/api/v1/reports/peopleList', 200, self::peopleReport());
         $this->api->answer('GET', '/api/v1/savedViews', 200, A::list([self::savedView('mine')]));
 
@@ -276,7 +277,7 @@ final class ReportsScreensTest extends AdminScreenTestCase
 
     public function test_a_report_of_a_period_asks_from_and_to_and_offers_the_comparison_and_saved_views_to_everyone_who_opens_it(): void
     {
-        $this->signInHolding([self::RUN]);
+        $this->signInHolding([...self::RUN]);
         $this->api->answer('GET', '/api/v1/reports/incomeByType', 200, self::incomeReport());
 
         $page = $this->get('/admin/reports/incomeByType');
@@ -290,7 +291,7 @@ final class ReportsScreensTest extends AdminScreenTestCase
 
     public function test_running_sends_only_what_was_given_and_goes_to_the_runs_page(): void
     {
-        $this->signInHolding([self::RUN]);
+        $this->signInHolding([...self::RUN]);
         $this->api->answer('POST', '/api/v1/reports/incomeByType/runs', 202, self::incomeRun('run'));
 
         $sent = $this->post('/admin/reports/incomeByType/runs', ['on' => '', 'from' => self::day(30), 'to' => self::day(1), 'comparePrevious' => '1', 'groupBy' => '', 'parameters' => ['standing' => '']]);
@@ -301,7 +302,7 @@ final class ReportsScreensTest extends AdminScreenTestCase
 
     public function test_a_run_asked_from_a_view_goes_to_its_page_under_the_view(): void
     {
-        $this->signInHolding([self::RUN]);
+        $this->signInHolding([...self::RUN]);
         $this->api->answer('POST', '/api/v1/reports/peopleList/runs', 202, self::peopleRun('run'));
 
         $sent = $this->post('/admin/reports/peopleList/runs', ['on' => self::day(3), 'groupBy' => 'standing', 'parameters' => ['standing' => 'lapsed'], 'savedViewId' => A::id('mine')]);
@@ -312,7 +313,7 @@ final class ReportsScreensTest extends AdminScreenTestCase
 
     public function test_a_refused_run_goes_back_to_the_form_with_the_servers_words_on_its_field(): void
     {
-        $this->signInHolding([self::RUN]);
+        $this->signInHolding([...self::RUN]);
         $this->api->answer('POST', '/api/v1/reports/peopleList/runs', 400, A::refusal('malformed', 'The day cannot be after today.', ['on' => 'Choose today or a day before.']));
         $this->api->answer('GET', '/api/v1/reports/peopleList', 200, self::peopleReport());
 
@@ -323,7 +324,7 @@ final class ReportsScreensTest extends AdminScreenTestCase
 
     public function test_a_done_run_shows_its_rows_its_total_and_the_period_before_and_no_export(): void
     {
-        $this->signInHolding([self::RUN]);
+        $this->signInHolding([...self::RUN]);
         $this->api->answer('GET', '/api/v1/reports/incomeByType', 200, self::incomeReport());
         $this->api->answer('GET', '/api/v1/reportRuns/'.A::id('run'), 200, self::incomeRun('run'));
 
@@ -341,7 +342,7 @@ final class ReportsScreensTest extends AdminScreenTestCase
 
     public function test_a_done_run_of_a_report_given_as_a_file_offers_its_export(): void
     {
-        $this->signInHolding([self::RUN, self::PERSONAL]);
+        $this->signInHolding([...self::RUN, self::PERSONAL]);
         $this->api->answer('GET', '/api/v1/reports/peopleList', 200, self::peopleReport(['downloadable' => true]));
         $this->api->answer('GET', '/api/v1/reportRuns/'.A::id('run'), 200, self::peopleRun('run'));
 
@@ -353,7 +354,7 @@ final class ReportsScreensTest extends AdminScreenTestCase
 
     public function test_a_run_being_worked_says_running_and_is_read_again_and_a_failed_one_says_so(): void
     {
-        $this->signInHolding([self::RUN]);
+        $this->signInHolding([...self::RUN]);
         $this->api->answer('GET', '/api/v1/reports/incomeByType', 200, self::incomeReport());
         $this->api->answer('GET', '/api/v1/reportRuns/'.A::id('run'), 200, self::incomeRun('run', ['state' => 'waiting', 'finishedAt' => null, 'result' => null]));
         $this->api->answer('GET', '/api/v1/reportRuns/'.A::id('run'), 200, self::incomeRun('run', ['state' => 'failed', 'result' => null]));
@@ -371,7 +372,7 @@ final class ReportsScreensTest extends AdminScreenTestCase
 
     public function test_a_run_cut_short_says_to_narrow_it_and_offers_no_export(): void
     {
-        $this->signInHolding([self::RUN, self::PERSONAL]);
+        $this->signInHolding([...self::RUN, self::PERSONAL]);
         $run = self::incomeRun('run');
         $run['result']['truncated'] = true;
         $this->api->answer('GET', '/api/v1/reports/incomeByType', 200, self::incomeReport(['downloadable' => true]));
@@ -385,7 +386,7 @@ final class ReportsScreensTest extends AdminScreenTestCase
 
     public function test_a_run_of_another_report_is_shown_at_its_own_reports_address(): void
     {
-        $this->signInHolding([self::RUN]);
+        $this->signInHolding([...self::RUN]);
         $this->api->answer('GET', '/api/v1/reports/peopleList', 200, self::peopleReport());
         $this->api->answer('GET', '/api/v1/reportRuns/'.A::id('run'), 200, self::incomeRun('run'));
 
@@ -394,7 +395,7 @@ final class ReportsScreensTest extends AdminScreenTestCase
 
     public function test_a_report_given_as_a_file_offers_no_export_to_who_may_not_export_personal_data(): void
     {
-        $this->signInHolding([self::RUN]);
+        $this->signInHolding([...self::RUN]);
         $this->api->answer('GET', '/api/v1/reports/peopleList', 200, self::peopleReport(['downloadable' => true]));
         $this->api->answer('GET', '/api/v1/reportRuns/'.A::id('run'), 200, self::peopleRun('run'));
 
@@ -412,7 +413,7 @@ final class ReportsScreensTest extends AdminScreenTestCase
 
     public function test_exporting_a_report_given_as_a_file_asks_to_confirm_it_is_you_and_then_gives_the_file(): void
     {
-        $this->signInHolding([self::RUN, self::PERSONAL]);
+        $this->signInHolding([...self::RUN, self::PERSONAL]);
         $runPage = 'http://localhost/admin/reports/peopleList/runs/'.A::id('run');
         $export = '/api/v1/reportRuns/'.A::id('run').'/exportPersonalData';
         $this->api->answer('POST', $export, 403, A::refusal('reauthenticationNeeded', 'Prove it is you first.'));
@@ -438,7 +439,7 @@ final class ReportsScreensTest extends AdminScreenTestCase
 
     public function test_a_saved_view_opens_the_report_with_its_filters_and_offers_to_update_and_delete_it(): void
     {
-        $this->signInHolding([self::RUN]);
+        $this->signInHolding([...self::RUN]);
         $this->api->answer('GET', '/api/v1/reports/peopleList', 200, self::peopleReport());
         $this->api->answer('GET', '/api/v1/savedViews', 200, A::list([self::savedView('mine')]));
 
@@ -451,9 +452,22 @@ final class ReportsScreensTest extends AdminScreenTestCase
         $page->assertSee('action="http://localhost/admin/reports/peopleList/savedViews/'.A::id('mine').'"', false)->assertSee('data-testid="removeView"', false);
     }
 
+    public function test_a_shared_view_the_server_says_the_caller_may_not_change_draws_update_and_delete_disabled(): void
+    {
+        $this->signInHolding([...self::RUN]);
+        $this->api->answer('GET', '/api/v1/reports/peopleList', 200, self::peopleReport());
+        $this->api->answer('GET', '/api/v1/savedViews', 200, A::list([self::savedView('shared', theirs: false)]));
+
+        $html = (string) $this->get('/admin/reports/peopleList/savedViews/'.A::id('shared'))->assertOk()->getContent();
+
+        InPlace::assertDisabledIn($html, 'updateView');
+        InPlace::assertDisabledIn($html, 'removeView');
+        $this->assertStringNotContainsString('/savedViews/'.A::id('shared').'/edit', $html);
+    }
+
     public function test_a_saved_view_that_is_not_the_callers_is_not_found(): void
     {
-        $this->signInHolding([self::RUN]);
+        $this->signInHolding([...self::RUN]);
         $this->api->answer('GET', '/api/v1/reports/peopleList', 200, self::peopleReport());
         $this->api->answer('GET', '/api/v1/savedViews', 200, A::list([self::savedView('mine')]));
 
@@ -462,7 +476,7 @@ final class ReportsScreensTest extends AdminScreenTestCase
 
     public function test_the_saved_views_page_asks_for_the_views_of_the_report_by_its_key_and_follows_their_pages(): void
     {
-        $this->signInHolding([self::RUN]);
+        $this->signInHolding([...self::RUN]);
         $this->api->answer('GET', '/api/v1/reports/peopleList', 200, self::peopleReport());
         $this->api->answer('GET', '/api/v1/savedViews', 200, A::list([self::savedView('mine')], 'viewsNext'));
         $this->api->answer('GET', '/api/v1/savedViews', 200, A::list([self::savedView('second')]));
@@ -478,7 +492,7 @@ final class ReportsScreensTest extends AdminScreenTestCase
 
     public function test_saving_a_view_keeps_the_filters_shown_and_sends_them_with_a_name_once(): void
     {
-        $this->signInHolding([self::RUN]);
+        $this->signInHolding([...self::RUN]);
         $this->api->answer('GET', '/api/v1/reports/peopleList', 200, self::peopleReport());
 
         $form = $this->get('/admin/reports/peopleList/savedViews/new?groupBy=standing&parameters%5Bstanding%5D=lapsed', self::FROM_MODAL);
@@ -501,7 +515,7 @@ final class ReportsScreensTest extends AdminScreenTestCase
 
     public function test_updating_a_view_puts_the_filters_shown_in_place_and_deleting_it_goes_back_to_the_report(): void
     {
-        $this->signInHolding([self::RUN]);
+        $this->signInHolding([...self::RUN]);
         $this->api->answer('GET', '/api/v1/reports/peopleList', 200, self::peopleReport());
         $this->api->answer('GET', '/api/v1/savedViews', 200, A::list([self::savedView('mine')]));
 
@@ -524,7 +538,7 @@ final class ReportsScreensTest extends AdminScreenTestCase
 
     public function test_the_schedules_name_what_each_sends_and_to_whom_and_say_which_no_longer_send(): void
     {
-        $this->signInHolding([self::RUN, self::SCHEDULES, 'system.role.view', 'system.plugin.view', 'members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view']);
+        $this->signInHolding([...self::RUN, ...self::SCHEDULES, 'system.role.view', 'system.plugin.view', 'members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view']);
         $this->api->answer('GET', '/api/v1/reportSchedules', 200, A::list([
             self::schedule('mineToRole', ['madeBy' => A::id('signedIn')]),
             self::schedule('toChannel', ['reportKey' => 'peopleList', 'savedViewId' => A::id('mine'), 'frequency' => 'weekly', 'roleId' => null, 'place' => ['pluginId' => A::id('chat'), 'place' => 'board-reports'], 'madeBy' => A::id('another'), 'outlivedMaker' => true]),
@@ -548,7 +562,7 @@ final class ReportsScreensTest extends AdminScreenTestCase
 
     public function test_the_new_schedule_form_offers_the_reports_views_and_roles_and_makes_a_schedule_after_the_reauthentication(): void
     {
-        $this->signInHolding([self::RUN, self::SCHEDULES, 'system.role.view']);
+        $this->signInHolding([...self::RUN, ...self::SCHEDULES, 'system.role.view']);
         $this->api->fallback('GET', '/api/v1/reports', 200, ['items' => [self::incomeReport(), self::peopleReport()]]);
         $this->api->answer('GET', '/api/v1/savedViews', 200, A::list([]));
         $this->api->answer('GET', '/api/v1/savedViews', 200, A::list([self::savedView('mine')]));
@@ -583,7 +597,7 @@ final class ReportsScreensTest extends AdminScreenTestCase
             $this->api->fallback('GET', '/api/v1/roles', 200, A::list([A::role('treasurer', 'Treasurer')]));
             $this->api->fallback('GET', '/api/v1/plugins', 200, A::list([]));
         };
-        $this->signInHolding([self::RUN, self::SCHEDULES]);
+        $this->signInHolding([...self::RUN, ...self::SCHEDULES]);
         $script();
 
         $form = $this->get('/admin/reportSchedules/new', self::FROM_MODAL);
@@ -601,7 +615,7 @@ final class ReportsScreensTest extends AdminScreenTestCase
 
     public function test_a_schedule_to_a_chat_channel_sends_the_place_and_no_role(): void
     {
-        $this->signInHolding([self::RUN, self::SCHEDULES]);
+        $this->signInHolding([...self::RUN, ...self::SCHEDULES]);
         $this->api->answer('POST', '/api/v1/reportSchedules', 201, self::schedule('made'));
 
         $this->post('/admin/reportSchedules', ['reportKey' => 'incomeByType', 'savedViewId' => '', 'frequency' => 'daily', 'sendTo' => 'place', 'roleId' => A::id('treasurer'), 'pluginId' => A::id('chat'), 'place' => 'board-reports', 'idempotencyKey' => str_repeat('p', 20)])
@@ -612,7 +626,7 @@ final class ReportsScreensTest extends AdminScreenTestCase
 
     public function test_a_schedule_with_no_frequency_is_not_sent_and_deleting_one_goes_back_to_the_list(): void
     {
-        $this->signInHolding([self::RUN, self::SCHEDULES]);
+        $this->signInHolding([...self::RUN, ...self::SCHEDULES]);
 
         $this->from('/admin/reportSchedules/new')->post('/admin/reportSchedules', ['reportKey' => 'incomeByType', 'frequency' => 'hourly', 'sendTo' => 'role'])
             ->assertRedirect('http://localhost/admin/reportSchedules/new')->assertSessionHas(AdminFeedback::REFUSAL);
@@ -626,7 +640,7 @@ final class ReportsScreensTest extends AdminScreenTestCase
 
     public function test_a_view_updated_in_the_modal_on_its_own_page_closes_into_the_head_its_name_and_the_form_redrawn(): void
     {
-        $this->signInHolding([self::RUN]);
+        $this->signInHolding([...self::RUN]);
         $viewPage = 'http://localhost/admin/reports/peopleList/savedViews/'.A::id('mine');
         $this->api->answer('PATCH', '/api/v1/savedViews/'.A::id('mine'), 200, ['name' => 'Everyone', 'groupBy' => null] + self::savedView('mine'));
 
@@ -645,7 +659,7 @@ final class ReportsScreensTest extends AdminScreenTestCase
 
     public function test_each_schedules_delete_goes_with_its_own_tag_and_after_a_change_since_only_the_refused_row_keeps_the_tag_it_sent(): void
     {
-        $this->signInHolding([self::RUN, self::SCHEDULES]);
+        $this->signInHolding([...self::RUN, ...self::SCHEDULES]);
         $list = 'http://localhost/admin/reportSchedules';
         $drawn = '"r00000000000000000000000000000001"';
         $other = '"r00000000000000000000000000000002"';
@@ -668,10 +682,10 @@ final class ReportsScreensTest extends AdminScreenTestCase
 
     public function test_delete_in_place_redraws_the_schedules_and_a_refusal_stands_inside_the_list(): void
     {
-        $this->signInHolding([self::RUN, self::SCHEDULES]);
+        $this->signInHolding([...self::RUN, ...self::SCHEDULES]);
         $list = 'http://localhost/admin/reportSchedules';
         $this->api->answer('DELETE', '/api/v1/reportSchedules/'.A::id('gone'), 204);
-        $this->api->answer('DELETE', '/api/v1/reportSchedules/'.A::id('kept'), 403, A::refusal('permissionMissing', 'You may not manage report schedules.', [], self::SCHEDULES));
+        $this->api->answer('DELETE', '/api/v1/reportSchedules/'.A::id('kept'), 403, A::refusal('permissionMissing', 'You may not manage report schedules.', [], 'reports.reportSchedule.delete'));
 
         $this->call('DELETE', '/admin/reportSchedules/'.A::id('gone'), ['etag' => self::TAG], [], [], InPlace::pressed('schedulesList', $list))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $list);
@@ -689,7 +703,7 @@ final class ReportsScreensTest extends AdminScreenTestCase
 
     public function test_the_presses_of_a_report_that_lead_to_another_address_are_pages(): void
     {
-        $this->signInHolding([self::RUN]);
+        $this->signInHolding([...self::RUN]);
         $this->api->answer('GET', '/api/v1/reports/peopleList', 200, self::peopleReport());
         $this->api->answer('GET', '/api/v1/savedViews', 200, A::list([self::savedView('mine')]));
 

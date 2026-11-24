@@ -5,10 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Money\Payments;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
-use App\Services\Admin\CurrentPerson;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
 
@@ -26,13 +24,11 @@ final readonly class ShowCharge
 
     /**
      * @param  ApiClient  $api  The API.
-     * @param  CurrentPerson  $access  What the person may do.
      * @param  AdminAnswers  $pages  The page when the API refuses.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
         private ApiClient $api,
-        private CurrentPerson $access,
         private AdminAnswers $pages,
         private Factory $views,
     ) {}
@@ -52,7 +48,6 @@ final readonly class ShowCharge
         return new Response($this->views->make('admin.money.payments.charge', [
             'charge' => $charge,
             'needsSettling' => $charge->stuck || $charge->reportedOutcome !== null,
-            'maySettle' => $this->access->holds(PermissionKey::MoneyChargeSettle),
         ])->render());
     }
 }

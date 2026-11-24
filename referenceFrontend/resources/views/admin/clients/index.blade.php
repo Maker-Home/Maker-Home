@@ -2,7 +2,7 @@
     The registered clients (App\Http\Controllers\Admin\Clients\ListClients), a page at a time: the
     frontends of this system that may send people to sign in. A client's token is all its person may do.
     On a phone the table's rows stack. Register an app opens the form in a modal, and is drawn disabled,
-    with the kit's sentence, where $mayManage says the person lacks the permission to register one. It is
+    with the kit's sentence, where the person may not register one. It is
     marked a page (data-mh-page): its save answers with the app's secret shown once, on a page of its own,
     never redrawn into this one.
 --}}
@@ -11,7 +11,7 @@
     <x-page-header title="Apps">
         Frontends of this system. An app registered here acts as each person who signs in through it.
         <x-slot:actions>
-            <x-permitted-action :when="$mayManage" label="Register an app" testid="newClient">
+            <x-permitted-action operation="registerClient" label="Register an app" testid="newClient">
                 <a class="btn btn-primary" href="{{ route('admin.clients.new') }}" data-mh-modal data-mh-page data-testid="newClient">Register an app</a>
             </x-permitted-action>
         </x-slot:actions>
@@ -22,7 +22,7 @@
             <x-empty testid="noClients">
                 No app is registered yet.
                 <x-slot:action>
-                    <x-permitted-action :when="$mayManage" label="Register an app" testid="newClientFromEmpty">
+                    <x-permitted-action operation="registerClient" label="Register an app" testid="newClientFromEmpty">
                         <a class="btn btn-outline-primary" href="{{ route('admin.clients.new') }}" data-mh-modal data-mh-page data-testid="newClientFromEmpty">Register an app</a>
                     </x-permitted-action>
                 </x-slot:action>

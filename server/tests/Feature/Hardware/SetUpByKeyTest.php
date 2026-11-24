@@ -8,18 +8,12 @@ use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\HardwareType;
 use App\Enums\Catalogue\HoldingLimitType;
 use App\Enums\Catalogue\HookName;
-use App\Enums\Catalogue\Level;
+use App\Enums\Catalogue\Permission;
 use App\Http\Resources\IntegrationKeys\MadeIntegrationKey;
 use App\Models\Hardware\Hardware;
 use App\Models\IntegrationKeys\IntegrationKey;
-use App\Models\Permissions\RoleGrant;
 use App\Services\Audit\MigrationWindow;
-use App\Services\Permissions\RoleGrantService;
-use App\Services\Permissions\RoleService;
-use App\Support\ActedBy;
-use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\HoldingLimit;
-use App\Support\Permissions\RoleDefinition;
 use App\Support\SecondFactorPages\QrCodeSvg;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -91,7 +85,7 @@ final class SetUpByKeyTest extends HardwareTestCase
         $inside = (string) $this->callOperation('POST', '/api/v1/hardware', ['name' => 'Reader '.$this->ids->next()->value, 'type' => 'reader', 'location' => ['type' => 'area', 'id' => $own]], $keeper['headers'])->assertStatus(201)->json('id');
         $outside = (string) $this->callOperation('POST', '/api/v1/hardware', ['name' => 'Reader '.$this->ids->next()->value, 'type' => 'reader', 'location' => ['type' => 'area', 'id' => $other]], $keeper['headers'])->assertStatus(201)->json('id');
         $steward = $this->steward($own);
-        $keysAlone = $this->admin([Area::System->value => Level::Manage, Area::Access->value => Level::View]);
+        $keysAlone = $this->admin([...self::everyPermissionOf([Area::System]), Permission::AccessHardwareView]);
         $body = ['permissions' => ['system.job.view', 'system.scheduledJob.view']];
 
         $outOfReach = $this->setUpWithKey($steward, $outside, HardwareType::Reader, $body)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
@@ -148,7 +142,7 @@ final class SetUpByKeyTest extends HardwareTestCase
      */
     private function keeper(): array
     {
-        $admin = $this->admin([Area::System->value => Level::Manage, Area::Access->value => Level::Manage]);
+        $admin = $this->admin(self::everyPermissionOf([Area::System, Area::Access]));
 
         return ['personId' => $admin['personId'], 'headers' => $admin['headers']];
     }
@@ -172,13 +166,8 @@ final class SetUpByKeyTest extends HardwareTestCase
      */
     private function steward(string $areaId): array
     {
-        $steward = $this->admin([Area::System->value => Level::Manage]);
-        $levels = [];
-        foreach (Area::cases() as $area) {
-            $levels[$area->value] = $area === Area::Access ? Level::Manage : Level::None;
-        }
-        $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Steward '.$this->ids->next()->value, new AreaLevels($levels), []));
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($steward['person'], $role, null, ActedBy::system(), new HoldingLimit(HoldingLimitType::Area, $areaId)));
+        $steward = $this->admin(self::everyPermissionOf([Area::System]));
+        $this->grantPermissions($steward['person'], self::everyPermissionOf([Area::Access]), new HoldingLimit(HoldingLimitType::Area, $areaId));
 
         return $steward['headers'];
     }

@@ -7,7 +7,6 @@ namespace Tests\Feature\Hardware;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\HardwareLayout;
 use App\Enums\Catalogue\HardwareType;
-use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Enums\RateLimits\SecurityEventType;
 use App\Models\Hardware\Hardware;
@@ -93,7 +92,7 @@ final class CallerKeyBehindFrontendTest extends HardwareTestCase
 
     public function test_beside_a_general_key_or_a_token_alone_or_holding_a_revoked_key_is_refused_and_counted(): void
     {
-        $admin = $this->admin([Area::System->value => Level::Manage, Area::Access->value => Level::Manage], apart: [Permission::SystemCallerAddressState]);
+        $admin = $this->admin([...self::everyPermissionOf([Area::System, Area::Access]), Permission::SystemCallerAddressState]);
         $screen = $this->screen($admin['headers']);
         $revoked = $this->screen($admin['headers']);
         $this->callOperationFromRead('DELETE', '/api/v1/integrationKeys/'.$this->keyIdOf($revoked['id']), headers: $admin['headers'])->assertStatus(200);
@@ -117,7 +116,7 @@ final class CallerKeyBehindFrontendTest extends HardwareTestCase
 
     public function test_a_general_key_carried_is_the_caller_held_to_its_own_networks_against_the_stated_address(): void
     {
-        $admin = $this->admin([Area::System->value => Level::Manage, Area::Access->value => Level::Manage]);
+        $admin = $this->admin(self::everyPermissionOf([Area::System, Area::Access]));
         $frontend = $this->frontendKey();
         $general = $this->makeKey($admin['headers'], ['system.job.view', 'system.scheduledJob.view'], ['allowedNetworks' => ['buildingNetwork' => false, 'ranges' => ['203.0.113.0/24']]]);
         $anywhere = $this->makeKey($admin['headers'], ['system.job.view', 'system.scheduledJob.view']);
@@ -151,14 +150,14 @@ final class CallerKeyBehindFrontendTest extends HardwareTestCase
         BuildingNetwork::set([self::RANGE, $this->address.'/128']);
         $key = $this->stored(IntegrationKey::class)->where('public_id', $this->keyIdOf($screen['id']))->firstOrFail();
         DB::transaction(static function () use ($key): void {
-            $key->permissions = ['access.presence.view', 'access.access.check', 'access.toolSession.end', 'members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view'];
+            $key->permissions = ['access.presence.view', 'access.access.check', 'access.toolSession.end', 'members.person.view'];
             $key->save();
         });
 
         $this->assertSame([Permission::AccessPresenceView], HardwareType::WallDisplay->shapeShowing(HardwareLayout::WhosHere->value));
         $this->current($screen['key'])->assertStatus(200)->assertJsonPath('permissionsHeld', ['access.presence.view'])->assertJsonPath('hardware.inService', true);
         $this->callOperation('POST', '/api/v1/access/check', ['credential' => 'code_'.str_repeat('A', 43), 'action' => 'start'], $this->withKey($screen['key']))
-            ->assertStatus(403)->assertJsonPath('error.permission', 'access.check.start');
+            ->assertStatus(403)->assertJsonPath('error.permission', 'access.access.check');
         $this->asBrowser('GET', '/api/v1/people', $screen['key'], $frontend, self::INSIDE)
             ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
     }
@@ -186,7 +185,7 @@ final class CallerKeyBehindFrontendTest extends HardwareTestCase
      */
     private function frontendKey(array $more = []): array
     {
-        $maker = $this->admin([Area::System->value => Level::Manage], apart: [Permission::SystemCallerAddressState]);
+        $maker = $this->admin([...self::everyPermissionOf([Area::System]), Permission::SystemCallerAddressState]);
 
         return $this->makeKey($maker['headers'], ['system.callerAddress.state'], $more);
     }

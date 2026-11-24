@@ -6,7 +6,6 @@ namespace App\Http\Controllers\Admin\Events\Listings;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\EventListing;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Support\Admin\Events\ListingWords;
@@ -44,7 +43,7 @@ final readonly class ShowMarkListing
      */
     public function __invoke(string $eventId, string $publisherId): Response
     {
-        $unopened = $this->answers->unlessRoleGives(PermissionKey::EventsEventViewAll, 'Mark as posted');
+        $unopened = $this->answers->unlessRoleGives('listManagedEvents', 'Mark as posted');
         if ($unopened !== null) {
             return $unopened;
         }

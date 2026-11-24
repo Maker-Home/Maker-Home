@@ -34,7 +34,7 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
 
     private const string PAGE = '/admin/broadcasts/'.self::BROADCAST;
 
-    private const array ALL = ['messages.broadcast.view', 'messages.broadcast.create', 'messages.broadcast.delete', 'messages.broadcast.edit', 'messages.broadcast.preview', 'messages.broadcast.sendTest', 'messages.messageTransport.view', 'messages.broadcast.send', 'messages.announcement.create', 'messages.announcement.delete', 'messages.announcement.edit', 'messages.broadcast.cancelSend', 'messages.mailingList.view'];
+    private const array ALL = ['messages.broadcast.view', 'messages.broadcast.create', 'messages.broadcast.delete', 'messages.broadcast.edit', 'messages.broadcast.edit', 'messages.broadcast.edit', 'messages.messageTransport.view', 'messages.broadcast.send', 'messages.announcement.create', 'messages.announcement.delete', 'messages.announcement.edit', 'messages.broadcast.cancelSend', 'messages.mailingList.view'];
 
     public function test_the_list_names_each_broadcast_with_its_status_sender_time_and_sums_and_is_filtered_by_status(): void
     {
@@ -111,7 +111,7 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
 
     public function test_send_and_cancel_send_are_drawn_disabled_for_a_person_who_may_write_broadcasts_but_not_send_them(): void
     {
-        $this->signInHolding(['messages.broadcast.view', 'messages.broadcast.create', 'messages.broadcast.delete', 'messages.broadcast.edit', 'messages.broadcast.preview', 'messages.broadcast.sendTest', 'messages.messageTransport.view']);
+        $this->signInHolding(['messages.broadcast.view', 'messages.broadcast.create', 'messages.broadcast.delete', 'messages.broadcast.edit', 'messages.broadcast.edit', 'messages.broadcast.edit', 'messages.messageTransport.view']);
         $this->api->answer('GET', self::API, 200, self::broadcast());
         $this->api->answer('GET', self::API, 200, self::broadcast(['status' => 'scheduled', 'sendAt' => '2030-01-20T18:00:00Z']));
 
@@ -191,7 +191,7 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
 
     public function test_the_new_broadcast_form_offers_the_lists_in_use_with_their_recipients_and_the_chat_rows(): void
     {
-        $this->signInHolding([...self::ALL, 'system.pluginFault.view', 'system.pluginSetting.view']);
+        $this->signInHolding([...self::ALL, 'system.plugin.view', 'system.pluginFault.view', 'system.pluginSetting.view']);
         $this->api->answer('GET', '/api/v1/mailingLists', 200, A::list([
             self::mailingList('members', 'Members', 412),
             self::mailingList('retired', 'Old list', 3, ['retiredAt' => A::MOMENT]),
@@ -280,7 +280,7 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
 
     public function test_where_the_lists_cannot_be_read_the_field_is_disabled_and_a_change_leaves_them_as_they_are(): void
     {
-        $this->signInHolding(['messages.broadcast.view', 'messages.broadcast.create', 'messages.broadcast.delete', 'messages.broadcast.edit', 'messages.broadcast.preview', 'messages.broadcast.sendTest', 'messages.messageTransport.view']);
+        $this->signInHolding(['messages.broadcast.view', 'messages.broadcast.create', 'messages.broadcast.delete', 'messages.broadcast.edit', 'messages.broadcast.edit', 'messages.broadcast.edit', 'messages.messageTransport.view']);
         $this->api->answer('GET', self::API, 200, self::broadcast());
         $this->api->answer('PATCH', self::API, 200, self::broadcast());
 
@@ -334,7 +334,7 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::ALL);
         $this->api->answer('GET', self::API, 200, self::broadcast(['channels' => ['email', 'text']]));
-        $this->api->answer('POST', self::API.'/previews', 200, ['messages' => [
+        $this->api->answer('POST', self::API.'/preview', 200, ['messages' => [
             ['channel' => 'email', 'subject' => 'Come see the shop', 'body' => 'Hello Sample Person, doors open at six.', 'recipients' => 412],
             ['channel' => 'text', 'subject' => null, 'body' => 'Open house tonight at six. Reply STOP to end texts.', 'recipients' => 0],
         ]]);
@@ -343,7 +343,7 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url(self::PAGE).'#preview');
         $parts = InPlace::parts((string) $this->get(self::PAGE, InPlace::read(ShowBroadcast::PREVIEW))->assertOk()->getContent(), ShowBroadcast::PREVIEW);
 
-        $this->assertSame([], $this->api->callsTo('POST', self::API.'/previews')[0]['body'] ?? [], 'The saved versions are previewed.');
+        $this->assertSame([], $this->api->callsTo('POST', self::API.'/preview')[0]['body'] ?? [], 'The saved versions are previewed.');
         $this->assertMatchesRegularExpression('#Email.*Goes to 412 now.*Come see the shop.*Hello Sample Person, doors open at six\..*Text.*Goes to 0 now.*Reply STOP to end texts\.#s', $parts['broadcastPreview']);
         $this->assertStringContainsString('data-mh-reveal', $parts['broadcastPreview']);
     }
@@ -352,8 +352,8 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::ALL);
         $this->api->answer('GET', self::API, 200, self::broadcast(['channels' => ['email', 'text']]));
-        $this->api->answer('POST', self::API.'/tests', 202);
-        $this->api->answer('POST', self::API.'/tests', 422, A::refusal('noWorkingChannel', 'You have no number that takes texts.'));
+        $this->api->answer('POST', self::API.'/sendTest', 202);
+        $this->api->answer('POST', self::API.'/sendTest', 422, A::refusal('noWorkingChannel', 'You have no number that takes texts.'));
         $page = url(self::PAGE);
 
         $drawn = (string) $this->get(self::PAGE)->assertOk()->getContent();
@@ -365,7 +365,7 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
 
         $this->assertSame(2, preg_match_all('/name="idempotencyKey" value="([0-9a-f]{32})"/', $drawn, $keys));
         $this->assertNotSame($keys[1][0], $keys[1][1], 'Each test carries a key of its own.');
-        $calls = $this->api->callsTo('POST', self::API.'/tests');
+        $calls = $this->api->callsTo('POST', self::API.'/sendTest');
         $this->assertSame([['version' => 'long'], ['version' => 'short']], array_column($calls, 'body'), 'No call names another person.');
         $this->assertSame('aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', $calls[0]['headers']['Idempotency-Key'] ?? null);
         $this->assertStringContainsString('data-mh-notice data-testid="done">Sent to you.</div>', $sent);
@@ -397,15 +397,15 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
         $page->assertSeeInOrder(['data-testid="sendFacts"', 'Subject', 'Come see the shop', 'Mailing lists', 'Members', 'Send by', 'Email', 'data-testid="reach"'], false);
         $page->assertSee('data-mh-shown-when="when:now"', false)->assertSee('data-mh-shown-when="when:later"', false);
         $this->assertCount(4, $this->api->callsTo('GET', self::API), 'The window reads the broadcast fresh each time it opens.');
-        $this->assertSame([], $this->api->callsTo('PUT', self::API.'/send'), 'Opening the window sends nothing.');
+        $this->assertSame([], $this->api->callsTo('POST', self::API.'/send'), 'Opening the window sends nothing.');
     }
 
     public function test_send_now_sends_no_time_and_a_set_time_sends_its_moment_and_each_closes_into_the_page(): void
     {
         $this->signInHolding(self::ALL, 'America/New_York');
         $page = url(self::PAGE);
-        $this->api->answer('PUT', self::API.'/send', 202, self::sending());
-        $this->api->answer('PUT', self::API.'/send', 202, self::broadcast(['status' => 'scheduled', 'sendAt' => '2030-01-20T23:00:00Z']));
+        $this->api->answer('POST', self::API.'/send', 202, self::sending());
+        $this->api->answer('POST', self::API.'/send', 202, self::broadcast(['status' => 'scheduled', 'sendAt' => '2030-01-20T23:00:00Z']));
         $this->api->answer('GET', self::API, 200, self::sending());
 
         $this->call('PUT', self::PAGE.'/send', ['etag' => self::TAG, 'when' => 'now'], [], [], InPlace::fromModal($page))->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
@@ -413,7 +413,7 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
         $this->call('PUT', self::PAGE.'/send', ['etag' => self::TAG, 'when' => 'later', 'sendAt' => '2030-01-20T18:00', 'press' => 'later'], [], [], InPlace::fromModal($page))->assertNoContent();
         $later = (string) $this->get(self::PAGE, InPlace::read(ShowBroadcast::SEND))->assertOk()->getContent();
 
-        $this->assertSame([['sendAt' => null], ['sendAt' => '2030-01-20T23:00:00Z']], array_column($this->api->callsTo('PUT', self::API.'/send'), 'body'));
+        $this->assertSame([['sendAt' => null], ['sendAt' => '2030-01-20T23:00:00Z']], array_column($this->api->callsTo('POST', self::API.'/send'), 'body'));
         $this->assertStringContainsString('data-mh-notice data-testid="done">Sent.</div>', $now);
         $this->assertStringContainsString('data-mh-notice data-testid="done">Scheduled for 20 Jan 2030, 18:00 EST.</div>', $later);
         foreach (explode(' ', ShowBroadcast::SEND) as $part) {
@@ -426,17 +426,17 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
         $this->signInHolding(self::ALL);
         $window = url(self::PAGE.'/send');
         $this->api->answer('GET', self::API, 200, self::broadcast());
-        $this->api->answer('PUT', self::API.'/send', 412, A::refusal('changedSinceRead', 'Someone changed this since you opened it. Open it again and make your change there.'));
+        $this->api->answer('POST', self::API.'/send', 412, A::refusal('changedSinceRead', 'Someone changed this since you opened it. Open it again and make your change there.'));
         $this->api->answer('GET', self::API, 200, self::broadcast(['etag' => '"r0000000000000000000000000000beef"', 'name' => 'Summer open house']));
 
         $this->get($window)->assertOk()->assertSee('<input type="hidden" name="etag" value="'.e(self::TAG).'">', false);
         $this->call('PUT', $window, ['etag' => self::TAG, 'when' => 'now'], [], [], InPlace::fromModal(url(self::PAGE)))->assertRedirect($window);
 
-        $this->assertSame(self::TAG, $this->api->callsTo('PUT', self::API.'/send')[0]['headers']['If-Match'] ?? null);
+        $this->assertSame(self::TAG, $this->api->callsTo('POST', self::API.'/send')[0]['headers']['If-Match'] ?? null);
         $again = $this->get($window)->assertOk();
         $again->assertSeeInOrder(['Send Summer open house', 'data-testid="refusal"', 'Someone changed this since you opened it. Open it again and make your change there.'], false);
         $again->assertSee('<input type="hidden" name="etag" value="'.e(self::TAG).'">', false);
-        $this->assertCount(1, $this->api->callsTo('PUT', self::API.'/send'), 'Nothing is sent but the one press.');
+        $this->assertCount(1, $this->api->callsTo('POST', self::API.'/send'), 'Nothing is sent but the one press.');
     }
 
     public function test_a_press_that_is_not_the_one_when_asks_for_sends_nothing(): void
@@ -449,7 +449,7 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
         $this->from(self::PAGE.'/send')->put(self::PAGE.'/send', ['etag' => self::TAG, 'when' => 'later', 'sendAt' => '', 'press' => 'later']);
         $window = $this->get(self::PAGE.'/send')->assertOk();
 
-        $this->assertSame([], $this->api->callsTo('PUT', self::API.'/send'));
+        $this->assertSame([], $this->api->callsTo('POST', self::API.'/send'));
         $window->assertSee('Give the date and time to send it at.');
         $this->assertMatchesRegularExpression('#class="form-control is-invalid" id="send-sendAt"#', (string) $window->getContent());
     }
@@ -459,12 +459,12 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
         $this->signInHolding(self::ALL);
         $this->api->answer('GET', self::API, 200, self::broadcast());
 
-        $again = $this->sendThroughReauthentication('PUT', self::API.'/send', 202, self::sending(), url(self::PAGE.'/send'), 'PUT', self::PAGE.'/send',
+        $again = $this->sendThroughReauthentication('POST', self::API.'/send', 202, self::sending(), url(self::PAGE.'/send'), 'PUT', self::PAGE.'/send',
             ['when' => 'now', 'etag' => self::TAG], 'sendBroadcast', ['broadcastId' => self::BROADCAST]);
 
         $again->assertRedirect(url(self::PAGE));
         $this->assertSame('Sent.', session('admin.done'));
-        $this->assertSame(['sendAt' => null], $this->api->callsTo('PUT', self::API.'/send')[1]['body']);
+        $this->assertSame(['sendAt' => null], $this->api->callsTo('POST', self::API.'/send')[1]['body']);
     }
 
     public function test_schedule_is_sent_again_after_the_dialog_that_confirms_it_is_you_once_with_the_same_fields(): void
@@ -472,28 +472,28 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
         $this->signInHolding(self::ALL, 'America/New_York');
         $this->api->answer('GET', self::API, 200, self::broadcast());
 
-        $again = $this->sendThroughReauthentication('PUT', self::API.'/send', 202, self::broadcast(['status' => 'scheduled', 'sendAt' => '2030-01-20T23:00:00Z']), url(self::PAGE.'/send'), 'PUT', self::PAGE.'/send',
+        $again = $this->sendThroughReauthentication('POST', self::API.'/send', 202, self::broadcast(['status' => 'scheduled', 'sendAt' => '2030-01-20T23:00:00Z']), url(self::PAGE.'/send'), 'PUT', self::PAGE.'/send',
             ['when' => 'later', 'sendAt' => '2030-01-20T18:00', 'press' => 'later', 'etag' => self::TAG], 'sendBroadcast', ['broadcastId' => self::BROADCAST]);
 
         $again->assertRedirect(url(self::PAGE));
         $this->assertSame('Scheduled for 20 Jan 2030, 18:00 EST.', session('admin.done'));
-        $this->assertSame([['sendAt' => '2030-01-20T23:00:00Z'], ['sendAt' => '2030-01-20T23:00:00Z']], array_column($this->api->callsTo('PUT', self::API.'/send'), 'body'), 'Refused once for the dialog, then sent once as it was typed.');
+        $this->assertSame([['sendAt' => '2030-01-20T23:00:00Z'], ['sendAt' => '2030-01-20T23:00:00Z']], array_column($this->api->callsTo('POST', self::API.'/send'), 'body'), 'Refused once for the dialog, then sent once as it was typed.');
     }
 
     public function test_enter_in_the_date_field_takes_the_press_when_asks_for_and_a_mismatch_is_refused_before_any_call(): void
     {
         $this->signInHolding(self::ALL, 'America/New_York');
         $this->api->answer('GET', self::API, 200, self::broadcast());
-        $this->api->answer('PUT', self::API.'/send', 202, self::broadcast(['status' => 'scheduled', 'sendAt' => '2030-01-20T23:00:00Z']));
+        $this->api->answer('POST', self::API.'/send', 202, self::broadcast(['status' => 'scheduled', 'sendAt' => '2030-01-20T23:00:00Z']));
 
         $window = (string) $this->get(self::PAGE.'/send')->assertOk()->getContent();
         // Enter in a field presses the form's first submit button, which is Schedule.
         $this->assertMatchesRegularExpression('#data-testid="schedule">Schedule</button>\s*<button type="submit" class="btn btn-primary" data-mh-shown-when="when:now">Send now</button>#', $window);
         $this->from(self::PAGE.'/send')->put(self::PAGE.'/send', ['etag' => self::TAG, 'when' => 'now', 'sendAt' => '2030-01-20T18:00', 'press' => 'later'])->assertRedirect(url(self::PAGE.'/send'));
-        $this->assertSame([], $this->api->callsTo('PUT', self::API.'/send'), 'A mismatch is refused before any call.');
+        $this->assertSame([], $this->api->callsTo('POST', self::API.'/send'), 'A mismatch is refused before any call.');
         $this->from(self::PAGE.'/send')->put(self::PAGE.'/send', ['etag' => self::TAG, 'when' => 'later', 'sendAt' => '2030-01-20T18:00', 'press' => 'later'])->assertRedirect(url(self::PAGE));
 
-        $this->assertSame([['sendAt' => '2030-01-20T23:00:00Z']], array_column($this->api->callsTo('PUT', self::API.'/send'), 'body'));
+        $this->assertSame([['sendAt' => '2030-01-20T23:00:00Z']], array_column($this->api->callsTo('POST', self::API.'/send'), 'body'));
     }
 
     public function test_each_refusal_of_the_send_is_drawn_in_the_window_in_the_servers_words(): void
@@ -509,7 +509,7 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
             [422, A::refusal('noWorkingChannel', 'No plugin sends texts.')],
         ];
         foreach ($refusals as [$status, $refusal]) {
-            $this->api->answer('PUT', self::API.'/send', $status, $refusal);
+            $this->api->answer('POST', self::API.'/send', $status, $refusal);
         }
 
         $drawn = [];
@@ -523,16 +523,16 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
         }
         $this->assertStringContainsString('The postal address is empty.', $drawn[4]);
         $this->assertMatchesRegularExpression('#class="form-control is-invalid" id="send-sendAt"[^>]*value="2030-01-20T18:00"#', $drawn[2]);
-        $this->assertCount(6, $this->api->callsTo('PUT', self::API.'/send'));
+        $this->assertCount(6, $this->api->callsTo('POST', self::API.'/send'));
     }
 
     public function test_cancel_send_before_the_start_makes_a_draft_and_after_it_stops_the_send(): void
     {
         $this->signInHolding(self::ALL);
         $page = url(self::PAGE);
-        $this->api->answer('DELETE', self::API.'/send', 200, self::broadcast());
-        $this->api->answer('DELETE', self::API.'/send', 200, self::sending(['status' => 'canceled', 'canceledAt' => A::MOMENT]));
-        $this->api->answer('DELETE', self::API.'/send', 409, A::refusal('alreadySent', 'This send has finished.'));
+        $this->api->answer('POST', self::API.'/cancelSend', 200, self::broadcast());
+        $this->api->answer('POST', self::API.'/cancelSend', 200, self::sending(['status' => 'canceled', 'canceledAt' => A::MOMENT]));
+        $this->api->answer('POST', self::API.'/cancelSend', 409, A::refusal('alreadySent', 'This send has finished.'));
         $this->api->answer('GET', self::API, 200, self::sending(['status' => 'canceled', 'canceledAt' => A::MOMENT]));
 
         $this->call('DELETE', self::PAGE.'/send', ['etag' => self::TAG], [], [], InPlace::pressed(ShowBroadcast::SEND, $page))->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);

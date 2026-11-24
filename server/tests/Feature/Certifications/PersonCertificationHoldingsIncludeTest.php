@@ -4,20 +4,13 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Certifications;
 
-use App\Enums\Catalogue\Area;
-use App\Enums\Catalogue\Level;
+use App\Enums\Catalogue\Permission;
 use App\Models\Certifications\Certification;
 use App\Models\People\Person;
-use App\Models\Permissions\RoleGrant;
 use App\Services\Certifications\CertificationHoldings;
 use App\Services\Certifications\Certifications;
 use App\Services\Certifications\PersonCertificationHoldingsInclude;
-use App\Services\Permissions\RoleGrantService;
-use App\Services\Permissions\RoleService;
-use App\Support\ActedBy;
 use App\Support\Certifications\CertificationFacts;
-use App\Support\Permissions\AreaLevels;
-use App\Support\Permissions\RoleDefinition;
 use Database\Fixtures\CallerFixture;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
@@ -56,12 +49,7 @@ final class PersonCertificationHoldingsIncludeTest extends CertificationsTestCas
         $person = $this->people->person();
         $this->held($person, 1);
         $signedIn = $this->callers->admin();
-        $levels = [];
-        foreach (Area::cases() as $area) {
-            $levels[$area->value] = $area === Area::Members ? Level::View : Level::None;
-        }
-        $role = $this->app->make(RoleService::class)->create(new RoleDefinition('People viewer '.$this->ids->next()->value, new AreaLevels($levels), []));
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($signedIn['person'], $role, null, ActedBy::system()));
+        $this->grantPermissions($signedIn['person'], [Permission::MembersPersonView]);
 
         $read = $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'?include=certificationHoldings', headers: $signedIn['headers'])->assertStatus(200);
 

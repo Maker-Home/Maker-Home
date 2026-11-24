@@ -26,7 +26,7 @@ final class KeyCertificationGrantTest extends CertificationsTestCase
     use KeyActs;
 
     /** What granting and revoking ask, and reading what was done. */
-    private const array GRANTING = [Permission::CertificationsCertificationHoldingCreate, Permission::CertificationsCertificationHoldingRevoke, Permission::CertificationsCertificationHoldingView, Permission::CertificationsCertificationView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView];
+    private const array GRANTING = [Permission::CertificationsCertificationHoldingCreate, Permission::CertificationsCertificationHoldingRevoke, Permission::CertificationsCertificationHoldingView, Permission::CertificationsCertificationView, Permission::MembersPersonView];
 
     public function test_a_key_grants_once_and_revokes_in_its_own_name_and_shows_it_only_to_a_reader_who_may_see_keys(): void
     {
@@ -76,7 +76,7 @@ final class KeyCertificationGrantTest extends CertificationsTestCase
         $keeper = $this->keeper();
         $id = $this->certification($keeper['headers']);
         $person = $this->people->person();
-        $unable = KeysAlone::make($this->app, $this->people, [Permission::CertificationsCertificationHoldingView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        $unable = KeysAlone::make($this->app, $this->people, [Permission::CertificationsCertificationHoldingView, Permission::MembersPersonView]);
 
         $this->grant(KeysAlone::headers($unable), $person, $id)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->assertSame(0, $this->stored(CertificationHolding::class)->where('person_id', $person->id)->count(), 'Nothing is granted.');

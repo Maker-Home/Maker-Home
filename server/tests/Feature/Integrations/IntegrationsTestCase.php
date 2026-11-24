@@ -16,7 +16,6 @@ use App\Http\Requests\Hooks\ListIncomingWebhooksRequest;
 use App\Http\Requests\Hooks\ReceiveIncomingWebhookRequest;
 use App\Http\Requests\PagedListRequest;
 use App\Http\Requests\Plugins\ChangePluginSettingsRequest;
-use App\Http\Requests\Plugins\ChangePluginStateRequest;
 use App\Http\Requests\Plugins\ListPluginsRequest;
 use App\Jobs\IncomingWebhooks\WorkIncomingWebhooks;
 use App\Services\Integrations\PluginAdministration;
@@ -239,7 +238,7 @@ abstract class IntegrationsTestCase extends ApiTestCase
      */
     private function forgetRequests(): void
     {
-        foreach ([PagedListRequest::class, ListPluginsRequest::class, ChangePluginSettingsRequest::class, ChangePluginStateRequest::class, ListIncomingWebhooksRequest::class, ReceiveIncomingWebhookRequest::class] as $formRequest) {
+        foreach ([PagedListRequest::class, ListPluginsRequest::class, ChangePluginSettingsRequest::class, ListIncomingWebhooksRequest::class, ReceiveIncomingWebhookRequest::class] as $formRequest) {
             $this->app->forgetInstance($formRequest);
         }
     }

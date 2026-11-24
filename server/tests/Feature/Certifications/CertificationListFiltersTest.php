@@ -5,10 +5,9 @@ declare(strict_types=1);
 namespace Tests\Feature\Certifications;
 
 use App\Enums\Catalogue\HoldingLimitType;
-use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Models\Certifications\Certification;
-use App\Models\Certifications\CertificationPermissionApart;
+use App\Models\Certifications\CertificationPermission;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -36,17 +35,16 @@ final class CertificationListFiltersTest extends CertificationsTestCase
     {
         $admin = $this->keeper();
         $word = $this->ids->next()->value;
-        $byLevel = $this->certification($admin['headers'], ['name' => "Level {$word}"]);
-        $apart = $this->certification($admin['headers'], ['name' => "Apart {$word}"]);
+        $carriesOne = $this->certification($admin['headers'], ['name' => "One {$word}"]);
+        $carriesTwo = $this->certification($admin['headers'], ['name' => "Two {$word}"]);
         $none = $this->certification($admin['headers'], ['name' => "None {$word}"]);
-        DB::transaction(function () use ($byLevel, $apart): void {
-            $carrying = (new Certification)->newQuery()->where('public_id', $byLevel)->firstOrFail();
-            $carrying->setAttribute('events_level', Level::View->value);
-            $carrying->save();
-            (new CertificationPermissionApart(['certification_id' => $this->keyOf($apart), 'permission' => Permission::MembersPersonList->value]))->save();
+        DB::transaction(function () use ($carriesOne, $carriesTwo): void {
+            (new CertificationPermission(['certification_id' => $this->keyOf($carriesOne), 'permission' => Permission::EventsEventView->value]))->save();
+            (new CertificationPermission(['certification_id' => $this->keyOf($carriesTwo), 'permission' => Permission::MembersPersonView->value]))->save();
+            (new CertificationPermission(['certification_id' => $this->keyOf($carriesTwo), 'permission' => Permission::EventsEventView->value]))->save();
         });
 
-        $this->assertEqualsCanonicalizing([$byLevel, $apart], $this->listed($admin['headers'], ['search' => $word, 'carriesPermissions' => 'true']));
+        $this->assertEqualsCanonicalizing([$carriesOne, $carriesTwo], $this->listed($admin['headers'], ['search' => $word, 'carriesPermissions' => 'true']));
         $this->assertSame([$none], $this->listed($admin['headers'], ['search' => $word, 'carriesPermissions' => 'false']));
     }
 

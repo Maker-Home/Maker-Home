@@ -43,7 +43,7 @@
                     @foreach ($looksLike as $other)
                         <li>
                             <a href="{{ route('admin.people.show', ['personId' => $other->id]) }}">{{ $other->name }}</a>
-                            · <x-permitted-action :when="$mayReviewMerge" label="Review a merge" testid="reviewMerge" small><a href="{{ route('admin.people.merge', ['personId' => $other->id, 'mergedPersonId' => $person->id]) }}" data-testid="reviewMerge">Review a merge</a></x-permitted-action>
+                            · <x-permitted-action operation="mergePeople|mergePeopleWithSignIn" label="Review a merge" testid="reviewMerge" small><a href="{{ route('admin.people.merge', ['personId' => $other->id, 'mergedPersonId' => $person->id]) }}" data-testid="reviewMerge">Review a merge</a></x-permitted-action>
                         </li>
                     @endforeach
                 </ul>
@@ -54,15 +54,15 @@
             <x-slot:side>
                 <div class="space-y">
                     @include('admin.people.detailsCard')
-                    @include('admin.people.identityChecksCard', ['checks' => $identityChecks, 'mayCheck' => $mayCheckIdentity, 'own' => $ownRecord, 'zone' => $zone])
+                    @include('admin.people.identityChecksCard', ['checks' => $identityChecks, 'own' => $ownRecord, 'zone' => $zone])
                     @include('admin.people.privatePhotoCard', ['photo' => $privatePhoto])
                 </div>
             </x-slot:side>
 
             <div class="space-y">
                 @include('admin.people.membershipsCard')
-                @include('admin.store.personCard', ['holdings' => $recurringItems, 'personId' => $person->id, 'mayGive' => $mayGive])
-                @include('admin.people.agreementsCard', ['agreements' => $agreements, 'personId' => $person->id, 'personName' => $person->displayName, 'mayRecord' => $mayRecord, 'shown' => $agreementsShown, 'zone' => $zone])
+                @include('admin.store.personCard', ['holdings' => $recurringItems, 'personId' => $person->id])
+                @include('admin.people.agreementsCard', ['agreements' => $agreements, 'personId' => $person->id, 'personName' => $person->displayName, 'shown' => $agreementsShown, 'zone' => $zone])
 
                 <x-grid>
                     @include('admin.people.signInCard')

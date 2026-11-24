@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\People;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Person;
 use App\ApiClient\PersonInclude;
 use App\ApiClient\ProfileField;
@@ -18,6 +17,7 @@ use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\RecordTags;
+use App\Support\Admin\Relationships;
 use App\Support\Admin\SeveralCallSave;
 use App\Support\Api\ShownRefusal;
 use App\Support\IdentityDocuments;
@@ -31,7 +31,7 @@ use Illuminate\Http\Response;
  * page of its own with script off. It holds the legal name, which only a caller who may correct a person
  * changes and which is drawn disabled for anyone else (D312); the display name, which a caller who may
  * change a person's details changes and which is drawn disabled for anyone else; the date of birth where
- * the caller may see it, drawn disabled for a caller who may not correct it; and the contact details and
+ * the read gave it or the caller may correct it, drawn disabled for a caller who may not correct it; and the contact details and
  * the emergency contact where the read gave them, drawn disabled for a caller who may not change them. What the import source is in charge of (the legal name, the date of
  * birth, the email address and the phone) is drawn disabled and marked Imported, so it is not sent
  * (MIG-25). The person is read for the values the form starts from, which it also carries as
@@ -49,9 +49,10 @@ use Illuminate\Http\Response;
  * and a field emptied is cleared. A refused read of the fields is drawn in their place.
  *
  * Last, two groups, each saved by the same Save after the fields ({@see ChangePerson}, {@see PersonPhotoInput}):
- * Photo, for a caller who may change the person's details (`members.person.update`), and Private photo, for a
- * caller who may set it (`members.privatePhoto.set`). Each shows the picture on record ({@see PersonPictures}),
- * read only for a caller who may change it, the photo only where the read gave the contact details, which are
+ * Photo, for a caller who may set it (setPersonPhoto), and Private photo, for a caller who may set it
+ * (setPersonPrivatePhoto). The form opens for a caller who may make any call of its fields (ShowPerson's
+ * mayEdit), and each field is enabled by its own call. Each shows the picture on record ({@see PersonPictures}),
+ * read only for a caller who may change it and read it, the photo only where the read gave the contact details, which are
  * of its class; then the kit's photo field, and under the photo, where the person gave one, the tick that removes
  * it. Nothing removes a private photo. A group the caller may not change is drawn disabled with the kit's
  * sentence, its picture neither read nor drawn. After a later call was refused once an earlier one saved, the
@@ -99,24 +100,25 @@ final readonly class ShowEditDetails
             return $this->pages->refusedPage($person, 'readPerson', self::TITLE);
         }
         $accepting = IdentityDocuments::accepting($person, $person->included?->identityChecks->items ?? []);
+        $relationships = Relationships::toPerson($person, $this->access);
 
         return new Response($this->views->make('admin.people.editDetails', [
             'person' => $person,
             'etag' => RecordTags::forForm($request, ChangePerson::FORM, $person->etag),
             'ownRecord' => $this->access->id() === $person->id,
             'acceptedOn' => $accepting?->checkedAt->setTimezone($this->time->zone())->format('j M Y'),
-            'mayCorrectName' => $this->access->holds(PermissionKey::MembersPersonCorrect),
-            'mayChangeName' => $this->access->holds(PermissionKey::MembersPersonUpdate),
-            'mayCorrectBirth' => $this->access->holds(PermissionKey::MembersPersonCorrect),
-            'birthShown' => $this->access->holds(PermissionKey::MembersDateOfBirthView),
-            'mayChangeContact' => $this->access->holds(PermissionKey::MembersPersonUpdate),
+            'mayCorrectName' => $this->access->mayCall('setPersonLegalName'),
+            'mayChangeName' => $this->access->mayCallAs('changePerson', $relationships),
+            'mayCorrectBirth' => $this->access->mayCall('changePersonDateOfBirth'),
+            'birthShown' => $person->dateOfBirth !== null || $this->access->mayCall('changePersonDateOfBirth'),
+            'mayChangeContact' => $this->access->mayCallAs('changePerson', $relationships),
             'ownFields' => $this->ownFields($person),
             'othersSaved' => SeveralCallSave::othersSaved($this->feedback),
-            'mayChangePhoto' => $this->access->holds(PermissionKey::MembersPersonUpdate),
-            'photo' => $this->access->holds(PermissionKey::MembersPersonUpdate) && $person->contactPoints !== null ? $this->pictures->photo($person) : null,
-            'photoRemovable' => $this->access->holds(PermissionKey::MembersPersonUpdate) && $person->hasPhoto === true,
-            'maySetPrivatePhoto' => $this->access->holds(PermissionKey::MembersPrivatePhotoEdit),
-            'privatePhoto' => $this->access->holds(PermissionKey::MembersPrivatePhotoEdit) ? $this->pictures->privatePhoto($person) : null,
+            'mayChangePhoto' => $this->access->mayCallAs('setPersonPhoto', $relationships),
+            'photo' => $this->access->mayCallAs('setPersonPhoto', $relationships) && $this->access->mayCallAs('readPersonPhoto', $relationships) && $person->contactPoints !== null ? $this->pictures->photo($person) : null,
+            'photoRemovable' => $this->access->mayCallAs('removePersonPhoto', $relationships) && $person->hasPhoto === true,
+            'maySetPrivatePhoto' => $this->access->mayCall('setPersonPrivatePhoto'),
+            'privatePhoto' => $this->access->mayCall('setPersonPrivatePhoto') && $this->access->mayCallAs('readPersonPrivatePhoto', $relationships) ? $this->pictures->privatePhoto($person) : null,
         ])->render());
     }
 

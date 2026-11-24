@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Events;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Events\RosterCompletion;
@@ -48,7 +47,7 @@ final readonly class ShowAttendanceCompletion
      */
     public function __invoke(Request $request, string $eventId, string $meetingId, string $eventRegistrationId): Response
     {
-        $unopened = $this->answers->unlessRoleGives(PermissionKey::EventsEventViewAll, RosterCompletion::TITLE);
+        $unopened = $this->answers->unlessRoleGives('listManagedEvents', RosterCompletion::TITLE);
         if ($unopened !== null) {
             return $unopened;
         }

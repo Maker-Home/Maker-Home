@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Feature\Hardware;
 
 use App\Enums\Catalogue\Area;
-use App\Enums\Catalogue\Level;
 use App\Services\Hardware\HardwareHealth;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -38,7 +37,7 @@ final class HardwareHealthReportTest extends HardwareTestCase
 
     public function test_a_key_reports_only_for_its_own_piece_and_every_other_caller_is_answered_as_the_reads_of_a_release_are(): void
     {
-        $admin = $this->admin([Area::Access->value => Level::Manage, Area::System->value => Level::Manage]);
+        $admin = $this->admin(self::everyPermissionOf([Area::System, Area::Access]));
         $reader = $this->reader($admin['headers']);
         $another = $this->reader($admin['headers']);
         $fault = ['code' => 'outputDown', 'part' => 'light', 'text' => 'It failed, and is left out until it works again'];

@@ -48,7 +48,7 @@ final class KeyPlanPeopleTest extends PlanPeopleTestCase
         KeyActorChecks::assertActorIsTheKey($this, $invitation->public_id, $made);
         KeyColumnChecks::assertHeld($this, $this->app, 'membership_invitations', $invitation->id, 'invited', $this->people->person()->id);
 
-        $this->callOperationFromRead('PUT', $this->invitationPath($invitation->public_id).'/response', ['response' => 'accepted', 'dateOfBirth' => '1990-01-01'], $this->linkToken($invitation->public_id))->assertStatus(200)->assertJsonPath('state', 'accepted');
+        $this->callOperationFromRead('POST', $this->invitationPath($invitation->public_id).'/accept', ['dateOfBirth' => '1990-01-01'], $this->linkToken($invitation->public_id))->assertStatus(200)->assertJsonPath('state', 'accepted');
 
         $taken = $this->stored(MembershipInvitation::class)->whereKey($invitation->id)->sole();
         $this->assertNotNull($taken->person_id);
@@ -109,7 +109,7 @@ final class KeyPlanPeopleTest extends PlanPeopleTestCase
     {
         $this->freezeTime();
         [$membership, $payer, $payerHeaders] = $this->familyOfOne();
-        $unable = KeysAlone::make($this->app, $this->people, [Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        $unable = KeysAlone::make($this->app, $this->people, [Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MembersPersonView]);
         $headers = KeysAlone::headers($unable);
         $invitationId = (string) $this->add($membership, $this->person(18, $this->address()), $payerHeaders)->assertStatus(200)->json('invitations.0.id');
         $child = (string) $this->add($membership, $this->person(), $payerHeaders)->assertStatus(200)->json('people.0.person.id');

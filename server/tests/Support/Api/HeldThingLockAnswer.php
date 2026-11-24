@@ -7,7 +7,7 @@ namespace Tests\Support\Api;
 use App\Contracts\PathRecordAnswer;
 use App\Support\Api\Caller;
 use App\Support\Api\ResolvedPath;
-use Tests\Support\Api\Operations\RunAgainScript;
+use Tests\Support\Api\People\RunAgainScript;
 
 /**
  * The answer of `heldThingId` an `If-Match` is compared with, for the rename of a held thing: its lock fails with

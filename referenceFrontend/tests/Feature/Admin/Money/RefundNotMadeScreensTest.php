@@ -29,7 +29,7 @@ use Tests\Support\InPlace;
 final class RefundNotMadeScreensTest extends AdminScreenTestCase
 {
     /** What a treasurer holds. */
-    private const array TREASURER = ['money.charge.view', 'money.refundOrder.view', 'money.payment.view', 'money.charge.view', 'money.refundOrder.view', 'money.payment.refund', 'money.payment.edit', 'money.payment.recordOutsideRefund', 'money.refundOrder.confirm', 'money.refundOrder.settle', 'money.dispute.view', 'members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view'];
+    private const array TREASURER = ['money.charge.view', 'money.refundOrder.view', 'money.payment.view', 'money.charge.view', 'money.refundOrder.view', 'money.refundOrder.create', 'money.payment.edit', 'money.refund.create', 'money.refundOrder.confirm', 'money.refundOrder.settle', 'money.dispute.view', 'members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view'];
 
     /** The queue's page. */
     private const string QUEUE = 'http://localhost/admin/queues/paymentsWithNoMember';
@@ -85,7 +85,7 @@ final class RefundNotMadeScreensTest extends AdminScreenTestCase
         $this->assertStringContainsString('name="itemLines['.A::id('line').']" value="2500"', $form);
         $this->assertStringContainsString('At most $25.00, what is owed back for the canceled event.', $form);
         $this->api->forgetAnswers();
-        $path = '/api/v1/payments/'.A::id('outside').'/recordOutsideRefund';
+        $path = '/api/v1/payments/'.A::id('outside').'/refunds';
         $this->api->answer('POST', $path, 201, M::refund('refund', 2500));
         $this->api->answer('GET', self::ITEMS, 200, A::list([]));
 
@@ -106,7 +106,7 @@ final class RefundNotMadeScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::TREASURER);
         $this->api->fallback('GET', '/api/v1/payments/'.A::id('outside'), 200, self::payment('outside'));
-        $this->api->answer('POST', '/api/v1/payments/'.A::id('outside').'/recordOutsideRefund', 422, A::refusal('refundTooLarge', 'That is more than is left of the payment to refund.'));
+        $this->api->answer('POST', '/api/v1/payments/'.A::id('outside').'/refunds', 422, A::refusal('refundTooLarge', 'That is more than is left of the payment to refund.'));
         $form = 'http://localhost/admin/payments/'.A::id('outside').'/outsideRefund?lines%5B'.A::id('line').'%5D=2500';
 
         $this->call('POST', '/admin/payments/'.A::id('outside').'/outsideRefunds', [
@@ -130,7 +130,7 @@ final class RefundNotMadeScreensTest extends AdminScreenTestCase
         $this->assertMatchesRegularExpression('/name="amount"[^>]*value="25\.00"/', $form);
         $this->assertStringContainsString('name="itemLines['.A::id('line').']" value="2500"', $form);
         $this->assertStringNotContainsString('data-testid="refundLines"', $form, 'The person does not choose lines here.');
-        $path = '/api/v1/payments/'.A::id('failed').'/refund';
+        $path = '/api/v1/payments/'.A::id('failed').'/refundOrders';
         $this->api->answer('POST', $path, 201, M::refundOrder('order'));
 
         $this->call('POST', '/admin/payments/'.A::id('failed').'/refundOrders', [
@@ -155,14 +155,14 @@ final class RefundNotMadeScreensTest extends AdminScreenTestCase
         $this->assertMatchesRegularExpression('/name="amount"[^>]*value="35\.00"/', $form);
         $sentLines = ['itemLines' => [A::id('line') => '1500', A::id('other') => '2000']];
         $wanted = [['lineId' => A::id('line'), 'amount' => 1500], ['lineId' => A::id('other'), 'amount' => 2000]];
-        $this->api->answer('POST', '/api/v1/payments/'.A::id('failed').'/refund', 201, M::refundOrder('order'));
-        $this->api->answer('POST', '/api/v1/payments/'.A::id('failed').'/recordOutsideRefund', 201, M::refund('refund', 3500));
+        $this->api->answer('POST', '/api/v1/payments/'.A::id('failed').'/refundOrders', 201, M::refundOrder('order'));
+        $this->api->answer('POST', '/api/v1/payments/'.A::id('failed').'/refunds', 201, M::refund('refund', 3500));
 
         $this->call('POST', '/admin/payments/'.A::id('failed').'/refundOrders', ['amount' => '35.00', 'reason' => 'Canceled.', 'currency' => 'USD', 'idempotencyKey' => str_repeat('p', 32), ...$sentLines], [], [], InPlace::fromModal(self::QUEUE))->assertNoContent();
         $this->call('POST', '/admin/payments/'.A::id('failed').'/outsideRefunds', ['amount' => '35.00', 'givenBackOn' => '2030-01-14', 'reason' => 'Cash.', 'currency' => 'USD', 'idempotencyKey' => str_repeat('q', 32), ...$sentLines], [], [], InPlace::fromModal(self::QUEUE))->assertNoContent();
 
-        $this->assertSame($wanted, $this->api->callsTo('POST', '/api/v1/payments/'.A::id('failed').'/refund')[0]['body']['lines'] ?? null);
-        $this->assertSame($wanted, $this->api->callsTo('POST', '/api/v1/payments/'.A::id('failed').'/recordOutsideRefund')[0]['body']['lines'] ?? null);
+        $this->assertSame($wanted, $this->api->callsTo('POST', '/api/v1/payments/'.A::id('failed').'/refundOrders')[0]['body']['lines'] ?? null);
+        $this->assertSame($wanted, $this->api->callsTo('POST', '/api/v1/payments/'.A::id('failed').'/refunds')[0]['body']['lines'] ?? null);
     }
 
     public function test_the_order_s_page_opened_from_the_queue_goes_back_to_it_and_its_confirmation_redraws_the_queue_with_a_notice(): void
@@ -210,7 +210,7 @@ final class RefundNotMadeScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::TREASURER);
         $payment = 'http://localhost/admin/payments/'.A::id('failed');
-        $this->api->answer('POST', '/api/v1/payments/'.A::id('failed').'/refund', 201, M::refundOrder('order'));
+        $this->api->answer('POST', '/api/v1/payments/'.A::id('failed').'/refundOrders', 201, M::refundOrder('order'));
         $this->call('POST', '/admin/payments/'.A::id('failed').'/refundOrders', ['etag' => '"rTestTag"', 'amount' => '15.00', 'reason' => 'Asked.', 'currency' => 'USD', 'idempotencyKey' => str_repeat('o', 32)], [], [], InPlace::fromModal($payment))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/refundOrders/'.A::id('order'));
         $this->api->answer('POST', '/api/v1/refundOrders/'.A::id('order').'/confirm', 202, M::refundOrder('order', ['state' => 'ordered']));

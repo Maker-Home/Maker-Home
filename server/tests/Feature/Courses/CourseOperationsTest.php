@@ -24,7 +24,7 @@ final class CourseOperationsTest extends CoursesTestCase
 {
     public function test_a_course_is_made_under_the_admin_audited_and_answered_with_a_line_for_every_band(): void
     {
-        [$admin, $as] = $this->signedIn([Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete]);
+        [$admin, $as] = $this->signedIn([Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete, Permission::EventsDemandView]);
         $body = [
             'name' => 'Safety class one',
             'description' => "Bring closed shoes.\r\nAsk at the desk.",
@@ -325,7 +325,7 @@ final class CourseOperationsTest extends CoursesTestCase
         $this->assertNotContains($course->name, $this->listedNames($nonmember), 'A course for members is not listed to a nonmember.');
         $this->callOperation('GET', $path, headers: $nonmember)->assertStatus(403)->assertJsonPath('error.code', 'audienceExcludes');
         $this->callOperation('GET', $path, headers: $viewer)->assertStatus(200);
-        $this->callOperationFromRead('POST', '/api/v1/courses', ['name' => 'Taken over'], $this->making($viewer))->assertStatus(403)->assertJsonPath('error.permission', 'events.course.manage');
+        $this->callOperationFromRead('POST', '/api/v1/courses', ['name' => 'Taken over'], $this->making($viewer))->assertStatus(403)->assertJsonPath('error.permission', 'events.course.create');
         $this->callOperationFromRead('PATCH', $path, ['name' => 'Taken over'], $viewer)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperationFromRead('DELETE', $path, headers: $viewer)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->assertNotContains($course->name, $this->listedNames($personal), 'A role\'s powers count for a personal token only while its person has a second factor set up.');

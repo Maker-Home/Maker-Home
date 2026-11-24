@@ -6,10 +6,8 @@ namespace App\Http\Controllers\Admin\Store;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\ItemUnitHolding;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
-use App\Services\Admin\CurrentPerson;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\ItemWords;
 use App\Support\Admin\RecordTags;
@@ -33,14 +31,12 @@ final readonly class ShowRecurringItem
 
     /**
      * @param  ApiClient  $api  The API.
-     * @param  CurrentPerson  $access  What the person may do.
      * @param  AdminAnswers  $pages  The page when the API refuses.
      * @param  IdempotencyKeys  $keys  The key the form that frees the unit sends.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
         private ApiClient $api,
-        private CurrentPerson $access,
         private AdminAnswers $pages,
         private IdempotencyKeys $keys,
         private Factory $views,
@@ -62,7 +58,6 @@ final readonly class ShowRecurringItem
 
         return new Response($this->views->make('admin.store.recurringItem', [
             'holding' => $holding,
-            'mayEmpty' => $this->access->holds(PermissionKey::MembersItemUnitManage),
             'emptyKey' => $this->keys->forForm($request, ConfirmUnitEmpty::FORM),
             'unitTag' => $unit instanceof ItemUnitHolding ? $unit->etag : null,
         ])->render());

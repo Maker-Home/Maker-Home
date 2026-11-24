@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Events;
 
+use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
 use App\Models\Courses\Course;
@@ -43,7 +44,7 @@ final class AgreementsAskedTest extends InstructorClassActsTestCase
 
     public function test_a_general_event_takes_it_and_a_class_is_refused_it(): void
     {
-        [, $as] = $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView]);
+        [, $as] = $this->signedIn(self::everyPermissionOf([Area::Events]));
         $category = $this->ground->category();
         $made = $this->callOperationFromRead('POST', '/api/v1/events', ['title' => 'Open evening', 'categoryIds' => [$category->id], 'agreementsAsked' => false], $this->keyed($as))->assertStatus(201);
         $this->assertFalse($made->json('agreementsAsked'));
@@ -56,7 +57,7 @@ final class AgreementsAskedTest extends InstructorClassActsTestCase
     public function test_a_change_of_it_is_announced_by_its_name(): void
     {
         $general = $this->eventWithAgeLines([], $this->at(10), agreementsAsked: true);
-        [, $as] = $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView]);
+        [, $as] = $this->signedIn(self::everyPermissionOf([Area::Events]));
         $before = DB::table('hook_outbox')->where('name', HookName::EventChanged->value)->max('id') ?? 0;
 
         $this->callOperationFromRead('PATCH', '/api/v1/events/'.$general->public_id, ['agreementsAsked' => false], $as)->assertStatus(200)->assertJsonPath('agreementsAsked', false);

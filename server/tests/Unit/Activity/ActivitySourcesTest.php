@@ -21,8 +21,8 @@ final class ActivitySourcesTest extends TestCase
     public function test_the_types_come_in_the_order_of_the_enum_whatever_order_they_were_added_in(): void
     {
         $sources = new ActivitySources;
-        $sources->add(ActivityType::Change, static fn (): ActivitySource => new FakeActivitySource(ActivityType::Change, Permission::SystemAuditEntryView));
-        $sources->add(ActivityType::Scan, static fn (): ActivitySource => new FakeActivitySource(ActivityType::Scan, Permission::AccessRecordView, true));
+        $sources->add(ActivityType::Change, static fn (): ActivitySource => new FakeActivitySource(ActivityType::Change, [Permission::SystemAuditEntryView]));
+        $sources->add(ActivityType::Scan, static fn (): ActivitySource => new FakeActivitySource(ActivityType::Scan, [Permission::AccessAccessRecordView], true));
 
         $this->assertSame([ActivityType::Scan, ActivityType::Change], $sources->types());
     }
@@ -35,10 +35,10 @@ final class ActivitySourcesTest extends TestCase
     public function test_a_type_added_twice_is_refused(): void
     {
         $sources = new ActivitySources;
-        $sources->add(ActivityType::Message, static fn (): ActivitySource => new FakeActivitySource(ActivityType::Message, Permission::MessagesMessageView, Permission::MessagesMessageMineView));
+        $sources->add(ActivityType::Message, static fn (): ActivitySource => new FakeActivitySource(ActivityType::Message, [Permission::MessagesMessageView]));
 
         $this->expectException(\LogicException::class);
-        $sources->add(ActivityType::Message, static fn (): ActivitySource => new FakeActivitySource(ActivityType::Message, Permission::MessagesMessageView, Permission::MessagesMessageMineView));
+        $sources->add(ActivityType::Message, static fn (): ActivitySource => new FakeActivitySource(ActivityType::Message, [Permission::MessagesMessageView]));
     }
 
     public function test_a_source_is_made_once_and_only_when_its_type_is_asked(): void
@@ -48,7 +48,7 @@ final class ActivitySourcesTest extends TestCase
         $sources->add(ActivityType::Payment, static function () use (&$made): ActivitySource {
             $made++;
 
-            return new FakeActivitySource(ActivityType::Payment, Permission::MoneyPaymentView);
+            return new FakeActivitySource(ActivityType::Payment, [Permission::MoneyPaymentView]);
         });
         $this->assertSame(0, $made, 'Nothing is made when a part adds its source.');
 
@@ -63,7 +63,7 @@ final class ActivitySourcesTest extends TestCase
     public function test_a_source_that_gives_another_type_than_it_was_added_under_is_refused(): void
     {
         $sources = new ActivitySources;
-        $sources->add(ActivityType::Invoice, static fn (): ActivitySource => new FakeActivitySource(ActivityType::Payment, Permission::MoneyPaymentView));
+        $sources->add(ActivityType::Invoice, static fn (): ActivitySource => new FakeActivitySource(ActivityType::Payment, [Permission::MoneyPaymentView]));
 
         $this->expectException(\LogicException::class);
         $sources->sourceOf(ActivityType::Invoice);

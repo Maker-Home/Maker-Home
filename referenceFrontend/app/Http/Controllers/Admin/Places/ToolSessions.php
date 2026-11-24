@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Places;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\ApiClient\ToolSessionList;
@@ -71,7 +70,7 @@ final readonly class ToolSessions
      */
     public function of(string $toolId, Request $request): RedirectResponse|array
     {
-        if (! $this->person->holds(PermissionKey::AccessRecordView)) {
+        if (! $this->person->mayCall('listToolSessions')) {
             return ['shown' => false, 'list' => null, 'refused' => null, 'confirmFirst' => false];
         }
         $list = $this->api->listToolSessions(toolId: $toolId, cursor: FormInput::query($request, self::CURSOR), limit: self::PAGE);

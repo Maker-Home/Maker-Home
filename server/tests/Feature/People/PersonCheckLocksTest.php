@@ -4,8 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\People;
 
-use App\Enums\Catalogue\Level;
-use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\Area;
 use App\Models\People\Person;
 use App\Services\People\PersonReadAnswer;
 use App\Support\Api\Caller;
@@ -23,7 +22,7 @@ final class PersonCheckLocksTest extends PeopleOperationsTestCase
 {
     public function test_the_check_holds_the_caller_and_the_person_in_key_order_when_the_caller_comes_first(): void
     {
-        $caller = $this->staff(Level::Manage, [Permission::MembersPersonSuspend, Permission::MembersPersonReinstate]);
+        $caller = $this->staff(self::everyPermissionOf([Area::Members]));
         $person = $this->person();
 
         $this->assertSame([[$caller->id, 'for share'], [$person->id, 'for no key update']], $this->locksTaken($person, $caller));
@@ -32,7 +31,7 @@ final class PersonCheckLocksTest extends PeopleOperationsTestCase
     public function test_the_check_holds_the_caller_and_the_person_in_key_order_when_the_person_comes_first(): void
     {
         $person = $this->person();
-        $caller = $this->staff(Level::Manage, [Permission::MembersPersonSuspend, Permission::MembersPersonReinstate]);
+        $caller = $this->staff(self::everyPermissionOf([Area::Members]));
 
         $this->assertSame([[$person->id, 'for no key update'], [$caller->id, 'for share']], $this->locksTaken($person, $caller));
     }

@@ -16,7 +16,6 @@ use App\ApiClient\HardwareLocationType;
 use App\ApiClient\HardwareState;
 use App\ApiClient\HoldingLimitType;
 use App\ApiClient\Omitted;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\PostalAddressInput;
 use App\ApiClient\Refusal;
 use App\ApiClient\SetAreaAgeLinesRequest;
@@ -29,6 +28,7 @@ use App\ApiClient\Tool;
 use App\ApiClient\ToolSessionMode;
 use App\Support\Admin\AreaStewards;
 use App\Support\Admin\PlaceShown;
+use App\Support\Api\OperationPermission;
 
 /**
  * The tools and areas through the API, by type (docs/design.md ACC-29, ACC-12, D284, D285): the one place
@@ -150,7 +150,7 @@ final readonly class Places
     }
 
     /**
-     * Who looks after each area: each person who holds the permission to manage areas under a limit to
+     * Who looks after each area: each person who holds the permission `changeArea` asks under a limit to
      * an area, by the area's id, up to {@see MOST_PAGES} pages of holders.
      */
     public function stewards(): AreaStewards|Refusal
@@ -159,7 +159,7 @@ final readonly class Places
         $cursor = null;
         $pages = 0;
         do {
-            $page = $this->api->listPermissionHolders(PermissionKey::AccessAreaManage->value, $cursor, self::PAGE_SIZE);
+            $page = $this->api->listPermissionHolders(OperationPermission::of('changeArea'), $cursor, self::PAGE_SIZE);
             if ($page instanceof Refusal) {
                 return $page;
             }

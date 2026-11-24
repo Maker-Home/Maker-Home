@@ -150,7 +150,7 @@ final class NoShowAppealScreensTest extends EventsScreenTestCase
 
     public function test_excuse_and_end_block_carry_the_tags_of_the_registration_and_the_block_as_the_page_reads_them(): void
     {
-        $this->holding(...self::EVERY);
+        $this->holding(...[...self::EVERY, PermissionKey::EventsEventRegistrationView]);
         $this->scriptAppeal(self::appeal());
 
         $head = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), 'appealHead');
@@ -164,7 +164,7 @@ final class NoShowAppealScreensTest extends EventsScreenTestCase
 
     public function test_the_facts_say_the_no_show_decided_on_as_the_registrations_read_gives_it(): void
     {
-        $this->holding(...self::EVERY);
+        $this->holding(...[...self::EVERY, PermissionKey::EventsEventRegistrationView]);
         $this->api->answer('GET', '/api/v1/eventRegistrations/'.self::NO_SHOW, 200, ['etag' => '"r64dac586aa967636953f982501f842e0"', ...self::excusedRegistration(), 'noShow' => ['counts' => true, 'step' => 2, 'acknowledgedAt' => null, 'excusedAt' => null]]);
         $this->scriptAppeal(self::appeal());
 

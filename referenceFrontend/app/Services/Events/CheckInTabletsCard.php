@@ -6,6 +6,7 @@ namespace App\Services\Events;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\CheckInTablet;
+use App\ApiClient\PointCheckInTabletRequest;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\Services\Admin\FormOutcome;
@@ -125,7 +126,7 @@ final readonly class CheckInTabletsCard
      */
     public function point(Request $request, string $eventId, string $hardwareId): RedirectResponse
     {
-        $pointed = $this->api->pointCheckInTablet($eventId, $hardwareId);
+        $pointed = $this->api->pointCheckInTablet($eventId, new PointCheckInTabletRequest($hardwareId));
 
         return $pointed instanceof CheckInTablet
             ? $this->outcome->done($request, $this->back($request, $eventId), TabletWords::pointed($pointed->name))

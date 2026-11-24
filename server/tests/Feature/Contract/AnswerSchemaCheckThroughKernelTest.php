@@ -56,7 +56,7 @@ final class AnswerSchemaCheckThroughKernelTest extends ApiTestCase
         $this->memberId = $ids->next();
         $this->sample = $book->add(new SampleRecord($ids->next(), 'Sample Person', CarbonImmutable::now()->subYears(30)->toDateString()));
         $callers->accept('memberToken', new Caller(CredentialType::Token, $this->memberId, $ids->next(), [TokenScope::Everything]));
-        foreach ([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersPersonEdit, Permission::MembersPersonSendEmailConfirmationLink] as $permission) {
+        foreach ([Permission::MembersPersonView, Permission::MembersPersonCreate, Permission::MembersPersonalTokenDelete] as $permission) {
             $this->permissions->hold($this->memberId, $permission);
         }
         $this->permissions->reach($this->memberId, $this->sample->id);

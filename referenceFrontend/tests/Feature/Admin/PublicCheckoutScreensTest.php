@@ -156,7 +156,7 @@ final class PublicCheckoutScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['system.checkoutAlert.view', 'system.checkoutState.pause', 'system.checkoutState.resume']);
         $this->api->answer('POST', '/api/v1/checkoutState/resume', 200, self::state('open'));
-        $this->api->answer('POST', '/api/v1/checkoutState/resume', 403, A::refusal('permissionMissing', 'You may not resume public checkout.', [], 'system.checkout.manage'));
+        $this->api->answer('POST', '/api/v1/checkoutState/resume', 403, A::refusal('permissionMissing', 'You may not resume public checkout.', [], 'system.checkoutState.resume'));
         $this->api->answer('GET', '/api/v1/checkoutState', 200, self::state('open'));
         $this->api->answer('GET', '/api/v1/checkoutAlerts', 200, A::list([]));
 

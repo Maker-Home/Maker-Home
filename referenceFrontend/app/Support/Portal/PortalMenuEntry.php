@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Support\Portal;
 
-use App\ApiClient\PermissionKey;
 use App\Enums\PortalMenuPlace;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Portal\PortalPerson;
@@ -31,9 +30,9 @@ final readonly class PortalMenuEntry
      * @param  ?\Closure(PortalPerson): bool  $offeredWhen  Whether the page is for the person; null for a
      *                                                      page offered to everyone signed in.
      * @param  PortalMenuPlace  $place  Where it stands: the bar by itself unless it says otherwise ({@see in()}).
-     * @param  PermissionKey|list<PermissionKey>|null  $permission  The permission its page asks, without which it is drawn
-     *                                                              disabled, or several, any one of which opens it, however
-     *                                                              limited; null for none.
+     * @param  string|list<string>|null  $operation  The operation its page reads by, by id, without whose
+     *                                               permission it is drawn disabled, or several, any one of
+     *                                               which opens it; null for none.
      * @param  list<string>  $alsoMarks  The names of other routes, each with every route named under it, whose
      *                                   pages stand under this entry's page and mark it too (`portal.teaching`
      *                                   under Classes).
@@ -44,7 +43,7 @@ final readonly class PortalMenuEntry
         public int $position,
         public ?\Closure $offeredWhen = null,
         public PortalMenuPlace $place = PortalMenuPlace::Bar,
-        public PermissionKey|array|null $permission = null,
+        public string|array|null $operation = null,
         public array $alsoMarks = [],
     ) {}
 
@@ -55,22 +54,22 @@ final readonly class PortalMenuEntry
      */
     public function in(PortalMenuPlace $place): self
     {
-        return new self($this->label, $this->routeName, $this->position, $this->offeredWhen, $place, $this->permission, $this->alsoMarks);
+        return new self($this->label, $this->routeName, $this->position, $this->offeredWhen, $place, $this->operation, $this->alsoMarks);
     }
 
     /**
-     * Whether the entry is drawn disabled for the signed-in person: its page asks a permission the read of
-     * who is calling does not list for them, or several, none of which it lists.
+     * Whether the entry is drawn disabled for the signed-in person: they may not call the operation its
+     * page reads by, or any of several, on their own record ({@see CurrentPerson::mayCallOnOwn()}).
      *
      * @param  CurrentPerson  $caller  Who is signed in, and what the API says they may do.
      */
     public function isDisabledFor(CurrentPerson $caller): bool
     {
-        if ($this->permission === null) {
+        if ($this->operation === null) {
             return false;
         }
-        foreach (is_array($this->permission) ? $this->permission : [$this->permission] as $permission) {
-            if ($caller->holds($permission)) {
+        foreach (is_array($this->operation) ? $this->operation : [$this->operation] as $operation) {
+            if ($caller->mayCallOnOwn($operation)) {
                 return false;
             }
         }

@@ -7,7 +7,7 @@ namespace Tests\Feature\IdentityChecks;
 use App\Contracts\People\ContactDetailsCharge;
 use App\Contracts\People\PersonMerger;
 use App\Contracts\People\PersonRecords;
-use App\Enums\Catalogue\Level;
+use App\Enums\Catalogue\Permission;
 use App\Enums\IdentityChecks\IdentityDocumentType;
 use App\Http\Controllers\Api\People\SetPersonLegalName;
 use App\Models\IdentityChecks\IdentityCheck;
@@ -41,7 +41,7 @@ final class LegalNameLockTest extends IdentityChecksTestCase
         $person = $this->person();
         $kept = $this->person();
         $merged = $this->person();
-        $as = $this->signedIn($this->staff(Level::Edit));
+        $as = $this->signedIn($this->staff(self::CHECKER));
         $locked = fn (Person $whose): mixed => $this->callOperation('GET', '/api/v1/people/'.$whose->public_id, headers: $as)->assertStatus(200)->json('legalNameLocked');
 
         $this->assertFalse($locked($person));
@@ -81,13 +81,13 @@ final class LegalNameLockTest extends IdentityChecksTestCase
             $this->callOperation('PATCH', $at, ['displayName' => 'Shown After'], $this->withTagOf($at, $as))->assertStatus(200)->assertJsonPath('displayName', 'Shown After')->assertJsonPath('legalNameLocked', true);
             $this->callOperation('PATCH', $at, ['legalName' => $before->legal_name], $this->withTagOf($at, $as))->assertStatus(200)->assertJsonPath('legalName', $before->legal_name);
         }
-        $this->callOperation('PATCH', $path, ['legalName' => 'By An Admin Here'], $this->withTagOf($path, $this->signedIn($this->staff(Level::Edit))))->assertStatus(422)->assertJsonPath('error.code', 'legalNameLocked');
+        $this->callOperation('PATCH', $path, ['legalName' => 'By An Admin Here'], $this->withTagOf($path, $this->signedIn($this->staff(self::CHECKER))))->assertStatus(422)->assertJsonPath('error.code', 'legalNameLocked');
     }
 
     public function test_an_admin_who_may_correct_names_changes_a_locked_one_with_a_reason_and_never_their_own(): void
     {
         $person = $this->person();
-        $admin = $this->staff(Level::Edit);
+        $admin = $this->staff(self::CHECKER);
         $as = $this->signedIn($admin);
         $path = '/api/v1/people/'.$person->public_id.'/legalName';
         $this->checkOf($person, $this->person());
@@ -95,8 +95,8 @@ final class LegalNameLockTest extends IdentityChecksTestCase
 
         $this->callOperation('PUT', $path, ['legalName' => 'Without A Reason'], $this->withTagOf('/api/v1/people/'.$person->public_id, $as))->assertStatus(400)
             ->assertJsonPath('error.fields.reason', 'Say why the legal name changes.');
-        $this->callOperation('PUT', $path, ['legalName' => 'Without A Reason', 'reason' => 'Name changed at marriage.'], $this->withTagOf('/api/v1/people/'.$person->public_id, $this->signedIn($this->staff(Level::View))))
-            ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'members.person.correct');
+        $this->callOperation('PUT', $path, ['legalName' => 'Without A Reason', 'reason' => 'Name changed at marriage.'], $this->withTagOf('/api/v1/people/'.$person->public_id, $this->signedIn($this->staff(self::READER))))
+            ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'members.legalName.edit');
         $this->assertNotSame('Without A Reason', $this->fresh($person)->legal_name);
         $this->callOperation('PUT', $path, ['legalName' => 'With A Reason', 'reason' => 'Name changed at marriage.'], $this->withTagOf('/api/v1/people/'.$person->public_id, $as))->assertStatus(200)
             ->assertJsonPath('legalName', 'With A Reason')->assertJsonPath('legalNameLocked', true);
@@ -114,7 +114,7 @@ final class LegalNameLockTest extends IdentityChecksTestCase
     public function test_before_the_lock_an_admin_sets_it_without_a_reason_and_the_earlier_reason_is_cleared(): void
     {
         $person = $this->person();
-        $as = $this->signedIn($this->staff(Level::Edit));
+        $as = $this->signedIn($this->staff(self::CHECKER));
         $path = '/api/v1/people/'.$person->public_id.'/legalName';
 
         $this->callOperation('PUT', $path, ['legalName' => 'First Set', 'reason' => 'Typed wrong at joining.'], $this->withTagOf('/api/v1/people/'.$person->public_id, $as))->assertStatus(200);
@@ -130,7 +130,7 @@ final class LegalNameLockTest extends IdentityChecksTestCase
         $person = $this->person();
         $charged = $this->person();
         $this->app->instance(ContactDetailsCharge::class, new ChargedPeople([$charged->id]));
-        $checker = $this->staff(Level::Edit);
+        $checker = $this->staff(self::CHECKER);
         $as = $this->signedIn($checker);
 
         $this->callOperation('POST', $this->checksOf($person), ['documentType' => 'proofOfAddress', 'legalName' => 'From A Bill'], $as)->assertStatus(400)
@@ -143,7 +143,7 @@ final class LegalNameLockTest extends IdentityChecksTestCase
         $this->assertSame('Seen With The ID', $this->fresh($charged)->legal_name, 'The import\'s charge of the details does not refuse it.');
 
         $entries = DB::table('audit_entries')->where('record_type', 'person')->where('record_public_id', $person->public_id)->count();
-        $this->callOperation('POST', $this->checksOf($person), ['documentType' => 'idCard', 'legalName' => 'Another Name'], $this->signedIn($this->staff(Level::Edit)))->assertStatus(422)
+        $this->callOperation('POST', $this->checksOf($person), ['documentType' => 'idCard', 'legalName' => 'Another Name'], $this->signedIn($this->staff(self::CHECKER)))->assertStatus(422)
             ->assertJsonPath('error.code', 'legalNameLocked')->assertJsonPath('error.message', 'You can\'t change a legal name that an earlier ID check accepted. An admin can change it.');
         $this->assertSame(1, $this->stored(IdentityCheck::class)->where('person_id', $person->id)->count(), 'Nothing is recorded.');
         $this->callOperation('POST', $this->checksOf($person), ['documentType' => 'idCard', 'legalName' => 'As The Passport Shows'], $as)->assertStatus(201);
@@ -158,7 +158,7 @@ final class LegalNameLockTest extends IdentityChecksTestCase
         $locked = $this->person();
         $open = $this->person();
         $this->checkOf($locked, $this->person());
-        $as = $this->signedIn($this->staff(Level::Edit));
+        $as = $this->signedIn($this->staff(self::CHECKER));
 
         DB::beginTransaction();
         try {
@@ -208,9 +208,9 @@ final class LegalNameLockTest extends IdentityChecksTestCase
     public function test_a_reader_of_the_trail_who_may_not_see_the_legal_name_gets_no_reason(): void
     {
         $person = $this->person();
-        $this->callOperation('PUT', '/api/v1/people/'.$person->public_id.'/legalName', ['legalName' => 'Read By Few', 'reason' => 'Only for the profile.'], $this->withTagOf('/api/v1/people/'.$person->public_id, $this->signedIn($this->staff(Level::Edit))))->assertStatus(200);
+        $this->callOperation('PUT', '/api/v1/people/'.$person->public_id.'/legalName', ['legalName' => 'Read By Few', 'reason' => 'Only for the profile.'], $this->withTagOf('/api/v1/people/'.$person->public_id, $this->signedIn($this->staff(self::CHECKER))))->assertStatus(200);
         $auditor = $this->person();
-        $this->give($auditor, $this->role(['system' => Level::View->value]));
+        $this->give($auditor, $this->role([Permission::SystemAuditEntryView]));
 
         $response = $this->callOperation('GET', '/api/v1/auditEntries?recordType=person&recordId='.$person->public_id, headers: $this->signedIn($auditor))->assertStatus(200);
 
@@ -220,7 +220,7 @@ final class LegalNameLockTest extends IdentityChecksTestCase
 
     public function test_a_page_of_people_reads_the_lock_in_one_statement(): void
     {
-        $as = $this->signedIn($this->staff(Level::Edit));
+        $as = $this->signedIn($this->staff(self::CHECKER));
         $few = 'Few'.bin2hex(random_bytes(4));
         $many = 'Many'.bin2hex(random_bytes(4));
         $checker = $this->person();

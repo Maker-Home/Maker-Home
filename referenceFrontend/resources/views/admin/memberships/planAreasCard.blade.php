@@ -1,12 +1,12 @@
 {{--
     The Areas card of a plan's page (admin.memberships.plan, MEM-3, ACC-16): the areas a membership on the
-    plan lets its people into, as the API answered them, each a link to the area's page where $mayViewAreas
-    says the person may see areas, or "Every area" where the plan names none. It has no press: the areas are
+    plan lets its people into, as the API answered them, each a link to the area's page where $mayOpenAreas
+    says the person may read an area, or "Every area" where the plan names none. It has no press: the areas are
     set in the plan's Edit. The card is a part of the page (planAreas), which a save of the plan redraws
     (ShowPlan::PLAN).
 --}}
 @php
-    $areaLinks = $mayViewAreas;
+    $areaLinks = $mayOpenAreas;
 @endphp
 <section id="planAreas" data-mh-part class="card" aria-labelledby="planAreasTitle" data-testid="planAreas">
     <div class="card-header">

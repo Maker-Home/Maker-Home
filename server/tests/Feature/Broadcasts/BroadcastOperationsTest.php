@@ -133,8 +133,8 @@ final class BroadcastOperationsTest extends BroadcastsTestCase
         $this->callOperation('GET', $path, headers: $viewer)->assertStatus(200);
         $this->callOperation('GET', $path, headers: $nobody)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('GET', $path)->assertStatus(401);
-        $this->callOperationFromRead('PATCH', $path, ['name' => 'B'], $viewer)->assertStatus(403)->assertJsonPath('error.permission', 'messages.broadcast.write');
-        $this->callOperationFromRead('POST', $path.'/previews', [], $viewer)->assertStatus(403);
+        $this->callOperationFromRead('PATCH', $path, ['name' => 'B'], $viewer)->assertStatus(403)->assertJsonPath('error.permission', 'messages.broadcast.edit');
+        $this->callOperationFromRead('POST', $path.'/preview', [], $viewer)->assertStatus(403);
         $this->callOperationFromRead('POST', $path.'/send', ['sendAt' => null], $viewer)->assertStatus(403)->assertJsonPath('error.permission', 'messages.broadcast.send');
         $this->callOperationFromRead('POST', $path.'/cancelSend', headers: $viewer)->assertStatus(403);
         $this->callOperationFromRead('DELETE', $path, headers: $viewer)->assertStatus(403);
@@ -228,7 +228,7 @@ final class BroadcastOperationsTest extends BroadcastsTestCase
         $this->lists->subscribedTo($list);
         $broadcast = $this->broadcasts->draft([$list]);
         $path = '/api/v1/broadcasts/'.$broadcast->public_id.'/sendTest';
-        $made = KeysAlone::make($this->app, $this->people, [...self::ADMIN, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        $made = KeysAlone::make($this->app, $this->people, [...self::ADMIN, Permission::MembersPersonView]);
         $blind = KeysAlone::make($this->app, $this->people, self::ADMIN);
         $headers = KeysAlone::headers($made);
 
@@ -236,7 +236,7 @@ final class BroadcastOperationsTest extends BroadcastsTestCase
             ->assertJsonPath('error.message', 'Name the person the test goes to.')->assertJsonStructure(['error' => ['fields' => ['toPersonId']]]);
         $nobody = $this->callOperationFromRead('POST', $path, ['version' => 'long', 'toPersonId' => $this->unknownId()->value], KeysAlone::headers($made))->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
         $this->callOperationFromRead('POST', $path, ['version' => 'long', 'toPersonId' => $admin->public_id], KeysAlone::headers($blind))->assertStatus(422)->assertJsonPath('error', $nobody->json('error'));
-        $unsending = KeysAlone::make($this->app, $this->people, [Permission::MessagesBroadcastView, Permission::MessagesBroadcastCreate, Permission::MessagesBroadcastDelete, Permission::MessagesBroadcastEdit, Permission::MessagesBroadcastPreview, Permission::MessagesBroadcastSendTest, Permission::MessagesMessageTransportView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        $unsending = KeysAlone::make($this->app, $this->people, [Permission::MessagesBroadcastView, Permission::MessagesBroadcastCreate, Permission::MessagesBroadcastDelete, Permission::MessagesBroadcastEdit, Permission::MessagesMessageTransportView, Permission::MembersPersonView]);
         $this->callOperationFromRead('POST', $path, ['version' => 'long', 'toPersonId' => $admin->public_id], KeysAlone::headers($unsending))->assertStatus(403)
             ->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'messages.broadcast.send');
         $this->assertSame([], $this->carried(), 'Nothing refused is sent.');
@@ -310,16 +310,16 @@ final class BroadcastOperationsTest extends BroadcastsTestCase
         $path = '/api/v1/broadcasts/'.$broadcast->public_id.'/send';
         $this->reauthentications->given = false;
 
-        $this->callOperationFromRead('PUT', $path, ['sendAt' => null], $as)->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
+        $this->callOperationFromRead('POST', $path, ['sendAt' => null], $as)->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
         $this->assertNull(DB::table('broadcasts')->where('id', $broadcast->id)->value('send_at'));
         $this->reauthentications->given = true;
         $later = now()->addHours(2)->startOfSecond();
-        $this->callOperationFromRead('PUT', $path, ['sendAt' => now()->addHour()->toIso8601String()], $as)->assertStatus(202);
-        $this->callOperationFromRead('PUT', $path, ['sendAt' => $later->toIso8601String()], $as)->assertStatus(202)->assertJsonPath('sendAt', $later->utc()->toIso8601ZuluString());
+        $this->callOperationFromRead('POST', $path, ['sendAt' => now()->addHour()->toIso8601String()], $as)->assertStatus(202);
+        $this->callOperationFromRead('POST', $path, ['sendAt' => $later->toIso8601String()], $as)->assertStatus(202)->assertJsonPath('sendAt', $later->utc()->toIso8601ZuluString());
         $this->travel(3)->hours();
         $this->tick();
 
-        $this->callOperationFromRead('PUT', $path, ['sendAt' => null], $this->signedIn(self::ADMIN)[1])->assertStatus(409)->assertJsonPath('error.code', 'alreadySent');
+        $this->callOperationFromRead('POST', $path, ['sendAt' => null], $this->signedIn(self::ADMIN)[1])->assertStatus(409)->assertJsonPath('error.code', 'alreadySent');
     }
 
     public function test_a_holder_limited_to_one_list_sends_a_broadcast_to_that_list_and_not_one_that_goes_beyond_it(): void
@@ -345,10 +345,10 @@ final class BroadcastOperationsTest extends BroadcastsTestCase
         $posts = $this->broadcasts->draft([$mine], [BroadcastChannel::Email, BroadcastChannel::ChatChannel], [$this->place()]);
         $path = '/api/v1/broadcasts/'.$posts->public_id.'/send';
 
-        $this->callOperationFromRead('PUT', $path, ['sendAt' => null], $limited)->assertStatus(403)->assertJsonPath('error.permission', 'messages.broadcast.send');
-        $this->callOperationFromRead('PUT', $path, ['sendAt' => now()->addHour()->toIso8601String()], $limited)->assertStatus(403)->assertJsonPath('error.permission', 'messages.broadcast.send');
+        $this->callOperationFromRead('POST', $path, ['sendAt' => null], $limited)->assertStatus(403)->assertJsonPath('error.permission', 'messages.broadcast.send');
+        $this->callOperationFromRead('POST', $path, ['sendAt' => now()->addHour()->toIso8601String()], $limited)->assertStatus(403)->assertJsonPath('error.permission', 'messages.broadcast.send');
         $this->assertNull(DB::table('broadcasts')->where('id', $posts->id)->value('send_at'), 'A post reaches whoever is in the place, so no list\'s limit covers it.');
-        $this->callOperationFromRead('PUT', $path, ['sendAt' => null], $everyList)->assertStatus(202);
+        $this->callOperationFromRead('POST', $path, ['sendAt' => null], $everyList)->assertStatus(202);
     }
 
     public function test_a_short_version_is_as_long_as_a_text_with_its_stop_line_can_be_and_no_longer(): void

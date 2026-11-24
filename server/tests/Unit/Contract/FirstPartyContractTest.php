@@ -23,7 +23,7 @@ use Illuminate\Routing\Route;
 use Illuminate\Support\Facades\Route as Routes;
 use Tests\Support\Api\DeclarationSamples\FrontendDeclared\ChangeSampleSecret;
 use Tests\Support\Api\DeclarationSamples\FrontendDeclared\SignInWithSample;
-use Tests\Support\Api\Operations\ReadSampleStatus;
+use Tests\Support\Api\People\ReadSampleStatus;
 use Tests\TestCase;
 
 /**
@@ -105,7 +105,7 @@ final class FirstPartyContractTest extends TestCase
     {
         $frame = new ContractFrame([
             self::TAG => ['area' => Area::System, 'title' => 'Sample first-party operations', 'description' => 'Sample first-party operations.'],
-            'operations' => ['area' => Area::System, 'title' => 'Sample operations', 'description' => 'Sample operations.'],
+            'people' => ['area' => Area::Members, 'title' => 'Sample operations', 'description' => 'Sample operations.'],
         ]);
 
         return ContractFiles::decode(ContractFiles::encode($this->app->make(ContractGenerator::class)->generate($this->register(), $frame, everyWebhook: false)));
@@ -130,7 +130,7 @@ final class FirstPartyContractTest extends TestCase
                 OperationDeclarations::KEEPS_OWN_TRANSACTIONS,
             ]);
             $routes[] = Routes::put('/sampleSecrets', ChangeSampleSecret::class)->middleware([
-                CheckPermission::using(Permission::MembersSignInOwn),
+                CheckPermission::allPermissions(),
                 RateLimit::using(RateLimitClass::SignedInMember),
                 CheckReauthentication::using(Reauthentication::Each),
                 CheckScope::using(TokenScope::Everything),

@@ -12,6 +12,8 @@ use App\Models\People\Person;
 use App\Support\Api\Caller;
 use App\Support\PublicId;
 use App\Support\Refusal;
+use Tests\Support\Permissions\AnswersEachKey;
+use Tests\Support\Permissions\AnswersOneKey;
 
 /**
  * The real permission function, with classes of some people's fields hidden from every caller: for a test
@@ -20,8 +22,10 @@ use App\Support\Refusal;
  * It answers for many people at once as it answers for each, so a test that hides a class binds it as
  * both contracts.
  */
-final class HidingPermissionAnswer implements PermissionAnswer, VisibleClassesOfMany
+final class HidingPermissionAnswer implements AnswersOneKey, PermissionAnswer, VisibleClassesOfMany
 {
+    use AnswersEachKey;
+
     /** @var array<string, list<VisibilityClass>> A person's id to the classes hidden of them. */
     private array $hidden = [];
 
@@ -48,7 +52,7 @@ final class HidingPermissionAnswer implements PermissionAnswer, VisibleClassesOf
      * @param  Permission  $permission  What the operation requires.
      */
     #[\Override]
-    public function forOperation(Caller $caller, Permission $permission): true|Refusal
+    public function operationAnswer(Caller $caller, Permission $permission): true|Refusal
     {
         return $this->inner->forOperation($caller, $permission);
     }
@@ -61,7 +65,7 @@ final class HidingPermissionAnswer implements PermissionAnswer, VisibleClassesOf
      * @param  object  $record  The record.
      */
     #[\Override]
-    public function forRecord(Caller $caller, Permission $permission, object $record): true|Refusal
+    public function recordAnswer(Caller $caller, Permission $permission, object $record): true|Refusal
     {
         return $this->inner->forRecord($caller, $permission, $record);
     }

@@ -37,7 +37,7 @@ final class ReplayIncomingWebhookTest extends IncomingWebhooksTestCase
         $this->signed($plugin, ['record' => 'r1', 'id' => 'again'])->assertStatus(204);
         $this->workCalls($plugin->id);
         $id = $this->idOf($this->rows($plugin)[0]);
-        [$adminId, $as] = $this->person([Permission::SystemIncomingWebhookReplay, Permission::SystemIncomingWebhookRefuse]);
+        [$adminId, $as] = $this->person([Permission::SystemIncomingWebhookReplay]);
         $this->permissions->reach($adminId, $id);
 
         $response = $this->callOperation('POST', '/api/v1/incomingWebhooks/'.$id->value.'/replay', headers: $as);
@@ -55,7 +55,7 @@ final class ReplayIncomingWebhookTest extends IncomingWebhooksTestCase
         $this->signed($plugin, ['record' => 'r4', 'id' => 'once'])->assertStatus(204);
         $this->workCalls($plugin->id);
         $id = $this->idOf($this->rows($plugin)[0]);
-        [$adminId, $as] = $this->person([Permission::SystemIncomingWebhookReplay, Permission::SystemIncomingWebhookRefuse]);
+        [$adminId, $as] = $this->person([Permission::SystemIncomingWebhookReplay]);
         $this->permissions->reach($adminId, $id);
         $headers = [...$as, 'Idempotency-Key' => 'replayIncomingWebhook-'.$id->value];
 
@@ -72,7 +72,7 @@ final class ReplayIncomingWebhookTest extends IncomingWebhooksTestCase
         $plugin = $this->receiver();
         $this->sendCall($plugin->id, '{"record":"r2","id":"forged"}', [ScriptedPlugin::SIGNATURE => 'wrong'])->assertStatus(401);
         $id = $this->idOf($this->rows($plugin)[0]);
-        [$adminId, $as] = $this->person([Permission::SystemIncomingWebhookReplay, Permission::SystemIncomingWebhookRefuse]);
+        [$adminId, $as] = $this->person([Permission::SystemIncomingWebhookReplay]);
         $this->permissions->reach($adminId, $id);
 
         $response = $this->callOperation('POST', '/api/v1/incomingWebhooks/'.$id->value.'/replay', headers: $as);
@@ -110,8 +110,8 @@ final class ReplayIncomingWebhookTest extends IncomingWebhooksTestCase
         $plugin = $this->receiver();
         $this->signed($plugin, ['record' => 'r3', 'id' => 'mine'])->assertStatus(204);
         $id = $this->idOf($this->rows($plugin)[0]);
-        [$adminId, $as] = $this->person([Permission::SystemIncomingWebhookReplay, Permission::SystemIncomingWebhookRefuse]);
-        [, $other] = $this->person([Permission::SystemIncomingWebhookReplay, Permission::SystemIncomingWebhookRefuse]);
+        [$adminId, $as] = $this->person([Permission::SystemIncomingWebhookReplay]);
+        [, $other] = $this->person([Permission::SystemIncomingWebhookReplay]);
         $this->permissions->reach($adminId, $id);
 
         $this->callOperation('POST', '/api/v1/incomingWebhooks/'.$id->value.'/replay', headers: $other)->assertStatus(404);
@@ -128,7 +128,7 @@ final class ReplayIncomingWebhookTest extends IncomingWebhooksTestCase
         $this->enable($this->placePlugin());
         $this->enable($plugin->name(), PluginState::Off);
         $id = $this->idOf($this->rows($plugin)[0]);
-        [$adminId, $as] = $this->person([Permission::SystemIncomingWebhookReplay, Permission::SystemIncomingWebhookRefuse]);
+        [$adminId, $as] = $this->person([Permission::SystemIncomingWebhookReplay]);
         $this->permissions->reach($adminId, $id);
 
         $response = $this->callOperation('POST', '/api/v1/incomingWebhooks/'.$id->value.'/replay', headers: $as);
@@ -146,7 +146,7 @@ final class ReplayIncomingWebhookTest extends IncomingWebhooksTestCase
         $this->signed($plugin, ['record' => 'r5', 'id' => 'held'])->assertStatus(204);
         $this->workCalls($plugin->id);
         $id = $this->idOf($this->rows($plugin)[0]);
-        [$adminId, $as] = $this->person([Permission::SystemIncomingWebhookReplay, Permission::SystemIncomingWebhookRefuse]);
+        [$adminId, $as] = $this->person([Permission::SystemIncomingWebhookReplay]);
         $this->permissions->reach($adminId, $id);
         config(['database.connections.otherChange' => config('database.connections.'.config('database.default'))]);
         $otherChange = DB::connection('otherChange');

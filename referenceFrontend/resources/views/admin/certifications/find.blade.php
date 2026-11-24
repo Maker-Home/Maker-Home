@@ -28,7 +28,7 @@
                 <label class="form-label" for="find">Name or email</label>
                 <div class="input-group">
                     <input type="search" class="form-control" id="find" name="{{ FindCertificationHolder::FIND }}" value="{{ $find ?? '' }}" autocomplete="off" data-testid="findPerson" {{ $maySearch ? '' : 'disabled' }} @if ($elsewhere !== null) aria-describedby="findHint" @endif>
-                    <x-permitted-action :when="$maySearch" label="Search" testid="searchPeople">
+                    <x-permitted-action operation="listPeople" label="Search" testid="searchPeople">
                         <button type="submit" class="btn btn-primary" data-testid="searchPeople">Search</button>
                     </x-permitted-action>
                 </div>

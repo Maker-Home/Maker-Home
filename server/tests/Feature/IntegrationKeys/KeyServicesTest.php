@@ -7,7 +7,6 @@ namespace Tests\Feature\IntegrationKeys;
 use App\Contracts\IntegrationKeyVerifier;
 use App\Contracts\People\Suspensions;
 use App\Enums\Catalogue\Area;
-use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Enums\IntegrationKeys\IntegrationKeyType;
 use App\Services\IntegrationKeys\KeyGrantRules;
@@ -26,8 +25,8 @@ final class KeyServicesTest extends IntegrationKeysTestCase
     public function test_the_grant_rules_answer_each_refusal_in_their_order(): void
     {
         $plain = $this->admin();
-        $reader = $this->admin([Area::System->value => Level::Manage, Area::Members->value => Level::View]);
-        $exporter = $this->admin([Area::System->value => Level::Manage, Area::Members->value => Level::View], [Permission::ReportsReportRunExportPersonalData, Permission::SystemCallerAddressState]);
+        $reader = $this->admin(self::everyPermissionOf([Area::System, Area::Members]));
+        $exporter = $this->admin([...self::everyPermissionOf([Area::System, Area::Members]), Permission::ReportsReportRunExportPersonalData, Permission::SystemCallerAddressState]);
         $rules = $this->app->make(KeyGrantRules::class);
         $soon = now()->addDay()->toDateTimeImmutable();
         $as = fn (array $admin): Caller => $this->callers->caller($admin['person']);
@@ -43,14 +42,14 @@ final class KeyServicesTest extends IntegrationKeysTestCase
 
     public function test_the_grant_rules_answer_a_person_named_on_the_command_line_from_their_roles(): void
     {
-        $plain = $this->admin([Area::System->value => Level::View]);
-        $maker = $this->admin(apart: [Permission::SystemCallerAddressState]);
-        $suspended = $this->admin(apart: [Permission::SystemCallerAddressState]);
+        $plain = $this->admin(self::everyPermissionOf([Area::System], [Permission::SystemIntegrationKeyCreate]));
+        $maker = $this->admin([...self::everyPermissionOf([Area::System]), Permission::SystemCallerAddressState]);
+        $suspended = $this->admin([...self::everyPermissionOf([Area::System]), Permission::SystemCallerAddressState]);
         $this->assertNotInstanceOf(Refusal::class, $this->app->make(Suspensions::class)->suspend($suspended['person'], 'A test of suspension', ActedBy::person($maker['person'])));
         $rules = $this->app->make(KeyGrantRules::class);
 
         $this->assertSame(IntegrationKeyType::Frontend, $rules->typeForNamedMaker($maker['person'], [Permission::SystemCallerAddressState], null));
-        $this->assertSame('permissionMissing', $this->code($rules->typeForNamedMaker($plain['person'], [Permission::SystemJobView, Permission::SystemScheduledJobView], null)), 'Viewing the system does not give making keys.');
+        $this->assertSame('permissionMissing', $this->code($rules->typeForNamedMaker($plain['person'], [Permission::SystemJobView, Permission::SystemScheduledJobView], null)), 'Every other permission of the system does not give making keys.');
         $this->assertSame('permissionNotHeld', $this->code($rules->typeForNamedMaker($suspended['person'], [Permission::SystemCallerAddressState], null)));
         $this->assertSame('permissionNotHeld', $this->code($rules->typeForNamedMaker($maker['person'], [Permission::MembersPersonIdentify, Permission::MembersPersonListView], now()->addDay()->toDateTimeImmutable())));
     }

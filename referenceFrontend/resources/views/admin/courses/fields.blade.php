@@ -10,7 +10,7 @@
     its certifications, ticked as the categories are, over those the admin may see ($certifications, a
     ShownRefusal, or null for an admin who may see none): what completing a class of it grants, and what a
     person must hold to register. A refusal is shown at its group. A group the admin may not change is
-    drawn with the kit's sentence and never sent: Grants with its boxes disabled where $mayGrant is false,
+    drawn with the kit's sentence and never sent: Grants with its boxes disabled where $mayGrant is false (the admin may not call changeCertification),
     and each group with its heading and no box where the admin may see no certification. Roster is a
     choice among the roster types the API declares ($rosterTypes, or a ShownRefusal), by name: a new
     course starts on the standard roster, and a course keeps its own type chosen, a key no longer

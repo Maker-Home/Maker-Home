@@ -199,7 +199,7 @@ final class PersonCalendarFeedTest extends CalendarFeedsTestCase
     {
         $member = $this->member();
         [, $as] = $this->signedIn(person: $member);
-        [, $admin] = $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::EventsEventPurchaseDelete, Permission::EventsEventRegistrationCreate]);
+        [, $admin] = $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::EventsEventPurchaseDelete, Permission::EventsEventRegistrationCreate]);
         $path = '/api/v1/people/'.$member->public_id.'/calendarFeed/resetAddress';
 
         $this->callOperation('POST', $path, headers: $admin)->assertStatus(404)->assertJsonPath('error.code', 'notFound');

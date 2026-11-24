@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\NoShows;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\ApiClient\RegistrationBlockList;
 use App\ApiClient\RegistrationBlockStatus;
@@ -46,7 +45,7 @@ final readonly class BlockList
             routeName: self::ROUTE,
             operation: 'listRegistrationBlocks',
             filters: [
-                ListFilter::choice(self::STATUS, 'Status', NoShowWords::statuses(), PermissionKey::EventsRegistrationBlockView)->shownFromStart(),
+                ListFilter::choice(self::STATUS, 'Status', NoShowWords::statuses(), 'listRegistrationBlocks')->shownFromStart(),
             ],
             views: [
                 new BuiltInView('Waiting', [self::STATUS => RegistrationBlockStatus::Pending->value]),

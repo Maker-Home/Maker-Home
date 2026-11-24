@@ -51,12 +51,14 @@ final class SampleRecordInclude implements RecordInclude
     }
 
     /**
-     * Its permission.
+     * The permission it was made with, alone.
+     *
+     * @return list<Permission>
      */
     #[\Override]
-    public function permission(): Permission
+    public function permissions(): array
     {
-        return $this->permission;
+        return [$this->permission];
     }
 
     /**

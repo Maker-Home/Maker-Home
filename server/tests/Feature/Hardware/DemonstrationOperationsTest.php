@@ -4,8 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Hardware;
 
-use App\Enums\Catalogue\Area;
-use App\Enums\Catalogue\Level;
+use App\Enums\Catalogue\Permission;
 use App\Support\IntegrationKeys\IntegrationKeySettings;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\PersonFixture;
@@ -141,15 +140,15 @@ final class DemonstrationOperationsTest extends HardwareTestCase
     {
         $maker = $this->manager();
         $made = $this->reader($maker['headers']);
-        $viewer = $this->admin([Area::Access->value => Level::View]);
+        $viewer = $this->admin([Permission::AccessHardwareView]);
         $member = $this->callers->signedIn();
-        $path = '/api/v1/hardware/'.$made['id'].'/demonstration';
+        $base = '/api/v1/hardware/'.$made['id'];
 
-        foreach ([['PUT', ['name' => 'frontDoor']], ['DELETE', null]] as [$method, $body]) {
-            $this->callOperationFromRead($method, $path, $body)->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
-            $this->callOperationFromRead($method, $path, $body, $viewer['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'access.hardware.manage');
-            $this->callOperationFromRead($method, $path, $body, $member['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-            $this->callOperationFromRead($method, $path, $body, $this->withKey($made['key']))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        foreach ([['/startDemonstration', ['name' => 'frontDoor'], 'access.hardware.startDemonstration'], ['/endDemonstration', null, 'access.hardware.endDemonstration']] as [$verb, $body, $permission]) {
+            $this->callOperationFromRead('POST', $base.$verb, $body)->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
+            $this->callOperationFromRead('POST', $base.$verb, $body, $viewer['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', $permission);
+            $this->callOperationFromRead('POST', $base.$verb, $body, $member['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+            $this->callOperationFromRead('POST', $base.$verb, $body, $this->withKey($made['key']))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         }
         $this->assertSame(0, $this->changesAfterSetUp($made['id']));
     }

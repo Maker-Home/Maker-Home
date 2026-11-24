@@ -36,7 +36,7 @@ final class SystemStatusScreenTest extends SystemScreenTestCase
 
     public function test_the_page_asks_the_four_reads_on_opening_and_draws_a_system_that_is_well(): void
     {
-        $this->signInHolding(PermissionKey::SystemJobView, PermissionKey::SystemScheduledJobView, PermissionKey::SystemSearchStateView, PermissionKey::SystemBackupView, PermissionKey::SystemPluginFaultView, PermissionKey::SystemPluginSettingView);
+        $this->signInHolding(PermissionKey::SystemJobView, PermissionKey::SystemScheduledJobView, PermissionKey::SystemSearchStateView, PermissionKey::SystemBackupView, PermissionKey::SystemPluginFaultView, PermissionKey::SystemPluginSettingView, PermissionKey::SystemPluginView);
         $this->answer('GET', '/api/v1/systemStatus', 200, self::systemStatus());
         $this->answer('GET', '/api/v1/migrations', 200, ['items' => [self::migration(self::APPLIED)], 'nextCursor' => null]);
         $this->answer('GET', '/api/v1/searchState', 200, self::search(true, true, false, 4, 4));
@@ -131,7 +131,7 @@ final class SystemStatusScreenTest extends SystemScreenTestCase
 
     public function test_the_server_card_says_what_is_wrong_and_links_to_what_failed(): void
     {
-        $this->signInHolding(PermissionKey::SystemJobView, PermissionKey::SystemScheduledJobView, PermissionKey::SystemSearchStateView, PermissionKey::SystemBackupView, PermissionKey::SystemPluginFaultView, PermissionKey::SystemPluginSettingView);
+        $this->signInHolding(PermissionKey::SystemJobView, PermissionKey::SystemScheduledJobView, PermissionKey::SystemSearchStateView, PermissionKey::SystemBackupView, PermissionKey::SystemPluginView, PermissionKey::SystemPluginFaultView, PermissionKey::SystemPluginSettingView);
         $this->answer('GET', '/api/v1/systemStatus', 200, self::systemStatus(
             version: null,
             scheduler: ['lastRunStartedAt' => gmdate('Y-m-d\TH:i:s\Z', time() - 7200), 'stopped' => true, 'failedRunCount' => 3],
@@ -165,7 +165,7 @@ final class SystemStatusScreenTest extends SystemScreenTestCase
 
     public function test_the_server_card_says_what_has_not_happened_yet(): void
     {
-        $this->signInHolding(PermissionKey::SystemJobView, PermissionKey::SystemScheduledJobView, PermissionKey::SystemSearchStateView, PermissionKey::SystemBackupView, PermissionKey::SystemPluginFaultView, PermissionKey::SystemPluginSettingView);
+        $this->signInHolding(PermissionKey::SystemJobView, PermissionKey::SystemScheduledJobView, PermissionKey::SystemSearchStateView, PermissionKey::SystemBackupView, PermissionKey::SystemPluginView, PermissionKey::SystemPluginFaultView, PermissionKey::SystemPluginSettingView);
         $this->answer('GET', '/api/v1/systemStatus', 200, self::systemStatus(scheduler: ['lastRunStartedAt' => null, 'stopped' => true, 'failedRunCount' => 0], jobQueue: ['waitingCount' => 1, 'failedCount' => 0, 'oldestWaitingSince' => null, 'stuck' => false]));
         $this->answer('GET', '/api/v1/migrations', 200, ['items' => [], 'nextCursor' => null]);
         $this->answer('GET', '/api/v1/searchState', 200, self::search(false, false, false, 4, null));

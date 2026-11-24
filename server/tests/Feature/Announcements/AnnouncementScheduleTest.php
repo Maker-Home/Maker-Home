@@ -6,6 +6,7 @@ namespace Tests\Feature\Announcements;
 
 use App\Contracts\PermissionAnswer;
 use App\Enums\Broadcasts\BroadcastStatus;
+use App\Enums\Catalogue\Permission;
 use App\Models\Broadcasts\Broadcast;
 use App\Support\Announcements\AnnouncementText;
 use App\Support\System\SystemSettings;
@@ -64,14 +65,14 @@ final class AnnouncementScheduleTest extends AnnouncementsTestCase
         $this->assertSame($startsAt->format('Uu'), $this->announcement($id)->starts_at->format('Uu'));
     }
 
-    public function test_a_changer_no_longer_allowed_to_send_to_every_list_is_refused_and_nothing_changes(): void
+    public function test_a_changer_no_longer_allowed_to_change_announcements_is_refused_and_nothing_changes(): void
     {
         [, $as] = $this->signedIn(self::ADMIN);
         [, $limited] = $this->limitedSender($this->lists->subscribed());
         $id = (string) $this->announce($as, ['channels' => ['email'], 'startsAt' => $this->moment($this->now()->addDays(2))])->assertStatus(201)->json('id');
         $path = '/api/v1/announcements/'.$id;
         $this->callOperationFromRead('PATCH', $path, ['title' => 'Notice changed'], $limited)->assertStatus(404);
-        $permissions = new LapsingPermissionAnswer($this->app->make(PermissionAnswer::class));
+        $permissions = new LapsingPermissionAnswer($this->app->make(PermissionAnswer::class), Permission::MessagesAnnouncementEdit);
         $this->app->instance(PermissionAnswer::class, $permissions);
         // A change that leaves the broadcast alone is asked the permission by the layer alone: count how often.
         $this->callOperationFromRead('PATCH', $path, ['websiteVisibility' => 'everyone'], $as)->assertStatus(200);

@@ -7,8 +7,10 @@
     separate address (App\Support\Admin\PersonEmails); otherwise Email is the address the read gave. The
     address they set carries whether it is confirmed. What the import source is in charge of is marked
     Imported (MIG-25); the date of birth is drawn where $birthShown. Edit opens the one form that changes
-    them, the person's one Edit, in a modal, for a caller who may change any of its groups ($mayEdit). Beside an email address not confirmed, one button sends the confirming link again,
-    with the idempotency key $emailLinkKey (SEC-14), for a caller who may change the details ($mayUpdate).
+    them, the person's one Edit, in a modal, for a caller who may make any call of its fields (changePerson, setPersonLegalName,
+    changePersonDateOfBirth, setPersonProfileFields and the photos' calls), drawn disabled where they may
+    make none. Beside an email address not confirmed, one button sends the confirming link again, with the
+    idempotency key $emailLinkKey (SEC-14), for a caller who may send it (sendEmailConfirmationLink).
     Each is drawn disabled for a caller without its permission. The card is the part personDetails, and
     each acts in place (ShowPerson::DETAILS, ShowPerson::EMAIL), its refusal drawn in the card.
 
@@ -41,7 +43,7 @@
 <section id="personDetails" data-mh-part class="card" aria-labelledby="detailsTitle" data-testid="details">
     <div class="card-header">
         <h2 class="card-title" id="detailsTitle">Details</h2>
-        <div class="card-actions"><x-permitted-action :when="$mayEdit" label="Edit" testid="editDetails"><a class="btn btn-outline-primary" href="{{ route('admin.people.details.edit', ['personId' => $person->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\People\ShowPerson::DETAILS }}" data-testid="editDetails">Edit</a></x-permitted-action></div>
+        <div class="card-actions"><x-permitted-action operation="changePerson|setPersonLegalName|changePersonDateOfBirth|setPersonProfileFields|setPersonPhoto|removePersonPhoto|setPersonPrivatePhoto" :relationships="$relationships" label="Edit" testid="editDetails"><a class="btn btn-outline-primary" href="{{ route('admin.people.details.edit', ['personId' => $person->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\People\ShowPerson::DETAILS }}" data-testid="editDetails">Edit</a></x-permitted-action></div>
     </div>
     <div class="card-body">
         @include('admin.shared.formRefusal', ['form' => 'emailLink'])
@@ -73,7 +75,7 @@
                             @endif
                             @if ($person->email !== null && $person->emailConfirmed === false)
                                 <div class="mt-2">
-                                    <x-permitted-action :when="$mayUpdate" label="Resend confirmation email" testid="emailLink" small>
+                                    <x-permitted-action operation="sendEmailConfirmationLink" :relationships="$relationships" label="Resend confirmation email" testid="emailLink" small>
                                         <form method="post" action="{{ route('admin.people.emailLink', ['personId' => $person->id]) }}" data-mh-target="{{ \App\Http\Controllers\Admin\People\ShowPerson::EMAIL }}" data-testid="emailLink">
                                             @csrf
                                             <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $emailLinkKey }}">

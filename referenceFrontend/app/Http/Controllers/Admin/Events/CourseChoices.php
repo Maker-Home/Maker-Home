@@ -6,7 +6,6 @@ namespace App\Http\Controllers\Admin\Events;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\CourseList;
-use App\ApiClient\PermissionKey;
 use App\Services\Admin\CurrentPerson;
 use App\Support\Admin\Lists\RecordChoices;
 
@@ -36,7 +35,7 @@ final readonly class CourseChoices implements RecordChoices
     #[\Override]
     public function choices(): ?array
     {
-        if (! $this->access->holds(PermissionKey::EventsCourseView, PermissionKey::EventsCourseMineView)) {
+        if (! $this->access->mayCall('listCourses')) {
             return null;
         }
         $courses = $this->api->listCourses(limit: self::COURSES);

@@ -76,7 +76,7 @@ final class PersonProfileFieldsTest extends PersonProfileTestCase
 
     public function test_an_admin_reads_and_sets_the_values_only_admins_see(): void
     {
-        [, $as] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersPersonEdit, Permission::MembersPersonSendEmailConfirmationLink]);
+        [, $as] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersPersonEdit]);
         $person = $this->people->person();
         $notes = $this->field(ProfileFieldVisibility::Admin, inWebsiteDirectory: false);
 

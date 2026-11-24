@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Memberships;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
@@ -50,8 +49,7 @@ final readonly class ListPlans
         return new Response($this->views->make('admin.memberships.plans', [
             'plans' => $plans,
             'cursor' => $cursor,
-            'mayManage' => $this->access->holds(PermissionKey::MoneyPlanManage),
-            'mayListPeople' => $this->access->holds(PermissionKey::MembersPersonList),
+            'mayListPeople' => $this->access->mayCall('listPeople'),
         ])->render());
     }
 }

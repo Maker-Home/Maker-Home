@@ -28,10 +28,10 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\ApiTestCase;
-use Tests\Support\Api\Operations\AimSample;
-use Tests\Support\Api\Operations\AimSampleRequest;
-use Tests\Support\Api\Operations\SampleFormRequest;
-use Tests\Support\Api\Operations\TakeSampleForm;
+use Tests\Support\Api\People\AimSample;
+use Tests\Support\Api\People\AimSampleRequest;
+use Tests\Support\Api\People\SampleFormRequest;
+use Tests\Support\Api\People\TakeSampleForm;
 use Tests\Support\Api\SampleBook;
 use Tests\Support\Api\SampleOperations;
 use Tests\Support\Api\SampleRecord;
@@ -75,12 +75,12 @@ final class BodyAsSentTest extends ApiTestCase
         $callers->accept('member', new Caller(CredentialType::Token, $memberId, $ids->next(), [TokenScope::Everything]));
         $this->app->instance(CallerIdentifier::class, $callers);
         $permissions = new ScriptedPermissionAnswer;
-        $permissions->hold($memberId, Permission::MembersPersonUpdate);
+        $permissions->hold($memberId, Permission::SystemGlobalAdmin);
         $permissions->reach($memberId, $this->sample->id);
         $this->app->instance(PermissionAnswer::class, $permissions);
         $this->asMember = ['Authorization' => 'Bearer member'];
 
-        $declared = [CheckPermission::using(Permission::MembersPersonUpdate), RateLimit::using(RateLimitClass::SignedInMember), CheckReauthentication::using(Reauthentication::None), CheckScope::using(TokenScope::Everything)];
+        $declared = [CheckPermission::allPermissions(), RateLimit::using(RateLimitClass::SignedInMember), CheckReauthentication::using(Reauthentication::None), CheckScope::using(TokenScope::Everything)];
         Route::prefix('api/v1')->middleware(OperationDeclarations::GROUP)->group(static function () use ($declared): void {
             Route::post('/samples/{sampleId}/aims', AimSample::class)->middleware([...$declared, CountTarget::field('code')]);
             Route::get('/samples/{sampleId}/aims', AimSample::class)->middleware($declared);

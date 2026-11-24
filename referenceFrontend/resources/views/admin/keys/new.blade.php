@@ -1,6 +1,6 @@
 {{--
     The form that makes an integration key (App\Http\Controllers\Admin\Keys\ShowNewIntegrationKey): its
-    name, its permissions from the catalogue, grouped by area and each named by its meaning, its end and
+    name, its permissions in the permissions component ($grid), a tick box form with no Advanced, its end and
     how long it may go unused before a warning. It is a form's own page (<x-modal-page>): the list opens
     it in a modal, and it is a page of its own with script off. The key it makes is never shown here, nor
     in the modal: the form is marked shown once (`shownOnce`, data-mh-shown-once), so the browser sends it
@@ -9,64 +9,49 @@
 
     The permissions are every one a role can give. One the maker's roles do not give them for every
     record (not in $given, the keys they do; null where their permissions could not be read, when none is
-    held back) is drawn disabled, with words that say so. The words over the permissions say what a key can
+    held back) is drawn disabled, "Your roles don't give you this." The words over the permissions say what a key can
     do, and those under the end that a key that can see personal data needs one. A refusal of the API is
     drawn beside the field it names.
 
-    The mark of a first-party frontend ($mark, null where the catalogue does not hold it) stands apart,
-    under the words that say such a key can sign people in, and is offered only beside the apps it may
-    serve ($clients). Where the caller may not list them ($clientsRefused), the box and the app's field are
-    drawn disabled, with the kit's sentence, and the form says to ask a system admin.
+    The mark of a first-party frontend ($mark, null where the catalogue does not hold it) is ticked under
+    System, Also; beside it here the words that say such a key can sign people in, and the app it serves
+    ($clients). Where no app is registered, or the caller may not list them ($clientsRefused), the mark is
+    drawn disabled in the component with words that say why ($closed), the app's field disabled with the
+    kit's sentence, and the form says to ask a system admin.
 
     Allowed networks (admin.keys.networks) names the building network, the key's own IP addresses and
     ranges, or both; left blank, the key is used from any network. It is drawn disabled, with the kit's
     sentence, where $mayManage says the person may not make keys.
 --}}
-@use('App\Support\Admin\Words')
 @php
     $refused = app(\App\Services\Admin\AdminFeedback::class)->refusal();
     $chosen = old('permissions', []);
-    $chosen = is_array($chosen) ? $chosen : [];
-    $byArea = [];
-    foreach ($permissions as $permission) {
-        $byArea[Words::of($permission->area)][] = $permission;
-    }
+    $chosen = is_array($chosen) ? array_values(array_filter($chosen, is_string(...))) : [];
+    // A new key holds nothing yet: what comes back after a refusal is what was ticked, less what the maker
+    // can't give, so nothing they lack is kept and sent again.
+    $chosen = array_values(array_filter($chosen, static fn (string $key): bool => ($given === null || in_array($key, $given, true)) && ! isset($closed[$key])));
 @endphp
-<x-layouts.admin title="New API key" width="reading">
-    <x-modal-page title="New API key" id="newKey" testid="keyForm" save="Create the key" shown-once
+<x-layouts.admin title="New API key">
+    <x-slot:scripts>
+        <script src="/assets/permissions.js?v={{ (int) filemtime(public_path('assets/permissions.js')) }}" defer></script>
+    </x-slot:scripts>
+    <x-modal-page title="New API key" id="newKey" testid="keyForm" save="Create the key" shown-once width="full"
                   :back="route('admin.keys.index')"
                   :action="route('admin.keys.make')"
                   :refusal="$refused">
         <x-slot:line>You may be asked to confirm it is you. The key is shown once, on the next page.</x-slot:line>
+        <div>
         <div class="mb-3">
             <label class="form-label required" for="keyName">Name</label>
             <input type="text" @class(['form-control', 'is-invalid' => $refused?->concerns('name')]) id="keyName" name="name" value="{{ old('name', '') }}" required maxlength="100" aria-describedby="keyNameError">
             <x-admin.field-error field="name" id="keyNameError" />
         </div>
-        <fieldset class="mb-3" aria-describedby="keyPermissionsHint keyPermissionsError">
-            <legend class="form-label required">Permissions</legend>
+        <div class="mb-3" data-testid="keyPermissions">
+            <p class="form-label required mb-1">Permissions</p>
             <div class="form-hint mb-2" id="keyPermissionsHint">A key can do whatever its permissions allow, payments included, except make tokens or keys. You can give it only permissions you have.</div>
-            @foreach ($byArea as $area => $inArea)
-                <div class="mb-2" role="group" aria-label="{{ $area }}">
-                    <div class="fw-bold mb-1">{{ $area }}</div>
-                    @foreach ($inArea as $permission)
-                        @php($notGiven = $given !== null && ! in_array($permission->key, $given, true))
-                        <label class="form-check">
-                            @if ($notGiven)
-                                <input class="form-check-input" type="checkbox" value="{{ $permission->key }}" disabled aria-describedby="keyNotGiven-{{ $loop->parent->index }}-{{ $loop->index }}" data-testid="permissionNotGiven">
-                            @else
-                                <input class="form-check-input" type="checkbox" name="permissions[]" value="{{ $permission->key }}" @checked(in_array($permission->key, $chosen, true))>
-                            @endif
-                            <span class="form-check-label">{{ $permission->meaning }}@if ($permission->readsPersonalData) <span class="badge bg-warning-lt">Can see personal data</span>@endif</span>
-                            @if ($notGiven)
-                                <span class="form-hint d-block" id="keyNotGiven-{{ $loop->parent->index }}-{{ $loop->index }}">Your roles don't give you this.</span>
-                            @endif
-                        </label>
-                    @endforeach
-                </div>
-            @endforeach
+            <x-permissions :grid="$grid" id="keyPermissionsGrid" :given="$chosen" :holds="$given" :closed="$closed" name="permissions" testid="keyPermissionsGrid" />
             <x-admin.field-error field="permissions" id="keyPermissionsError" />
-        </fieldset>
+        </div>
         @if ($mark !== null)
             <fieldset class="mb-3" aria-describedby="keyMarkWarning keyClientError" data-testid="keyMark">
                 <legend class="form-label">Signing people in</legend>
@@ -74,10 +59,7 @@
                     This is for a site that shows its own sign-in page. That site sees every password and code people type there. Tick it only for a site you run yourselves.
                 </div>
                 @if ($clients !== [])
-                    <label class="form-check">
-                        <input class="form-check-input" type="checkbox" name="permissions[]" value="{{ $mark->key }}" @checked(in_array($mark->key, $chosen, true))>
-                        <span class="form-check-label">Let this key sign people in</span>
-                    </label>
+                    <p class="mb-2">To let this key sign people in, tick "{{ $mark->words }}" under System, then choose the app.</p>
                     <label class="form-label mt-2" for="keyClient">The app it is for</label>
                     <select @class(['form-select', 'is-invalid' => $refused?->concerns('clientId')]) id="keyClient" name="clientId" aria-describedby="keyClientHint keyClientError">
                         <option value="" @selected(old('clientId', '') === '')>None: this key signs nobody in</option>
@@ -85,13 +67,9 @@
                             <option value="{{ $client->id }}" @selected(old('clientId', '') === $client->id)>{{ $client->name }}</option>
                         @endforeach
                     </select>
-                    <div class="form-hint" id="keyClientHint">Choose an app only if you ticked the box above. The key works for that app only, and that cannot be changed. Removing the app revokes the key.</div>
+                    <div class="form-hint" id="keyClientHint">Choose an app only if you ticked it. The key works for that app only, and that cannot be changed. Removing the app revokes the key.</div>
                     <x-admin.field-error field="clientId" id="keyClientError" />
                 @elseif ($clientsRefused)
-                    <label class="form-check">
-                        <input class="form-check-input" type="checkbox" disabled>
-                        <span class="form-check-label">Let this key sign people in</span>
-                    </label>
                     <label class="form-label mt-2" for="keyClient">The app it is for</label>
                     <select class="form-select" id="keyClient" disabled aria-describedby="keyClientHint" data-testid="keyClient">
                         <option value="">None: this key signs nobody in</option>
@@ -111,5 +89,6 @@
         </div>
         @include('admin.keys.every', ['every' => old('heartbeatIntervalSeconds', ''), 'refused' => $refused])
         @include('admin.keys.networks', ['networks' => \App\Support\Admin\KeyNetworks::drawn(request(), new \App\Support\Admin\KeyNetworks(false, [])), 'refused' => $refused, 'field' => 'allowedNetworks.ranges', 'disabled' => ! $mayManage])
+        </div>
     </x-modal-page>
 </x-layouts.admin>

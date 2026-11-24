@@ -5,9 +5,8 @@ declare(strict_types=1);
 namespace Tests\Feature\Certifications;
 
 use App\Contracts\Permissions\SystemAdmins;
-use App\Enums\Catalogue\Area as PermissionArea;
 use App\Enums\Catalogue\HookName;
-use App\Enums\Catalogue\Level;
+use App\Enums\Catalogue\Permission;
 use App\Enums\Certifications\GrantMethod;
 use App\Enums\Certifications\RenewalMethod;
 use App\Enums\Permissions\GivenWithin;
@@ -21,7 +20,6 @@ use App\Services\Certifications\Certifications;
 use App\Support\ActedBy;
 use App\Support\Certifications\CertificationFacts;
 use App\Support\Certifications\CertificationPermissionSet;
-use App\Support\Permissions\AreaLevels;
 use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
@@ -54,7 +52,7 @@ final class CertificationPermissionsNoticeTest extends NotificationsTestCase
         $certification = $this->certificationHeldBy($holder);
         $before = count($this->hooks->announced);
 
-        $set = new CertificationPermissionSet(new AreaLevels([...array_map(static fn (): Level => Level::None, array_flip(array_map(static fn (PermissionArea $area): string => $area->value, PermissionArea::cases()))), 'events' => Level::View]), [], GivenWithin::Everywhere);
+        $set = new CertificationPermissionSet([Permission::EventsEventView], GivenWithin::Everywhere);
         $this->assertInstanceOf(Certification::class, DB::transaction(fn (): Certification|Refusal => $this->app->make(CertificationPermissions::class)->set($certification, $set, ActedBy::person($changer))));
         $announced = array_slice($this->hooks->announced, $before);
         $this->assertCount(1, $announced);

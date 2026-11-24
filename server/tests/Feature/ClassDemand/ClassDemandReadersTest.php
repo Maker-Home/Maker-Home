@@ -139,7 +139,7 @@ final class ClassDemandReadersTest extends ClassDemandTestCase
             foreach (['needsTeacher=true', 'notMeetingDemand=false'] as $filter) {
                 $before = $this->refusalsCounted();
                 $refused = $this->callOperation('GET', '/api/v1/courses?'.$filter, headers: $as)->assertStatus(403)
-                    ->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', Permission::EventsDemandView, Permission::EventsDemandMineView->value);
+                    ->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', Permission::EventsDemandView->value);
                 $this->assertAnswersAsDeclared($refused);
                 $this->assertSame($before + 1, $this->refusalsCounted());
             }

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Feature\Access;
 
 use App\Enums\Catalogue\Area;
-use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Events\EventPlaceType;
 use App\Models\Areas\Area as Place;
@@ -95,7 +94,7 @@ final class InstructorFirstCheckTest extends AreasTestCase
     public function test_an_outside_door_that_waits_opens_once_an_instructor_of_the_class_is_let_in_there_inside_the_window(): void
     {
         $this->travelTo(CarbonImmutable::now()->utc()->startOfDay()->addDay()->addHours(12));
-        $admin = $this->admin([Area::Access->value => Level::Manage]);
+        $admin = $this->admin(self::everyPermissionOf([Area::Access]));
         $outside = $this->area($admin['headers']);
         $inner = $this->area($admin['headers'], $outside);
         $atOutside = $this->readerAt($admin['headers'], 'area', $outside);
@@ -146,7 +145,7 @@ final class InstructorFirstCheckTest extends AreasTestCase
     public function test_a_tool_that_waits_opens_once_an_instructor_of_the_class_starts_a_session_on_it_or_checks_the_person_in(): void
     {
         $this->travelTo(CarbonImmutable::now()->utc()->startOfDay()->addDay()->addHours(12));
-        $admin = $this->admin([Area::Access->value => Level::Manage]);
+        $admin = $this->admin(self::everyPermissionOf([Area::Access]));
         $room = $this->area($admin['headers']);
         $tool = $this->tool($admin['headers'], $room);
         $atTool = $this->readerAt($admin['headers'], 'tool', $tool);
@@ -207,7 +206,7 @@ final class InstructorFirstCheckTest extends AreasTestCase
 
     public function test_a_members_registration_asks_the_address_at_a_door_and_says_it_before_the_instructor(): void
     {
-        $admin = $this->admin([Area::Access->value => Level::Manage]);
+        $admin = $this->admin(self::everyPermissionOf([Area::Access]));
         $door = $this->area($admin['headers']);
         $tool = $this->tool($admin['headers'], $door);
         $atDoor = $this->readerAt($admin['headers'], 'area', $door);
@@ -240,7 +239,7 @@ final class InstructorFirstCheckTest extends AreasTestCase
 
     public function test_the_statements_of_the_check_and_of_the_reader_stay_fixed_with_one_registration_and_with_many(): void
     {
-        $admin = $this->admin([Area::Access->value => Level::Manage]);
+        $admin = $this->admin(self::everyPermissionOf([Area::Access]));
         $outside = $this->area($admin['headers']);
         $atOutside = $this->readerAt($admin['headers'], 'area', $outside);
         $start = CarbonImmutable::now()->utc()->addHours(3)->startOfMinute();

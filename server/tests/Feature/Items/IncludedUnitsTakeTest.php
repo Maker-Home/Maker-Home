@@ -122,7 +122,7 @@ final class IncludedUnitsTakeTest extends IncludedUnitsTestCase
         $plan = $this->fixture->plan();
         $item = $this->including($plan, 2);
         [$member] = $this->onPlan($plan);
-        [$admin, $as] = $this->signedIn([Permission::MembersRecurringItemCreate, Permission::MoneyInvoicePay, Permission::MoneyCheckoutCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MoneyAccountView]);
+        [$admin, $as] = $this->signedIn([Permission::MembersRecurringItemCreate, Permission::MoneyInvoicePay, Permission::MoneyCheckoutCreate, Permission::MembersPersonView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MoneyAccountView]);
 
         $this->callOperation('POST', '/api/v1/recurringItems', ['personId' => $member->public_id, 'itemPriceId' => $this->yearly($item)->public_id], [...$as, 'Idempotency-Key' => 'assign-'.$this->unknownId()->value])
             ->assertStatus(202)->assertJsonPath('charge', null)->assertJsonPath('recurringItem.includedWith.plan.id', $plan->public_id);

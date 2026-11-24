@@ -28,7 +28,7 @@ use Tests\Support\PageCells;
 final class InvoicesScreensTest extends AdminScreenTestCase
 {
     /** Everything the treasurer does with invoices. */
-    private const array TREASURER = ['money.invoice.view', 'money.invoice.view', 'money.invoice.create', 'money.invoice.adjust', 'money.invoice.pay', 'money.checkout.create', 'money.invoice.recordOutsidePayment', 'money.payment.view', 'money.charge.view', 'money.refundOrder.view', 'money.account.view'];
+    private const array TREASURER = ['money.invoice.view', 'money.invoice.view', 'money.invoice.create', 'money.invoiceAdjustment.create', 'money.invoice.pay', 'money.checkout.create', 'money.payment.create', 'money.payment.view', 'money.charge.view', 'money.refundOrder.view', 'money.account.view'];
 
     /** The organization's time zone in the tests of days, so a day and the moment it begins differ. */
     private const string ZONE = 'America/New_York';
@@ -204,7 +204,7 @@ final class InvoicesScreensTest extends AdminScreenTestCase
             'state' => 'partPaid', 'paid' => M::money(1000), 'owed' => M::money(500), 'tax' => M::money(105),
             'lines' => [M::invoiceLine('line', 1500, ['paid' => M::money(1000), 'owed' => M::money(500), 'state' => 'partPaid', 'adjusted' => M::money(0),
                 'taxes' => [['id' => A::id('tax'), 'etag' => '"r12cfac1f7545610d3b46fe9899f155cd"', 'name' => 'Sales tax', 'rateMillionths' => 70000, 'amount' => M::money(105)]],
-                'adjustments' => [['id' => A::id('adjust'), 'etag' => '"r076d36eaab9888adf59c4efd946edf82"', 'type' => 'waive', 'amount' => M::money(200), 'reason' => 'Already cracked.', 'createdAt' => A::MOMENT]]])],
+                'adjustments' => [['id' => A::id('adjust'), 'etag' => '"r076d36eaab9888adf59c4efd946edf82"', 'invoiceId' => A::id('invoice'), 'lineId' => A::id('line'), 'type' => 'waive', 'amount' => M::money(200), 'reason' => 'Already cracked.', 'createdAt' => A::MOMENT]]])],
             'payments' => [['paymentId' => A::id('payment'), 'reference' => 'P-PAYMEN', 'method' => 'cash', 'receivedOn' => M::DAY, 'amount' => M::money(1000)]],
         ]));
 
@@ -242,6 +242,18 @@ final class InvoicesScreensTest extends AdminScreenTestCase
         $this->assertControlsDisabledNotLeftOut('/admin/invoices/'.A::id('invoice'), [PermissionKey::MoneyInvoiceView], function (): void {
             $this->api->answer('GET', '/api/v1/invoices/'.A::id('invoice'), 200, M::invoice('invoice', ['owed' => M::money(500)]));
         });
+    }
+
+    public function test_the_payer_of_an_invoice_owed_is_offered_the_charge_without_the_permission(): void
+    {
+        $this->signInHolding(['money.invoice.view']);
+        $own = ['id' => $this->personId, 'etag' => self::SAMPLE_TAG, 'name' => self::ACCOUNT_NAME];
+        $this->api->answer('GET', '/api/v1/invoices/'.A::id('invoice'), 200, M::invoice('invoice', ['owed' => M::money(500), 'payer' => $own]));
+
+        $page = $this->get('/admin/invoices/'.A::id('invoice'))->assertOk();
+
+        $page->assertSee('<details class="mh-confirm-action" id="chargeInvoice"', false);
+        self::assertControlDisabled($page, 'recordPayment');
     }
 
     public function test_an_invoice_that_passed_to_a_new_payer_says_who_it_was_raised_for_and_who_owes_it_now(): void
@@ -500,9 +512,9 @@ final class InvoicesScreensTest extends AdminScreenTestCase
         $form = $this->get('/admin/invoices/'.A::id('invoice').'/lines/'.A::id('line').'/adjust');
         $form->assertSee('Adjust A replaced saw blade')->assertSee('It charges $15.00, and $15.00 is still owed.')->assertSeeInOrder(['Waive it', 'Void it', 'Amount, in USD', 'Reason', 'Adjust the line']);
 
-        $path = '/api/v1/invoices/'.A::id('invoice').'/adjust';
-        $this->sendThroughReauthentication('POST', $path, 201, M::invoice('invoice'), '/admin/invoices/'.A::id('invoice').'/lines/'.A::id('line').'/adjust', 'POST', '/admin/invoices/'.A::id('invoice').'/lines/'.A::id('line').'/adjustments',
-            ['type' => 'void', 'amount' => '15', 'reason' => 'Charged twice.', 'currency' => 'USD', 'idempotencyKey' => str_repeat('d', 32)], 'adjustInvoice', ['invoiceId' => A::id('invoice')]);
+        $path = '/api/v1/invoices/'.A::id('invoice').'/adjustments';
+        $this->sendThroughReauthentication('POST', $path, 201, M::adjustment('adjustment', 'invoice', 'line', 'void', 1500), '/admin/invoices/'.A::id('invoice').'/lines/'.A::id('line').'/adjust', 'POST', '/admin/invoices/'.A::id('invoice').'/lines/'.A::id('line').'/adjustments',
+            ['type' => 'void', 'amount' => '15', 'reason' => 'Charged twice.', 'currency' => 'USD', 'idempotencyKey' => str_repeat('d', 32)], 'createInvoiceAdjustment', ['invoiceId' => A::id('invoice')]);
 
         $this->assertSame(['type' => 'void', 'lineId' => A::id('line'), 'amount' => ['amount' => 1500, 'currency' => 'USD'], 'reason' => 'Charged twice.'], $this->api->callsTo('POST', $path)[1]['body']);
         $this->assertSame('The amount is voided.', session('admin.done'));
@@ -514,7 +526,7 @@ final class InvoicesScreensTest extends AdminScreenTestCase
         $this->api->fallback('GET', '/api/v1/invoices/'.A::id('invoice'), 200, M::invoice('invoice'));
         $this->get('/admin/invoices/'.A::id('invoice').'/lines/'.A::id('nothing').'/adjust')->assertNotFound();
 
-        $this->api->answer('POST', '/api/v1/invoices/'.A::id('invoice').'/adjust', 409, A::refusal('refundUnderWay', 'A refund of this line is under way. Adjust it once the refund is settled.'));
+        $this->api->answer('POST', '/api/v1/invoices/'.A::id('invoice').'/adjustments', 409, A::refusal('refundUnderWay', 'A refund of this line is under way. Adjust it once the refund is settled.'));
         $this->assertBackWithRefusal($this->post('/admin/invoices/'.A::id('invoice').'/lines/'.A::id('line').'/adjustments', ['type' => 'void', 'amount' => '1', 'reason' => 'x', 'currency' => 'USD']),
             '/admin/invoices/'.A::id('invoice').'/lines/'.A::id('line').'/adjust', 'A refund of this line is under way. Adjust it once the refund is settled.');
     }
@@ -526,7 +538,7 @@ final class InvoicesScreensTest extends AdminScreenTestCase
         $form = $this->get('/admin/invoices/'.A::id('invoice').'/payment');
         $form->assertSeeInOrder(['Record a payment on invoice I-INVOIC', '$15.00 is owed', 'Cash', 'Check', 'Bank transfer', 'Amount, in USD', 'The day it was received', 'Note', 'Record the payment'])->assertSee('value="15.00"', false);
 
-        $path = '/api/v1/invoices/'.A::id('invoice').'/recordOutsidePayment';
+        $path = '/api/v1/invoices/'.A::id('invoice').'/payments';
         $this->sendThroughReauthentication('POST', $path, 201, M::payment('recorded', ['method' => 'check']), '/admin/invoices/'.A::id('invoice').'/payment', 'POST', '/admin/invoices/'.A::id('invoice').'/outsidePayments',
             ['method' => 'check', 'amount' => '15.00', 'receivedOn' => '2030-01-14', 'note' => 'Check 1042.', 'currency' => 'USD', 'idempotencyKey' => str_repeat('e', 32)], 'recordOutsidePayment', ['invoiceId' => A::id('invoice')]);
 
@@ -541,7 +553,7 @@ final class InvoicesScreensTest extends AdminScreenTestCase
 
         $this->assertBackWithRefusal($this->post('/admin/invoices/'.A::id('invoice').'/outsidePayments', ['amount' => '15', 'currency' => 'USD']), '/admin/invoices/'.A::id('invoice').'/payment',
             'Nothing was sent. Correct the fields marked.', 'outsidePayment-receivedOn');
-        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/invoices/'.A::id('invoice').'/recordOutsidePayment'));
+        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/invoices/'.A::id('invoice').'/payments'));
     }
 
     /**
@@ -556,7 +568,7 @@ final class InvoicesScreensTest extends AdminScreenTestCase
         return [
             'id' => A::id($word),
             'etag' => '"r0c3cb848dcc14bf0a8246b7740719a95"', 'reportKey' => 'invoiceList', 'name' => 'Unpaid and late', 'groupBy' => null, 'parameters' => $parameters,
-            'sort' => null, 'shared' => true, 'madeBy' => null, 'yours' => ['mayChange' => true], 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT,
+            'sort' => null, 'shared' => true, 'madeBy' => null, 'yours' => ['mayChange' => true, 'mayRemove' => true], 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT,
         ];
     }
 

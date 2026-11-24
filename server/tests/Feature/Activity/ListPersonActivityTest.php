@@ -51,9 +51,9 @@ final class ListPersonActivityTest extends MembershipsTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->scans = new FakeActivitySource(ActivityType::Scan, Permission::AccessRecordView, asksReauthentication: true);
-        $this->messages = new FakeActivitySource(ActivityType::Message, Permission::MessagesMessageView, Permission::MessagesMessageMineView);
-        $this->payments = new FakeActivitySource(ActivityType::Payment, Permission::MoneyPaymentView);
+        $this->scans = new FakeActivitySource(ActivityType::Scan, [Permission::AccessAccessRecordView], asksReauthentication: true);
+        $this->messages = new FakeActivitySource(ActivityType::Message, [Permission::MessagesMessageView, Permission::MessagesMessageMineView]);
+        $this->payments = new FakeActivitySource(ActivityType::Payment, [Permission::MoneyPaymentView, Permission::MoneyPaymentMineView]);
         // A registry of the test's own sources alone, in place of the one the parts filled.
         $sources = new ActivitySources;
         $this->app->instance(ActivitySources::class, $sources);

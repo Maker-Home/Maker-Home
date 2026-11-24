@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Certifications;
 
-use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Courses\RosterScope;
 use App\Enums\Requirements\CredentialAccepts;
@@ -50,7 +49,7 @@ final class InstructorPersonRequirementsTest extends StudentsTestCase
         $this->assertInstanceOf(Certification::class, $this->app->make(Certifications::class)->change($orientation, new CertificationChange(requirements: [new RequirementToSet(RequirementType::IdentityCheck)])));
         $guide = $this->member(null);
         $this->teach($event, [$guide]);
-        $this->carries($course, ['certifications' => Level::Edit], []);
+        $this->carries($course, [Permission::CertificationsCertificationView, Permission::CertificationsCertificationHoldingCreate, Permission::CertificationsCertificationHoldingView]);
         $waiting = $this->member(null);
         $registrant = $this->member(null);
         $this->registered($event, $registrant);
@@ -77,7 +76,7 @@ final class InstructorPersonRequirementsTest extends StudentsTestCase
         ])));
         $guide = $this->member(null);
         $this->teach($event, [$guide]);
-        $this->carries($course, [], [Permission::MembersIdentityCheckCreate, Permission::MembersIdentityCheckView]);
+        $this->carries($course, [Permission::MembersIdentityCheckCreate, Permission::MembersIdentityCheckView]);
         $waiting = $this->member(null);
         $completed = $this->member(null);
         $this->holds($completed, $orientation);
@@ -107,7 +106,7 @@ final class InstructorPersonRequirementsTest extends StudentsTestCase
         ]));
         $guide = $this->member(null);
         $this->teach($event, [$guide]);
-        $this->carries($course, [], [Permission::MembersIdentityCheckCreate, Permission::MembersIdentityCheckView]);
+        $this->carries($course, [Permission::MembersIdentityCheckCreate, Permission::MembersIdentityCheckView]);
         $waiting = $this->member(null);
 
         $tool = $this->callOperation('GET', '/api/v1/people/'.$waiting->public_id.'/requirements', headers: $this->live($guide))->assertStatus(200);
@@ -124,7 +123,7 @@ final class InstructorPersonRequirementsTest extends StudentsTestCase
         $guide = $this->member(null);
         $this->teach($event, [$guide]);
         $this->teach($other, [$guide]);
-        $this->carries($course, [], [Permission::MembersIdentityCheckCreate, Permission::MembersIdentityCheckView]);
+        $this->carries($course, [Permission::MembersIdentityCheckCreate, Permission::MembersIdentityCheckView]);
         $waiting = $this->member(null);
         $as = $this->live($guide);
 

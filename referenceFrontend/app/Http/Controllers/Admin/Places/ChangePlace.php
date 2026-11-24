@@ -9,7 +9,6 @@ use App\ApiClient\AgeLine;
 use App\ApiClient\ApiClient;
 use App\ApiClient\HardwareLocationType;
 use App\ApiClient\Omitted;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\ApiClient\RefusalError;
@@ -54,8 +53,8 @@ use Illuminate\Http\Request;
  *    and so is an area's Inside left at Nothing, and an address left empty. A tool's area is not sent for a
  *    person who may not see areas: the form draws it in words.
  *
- * Every group asks the permission to manage tools, or areas: the form draws every group and Save disabled
- * for anyone without it, so nothing of them arrives, and what is posted anyway is not read. A group posted
+ * Every group is read only where the person may call changeTool, or changeArea: the form draws every group
+ * and Save disabled for anyone who may not, so nothing of them arrives, and what is posted anyway is not read. A group posted
  * without what it was drawn with is not sent, never read as cleared. A time limit that is not a whole
  * number, a band with no line of the three, or a row whose day is none of the seven is refused before
  * anything is sent. A refusal with nothing saved yet comes back to the form in the server's words, with what
@@ -124,13 +123,13 @@ final readonly class ChangePlace
             return $rows;
         }
         $tool = $type === HardwareLocationType::Tool;
-        $manages = $this->access->holds($tool ? PermissionKey::AccessToolManage : PermissionKey::AccessAreaManage);
+        $manages = $this->access->mayCall(Places::operation('change', $type));
         $minutes = $manages && $tool ? FormInput::wholeNumberOf(trim(FormInput::text($request, SavePlace::SESSION_MINUTES))) : null;
         if ($manages && $tool && $minutes === null) {
             return SavePlace::notWholeMinutes($request, $this->feedback, $backTo);
         }
         // A tool's area is chosen only by a person who may see areas; for anyone else it is drawn in words and kept.
-        $areaSent = ! $tool || $this->access->holds(PermissionKey::AccessAreaView);
+        $areaSent = ! $tool || $this->access->mayCall('listAreas');
         $lines = $manages ? self::ageLinesToSet($request) : null;
         if ($lines instanceof ShownRefusal) {
             $this->feedback->refused($lines, self::FORM);

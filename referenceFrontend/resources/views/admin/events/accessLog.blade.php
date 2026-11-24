@@ -7,7 +7,7 @@
     itself for the event (EVT-39) is a row like the others, its door the place, and its answer the tag
     Unlocked with until when. Each cell is what the server
     gave this caller, and one it gave as null is a dash; nothing scanned is ever drawn. "Nobody has scanned
-    in for this class yet." for none. For an admin the API does not say may see every registration, the
+    in for this class yet." for none. For an admin who may not call listEventAccessRecords, the
     card's one control, Show who came in, is drawn disabled with the kit's sentence and nothing is read.
     Where the server asks the admin to confirm it is them first, the card says so, and Show who came in
     opens the page again by its address to ask it. A refusal of the log is drawn in the server's words.
@@ -22,7 +22,7 @@
         <h2 class="card-title" id="eventAccessLogTitle">Access log</h2>
         @if (! $accessLog['shown'] || $accessLog['confirmFirst'])
             <div class="card-actions">
-                <x-permitted-action :when="$accessLog['shown']" label="Show who came in" testid="showAccessLog" small>
+                <x-permitted-action operation="listEventAccessRecords" label="Show who came in" testid="showAccessLog" small>
                     <a class="btn btn-outline-primary btn-sm" href="{{ route('admin.events.show', ['eventId' => $event->id, EventAccessLog::SHOW => '1']) }}#eventAccessLog" data-mh-page data-testid="showAccessLog">Show who came in</a>
                 </x-permitted-action>
             </div>

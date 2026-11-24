@@ -30,13 +30,16 @@ use Tests\Support\Registrations\ConcurrentRegistration;
 #[Group('races')]
 final class EventChangeRequestRacesTest extends EventChangeRequestsTestCase
 {
+    /** What an admin who runs events and decides change requests holds. */
+    private const array EVENTS_ADMIN = [Permission::EventsEventChangeRequestApprove, Permission::EventsEventChangeRequestDecline, Permission::EventsEventChangeRequestView, Permission::EventsEventChangeRequestListView, Permission::EventsEventView, Permission::EventsEventEdit, Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventPublish, Permission::EventsEventPublisherView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView];
+
     public function test_a_request_approved_twice_at_once_makes_one_change(): void
     {
         [$event, $teacher] = $this->taughtClass(10);
         $meeting = $this->meetings($event)[0];
         $id = (string) $this->ask($event, $this->moveBody($event, 3), $this->signedIn(person: $teacher)[1])->assertStatus(201)->json('id');
-        [$first] = $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit]);
-        [$second] = $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit]);
+        [$first] = $this->signedIn(self::EVENTS_ADMIN);
+        [$second] = $this->signedIn(self::EVENTS_ADMIN);
         $gate = 'test.gate:changeRequest-'.bin2hex(random_bytes(4));
 
         $answers = $this->runTogether($gate, [
@@ -56,8 +59,8 @@ final class EventChangeRequestRacesTest extends EventChangeRequestsTestCase
             [$event, $teacher] = $this->taughtClass(10);
             $meeting = $this->meetings($event)[0];
             $id = (string) $this->ask($event, $this->moveBody($event, 3), $this->signedIn(person: $teacher)[1])->assertStatus(201)->json('id');
-            [$admin] = $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit]);
-            [$other] = $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit]);
+            [$admin] = $this->signedIn(self::EVENTS_ADMIN);
+            [$other] = $this->signedIn(self::EVENTS_ADMIN);
             $gate = 'test.gate:changeRequest-'.bin2hex(random_bytes(4));
 
             [$approval, $against] = $this->runTogether($gate, [
@@ -76,8 +79,8 @@ final class EventChangeRequestRacesTest extends EventChangeRequestsTestCase
     {
         [$event, $teacher] = $this->taughtClass(10);
         $id = (string) $this->ask($event, $this->moveBody($event, 3), $this->signedIn(person: $teacher)[1])->assertStatus(201)->json('id');
-        [$admin] = $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit]);
-        [$other] = $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit]);
+        [$admin] = $this->signedIn(self::EVENTS_ADMIN);
+        [$other] = $this->signedIn(self::EVENTS_ADMIN);
         $gate = 'test.gate:changeRequest-'.bin2hex(random_bytes(4));
 
         [$approval, $cancel] = $this->runTogether($gate, [

@@ -48,6 +48,13 @@ final class DocumentWritersTest extends SignedDocumentsTestCase
         'setSigning' => 'agreements', 'clearSigning' => 'agreements',
     ];
 
+    /** The permission each write declares: the one a document that need not be signed asks of its writer. */
+    private const array OWN = [
+        'publish' => Permission::MessagesDocumentVersionCreate, 'change' => Permission::MessagesDocumentEdit, 'changeAudience' => Permission::MessagesDocumentEdit,
+        'retire' => Permission::MessagesDocumentDelete, 'addFile' => Permission::MessagesDocumentEdit, 'removeFile' => Permission::MessagesDocumentEdit,
+        'setSigning' => Permission::MessagesDocumentSigningEdit, 'clearSigning' => Permission::MessagesDocumentSigningDelete,
+    ];
+
     /** The status of each write taken. */
     private const array TAKEN = ['publish' => 201, 'change' => 200, 'changeAudience' => 200, 'retire' => 200, 'addFile' => 200, 'removeFile' => 204, 'setSigning' => 200, 'clearSigning' => 200];
 
@@ -59,7 +66,8 @@ final class DocumentWritersTest extends SignedDocumentsTestCase
             foreach (self::OPERATIONS as $operation => $writtenBy) {
                 foreach ([true, false] as $signed) {
                     $document = $this->documentFor($operation, $signed);
-                    $needed = $writtenBy === 'agreements' || $signed ? Permission::MembersAgreementManage : Permission::MessagesDocumentManage;
+                    $own = self::OWN[$operation];
+                    $needed = $writtenBy === 'agreements' || ! $signed ? $own : Permission::MessagesDocumentSigningEdit;
                     $response = $this->write($operation, $document, $headers);
                     $cell = "{$name} {$operation} on ".($signed ? 'an agreement' : 'a document');
                     if ($holds === 'lapsed') {
@@ -69,8 +77,7 @@ final class DocumentWritersTest extends SignedDocumentsTestCase
                         $this->assertSame($expected, self::outcome($response), $cell);
                     } else {
                         // A caller who holds neither is refused before the document is asked, for the permission the operation declares.
-                        $named = $writtenBy === 'writer' && ! in_array(Permission::MembersAgreementManage, $holds, true) && ! in_array(Permission::MessagesDocumentManage, $holds, true)
-                            ? Permission::MessagesDocumentManage : $needed;
+                        $named = $writtenBy === 'writer' && ! in_array($own, $holds, true) ? $own : $needed;
                         $this->assertSame([403, 'permissionMissing', $named->value], self::outcome($response), $cell);
                     }
                 }
@@ -78,18 +85,17 @@ final class DocumentWritersTest extends SignedDocumentsTestCase
         }
     }
 
-    public function test_a_token_its_person_narrowed_writes_as_the_area_of_each_operations_permission_gives(): void
+    public function test_a_token_its_person_narrowed_to_messages_makes_every_write(): void
     {
         $person = $this->withFactor();
         $this->give($person, [Permission::MessagesDocumentSigningDelete, Permission::MessagesDocumentSigningEdit, Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate]);
-        // Messages changed with the admin work: the five writes declare the permission to manage documents, and
-        // setting signing declares the members area's, which the token was not given.
+        // Messages changed with the admin work: every write, setting and clearing signing among them, declares a
+        // permission of the messages area, which the token was given.
         $narrowed = $this->callers->withPersonalToken($person, [TokenScope::MessagesChange, TokenScope::RolePowers])['headers'];
 
         foreach (self::OPERATIONS as $operation => $writtenBy) {
             foreach ([true, false] as $signed) {
                 $expected = match (true) {
-                    $writtenBy === 'agreements' => [403, 'scopeExcludes', null],
                     in_array($operation, ['addFile', 'changeAudience'], true) && $signed => [409, 'documentSigned', null],
                     default => [self::TAKEN[$operation], null, null],
                 };
@@ -105,7 +111,7 @@ final class DocumentWritersTest extends SignedDocumentsTestCase
         $refused = $this->callOperation('POST', '/api/v1/documents', $body, [...$this->key([Permission::MessagesDocumentSigningDelete, Permission::MessagesDocumentSigningEdit]), 'Idempotency-Key' => 'key-'.$this->ids->next()->value]);
         $this->callOperation('POST', '/api/v1/documents', $body, [...$this->key([Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate]), 'Idempotency-Key' => 'key-'.$this->ids->next()->value])->assertStatus(201)->assertJsonPath('signing', null);
 
-        $this->assertSame([403, 'permissionMissing', 'messages.document.create', 'messages.document.delete', 'messages.document.edit', 'messages.documentVersion.create'], self::outcome($refused));
+        $this->assertSame([403, 'permissionMissing', 'messages.document.create'], self::outcome($refused));
     }
 
     public function test_each_caller_is_told_they_may_change_the_documents_they_write_and_no_other(): void
@@ -117,8 +123,8 @@ final class DocumentWritersTest extends SignedDocumentsTestCase
         foreach ($this->callers() as $name => [$headers, $holds]) {
             $lapsed = $holds === 'lapsed';
             $expected = [
-                $agreement->public_id => ! $lapsed && in_array(Permission::MembersAgreementManage, $holds, true),
-                $plain->public_id => ! $lapsed && in_array(Permission::MessagesDocumentManage, $holds, true),
+                $agreement->public_id => ! $lapsed && in_array(Permission::MessagesDocumentSigningEdit, $holds, true),
+                $plain->public_id => ! $lapsed && in_array(Permission::MessagesDocumentEdit, $holds, true),
             ];
             foreach ([$agreement, $plain] as $document) {
                 $this->assertSame($expected[$document->public_id], $this->callOperation('GET', self::pathOf($document), headers: $headers)->assertStatus(200)->json('yours.mayChange'), "{$name} reads {$document->public_id}");
@@ -158,7 +164,7 @@ final class DocumentWritersTest extends SignedDocumentsTestCase
             $this->callOperation('GET', self::pathOf($this->documents->document()), headers: $headers)->assertStatus(200)->assertJsonPath('yours.mayChange', false);
         }
         $made = $this->callOperation('POST', '/api/v1/documents', ['title' => 'Refused', 'body' => '', 'audience' => null], [...$asManager, 'Idempotency-Key' => 'document-'.$this->ids->next()->value]);
-        $this->assertSame([403, 'permissionMissing', 'messages.document.create', 'messages.document.delete', 'messages.document.edit', 'messages.documentVersion.create'], self::outcome($made));
+        $this->assertSame([403, 'permissionMissing', 'messages.document.create'], self::outcome($made));
     }
 
     /**
@@ -262,7 +268,7 @@ final class DocumentWritersTest extends SignedDocumentsTestCase
 
     /**
      * A person with a second factor set up and a sign-in, holding a role of this test's own with the levels and
-     * the permissions apart of a starting role.
+     * the permissions of a starting role.
      *
      * @param  string  $name  The starting role's name.
      */
@@ -273,7 +279,7 @@ final class DocumentWritersTest extends SignedDocumentsTestCase
             $found = $role->name === $name ? $role : $found;
         }
         $this->assertNotNull($found, $name);
-        $role = $this->app->make(RoleService::class)->create(new RoleDefinition($name.' '.$this->ids->next()->value, $found->levels, $found->permissionsApart));
+        $role = $this->app->make(RoleService::class)->create(new RoleDefinition($name.' '.$this->ids->next()->value, $found->permissions));
         $person = $this->withFactor();
         $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($person, $role, null, ActedBy::system()));
 

@@ -39,24 +39,24 @@ final class AdminSupportTest extends TestCase
     {
         $menu = new AdminMenu;
         $menu->add(new AdminMenuEntry('Home', 'admin.home', 0));
-        $menu->add(new AdminMenuEntry('People', 'admin.people.index', 20, PermissionKey::MembersPersonList));
-        $menu->add(new AdminMenuEntry('Plans', 'admin.plans.index', 31, PermissionKey::MembersPlanView, PermissionKey::MembersPlanCreate, PermissionKey::MembersPlanEdit));
+        $menu->add(new AdminMenuEntry('People', 'admin.people.index', 20, 'listPeople'));
+        $menu->add(new AdminMenuEntry('Plans', 'admin.plans.index', 31, 'listPlans', 'createPlan', 'changePlan'));
 
         $labels = static fn (array $entries): array => array_map(static fn (AdminMenuEntry $entry): string => $entry->label, $entries);
 
-        $this->assertSame(['Home'], $labels($menu->entriesFor(static fn (PermissionKey $permission): bool => false)));
-        $this->assertSame(['Home', 'Plans'], $labels($menu->entriesFor(static fn (PermissionKey $permission): bool => $permission === PermissionKey::MoneyPlanManage)));
-        $this->assertSame(['Home', 'People', 'Plans'], $labels($menu->entriesFor(static fn (PermissionKey $permission): bool => true)));
+        $this->assertSame(['Home'], $labels($menu->entriesFor(static fn (PermissionKey|string $operation): bool => false)));
+        $this->assertSame(['Home', 'Plans'], $labels($menu->entriesFor(static fn (PermissionKey|string $operation): bool => $operation === 'createPlan')));
+        $this->assertSame(['Home', 'People', 'Plans'], $labels($menu->entriesFor(static fn (PermissionKey|string $operation): bool => true)));
     }
 
     public function test_access_reads_the_token_once_and_holds_the_keys_it_names(): void
     {
-        $api = $this->signedInApi(['members.person.identify', 'members.personList.view', 'system.queue.work']);
+        $api = $this->signedInApi(['members.person.identify', 'members.personList.view', 'system.queue.view']);
         $access = new CurrentPerson(new ApiClient($api), self::signedIn(), new MemoryLogger);
 
-        $this->assertTrue($access->holds(PermissionKey::MembersPersonList));
-        $this->assertTrue($access->holds(PermissionKey::SystemQueueWork));
-        $this->assertFalse($access->holds(PermissionKey::MembersPersonCreate));
+        $this->assertTrue($access->mayCall('listPeople'));
+        $this->assertTrue($access->mayCall('readQueue'));
+        $this->assertFalse($access->mayCall('createPerson'));
         $this->assertSame(self::ME, $access->id());
 
         $this->assertCount(1, $api->callsTo('GET', '/api/v1/tokens/current'));
@@ -69,8 +69,8 @@ final class AdminSupportTest extends TestCase
         $log = new MemoryLogger;
         $access = new CurrentPerson(new ApiClient($api), self::signedIn(), $log);
 
-        $this->assertFalse($access->holds(PermissionKey::MembersPersonList));
-        $this->assertFalse($access->holds(PermissionKey::SystemQueueWork));
+        $this->assertFalse($access->mayCall('listPeople'));
+        $this->assertFalse($access->mayCall('readQueue'));
         $this->assertCount(1, $api->callsTo('GET', '/api/v1/tokens/current'));
         $this->assertTrue($log->has('info', 'The person\'s permissions could not be read, so no admin screen that needs one is offered'));
     }

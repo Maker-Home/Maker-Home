@@ -6,7 +6,6 @@ namespace App\Http\Controllers\Admin\Events;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\CalendarMeeting;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
@@ -24,7 +23,8 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * their row opens: No-show and its Undo, Late, Left early, how many guests came and Undo check-in, each a
  * form to the route the row's marks always had ({@see AttendanceMarks}, {@see RosterSheet}). The event is read
  * as the roster reads it (`readEvent`); the acts are offered as the roster offers its marks: where
- * the admin may take the attendance, and once it is submitted only to an admin who may manage events, and
+ * the admin may take the attendance, and once it is submitted only to an admin who may manage events
+ * (`changeEvent`, an instructor's mark included), and
  * the guests only while it is not submitted. For a person waiting to sign, while the event is not
  * canceled and its attendance not submitted, Email the link (`admin.events.attendance.signatureRequests`,
  * AGR-6), drawn disabled where the admin may not take the attendance.
@@ -60,7 +60,7 @@ final readonly class ShowAttendancePerson
      */
     public function __invoke(Request $request, string $eventId, string $meetingId, string $eventRegistrationId): Response
     {
-        $unopened = $this->answers->unlessRoleGives(PermissionKey::EventsEventViewAll, RosterSheet::TITLE);
+        $unopened = $this->answers->unlessRoleGives('listManagedEvents', RosterSheet::TITLE);
         if ($unopened !== null) {
             return $unopened;
         }
@@ -74,7 +74,7 @@ final readonly class ShowAttendancePerson
         }
         $at = ['eventId' => $eventId, 'meetingId' => $meetingId, 'eventRegistrationId' => $eventRegistrationId];
         $submitted = $event->attendanceSubmittedAt !== null;
-        $editable = $managed->mayTakeAttendance === true && (! $submitted || $this->person->holds(PermissionKey::EventsEventManage));
+        $editable = $managed->mayTakeAttendance === true && (! $submitted || $this->person->mayCall('changeEvent'));
 
         return $this->sheet->page($eventId, $meetingId, $eventRegistrationId, fn (RosterLine $line): array => [
             'checkIn' => $line->checkInId === null ? null : $this->urls->route('admin.events.attendance.checkIns', [...$at, 'eventCheckInId' => $line->checkInId]),

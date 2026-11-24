@@ -203,7 +203,7 @@ final class BillingScreensTest extends AdminScreenTestCase
     public function test_billing_by_invoice_refused_is_shown_in_the_apis_words(): void
     {
         $this->signInHolding(self::TREASURER);
-        $this->api->answer('PUT', '/api/v1/memberships/'.A::id('membership').'/renewalByInvoice', 403, A::refusal('permissionMissing', 'You may not run billing. Ask for a role that holds the permission.', permission: 'money.billing.run'));
+        $this->api->answer('PUT', '/api/v1/memberships/'.A::id('membership').'/renewalByInvoice', 403, A::refusal('permissionMissing', 'You may not run billing. Ask for a role that holds the permission.', permission: 'money.membershipRenewal.edit'));
         $this->scriptPayer([B::billedThing()], []);
 
         $this->assertBackWithRefusal($this->post('/admin/people/'.A::id('payer').'/billing/memberships/'.A::id('membership').'/byInvoice', ['etag' => '"rTestTag"']),

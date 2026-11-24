@@ -5,10 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Money\DiscountCodes;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
-use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\Money\OrganizationDays;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
@@ -37,14 +35,12 @@ final readonly class ShowDiscountCode
 
     /**
      * @param  ApiClient  $api  The API.
-     * @param  CurrentPerson  $access  What the person may do.
      * @param  OrganizationDays  $days  Today.
      * @param  AdminAnswers  $pages  The page when the API refuses.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
         private ApiClient $api,
-        private CurrentPerson $access,
         private OrganizationDays $days,
         private AdminAnswers $pages,
         private Factory $views,
@@ -65,7 +61,6 @@ final readonly class ShowDiscountCode
         return new Response($this->views->make('admin.money.discountCodes.show', [
             'code' => $code,
             'today' => $this->days->today(),
-            'mayManage' => $this->access->holds(PermissionKey::MoneyDiscountCodeManage),
         ])->render());
     }
 }

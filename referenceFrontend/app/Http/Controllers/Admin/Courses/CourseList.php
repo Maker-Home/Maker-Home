@@ -57,7 +57,7 @@ final readonly class CourseList
                 ListFilter::yesOrNo('needsTeacher', 'Needs a teacher', $demand)->shownFromStart(),
                 ListFilter::yesOrNo('notMeetingDemand', 'Not meeting demand', $demand),
                 ListFilter::yesOrNo('needsMoreInstructors', 'Needs more instructors'),
-                ListFilter::person('instructorId', 'Instructor', PermissionKey::EventsCourseInstructorView),
+                ListFilter::person('instructorId', 'Instructor', 'listCourseInstructors'),
             ],
         );
     }

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
-use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\Money\Billing\BillingRunList;
 use App\Http\Controllers\Admin\Money\Billing\UpcomingRenewalList;
 use App\Support\Admin\AdminMenu;
@@ -37,7 +36,7 @@ final class AdminBillingServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('Billing', 'admin.billing.renewals', 40, PermissionKey::MoneyBillingRunView))->in(AdminMenuGroup::Money));
+            $menu->add((new AdminMenuEntry('Billing', 'admin.billing.renewals', 40, 'listUpcomingRenewals'))->in(AdminMenuGroup::Money));
         });
         $this->callAfterResolving(ListRegistry::class, static function (ListRegistry $lists): void {
             $lists->add(UpcomingRenewalList::declaration());

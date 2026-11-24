@@ -10,6 +10,7 @@ use App\Contracts\Notifications\Notifier;
 use App\Contracts\Pricing\PriceQuotes;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Http\Requests\CreditPayouts\OrderCreditPayoutRequest;
+use App\Http\Requests\InvoiceAdjustments\CreateInvoiceAdjustmentRequest;
 use App\Http\Requests\Invoices\ListInvoicesRequest;
 use App\Http\Requests\Invoices\RaiseInvoiceRequest;
 use App\Http\Requests\Invoices\ReadInvoiceNeighborsRequest;
@@ -49,7 +50,7 @@ abstract class LedgerTestCase extends MembershipsTestCase
     protected const string CURRENCY = 'USD';
 
     /** The form requests an operation of the tag binds, forgotten after each call. */
-    private const array FORM_REQUESTS = [RaiseInvoiceRequest::class, AdjustInvoiceRequest::class, RecordOutsidePaymentRequest::class, OrderCreditPayoutRequest::class, ListInvoicesRequest::class, ListPaymentsRequest::class, ReadInvoiceNeighborsRequest::class];
+    private const array FORM_REQUESTS = [RaiseInvoiceRequest::class, CreateInvoiceAdjustmentRequest::class, RecordOutsidePaymentRequest::class, OrderCreditPayoutRequest::class, ListInvoicesRequest::class, ListPaymentsRequest::class, ReadInvoiceNeighborsRequest::class];
 
     protected LedgerFixture $ledgerRows;
 

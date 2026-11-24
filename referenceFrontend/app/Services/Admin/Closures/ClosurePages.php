@@ -9,7 +9,6 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\CalendarEvent;
 use App\ApiClient\ClosureEventAction;
 use App\ApiClient\EventState;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\Http\Controllers\Admin\Announcements\AnnouncementInput;
@@ -155,7 +154,7 @@ final readonly class ClosurePages
             'registrations' => $registrations,
             'asked' => $asked,
             'announcementLines' => AnnouncementWords::confirmLines($draft->announcement, null, $this->time->show(is_array($period) ? $period[1] : null)),
-            'declareRefused' => $this->permission->refused(),
+            'declareRefused' => $this->permission->refused('declareClosure'),
             'idempotencyKey' => $idempotencyKey,
         ], $refusal);
     }
@@ -240,7 +239,7 @@ final readonly class ClosurePages
         if ($period instanceof ShownRefusal) {
             return $period;
         }
-        $unlisted = $this->answers->unlessRoleRefusal(PermissionKey::EventsEventViewAll);
+        $unlisted = $this->answers->unlessRoleRefusal('listManagedEvents');
         if ($unlisted !== null) {
             return $unlisted;
         }

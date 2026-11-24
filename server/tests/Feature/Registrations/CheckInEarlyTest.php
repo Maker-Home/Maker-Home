@@ -28,7 +28,7 @@ final class CheckInEarlyTest extends AttendanceTestCase
         $starts = $this->app->make(EventDays::class)->local($meeting->starts_at);
 
         $this->travelTo($from->subSecond());
-        [, $as] = $this->signedIn([Permission::EventsEventSubmitAttendance, Permission::EventsEventAttendanceEdit, Permission::EventsEventCheckInDelete, Permission::EventsEventCheckInEdit, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $as] = $this->signedIn([Permission::EventsEventSubmitAttendance, Permission::EventsEventAttendanceEdit, Permission::EventsEventCheckInDelete, Permission::EventsEventCheckInEdit, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::EventsEventCheckInCreate, Permission::EventsEventRegistrationSearchView, Permission::EventsEventRosterView, Permission::EventsEventView, Permission::EventsCheckInSignatureRequestCreate]);
         $this->checkIn($event, $early, $meeting, $as)->assertStatus(409)->assertJsonPath('error.code', 'tooEarly')
             ->assertJsonPath('error.message', 'This class starts '.$starts->format('l, F j').' at '.$starts->format('g:i a').'. Check in anyway?')
             ->assertJsonPath('error.opensAt', $from->utc()->format('Y-m-d\TH:i:s\Z'));
@@ -38,7 +38,7 @@ final class CheckInEarlyTest extends AttendanceTestCase
         $this->checkIn($event, $early, $meeting, $as, ['allowEarly' => 'yes'])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
 
         $this->travelTo($from);
-        [, $as] = $this->signedIn([Permission::EventsEventSubmitAttendance, Permission::EventsEventAttendanceEdit, Permission::EventsEventCheckInDelete, Permission::EventsEventCheckInEdit, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $as] = $this->signedIn([Permission::EventsEventSubmitAttendance, Permission::EventsEventAttendanceEdit, Permission::EventsEventCheckInDelete, Permission::EventsEventCheckInEdit, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::EventsEventCheckInCreate, Permission::EventsEventRegistrationSearchView, Permission::EventsEventRosterView, Permission::EventsEventView, Permission::EventsCheckInSignatureRequestCreate]);
         $this->checkIn($event, $within, $meeting, $as)->assertStatus(201);
     }
 
@@ -53,14 +53,14 @@ final class CheckInEarlyTest extends AttendanceTestCase
         $shown = $this->app->make(EventDays::class)->local($from);
 
         $this->travelTo($from->subSecond());
-        [, $as] = $this->signedIn([Permission::EventsEventSubmitAttendance, Permission::EventsEventAttendanceEdit, Permission::EventsEventCheckInDelete, Permission::EventsEventCheckInEdit, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $as] = $this->signedIn([Permission::EventsEventSubmitAttendance, Permission::EventsEventAttendanceEdit, Permission::EventsEventCheckInDelete, Permission::EventsEventCheckInEdit, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::EventsEventCheckInCreate, Permission::EventsEventRegistrationSearchView, Permission::EventsEventRosterView, Permission::EventsEventView, Permission::EventsCheckInSignatureRequestCreate]);
         $this->checkIn($event, $registration, $meeting, $as, ['allowEarly' => true])->assertStatus(422)->assertJsonPath('error.code', 'registrationNotValid')
             ->assertJsonPath('error.message', 'You can\'t check people in until '.$shown->format('g:i a').' on '.$shown->format('l, F j').'.');
         $this->checkIn($event, $registration, $meeting, $as)->assertStatus(422)->assertJsonPath('error.code', 'registrationNotValid');
         $this->assertSame(0, $this->stored(EventCheckIn::class)->where('event_registration_id', $registration->id)->count());
 
         $this->travelTo($from);
-        [, $as] = $this->signedIn([Permission::EventsEventSubmitAttendance, Permission::EventsEventAttendanceEdit, Permission::EventsEventCheckInDelete, Permission::EventsEventCheckInEdit, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $as] = $this->signedIn([Permission::EventsEventSubmitAttendance, Permission::EventsEventAttendanceEdit, Permission::EventsEventCheckInDelete, Permission::EventsEventCheckInEdit, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::EventsEventCheckInCreate, Permission::EventsEventRegistrationSearchView, Permission::EventsEventRosterView, Permission::EventsEventView, Permission::EventsCheckInSignatureRequestCreate]);
         $this->checkIn($event, $registration, $meeting, $as)->assertStatus(201);
     }
 
@@ -74,10 +74,10 @@ final class CheckInEarlyTest extends AttendanceTestCase
         $path = '/api/v1/eventRegistrations/'.$registration->public_id.'/noShows/'.$meeting->public_id;
 
         $this->travelTo((new \DateTimeImmutable('@'.$dayStarts->getTimestamp()))->modify('-1 second'));
-        [, $as] = $this->signedIn([Permission::EventsEventSubmitAttendance, Permission::EventsEventAttendanceEdit, Permission::EventsEventCheckInDelete, Permission::EventsEventCheckInEdit, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $as] = $this->signedIn([Permission::EventsEventSubmitAttendance, Permission::EventsEventAttendanceEdit, Permission::EventsEventCheckInDelete, Permission::EventsEventCheckInEdit, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::EventsEventCheckInCreate, Permission::EventsEventRegistrationSearchView, Permission::EventsEventRosterView, Permission::EventsEventView, Permission::EventsCheckInSignatureRequestCreate]);
         $this->callOperation('PUT', $path, headers: $as)->assertStatus(422)->assertJsonPath('error.code', 'registrationNotValid');
         $this->travelTo($dayStarts);
-        [, $as] = $this->signedIn([Permission::EventsEventSubmitAttendance, Permission::EventsEventAttendanceEdit, Permission::EventsEventCheckInDelete, Permission::EventsEventCheckInEdit, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $as] = $this->signedIn([Permission::EventsEventSubmitAttendance, Permission::EventsEventAttendanceEdit, Permission::EventsEventCheckInDelete, Permission::EventsEventCheckInEdit, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::EventsEventCheckInCreate, Permission::EventsEventRegistrationSearchView, Permission::EventsEventRosterView, Permission::EventsEventView, Permission::EventsCheckInSignatureRequestCreate]);
         $this->callOperation('PUT', $path, headers: $as)->assertStatus(200);
     }
 }

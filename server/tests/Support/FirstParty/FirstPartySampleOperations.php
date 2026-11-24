@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Tests\Support\FirstParty;
 
-use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
@@ -17,12 +17,12 @@ use App\Http\Middleware\KeepsOwnTransactions;
 use App\Http\Middleware\RateLimit;
 use App\Support\Api\ApiRouteFiles;
 use Illuminate\Support\Facades\Route;
-use Tests\Support\FirstParty\Operations\KeepAndRefuseSample;
-use Tests\Support\FirstParty\Operations\LeaveNothingSample;
-use Tests\Support\FirstParty\Operations\LockProbeSample;
-use Tests\Support\FirstParty\Operations\PassOnOwnTransactionsSample;
-use Tests\Support\FirstParty\Operations\PassOnSample;
-use Tests\Support\FirstParty\Operations\ReadOwnSample;
+use Tests\Support\FirstParty\FrontendSignIn\KeepAndRefuseSample;
+use Tests\Support\FirstParty\FrontendSignIn\LeaveNothingSample;
+use Tests\Support\FirstParty\FrontendSignIn\LockProbeSample;
+use Tests\Support\FirstParty\FrontendSignIn\PassOnOwnTransactionsSample;
+use Tests\Support\FirstParty\FrontendSignIn\PassOnSample;
+use Tests\Support\FirstParty\FrontendSignIn\ReadOwnSample;
 
 /**
  * The sample first-party operations, registered as a route file named `frontend…` is loaded, so each
@@ -95,7 +95,7 @@ final class FirstPartySampleOperations
                 DeclareRefusals::using(RefusalCode::PermissionMissing),
             ]);
             Route::get('/frontendSamples/own', ReadOwnSample::class)->middleware([
-                CheckPermission::ownRecords(Permission::MembersSignInOwn),
+                CheckPermission::byPath(resource: 'signIn', onlyFor: [Relationship::Own], ownRecords: true),
                 RateLimit::using(RateLimitClass::SignedInMember),
                 CheckReauthentication::using(Reauthentication::None),
                 CheckScope::using(TokenScope::Everything),

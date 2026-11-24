@@ -37,7 +37,7 @@ final class ListFilterSchemasTest extends TestCase
         $expected = [
             'search' => null,
             'priceFrom' => ['money.account.view'],
-            'noted' => ['members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view', 'system.role.view'],
+            'noted' => ['members.person.view', 'system.role.view'],
             'listNoted' => null,
             'paid' => ['money.paymentMethod.view'],
             'shared' => null,
@@ -61,7 +61,7 @@ final class ListFilterSchemasTest extends TestCase
     {
         $misfiled = self::list('listMisfiledSketches', '/api/v1/misfiledSketches', 'filteredSketchList', ['search', 'width', 'priceFrom']);
         $read = ['method' => 'get', 'path' => '/api/v1/sketches/{sketchId}', 'tag' => 'sketches', 'operationId' => 'readSketch', 'pathParameters' => [],
-            'operation' => ['x-permission' => 'members.person.list', 'parameters' => [], 'responses' => ['200' => ['content' => ['application/json' => ['schema' => SchemaRegistry::refTo('filteredSketch')]]]]]];
+            'operation' => ['x-permission' => 'members.personList.view', 'parameters' => [], 'responses' => ['200' => ['content' => ['application/json' => ['schema' => SchemaRegistry::refTo('filteredSketch')]]]]]];
         $stray = self::neighbors();
         $stray['path'] = '/api/v1/strays/{strayId}/neighbors';
         $stray['operationId'] = 'readStrayNeighbors';
@@ -157,16 +157,20 @@ final class ListFilterSchemasTest extends TestCase
         foreach ((new \ReflectionClassConstant(ListPeopleRequest::class, 'FILTER_PERMISSIONS'))->getValue() as $field => $permission) {
             $asked[$field] = [$permission->value];
         }
-        // Asked of each certification the course grants, a holding limited to the course counting.
-        $asked['completedCourseId'] = ['certifications.certificationHolding.view'];
-        $asked['notCompletedCourseId'] = ['certifications.certificationHolding.view'];
+        // Asked of each certification the course grants, a holding limited to the course counting. A filter names
+        // the every-record key alone, as its refusal does.
+        $holdings = ['certifications.certificationHolding.view'];
+        $asked['completedCourseId'] = $holdings;
+        $asked['notCompletedCourseId'] = $holdings;
+        $asked['holdsCertificationsToEnter'] = $holdings;
+        $asked['savedMethod'] = ['money.paymentMethod.view'];
         $sort = $named['sort'];
         unset($named['sort']);
         ksort($named);
         ksort($asked);
 
         $this->assertSame($asked, $named);
-        $this->assertSame(['displayName' => ['members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view'], '-displayName' => ['members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view'], 'legalName' => ['members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view'], '-legalName' => ['members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view'], 'createdAt' => ['members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view'], '-createdAt' => ['members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view']], $sort);
+        $this->assertSame(['displayName' => ['members.person.view'], '-displayName' => ['members.person.view'], 'legalName' => ['members.person.view'], '-legalName' => ['members.person.view'], 'createdAt' => ['members.person.view'], '-createdAt' => ['members.person.view']], $sort);
     }
 
     /**
@@ -234,7 +238,7 @@ final class ListFilterSchemasTest extends TestCase
         $parameters[] = ['$ref' => '#/components/parameters/cursor'];
 
         return ['method' => 'get', 'path' => $path, 'tag' => 'sketches', 'operationId' => $operationId, 'pathParameters' => [], 'operation' => [
-            'x-permission' => 'members.person.list',
+            'x-permission' => 'members.personList.view',
             'parameters' => $parameters,
             'responses' => ['200' => ['content' => ['application/json' => ['schema' => SchemaRegistry::refTo($answer)]]]],
         ]];

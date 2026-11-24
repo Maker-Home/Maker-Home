@@ -4,10 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Courses;
 
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
-use App\Services\Admin\CurrentPerson;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\Lists\ListBars;
 use App\Support\Admin\Lists\ListDeclaration;
@@ -21,7 +19,7 @@ use Illuminate\Http\Response;
 /**
  * `GET /admin/courses`: the courses not retired, by name (docs/design.md EVT-1, ADM-1, listCourses),
  * paged by the API's cursor, each with the defaults it gives its classes, and the way to make one for a
- * person who may manage courses. Over the list stands the list's bar ({@see ListBars}), drawn from what
+ * person who may call `createCourse`. Over the list stands the list's bar ({@see ListBars}), drawn from what
  * the list declares ({@see CourseList}): its address is read by the list's reader, which keeps what the
  * operation allows, and an address it had to mend is answered with a redirect to the address as mended.
  * Its Views holds the saved views of the report `courseList`, and the open one is kept from the address
@@ -34,7 +32,6 @@ final readonly class ListCourses
      * @param  CourseList  $courses  The list's calls to the API.
      * @param  ListRegistry  $lists  The registered lists, this one among them.
      * @param  ListBars  $bars  The list's bar.
-     * @param  CurrentPerson  $access  What the person may do.
      * @param  AdminAnswers  $pages  The page for a refusal.
      * @param  Factory  $views  Blade.
      */
@@ -42,7 +39,6 @@ final readonly class ListCourses
         private CourseList $courses,
         private ListRegistry $lists,
         private ListBars $bars,
-        private CurrentPerson $access,
         private AdminAnswers $pages,
         private Factory $views,
     ) {}
@@ -54,7 +50,7 @@ final readonly class ListCourses
      */
     public function __invoke(Request $request): Response|RedirectResponse
     {
-        $unopened = $this->pages->unlessRoleGives(PermissionKey::EventsCourseView, PermissionKey::EventsCourseMineView, 'Courses');
+        $unopened = $this->pages->unlessRoleGives('listCourses', 'Courses');
         if ($unopened !== null) {
             return $unopened;
         }
@@ -81,7 +77,6 @@ final readonly class ListCourses
             'filtered' => $query->withoutPage() !== [],
             'cursor' => $query->get(ListDeclaration::CURSOR),
             'kept' => $query->withoutPage(),
-            'mayManage' => $this->access->holds(PermissionKey::EventsCourseManage),
         ])->render());
     }
 }

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Roles;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\ApiClient\UnexpectedAnswer;
 use App\Services\Admin\AdminAnswers;
@@ -24,10 +23,11 @@ use Illuminate\Http\Response;
  * `GET /admin/roles/{roleId}`: one role, in the form that changes it, with who holds it a page at a time
  * (docs/design.md PRM-3, PRM-8), and the way to retire it. Who holds it is also what the dialog that sends
  * a change shows, so the person sees whose powers the change reaches before it is saved. An answer the
- * page cannot read is shown as the refusal `unexpected`, never as an error page: a role with a level the
- * client does not know among them, since the form, which always sends every area's level, would save it
- * as none. The form and retiring are offered to a holder of the global admin permission alone, which
- * changing and retiring ask (PRM-7); anyone else reads the role's levels. It says which certifications the
+ * page cannot read is shown as the refusal `unexpected`, never as an error page. The form draws the role's
+ * permissions with the permissions component, with Advanced and, at the right of each opened permission,
+ * the other roles that hold it. The form and retiring are offered to a holder of the global admin
+ * permission alone, which changing and retiring ask (PRM-7); anyone else reads the role's permissions in
+ * the disabled form. It says which certifications the
  * role needs, and the form offers those in use (PRM-7); for anyone else the disabled form ticks what it
  * needs and reads no certification.
  */
@@ -35,7 +35,7 @@ final readonly class ShowRole
 {
     /**
      * @param  ApiClient  $api  The API.
-     * @param  PermissionCatalogue  $catalogue  The permissions that stand apart.
+     * @param  PermissionCatalogue  $catalogue  The permissions, and the other roles that hold each.
      * @param  AdminAnswers  $answers  The page when the API refuses.
      * @param  Factory  $views  Blade.
      * @param  CurrentPerson  $person  What the signed-in person may do, which offers the changes.
@@ -62,13 +62,13 @@ final readonly class ShowRole
         if ($role instanceof Refusal) {
             return $this->answers->refusedPage($role, 'readRole', 'Role');
         }
-        $unknown = RoleForm::unknownLevel($role->levels);
-        if ($unknown !== null) {
-            return $this->answers->refusedPage(UnreadableAnswer::of($unknown), 'readRole', $role->name);
+        $grid = $this->catalogue->grid();
+        if ($grid instanceof Refusal) {
+            return $this->answers->refusedPage($grid, 'listPermissions', $role->name);
         }
-        $permissions = $this->catalogue->all();
-        if ($permissions instanceof Refusal) {
-            return $this->answers->refusedPage($permissions, 'listPermissions', $role->name);
+        $roles = $this->catalogue->roles();
+        if ($roles instanceof Refusal) {
+            return $this->answers->refusedPage($roles, 'listRoles', $role->name);
         }
         try {
             $holders = $this->api->listGivenRoles($roleId, cursor: FormInput::query($request, 'cursor'));
@@ -81,10 +81,11 @@ final readonly class ShowRole
 
         return new Response($this->views->make('admin.roles.show', [
             'role' => $role,
-            'apart' => PermissionCatalogue::apart($permissions),
+            'grid' => $grid,
+            'chips' => RoleForm::chips($roles, $role->id, $grid->keys()),
             'holders' => $holders,
-            'needChoices' => $this->person->holds(PermissionKey::SystemGlobalAdmin) ? $this->needs->read($role->needsCertifications) : RoleNeeds::choices(null, $role->needsCertifications),
-            'mayChange' => $this->person->holds(PermissionKey::SystemGlobalAdmin),
+            'needChoices' => $this->person->mayCall('changeRole') ? $this->needs->read($role->needsCertifications) : RoleNeeds::choices(null, $role->needsCertifications),
+            'mayChange' => $this->person->mayCall('changeRole'),
         ])->render());
     }
 }

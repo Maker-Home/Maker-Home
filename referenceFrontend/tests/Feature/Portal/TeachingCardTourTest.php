@@ -176,7 +176,7 @@ final class TeachingCardTourTest extends PortalTestCase
     {
         $this->readAppData();
         foreach ([
-            'refused' => fn (): mixed => $this->api->answer('GET', $this->appData(), 403, A::refusal('permissionMissing', 'You may not read this.', permission: 'members.appData.own')),
+            'refused' => fn (): mixed => $this->api->answer('GET', $this->appData(), 403, A::refusal('permissionMissing', 'You may not read this.', permission: 'members.appData.mine.view')),
             'away' => fn (): mixed => $this->api->answer('GET', $this->appData(), 503, A::refusal('unavailable', 'The member system is not answering. Try again in a minute.')),
             'unreadable' => fn (): mixed => $this->api->answerOutsideTheContract('GET', $this->appData(), 200, ['etag' => '"r161d08eda0697b8983c407997eb8749a"', 'data' => 'not an object']),
         ] as $case => $script) {
@@ -230,7 +230,7 @@ final class TeachingCardTourTest extends PortalTestCase
         $id = A::id(self::CLASS_WORD);
         $this->api->fallback('GET', '/api/v1/events/'.$id, 200, C::event(self::CLASS_WORD, 'Woodshop basics', $this->now->setTime(18, 0), [
             'priceFor' => 'member',
-            'yours' => ['registration' => null, 'mayRegister' => false, 'missing' => null, 'toSign' => [], 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayTakeAttendance' => true, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'maySetLinks' => false],
+            'yours' => ['registration' => null, 'mayRegister' => false, 'missing' => null, 'toSign' => [], 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayTakeAttendance' => true, 'maySubmitAttendance' => true, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'maySetLinks' => false],
             'instructors' => [['id' => $this->personId, 'etag' => '"r406c2e0a0fc28d39275160d6d6675079"', 'name' => 'Sample Member', 'hasPhoto' => false]],
         ]));
         $this->api->fallback('GET', '/api/v1/events/'.$id.'/registrations', 200, A::list([[

@@ -53,7 +53,7 @@ use Tests\Support\MemoryLogger;
 final class GraceExtensionTest extends MembershipsTestCase
 {
     /** What an admin who works recovery cases holds. */
-    private const array ADMIN = [Permission::MoneyGraceExtensionDelete, Permission::MoneyGraceExtensionEdit, Permission::MoneyRecoveryCaseClose, Permission::MoneyRecoveryCaseEdit, Permission::MoneyRecoveryCaseHold, Permission::MoneyRecoveryCaseRelease, Permission::MoneyRecoveryCaseSendReminder, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView];
+    private const array ADMIN = [Permission::MoneyGraceExtensionDelete, Permission::MoneyGraceExtensionEdit, Permission::MoneyRecoveryCaseClose, Permission::MoneyRecoveryCaseEdit, Permission::MoneyRecoveryCaseHold, Permission::MoneyRecoveryCaseRelease, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MembersPersonView];
 
     /** The reason given. */
     private const string REASON = 'Between jobs; will pay at the end of the month.';
@@ -227,7 +227,7 @@ final class GraceExtensionTest extends MembershipsTestCase
         $this->freezeTime();
         $membership = $this->paid(-33, -3);
         [, $as] = $this->signedIn(self::ADMIN);
-        [, $unable] = $this->signedIn([Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $unable] = $this->signedIn([Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MembersPersonView]);
         $ended = $this->paid(-33, -3);
         $this->app->make(Memberships::class)->end($ended, $this->fixture->day(-1), 'Moved away.', ActedBy::person($this->people->person()));
 
@@ -290,7 +290,7 @@ final class GraceExtensionTest extends MembershipsTestCase
         $this->freezeTime();
         $membership = $this->paid(-33, -3);
         $made = KeysAlone::make($this->app, $this->people, self::ADMIN);
-        $unable = KeysAlone::make($this->app, $this->people, [Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        $unable = KeysAlone::make($this->app, $this->people, [Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MembersPersonView]);
         [, $seeing] = $this->signedIn([...self::ADMIN, Permission::SystemIntegrationKeyView]);
         [, $unseeing] = $this->signedIn(self::ADMIN);
 
@@ -354,7 +354,7 @@ final class GraceExtensionTest extends MembershipsTestCase
     public function test_a_page_of_memberships_reads_their_extensions_in_the_same_statements_however_many_there_are(): void
     {
         $this->freezeTime();
-        [, $as] = $this->signedIn([...self::ADMIN, Permission::MembersMembershipView, Permission::MembersReferralView]);
+        [, $as] = $this->signedIn([...self::ADMIN, Permission::MembersReferralView]);
         $list = fn (): TestResponse => $this->callOperation('GET', '/api/v1/memberships?limit=50', headers: $as)->assertStatus(200);
         $first = $this->paid(-33, -3);
         $list();

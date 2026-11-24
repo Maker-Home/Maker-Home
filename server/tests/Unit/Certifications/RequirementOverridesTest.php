@@ -50,7 +50,7 @@ final class RequirementOverridesTest extends TestCase
         $person->id = 41;
 
         $this->assertNull(self::overrides([new PermissionGiving(Permission::CertificationsCertificationHoldingCreate, null)])->refusal(ActedBy::person($person), $certification));
-        $this->assertInstanceOf(Refusal::class, self::overrides([new PermissionGiving(Permission::CertificationsCertificationHoldingView, Permission::CertificationsCertificationHoldingMineView, null)])->refusal(ActedBy::person($person), $certification));
+        $this->assertInstanceOf(Refusal::class, self::overrides([new PermissionGiving(Permission::CertificationsCertificationHoldingView, null)])->refusal(ActedBy::person($person), $certification));
         $this->assertInstanceOf(Refusal::class, self::overrides([new PermissionGiving(Permission::CertificationsCertificationHoldingCreate, null)])->refusal(ActedBy::system(), $certification));
     }
 

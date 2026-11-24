@@ -125,7 +125,7 @@ final class BillingOperationsTest extends BillingTestCase
         $today = $this->billingToday();
         $payer = $this->payer();
         $this->paidMembership($payer, $this->planOf(), MembershipTermDays::monthBefore($today), MembershipTermDays::after($today, -1));
-        $made = KeysAlone::make($this->app, $this->people, [Permission::MoneyAccountChargeDue, Permission::MoneyMembershipRenewalDelete, Permission::MoneyMembershipRenewalEdit, Permission::MoneyInvoicePay, Permission::MoneyCheckoutCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        $made = KeysAlone::make($this->app, $this->people, [Permission::MoneyAccountChargeDue, Permission::MoneyAccountView, Permission::MoneyInvoiceAdjustmentCreate, Permission::MoneyMembershipRenewalDelete, Permission::MoneyMembershipRenewalEdit, Permission::MoneyInvoicePay, Permission::MoneyCheckoutCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $headers = KeysAlone::headers($made);
 
         $response = $this->callOperationFromRead('POST', '/api/v1/people/'.$payer->public_id.'/account/chargeDue', null, $headers)->assertStatus(202)->assertHeader('Cache-Control', 'no-store')->assertJsonPath('outcome', 'charged');
@@ -137,8 +137,8 @@ final class BillingOperationsTest extends BillingTestCase
         $entry = DB::table('audit_entries')->where('record_public_id', $charge->public_id)->orderBy('sequence')->first();
         $this->assertNotNull($entry);
         $this->assertSame(['integrationKey', $made->key->public_id, null], [$entry->actor_type, $entry->actor_integration_key_id, $entry->actor_person_id]);
-        [, $seeing] = $this->signedIn([Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::SystemIntegrationKeyView]);
-        [, $unseeing] = $this->signedIn([Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $seeing] = $this->signedIn([Permission::MoneyAccountView, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::SystemIntegrationKeyView]);
+        [, $unseeing] = $this->signedIn([Permission::MoneyAccountView, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $this->callOperation('GET', '/api/v1/charges/'.$charge->public_id, headers: $seeing)->assertStatus(200)->assertJsonPath('orderedByPersonId', null)->assertJsonPath('orderedByIntegrationKeyId', $made->key->public_id);
         $this->callOperation('GET', '/api/v1/charges/'.$charge->public_id, headers: $unseeing)->assertStatus(200)->assertJsonMissingPath('orderedByIntegrationKeyId');
     }

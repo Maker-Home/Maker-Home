@@ -6,7 +6,7 @@ namespace Tests\Feature\Permissions;
 
 use App\Contracts\Memberships\Memberships;
 use App\Contracts\PermissionAnswer;
-use App\Enums\Catalogue\Level;
+use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
@@ -85,7 +85,7 @@ final class PeopleReadOnceTest extends PermissionsTestCase
         $this->app->instance(PeopleMemoTry::class, $operation);
         Route::prefix('api/v1')->middleware(OperationDeclarations::GROUP)->group(static function (): void {
             Route::post('/peopleMemoTries', PeopleMemoTry::class)->middleware([
-                CheckPermission::using(Permission::MembersPersonUpdate),
+                CheckPermission::allPermissions(),
                 RateLimit::using(RateLimitClass::Admin),
                 CheckReauthentication::using(Reauthentication::None),
                 CheckScope::using(TokenScope::Everything),
@@ -136,7 +136,7 @@ final class PeopleReadOnceTest extends PermissionsTestCase
         $this->assertNotTrue($answers->forOperation($member, Permission::MembersWebsiteDirectoryView), 'The membership ended, they no longer hold what good standing gives.');
 
         $this->assertNotTrue($answers->forOperation($member, Permission::MembersPersonCreate));
-        $this->give($holder, $this->role(['members' => Level::Manage->value]));
+        $this->give($holder, $this->role(self::everyPermissionOf([Area::Members])));
         $this->assertTrue($answers->forOperation($member, Permission::MembersPersonCreate), 'The role given, they hold what it gives.');
     }
 
@@ -144,7 +144,7 @@ final class PeopleReadOnceTest extends PermissionsTestCase
     {
         $answers = $this->app->make(PermissionAnswer::class);
         [$merged, $kept] = [$this->person(), $this->person()];
-        $this->give($merged, $this->role(['members' => Level::Manage->value]));
+        $this->give($merged, $this->role(self::everyPermissionOf([Area::Members])));
         $caller = $this->callerOf($merged);
         $this->assertTrue($answers->forOperation($caller, Permission::MembersPersonCreate));
         $this->assertTrue($answers->forRecord($caller, Permission::MembersPersonView, new SharedOwnRecord($merged->id, null)));
@@ -169,7 +169,7 @@ final class PeopleReadOnceTest extends PermissionsTestCase
         DB::enableQueryLog();
         try {
             foreach ($people as $person) {
-                $answers->forRecord($caller, Permission::MembersPersonView, new SharedOwnRecord($person->id, null));
+                $answers->forRecord($caller, Permission::MembersPersonMineView, new SharedOwnRecord($person->id, null));
             }
             $log = DB::getQueryLog();
         } finally {

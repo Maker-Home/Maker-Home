@@ -15,15 +15,16 @@ use App\Services\Contract\ContractFiles;
 use App\Services\Contract\ContractGenerator;
 use App\Support\Api\OperationDeclarations;
 use App\Support\Contract\ContractFrame;
+use App\Support\Permissions\PermissionFacts;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Routing\RouteCollection;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
 use Tests\Unit\Contract\Samples\Bad\ReturnsArray;
+use Tests\Unit\Contract\Samples\People\ReadOmittedSketch;
 use Tests\Unit\Contract\Samples\SampleSketches;
 use Tests\Unit\Contract\Samples\SketchAnswer;
-use Tests\Unit\Contract\Samples\Sketches\ReadOmittedSketch;
 
 /**
  * `mh api generate` takes no option, writes the contract from the code and the client from the contract,
@@ -45,9 +46,12 @@ final class ContractCommandsTest extends TestCase
         mkdir($root.'/api', 0o777, true);
         mkdir($root.'/referenceFrontend/app', 0o777, true);
         mkdir($root.'/server/bootstrap', 0o777, true);
+        mkdir($root.'/server/app/Enums/Catalogue', 0o777, true);
         $this->files = new ContractFiles($root);
         $this->app->instance(ContractFiles::class, $this->files);
         $this->app->instance(ContractFrame::class, SampleSketches::frame());
+        // The samples are every route the command sees, so the facts of the permissions are theirs: none.
+        $this->app->instance(PermissionFacts::class, new PermissionFacts([], [], [], [], [], [], [], [], [], [], [], []));
         $this->app->make(Router::class)->setRoutes(new RouteCollection);
         SampleSketches::register($this->app);
     }

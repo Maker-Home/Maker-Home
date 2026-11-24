@@ -164,8 +164,8 @@ final class ItemReportsTest extends ItemWaitlistsTestCase
 
     public function test_a_run_for_a_past_day_gives_a_holder_only_to_a_caller_who_sees_their_account(): void
     {
-        $sees = $this->key([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersItemWaitlistEntryView, Permission::MembersRecurringItemView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::ReportsReportRunExportPersonalData, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView]);
-        $blind = $this->key([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersItemWaitlistEntryView, Permission::MembersRecurringItemView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::ReportsReportRunExportPersonalData]);
+        $sees = $this->key([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersItemWaitlistEntryView, Permission::MembersRecurringItemView, Permission::MembersPersonView, Permission::ReportsReportRunExportPersonalData, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView]);
+        $blind = $this->key([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersItemWaitlistEntryView, Permission::MembersRecurringItemView, Permission::MembersPersonView, Permission::ReportsReportRunExportPersonalData]);
         $holder = $this->holderId($this->expired);
 
         $given = $this->callOperation('POST', '/api/v1/reports/expiredItemUnits/runs', ['on' => $this->pastDay], $sees)->assertStatus(202);

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
-use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\ClassDemand\ClassDemandTabs;
 use App\Http\Controllers\Admin\People\ShowEditDetails;
 use App\Support\Admin\AdminMenuEntry;
@@ -30,12 +29,12 @@ final class KitNoPermissionTest extends TestCase
 
     public function test_the_tabs_the_person_may_not_open_are_each_given_the_sentence(): void
     {
-        $holds = static fn (PermissionKey $key): bool => $key === PermissionKey::EventsDemandView, PermissionKey::EventsDemandMineView;
+        $holds = static fn (string $key): bool => $key === 'listCourses';
 
         $disabled = NoPermission::tabs([
-            'admin.classDemand.index' => PermissionKey::EventsDemandView, PermissionKey::EventsDemandMineView,
-            'admin.classDemand.suggestions' => PermissionKey::EventsClassRequestView, PermissionKey::EventsClassRequestMineView,
-            'admin.classDemand.offers' => PermissionKey::EventsTeachingOfferView, PermissionKey::EventsTeachingOfferMineView,
+            'admin.classDemand.index' => 'listCourses',
+            'admin.classDemand.suggestions' => 'listClassRequests',
+            'admin.classDemand.offers' => 'listPersonTeachingOffers',
         ], $holds);
 
         $this->assertSame(['admin.classDemand.suggestions' => NoPermission::WORDS, 'admin.classDemand.offers' => NoPermission::WORDS], $disabled);

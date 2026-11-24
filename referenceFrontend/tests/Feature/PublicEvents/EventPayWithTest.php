@@ -509,7 +509,7 @@ final class EventPayWithTest extends CheckoutTestCase
         return [
             'registration' => null, 'mayRegister' => $may,
             'missing' => $code === null ? null : ['code' => $code, 'words' => $words], 'toSign' => [],
-            'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'maySetLinks' => false, 'mayTakeAttendance' => false,
+            'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'maySetLinks' => false, 'mayTakeAttendance' => false, 'maySubmitAttendance' => false,
         ];
     }
 

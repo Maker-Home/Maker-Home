@@ -8,7 +8,6 @@ use App\Contracts\People\PersonRecords;
 use App\Enums\Access\AccessAction;
 use App\Enums\Access\AccessCredentialType;
 use App\Enums\Catalogue\Area;
-use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Models\Access\AccessRecord;
 use App\Models\Areas\Area as AreaRecord;
@@ -50,7 +49,7 @@ final class ListPresencesTest extends AreasTestCase
         $holder = $this->holder();
         $building = $this->area($holder['headers']);
         $person = $this->inside($building, 'Ada Sample '.bin2hex(random_bytes(3)));
-        $maker = $this->admin([Area::System->value => Level::Manage, Area::Access->value => Level::Manage], [Permission::AccessPresenceView, Permission::ReportsReportRunExportPersonalData]);
+        $maker = $this->admin([...self::everyPermissionOf([Area::System, Area::Access]), Permission::ReportsReportRunExportPersonalData]);
         $key = $this->makeKey($maker['headers'], ['access.presence.view'], ['expiresAt' => now()->addDays(30)->utc()->format('Y-m-d\\TH:i:s\\Z')]);
         $screen = $this->screen($holder['headers']);
 
@@ -72,8 +71,8 @@ final class ListPresencesTest extends AreasTestCase
 
     public function test_a_member_without_it_their_token_a_key_without_it_a_reader_and_a_frontends_key_are_refused(): void
     {
-        $member = $this->admin([Area::Members->value => Level::Manage, Area::Access->value => Level::Manage]);
-        $maker = $this->admin([Area::System->value => Level::Manage, Area::Access->value => Level::Manage], [Permission::SystemCallerAddressState]);
+        $member = $this->admin(self::everyPermissionOf([Area::Members, Area::Access], except: [Permission::AccessPresenceView]));
+        $maker = $this->admin([...self::everyPermissionOf([Area::System, Area::Access]), Permission::SystemCallerAddressState]);
         $general = $this->makeKey($maker['headers'], ['access.access.check', 'access.toolSession.end']);
         $frontend = $this->makeKey($maker['headers'], ['system.callerAddress.state']);
         $reader = $this->reader($maker['headers']);
@@ -92,7 +91,7 @@ final class ListPresencesTest extends AreasTestCase
     public function test_the_persons_id_goes_to_a_caller_who_may_see_people_and_to_no_screen(): void
     {
         $holder = $this->holder();
-        $viewer = $this->admin([Area::Members->value => Level::View], [Permission::AccessPresenceView]);
+        $viewer = $this->admin([Permission::MembersPersonView, Permission::AccessPresenceView]);
         $building = $this->area($holder['headers']);
         $person = $this->inside($building, 'Bo Sample '.bin2hex(random_bytes(3)));
         $screen = $this->screen($holder['headers']);
@@ -101,7 +100,7 @@ final class ListPresencesTest extends AreasTestCase
         $notSeen = $this->itemOf($this->list('', $holder['headers']), $person, $holder['headers']);
         $onScreen = $this->itemOf($this->list('', $this->withKey($screen['key'])), $person, $this->withKey($screen['key']));
 
-        $this->assertSame($person->public_id, $seen['personId'] ?? null, 'Members at view sees people.');
+        $this->assertSame($person->public_id, $seen['personId'] ?? null, 'Seeing people gives the id.');
         $this->assertNotNull($notSeen);
         $this->assertArrayNotHasKey('personId', $notSeen, 'Without it, the field is left out.');
         $this->assertNotNull($onScreen);
@@ -146,19 +145,19 @@ final class ListPresencesTest extends AreasTestCase
         $this->assertStringNotContainsString($person->display_name, $changes);
         $this->assertStringNotContainsString($person->public_id, $changes);
 
-        $auditor = $this->admin([Area::System->value => Level::Manage]);
+        $auditor = $this->admin(self::everyPermissionOf([Area::System]));
         $read = $this->callOperation('GET', '/api/v1/auditEntries?operationId=listPresences', headers: $auditor['headers'])->assertStatus(200);
         $this->assertContains(['type' => 'buildingRoster', 'id' => null, 'name' => 'buildingRoster'], ApiTestCase::withoutTags(array_map(static fn (array $item): array => $item['record'], $read->json('items'))), 'The trail reads the entry.');
     }
 
     /**
-     * A person signed in whose role gives the permission and members at view, and access at manage to make areas.
+     * A person signed in whose role gives the permission and sees people, and every permission of access to make areas.
      *
      * @return array{personId: string, headers: array<string, string>, person: Person}
      */
     private function holder(): array
     {
-        $admin = $this->admin([Area::Access->value => Level::Manage], [Permission::AccessPresenceView]);
+        $admin = $this->admin(self::everyPermissionOf([Area::Access]));
 
         return ['personId' => $admin['personId'], 'headers' => $admin['headers'], 'person' => $admin['person']];
     }

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
-use App\ApiClient\PermissionKey;
 use App\Support\Admin\AdminMenu;
 use App\Support\Admin\AdminMenuEntry;
 use App\Support\Admin\AdminMenuGroup;
@@ -28,7 +27,7 @@ final class AdminPluginsServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('Plugins', 'admin.plugins', 10, PermissionKey::SystemPluginView, PermissionKey::SystemImportRunView))->in(AdminMenuGroup::System));
+            $menu->add((new AdminMenuEntry('Plugins', 'admin.plugins', 10, 'listPlugins'))->in(AdminMenuGroup::System));
         });
     }
 }

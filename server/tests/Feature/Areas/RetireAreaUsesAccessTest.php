@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Feature\Areas;
 
 use App\Enums\Catalogue\Area;
-use App\Enums\Catalogue\Level;
 use App\Enums\Events\EventPlaceType;
 use App\Enums\Events\EventRegistration;
 use App\Http\Requests\Places\SetAgeLinesRequest;
@@ -71,7 +70,7 @@ final class RetireAreaUsesAccessTest extends AreasTestCase
     public function test_a_coming_class_pass_and_a_members_registration_that_opened_the_retired_door_open_the_same_reader_at_the_area_that_takes_it(): void
     {
         $this->travelTo(CarbonImmutable::now()->utc()->startOfDay()->addDay()->addHours(12));
-        $admin = $this->admin([Area::Access->value => Level::Manage, Area::Events->value => Level::Manage, Area::Members->value => Level::View]);
+        $admin = $this->admin(self::everyPermissionOf([Area::Access, Area::Events, Area::Members]));
         $shop = $this->area($admin['headers']);
         $target = $this->area($admin['headers']);
         $door = $this->reader($admin['headers']);
@@ -95,7 +94,7 @@ final class RetireAreaUsesAccessTest extends AreasTestCase
 
     public function test_a_person_under_an_age_line_of_the_retired_area_is_still_refused_at_a_tool_that_moved(): void
     {
-        $admin = $this->admin([Area::Access->value => Level::Manage]);
+        $admin = $this->admin(self::everyPermissionOf([Area::Access]));
         $shop = $this->area($admin['headers']);
         $target = $this->area($admin['headers']);
         $tool = $this->tool($admin['headers'], $shop);
@@ -120,7 +119,7 @@ final class RetireAreaUsesAccessTest extends AreasTestCase
 
     public function test_a_class_that_kept_the_retired_rooms_door_unlocked_unlocks_no_door_of_the_area_that_takes_it(): void
     {
-        $admin = $this->admin([Area::Access->value => Level::Manage, Area::Events->value => Level::Manage]);
+        $admin = $this->admin(self::everyPermissionOf([Area::Access, Area::Events]));
         $room = $this->area($admin['headers']);
         $building = $this->area($admin['headers']);
         $roomDoor = $this->reader($admin['headers']);

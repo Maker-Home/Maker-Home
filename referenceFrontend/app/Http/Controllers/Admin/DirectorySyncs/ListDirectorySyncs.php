@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\DirectorySyncs;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Http\Controllers\Admin\MailingLists\MailingListChoices;
 use App\Services\Admin\CurrentPerson;
@@ -62,7 +61,7 @@ final readonly class ListDirectorySyncs
             'syncs' => $syncs instanceof Refusal ? $this->refusals->forPerson($syncs, 'listDirectorySyncs') : $syncs,
             'sets' => $sets instanceof ShownRefusal ? [] : $sets,
             'services' => $this->services->orNone(),
-            'mayManage' => $this->access->holds(PermissionKey::MessagesDirectorySyncManage),
+            'mayAdd' => $this->access->mayCall('createDirectorySync'),
         ])->render());
     }
 }

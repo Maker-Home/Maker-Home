@@ -23,9 +23,9 @@ final class RecordsOfPersonTest extends PermissionsTestCase
         ['payer' => $payer, 'adult' => $adult] = $this->asSomeone(fn (): array => $this->fixture->household());
         $holder = $this->person();
 
-        $this->assertTrue($answers->forRecord($this->callerOf($holder), Permission::MembersMembershipView, self::membershipOf($holder)));
-        $this->assertTrue($answers->forRecord($this->callerOf($payer), Permission::MembersMembershipView, self::membershipOf($adult)));
-        $this->assertNotTrue($answers->forRecord($this->callerOf($this->person()), Permission::MembersMembershipView, self::membershipOf($holder)));
+        $this->assertTrue($answers->forRecord($this->callerOf($holder), Permission::MembersMembershipMineView, self::membershipOf($holder)));
+        $this->assertTrue($answers->forRecord($this->callerOf($payer), Permission::MembersMembershipMineView, self::membershipOf($adult)));
+        $this->assertNotTrue($answers->forRecord($this->callerOf($this->person()), Permission::MembersMembershipMineView, self::membershipOf($holder)));
     }
 
     public function test_a_sign_in_session_is_reached_by_its_own_person_and_no_one_else(): void
@@ -34,8 +34,8 @@ final class RecordsOfPersonTest extends PermissionsTestCase
         $person = $this->person();
         $session = new SignInSession(['person_id' => $person->id]);
 
-        $this->assertTrue($answers->forRecord($this->callerOf($person), Permission::MembersSignInOwn, $session));
-        $this->assertNotTrue($answers->forRecord($this->callerOf($this->person()), Permission::MembersSignInOwn, $session));
+        $this->assertTrue($answers->forRecord($this->callerOf($person), Permission::MembersSignInMineView, $session));
+        $this->assertNotTrue($answers->forRecord($this->callerOf($this->person()), Permission::MembersSignInMineView, $session));
     }
 
     /**

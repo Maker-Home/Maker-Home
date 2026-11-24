@@ -68,7 +68,8 @@
     Where the person may not take the attendance ($permitted false, the class's own answer), each of
     those controls is drawn disabled with the kit's sentence (<x-permitted-action>), in place of being
     left out: Scan a code, Add a walk-in ($walkInWithheld, while the class is not canceled and its
-    attendance not submitted), Submit attendance, and each row's one button; More still opens the sheet,
+    attendance not submitted), and each row's one button; Submit attendance by the class's own answer for
+    submitting ($submit['permitted']), which is not always the one for taking; More still opens the sheet,
     whose acts are drawn disabled the same way. Once the attendance is submitted the rows are words for
     them ($editable false).
 
@@ -307,7 +308,7 @@
                         @if ($refused['submit'] !== null)
                             <div data-testid="submitRefused"><x-refusal :refusal="$refused['submit']" /></div>
                         @endif
-                        <x-permitted-action :when="$permitted" :label="$submit['label']" testid="submitBox">
+                        <x-permitted-action :when="$submit['permitted']" :label="$submit['label']" testid="submitBox">
                             <x-confirm-action id="submitAttendanceBox" :label="$submit['label']" :title="$submit['label'].'?'" :confirm="$submit['label']" tone="primary"
                                               :action="$submit['action']" testid="submitBox" :target="\App\Http\Controllers\Portal\Teaching\ShowTeachingCard::WHOLE" :etag="$submit['etag'] ?? ''">
                                 <x-slot:fields>

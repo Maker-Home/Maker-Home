@@ -9,6 +9,7 @@ use App\Http\Controllers\Admin\Announcements\AnnouncementPlace;
 use App\Http\Controllers\Admin\Announcements\AnnouncementWords;
 use App\Http\Controllers\Admin\Announcements\ShowAnnouncement;
 use App\Http\Middleware\AnswerModal;
+use App\Support\Kit\NoPermission;
 use Tests\Feature\Admin\AdminScreenTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
@@ -47,7 +48,7 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
     /** The moment the tests stop the clock on as Starts is filled with it. */
     private const string NOW_TYPED = '2030-01-15T09:30';
 
-    private const array ALL = ['messages.broadcast.view', 'messages.broadcast.create', 'messages.broadcast.delete', 'messages.broadcast.edit', 'messages.broadcast.preview', 'messages.broadcast.sendTest', 'messages.messageTransport.view', 'messages.broadcast.send', 'messages.announcement.create', 'messages.announcement.delete', 'messages.announcement.edit', 'messages.broadcast.cancelSend'];
+    private const array ALL = ['messages.broadcast.view', 'messages.broadcast.create', 'messages.broadcast.delete', 'messages.broadcast.edit', 'messages.broadcast.edit', 'messages.broadcast.edit', 'messages.messageTransport.view', 'messages.broadcast.send', 'messages.announcement.create', 'messages.announcement.delete', 'messages.announcement.edit', 'messages.broadcast.cancelSend'];
 
     public function test_the_menu_offers_announcements_after_broadcasts_to_a_person_who_may_read_broadcasts(): void
     {
@@ -61,12 +62,23 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
         self::assertMenuEntryIn($offered, 'Announcements', 'Communications');
     }
 
-    public function test_the_menu_draws_announcements_disabled_for_a_person_who_may_not_read_broadcasts(): void
+    public function test_the_menu_offers_announcements_to_a_person_who_may_not_read_broadcasts_since_their_list_is_public(): void
     {
         $this->signInHolding(['messages.mailingList.view']);
         $this->api->answer('GET', '/api/v1/announcements', 200, A::list([]));
 
-        self::assertMenuDisables($this->get('/admin/announcements')->assertOk(), 'Announcements');
+        self::assertMenuOffers($this->get('/admin/announcements')->assertOk(), 'Announcements');
+    }
+
+    public function test_the_status_filter_is_drawn_disabled_for_a_person_who_may_not_read_every_broadcast_and_sends_nothing(): void
+    {
+        $this->signInHolding(['messages.mailingList.view']);
+        $this->api->answer('GET', '/api/v1/announcements', 200, A::list([]));
+
+        $html = (string) $this->get('/admin/announcements')->assertOk()->getContent();
+
+        $this->assertMatchesRegularExpression('#<button[^>]*disabled[^>]*title="'.preg_quote(NoPermission::WORDS, '#').'"[^>]*data-testid="pill-status"#', $html, 'The filter is drawn disabled with the kit\'s words.');
+        $this->assertSame(['limit' => '50'], $this->api->callsTo('GET', '/api/v1/announcements')[0]['query']);
     }
 
     public function test_the_list_names_each_announcement_with_its_start_end_and_status_and_is_filtered_by_status(): void
@@ -142,7 +154,7 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
     public function test_where_the_transports_cannot_be_read_the_form_says_so_and_still_asks_the_rest(): void
     {
         $this->signInHolding(['messages.broadcast.view', 'messages.broadcast.send', 'messages.announcement.create', 'messages.announcement.delete', 'messages.announcement.edit', 'messages.broadcast.cancelSend']);
-        $this->api->answer('GET', '/api/v1/messageTransports', 403, A::refusal('permissionMissing', 'You can\'t see the message transports.', permission: 'messages.broadcast.write'));
+        $this->api->answer('GET', '/api/v1/messageTransports', 403, A::refusal('permissionMissing', 'You can\'t see the message transports.', permission: 'messages.messageTransport.view'));
 
         $page = $this->get('/admin/announcements/new')->assertOk();
 

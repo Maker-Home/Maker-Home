@@ -10,7 +10,6 @@ use App\Enums\Access\AccessCredentialType;
 use App\Enums\Access\AccessReason;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\HoldingLimitType;
-use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Http\Requests\Reports\RunReportRequest;
 use App\Models\Access\AccessRecord;
@@ -23,7 +22,6 @@ use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
 use App\Services\Reports\ReportDefinitions;
 use App\Support\ActedBy;
-use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\HoldingLimit;
 use App\Support\Permissions\RoleDefinition;
 use App\Support\Reports\ReportQuery;
@@ -42,7 +40,7 @@ use Tests\Support\FakeActorContext;
  * The two reports of how much the access card is still used (docs/design.md ACC-22, ACC-13, REP-4,
  * MEM-6), each derived from the access record at each run: the entries by card and in all at each tool
  * and area over a period, and the members on a day who never entered with the badge, with their last
- * entry by card. Only an allowed check is an entry. Both ask `access.record.view` beside the run's own
+ * entry by card. Only an allowed check is an entry. Both ask `access.accessRecord.view` beside the run's own
  * permission, and both are refused to a steward who holds it for some areas alone; the second gives a
  * row only of a person the caller may be shown.
  *
@@ -184,9 +182,9 @@ final class AccessCardUseReportsTest extends AreasTestCase
     #[Group('slow')]
     public function test_each_report_asks_the_record_s_permission_and_the_run_s_of_a_person_and_of_a_key_alike(): void
     {
-        $members = $this->admin([Area::Members->value => Level::View, Area::Reports->value => Level::View]);
-        $noRun = $this->admin([Area::Access->value => Level::View, Area::Members->value => Level::View]);
-        $maker = $this->admin([Area::Access->value => Level::Manage, Area::System->value => Level::Manage, Area::Members->value => Level::View, Area::Reports->value => Level::View], [Permission::ReportsReportRunExportPersonalData]);
+        $members = $this->admin([Permission::MembersPersonView, Permission::ReportsMetricView, Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersMembershipView]);
+        $noRun = $this->admin([Permission::AccessAccessCardView, Permission::AccessAccessRecordView, Permission::AccessAreaView, Permission::AccessBadgeEnrollmentView, Permission::AccessHardwareView, Permission::AccessHardwareReleaseView, Permission::AccessToolView, Permission::AccessToolSessionView, Permission::MembersPersonView, Permission::MembersMembershipView]);
+        $maker = $this->admin(self::everyPermissionOf([Area::Access, Area::System, Area::Members, Area::Reports]));
         $expires = ['expiresAt' => CarbonImmutable::now()->addDays(30)->utc()->format('Y-m-d\\TH:i:s\\Z')];
         $key = $this->withKey($this->makeKey($maker['headers'], ['access.accessRecord.view', 'access.toolSession.view', 'reports.report.view', 'reports.reportRun.create', 'reports.reportRun.view', 'members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view', 'members.membership.view', 'members.freeMonthGrant.view', 'reports.reportRun.exportPersonalData'], $expires)['key']);
         $keyWithoutExport = $this->withKey($this->makeKey($maker['headers'], ['access.accessRecord.view', 'access.toolSession.view', 'reports.report.view', 'reports.reportRun.create', 'reports.reportRun.view', 'members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view', 'members.membership.view', 'members.freeMonthGrant.view'], $expires)['key']);
@@ -194,8 +192,8 @@ final class AccessCardUseReportsTest extends AreasTestCase
         $bodies = ['accessCardUse' => ['from' => $this->day(-1), 'to' => $this->day(0)], 'membersWithoutBadge' => ['on' => $this->day(0)]];
 
         foreach ($bodies as $report => $body) {
-            $this->runReport($report, $body, $members['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'access.record.view');
-            $this->runReport($report, $body, $noRun['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'reports.report.run');
+            $this->runReport($report, $body, $members['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'access.accessRecord.view');
+            $this->runReport($report, $body, $noRun['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'reports.reportRun.create');
             $this->assertNotContains($report, $this->catalogue($members['headers']), 'Not in the catalogue of a caller without the record\'s permission.');
             $this->assertContains($report, $this->catalogue($this->recordReader()), 'In the catalogue of one with it.');
             $this->runReport($report, $body, $key)->assertStatus(202);
@@ -211,7 +209,7 @@ final class AccessCardUseReportsTest extends AreasTestCase
         $bodies = ['accessCardUse' => ['from' => $this->day(-1), 'to' => $this->day(0)], 'membersWithoutBadge' => ['on' => $this->day(0)]];
 
         foreach ($bodies as $report => $body) {
-            $this->runReport($report, $body, $steward)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'access.record.view');
+            $this->runReport($report, $body, $steward)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'access.accessRecord.view');
             $this->assertNotContains($report, $this->catalogue($steward), 'Not in the catalogue of a steward of some areas.');
         }
     }
@@ -219,7 +217,7 @@ final class AccessCardUseReportsTest extends AreasTestCase
     public function test_a_person_the_caller_may_not_be_shown_is_held_back(): void
     {
         $member = $this->member();
-        $withoutNames = $this->admin([Area::Access->value => Level::View, Area::Reports->value => Level::View], [Permission::ReportsReportRunExportPersonalData]);
+        $withoutNames = $this->admin([Permission::AccessAccessCardView, Permission::AccessAccessRecordView, Permission::AccessAreaView, Permission::AccessBadgeEnrollmentView, Permission::AccessHardwareView, Permission::AccessHardwareReleaseView, Permission::AccessToolView, Permission::AccessToolSessionView, Permission::ReportsMetricView, Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::ReportsReportRunExportPersonalData]);
 
         $given = $this->runReport('membersWithoutBadge', ['on' => $this->day(0)], $withoutNames['headers'])->assertStatus(202);
 
@@ -285,7 +283,7 @@ final class AccessCardUseReportsTest extends AreasTestCase
      */
     private function recordReader(): array
     {
-        return $this->admin([Area::Access->value => Level::View, Area::Members->value => Level::View, Area::Reports->value => Level::View])['headers'];
+        return $this->admin([Permission::AccessAccessCardView, Permission::AccessAccessRecordView, Permission::AccessAreaView, Permission::AccessBadgeEnrollmentView, Permission::AccessHardwareView, Permission::AccessHardwareReleaseView, Permission::AccessToolView, Permission::AccessToolSessionView, Permission::MembersPersonView, Permission::ReportsMetricView, Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersMembershipView])['headers'];
     }
 
     /**
@@ -298,16 +296,11 @@ final class AccessCardUseReportsTest extends AreasTestCase
     private function limitedReader(string $areaId): array
     {
         $signedIn = $this->callers->admin();
-        $levels = [];
-        foreach (Area::cases() as $area) {
-            $levels[$area->value] = $area === Area::Access ? Level::View : Level::None;
-        }
         $grants = $this->app->make(RoleGrantService::class);
         $roles = $this->app->make(RoleService::class);
-        $steward = $roles->create(new RoleDefinition('Steward '.$this->ids->next()->value, new AreaLevels($levels), []));
+        $steward = $roles->create(new RoleDefinition('Steward '.$this->ids->next()->value, [Permission::AccessAccessCardView, Permission::AccessAccessRecordView]));
         $this->assertInstanceOf(RoleGrant::class, $grants->give($signedIn['person'], $steward, null, ActedBy::system(), new HoldingLimit(HoldingLimitType::Area, $areaId)));
-        $levels = [...$levels, Area::Access->value => Level::None, Area::Members->value => Level::View, Area::Reports->value => Level::View];
-        $viewer = $roles->create(new RoleDefinition('Viewer '.$this->ids->next()->value, new AreaLevels($levels), [Permission::ReportsReportRunExportPersonalData]));
+        $viewer = $roles->create(new RoleDefinition('Viewer '.$this->ids->next()->value, [Permission::MembersPersonView, Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::ReportsReportRunExportPersonalData, Permission::MembersMembershipView]));
         $this->assertInstanceOf(RoleGrant::class, $grants->give($signedIn['person'], $viewer, null, ActedBy::system()));
 
         return $signedIn['headers'];
@@ -333,7 +326,7 @@ final class AccessCardUseReportsTest extends AreasTestCase
      */
     private function place(string $type): array
     {
-        $manager = $this->admin([Area::Access->value => Level::Manage])['headers'];
+        $manager = $this->admin(self::everyPermissionOf([Area::Access]))['headers'];
         $id = $type === 'tool' ? $this->tool($manager) : $this->area($manager);
         $record = $type === 'tool' ? $this->stored(Tool::class)->where('public_id', $id)->firstOrFail() : $this->stored(AreaRecord::class)->where('public_id', $id)->firstOrFail();
 

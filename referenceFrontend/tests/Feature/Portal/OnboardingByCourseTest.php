@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Portal;
 
-use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Portal\Onboarding\ShowOnboarding;
 use App\Http\Middleware\AnswerModal;
+use App\Support\Api\OperationPermission;
 use App\Support\Kit\NoPermission;
 use App\Support\Portal\OnboardingPermissions;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -75,6 +75,18 @@ final class OnboardingByCourseTest extends PortalTestCase
         $waiting = InPlace::part((string) $page->getContent(), ShowOnboarding::WAITING);
         $this->assertStringContainsString('<h2 class="card-title" id="waitingTitle-'.A::id('orientation').'">Waiting</h2>', $waiting);
         $this->assertMatchesRegularExpression('#data-testid="personName">Sam</span>\s*</span>\s*<a class="btn btn-outline-primary" href="http://localhost/portal/onboarding/'.A::id('newMember').'\?course='.A::id('orientation').'" data-testid="personOpen">#', $waiting, 'A student\'s row draws no day joined, and opens with the course.');
+    }
+
+    public function test_an_instructor_who_may_not_identify_a_person_by_a_code_is_drawn_scan_a_code_disabled_and_search_enabled(): void
+    {
+        $this->signInAsMember(permissions: self::GUIDE);
+        $this->api->answer('GET', '/api/v1/courses', 200, A::list([self::onboardingCourse('orientation', 'New member orientation')]));
+        $this->api->answer('GET', self::PEOPLE, 200, A::list([]));
+
+        $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
+
+        $this->assertMatchesRegularExpression('#<button type="button"[^>]*\sdisabled[^>]*data-testid="scanPanelButton"#', $html);
+        $this->assertStringContainsString('<button type="submit" class="btn btn-primary" data-testid="onboardingSearch">Search</button>', $html);
     }
 
     public function test_an_instructors_search_is_by_name_among_their_students_who_have_not_completed_each_course(): void
@@ -149,13 +161,15 @@ final class OnboardingByCourseTest extends PortalTestCase
     }
 
     /**
-     * Each permission a step acts with.
+     * The permission each step's call asks.
      *
      * @return array<string, array{string}>
      */
     public static function stepPermissions(): array
     {
-        return array_combine(array_map(static fn (PermissionKey $permission): string => $permission->value, OnboardingPermissions::STEPS), array_map(static fn (PermissionKey $permission): array => [$permission->value], OnboardingPermissions::STEPS));
+        $permissions = array_map(OperationPermission::of(...), OnboardingPermissions::STEPS);
+
+        return array_combine($permissions, array_map(static fn (string $permission): array => [$permission], $permissions));
     }
 
     #[DataProvider('stepPermissions')]

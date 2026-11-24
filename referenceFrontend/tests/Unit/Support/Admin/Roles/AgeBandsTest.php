@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Unit\Support\Admin\Roles;
 
 use App\ApiClient\Area;
-use App\ApiClient\CatalogueLevel;
 use App\ApiClient\Permission;
 use App\ApiClient\Relationship;
 use App\Support\Admin\Roles\AgeBands;
@@ -44,27 +43,33 @@ final class AgeBandsTest extends TestCase
 
     public function test_only_permissions_a_relationship_under_18_gives_are_listed_with_those_relationships(): void
     {
-        $viewed = new Permission('members.person.view', '"r360748a1e51b31ab6b0f173e73432f31"', Area::Members, CatalogueLevel::View, [Relationship::Own, Relationship::Guardian, 'aRelationshipFromANewerServer'], [Relationship::Guardian], true, 'Read a record.');
-        $own = new Permission('members.signIn.own', '"r7fcca4874660dd0ffdccb327d2a77189"', Area::Members, CatalogueLevel::View, [Relationship::Own], [], false, 'One\'s own sign-in.');
-
+        $viewed = self::permission('members.person.mine.view', [Relationship::Guardian]);
+        $own = self::permission('members.person.view', null);
         $byAge = AgeBands::of([0, 18], null, [$viewed, $own])->byAge;
-
         $this->assertCount(1, $byAge);
         $this->assertSame($viewed, $byAge[0]['permission']);
         $this->assertSame([Relationship::Guardian], $byAge[0]['relationships']);
     }
 
-    public function test_which_relationships_end_at_18_is_read_from_the_catalogue_and_never_worked_out_here(): void
+    public function test_which_relationships_end_at_18_is_read_from_the_catalogue_and_said_in_its_words(): void
     {
-        $guardianForLife = new Permission('members.contact.view', '"r74c0f23686a7b1ac30a80c8cd91f707a"', Area::Members, CatalogueLevel::View, [Relationship::Own, Relationship::Guardian], [], true, 'Read contact points.');
-        $newer = new Permission('events.eventRegistration.view', 'events.eventRegistration.mine.view', '"rd90bf9e3cbc6f8e71839e46641865353"', Area::Events, CatalogueLevel::View, [Relationship::Own, 'aNewerRelationship'], ['aNewerRelationship'], true, 'Read registrations.');
-
+        $guardianForLife = self::permission('members.contact.mine.view', []);
+        $newer = self::permission('events.eventRegistration.mine.view', ['aNewerRelationship']);
         $byAge = AgeBands::of([0, 18], null, [$guardianForLife, $newer])->byAge;
-
-        $this->assertCount(1, $byAge, 'A guardian the catalogue does not end at 18 is not listed.');
+        $this->assertCount(1, $byAge, 'A relationship the catalogue does not end at 18 is not listed.');
         $this->assertSame($newer, $byAge[0]['permission']);
         $this->assertSame(['aNewerRelationship'], $byAge[0]['relationships']);
         $this->assertSame('aNewerRelationship', AgeBands::meaning('aNewerRelationship'));
-        $this->assertSame('A guardian, for their child under 18', AgeBands::meaning(Relationship::Guardian));
+        $this->assertSame(Relationship::Guardian->title(), AgeBands::meaning(Relationship::Guardian));
+    }
+
+    /**
+     * A built-in permission of the catalogue as `listPermissions` answers it.
+     *
+     * @param  ?list<Relationship|string>  $under18  The relationships that give it only while a person is under 18.
+     */
+    private static function permission(string $key, ?array $under18): Permission
+    {
+        return new Permission($key, '"r360748a1e51b31ab6b0f173e73432f31"', Area::Members, 'people', null, 'view', null, 'View the record', null, 'Read a record.', null, null, null, true, null, false, null, null, $under18);
     }
 }

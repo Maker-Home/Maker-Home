@@ -11,6 +11,7 @@ use App\Support\Kit\NoPermission;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Psr\Log\LoggerInterface;
 use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\Admin\PermissionsFormAssertions;
 use Tests\Support\MemoryLogger;
 
 /**
@@ -22,6 +23,8 @@ use Tests\Support\MemoryLogger;
  */
 final class KeysScreensTest extends AdminScreenTestCase
 {
+    use PermissionsFormAssertions;
+
     /** A key's value as the API makes one. */
     private const string SECRET = 'mhk_pubkey_s3cretValueShownOnceAndNeverAgain';
 
@@ -30,6 +33,7 @@ final class KeysScreensTest extends AdminScreenTestCase
     {
         parent::setUp();
         $this->api->fallback('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
+        $this->api->fallback('GET', '/api/v1/clients', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/people/'.$this->personId.'/permissions', 200, A::list(array_map(static fn (PermissionKey $permission): array => A::personPermission($permission->value), PermissionKey::cases())));
     }
 
@@ -84,8 +88,8 @@ final class KeysScreensTest extends AdminScreenTestCase
 
         self::assertAdminPage($page);
         $page->assertSee('data-testid="keyState">Has fewer permissions than it was given</span>', false)->assertDontSee('data-testid="keyState">Working', false)->assertSee('data-testid="keyOutlivesMaker"', false)->assertSee('data-testid="keyReadsPersonalData"', false);
-        $held = (string) preg_replace('/\s+/', ' ', (string) $page->getContent());
-        $this->assertMatchesRegularExpression('#data-testid="keyPermissionsHeld"> <ul[^>]*> <li>See the roles\.</li> </ul>#', $held, 'It can use now only what its maker still gives, each by its meaning.');
+        $page->assertSee('data-testid="keyGiven-members-personList-viewAside">Not usable now<', false)->assertDontSee('data-testid="keyGiven-system-role-viewAside"', false);
+        $page->assertSee('mh-perms__mark--unusable', false)->assertDontSee('data-testid="keyGivenAdvanced"', false);
     }
 
     public function test_a_working_key_reads_what_it_holds_now_before_whether_it_has_gone_quiet(): void
@@ -197,37 +201,41 @@ final class KeysScreensTest extends AdminScreenTestCase
         $this->get('/admin/keys/'.A::id('other'))->assertSee('There is no such key.')->assertDontSee('data-testid="refusalPermission"', false);
     }
 
-    public function test_the_new_key_form_offers_every_permission_a_role_gives_and_says_what_a_key_can_do(): void
+    public function test_the_new_key_form_offers_every_permission_a_role_gives_by_its_words_and_says_what_a_key_can_do(): void
     {
         $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.create', 'system.integrationKey.delete', 'system.integrationKey.edit', 'system.integrationKey.replace']);
-        $this->api->answer('GET', '/api/v1/permissions', 200, A::list([...A::catalogue(), A::permission('members.websiteDirectory.view', 'members', 'none', 'Search the website directory.')]));
 
         $page = $this->get('/admin/keys/new');
 
         self::assertAdminPage($page);
-        $page->assertSee('name="permissions[]" value="system.role.view"', false)->assertSee('name="permissions[]" value="members.person.list"', false);
-        $page->assertSee('value="members.signIn.own"', false);
-        $page->assertDontSee('members.websiteDirectory.view')->assertDontSee('Search the website directory.');
-        $page->assertDontSee('data-testid="permissionNotGiven"', false);
+        $html = (string) $page->getContent();
+        self::assertEveryBoxIsAPermissionByItsWords($html, self::givableKeys());
+        $this->assertStringNotContainsString('value="members.person.mine.view"', $html);
+        $this->assertStringNotContainsString('data-testid="keyPermissionsGridAdvanced"', $html, 'A key holds nothing built in.');
         $page->assertSee('<div class="form-hint mb-2" id="keyPermissionsHint">'.e('A key can do whatever its permissions allow, payments included, except make tokens or keys. You can give it only permissions you have.').'</div>', false);
         $page->assertSee('<div class="form-hint" id="keyEndsAtHint">Leave empty for no expiration. A key that can see personal data needs an expiration date. The time is local time.</div>', false);
         $page->assertSee('min="30" max="31536000"', false)->assertSee('maxlength="100"', false)->assertDontSee('min="1"', false);
     }
 
-    public function test_a_permission_the_makers_roles_do_not_give_for_every_record_is_drawn_disabled_with_its_words(): void
+    public function test_a_permission_the_makers_roles_do_not_give_for_every_record_is_drawn_disabled_with_its_words_and_never_sent(): void
     {
         $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.create', 'system.integrationKey.delete', 'system.integrationKey.edit', 'system.integrationKey.replace']);
-        $limited = ['etag' => '"r0d27039aeb268d1435ffcf59fe2d365f"', ...A::personPermission('members.person.list'), 'limitedTo' => [['type' => 'area', 'recordId' => A::id('woodshop')]]];
+        $limited = ['etag' => '"r0d27039aeb268d1435ffcf59fe2d365f"', ...A::personPermission('members.personList.view'), 'limitedTo' => [['type' => 'area', 'recordId' => A::id('woodshop')]]];
         $byStanding = ['etag' => '"r2e3ae464646d2da613d6e8bb0f2c57aa"', ...A::personPermission('members.secondFactor.reset'), 'roles' => [], 'heldInGoodStanding' => true];
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/permissions', 200, A::list([A::personPermission('system.role.view', 'system.role.mine.view'), $limited, $byStanding]));
+        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/permissions', 200, A::list([A::personPermission('system.role.view'), $limited, $byStanding]));
 
-        $html = (string) $this->get('/admin/keys/new')->assertOk()->getContent();
+        $boxes = self::permissionBoxes((string) $this->get('/admin/keys/new')->assertOk()->getContent());
 
-        $this->assertStringContainsString('name="permissions[]" value="system.role.view"', $html);
-        foreach (['members.person.identify', 'members.personList.view', 'members.secondFactor.reset', 'members.signIn.own'] as $notGiven) {
-            $this->assertMatchesRegularExpression('#<input class="form-check-input" type="checkbox" value="'.preg_quote($notGiven, '#').'" disabled aria-describedby="(keyNotGiven-[0-9-]+)" data-testid="permissionNotGiven">.*?<span class="form-hint d-block" id="\\1">Your roles don\'t give you this.</span>#s', $html, $notGiven.' is drawn disabled.');
-            $this->assertStringNotContainsString('name="permissions[]" value="'.$notGiven.'"', $html, 'A disabled permission is never sent.');
+        $this->assertNull($boxes['system.role.view']['withheld']);
+        foreach (['members.personList.view', 'members.secondFactor.reset', 'events.event.publish', 'system.globalAdmin'] as $notGiven) {
+            $this->assertSame('Your roles don\'t give you this.', $boxes[$notGiven]['withheld'], $notGiven.' is drawn disabled with its words.');
         }
+
+        $again = (string) $this->withSession(['_old_input' => ['permissions' => ['system.role.view', 'events.event.publish']]])->get('/admin/keys/new')->assertOk()->getContent();
+        $boxes = self::permissionBoxes($again);
+        $this->assertTrue($boxes['system.role.view']['checked'], 'What was ticked and may be given comes back ticked.');
+        $this->assertFalse($boxes['events.event.publish']['checked'], 'What the maker lacks does not come back ticked after a refusal.');
+        $this->assertDoesNotMatchRegularExpression('/<input type="hidden" name="permissions\[\]" value="events\.event\.publish"/', $again, 'Nor is it kept in a hidden field, so it is never sent.');
     }
 
     /**
@@ -290,7 +298,6 @@ final class KeysScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.create', 'system.integrationKey.delete', 'system.integrationKey.edit', 'system.integrationKey.replace']);
         $this->api->answer('POST', '/api/v1/integrationKeys', 422, A::refusal('endDateNeeded', 'A key that reads personal data carries an end date.', ['expiresAt' => 'Give the key an end.']));
-        $this->api->answer('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
 
         $answer = $this->from('/admin/keys/new')->post('/admin/keys', ['name' => 'Export', 'permissions' => ['members.person.identify', 'members.personList.view'], 'expiresAt' => '', 'heartbeatIntervalSeconds' => '']);
 
@@ -315,8 +322,8 @@ final class KeysScreensTest extends AdminScreenTestCase
         $page = $this->get('/admin/keys/'.A::id('door'));
 
         self::assertAdminPage($page);
-        $page->assertSee('pubdoor')->assertSeeInOrder(['Permissions given', 'See the roles.', 'List people.', 'Can use now', 'See the roles.', 'List people.']);
-        $page->assertDontSee('<code>system.role.view</code>', false);
+        $page->assertSee('pubdoor')->assertSee('data-testid="keyGivenPermissions"', false)->assertDontSee('Not usable now');
+        $this->assertSame([], self::permissionBoxes((string) $page->getContent()));
         $page->assertSee('Revoke the key')->assertSee('Replace the key');
         $page->assertSee('<a class="btn btn-outline-primary" href="http://localhost/admin/keys/'.A::id('door').'/edit" data-mh-modal data-mh-target="'.ShowIntegrationKey::PARTS.'" data-testid="changeKey">Edit</a>', false);
         $page->assertSee('href="http://localhost/admin/people/'.A::id('maker').'">Sample Maker</a>', false);
@@ -366,16 +373,16 @@ final class KeysScreensTest extends AdminScreenTestCase
         $page->assertDontSee('name="permissions[]"', false)->assertDontSee('name="expiresAt"', false);
     }
 
-    public function test_a_permission_the_catalogue_cannot_name_is_shown_by_its_key(): void
+    public function test_a_key_whose_catalogue_cannot_be_read_says_how_many_permissions_it_was_given(): void
     {
         $this->signInHolding(['system.integrationKey.view']);
-        $this->api->answer('GET', '/api/v1/integrationKeys/'.A::id('door'), 200, A::integrationKey('door', 'Door reader', ['system.role.view', 'system.unknownToTheCatalogue']));
+        $this->api->answer('GET', '/api/v1/integrationKeys/'.A::id('door'), 200, A::integrationKey('door', 'Door reader', ['system.role.view', 'members.person.view']));
         $this->api->answer('GET', '/api/v1/permissions', 403, A::refusal('permissionMissing', 'You may not read the permissions.'));
 
         $page = $this->get('/admin/keys/'.A::id('door'));
 
         self::assertAdminPage($page);
-        $page->assertSee('<li>system.role.view</li>', false)->assertSee('<li>system.unknownToTheCatalogue</li>', false)->assertDontSee('You may not read the permissions.');
+        $page->assertSee('data-testid="keyPermissionsHeld">2<', false)->assertDontSee('system.role.view')->assertDontSee('You may not read the permissions.');
     }
 
     public function test_a_key_whose_maker_the_caller_may_not_read_names_nobody(): void

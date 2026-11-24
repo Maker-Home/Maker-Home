@@ -6,17 +6,10 @@ namespace Tests\Feature\Reports;
 
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\HoldingLimitType;
-use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
-use App\Models\Permissions\RoleGrant;
-use App\Services\Permissions\RoleGrantService;
-use App\Services\Permissions\RoleService;
 use App\Services\SecondFactor\SecondFactorService;
-use App\Support\ActedBy;
-use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\HoldingLimit;
-use App\Support\Permissions\RoleDefinition;
 use App\Support\Refusal;
 use Database\Fixtures\CourseFixture;
 use PragmaRX\Google2FA\Google2FA;
@@ -41,11 +34,11 @@ final class CertificationReportsVisibilityTest extends CertificationReportsTestC
 
     public function test_a_caller_without_the_permission_is_refused_each_report(): void
     {
-        [, $reportsAlone] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $reportsAlone] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonView]);
 
         foreach (array_keys(self::REPORTS) as $report) {
             $this->callOperation('POST', '/api/v1/reports/'.$report.'/runs', $this->bodyOf($report), $reportsAlone)
-                ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'certifications.certificationHolding.view', 'certifications.certificationHolding.mine.view');
+                ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'certifications.certificationHolding.view');
         }
     }
 
@@ -62,18 +55,18 @@ final class CertificationReportsVisibilityTest extends CertificationReportsTestC
             $this->assertCount(1, (array) $this->callOperation('GET', '/api/v1/certificationHoldings', null, $limited)->assertStatus(200)->json('items'), "The list gives the {$who} their own.");
             foreach (array_keys(self::REPORTS) as $report) {
                 $this->callOperation('POST', '/api/v1/reports/'.$report.'/runs', $this->bodyOf($report), $limited)
-                    ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'certifications.certificationHolding.view', 'certifications.certificationHolding.mine.view');
+                    ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'certifications.certificationHolding.view');
                 $this->callOperation('POST', '/api/v1/savedViews', ['reportKey' => $report, 'name' => 'Certifications'], [...$limited, 'Idempotency-Key' => $this->ids->next()->value])
-                    ->assertStatus(403)->assertJsonPath('error.permission', 'certifications.certificationHolding.view', 'certifications.certificationHolding.mine.view');
+                    ->assertStatus(403)->assertJsonPath('error.permission', 'certifications.certificationHolding.view');
                 $this->callOperation('POST', '/api/v1/reportSchedules', ['reportKey' => $report, 'frequency' => 'daily', 'roleId' => $schedulesRole], [...$limited, 'Idempotency-Key' => $this->ids->next()->value])
-                    ->assertStatus(403)->assertJsonPath('error.permission', 'certifications.certificationHolding.view', 'certifications.certificationHolding.mine.view');
+                    ->assertStatus(403)->assertJsonPath('error.permission', 'certifications.certificationHolding.view');
             }
         }
     }
 
     public function test_a_token_narrowed_to_reports_alone_is_refused_each_report_and_one_that_includes_certifications_runs_it(): void
     {
-        $permissions = [Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::CertificationsCertificationHoldingView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView];
+        $permissions = [Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::CertificationsCertificationHoldingView, Permission::MembersPersonView];
         $person = $this->people->withSignIn();
         $factors = $this->app->make(SecondFactorService::class);
         $secret = $factors->newAuthenticator($person)->secret;
@@ -111,7 +104,7 @@ final class CertificationReportsVisibilityTest extends CertificationReportsTestC
         $keeper = $this->keeper($granter);
         $certification = $this->certification($keeper);
         $this->grant($keeper, $this->people->person(), $certification);
-        $key = $this->key([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::CertificationsCertificationHoldingView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::ReportsReportRunExportPersonalData]);
+        $key = $this->key([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::CertificationsCertificationHoldingView, Permission::MembersPersonView, Permission::ReportsReportRunExportPersonalData]);
 
         $this->assertSame([1], array_column($this->rowsOf($this->runReport('certificationHolders', [], $key), [$certification]), 'current'));
         $this->assertSame([$granter->public_id], array_column($this->rowsOf($this->runReport('certificationGrants', $this->bodyOf('certificationGrants'), $key), [$certification]), 'personId'));
@@ -128,13 +121,8 @@ final class CertificationReportsVisibilityTest extends CertificationReportsTestC
      */
     private function limited(HoldingLimitType $type, string $recordId): array
     {
-        [$person, $headers] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::ReportsReportScheduleCreate, Permission::ReportsReportScheduleDelete, Permission::ReportsReportScheduleView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
-        $levels = [];
-        foreach (Area::cases() as $area) {
-            $levels[$area->value] = $area === Area::Certifications ? Level::View : Level::None;
-        }
-        $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Limited '.$this->ids->next()->value, new AreaLevels($levels), []));
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($person, $role, null, ActedBy::system(), new HoldingLimit($type, $recordId)));
+        [$person, $headers] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::ReportsReportScheduleCreate, Permission::ReportsReportScheduleDelete, Permission::ReportsReportScheduleView, Permission::MembersPersonView]);
+        $this->grantPermissions($person, self::viewing([Area::Certifications]), new HoldingLimit($type, $recordId));
 
         return $headers;
     }
@@ -148,5 +136,16 @@ final class CertificationReportsVisibilityTest extends CertificationReportsTestC
     private function bodyOf(string $report): array
     {
         return isset(self::REPORTS[$report]['period']) ? ['from' => $this->day(), 'to' => $this->day()] : [];
+    }
+
+    /**
+     * The permissions to view every record of the areas named, what a holder who only looks there holds.
+     *
+     * @param  list<Area>  $areas  The areas.
+     * @return list<Permission> Their view permissions.
+     */
+    private static function viewing(array $areas): array
+    {
+        return array_values(array_filter(self::everyPermissionOf($areas), static fn (Permission $permission): bool => $permission->action() === 'view'));
     }
 }

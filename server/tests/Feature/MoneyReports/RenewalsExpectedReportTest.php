@@ -55,7 +55,7 @@ final class RenewalsExpectedReportTest extends BillingTestCase
         $definition = $this->app->make(ReportDefinitions::class)->find('renewalsExpected');
 
         $this->assertInstanceOf(RenewalsExpectedReport::class, $definition);
-        $this->assertSame([Permission::MoneyBillingRunView, true, true], [$definition->permission(), $definition->holdsPersonalData(), $definition->isHeavy()]);
+        $this->assertSame([[Permission::MoneyBillingRunView], true, true], [$definition->permissions(), $definition->holdsPersonalData(), $definition->isHeavy()]);
     }
 
     #[Group('slow')]

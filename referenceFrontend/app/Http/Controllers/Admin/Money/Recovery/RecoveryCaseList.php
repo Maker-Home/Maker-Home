@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Money\Recovery;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\RecoveryCaseDetailList;
 use App\ApiClient\RecoveryCaseStanding;
 use App\ApiClient\Refusal;
@@ -73,11 +72,11 @@ final readonly class RecoveryCaseList
             routeName: self::ROUTE,
             operation: 'listRecoveryCases',
             filters: [
-                ListFilter::choice('standing', 'Status', $standings, PermissionKey::MoneyAccountView, PermissionKey::MoneyAccountMineView)->shownFromStart(),
-                ListFilter::choice('type', 'Type', $types, PermissionKey::MoneyAccountView, PermissionKey::MoneyAccountMineView)->shownFromStart(),
-                ListFilter::days('from', 'until', 'First due', PermissionKey::MoneyAccountView, PermissionKey::MoneyAccountMineView)->throughLastDay()->withPreset('datePreset')->shownFromStart(),
-                ListFilter::yesOrNo('contacted', 'Contact logged', PermissionKey::MembersPersonView)->shownFromStart(),
-                ListFilter::yesOrNo('held', 'On hold', PermissionKey::MoneyAccountView, PermissionKey::MoneyAccountMineView)->shownFromStart(),
+                ListFilter::choice('standing', 'Status', $standings, 'readAccount')->shownFromStart(),
+                ListFilter::choice('type', 'Type', $types, 'readAccount')->shownFromStart(),
+                ListFilter::days('from', 'until', 'First due', 'readAccount')->throughLastDay()->withPreset('datePreset')->shownFromStart(),
+                ListFilter::yesOrNo('contacted', 'Contact logged', 'readPerson')->shownFromStart(),
+                ListFilter::yesOrNo('held', 'On hold', 'readAccount')->shownFromStart(),
             ],
             views: $views,
         );

@@ -6,7 +6,8 @@ namespace Tests\Feature\People;
 
 use App\Contracts\People\Households;
 use App\Contracts\People\PersonRecords;
-use App\Enums\Catalogue\Level;
+use App\Enums\Catalogue\Area;
+use App\Enums\Catalogue\Permission;
 use App\Models\People\Household;
 use App\Models\People\Person;
 use App\Support\ActedBy;
@@ -34,7 +35,7 @@ final class PersonUnder18Test extends PeopleOperationsTestCase
 
     public function test_it_is_read_by_each_of_the_three_ways_and_is_null_with_none_on_record(): void
     {
-        $as = $this->signedIn($this->staff(Level::Edit));
+        $as = $this->signedIn($this->staff(self::everyPermissionOf([Area::Members])));
         $cases = [
             'a date of birth under 18' => [$this->person(15), true],
             'a date of birth of an adult' => [$this->person(30), false],
@@ -55,12 +56,12 @@ final class PersonUnder18Test extends PeopleOperationsTestCase
         $child = $this->person(12);
 
         $this->read($child, $this->signedIn($child))->assertJsonPath('under18', true);
-        $this->read($child, $this->signedIn($this->staff(Level::View)))->assertJsonMissingPath('under18')->assertJsonMissingPath('dateOfBirth');
+        $this->read($child, $this->signedIn($this->staff([Permission::MembersPersonListView, Permission::MembersPersonView])))->assertJsonMissingPath('under18')->assertJsonMissingPath('dateOfBirth');
     }
 
     public function test_a_list_reads_it_for_its_whole_page_in_one_statement(): void
     {
-        $as = $this->signedIn($this->staff(Level::Edit));
+        $as = $this->signedIn($this->staff(self::everyPermissionOf([Area::Members])));
         $word = 'Zq'.$this->unknownId();
         $people = [];
         foreach ([0, 0, 18, 0] as $band) {

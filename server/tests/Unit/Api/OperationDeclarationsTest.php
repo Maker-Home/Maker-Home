@@ -9,6 +9,7 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Http\Controllers\Api\Memberships\EndMembership;
@@ -30,11 +31,11 @@ use App\Support\Permissions\RoutePermission;
 use Illuminate\Routing\Route;
 use PHPUnit\Framework\TestCase;
 use Tests\Support\Api\DeclarationSamples\AimTargets;
-use Tests\Support\Api\Operations\AimSample;
-use Tests\Support\Api\Operations\ChangeSample;
-use Tests\Support\Api\Operations\ReadSample;
-use Tests\Unit\Contract\Samples\Sketches\PutSketchPicture;
-use Tests\Unit\Contract\Samples\Sketches\UnsubscribeSketch;
+use Tests\Support\Api\People\AimSample;
+use Tests\Support\Api\People\ChangeSample;
+use Tests\Support\Api\People\ReadSample;
+use Tests\Unit\Contract\Samples\People\PutSketchPicture;
+use Tests\Unit\Contract\Samples\People\UnsubscribeSketch;
 
 /**
  * An operation's declarations read back from its route, and every way a route can fail to declare
@@ -45,7 +46,7 @@ final class OperationDeclarationsTest extends TestCase
     public function test_a_whole_declaration_reads_back(): void
     {
         $declaration = (new OperationDeclarations(new RoutePermission(new ContractFrame)))->read($this->route([
-            CheckPermission::using(Permission::MembersPersonChangeSignInAddress),
+            CheckPermission::byPath(resource: 'person'),
             RateLimit::using(RateLimitClass::Admin),
             CheckReauthentication::using(Reauthentication::Each),
             CheckScope::using(TokenScope::Everything),
@@ -56,7 +57,7 @@ final class OperationDeclarationsTest extends TestCase
 
         $this->assertSame('readSample', $declaration->operationId);
         $this->assertSame('POST', $declaration->method);
-        $this->assertSame(Permission::MembersPersonChangeSignInAddress, $declaration->permission);
+        $this->assertSame(Permission::MembersPersonCreate, $declaration->permission);
         $this->assertSame(RateLimitClass::Admin, $declaration->rateLimitClass);
         $this->assertSame(Reauthentication::Each, $declaration->reauthentication);
         $this->assertSame([TokenScope::Everything], $declaration->scopes);
@@ -69,7 +70,7 @@ final class OperationDeclarationsTest extends TestCase
 
     public function test_the_closure_of_delegated_credentials_reads_back_defaults_to_none_and_is_a_problem_twice_outside_its_catalogue_or_on_a_public_operation(): void
     {
-        $rest = [CheckPermission::using(Permission::MembersSignInOwn), RateLimit::using(RateLimitClass::SignedInMember), CheckReauthentication::using(Reauthentication::None), CheckScope::using(TokenScope::Everything)];
+        $rest = [CheckPermission::byPath(resource: 'signIn', onlyFor: [Relationship::Own], ownRecords: true), RateLimit::using(RateLimitClass::SignedInMember), CheckReauthentication::using(Reauthentication::None), CheckScope::using(TokenScope::Everything)];
         $public = [CheckPermission::public(), RateLimit::using(RateLimitClass::PublicReading), CheckReauthentication::using(Reauthentication::None), CheckScope::none()];
 
         $this->assertSame(CredentialChange::Password, (new OperationDeclarations(new RoutePermission(new ContractFrame)))->read($this->route([...$rest, ChangesCredentials::using(CredentialChange::Password)]))->credentialChange);
@@ -94,17 +95,17 @@ final class OperationDeclarationsTest extends TestCase
     {
         $rest = [RateLimit::using(RateLimitClass::SignedInMember), CheckReauthentication::using(Reauthentication::None), CheckScope::using(TokenScope::Everything)];
         $operations = new OperationDeclarations(new RoutePermission(new ContractFrame));
+        $own = [CheckPermission::byPath(resource: 'signIn', onlyFor: [Relationship::Own], ownRecords: true), ...$rest];
 
-        $byRelationship = $operations->read($this->route([CheckPermission::using(Permission::SystemRoleView, Permission::SystemRoleMineView), ...$rest]));
-        $own = $operations->read($this->route([CheckPermission::ownRecords(Permission::MembersSignInOwn), ...$rest]));
-        $byRoleAlone = $operations->read($this->route([CheckPermission::using(Permission::SystemJobView), ...$rest]));
+        $limited = $operations->read($this->route([CheckPermission::byPath(resource: 'identityCheck'), ...$rest]));
+        $ownRecords = $operations->read($this->route($own));
+        $byRoleAlone = $operations->read($this->route([CheckPermission::byPath(resource: 'person'), ...$rest]));
 
-        $this->assertTrue($byRelationship->asksForEveryRecord(), 'The relationship own could give system.role.view.');
-        $this->assertSame([Permission::MembersSignInOwn, true, false], [$own->permission, $own->ownRecordsOnly, $own->asksForEveryRecord()]);
-        $this->assertFalse($byRoleAlone->asksForEveryRecord(), 'No relationship gives it, so the step for the operation has asked already.');
-        $this->assertSame([], array_values(array_filter($this->problems([CheckPermission::ownRecords(Permission::MembersSignInOwn), ...$rest]), static fn (string $problem): bool => str_contains($problem, 'permission') || str_contains($problem, 'own'))));
-        $this->assertContains('declares system.job.view for own records alone, which none of the relationships own, queueRole, audience, scopeSubject and student gives', $this->problems([CheckPermission::ownRecords(Permission::SystemJobView), ...$rest]));
-        $this->assertContains('declares permission with 2 values, where it takes one', $this->problems([CheckPermission::class.':system.job.view,everyone', ...$rest]));
+        $this->assertTrue($limited->asksForEveryRecord(), 'A holding of members.identityCheck.create may be limited to a course.');
+        $this->assertSame([Permission::MembersSignInMineCreate, true, false], [$ownRecords->permission, $ownRecords->ownRecordsOnly, $ownRecords->asksForEveryRecord()]);
+        $this->assertFalse($byRoleAlone->asksForEveryRecord(), 'No relationship gives it and no holding of it is limited, so the step for the operation has asked already.');
+        $this->assertSame([], array_values(array_filter($this->problems($own), static fn (string $problem): bool => str_contains($problem, 'permission') || str_contains($problem, 'own'))));
+        $this->assertContains('declares its permission in no form of the rule: system.job.view,everyone', $this->problems([CheckPermission::class.':system.job.view,everyone', ...$rest]));
     }
 
     public function test_a_permission_a_holding_may_be_limited_for_asks_for_every_record_unless_the_operation_asks_each_record(): void
@@ -112,42 +113,39 @@ final class OperationDeclarationsTest extends TestCase
         $rest = [RateLimit::using(RateLimitClass::SignedInMember), CheckReauthentication::using(Reauthentication::None), CheckScope::using(TokenScope::Everything)];
         $operations = new OperationDeclarations(new RoutePermission(new ContractFrame));
 
-        $plain = $operations->read($this->route([CheckPermission::using(Permission::MessagesBroadcastSend), ...$rest]));
-        $each = $operations->read($this->route([CheckPermission::eachRecord(Permission::MessagesBroadcastSend), ...$rest]));
+        $plain = $operations->read($this->route([CheckPermission::byPath(resource: 'identityCheck'), ...$rest]));
+        $each = $operations->read($this->route([CheckPermission::byPath(resource: 'identityCheck', eachRecord: true), ...$rest]));
 
-        $this->assertTrue($plain->asksForEveryRecord(), 'No relationship gives messages.broadcast.send, and a limited holding would pass the step for the operation.');
-        $this->assertSame([Permission::MessagesBroadcastSend, Permission::MessagesAnnouncementCreate, Permission::MessagesAnnouncementDelete, Permission::MessagesAnnouncementEdit, Permission::MessagesBroadcastCancelSend, true, false, false], [$each->permission, $each->asksEachRecord, $each->ownRecordsOnly, $each->asksForEveryRecord()]);
-        $this->assertSame([], array_values(array_filter($this->problems([CheckPermission::eachRecord(Permission::MessagesBroadcastSend), ...$rest]), static fn (string $problem): bool => str_contains($problem, 'permission') || str_contains($problem, 'record'))));
-        $this->assertContains('declares that its own code asks each record of system.job.view, which no holding may be limited for', $this->problems([CheckPermission::eachRecord(Permission::SystemJobView), ...$rest]));
+        $this->assertTrue($plain->asksForEveryRecord(), 'No relationship gives members.identityCheck.create, and a limited holding would pass the step for the operation.');
+        $this->assertSame([Permission::MembersIdentityCheckCreate, true, false, false], [$each->permission, $each->asksEachRecord, $each->ownRecordsOnly, $each->asksForEveryRecord()]);
+        $this->assertSame([], array_values(array_filter($this->problems([CheckPermission::byPath(resource: 'identityCheck', eachRecord: true), ...$rest]), static fn (string $problem): bool => str_contains($problem, 'permission') || str_contains($problem, 'record'))));
+        $this->assertContains('declares that its own code asks each record of members.person.create, which no holding may be limited for', $this->problems([CheckPermission::byPath(resource: 'person', eachRecord: true), ...$rest]));
     }
 
     public function test_an_operation_that_asks_each_record_and_names_a_person_in_its_path_is_about_that_person(): void
     {
         $rest = [RateLimit::using(RateLimitClass::Admin), CheckReauthentication::using(Reauthentication::None), CheckScope::using(TokenScope::Everything)];
         $operations = new OperationDeclarations(new RoutePermission(new ContractFrame));
-        $person = new Route(['POST'], 'api/v1/people/{personId}/samples', ['uses' => ReadSample::class.'@__invoke', 'middleware' => [OperationDeclarations::GROUP, CheckPermission::eachRecord(Permission::CertificationsCertificationHoldingCreate), ...$rest]]);
+        $person = new Route(['POST'], 'api/v1/people/{personId}/samples', ['uses' => ReadSample::class.'@__invoke', 'middleware' => [OperationDeclarations::GROUP, CheckPermission::byPath(resource: 'identityCheck', eachRecord: true), ...$rest]]);
 
         $declared = $operations->read($person);
-        $plain = $operations->read($this->route([CheckPermission::eachRecord(Permission::CertificationsCertificationHoldingCreate), ...$rest]));
+        $plain = $operations->read($this->route([CheckPermission::byPath(resource: 'identityCheck', eachRecord: true), ...$rest]));
 
         $this->assertSame([true, true, [VisibilityClass::Name], false], [$declared->asksEachRecord, $declared->namesPathPerson, $declared->pathPersonClasses, $declared->asksForEveryRecord()]);
         $this->assertSame([true, false], [$plain->asksEachRecord, $plain->namesPathPerson], 'A path that names no person names nobody.');
     }
 
-    public function test_own_records_may_be_declared_for_a_permission_an_audience_or_a_tokens_subject_gives(): void
+    public function test_own_records_may_be_declared_for_a_permission_a_relationship_to_the_caller_gives(): void
     {
         $rest = [RateLimit::using(RateLimitClass::SignedInMember), CheckReauthentication::using(Reauthentication::None), CheckScope::using(TokenScope::Everything)];
+        $declared = (new OperationDeclarations(new RoutePermission(new ContractFrame)))->read($this->route([CheckPermission::byPath(resource: 'signIn', onlyFor: [Relationship::Own], ownRecords: true), ...$rest]));
 
-        foreach ([Permission::MessagesDocumentMineView, Permission::MembersHandOverUse, Permission::MembersSignInOwn] as $permission) {
-            $declared = (new OperationDeclarations(new RoutePermission(new ContractFrame)))->read($this->route([CheckPermission::ownRecords($permission), ...$rest]));
-
-            $this->assertSame([true, false], [$declared->ownRecordsOnly, $declared->asksForEveryRecord()], $permission->value);
-        }
+        $this->assertSame([true, false], [$declared->ownRecordsOnly, $declared->asksForEveryRecord()]);
     }
 
     public function test_a_limit_counted_by_target_reads_back_and_each_way_it_breaks_the_rules_is_a_problem(): void
     {
-        $rest = [CheckPermission::using(Permission::MembersPersonUpdate), CheckReauthentication::using(Reauthentication::None), CheckScope::using(TokenScope::Everything)];
+        $rest = [CheckPermission::byPath(resource: 'person'), CheckReauthentication::using(Reauthentication::None), CheckScope::using(TokenScope::Everything)];
         $operations = new OperationDeclarations(new RoutePermission(new ContractFrame));
         $byField = new Route(['POST'], 'api/v1/samples/{sampleId}/aims', ['uses' => AimSample::class.'@__invoke', 'middleware' => [OperationDeclarations::GROUP, ...$rest, RateLimit::using(RateLimitClass::Admin), CountTarget::field('code')]]);
         $byPath = new Route(['POST'], 'api/v1/samples/{sampleId}/changes', ['uses' => ChangeSample::class.'@__invoke', 'middleware' => [OperationDeclarations::GROUP, ...$rest, RateLimit::using(RateLimitClass::Admin), CountTarget::pathRecord('sampleId')]]);
@@ -169,7 +167,7 @@ final class OperationDeclarationsTest extends TestCase
 
     public function test_a_limit_that_counts_marked_answers_reads_back_defaults_to_false_and_any_other_second_word_is_a_problem(): void
     {
-        $rest = [CheckPermission::using(Permission::MembersPersonUpdate), CheckReauthentication::using(Reauthentication::None), CheckScope::using(TokenScope::Everything)];
+        $rest = [CheckPermission::byPath(resource: 'person'), CheckReauthentication::using(Reauthentication::None), CheckScope::using(TokenScope::Everything)];
         $operations = new OperationDeclarations(new RoutePermission(new ContractFrame));
 
         $marked = $operations->read($this->route([...$rest, RateLimit::countingMarkedAnswers(RateLimitClass::Integration)]));
@@ -184,7 +182,7 @@ final class OperationDeclarationsTest extends TestCase
 
     public function test_a_field_a_limit_is_counted_by_is_one_of_one_spelling_at_the_top_of_the_input_and_always_has_a_value(): void
     {
-        $rest = [CheckPermission::using(Permission::MembersPersonUpdate), CheckReauthentication::using(Reauthentication::None), CheckScope::using(TokenScope::Everything), RateLimit::using(RateLimitClass::Admin)];
+        $rest = [CheckPermission::byPath(resource: 'person'), CheckReauthentication::using(Reauthentication::None), CheckScope::using(TokenScope::Everything), RateLimit::using(RateLimitClass::Admin)];
         $aimed = fn (string $target): array => (new OperationDeclarations(new RoutePermission(new ContractFrame)))->problems(new Route(['POST'], 'api/v1/samples/{sampleId}/aims', ['uses' => AimTargets::class.'@__invoke', 'middleware' => [OperationDeclarations::GROUP, ...$rest, $target]]));
         $spellings = 'whose rules let one value be sent in more than one spelling: a field a limit is counted by is a public id, a list of values or integer:strict';
 
@@ -205,7 +203,7 @@ final class OperationDeclarationsTest extends TestCase
 
     public function test_an_idempotency_key_required_reads_back_answers_its_refusal_and_needs_the_key_kept(): void
     {
-        $rest = [CheckPermission::using(Permission::MembersPersonUpdate), RateLimit::using(RateLimitClass::Admin), CheckReauthentication::using(Reauthentication::None), CheckScope::using(TokenScope::Everything)];
+        $rest = [CheckPermission::byPath(resource: 'person'), RateLimit::using(RateLimitClass::Admin), CheckReauthentication::using(Reauthentication::None), CheckScope::using(TokenScope::Everything)];
 
         $required = (new OperationDeclarations(new RoutePermission(new ContractFrame)))->read($this->route([...$rest, KeepIdempotency::class, RequireIdempotencyKey::class]));
         $kept = (new OperationDeclarations(new RoutePermission(new ContractFrame)))->read($this->route([...$rest, KeepIdempotency::class]));
@@ -230,7 +228,7 @@ final class OperationDeclarationsTest extends TestCase
 
     public function test_each_of_the_four_left_out_is_a_problem(): void
     {
-        $four = [CheckPermission::using(Permission::MembersPersonView), RateLimit::using(RateLimitClass::Admin), CheckReauthentication::using(Reauthentication::None), CheckScope::using(TokenScope::Everything)];
+        $four = [CheckPermission::byPath(resource: 'person'), RateLimit::using(RateLimitClass::Admin), CheckReauthentication::using(Reauthentication::None), CheckScope::using(TokenScope::Everything)];
         $what = ['permission', 'rate limit class', 'reauthentication', 'scopes'];
         foreach ($four as $index => $declaration) {
             $without = array_values(array_diff($four, [$declaration]));
@@ -246,7 +244,7 @@ final class OperationDeclarationsTest extends TestCase
             CheckReauthentication::class.':sometimes', CheckScope::using(TokenScope::Everything), DeclareRefusals::class.':noSuchCode', AnswerStatus::using(200),
         ]);
 
-        $this->assertContains("names the permission 'members.nothing', which is not in the catalogue", $problems);
+        $this->assertContains('declares its permission in no form of the rule: members.nothing', $problems);
         $this->assertContains('declares RateLimit twice', $problems);
         $this->assertContains("names the reauthentication 'sometimes', which is not in the catalogue", $problems);
         $this->assertContains("names the refusal code 'noSuchCode', which is not in the catalogue", $problems);
@@ -258,7 +256,7 @@ final class OperationDeclarationsTest extends TestCase
         $this->assertContains('a public operation lists no scope, and every other lists at least one',
             $this->problems([CheckPermission::public(), RateLimit::using(RateLimitClass::PublicReading), CheckReauthentication::using(Reauthentication::None), CheckScope::using(TokenScope::Everything)]));
         $this->assertContains('a public operation lists no scope, and every other lists at least one',
-            $this->problems([CheckPermission::using(Permission::MembersPersonView), RateLimit::using(RateLimitClass::Admin), CheckReauthentication::using(Reauthentication::None), CheckScope::none()]));
+            $this->problems([CheckPermission::byPath(resource: 'person'), RateLimit::using(RateLimitClass::Admin), CheckReauthentication::using(Reauthentication::None), CheckScope::none()]));
     }
 
     public function test_a_controller_outside_the_operations_namespace_is_a_problem(): void
@@ -271,14 +269,14 @@ final class OperationDeclarationsTest extends TestCase
     public function test_an_operation_about_the_person_its_path_names_says_so_and_only_where_the_path_names_one(): void
     {
         $rest = [RateLimit::using(RateLimitClass::Admin), CheckReauthentication::using(Reauthentication::None), CheckScope::using(TokenScope::Everything)];
-        $about = new Route(['GET'], 'api/v1/people/{personId}/samples', ['uses' => ReadSample::class.'@__invoke', 'middleware' => [OperationDeclarations::GROUP, CheckPermission::namingPerson(Permission::SystemRoleView, Permission::SystemRoleMineView), ...$rest]]);
+        $about = new Route(['GET'], 'api/v1/people/{personId}/samples', ['uses' => ReadSample::class.'@__invoke', 'middleware' => [OperationDeclarations::GROUP, CheckPermission::byPath(resource: 'person', namingPerson: []), ...$rest]]);
 
         $declared = (new OperationDeclarations(new RoutePermission(new ContractFrame)))->read($about);
 
-        $this->assertSame([Permission::SystemRoleView, true, false], [$declared->permission, $declared->namesPathPerson, $declared->ownRecordsOnly]);
-        $this->assertFalse((new OperationDeclarations(new RoutePermission(new ContractFrame)))->read($this->route([CheckPermission::using(Permission::SystemRoleView, Permission::SystemRoleMineView), ...$rest]))->namesPathPerson);
-        $this->assertContains('declares that it names the person its path names, and its path names no personId and no record of one person', $this->problems([CheckPermission::namingPerson(Permission::SystemRoleView, Permission::SystemRoleMineView), ...$rest]));
-        $record = new Route(['GET'], 'api/v1/memberships/{membershipId}/neighbors', ['uses' => ReadMembershipNeighbors::class.'@__invoke', 'middleware' => [OperationDeclarations::GROUP, CheckPermission::namingPerson(Permission::MembersMembershipList), ...$rest]]);
+        $this->assertSame([Permission::MembersPersonView, true, false], [$declared->permission, $declared->namesPathPerson, $declared->ownRecordsOnly]);
+        $this->assertFalse((new OperationDeclarations(new RoutePermission(new ContractFrame)))->read($this->route([CheckPermission::byPath(resource: 'person'), ...$rest]))->namesPathPerson);
+        $this->assertContains('declares that it names the person its path names, and its path names no personId and no record of one person', $this->problems([CheckPermission::byPath(resource: 'person', namingPerson: []), ...$rest]));
+        $record = new Route(['GET'], 'api/v1/memberships/{membershipId}/neighbors', ['uses' => ReadMembershipNeighbors::class.'@__invoke', 'middleware' => [OperationDeclarations::GROUP, CheckPermission::byPath(resource: 'membership', namingPerson: []), ...$rest]]);
         $this->assertNotContains('declares that it names the person its path names, and its path names no personId and no record of one person', (new OperationDeclarations(new RoutePermission(new ContractFrame)))->problems($record), 'A path that names a record of one person names that person too.');
         $this->assertTrue((new OperationDeclarations(new RoutePermission(new ContractFrame)))->read($record)->namesPathPerson);
     }
@@ -286,9 +284,9 @@ final class OperationDeclarationsTest extends TestCase
     public function test_an_operation_whose_answer_is_one_persons_record_is_about_the_person_its_path_names_by_its_type(): void
     {
         $rest = [RateLimit::using(RateLimitClass::Admin), CheckReauthentication::using(Reauthentication::None), CheckScope::using(TokenScope::Everything)];
-        $person = new Route(['GET'], 'api/v1/people/{personId}', ['uses' => ReadPerson::class.'@__invoke', 'middleware' => [OperationDeclarations::GROUP, CheckPermission::using(Permission::MembersPersonView), ...$rest]]);
-        $membership = new Route(['PUT'], 'api/v1/memberships/{membershipId}/end', ['uses' => EndMembership::class.'@__invoke', 'middleware' => [OperationDeclarations::GROUP, CheckPermission::using(Permission::MembersMembershipAssign), ...$rest]]);
-        $marked = new Route(['GET'], 'api/v1/people/{personId}', ['uses' => ReadPerson::class.'@__invoke', 'middleware' => [OperationDeclarations::GROUP, CheckPermission::namingPerson(Permission::MembersPersonView), ...$rest]]);
+        $person = new Route(['GET'], 'api/v1/people/{personId}', ['uses' => ReadPerson::class.'@__invoke', 'middleware' => [OperationDeclarations::GROUP, CheckPermission::byPath(), ...$rest]]);
+        $membership = new Route(['POST'], 'api/v1/memberships/{membershipId}/end', ['uses' => EndMembership::class.'@__invoke', 'middleware' => [OperationDeclarations::GROUP, CheckPermission::byPath(), ...$rest]]);
+        $marked = new Route(['GET'], 'api/v1/people/{personId}', ['uses' => ReadPerson::class.'@__invoke', 'middleware' => [OperationDeclarations::GROUP, CheckPermission::byPath(namingPerson: []), ...$rest]]);
 
         $readPerson = (new OperationDeclarations(new RoutePermission(new ContractFrame)))->read($person);
         $endMembership = (new OperationDeclarations(new RoutePermission(new ContractFrame)))->read($membership);
@@ -297,13 +295,13 @@ final class OperationDeclarationsTest extends TestCase
         $this->assertSame([VisibilityClass::Name], $readPerson->pathPersonClasses, 'A person is answered by their id and name, which are always there.');
         $this->assertTrue($endMembership->namesPathPerson, 'A record of one person names that person by its answer, whatever its path calls it.');
         $this->assertSame([VisibilityClass::Account, VisibilityClass::Name], $endMembership->pathPersonClasses, 'A membership is its account fields with its holder named whole.');
-        $this->assertFalse((new OperationDeclarations(new RoutePermission(new ContractFrame)))->read($this->route([CheckPermission::using(Permission::SystemRoleView, Permission::SystemRoleMineView), ...$rest]))->namesPathPerson, 'A person record given to every caller names nobody by its type.');
+        $this->assertFalse((new OperationDeclarations(new RoutePermission(new ContractFrame)))->read($this->route([CheckPermission::byPath(resource: 'person'), ...$rest]))->namesPathPerson, 'A person record given to every caller names nobody by its type.');
         $this->assertContains('declares that it names the person its path names, which its answer, one person\'s record, says already', (new OperationDeclarations(new RoutePermission(new ContractFrame)))->problems($marked));
     }
 
     public function test_a_route_that_takes_a_step_off_is_a_problem_and_is_not_read(): void
     {
-        $route = $this->route([CheckPermission::using(Permission::MembersPersonView), RateLimit::using(RateLimitClass::Admin), CheckReauthentication::using(Reauthentication::None), CheckScope::using(TokenScope::Everything)])
+        $route = $this->route([CheckPermission::byPath(resource: 'person'), RateLimit::using(RateLimitClass::Admin), CheckReauthentication::using(Reauthentication::None), CheckScope::using(TokenScope::Everything)])
             ->withoutMiddleware([CheckPermission::class, CheckScope::class]);
 
         $this->assertContains('takes the step '.CheckPermission::class.' off its route, where no operation leaves out a step of the layer', (new OperationDeclarations(new RoutePermission(new ContractFrame)))->problems($route));
@@ -335,7 +333,7 @@ final class OperationDeclarationsTest extends TestCase
     {
         $operations = new OperationDeclarations(new RoutePermission(new ContractFrame));
         $keyAlone = $operations->read($this->route([CheckPermission::public(), RateLimit::using(RateLimitClass::SignIn), CheckReauthentication::using(Reauthentication::None), CheckScope::none(), OperationDeclarations::FIRST_PARTY_ONLY]));
-        $withToken = $operations->read($this->route([CheckPermission::using(Permission::MembersSignInOwn), RateLimit::using(RateLimitClass::SignIn), CheckReauthentication::using(Reauthentication::None), CheckScope::using(TokenScope::Everything), OperationDeclarations::FIRST_PARTY_ONLY]));
+        $withToken = $operations->read($this->route([CheckPermission::byPath(resource: 'signIn', onlyFor: [Relationship::Own], ownRecords: true), RateLimit::using(RateLimitClass::SignIn), CheckReauthentication::using(Reauthentication::None), CheckScope::using(TokenScope::Everything), OperationDeclarations::FIRST_PARTY_ONLY]));
         $public = $operations->read($this->route([CheckPermission::public(), RateLimit::using(RateLimitClass::SignIn), CheckReauthentication::using(Reauthentication::None), CheckScope::none()]));
 
         $this->assertContains(RefusalCode::PermissionMissing, $keyAlone->answerableRefusals());

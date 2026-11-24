@@ -100,6 +100,30 @@ final class MoneyAnswers
     }
 
     /**
+     * An adjustment of one line of an invoice, as making it answers it.
+     *
+     * @param  string  $word  Its id's word.
+     * @param  string  $invoiceWord  The word of the invoice's id.
+     * @param  string  $lineWord  The word of the line's id.
+     * @param  string  $type  `waive` or `void`.
+     * @param  int  $cents  What it took off.
+     * @return array<string, mixed>
+     */
+    public static function adjustment(string $word, string $invoiceWord, string $lineWord, string $type, int $cents): array
+    {
+        return [
+            'id' => A::id($word),
+            'etag' => '"r5d0c8f1a7e3b2946c1d8a0f4e7b3c925"',
+            'invoiceId' => A::id($invoiceWord),
+            'lineId' => A::id($lineWord),
+            'type' => $type,
+            'amount' => self::money($cents),
+            'reason' => 'A sample reason.',
+            'createdAt' => A::MOMENT,
+        ];
+    }
+
+    /**
      * An order to give money back.
      *
      * @param  string  $word  Its id's word.

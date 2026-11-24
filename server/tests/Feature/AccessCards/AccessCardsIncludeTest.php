@@ -4,8 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\AccessCards;
 
-use App\Enums\Catalogue\Area;
-use App\Enums\Catalogue\Level;
+use App\Enums\Catalogue\Permission;
 use App\Services\AccessCards\AccessCardsInclude;
 use App\Support\Api\PageRequest;
 use Illuminate\Support\Facades\DB;
@@ -25,7 +24,7 @@ final class AccessCardsIncludeTest extends AccessCardsTestCase
         $number = $this->newNumber();
         $this->cardOf($person, $number);
         $this->cardOf($person);
-        $admin = $this->cardAdmin([]);
+        $admin = $this->cardAdmin([Permission::MembersPersonView, Permission::AccessAccessCardView]);
 
         foreach ([$member, $admin] as $caller) {
             $read = $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'?include=accessCards', headers: $caller['headers'])->assertStatus(200);
@@ -40,7 +39,7 @@ final class AccessCardsIncludeTest extends AccessCardsTestCase
     {
         $person = $this->people->person();
         $this->cardOf($person);
-        $members = $this->cardAdmin([], [Area::Members->value => Level::View]);
+        $members = $this->cardAdmin([Permission::MembersPersonView]);
 
         $read = $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'?include=accessCards', headers: $members['headers'])->assertStatus(200);
 

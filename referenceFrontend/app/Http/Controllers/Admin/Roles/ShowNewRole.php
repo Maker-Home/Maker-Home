@@ -8,18 +8,19 @@ use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\PermissionCatalogue;
 use App\Services\Admin\RoleNeedChoices;
+use App\Support\Admin\Roles\RoleForm;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/roles/new`: the form that makes a role (docs/design.md PRM-3): its name, a level in each
- * area, the permissions that stand apart, offered from the catalogue, and the certifications in use it
+ * `GET /admin/roles/new`: the form that makes a role (docs/design.md PRM-3): its name, its permissions in
+ * the permissions component, with Advanced and the roles that hold each, and the certifications in use it
  * may need (PRM-7).
  */
 final readonly class ShowNewRole
 {
     /**
-     * @param  PermissionCatalogue  $catalogue  The permissions that stand apart.
+     * @param  PermissionCatalogue  $catalogue  The permissions, and the roles that hold each.
      * @param  AdminAnswers  $answers  The page when the API refuses.
      * @param  Factory  $views  Blade.
      * @param  RoleNeedChoices  $needs  The certifications it may need.
@@ -36,13 +37,18 @@ final readonly class ShowNewRole
      */
     public function __invoke(): Response
     {
-        $permissions = $this->catalogue->all();
-        if ($permissions instanceof Refusal) {
-            return $this->answers->refusedPage($permissions, 'listPermissions', 'New role');
+        $grid = $this->catalogue->grid();
+        if ($grid instanceof Refusal) {
+            return $this->answers->refusedPage($grid, 'listPermissions', 'New role');
+        }
+        $roles = $this->catalogue->roles();
+        if ($roles instanceof Refusal) {
+            return $this->answers->refusedPage($roles, 'listRoles', 'New role');
         }
 
         return new Response($this->views->make('admin.roles.new', [
-            'apart' => PermissionCatalogue::apart($permissions),
+            'grid' => $grid,
+            'chips' => RoleForm::chips($roles, null, $grid->keys()),
             'needChoices' => $this->needs->read(),
         ])->render());
     }

@@ -6,7 +6,7 @@ namespace Tests\Feature\Access;
 
 use App\Contracts\HasDeferredSteps;
 use App\Enums\Catalogue\Area;
-use App\Enums\Catalogue\Level;
+use App\Enums\Catalogue\Permission;
 use App\Http\Requests\Access\ListAccessRecordsRequest;
 use App\Services\Audit\MigrationWindow;
 use Illuminate\Database\Events\QueryExecuted;
@@ -46,7 +46,7 @@ final class AccessRecordIndexTest extends AreasTestCase
         $this->assertCount(1, $found);
         $this->assertTrue((bool) $found[0]->valid);
 
-        $admin = $this->admin([Area::Access->value => Level::Manage, Area::Members->value => Level::View]);
+        $admin = $this->admin([...self::everyPermissionOf([Area::Access]), Permission::MembersPersonView]);
         $statements = [];
         DB::listen(static function (QueryExecuted $query) use (&$statements): void {
             if (str_contains($query->sql, 'from "access_records"')) {

@@ -70,7 +70,7 @@ final class ReferralCodeTest extends MembershipsTestCase
 
         $lapsed = $this->stored(Person::class)->whereKey($this->fixture->lapsed()->person_id)->sole();
         [, $asLapsed] = $this->signedIn(person: $lapsed);
-        $this->setCode($lapsed, $asLapsed)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'members.referral.own');
+        $this->setCode($lapsed, $asLapsed)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'members.referralCode.edit');
         [$nobody, $asNobody] = $this->signedIn();
         $this->setCode($nobody, $asNobody)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->assertSame(0, $this->stored(ReferralCode::class)->whereIn('person_id', [$lapsed->id, $nobody->id])->count());

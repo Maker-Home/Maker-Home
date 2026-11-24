@@ -179,7 +179,7 @@ final class PeopleListBarTest extends AdminTestCase
 
     public function test_a_filter_an_order_the_search_and_a_view_on_a_field_the_caller_is_not_shown_are_drawn_disabled_and_send_nothing(): void
     {
-        $this->holding(PermissionKey::MembersPersonList);
+        $this->holding(PermissionKey::MembersPersonIdentify, PermissionKey::MembersPersonListView);
         $this->api->always('GET', self::PEOPLE, 200, self::page([self::person(self::OTHER)]));
         $words = NoPermission::WORDS;
 
@@ -365,7 +365,7 @@ final class PeopleListBarTest extends AdminTestCase
 
     public function test_a_range_of_days_and_text_are_fields_inside_their_pill_with_no_button_of_their_own(): void
     {
-        $this->holding(PermissionKey::MembersPersonList);
+        $this->holding(PermissionKey::MembersPersonIdentify, PermissionKey::MembersPersonListView);
         $list = new ListDeclaration('admin.people.index', 'listPeople', filters: [
             ListFilter::days('createdFrom', 'createdBefore', 'Created')->shownFromStart(),
             ListFilter::text('note', 'Note'),

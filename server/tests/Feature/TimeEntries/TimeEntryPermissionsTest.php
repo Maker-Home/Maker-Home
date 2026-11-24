@@ -30,7 +30,7 @@ final class TimeEntryPermissionsTest extends TimeEntriesTestCase
         $meeting = $this->meetings($event)[0];
         $this->travelTo($meeting->starts_at->subMinutes(5));
         [, $asFirst] = $this->signedIn(person: $first);
-        [, $admin] = $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::MoneyTimeEntryCorrect, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $admin] = $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::MoneyTimeEntryCorrect, Permission::MembersPersonView]);
         $before = $this->stored(EventTimeEntry::class)->count();
 
         foreach (['an instructor of the same class' => $asFirst, 'an admin' => $admin] as $who => $as) {
@@ -59,7 +59,7 @@ final class TimeEntryPermissionsTest extends TimeEntriesTestCase
         $this->answered($this->start($meeting, $teacher, $lapsed), 403, 'no live second factor')->assertJsonPath('error.code', 'secondFactorNeeded');
         $this->assertStringContainsString('record or read the times of a class you teach', (string) $this->start($meeting, $teacher, $lapsed)->json('error.message'));
         $key = new Caller(CredentialType::IntegrationKey, integrationKeyId: $this->unknownId());
-        $this->assertInstanceOf(Refusal::class, $this->app->make(PermissionAnswer::class)->forRecord($key, Permission::EventsTimeEntryRecord, $meeting));
+        $this->assertInstanceOf(Refusal::class, $this->app->make(PermissionAnswer::class)->forRecord($key, Permission::EventsTimeEntryMineStart, $meeting));
         $this->assertSame(0, $this->stored(EventTimeEntry::class)->where('meeting_id', $meeting->id)->count());
         $this->travelBack();
     }
@@ -69,7 +69,7 @@ final class TimeEntryPermissionsTest extends TimeEntriesTestCase
         [$event, $teacher] = $this->taughtClass();
         $meeting = $this->meetings($event)[0];
         $body = ['startedAt' => self::iso($meeting->starts_at), 'stoppedAt' => self::iso($meeting->ends_at), 'reason' => 'The buttons were not pressed.'];
-        [, $eventsAdmin] = $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $eventsAdmin] = $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::MembersPersonView]);
         [, $asTeacher] = $this->signedIn(person: $teacher);
         [, $treasurer] = $this->treasurer();
 

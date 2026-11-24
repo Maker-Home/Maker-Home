@@ -180,7 +180,7 @@ final class CertificationSamplesTest extends ApiTestCase
         $this->assertNotNull($building);
         $placeAgreement = $this->app->make(SampleAgreements::class)->liabilityWaiver();
         $system = new Actor(origin: ActorOrigin::Job, type: ActorType::System, credentialType: CredentialType::None, requestId: null, cause: 'sampleData');
-        $admin = $this->app->make(ActorContext::class)->actingAs($system, fn (): array => $this->app->make(CallerFixture::class)->admin($this->app->make(SampleAdminFixture::class)->sampleAdmin()));
+        $admin = $this->app->make(ActorContext::class)->actingAs($system, fn (): array => $this->app->make(CallerFixture::class)->admin($this->app->make(SampleAdminFixture::class)->signingInWith('samples-'.bin2hex(random_bytes(6)).'@example.org')));
 
         $listed = static fn (array $items): array => array_map(static fn (array $item): array => [$item['type'], $item['document']['id'] ?? null, $item['from']['id'] ?? null], $items);
         $this->assertSame([['agreement', $placeAgreement->public_id, null], ['identityCheck', null, null]], $listed((array) $this->callOperation('GET', '/api/v1/areas/'.$site->public_id, headers: $admin['headers'])->assertStatus(200)->json('requirements')));

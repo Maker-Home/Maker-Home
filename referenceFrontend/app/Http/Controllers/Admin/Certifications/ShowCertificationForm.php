@@ -7,7 +7,6 @@ namespace App\Http\Controllers\Admin\Certifications;
 use App\ApiClient\ApiClient;
 use App\ApiClient\Course;
 use App\ApiClient\HardwareLocationType;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Http\Controllers\Admin\Documents\CarriedDocuments;
 use App\Services\Admin\AdminAnswers;
@@ -78,7 +77,7 @@ final readonly class ShowCertificationForm
             }
         }
         $areas = null;
-        if ($this->access->holds(PermissionKey::AccessAreaView)) {
+        if ($this->access->mayCall('listAreas')) {
             $listed = $this->places->all(HardwareLocationType::Area);
             if ($listed instanceof Refusal) {
                 return $this->pages->refusedPage($listed, 'listAreas', $title);
@@ -86,7 +85,7 @@ final readonly class ShowCertificationForm
             $areas = AreaTree::of($listed)->choicesFor(null)->rows;
         }
         $courses = null;
-        if ($this->access->holds(PermissionKey::EventsCourseView, PermissionKey::EventsCourseMineView)) {
+        if ($this->access->mayCall('listCourses')) {
             $listed = $this->api->listCourses(limit: self::COURSES_READ);
             if ($listed instanceof Refusal) {
                 return $this->pages->refusedPage($listed, 'listCourses', $title);

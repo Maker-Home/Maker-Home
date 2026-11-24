@@ -1,13 +1,13 @@
 {{--
     A person's account (App\Http\Controllers\Admin\Money\Accounts\ShowAccount, PAY-5, PAY-41): $person
     and $account as read. The header names the person and leads back to their page; its actions are
-    Raise an invoice ($mayRaise) and Pay out credit ($mayPayOut, while they have some: $inCredit), each
-    opening its form in a modal, and each drawn disabled for a person who lacks its permission. The
+    Raise an invoice and Pay out credit (while they have some: $inCredit), each
+    opening its form in a modal, and each drawn disabled for a person who may not make the call it makes. The
     summary says what they owe, how much of it is overdue and what they have in credit, with the ways to
-    their invoices ($mayListInvoices) and payments ($mayListPayments), each list kept to them. $orders is every order to pay their credit out, a page of the API's list ($cursor its cursor),
-    the refusal in its place where the API refused it, or null for a person who may not pay credit out.
+    their invoices and payments, each list kept to them. $orders is every order to pay their credit out, a page of the API's list ($cursor its cursor),
+    the refusal in its place where the API refused it, or null for a person who may not list them.
     $cases is a page of their cases of a failed payment ($casesCursor its cursor), its refusal, or null
-    for a person who may not view them; Billing ($mayViewBilling) leads to their renewals.
+    for a person who may not view them; Billing leads to their renewals.
 
     The head (#accountHead) and the summary (#accountSummary) are parts (public/assets/parts.js), which the
     two modals name (ShowAccount::HEAD); each save leads on to the page of what it made, the invoice or the
@@ -21,11 +21,11 @@
         <x-page-header :title="$person->displayName.'\'s account'" :back="route('admin.people.show', ['personId' => $person->id])" :back-label="$person->displayName">
             <x-slot:actions>
                 <div class="btn-list">
-                    <x-permitted-action :when="$mayRaise" label="Create an invoice" testid="raiseInvoice">
+                    <x-permitted-action operation="raiseInvoice" label="Create an invoice" testid="raiseInvoice">
                         <a class="btn btn-outline-primary" href="{{ route('admin.invoices.create', ['personId' => $person->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Money\Accounts\ShowAccount::HEAD }}" data-testid="raiseInvoice">Create an invoice</a>
                     </x-permitted-action>
                     @if ($inCredit)
-                        <x-permitted-action :when="$mayPayOut" label="Pay out credit" testid="payOut">
+                        <x-permitted-action operation="orderCreditPayout" label="Pay out credit" testid="payOut">
                             <a class="btn btn-primary" href="{{ route('admin.accounts.payout', ['personId' => $person->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Money\Accounts\ShowAccount::HEAD }}" data-testid="payOut">Pay out credit</a>
                         </x-permitted-action>
                     @endif
@@ -45,13 +45,13 @@
             </x-card>
             <x-card title="Records" id="recordsTitle" testid="records">
                 <div class="btn-list">
-                    <x-permitted-action :when="$mayListInvoices" label="Their invoices" testid="theirInvoices">
+                    <x-permitted-action operation="listInvoices" label="Their invoices" testid="theirInvoices">
                         <a class="btn btn-outline-secondary" href="{{ route('admin.invoices.index', ['personId' => $person->id]) }}" data-testid="theirInvoices">Their invoices</a>
                     </x-permitted-action>
-                    <x-permitted-action :when="$mayListPayments" label="Their payments" testid="theirPayments">
+                    <x-permitted-action operation="listPayments" label="Their payments" testid="theirPayments">
                         <a class="btn btn-outline-secondary" href="{{ route('admin.payments.index', ['personId' => $person->id]) }}" data-testid="theirPayments">Their payments</a>
                     </x-permitted-action>
-                    <x-permitted-action :when="$mayViewBilling" label="Billing" testid="theirBilling">
+                    <x-permitted-action operation="readAccount" :relationships="$relationships" label="Billing" testid="theirBilling">
                         <a class="btn btn-outline-secondary" href="{{ route('admin.billing.payer', ['personId' => $person->id]) }}" data-testid="theirBilling">Billing</a>
                     </x-permitted-action>
                 </div>

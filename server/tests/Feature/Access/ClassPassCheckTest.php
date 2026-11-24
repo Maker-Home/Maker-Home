@@ -8,7 +8,7 @@ use App\Enums\Access\AccessAction;
 use App\Enums\Access\AccessCredentialType;
 use App\Enums\Access\AccessReason;
 use App\Enums\Catalogue\Area;
-use App\Enums\Catalogue\Level;
+use App\Enums\Catalogue\Permission;
 use App\Enums\Events\EventPlaceType;
 use App\Enums\Imports\ImportLinkType;
 use App\Enums\Integrations\PluginState;
@@ -111,7 +111,7 @@ final class ClassPassCheckTest extends AreasTestCase
     {
         // The test begins at the next noon, so the window's opening and the scan before it fall on one day whatever hour the test is run at: a reader names the day only where it is another one.
         $this->travelTo(CarbonImmutable::now()->utc()->startOfDay()->addDay()->addHours(12));
-        $admin = $this->admin([Area::Access->value => Level::Manage, Area::Events->value => Level::Manage, Area::Members->value => Level::View]);
+        $admin = $this->admin([...self::everyPermissionOf([Area::Access, Area::Events]), Permission::MembersPersonView]);
         [, $inner] = $this->chain($admin['headers'], 2);
         $other = $this->area($admin['headers']);
         $toolId = $this->tool($admin['headers'], $inner);
@@ -171,7 +171,7 @@ final class ClassPassCheckTest extends AreasTestCase
     public function test_an_ask_by_a_pass_answers_what_a_start_answers_and_stays_off_the_events_record(): void
     {
         $this->travelTo(CarbonImmutable::now()->utc()->startOfDay()->addDay()->addHours(12));
-        $admin = $this->admin([Area::Access->value => Level::Manage, Area::Events->value => Level::Manage, Area::Members->value => Level::View]);
+        $admin = $this->admin([...self::everyPermissionOf([Area::Access, Area::Events]), Permission::MembersPersonView]);
         [, $inner] = $this->chain($admin['headers'], 2);
         $atDoor = $this->readerAt($admin['headers'], 'area', $inner);
         $atOther = $this->readerAt($admin['headers'], 'area', $this->area($admin['headers']));
@@ -197,7 +197,7 @@ final class ClassPassCheckTest extends AreasTestCase
 
     public function test_a_nonmember_who_came_in_on_a_pass_is_on_the_roster_of_who_is_in_the_building_like_anyone(): void
     {
-        $admin = $this->admin([Area::Access->value => Level::Manage, Area::Events->value => Level::Manage, Area::Members->value => Level::View]);
+        $admin = $this->admin([...self::everyPermissionOf([Area::Access, Area::Events]), Permission::MembersPersonView]);
         [$top, $inner] = $this->chain($admin['headers'], 2);
         $atDoor = $this->readerAt($admin['headers'], 'area', $inner);
         $start = CarbonImmutable::now()->utc()->addHours(3)->startOfMinute();
@@ -213,12 +213,12 @@ final class ClassPassCheckTest extends AreasTestCase
 
     public function test_listing_an_events_record_asks_its_permission_a_recent_reauthentication_and_refuses_a_field_it_does_not_declare(): void
     {
-        $admin = $this->admin([Area::Access->value => Level::Manage]);
+        $admin = $this->admin(self::everyPermissionOf([Area::Access]));
         $start = CarbonImmutable::now()->utc()->addHours(3);
         [$event] = $this->classWithPass(new EventAccess([], [], 900, 900, true), $start);
 
-        $this->eventRecords($event, '', $admin['headers'])->assertStatus(403)->assertJsonPath('error.permission', 'events.registration.viewAll');
-        $viewer = $this->admin([Area::Events->value => Level::Manage]);
+        $this->eventRecords($event, '', $admin['headers'])->assertStatus(403)->assertJsonPath('error.permission', 'events.eventRegistration.view');
+        $viewer = $this->admin(self::everyPermissionOf([Area::Events]));
         $this->eventRecords($event, '', $viewer['headers'])->assertStatus(200);
         $this->eventRecords($event, 'allowed=perhaps', $viewer['headers'])->assertStatus(400);
         $this->eventRecords($event, 'reason=suspended', $viewer['headers'])->assertStatus(400);
@@ -229,7 +229,7 @@ final class ClassPassCheckTest extends AreasTestCase
 
     public function test_the_events_record_shows_no_more_than_its_registrations_and_records_each_person_it_names_as_read(): void
     {
-        $admin = $this->admin([Area::Access->value => Level::Manage]);
+        $admin = $this->admin(self::everyPermissionOf([Area::Access]));
         $door = $this->area($admin['headers']);
         $reader = $this->readerAt($admin['headers'], 'area', $door);
         $start = CarbonImmutable::now()->utc()->addHours(3);
@@ -239,9 +239,9 @@ final class ClassPassCheckTest extends AreasTestCase
         $this->scan($text, $reader['key']);
         $this->scan($text, $reader['key']);
         $this->travelBack();
-        $eventsAlone = $this->admin([Area::Events->value => Level::Manage]);
-        $withNames = $this->admin([Area::Events->value => Level::Manage, Area::Members->value => Level::View]);
-        $accessAlone = $this->admin([Area::Access->value => Level::Manage, Area::Members->value => Level::View]);
+        $eventsAlone = $this->admin(self::everyPermissionOf([Area::Events]));
+        $withNames = $this->admin([...self::everyPermissionOf([Area::Events]), Permission::MembersPersonView]);
+        $accessAlone = $this->admin([...self::everyPermissionOf([Area::Access]), Permission::MembersPersonView]);
 
         $this->assertSame([], $this->callOperation('GET', '/api/v1/events/'.$event->public_id.'/registrations', headers: $eventsAlone['headers'])->assertStatus(200)->json('items'), 'The registrations list hides the registrant.');
         $this->assertSame([], $this->eventRecords($event, '', $eventsAlone['headers'])->assertStatus(200)->json('items'), 'So does the access record of the class.');
@@ -281,7 +281,7 @@ final class ClassPassCheckTest extends AreasTestCase
 
     public function test_a_moved_class_moves_the_window_and_a_canceled_seat_or_class_stops_the_pass(): void
     {
-        $admin = $this->admin([Area::Access->value => Level::Manage]);
+        $admin = $this->admin(self::everyPermissionOf([Area::Access]));
         $door = $this->area($admin['headers'], $this->area($admin['headers']));
         $reader = $this->readerAt($admin['headers'], 'area', $door);
         $access = new EventAccess([$this->areaKey($door)], [], 900, 900, false);
@@ -307,7 +307,7 @@ final class ClassPassCheckTest extends AreasTestCase
 
     public function test_an_outside_door_and_a_tool_wait_for_an_instructor_and_an_inner_door_does_not(): void
     {
-        $admin = $this->admin([Area::Access->value => Level::Manage]);
+        $admin = $this->admin(self::everyPermissionOf([Area::Access]));
         $outside = $this->area($admin['headers']);
         $inner = $this->area($admin['headers'], $outside);
         $toolId = $this->tool($admin['headers'], $inner);
@@ -327,7 +327,7 @@ final class ClassPassCheckTest extends AreasTestCase
 
     public function test_a_building_inside_a_site_with_no_reader_has_the_outside_door_until_the_site_has_one(): void
     {
-        $admin = $this->admin([Area::Access->value => Level::Manage]);
+        $admin = $this->admin(self::everyPermissionOf([Area::Access]));
         $site = $this->area($admin['headers']);
         $building = $this->area($admin['headers'], $site);
         $atBuilding = $this->readerAt($admin['headers'], 'area', $building);
@@ -344,7 +344,7 @@ final class ClassPassCheckTest extends AreasTestCase
 
     public function test_a_reader_above_counts_only_while_it_can_ask(): void
     {
-        $admin = $this->admin([Area::Access->value => Level::Manage]);
+        $admin = $this->admin(self::everyPermissionOf([Area::Access]));
         $buildings = [];
         foreach (['retired', 'never set up', 'revoked', 'at a tool above', 'two areas above', 'working'] as $case) {
             $top = $this->area($admin['headers']);
@@ -388,7 +388,7 @@ final class ClassPassCheckTest extends AreasTestCase
 
     public function test_every_door_waits_where_no_area_above_has_a_reader(): void
     {
-        $admin = $this->admin([Area::Access->value => Level::Manage]);
+        $admin = $this->admin(self::everyPermissionOf([Area::Access]));
         $building = $this->area($admin['headers'], $this->area($admin['headers']));
         $firstRoom = $this->area($admin['headers'], $building);
         $secondRoom = $this->area($admin['headers'], $building);
@@ -403,7 +403,7 @@ final class ClassPassCheckTest extends AreasTestCase
 
     public function test_a_registration_an_admin_made_opens_no_door_until_its_address_is_proven(): void
     {
-        $admin = $this->admin([Area::Access->value => Level::Manage]);
+        $admin = $this->admin(self::everyPermissionOf([Area::Access]));
         $door = $this->area($admin['headers']);
         $toolId = $this->tool($admin['headers'], $door);
         $atDoor = $this->readerAt($admin['headers'], 'area', $door);
@@ -420,7 +420,7 @@ final class ClassPassCheckTest extends AreasTestCase
 
     public function test_a_pass_asks_the_agreements_and_the_age_after_its_own_steps_as_a_member_and_a_registration_are_asked(): void
     {
-        $admin = $this->admin([Area::Access->value => Level::Manage, Area::Events->value => Level::Manage, Area::Members->value => Level::View]);
+        $admin = $this->admin([...self::everyPermissionOf([Area::Access, Area::Events]), Permission::MembersPersonView]);
         $door = $this->area($admin['headers']);
         $atDoor = $this->readerAt($admin['headers'], 'area', $door);
         $start = CarbonImmutable::now()->utc()->addHours(3)->startOfMinute();
@@ -465,7 +465,7 @@ final class ClassPassCheckTest extends AreasTestCase
 
     public function test_a_pass_of_an_imported_member_in_good_standing_is_not_asked_for_the_agreements_before_the_day(): void
     {
-        $admin = $this->admin([Area::Access->value => Level::Manage, Area::Events->value => Level::Manage, Area::Members->value => Level::View]);
+        $admin = $this->admin([...self::everyPermissionOf([Area::Access, Area::Events]), Permission::MembersPersonView]);
         $door = $this->area($admin['headers']);
         $atDoor = $this->readerAt($admin['headers'], 'area', $door);
         $signedAgreements = $this->app->make(SignedAgreementFixture::class);
@@ -493,7 +493,7 @@ final class ClassPassCheckTest extends AreasTestCase
 
     public function test_a_registration_refunded_whole_stops_its_pass_and_its_members_badge_and_a_part_refund_stops_neither(): void
     {
-        $admin = $this->admin([Area::Access->value => Level::Manage]);
+        $admin = $this->admin(self::everyPermissionOf([Area::Access]));
         $door = $this->area($admin['headers'], $this->area($admin['headers']));
         $toolId = $this->tool($admin['headers'], $door);
         $atDoor = $this->readerAt($admin['headers'], 'area', $door);
@@ -536,7 +536,7 @@ final class ClassPassCheckTest extends AreasTestCase
 
     public function test_a_member_registered_for_a_class_comes_in_by_their_own_badge_and_the_record_names_no_pass(): void
     {
-        $admin = $this->admin([Area::Access->value => Level::Manage]);
+        $admin = $this->admin(self::everyPermissionOf([Area::Access]));
         $door = $this->area($admin['headers'], $this->area($admin['headers']));
         $other = $this->area($admin['headers'], $this->area($admin['headers']));
         $atDoor = $this->readerAt($admin['headers'], 'area', $door);
@@ -561,7 +561,7 @@ final class ClassPassCheckTest extends AreasTestCase
 
     public function test_any_text_costs_the_same_work_and_a_replaced_pass_is_nobodys(): void
     {
-        $admin = $this->admin([Area::Access->value => Level::Manage]);
+        $admin = $this->admin(self::everyPermissionOf([Area::Access]));
         $door = $this->area($admin['headers'], $this->area($admin['headers']));
         $reader = $this->readerAt($admin['headers'], 'area', $door);
         $signedAgreements = $this->app->make(SignedAgreementFixture::class);

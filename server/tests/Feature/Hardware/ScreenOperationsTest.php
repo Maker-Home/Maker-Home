@@ -4,8 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Hardware;
 
-use App\Enums\Catalogue\Area;
-use App\Enums\Catalogue\Level;
+use App\Enums\Catalogue\Permission;
 use Database\Fixtures\PersonFixture;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
@@ -158,13 +157,13 @@ final class ScreenOperationsTest extends HardwareTestCase
     {
         $maker = $this->manager();
         $made = $this->reader($maker['headers']);
-        $viewer = $this->admin([Area::Access->value => Level::View]);
+        $viewer = $this->admin([Permission::AccessHardwareView]);
         $member = $this->callers->signedIn();
         $path = '/api/v1/hardware/'.$made['id'].'/screen';
         $body = ['layout' => 'welcome', 'values' => ['heading' => 'Welcome']];
 
         $this->callOperationFromRead('PUT', $path, $body)->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
-        $this->callOperationFromRead('PUT', $path, $body, $viewer['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'access.hardware.manage');
+        $this->callOperationFromRead('PUT', $path, $body, $viewer['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'access.hardware.edit');
         $this->callOperationFromRead('PUT', $path, $body, $member['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperationFromRead('PUT', $path, $body, $this->withKey($made['key']))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->assertSame(0, $this->changesAfterSetUp($made['id']));

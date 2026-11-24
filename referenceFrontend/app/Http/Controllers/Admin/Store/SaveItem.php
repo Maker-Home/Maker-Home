@@ -7,7 +7,6 @@ namespace App\Http\Controllers\Admin\Store;
 use App\ApiClient\ApiClient;
 use App\ApiClient\Item;
 use App\ApiClient\Omitted;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\ApiClient\RefusalError;
@@ -124,7 +123,7 @@ final readonly class SaveItem
      */
     private function taxClassToSet(Request $request, Item $item): ?SetItemTaxClassRequest
     {
-        if ($item->donation || ! $request->has(self::TAX_CLASS) || ! $this->access->holds(PermissionKey::MoneyTaxClassEdit)) {
+        if ($item->donation || ! $request->has(self::TAX_CLASS) || ! $this->access->mayCall('setItemTaxClass')) {
             return null;
         }
         $chosen = FormInput::filled($request, self::TAX_CLASS);

@@ -5,10 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\BillingSwitch;
 
 use App\ApiClient\MembershipBiller;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
-use App\Services\Admin\CurrentPerson;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\Lists\ListBars;
@@ -29,7 +27,7 @@ use Illuminate\Http\Response;
  * API is asked with that. Over the rows stands the list's bar ({@see ListBars}): Views, with the saved
  * views of the report `recurringItemList`; then the bar's one form, with Status, Included and Add filter,
  * sent by its one Apply; then Clear all. An address the reader had to mend is answered with a redirect to the address as
- * mended before anything is read for the bar. Each row's Switch ({@see SetStorageBiller}) stands behind the kit's "are you
+ * mended before anything is read for the bar. Each row's Switch ({@see SwitchStorageBiller}) stands behind the kit's "are you
  * sure", which asks the day the store is paid through now and says what follows; it acts in place and
  * redraws the rows ({@see self::ROWS}), from which the row then leaves. After a refusal the row's box is
  * drawn open with the server's words and the day typed. Switch is drawn disabled for a person who may not
@@ -44,7 +42,6 @@ final readonly class ListStorageAtTheStore
      * @param  StorageAtTheStoreList  $storage  The list's calls to the API.
      * @param  ListRegistry  $lists  The registered lists, this one among them.
      * @param  ListBars  $bars  The list's bar.
-     * @param  CurrentPerson  $person  Who is calling, for what they may do.
      * @param  RefusalsForPeople  $refusals  A refused list, as the page shows it.
      * @param  Factory  $views  Blade.
      */
@@ -52,7 +49,6 @@ final readonly class ListStorageAtTheStore
         private StorageAtTheStoreList $storage,
         private ListRegistry $lists,
         private ListBars $bars,
-        private CurrentPerson $person,
         private RefusalsForPeople $refusals,
         private Factory $views,
     ) {}
@@ -88,7 +84,6 @@ final readonly class ListStorageAtTheStore
             'filtered' => $filters !== [],
             'kept' => $filters,
             'cursor' => $query->get(ListDeclaration::CURSOR),
-            'mayManage' => $this->person->holds(PermissionKey::MoneySwitchManage),
         ])->render(), $refusal === null ? 200 : AdminAnswers::statusOf($refusal));
     }
 }

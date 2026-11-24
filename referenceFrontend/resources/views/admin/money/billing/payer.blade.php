@@ -2,7 +2,7 @@
     The Billing tab of one person's page (App\Http\Controllers\Admin\Money\Billing\ShowPayerBilling, PAY-32,
     ADM-2, PAY-6, PAY-33, MIG-27, R636), under the person's head and tabs: their billing whole, as the member's
     own Billing page shows it, in the admin's words. $person and $account as read, the head's
-    permissions ($maySuspend, $mayResetSecondFactor, $mayMerge), $currentPerson, what the caller may do, for the tabs, and $holds why each membership's renewal is on hold, by the membership's
+    $currentPerson, what the caller may do, for the tabs, and $holds why each membership's renewal is on hold, by the membership's
     id, null where it could not be read, $freeMonths the free months each membership read has left, by its id, $terms the plan's term of each with any left, and $tags each membership's version tag as read, by its id, which its
     row's presses carry (App\Support\Admin\RecordTags), null where it was not read. The summary gives the
     billing day, the next charge with each of its lines and, under them, the taxes they include by name, what is owed now, what of it is overdue and the
@@ -13,7 +13,7 @@
     offers Bill by invoice, one press that the row's other press undoes, or Charge the saved method, an
     "are you sure" box, since a charge on the next billing day cannot be undone once it has come; one held for a term
     refunded or voided says so and offers Resume renewal, which asks a reauthentication; each is drawn
-    disabled for a person who may not run billing ($mayRun). A membership with free months left says how
+    disabled for a person who may not make the call it makes. A membership with free months left says how
     many, leading to its page, and what they do on its plan's term, with the day it renews on a yearly
     plan as the server gives it (PAY-73). Each line of the next charge is followed by the changes that made
     its price, a free month among them, each by the server's words and amount. A
@@ -21,7 +21,7 @@
     their invoices ($invoices), with Billed to and the legal name the invoice keeps where the answer gives it,
     their payments ($payments), each saying where more are not shown ($moreRecurring, $moreInvoices,
     $morePayments), the invoices and the payments with a link to the admin's list of them, drawn disabled
-    without the permission to list them ($mayListInvoices, $mayListPayments), and, only where one is open, their failed payments ($cases); each row is a link
+    for a person who may not list them, and, only where one is open, their failed payments ($cases); each row is a link
     to its record's admin page, and none of these cards has a press. A list the API refused is drawn in its
     card's place: the sentence that the caller can't see it where it was withheld, or the server's refusal
     ($methodsRefused, $recurringRefused, $invoicesRefused, $paymentsRefused, $casesRefused).
@@ -42,10 +42,7 @@
     </x-slot:scripts>
     @include('admin.people.head', [
         'tabs' => PersonTabs::of($person, $currentPerson),
-        'maySuspend' => $maySuspend,
-        'mayReset' => $mayResetSecondFactor,
         'signInsRevocable' => $signInsRevocable,
-        'mayMerge' => $mayMerge,
     ])
 
     <x-tab-panel>
@@ -138,7 +135,7 @@
                                         @include('admin.shared.formRefusal', ['form' => ShowPayerBilling::formFor($thing->forId)])
                                         <div class="btn-list flex-nowrap">
                                             @if ($thing->renewsByInvoice)
-                                                <x-permitted-action :when="$mayRun" label="Charge the saved method" testid="chargeSavedMethod" small>
+                                                <x-permitted-action operation="clearRenewalByInvoice" label="Charge the saved method" testid="chargeSavedMethod" small>
                                                     <x-confirm-action :id="'bySaved'.$thing->forId" testid="chargeSavedMethod" label="Charge the saved method" tone="primary" small
                                                                       :title="'Charge '.$thing->words.' to the saved method?'" confirm="Charge the saved method"
                                                                       :action="route('admin.billing.bySavedMethod', ['personId' => $person->id, 'membershipId' => $thing->forId])" :target="\App\Http\Controllers\Admin\Money\Billing\ShowPayerBilling::BILLED"
@@ -147,7 +144,7 @@
                                                     </x-confirm-action>
                                                 </x-permitted-action>
                                             @else
-                                                <x-permitted-action :when="$mayRun" label="Bill by invoice" testid="billByInvoice" small>
+                                                <x-permitted-action operation="setRenewalByInvoice" label="Bill by invoice" testid="billByInvoice" small>
                                                     <form method="post" action="{{ route('admin.billing.byInvoice', ['personId' => $person->id, 'membershipId' => $thing->forId]) }}" data-mh-target="{{ \App\Http\Controllers\Admin\Money\Billing\ShowPayerBilling::BILLED }}">
                                                         @csrf
                                                         <x-record-tag :etag="$rowTag" />
@@ -156,7 +153,7 @@
                                                 </x-permitted-action>
                                             @endif
                                             @if (array_filter($reasons ?? [], static fn (RenewalHoldReason|string $reason): bool => BillingWords::holdIsResumed($reason)) !== [])
-                                                <x-permitted-action :when="$mayRun" label="Resume renewal" testid="resumeRenewal" small>
+                                                <x-permitted-action operation="resumeRenewal" label="Resume renewal" testid="resumeRenewal" small>
                                                     <x-confirm-action :id="'resume'.$thing->forId" testid="resumeRenewal" label="Resume renewal" tone="primary" small
                                                                       :title="'Resume renewal of '.$thing->words.'?'" confirm="Resume renewal"
                                                                       :action="route('admin.billing.resume', ['personId' => $person->id, 'membershipId' => $thing->forId])" :target="\App\Http\Controllers\Admin\Money\Billing\ShowPayerBilling::BILLED"
@@ -226,7 +223,7 @@
                     @if ($moreInvoices)
                         <div class="card-body d-flex flex-wrap align-items-center gap-2" data-testid="moreInvoices">
                             <span class="text-secondary">Older invoices are not shown here.</span>
-                            <x-permitted-action :when="$mayListInvoices" label="Their invoices" testid="theirInvoices">
+                            <x-permitted-action operation="listInvoices" label="Their invoices" testid="theirInvoices">
                                 <a class="btn btn-outline-secondary" href="{{ route('admin.invoices.index', ['personId' => $person->id]) }}" data-testid="theirInvoices">Their invoices</a>
                             </x-permitted-action>
                         </div>
@@ -261,7 +258,7 @@
                     @if ($morePayments)
                         <div class="card-body d-flex flex-wrap align-items-center gap-2" data-testid="morePayments">
                             <span class="text-secondary">Older payments are not shown here.</span>
-                            <x-permitted-action :when="$mayListPayments" label="Their payments" testid="theirPayments">
+                            <x-permitted-action operation="listPayments" label="Their payments" testid="theirPayments">
                                 <a class="btn btn-outline-secondary" href="{{ route('admin.payments.index', ['personId' => $person->id]) }}" data-testid="theirPayments">Their payments</a>
                             </x-permitted-action>
                         </div>

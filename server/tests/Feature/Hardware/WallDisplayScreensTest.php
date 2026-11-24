@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Feature\Hardware;
 
 use App\Enums\Catalogue\Area;
-use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\EventFixture;
@@ -34,7 +33,7 @@ final class WallDisplayScreensTest extends HardwareTestCase
     {
         $admin = $this->manager();
         $display = $this->wallDisplay($admin['headers']);
-        $maker = $this->admin([Area::System->value => Level::Manage, Area::Access->value => Level::Manage]);
+        $maker = $this->admin(self::everyPermissionOf([Area::System, Area::Access]));
         $without = $this->makeKey($maker['headers'], ['access.access.check', 'access.toolSession.end']);
         $refused = $this->roster($this->withKey($without['key']))->assertStatus(403);
 
@@ -98,7 +97,7 @@ final class WallDisplayScreensTest extends HardwareTestCase
         $reader = $this->reader($admin['headers']);
         $this->setScreen($reader['id'], 'upcomingEvents', $admin['headers'], ['heading' => 'Welcome'])->assertStatus(200)->assertJsonPath('screen.values.heading', 'Welcome');
         $this->setScreen($reader['id'], 'welcome', $admin['headers'], ['heading' => 'Welcome'])->assertStatus(200)->assertJsonPath('screen.layout', 'welcome');
-        $this->assertSame([Permission::AccessAccessCheck, Permission::AccessToolSessionEnd->value], $this->current($reader['key'])->json('permissionsHeld'), 'A reader holds its own shape whatever its screen names.');
+        $this->assertSame([Permission::AccessAccessCheck->value, Permission::AccessToolSessionEnd->value], $this->current($reader['key'])->json('permissionsHeld'), 'A reader holds its own shape whatever its screen names.');
     }
 
     /**

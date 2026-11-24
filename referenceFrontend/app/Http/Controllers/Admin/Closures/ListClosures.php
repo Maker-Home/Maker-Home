@@ -47,7 +47,7 @@ final readonly class ListClosures
 
         return new Response($this->views->make('admin.closures.index', [
             'closures' => $closures,
-            'declareRefused' => $this->permission->refused(),
+            'declareRefused' => $this->permission->refused('declareClosure'),
         ])->render());
     }
 }

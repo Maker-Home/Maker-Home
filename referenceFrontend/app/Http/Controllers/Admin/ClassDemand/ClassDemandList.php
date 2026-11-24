@@ -40,8 +40,8 @@ final readonly class ClassDemandList
             routeName: self::ROUTE,
             operation: 'listCourses',
             filters: [
-                ListFilter::yesOrNo('needsTeacher', ClassDemandWords::NEEDS_TEACHER, PermissionKey::EventsDemandView, PermissionKey::EventsDemandMineView)->shownFromStart(),
-                ListFilter::yesOrNo('notMeetingDemand', ClassDemandWords::NOT_MEETING_DEMAND, PermissionKey::EventsDemandView, PermissionKey::EventsDemandMineView)->shownFromStart(),
+                ListFilter::yesOrNo('needsTeacher', ClassDemandWords::NEEDS_TEACHER, PermissionKey::EventsDemandView)->shownFromStart(),
+                ListFilter::yesOrNo('notMeetingDemand', ClassDemandWords::NOT_MEETING_DEMAND, PermissionKey::EventsDemandView)->shownFromStart(),
             ],
         );
     }

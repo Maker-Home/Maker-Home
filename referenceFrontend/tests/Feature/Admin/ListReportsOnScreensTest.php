@@ -29,7 +29,7 @@ use Tests\Support\Admin\ContractAnswers as A;
 final class ListReportsOnScreensTest extends AdminScreenTestCase
 {
     /** The permission that runs reports. */
-    private const string RUN = 'reports.report.run';
+    private const array RUN = ['reports.report.view', 'reports.reportRun.create', 'reports.reportRun.view'];
 
     /**
      * Each list: its declaration, its page with a filter set, what opens it, the API's list it reads and
@@ -62,7 +62,7 @@ final class ListReportsOnScreensTest extends AdminScreenTestCase
     {
         $this->assertEquals($declaration, app(ListRegistry::class)->named($declaration->routeName));
         $this->assertSame($report, $declaration->report);
-        $this->signInHolding([...$opens, self::RUN, 'reports.reportRun.exportPersonalData']);
+        $this->signInHolding([...$opens, ...self::RUN, 'reports.reportRun.exportPersonalData']);
         $this->api->fallback('GET', $listPath, 200, A::list([]));
 
         $html = (string) $this->get($page)->assertOk()->getContent();
@@ -77,7 +77,7 @@ final class ListReportsOnScreensTest extends AdminScreenTestCase
 
     public function test_a_view_saved_on_the_storage_list_keeps_who_bills_it_whatever_the_address_says(): void
     {
-        $this->signInHolding(['money.billerSwitch.view', 'members.itemWaitlistEntry.view', 'members.recurringItem.view', 'members.membership.view', 'members.freeMonthGrant.view', self::RUN]);
+        $this->signInHolding(['money.billerSwitch.view', 'members.itemWaitlistEntry.view', 'members.recurringItem.view', 'members.membership.view', 'members.freeMonthGrant.view', ...self::RUN]);
         $this->api->fallback('GET', '/api/v1/recurringItems', 200, A::list([]));
 
         $html = (string) $this->get('/admin/billingSwitch/storage?included=yes&billedBy=here')->assertOk()->getContent();
@@ -91,13 +91,13 @@ final class ListReportsOnScreensTest extends AdminScreenTestCase
 
     public function test_a_view_saved_on_the_people_list_sends_each_filter_on_a_course_and_a_coming_registration(): void
     {
-        $this->signInHolding(['members.person.identify', 'members.personList.view', 'members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view', 'certifications.certificationHolding.view', 'events.eventPurchase.view', 'events.eventRegistration.view', 'events.eventWaitlistEntry.view', self::RUN]);
+        $this->signInHolding(['members.person.identify', 'members.personList.view', 'members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view', 'certifications.certificationHolding.view', 'events.eventPurchase.view', 'events.eventRegistration.view', 'events.eventWaitlistEntry.view', ...self::RUN]);
         $course = A::id('courseOne');
         $address = '/admin/people?registeredForCourseId='.$course.'&notCompletedCourseId='.$course.'&hasComingRegistration=yes';
         $parameters = ['registeredForCourseId' => $course, 'notCompletedCourseId' => $course, 'hasComingRegistration' => 'true'];
         $this->api->answer('POST', '/api/v1/savedViews', 201, [
             'id' => A::id('viewOne'), 'etag' => '"r84fe720a95b01122194fced796bbc777"', 'reportKey' => 'peopleList', 'name' => 'Waiting', 'groupBy' => null,
-            'parameters' => $parameters, 'sort' => null, 'shared' => false, 'madeBy' => null, 'yours' => ['mayChange' => true],
+            'parameters' => $parameters, 'sort' => null, 'shared' => false, 'madeBy' => null, 'yours' => ['mayChange' => true, 'mayRemove' => true],
             'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT,
         ]);
 

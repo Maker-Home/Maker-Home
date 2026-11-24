@@ -296,10 +296,10 @@ final class PlanAccessLimitsTest extends MembershipsTestCase
         [, $planOnly] = $this->signedIn([Permission::MembersPlanCreate, Permission::MembersPlanEdit]);
         $path = '/api/v1/plans/'.$plan->public_id;
 
-        $this->callOperationFromRead('PATCH', $path, ['areaIds' => []], $viewer)->assertStatus(403)->assertJsonPath('error.permission', 'money.plan.manage');
-        $this->callOperationFromRead('PATCH', $path, ['hours' => []], $viewer)->assertStatus(403)->assertJsonPath('error.permission', 'money.plan.manage');
-        $this->callOperation('POST', '/api/v1/plans', [...$this->planBody('Not made'), 'areaIds' => [$area->public_id]], $viewer)->assertStatus(403)->assertJsonPath('error.permission', 'money.plan.manage');
-        $this->callOperationFromRead('PUT', '/api/v1/areas/'.$area->public_id.'/hours', ['hours' => []], $planOnly)->assertStatus(403)->assertJsonPath('error.permission', 'access.area.manage');
+        $this->callOperationFromRead('PATCH', $path, ['areaIds' => []], $viewer)->assertStatus(403)->assertJsonPath('error.permission', 'members.plan.edit');
+        $this->callOperationFromRead('PATCH', $path, ['hours' => []], $viewer)->assertStatus(403)->assertJsonPath('error.permission', 'members.plan.edit');
+        $this->callOperation('POST', '/api/v1/plans', [...$this->planBody('Not made'), 'areaIds' => [$area->public_id]], $viewer)->assertStatus(403)->assertJsonPath('error.permission', 'members.plan.create');
+        $this->callOperationFromRead('PUT', '/api/v1/areas/'.$area->public_id.'/hours', ['hours' => []], $planOnly)->assertStatus(403)->assertJsonPath('error.permission', 'access.area.edit');
         $this->assertSame([0, 0], [DB::table('plan_areas')->where('plan_id', $plan->id)->count(), DB::table('plan_hours')->where('plan_id', $plan->id)->count()]);
 
         // The permission to change a plan is the whole of it, as the two operations withdrawn asked.

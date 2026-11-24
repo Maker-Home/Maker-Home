@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Certifications;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
@@ -65,13 +64,13 @@ final readonly class FindCertificationHolder
         if ($certification instanceof Refusal) {
             return $this->pages->refusedPage($certification, 'readCertification', self::TITLE);
         }
-        $find = $this->access->holds(PermissionKey::MembersPersonList) ? FormInput::query($request, self::FIND) : null;
+        $find = $this->access->mayCall('listPeople') ? FormInput::query($request, self::FIND) : null;
         $found = $find === null ? null : $this->api->listPeople($find, cursor: FormInput::query($request, self::CURSOR), limit: self::FEW);
         $refusal = $found instanceof Refusal ? $this->refusals->forPerson($found, 'listPeople') : null;
 
         return new Response($this->views->make('admin.certifications.find', [
             'certification' => $certification,
-            'maySearch' => $this->access->holds(PermissionKey::MembersPersonList),
+            'maySearch' => $this->access->mayCall('listPeople'),
             'find' => $find,
             'found' => $found instanceof Refusal ? null : $found,
             'refusal' => $refusal,

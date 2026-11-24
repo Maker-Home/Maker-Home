@@ -5,13 +5,14 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Money\Invoices;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
+use App\ApiClient\Relationship;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\Lists\Stepping;
 use App\Support\Admin\Lists\Steps;
+use App\Support\Admin\Relationships;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
@@ -45,21 +46,21 @@ final readonly class ShowInvoice
 
     /**
      * @param  ApiClient  $api  The API.
-     * @param  CurrentPerson  $access  What the person may do.
      * @param  Stepping  $stepping  The way to step through the list the page was opened from.
      * @param  UrlGenerator  $urls  The list's address, for Back alone.
      * @param  IdempotencyKeys  $keys  The key the charge carries.
      * @param  AdminAnswers  $pages  The page when the API refuses.
      * @param  Factory  $views  Blade.
+     * @param  CurrentPerson  $access  Who is signed in, whose own invoice they may pay themselves.
      */
     public function __construct(
         private ApiClient $api,
-        private CurrentPerson $access,
         private Stepping $stepping,
         private UrlGenerator $urls,
         private IdempotencyKeys $keys,
         private AdminAnswers $pages,
         private Factory $views,
+        private CurrentPerson $access,
     ) {}
 
     /**
@@ -80,10 +81,8 @@ final readonly class ShowInvoice
             'invoice' => $invoice,
             'steps' => $steps,
             'owes' => $invoice->owed->amount > 0 && ! $invoice->broughtByImport,
-            'mayRecordPayment' => $this->access->holds(PermissionKey::MoneyInvoiceRecordOutsidePayment),
-            'mayAdjust' => $this->access->holds(PermissionKey::MoneyInvoiceAdjust),
-            'mayCharge' => $this->access->holds(PermissionKey::MoneyInvoicePay),
             'chargeKey' => $this->keys->forForm($request, self::CHARGE_FORM),
+            'relationships' => Relationships::named($this->access->id(), [Relationship::Own->value => [$invoice->payer->id]]),
         ])->render());
     }
 }

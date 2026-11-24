@@ -30,7 +30,7 @@ use Tests\Feature\Memberships\MembershipsTestCase;
 final class ChangeActivityTest extends MembershipsTestCase
 {
     /** What an admin who reads the changes holds. */
-    private const array AUDITOR = [Permission::MembersActivityView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersPersonEdit, Permission::MembersPersonSendEmailConfirmationLink, Permission::SystemAuditEntryView];
+    private const array AUDITOR = [Permission::MembersActivityView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersPersonEdit, Permission::SystemAuditEntryView];
 
     public function test_the_making_and_a_change_name_their_fields_and_who_made_them_and_never_a_value(): void
     {
@@ -115,7 +115,7 @@ final class ChangeActivityTest extends MembershipsTestCase
     public function test_a_keys_change_names_the_key(): void
     {
         [, $as] = $this->signedIn(self::AUDITOR);
-        $key = $this->key([Permission::MembersPersonEdit, Permission::MembersPersonSendEmailConfirmationLink, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        $key = $this->key([Permission::MembersPersonEdit, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $person = $this->people->person();
         $this->travel(1)->minutes();
 

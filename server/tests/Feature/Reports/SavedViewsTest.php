@@ -19,10 +19,13 @@ use Tests\ApiTestCase;
  */
 final class SavedViewsTest extends ReportsTestCase
 {
+    /** What lets a caller run the list of people's report, open the list itself and filter it by standing. */
+    private const array LISTS_PEOPLE = [Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView, Permission::MembersMembershipView];
+
     public function test_a_view_is_saved_shared_listed_changed_and_removed_by_its_person_alone(): void
     {
-        [, $owner] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView]);
-        [, $other] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView]);
+        [, $owner] = $this->signedIn(self::LISTS_PEOPLE);
+        [, $other] = $this->signedIn(self::LISTS_PEOPLE);
         $body = ['reportKey' => 'peopleList', 'name' => 'Good standing', 'parameters' => ['standing' => 'good']];
 
         $made = $this->callOperation('POST', '/api/v1/savedViews', $body, [...$owner, 'Idempotency-Key' => $this->ids->next()->value])->assertStatus(201);
@@ -34,7 +37,7 @@ final class SavedViewsTest extends ReportsTestCase
         $this->assertAnswersAsDeclared($listed);
         $this->assertSame([$viewId], array_column((array) $listed->json('items'), 'id'));
         $this->assertSame([], $this->callOperation('GET', '/api/v1/savedViews?mine=true', null, $other)->assertStatus(200)->json('items'));
-        $this->assertSame(['mayChange' => false], ApiTestCase::withoutTags($this->yoursGiven($other)[$viewId] ?? null), 'Shared, it is listed to another who may open its list, who may not change it.');
+        $this->assertSame(['mayChange' => false, 'mayRemove' => false], ApiTestCase::withoutTags($this->yoursGiven($other)[$viewId] ?? null), 'Shared, it is listed to another who may open its list, who may not change it.');
 
         $this->callOperationFromRead('PATCH', '/api/v1/savedViews/'.$viewId, ['name' => 'Taken over'], $other)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperationFromRead('DELETE', '/api/v1/savedViews/'.$viewId, null, $other)->assertStatus(403);
@@ -48,7 +51,7 @@ final class SavedViewsTest extends ReportsTestCase
 
     public function test_a_view_is_refused_without_a_key_for_a_report_it_cannot_run_and_for_what_its_report_does_not_take(): void
     {
-        [$person, $owner] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView]);
+        [$person, $owner] = $this->signedIn(self::LISTS_PEOPLE);
         $key = fn (): array => [...$owner, 'Idempotency-Key' => $this->ids->next()->value];
 
         $this->callOperation('POST', '/api/v1/savedViews', ['reportKey' => 'peopleList', 'name' => 'No key'], $owner)->assertStatus(400)->assertJsonPath('error.code', 'idempotencyKeyNeeded');
@@ -62,10 +65,10 @@ final class SavedViewsTest extends ReportsTestCase
 
     public function test_a_saved_view_is_for_a_person_only_so_no_key_holds_it_and_one_who_holds_everything_changes_only_their_own(): void
     {
-        [, $owner] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView]);
+        [, $owner] = $this->signedIn(self::LISTS_PEOPLE);
         $viewId = (string) $this->callOperation('POST', '/api/v1/savedViews', ['reportKey' => 'peopleList', 'name' => 'Not for a key', 'shared' => false], [...$owner, 'Idempotency-Key' => $this->ids->next()->value])->assertStatus(201)->json('id');
-        [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace, Permission::ReportsSavedViewOwn]);
-        [, $everything] = $this->signedIn(Permission::cases());
+        [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace]);
+        [, $everything] = $this->signedIn(self::everyPermissionARoleCanBeGiven());
 
         $this->assertArrayNotHasKey($viewId, $this->yoursGiven($everything), 'Holding every permission reaches no other person\'s view that is not shared.');
         $this->callOperationFromRead('PATCH', '/api/v1/savedViews/'.$viewId, ['name' => 'Taken over'], $everything)->assertStatus(404);
@@ -75,7 +78,7 @@ final class SavedViewsTest extends ReportsTestCase
 
     public function test_a_view_keeps_an_order_of_its_list_and_refuses_any_other(): void
     {
-        [, $owner] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MoneyInvoiceView]);
+        [, $owner] = $this->signedIn([...self::LISTS_PEOPLE, Permission::MoneyInvoiceView]);
         $key = fn (): array => [...$owner, 'Idempotency-Key' => $this->ids->next()->value];
 
         $made = $this->callOperation('POST', '/api/v1/savedViews', ['reportKey' => 'peopleList', 'name' => 'Newest first', 'sort' => '-createdAt'], $key())->assertStatus(201);
@@ -92,8 +95,8 @@ final class SavedViewsTest extends ReportsTestCase
 
     public function test_while_the_order_and_sharing_columns_are_pending_views_are_kept_and_reports_run_as_before(): void
     {
-        [, $owner] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView]);
-        [, $other] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView]);
+        [, $owner] = $this->signedIn(self::LISTS_PEOPLE);
+        [, $other] = $this->signedIn(self::LISTS_PEOPLE);
 
         DB::beginTransaction();
         try {

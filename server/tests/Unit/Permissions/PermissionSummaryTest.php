@@ -25,7 +25,10 @@ final class PermissionSummaryTest extends TestCase
     {
         $owners = [];
         foreach (Permission::cases() as $permission) {
-            $words = $permission->summary();
+            if ($permission->isMine()) {
+                continue;
+            }
+            $words = $permission->words();
             $name = $permission->name;
             $this->assertNotSame('', $words, "{$name} has no short words.");
             $this->assertArrayNotHasKey($words, $owners, "{$name} has the same words as ".($owners[$words] ?? '').'.');
@@ -38,6 +41,6 @@ final class PermissionSummaryTest extends TestCase
                 $this->assertDoesNotMatchRegularExpression('/\b'.$word.'\b/i', $words, "{$name} says '{$word}'.");
             }
         }
-        $this->assertCount(count(Permission::cases()), $owners);
+        $this->assertCount(count(array_filter(Permission::cases(), static fn (Permission $permission): bool => ! $permission->isMine())), $owners, 'A mine key shares its twin\'s words; every other key has words of its own.');
     }
 }

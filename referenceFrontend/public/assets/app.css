@@ -4894,3 +4894,640 @@ dialog.mh-badge-dialog::backdrop {
 .mh-course-card:not([open]) > summary {
     border-bottom: 0;
 }
+
+/* ---------- The permissions (<x-permissions>, public/assets/permissions.js): a toolbar, All permissions, a card for each area, a row for each group ---------- */
+
+.mh-perms {
+    --mh-perms-name: 13rem;
+    --mh-perms-cell: 4.25rem;
+    --mh-perms-set-in: 2.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    min-width: 0;
+}
+
+/* The toolbar stays at the top, under the shell's header. */
+.mh-perms__toolbar {
+    position: sticky;
+    top: var(--mh-header);
+    z-index: 5;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+    padding: 0.5rem 0;
+    background: var(--tblr-bg-surface);
+}
+
+.mh-perms__tools {
+    display: flex;
+    flex: 1 1 auto;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+}
+
+.mh-perms__search {
+    flex: 0 1 20rem;
+    min-width: 0;
+}
+
+.mh-perms__switch {
+    margin: 0;
+}
+
+.mh-perms__advanced {
+    margin-left: auto;
+}
+
+.mh-perms__advanced-summary {
+    color: var(--tblr-link-color);
+    cursor: pointer;
+}
+
+/* Advanced's line and the built-in blocks show while Advanced is open, and never under Given only. */
+.mh-perms__built-in-shown {
+    display: none;
+}
+
+.mh-perms:has(.mh-perms__advanced[open]) .mh-perms__built-in-shown {
+    display: block;
+}
+
+.mh-perms--given-only .mh-perms__built-in,
+.mh-perms__out {
+    display: none !important;
+}
+
+.mh-perms__advanced-line {
+    margin: 0;
+    color: var(--mh-muted);
+    font-size: 0.875rem;
+}
+
+.mh-perms__all {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.25rem 0.5rem;
+}
+
+.mh-perms__all-words {
+    font-weight: 600;
+}
+
+.mh-perms__all-sentence,
+.mh-perms__withheld,
+.mh-perms__words,
+.mh-perms__place-words {
+    color: var(--mh-muted);
+    font-size: 0.8125rem;
+}
+
+/* A card opens and closes by its band. */
+.mh-perms__card {
+    min-width: 0;
+    background: var(--tblr-bg-surface);
+    border: 1px solid var(--mh-line);
+    border-radius: var(--mh-radius);
+}
+
+.mh-perms__band {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.75rem;
+    padding: 0.5rem 0.75rem;
+    list-style: none;
+    cursor: pointer;
+}
+
+.mh-perms__band::-webkit-details-marker {
+    display: none;
+}
+
+.mh-perms__band::before {
+    content: "";
+    flex: none;
+    width: 0.45rem;
+    height: 0.45rem;
+    border-right: 2px solid currentcolor;
+    border-bottom: 2px solid currentcolor;
+    transform: rotate(-45deg);
+    transition: transform 0.15s ease;
+}
+
+.mh-perms__card[open] > .mh-perms__band::before {
+    transform: rotate(45deg);
+}
+
+.mh-perms__area {
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.mh-perms__no-match {
+    color: var(--mh-muted);
+    font-size: 0.8125rem;
+}
+
+.mh-perms__links {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 0.25rem;
+    margin-left: auto;
+}
+
+.mh-perms__link {
+    padding-inline: 0.35rem;
+}
+
+.mh-perms__narrowed {
+    color: var(--mh-muted);
+}
+
+.mh-perms__count {
+    margin-left: auto;
+}
+
+.mh-perms__links + .mh-perms__count {
+    margin-left: 0;
+}
+
+/* A row: the tick and the name, the four cells, then the extra ticks after a thin rule. */
+.mh-perms__heads,
+.mh-perms__line {
+    display: grid;
+    grid-template-columns: var(--mh-perms-name) repeat(4, var(--mh-perms-cell)) minmax(0, 1fr);
+    align-items: start;
+    column-gap: 0.25rem;
+    padding: 0.4rem 0.75rem;
+}
+
+.mh-perms__heads {
+    padding-block: 0 0.25rem;
+    color: var(--mh-muted);
+    font-size: 0.75rem;
+}
+
+.mh-perms__head {
+    text-align: center;
+}
+
+.mh-perms__head-name {
+    padding-left: var(--mh-perms-set-in);
+}
+
+.mh-perms__row {
+    border-top: 1px solid var(--mh-line);
+}
+
+.mh-perms__lead {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+    min-width: 0;
+}
+
+.mh-perms__lead > .form-check-input,
+.mh-perms__lead > .mh-perms__mark {
+    flex: none;
+    margin-top: 0.2rem;
+}
+
+.mh-perms__name {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    font-weight: 500;
+}
+
+.mh-perms__opener {
+    padding: 0;
+    color: var(--tblr-link-color);
+    text-align: left;
+    background: none;
+    border: 0;
+    cursor: pointer;
+}
+
+.mh-perms__cell {
+    position: relative;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 0.35rem;
+    min-height: 1.5rem;
+}
+
+.mh-perms__cell > .form-check-input {
+    margin: 0;
+}
+
+/* A cell's word stands over its column on a wide screen, so beside the box it is read, not seen. */
+.mh-perms__cell-word {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+.mh-perms__cell--dash {
+    color: var(--mh-muted);
+}
+
+.mh-perms__cell--withheld,
+.mh-perms__tick--withheld,
+.mh-perms__single--withheld {
+    color: var(--mh-muted);
+}
+
+/* A cell's words show under it while the pointer or the focus is on it; a sentence shows under its
+   information mark while the pointer or the focus is on the mark, or once a press opened it. */
+.mh-perms__hint {
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    z-index: 4;
+    display: none;
+    width: max-content;
+    max-width: 16rem;
+    padding: 0.35rem 0.5rem;
+    background: var(--tblr-bg-surface);
+    border: 1px solid var(--mh-line);
+    border-radius: var(--mh-radius);
+    box-shadow: var(--tblr-box-shadow-dropdown);
+    transform: translateX(-50%);
+}
+
+.mh-perms__hint > small {
+    display: block;
+}
+
+.mh-perms__cell:hover > .mh-perms__hint,
+.mh-perms__cell:focus-within > .mh-perms__hint,
+.mh-perms__info:hover > .mh-perms__hint,
+.mh-perms__info:focus-within > .mh-perms__hint,
+.mh-perms__info--open > .mh-perms__hint {
+    display: block;
+}
+
+/* The information mark after a label: the kit's small round help mark, the hint anchored to it. */
+.mh-perms__info {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    vertical-align: middle;
+}
+
+.mh-perms__info-mark {
+    font-style: italic;
+    cursor: help;
+}
+
+.mh-perms__info-mark.form-help[aria-describedby] {
+    color: var(--tblr-secondary);
+    background: var(--tblr-bg-surface-tertiary);
+}
+
+.mh-perms__info-mark.form-help:hover,
+.mh-perms__info-mark.form-help:focus-visible,
+.mh-perms__info--open > .mh-perms__info-mark.form-help {
+    color: var(--tblr-primary-fg);
+    background: var(--tblr-primary);
+}
+
+.mh-perms__info > .mh-perms__hint {
+    color: var(--tblr-body-color);
+    font-size: 0.8125rem;
+    font-weight: 400;
+    white-space: normal;
+}
+
+.mh-perms__words-line {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 0.35rem;
+    min-width: 0;
+}
+
+.mh-perms__ticks {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    min-width: 0;
+    padding-left: 0.75rem;
+    border-left: 1px solid var(--mh-line);
+}
+
+.mh-perms__tick-line {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
+}
+
+/* The small label over a run of ticks ("Private details"), on a line of its own. */
+.mh-perms__tick-heading {
+    flex-basis: 100%;
+    font-size: 0.75rem;
+    color: var(--tblr-secondary);
+}
+
+.mh-perms__tick {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 0.35rem;
+}
+
+.mh-perms__tick > .form-check-input {
+    margin: 0;
+}
+
+.mh-perms__words--tick {
+    flex-basis: 100%;
+}
+
+/* On a wide screen a tick's words stand under the opened row and in its hover text, so the line of ticks stays one line. */
+@media (min-width: 36rem) {
+    .mh-perms__words--tick {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+}
+
+/* An opened row: its single permissions by column and then by tick, set in under its name. */
+.mh-perms__body {
+    display: grid;
+    gap: 0.5rem;
+    padding: 0.25rem 0.75rem 0.75rem calc(0.75rem + var(--mh-perms-set-in));
+}
+
+.mh-perms--scripted .mh-perms__row:not(.mh-perms__row--open):not(.mh-perms__row--found) > .mh-perms__body {
+    display: none;
+}
+
+.mh-perms__place {
+    display: grid;
+    grid-template-columns: 9rem minmax(0, 1fr);
+    gap: 0.25rem 0.75rem;
+}
+
+.mh-perms__place-head {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+}
+
+.mh-perms__place-name {
+    font-weight: 600;
+}
+
+.mh-perms__singles {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.mh-perms__single {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 0 0.5rem;
+}
+
+.mh-perms__single > .form-check-input,
+.mh-perms__single > .mh-perms__mark {
+    margin: 0.2rem 0 0;
+}
+
+.mh-perms__about {
+    display: flex;
+    flex-wrap: wrap;
+    grid-column: 2;
+    align-items: baseline;
+    gap: 0.15rem 0.5rem;
+    color: var(--mh-muted);
+    font-size: 0.8125rem;
+}
+
+.mh-perms__key {
+    padding: 0;
+    color: inherit;
+    font-family: var(--tblr-font-monospace);
+    font-size: 0.75rem;
+    background: none;
+}
+
+.mh-perms__withheld {
+    flex-basis: 100%;
+}
+
+.mh-perms__aside {
+    grid-column: 3;
+    grid-row: 1 / span 2;
+}
+
+/* Built in: grey, read only, under its group's last row or at the foot of its card. */
+.mh-perms__built-in {
+    margin: 0 0.75rem 0.5rem calc(0.75rem + var(--mh-perms-set-in));
+    padding: 0.5rem 0.75rem;
+    color: var(--mh-muted);
+    font-size: 0.8125rem;
+    background: color-mix(in oklab, var(--mh-muted) 8%, transparent);
+    border-radius: var(--mh-radius);
+}
+
+.mh-perms__built-in--apart {
+    margin-top: 0.5rem;
+}
+
+.mh-perms__built-in-group,
+.mh-perms__also-title {
+    margin: 0 0 0.25rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.mh-perms__built-in-title {
+    margin: 0 0 0.25rem;
+    font-weight: 600;
+}
+
+.mh-perms__built-in-lines {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.mh-perms__holders {
+    font-weight: 600;
+}
+
+.mh-perms__also {
+    padding: 0.5rem 0.75rem 0.75rem;
+    border-top: 1px solid var(--mh-line);
+}
+
+/* The read-only marks: filled, half filled, clear, amber, and on the list of permissions a neutral dot. */
+.mh-perms__mark {
+    display: inline-block;
+    flex: none;
+    width: 1rem;
+    height: 1rem;
+    vertical-align: middle;
+    border: 1.5px solid var(--tblr-border-color-dark, var(--mh-line));
+    border-radius: 0.25rem;
+}
+
+.mh-perms__mark--all {
+    background: var(--tblr-primary);
+    border-color: var(--tblr-primary);
+}
+
+.mh-perms__mark--some {
+    background: linear-gradient(135deg, var(--tblr-primary) 50%, transparent 50%);
+    border-color: var(--tblr-primary);
+}
+
+.mh-perms__mark--unusable {
+    background: var(--tblr-warning);
+    border-color: var(--tblr-warning);
+}
+
+.mh-perms__mark--neutral {
+    width: 0.5rem;
+    height: 0.5rem;
+    margin-inline: 0.25rem;
+    background: var(--mh-muted);
+    border: 0;
+    border-radius: 50%;
+}
+
+.mh-perms__dash {
+    color: var(--mh-muted);
+}
+
+.mh-perms__legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
+    margin: 0;
+    color: var(--mh-muted);
+    font-size: 0.8125rem;
+}
+
+/* On a phone a row is a block: its tick and name, its cells with their words two to a line, then its
+   extra ticks one to a line; a cell with no such action is left out, and a tick's sentence shows when the
+   row is opened. Nothing else is hidden: a long row is a longer block. */
+@media (width < 36rem) {
+    .mh-perms__heads {
+        display: none;
+    }
+
+    .mh-perms__line {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.35rem 0.75rem;
+    }
+
+    .mh-perms__lead,
+    .mh-perms__ticks {
+        grid-column: 1 / -1;
+    }
+
+    .mh-perms__cell {
+        justify-content: flex-start;
+        padding-left: var(--mh-perms-set-in);
+    }
+
+    .mh-perms__cell-word {
+        position: static;
+        width: auto;
+        height: auto;
+        overflow: visible;
+        clip-path: none;
+    }
+
+    .mh-perms__cell--dash {
+        display: none;
+    }
+
+    .mh-perms__hint {
+        position: static;
+        width: auto;
+        transform: none;
+        box-shadow: none;
+    }
+
+    .mh-perms__ticks {
+        margin-left: 0.75rem;
+        padding-left: 0.75rem;
+    }
+
+    .mh-perms__tick-line {
+        flex-direction: column;
+    }
+
+    /* On a phone a sentence opens under the whole tick, from its left edge, so it stays on the screen. */
+    .mh-perms__info {
+        position: static;
+    }
+
+    .mh-perms__tick,
+    .mh-perms__words-line {
+        position: relative;
+    }
+
+    .mh-perms__info > .mh-perms__hint {
+        position: absolute;
+        left: 0;
+        width: max-content;
+        max-width: min(16rem, calc(100vw - 6rem));
+        transform: none;
+        box-shadow: var(--tblr-box-shadow-dropdown);
+    }
+
+    .mh-perms__body {
+        padding-left: 0.75rem;
+    }
+
+    .mh-perms__place {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .mh-perms__single {
+        grid-template-columns: auto minmax(0, 1fr);
+    }
+
+    .mh-perms__aside {
+        grid-row: auto;
+        grid-column: 2;
+    }
+
+    .mh-perms__search {
+        flex-basis: 100%;
+    }
+
+    .mh-perms__advanced {
+        margin-left: 0;
+    }
+
+    .mh-perms__built-in {
+        margin-left: 0.75rem;
+    }
+}

@@ -148,12 +148,12 @@ final class PhoneConfirmationTest extends PortalTestCase
     {
         $this->signInReadEveryTime();
         $this->askForACode();
-        $this->api->answer('POST', $this->person().'/phoneConfirmations/answers', 200, self::confirmation(true));
+        $this->api->answer('POST', $this->person().'/phoneConfirmations/answer', 200, self::confirmation(true));
         $this->api->answer('GET', $this->person().'/textConsent', 200, self::consent());
 
         $this->post('/portal/notifications/texts/confirmations/answers', ['code' => self::CODE])->assertStatus(303)->assertRedirect(self::PAGE);
 
-        $call = $this->api->callsTo('POST', $this->person().'/phoneConfirmations/answers')[0];
+        $call = $this->api->callsTo('POST', $this->person().'/phoneConfirmations/answer')[0];
         $this->assertSame(['code' => self::CODE], $call['body']);
         $this->get(self::PAGE)->assertOk()->assertSeeText('Your phone number is confirmed.')->assertSee('I agree to texts');
     }
@@ -162,7 +162,7 @@ final class PhoneConfirmationTest extends PortalTestCase
     {
         $this->signInReadEveryTime();
         $this->askForACode();
-        $this->api->answer('POST', $this->person().'/phoneConfirmations/answers', 422, A::refusal('phoneCodeWrong', 'That code is not the one we texted. Check it and try again.'));
+        $this->api->answer('POST', $this->person().'/phoneConfirmations/answer', 422, A::refusal('phoneCodeWrong', 'That code is not the one we texted. Check it and try again.'));
 
         $this->post('/portal/notifications/texts/confirmations/answers', ['code' => self::CODE])->assertRedirect(self::PAGE);
 
@@ -177,7 +177,7 @@ final class PhoneConfirmationTest extends PortalTestCase
     {
         $this->signInReadEveryTime();
         $this->askForACode();
-        $this->api->answer('POST', $this->person().'/phoneConfirmations/answers', 409, A::refusal('phoneCodeRanOut', 'That code ran out. Ask for a new one.'));
+        $this->api->answer('POST', $this->person().'/phoneConfirmations/answer', 409, A::refusal('phoneCodeRanOut', 'That code ran out. Ask for a new one.'));
         $this->post('/portal/notifications/texts/confirmations/answers', ['code' => self::CODE])->assertRedirect(self::PAGE);
         $refused = $this->get(self::PAGE)->assertOk()->assertSeeText('That code ran out. Ask for a new one.');
         $key = $this->keyOf((string) $refused->getContent());
@@ -205,7 +205,7 @@ final class PhoneConfirmationTest extends PortalTestCase
     {
         $this->signInReadEveryTime();
         $this->api->answer('POST', $this->person().'/phoneConfirmations', 202, self::confirmation(false));
-        $this->api->answer('POST', $this->person().'/phoneConfirmations/answers', 200, self::confirmation(true));
+        $this->api->answer('POST', $this->person().'/phoneConfirmations/answer', 200, self::confirmation(true));
         $go = 'http://localhost'.self::PAGE;
 
         $this->post('/portal/notifications/texts/confirmations', ['idempotencyKey' => str_repeat('d', 32)], [AnswerModal::HEADER => '1'])

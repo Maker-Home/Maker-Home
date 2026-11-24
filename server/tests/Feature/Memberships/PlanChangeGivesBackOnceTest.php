@@ -107,7 +107,7 @@ final class PlanChangeGivesBackOnceTest extends BillingTestCase
             $this->assertInstanceOf(Refusal::class, $recorded);
             $this->assertSame(RefusalCode::RefundTooLarge, $recorded->code, "A refund recorded of the whole line is refused, for {$way}.");
             $this->assertSame(2500 - $credited, $orders->refundable($term['payment']), "What may be refunded is the rest, for {$way}.");
-            [, $as] = $this->signedIn([Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MoneyAccountView]);
+            [, $as] = $this->signedIn([Permission::MoneyPaymentView, Permission::MembersPersonView, Permission::MoneyAccountView]);
             $this->callOperation('GET', '/api/v1/payments/'.$term['payment']->public_id, null, $as)->assertStatus(200)->assertJsonPath('refundable.amount', 2500 - $credited);
 
             $rest = $this->ledger()->adjust($invoice, $line, LedgerAdjustmentType::Void, 2500 - $credited, 'The rest.', ActedBy::system());

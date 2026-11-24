@@ -87,7 +87,7 @@ final class PathRuleTest extends TestCase
         $this->assertCount(23, PathCensus::CREATES_READ_ELSEWHERE);
         $this->assertCount(6, PathCensus::SIGN_IN_FLOWS);
         $this->assertCount(19, array_merge([], ...array_column(PathCensus::SIGN_IN_FLOWS, 'operations')));
-        $this->assertSame([], PathCensus::PART_OF);
+        $this->assertCount(14, PathCensus::PART_OF);
     }
 
     /**

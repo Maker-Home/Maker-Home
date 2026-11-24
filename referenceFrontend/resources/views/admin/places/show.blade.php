@@ -5,11 +5,11 @@
     $inside, the areas directly inside it, and $areaTools, its own tools. The Hardware card lists each piece
     located there with its status and its demonstration, where the API gave the person the hardware
     ($place->hardware is null where it did not), and Add hardware here. A deleted one offers none of its
-    actions. Each is drawn disabled, with the kit's sentence, where the person lacks its permission: Add
-    hardware here where $mayAddHardware says they may not add hardware, Edit where $mayManage says they may
-    not manage it, and Take out of service, or Return to service for a mark of its own, where $mayMark says
-    they may not mark it, and an area's Delete where $mayManage says they may not manage it, or with $retireWords where they may
-    not move what is inside it. $now is the moment each piece's last seen is counted from. A tool's Facts
+    actions. Each is drawn disabled, with the kit's sentence, where the person may not make the call it makes:
+    Add hardware here, Edit, Take out of service, or Return to service for a mark of its own, and an area's
+    Delete, which is also drawn disabled with $retireWords where they may not move what is inside it.
+    $maySetRequirements says whether they may set its requirements, for the Requires card. $now is the
+    moment each piece's last seen is counted from. A tool's Facts
     say In use or Free after its status and how its sessions run, each piece of the Hardware card says
     until when the session its key holds open runs, and under that card stands the Sessions card
     (admin.places.sessionsCard, from $sessions), ACC-9. The Requires card is
@@ -49,24 +49,44 @@
         {{ PlaceWords::noun($place->type) }}{{ $place->retired ? ', deleted' : '' }}.
         @if (! $place->retired)
             <x-slot:actions>
-                <x-permitted-action :when="$mayManage" label="Edit" testid="editPlace">
-                    <a class="btn btn-outline-primary" href="{{ route($routes.'edit', ['placeId' => $place->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Places\ShowPlace::WHOLE }}" data-testid="editPlace">Edit</a>
-                </x-permitted-action>
-                @if ($place->markedHere())
-                    <x-permitted-action :when="$mayMark" label="Return to service" testid="returnToService">
-                        <x-confirm-action id="returnToService" testid="returnToService" label="Return to service" :title="'Return '.$place->name.' to service?'" confirm="Return it" method="delete" tone="primary"
-                                          :action="route($routes.'returnToService', ['placeId' => $place->id])" :target="\App\Http\Controllers\Admin\Places\ShowPlace::WHOLE"
-                                          :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Admin\Places\PlaceAct::FORM, $place->etag)">
-                            <p class="mb-0">Scans there are checked as usual again, unless an area it is inside is out of service.</p>
-                        </x-confirm-action>
+                @if ($tools)
+                    <x-permitted-action operation="changeTool" label="Edit" testid="editPlace">
+                        <a class="btn btn-outline-primary" href="{{ route('admin.tools.edit', ['placeId' => $place->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Places\ShowPlace::WHOLE }}" data-testid="editPlace">Edit</a>
                     </x-permitted-action>
                 @else
-                    <x-permitted-action :when="$mayMark" label="Take out of service" testid="takeOutOfService">
-                        <a class="btn btn-outline-danger" href="{{ route($routes.'outOfService', ['placeId' => $place->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Places\ShowPlace::WHOLE }}" data-testid="takeOutOfService">Take out of service</a>
+                    <x-permitted-action operation="changeArea" label="Edit" testid="editPlace">
+                        <a class="btn btn-outline-primary" href="{{ route('admin.areas.edit', ['placeId' => $place->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Places\ShowPlace::WHOLE }}" data-testid="editPlace">Edit</a>
+                    </x-permitted-action>
+                @endif
+                @if ($place->markedHere())
+                    @if ($tools)
+                        <x-permitted-action operation="returnToolToService" label="Return to service" testid="returnToService">
+                            <x-confirm-action id="returnToService" testid="returnToService" label="Return to service" :title="'Return '.$place->name.' to service?'" confirm="Return it" method="delete" tone="primary"
+                                              :action="route('admin.tools.returnToService', ['placeId' => $place->id])" :target="\App\Http\Controllers\Admin\Places\ShowPlace::WHOLE"
+                                              :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Admin\Places\PlaceAct::FORM, $place->etag)">
+                                <p class="mb-0">Scans there are checked as usual again, unless an area it is inside is out of service.</p>
+                            </x-confirm-action>
+                        </x-permitted-action>
+                    @else
+                        <x-permitted-action operation="returnAreaToService" label="Return to service" testid="returnToService">
+                            <x-confirm-action id="returnToService" testid="returnToService" label="Return to service" :title="'Return '.$place->name.' to service?'" confirm="Return it" method="delete" tone="primary"
+                                              :action="route('admin.areas.returnToService', ['placeId' => $place->id])" :target="\App\Http\Controllers\Admin\Places\ShowPlace::WHOLE"
+                                              :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Admin\Places\PlaceAct::FORM, $place->etag)">
+                                <p class="mb-0">Scans there are checked as usual again, unless an area it is inside is out of service.</p>
+                            </x-confirm-action>
+                        </x-permitted-action>
+                    @endif
+                @elseif ($tools)
+                    <x-permitted-action operation="takeToolOutOfService" label="Take out of service" testid="takeOutOfService">
+                        <a class="btn btn-outline-danger" href="{{ route('admin.tools.outOfService', ['placeId' => $place->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Places\ShowPlace::WHOLE }}" data-testid="takeOutOfService">Take out of service</a>
+                    </x-permitted-action>
+                @else
+                    <x-permitted-action operation="takeAreaOutOfService" label="Take out of service" testid="takeOutOfService">
+                        <a class="btn btn-outline-danger" href="{{ route('admin.areas.outOfService', ['placeId' => $place->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Places\ShowPlace::WHOLE }}" data-testid="takeOutOfService">Take out of service</a>
                     </x-permitted-action>
                 @endif
                 @if (! $tools)
-                    <x-permitted-action :when="$mayManage && $retireWords === null" label="Delete" testid="retirePlace" :words="$mayManage ? $retireWords : \App\Support\Kit\NoPermission::WORDS">
+                    <x-permitted-action operation="retireArea" :when="$retireWords === null" label="Delete" testid="retirePlace" :words="$retireWords ?? \App\Support\Kit\NoPermission::WORDS">
                         <a class="btn btn-outline-danger" href="{{ route('admin.areas.retire.confirm', ['placeId' => $place->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Places\ShowPlace::WHOLE }}" data-testid="retirePlace">Delete</a>
                     </x-permitted-action>
                 @endif
@@ -103,7 +123,7 @@
                 @endif
             </dl>
         </x-card>
-        @include('admin.certifications.requiresCard', ['place' => $place, 'mayManage' => $mayManage])
+        @include('admin.certifications.requiresCard', ['place' => $place, 'mayManage' => $maySetRequirements])
         @include('admin.places.ageRulesCard', ['place' => $place])
         @if (! $tools)
             @include('admin.places.hoursCard', ['place' => $place])
@@ -167,7 +187,7 @@
             @endif
             @if (! $place->retired)
                 <div class="card-footer">
-                    <x-permitted-action :when="$mayAddHardware" label="Add hardware here" testid="addHardwareHere">
+                    <x-permitted-action operation="addHardware" label="Add hardware here" testid="addHardwareHere">
                         <a class="btn btn-primary" href="{{ route('admin.hardware.new', ['location' => LocationChoice::value($place->type, $place->id)]) }}" data-mh-modal data-mh-page data-testid="addHardwareHere">Add hardware here</a>
                     </x-permitted-action>
                 </div>

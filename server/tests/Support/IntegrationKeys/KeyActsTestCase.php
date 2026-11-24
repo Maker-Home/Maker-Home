@@ -10,8 +10,6 @@ use App\Contracts\HookAnnouncer;
 use App\Contracts\People\PersonRecords;
 use App\Contracts\ReauthenticationVerifier;
 use App\Contracts\SettingsReader;
-use App\Enums\Catalogue\Area;
-use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Models\People\Person;
 use App\Models\Permissions\RoleGrant;
@@ -22,7 +20,6 @@ use App\Services\Permissions\RoleService;
 use App\Services\SignIn\SigningKeys;
 use App\Support\ActedBy;
 use App\Support\IntegrationKeys\MadeKey;
-use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\RoleDefinition;
 use App\Support\SettingDeclarations;
 use Database\Fixtures\CallerFixture;
@@ -179,24 +176,7 @@ abstract class KeyActsTestCase extends ApiTestCase
      */
     protected function give(Person $person, array $permissions): void
     {
-        $levels = [];
-        foreach (Area::cases() as $area) {
-            $levels[$area->value] = Level::None;
-        }
-        $apart = [];
-        foreach ($permissions as $permission) {
-            $level = $permission->level();
-            if ($level === null) {
-                $apart[] = $permission;
-
-                continue;
-            }
-            $area = $permission->area()->value;
-            if (! $levels[$area]->includes($level)) {
-                $levels[$area] = $level;
-            }
-        }
-        $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Role '.bin2hex(random_bytes(6)), new AreaLevels($levels), $apart));
+        $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Role '.bin2hex(random_bytes(6)), $permissions));
         $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($person, $role, null, ActedBy::system()));
     }
 

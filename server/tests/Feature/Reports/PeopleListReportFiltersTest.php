@@ -33,7 +33,7 @@ use Tests\Support\IntegrationKeys\KeysAlone;
 final class PeopleListReportFiltersTest extends ReportsTestCase
 {
     /** What lets the caller filter the list of people on every field. */
-    private const array SEES_EVERY_FILTER = [Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MoneyPaymentMethodView];
+    private const array SEES_EVERY_FILTER = [Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView, Permission::MembersMembershipView, Permission::MoneyPaymentMethodView];
 
     public function test_the_peoples_report_keeps_to_each_filter_of_the_list_as_the_list_does(): void
     {
@@ -72,7 +72,7 @@ final class PeopleListReportFiltersTest extends ReportsTestCase
             $this->app->make(RegistrationFixture::class)->byAdmin($class, $person, $admin);
         }
         $this->assertTrue($this->app->make(CertificationHoldings::class)->grantFromImport($completed, $certification, $this->app->make(MembershipDays::class)->today()));
-        [, $as] = $this->signedIn([...self::SEES_EVERY_FILTER, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::CertificationsCertificationHoldingView, Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView]);
+        [, $as] = $this->signedIn([...self::SEES_EVERY_FILTER, Permission::MembersFreeMonthGrantView, Permission::CertificationsCertificationHoldingView, Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView]);
         $made = [$completed->public_id, $registered->public_id, $elsewhere->public_id];
         $filters = [
             [['registeredForCourseId' => $course->public_id], [$completed, $registered]],
@@ -102,9 +102,9 @@ final class PeopleListReportFiltersTest extends ReportsTestCase
             'completedCourseId' => [$course->public_id, Permission::CertificationsCertificationHoldingView],
             'notCompletedCourseId' => [$course->public_id, Permission::CertificationsCertificationHoldingView],
             'holdsCertificationsToEnter' => ['true', Permission::CertificationsCertificationHoldingView],
-            'hasComingRegistration' => ['true', Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView],
+            'hasComingRegistration' => ['true', Permission::EventsEventRegistrationView],
         ];
-        $every = [Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::ReportsReportRunExportPersonalData, Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::CertificationsCertificationHoldingView, Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView];
+        $every = [Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::ReportsReportRunExportPersonalData, Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::CertificationsCertificationHoldingView, Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView];
         $report = $this->callOperation('GET', '/api/v1/reports/peopleList', null, $this->signedIn($every)[1])->assertStatus(200);
         $declared = array_column((array) $report->json('parameters'), 'requiredPermissions', 'name');
 
@@ -137,13 +137,13 @@ final class PeopleListReportFiltersTest extends ReportsTestCase
         $report = $this->callOperation('GET', '/api/v1/reports/peopleList', null, $as)->assertStatus(200);
         $this->assertAnswersAsDeclared($report);
         $asked = array_column((array) $report->json('parameters'), 'requiredPermissions', 'name');
-        $this->assertSame(['members.membership.view', 'members.freeMonthGrant.view'], $asked['planId']);
+        $this->assertSame(['members.membership.view'], $asked['planId']);
         $this->assertSame(['money.paymentMethod.view'], $asked['savedMethod']);
-        $this->assertSame(['members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view'], $asked['search']);
+        $this->assertSame(['members.person.view'], $asked['search']);
         $sorts = array_column((array) $report->json('sorts'), 'requiredPermissions', 'value');
         $this->assertSame(['displayName', '-displayName', 'legalName', '-legalName', 'createdAt', '-createdAt'], array_keys($sorts));
-        $this->assertSame(['members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view'], $sorts['-displayName']);
-        $this->assertSame(['members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view'], $sorts['legalName']);
+        $this->assertSame(['members.person.view'], $sorts['-displayName']);
+        $this->assertSame(['members.person.view'], $sorts['legalName']);
         $this->callOperation('POST', '/api/v1/reports/peopleList/runs', ['sort' => '-displayName'], $as)->assertStatus(202)->assertJsonPath('sort', '-displayName');
         $this->callOperation('POST', '/api/v1/reports/peopleList/runs', [], $as)->assertStatus(202)->assertJsonPath('sort', null);
     }

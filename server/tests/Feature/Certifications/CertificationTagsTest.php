@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Certifications;
 
-use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\Permission;
 use App\Http\Requests\Certifications\ChangeCertificationRequest;
 use App\Http\Requests\Certifications\CreateCertificationRequest;
@@ -124,19 +123,15 @@ final class CertificationTagsTest extends KeyActsTestCase
         };
         $stored = static fn (string $read): array => [
             (array) DB::table(str_contains($read, '/certificationHoldings/') ? 'certification_holdings' : 'certifications')->where('public_id', basename($read))->first(),
-            DB::table('certification_permissions_apart')->count(),
+            DB::table('certification_permissions')->count(),
         ];
-        $levels = [];
-        foreach (Area::cases() as $area) {
-            $levels[$area->value] = $area === Area::Members ? 'view' : 'none';
-        }
 
         return [
             'changeCertification' => ['record' => $certification, 'write' => fn (string $read, array $headers): TestResponse => $this->callOperation('PATCH', $read, ['description' => 'Changed.'], $headers), 'meanwhile' => $rename, 'stored' => $stored],
             'deleteCertification' => ['record' => $certification, 'write' => fn (string $read, array $headers): TestResponse => $this->callOperation('DELETE', $read, headers: $headers), 'meanwhile' => $rename, 'stored' => $stored],
             'setCertificationPermissions' => [
                 'record' => $certification,
-                'write' => fn (string $read, array $headers): TestResponse => $this->callOperation('PUT', $read.'/permissions', ['levels' => $levels, 'permissionsApart' => [], 'within' => 'everywhere'], $headers),
+                'write' => fn (string $read, array $headers): TestResponse => $this->callOperation('PUT', $read.'/permissions', ['permissions' => ['members.person.view'], 'within' => 'everywhere'], $headers),
                 'meanwhile' => $rename,
                 'stored' => $stored,
             ],

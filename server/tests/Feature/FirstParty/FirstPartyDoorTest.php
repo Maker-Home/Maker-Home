@@ -6,8 +6,6 @@ namespace Tests\Feature\FirstParty;
 
 use App\Contracts\PermissionAnswer;
 use App\Contracts\Permissions\SystemAdmins;
-use App\Enums\Catalogue\Area;
-use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Http\Middleware\FirstPartyOnly;
 use App\Services\IntegrationKeys\IntegrationKeyService;
@@ -17,7 +15,6 @@ use App\Services\RateLimits\TrustedCallerAddress;
 use App\Support\ActedBy;
 use App\Support\Api\KeyOnlyCallerIdentifier;
 use App\Support\FirstParty\FirstPartyCall;
-use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\RoleDefinition;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
@@ -111,11 +108,7 @@ final class FirstPartyDoorTest extends FirstPartyTestCase
     public function test_the_caller_holding_the_mark_by_a_role_lends_it_to_no_key(): void
     {
         $admin = $this->callers->admin();
-        $levels = [];
-        foreach (Area::cases() as $area) {
-            $levels[$area->value] = Level::None;
-        }
-        $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Marked '.$this->frontend->key->public_id, new AreaLevels($levels), [Permission::SystemSignInPass]));
+        $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Marked '.$this->frontend->key->public_id, [Permission::SystemSignInPass]));
         $this->app->make(RoleGrantService::class)->give($admin['person'], $role, null, ActedBy::system());
         $unmarked = $this->app->make(IntegrationKeyService::class)->make('Unmarked', [Permission::SystemCallerAddressState], null, null, $admin['person']->publicId());
 

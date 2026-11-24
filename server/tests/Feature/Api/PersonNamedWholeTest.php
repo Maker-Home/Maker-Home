@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Feature\Api;
 
 use App\Enums\Catalogue\Area;
-use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use Database\Fixtures\MembershipFixture;
 use Illuminate\Database\Events\QueryExecuted;
@@ -102,7 +101,7 @@ final class PersonNamedWholeTest extends IntegrationKeysTestCase
      */
     private function key(array $permissions): array
     {
-        $admin = $this->admin([Area::System->value => Level::Manage, Area::Members->value => Level::Manage], [Permission::ReportsReportRunExportPersonalData]);
+        $admin = $this->admin([...self::everyPermissionOf([Area::System, Area::Members]), Permission::ReportsReportRunExportPersonalData]);
 
         return $this->makeKey($admin['headers'], $permissions, ['expiresAt' => now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z')]);
     }

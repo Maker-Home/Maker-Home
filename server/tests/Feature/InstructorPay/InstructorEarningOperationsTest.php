@@ -184,8 +184,8 @@ final class InstructorEarningOperationsTest extends EarningsTestCase
     {
         [$event, [$first]] = $this->paidClass(1);
         $line = $this->earningsOf($event)[$first->id][0];
-        [$blind, $blindAs] = $this->signedIn([Permission::SystemQueueWork, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
-        [$seer, $seerAs] = $this->signedIn([Permission::SystemQueueWork, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MoneyAccountView]);
+        [$blind, $blindAs] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [$seer, $seerAs] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MoneyAccountView]);
         [, $manager] = $this->signedIn([Permission::SystemQueueEdit, Permission::SystemQueueView]);
         $path = '/api/v1/queues/'.QueueKey::InstructorPay->value;
         $before = (array) $this->callOperation('GET', $path, headers: $manager)->assertStatus(200)->json('roleIds');

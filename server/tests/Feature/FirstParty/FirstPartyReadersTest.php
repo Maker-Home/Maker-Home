@@ -16,7 +16,7 @@ use App\Support\Api\ApiRouteFiles;
 use App\Support\FirstParty\FirstPartyCall;
 use Illuminate\Support\Facades\Route;
 use Tests\ApiTestCase;
-use Tests\Support\FirstParty\Operations\ReadersSample;
+use Tests\Support\FirstParty\FrontendSignIn\ReadersSample;
 
 /**
  * The parts that read what the first-party step keeps on a request find it under the names and in the

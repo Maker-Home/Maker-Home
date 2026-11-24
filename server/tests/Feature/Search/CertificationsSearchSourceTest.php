@@ -6,7 +6,6 @@ namespace Tests\Feature\Search;
 
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\HoldingLimitType;
-use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\SearchGroup;
 use App\Enums\Catalogue\TokenScope;
@@ -16,7 +15,6 @@ use App\Models\Permissions\RoleGrant;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
 use App\Support\ActedBy;
-use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\HoldingLimit;
 use App\Support\Permissions\RoleDefinition;
 use App\Support\Search\SearchHit;
@@ -63,7 +61,7 @@ final class CertificationsSearchSourceTest extends RealSourcesTestCase
         $inside = $this->certification($admin, ['name' => "Inside {$word}", 'areaId' => $room->id]);
         $this->certification($admin, ['name' => "Theirs {$word}", 'areaId' => $elsewhere->id]);
         $this->certification($admin, ['name' => "Nobodys {$word}"]);
-        $steward = $this->limited(HoldingLimitType::Area, $shop->id, Level::Manage);
+        $steward = $this->limited(HoldingLimitType::Area, $shop->id);
         $this->drain();
 
         $found = $this->foundIn($word, $steward, SearchGroup::Certifications);
@@ -82,7 +80,7 @@ final class CertificationsSearchSourceTest extends RealSourcesTestCase
         $granted = $this->certification($admin, ['name' => "Granted {$word}", 'courseId' => $course]);
         $refreshed = $this->certification($admin, ['name' => "Refreshed {$word}", 'refresherCourseId' => $course]);
         $this->certification($admin, ['name' => "Other {$word}", 'courseId' => $other]);
-        $instructor = $this->limited(HoldingLimitType::Course, $course, Level::Edit);
+        $instructor = $this->limited(HoldingLimitType::Course, $course);
         $this->drain();
 
         $found = $this->foundIn($word, $instructor, SearchGroup::Certifications);
@@ -206,21 +204,16 @@ final class CertificationsSearchSourceTest extends RealSourcesTestCase
     }
 
     /**
-     * A person signed in whose one role, certifications at the level given, is limited to one record.
+     * A person signed in whose one role, which sees certifications, is limited to one record.
      *
      * @param  HoldingLimitType  $type  The type of record.
      * @param  string  $recordId  The record's id.
-     * @param  Level  $level  The level in certifications.
      * @return array<string, string> The headers.
      */
-    private function limited(HoldingLimitType $type, string $recordId, Level $level): array
+    private function limited(HoldingLimitType $type, string $recordId): array
     {
-        [$person, $headers] = $this->signedIn([Permission::MembersPersonIdentify, Permission::MembersPersonListView]);
-        $levels = [];
-        foreach (Area::cases() as $area) {
-            $levels[$area->value] = $area === Area::Certifications ? $level : Level::None;
-        }
-        $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Limited '.$this->unknownId()->value, new AreaLevels($levels), []));
+        [$person, $headers] = $this->signedIn([Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView]);
+        $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Limited '.$this->unknownId()->value, [Permission::CertificationsCertificationView]));
         $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($person, $role, null, ActedBy::system(), new HoldingLimit($type, $recordId)));
 
         return $headers;

@@ -48,7 +48,7 @@ final class MembershipsTest extends AdminTestCase
 
     public function test_a_new_plan_typed_in_whole_units_is_sent_with_its_price_in_minor_units_and_its_grace_in_seconds(): void
     {
-        $this->holding(PermissionKey::MoneyPlanManage);
+        $this->holding(PermissionKey::MembersPlanCreate, PermissionKey::MembersPlanEdit);
         $this->api->answer('POST', '/api/v1/plans', 201, self::plan(self::PLAN));
 
         $this->post('/admin/plans', [
@@ -64,7 +64,7 @@ final class MembershipsTest extends AdminTestCase
 
     public function test_a_number_that_cannot_be_sent_is_marked_on_its_field_and_nothing_is_called(): void
     {
-        $this->holding(PermissionKey::MoneyPlanManage);
+        $this->holding(PermissionKey::MembersPlanCreate, PermissionKey::MembersPlanEdit);
 
         $this->post('/admin/plans', ['name' => 'Plan A', 'price' => ['amount' => '25.005', 'currency' => 'USD'], 'term' => 'monthly', 'peopleCovered' => '1', 'gracePeriodDays' => 'two'])
             ->assertRedirect('http://localhost/admin/plans/new');
@@ -79,7 +79,7 @@ final class MembershipsTest extends AdminTestCase
 
     public function test_a_grace_period_too_long_to_count_in_seconds_is_marked_on_its_field_and_nothing_is_called(): void
     {
-        $this->holding(PermissionKey::MoneyPlanManage);
+        $this->holding(PermissionKey::MembersPlanCreate, PermissionKey::MembersPlanEdit);
 
         $this->post('/admin/plans', ['name' => 'Plan A', 'price' => ['amount' => '25', 'currency' => 'USD'], 'term' => 'monthly', 'peopleCovered' => '1', 'gracePeriodDays' => '999999999999999999'])
             ->assertRedirect('http://localhost/admin/plans/new')
@@ -136,7 +136,7 @@ final class MembershipsTest extends AdminTestCase
 
     public function test_a_save_from_a_page_drawn_before_another_change_does_not_put_it_back_and_nothing_changed_calls_nothing(): void
     {
-        $this->holding(PermissionKey::MoneyPlanManage);
+        $this->holding(PermissionKey::MembersPlanCreate, PermissionKey::MembersPlanEdit);
         $path = '/api/v1/plans/'.self::PLAN;
         $this->api->answer('PATCH', $path, 200, self::plan(self::PLAN));
 
@@ -189,7 +189,7 @@ final class MembershipsTest extends AdminTestCase
 
     public function test_assigning_a_membership_asks_for_a_recent_reauthentication_then_sends_what_was_entered_under_one_idempotency_key(): void
     {
-        $this->holding(PermissionKey::MembersMembershipAssign);
+        $this->holding(PermissionKey::MembersFreeMonthGrantCreate, PermissionKey::MembersFreeMonthGrantDelete, PermissionKey::MembersMembershipCreate, PermissionKey::MembersMembershipEnd);
         $this->api->always('GET', '/api/v1/people/'.self::OTHER, 200, self::person(self::OTHER, ['displayName' => 'To Assign']));
         $this->api->answer('GET', '/api/v1/plans', 200, self::page([self::plan(self::PLAN)]));
         $this->api->answer('POST', '/api/v1/memberships', 403, self::refusal('reauthenticationNeeded', 'Prove it is you first.'));
@@ -225,7 +225,7 @@ final class MembershipsTest extends AdminTestCase
 
     public function test_after_an_assignment_whose_outcome_is_not_known_the_form_keeps_its_key_and_otherwise_draws_a_new_one(): void
     {
-        $this->holding(PermissionKey::MembersMembershipAssign);
+        $this->holding(PermissionKey::MembersFreeMonthGrantCreate, PermissionKey::MembersFreeMonthGrantDelete, PermissionKey::MembersMembershipCreate, PermissionKey::MembersMembershipEnd);
         $this->api->always('GET', '/api/v1/people/'.self::OTHER, 200, self::person(self::OTHER));
         $this->api->always('GET', '/api/v1/plans', 200, self::page([self::plan(self::PLAN)]));
         $this->api->answer('POST', '/api/v1/memberships', 503, self::refusal('unavailable', 'The system cannot answer just now. Try again in a minute.'));
@@ -244,7 +244,7 @@ final class MembershipsTest extends AdminTestCase
 
     public function test_after_an_assignment_the_transport_cut_off_the_form_drawn_next_carries_the_key_that_was_sent(): void
     {
-        $this->holding(PermissionKey::MembersMembershipAssign);
+        $this->holding(PermissionKey::MembersFreeMonthGrantCreate, PermissionKey::MembersFreeMonthGrantDelete, PermissionKey::MembersMembershipCreate, PermissionKey::MembersMembershipEnd);
         $this->api->always('GET', '/api/v1/people/'.self::OTHER, 200, self::person(self::OTHER));
         $this->api->always('GET', '/api/v1/plans', 200, self::page([self::plan(self::PLAN)]));
         $this->api->cutOff('POST', '/api/v1/memberships');
@@ -263,10 +263,10 @@ final class MembershipsTest extends AdminTestCase
         $this->holding(PermissionKey::MembersMembershipView, PermissionKey::MembersFreeMonthGrantView, PermissionKey::MembersFreeMonthGrantCreate, PermissionKey::MembersFreeMonthGrantDelete, PermissionKey::MembersMembershipCreate, PermissionKey::MembersMembershipEnd);
         $path = '/api/v1/memberships/'.self::MEMBERSHIP;
         $this->api->always('GET', $path, 200, self::membership(self::MEMBERSHIP, ['assignedWithoutCharge' => true, 'assignment' => ['reason' => 'Assigned twice by a slip.', 'assignedByPersonId' => self::ME]]));
-        $this->api->answer('PUT', $path.'/end', 403, self::refusal('reauthenticationNeeded', 'Prove it is you first.'));
+        $this->api->answer('POST', $path.'/end', 403, self::refusal('reauthenticationNeeded', 'Prove it is you first.'));
         $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, ['id' => 'ProofProofProofProof01', 'etag' => '"r188ab24cee6d6245c50028c0de408d32"', 'action' => 'Assign a membership.', 'records' => [], 'ways' => ['authenticatorCode'], 'passwordInUse' => false, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => self::at('+10 minutes')]);
         $this->api->answer('POST', '/api/v1/frontendReauthentications/ProofProofProofProof01/answers', 204);
-        $this->api->answer('PUT', $path.'/end', 200, self::membership(self::MEMBERSHIP, ['endsOn' => self::on('-1 day')]));
+        $this->api->answer('POST', $path.'/end', 200, self::membership(self::MEMBERSHIP, ['endsOn' => self::on('-1 day')]));
         $entered = ['reason' => 'The second of two.', 'endsOn' => ''];
 
         $page = $this->get('/admin/memberships/'.self::MEMBERSHIP)->assertOk();
@@ -280,7 +280,7 @@ final class MembershipsTest extends AdminTestCase
         $reauthentication = $this->api->callsTo('POST', '/api/v1/frontendReauthentications')[0]['body'];
         $this->assertIsArray($reauthentication);
         $this->assertSame(['endMembership', ['membershipId' => self::MEMBERSHIP]], [$reauthentication['operationId'], $reauthentication['pathParameters']]);
-        $this->assertSame(['reason' => 'The second of two.'], $this->api->callsTo('PUT', $path.'/end')[1]['body'], 'Left empty, the last day is not sent: it ends at once.');
+        $this->assertSame(['reason' => 'The second of two.'], $this->api->callsTo('POST', $path.'/end')[1]['body'], 'Left empty, the last day is not sent: it ends at once.');
     }
 
     public function test_a_last_day_is_sent_and_an_end_the_api_refuses_is_shown_beside_the_form_in_its_words(): void
@@ -288,12 +288,12 @@ final class MembershipsTest extends AdminTestCase
         $this->holding(PermissionKey::MembersMembershipView, PermissionKey::MembersFreeMonthGrantView, PermissionKey::MembersFreeMonthGrantCreate, PermissionKey::MembersFreeMonthGrantDelete, PermissionKey::MembersMembershipCreate, PermissionKey::MembersMembershipEnd);
         $path = '/api/v1/memberships/'.self::MEMBERSHIP;
         $this->api->always('GET', $path, 200, self::membership(self::MEMBERSHIP, ['endsOn' => self::on('+5 days'), 'assignedWithoutCharge' => true]));
-        $this->api->answer('PUT', $path.'/end', 422, self::refusal('endOnlyEarlier', 'An end moves earlier, never later: this membership\'s last day is '.self::on('+5 days').'.'));
+        $this->api->answer('POST', $path.'/end', 422, self::refusal('endOnlyEarlier', 'An end moves earlier, never later: this membership\'s last day is '.self::on('+5 days').'.'));
 
         $this->post('/admin/memberships/'.self::MEMBERSHIP.'/end', ['etag' => '"rTestTag"', 'reason' => 'Moved away.', 'endsOn' => self::on('+9 days')])->assertRedirect('http://localhost/admin/memberships/'.self::MEMBERSHIP);
         $page = $this->get('/admin/memberships/'.self::MEMBERSHIP)->assertOk();
 
-        $this->assertSame(['reason' => 'Moved away.', 'endsOn' => self::on('+9 days')], $this->api->callsTo('PUT', $path.'/end')[0]['body']);
+        $this->assertSame(['reason' => 'Moved away.', 'endsOn' => self::on('+9 days')], $this->api->callsTo('POST', $path.'/end')[0]['body']);
         $page->assertSee('data-code="endOnlyEarlier"', false)->assertSee('An end moves earlier, never later')->assertSee('value="'.self::on('+9 days').'"', false)->assertSee('Moved away.');
     }
 
@@ -340,7 +340,7 @@ final class MembershipsTest extends AdminTestCase
 
     public function test_the_assign_form_carries_one_idempotency_key_through_the_reauthentication_and_a_sending_again(): void
     {
-        $this->holding(PermissionKey::MembersMembershipAssign);
+        $this->holding(PermissionKey::MembersFreeMonthGrantCreate, PermissionKey::MembersFreeMonthGrantDelete, PermissionKey::MembersMembershipCreate, PermissionKey::MembersMembershipEnd);
         $this->api->always('GET', '/api/v1/people/'.self::OTHER, 200, self::person(self::OTHER, ['displayName' => 'To Assign']));
         $this->api->always('GET', '/api/v1/plans', 200, self::page([self::plan(self::PLAN)]));
         $this->api->answer('POST', '/api/v1/memberships', 403, self::refusal('reauthenticationNeeded', 'Prove it is you first.'));
@@ -367,7 +367,7 @@ final class MembershipsTest extends AdminTestCase
 
     public function test_a_membership_paid_by_the_member_is_sent_without_a_reason_or_an_end_whatever_was_typed(): void
     {
-        $this->holding(PermissionKey::MembersMembershipAssign);
+        $this->holding(PermissionKey::MembersFreeMonthGrantCreate, PermissionKey::MembersFreeMonthGrantDelete, PermissionKey::MembersMembershipCreate, PermissionKey::MembersMembershipEnd);
         $this->api->answer('POST', '/api/v1/memberships', 201, self::membership(self::MEMBERSHIP, ['standing' => 'pending', 'startedOn' => null]));
         $key = str_repeat('cd', 16);
 
@@ -381,7 +381,7 @@ final class MembershipsTest extends AdminTestCase
 
     public function test_a_sponsored_membership_sends_its_reason_and_end(): void
     {
-        $this->holding(PermissionKey::MembersMembershipAssign);
+        $this->holding(PermissionKey::MembersFreeMonthGrantCreate, PermissionKey::MembersFreeMonthGrantDelete, PermissionKey::MembersMembershipCreate, PermissionKey::MembersMembershipEnd);
         $this->api->answer('POST', '/api/v1/memberships', 201, self::membership(self::MEMBERSHIP));
         $endsOn = self::on('+30 days');
 
@@ -393,7 +393,7 @@ final class MembershipsTest extends AdminTestCase
 
     public function test_a_payment_choice_not_in_the_list_is_marked_and_nothing_is_sent(): void
     {
-        $this->holding(PermissionKey::MembersMembershipAssign);
+        $this->holding(PermissionKey::MembersFreeMonthGrantCreate, PermissionKey::MembersFreeMonthGrantDelete, PermissionKey::MembersMembershipCreate, PermissionKey::MembersMembershipEnd);
         $this->api->always('GET', '/api/v1/people/'.self::OTHER, 200, self::person(self::OTHER));
         $this->api->always('GET', '/api/v1/plans', 200, self::page([self::plan(self::PLAN)]));
 
@@ -427,7 +427,7 @@ final class MembershipsTest extends AdminTestCase
     #[DataProvider('assignRefusals')]
     public function test_a_refusal_of_assigning_is_shown_on_the_form_in_the_apis_words_with_what_was_chosen(int $status, string $code, string $message, array $fields, string $payment): void
     {
-        $this->holding(PermissionKey::MembersMembershipAssign);
+        $this->holding(PermissionKey::MembersFreeMonthGrantCreate, PermissionKey::MembersFreeMonthGrantDelete, PermissionKey::MembersMembershipCreate, PermissionKey::MembersMembershipEnd);
         $this->api->always('GET', '/api/v1/people/'.self::OTHER, 200, self::person(self::OTHER));
         $this->api->always('GET', '/api/v1/plans', 200, self::page([self::plan(self::PLAN)]));
         $this->api->answer('POST', '/api/v1/memberships', $status, self::refusal($code, $message, $fields));
@@ -444,7 +444,7 @@ final class MembershipsTest extends AdminTestCase
 
     public function test_the_person_an_assignment_is_for_is_the_one_its_address_names(): void
     {
-        $this->holding(PermissionKey::MembersMembershipAssign);
+        $this->holding(PermissionKey::MembersFreeMonthGrantCreate, PermissionKey::MembersFreeMonthGrantDelete, PermissionKey::MembersMembershipCreate, PermissionKey::MembersMembershipEnd);
         $this->api->answer('POST', '/api/v1/memberships', 201, self::membership(self::MEMBERSHIP));
 
         $this->post('/admin/people/'.self::OTHER.'/memberships', ['personId' => self::THIRD, 'planId' => self::PLAN, 'withoutCharge' => '1', 'reason' => 'Runs the open night.'])
@@ -478,7 +478,7 @@ final class MembershipsTest extends AdminTestCase
 
     public function test_the_new_plan_form_asked_for_by_the_modal_is_one_body_with_one_save_and_cancel(): void
     {
-        $this->holding(PermissionKey::MoneyPlanManage);
+        $this->holding(PermissionKey::MembersPlanCreate, PermissionKey::MembersPlanEdit);
 
         $page = $this->get('/admin/plans/new', self::FROM_MODAL)->assertOk();
 
@@ -501,7 +501,7 @@ final class MembershipsTest extends AdminTestCase
 
     public function test_a_new_plan_refused_from_the_modal_goes_back_to_its_own_page_with_the_refusal_and_what_was_typed(): void
     {
-        $this->holding(PermissionKey::MoneyPlanManage);
+        $this->holding(PermissionKey::MembersPlanCreate, PermissionKey::MembersPlanEdit);
         $this->api->answer('POST', '/api/v1/plans', 400, self::refusal('malformed', 'Some of what was entered needs another look.', ['name' => 'Give the plan a name.']));
 
         $this->from('/admin/memberships')->post('/admin/plans', [
@@ -517,7 +517,7 @@ final class MembershipsTest extends AdminTestCase
 
     public function test_a_new_plan_saved_from_the_modal_closes_it_and_goes_to_the_plan(): void
     {
-        $this->holding(PermissionKey::MoneyPlanManage);
+        $this->holding(PermissionKey::MembersPlanCreate, PermissionKey::MembersPlanEdit);
         $this->api->answer('POST', '/api/v1/plans', 201, self::plan(self::PLAN));
 
         $saved = $this->from('/admin/memberships')->post('/admin/plans', [
@@ -549,7 +549,7 @@ final class MembershipsTest extends AdminTestCase
         $this->holding(PermissionKey::MembersMembershipView, PermissionKey::MembersFreeMonthGrantView, PermissionKey::MembersFreeMonthGrantCreate, PermissionKey::MembersFreeMonthGrantDelete, PermissionKey::MembersMembershipCreate, PermissionKey::MembersMembershipEnd);
         $path = '/api/v1/memberships/'.self::MEMBERSHIP;
         $this->api->always('GET', $path, 200, self::membership(self::MEMBERSHIP, ['assignedWithoutCharge' => true]));
-        $this->api->answer('PUT', $path.'/end', 422, self::refusal('endOnlyEarlier', 'An end moves earlier, never later.'));
+        $this->api->answer('POST', $path.'/end', 422, self::refusal('endOnlyEarlier', 'An end moves earlier, never later.'));
 
         $closed = $this->get('/admin/memberships/'.self::MEMBERSHIP)->assertOk();
         $this->post('/admin/memberships/'.self::MEMBERSHIP.'/end', ['etag' => '"rTestTag"', 'reason' => 'Moved away.', 'endsOn' => self::on('+9 days')]);
@@ -601,13 +601,13 @@ final class MembershipsTest extends AdminTestCase
 
     public function test_an_admin_cancels_a_membership_for_its_payer_through_a_recent_reauthentication_in_an_are_you_sure_box(): void
     {
-        $this->holding(PermissionKey::MembersMembershipView, PermissionKey::MembersFreeMonthGrantView, PermissionKey::MembersMembershipCancel, PermissionKey::MembersMembershipReactivate, PermissionKey::MembersMembershipPlanChangeCreate, PermissionKey::MembersMembershipPlanChangeDelete, PermissionKey::MembersMembershipPlanChangePreview);
+        $this->holding(PermissionKey::MembersMembershipView, PermissionKey::MembersFreeMonthGrantView, PermissionKey::MembersMembershipCancel, PermissionKey::MembersMembershipReactivate, PermissionKey::MembersMembershipPlanChangeCreate, PermissionKey::MembersMembershipPlanChangeDelete, PermissionKey::MembersMembershipPlanChangeCreate);
         $path = '/api/v1/memberships/'.self::MEMBERSHIP;
         $this->api->always('GET', $path, 200, self::membership(self::MEMBERSHIP));
-        $this->api->answer('PUT', $path.'/cancellation', 403, self::refusal('reauthenticationNeeded', 'Prove it is you first.'));
+        $this->api->answer('POST', $path.'/cancel', 403, self::refusal('reauthenticationNeeded', 'Prove it is you first.'));
         $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, ['id' => 'AgainAgainAgainAgain02', 'etag' => '"rda1812c5de940cdd6beae5f6f7055b64"', 'action' => 'Cancel membership.', 'records' => [], 'ways' => ['authenticatorCode'], 'passwordInUse' => false, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => self::at('+10 minutes')]);
         $this->api->answer('POST', '/api/v1/frontendReauthentications/AgainAgainAgainAgain02/answers', 204);
-        $this->api->answer('PUT', $path.'/cancellation', 200, self::membership(self::MEMBERSHIP, ['endsOn' => self::on('+20 days'), 'canceledAt' => self::at('-1 minute')]));
+        $this->api->answer('POST', $path.'/cancel', 200, self::membership(self::MEMBERSHIP, ['endsOn' => self::on('+20 days'), 'canceledAt' => self::at('-1 minute')]));
 
         $page = $this->get('/admin/memberships/'.self::MEMBERSHIP)->assertOk();
         $this->from('/admin/memberships/'.self::MEMBERSHIP)->post('/admin/memberships/'.self::MEMBERSHIP.'/cancel', ['etag' => '"rTestTag"'])->assertRedirect('/admin/memberships/'.self::MEMBERSHIP);
@@ -621,12 +621,12 @@ final class MembershipsTest extends AdminTestCase
         $reauthentication = $this->api->callsTo('POST', '/api/v1/frontendReauthentications')[0]['body'];
         $this->assertIsArray($reauthentication);
         $this->assertSame(['cancelMembership', ['membershipId' => self::MEMBERSHIP]], [$reauthentication['operationId'], $reauthentication['pathParameters']]);
-        $this->assertCount(2, $this->api->callsTo('PUT', $path.'/cancellation'));
+        $this->assertCount(2, $this->api->callsTo('POST', $path.'/cancel'));
     }
 
     public function test_a_canceled_membership_says_when_it_ends_and_offers_to_keep_it(): void
     {
-        $this->holding(PermissionKey::MembersMembershipView, PermissionKey::MembersFreeMonthGrantView, PermissionKey::MembersMembershipCancel, PermissionKey::MembersMembershipReactivate, PermissionKey::MembersMembershipPlanChangeCreate, PermissionKey::MembersMembershipPlanChangeDelete, PermissionKey::MembersMembershipPlanChangePreview);
+        $this->holding(PermissionKey::MembersMembershipView, PermissionKey::MembersFreeMonthGrantView, PermissionKey::MembersMembershipCancel, PermissionKey::MembersMembershipReactivate, PermissionKey::MembersMembershipPlanChangeCreate, PermissionKey::MembersMembershipPlanChangeDelete, PermissionKey::MembersMembershipPlanChangeCreate);
         $path = '/api/v1/memberships/'.self::MEMBERSHIP;
         $canceled = self::membership(self::MEMBERSHIP, ['endsOn' => self::on('+20 days'), 'canceledAt' => self::at('-1 day')]);
         $this->api->answer('GET', $path, 200, $canceled);
@@ -648,6 +648,28 @@ final class MembershipsTest extends AdminTestCase
         self::assertControlDisabled($canceled, 'keepForm');
         $this->assertMatchesRegularExpression('#<button type="button"[^>]*disabled[^>]*data-testid="keepForm"#', InPlace::part((string) $canceled->getContent(), 'membershipState'), 'Keep membership is drawn disabled inside the part a press redraws.');
         self::assertControlDisabled($this->get('/admin/memberships/'.self::MEMBERSHIP)->assertOk(), 'cancelForm');
+    }
+
+    public function test_the_person_a_membership_is_answered_as_is_offered_its_four_changes_without_the_permissions(): void
+    {
+        $this->holding(PermissionKey::MembersMembershipView);
+        $path = '/api/v1/memberships/'.self::MEMBERSHIP;
+        $own = ['person' => ['id' => self::ME, 'etag' => '"rf730ce3625a76b4dc6b9a97cf43db276"', 'name' => 'Sample Viewer']];
+        $change = ['id' => 'ChangeChangeChange0001', 'etag' => '"radd1e9c427741cae62753bdbc3371954"', 'membershipId' => self::MEMBERSHIP, 'fromPlan' => ['id' => self::PLAN, 'etag' => '"r38098c168531f31e44ed792be83ebceb"', 'name' => 'Sample plan'],
+            'toPlan' => ['id' => 'PlanPlanPlanPlanPlan02', 'etag' => '"r61775fbb8b451e079998629624a69335"', 'name' => 'Family'], 'state' => 'scheduled', 'effectiveOn' => self::on('+21 days'),
+            'invoiceId' => null, 'chargeId' => null, 'refundOrderId' => null, 'createdAt' => self::at('-1 minute')];
+        $this->api->answer('GET', $path, 200, self::membership(self::MEMBERSHIP, $own));
+        $this->api->answer('GET', $path, 200, self::membership(self::MEMBERSHIP, [...$own, 'pendingPlanChange' => $change]));
+        $this->api->answer('GET', $path, 200, self::membership(self::MEMBERSHIP, [...$own, 'endsOn' => self::on('+20 days'), 'canceledAt' => self::at('-1 day')]));
+
+        $open = (string) $this->get('/admin/memberships/'.self::MEMBERSHIP)->assertOk()->getContent();
+        $changing = (string) $this->get('/admin/memberships/'.self::MEMBERSHIP)->assertOk()->getContent();
+        $canceled = (string) $this->get('/admin/memberships/'.self::MEMBERSHIP)->assertOk()->getContent();
+
+        foreach (['changePlanLink' => $open, 'cancelForm' => $open, 'cancelPlanChangeForm' => $changing, 'keepForm' => $canceled] as $testid => $html) {
+            $this->assertStringContainsString('data-testid="'.$testid.'"', $html, $testid);
+            $this->assertDoesNotMatchRegularExpression('#<button type="button"[^>]*\sdisabled[^>]*data-testid="'.$testid.'"#', $html, $testid.' is offered to the person themselves.');
+        }
     }
 
     public function test_the_plans_and_a_membership_draw_each_control_a_person_may_not_use_disabled(): void
@@ -675,24 +697,24 @@ final class MembershipsTest extends AdminTestCase
 
     public function test_keeping_a_membership_sends_it_and_says_it_renews(): void
     {
-        $this->holding(PermissionKey::MembersMembershipView, PermissionKey::MembersFreeMonthGrantView, PermissionKey::MembersMembershipCancel, PermissionKey::MembersMembershipReactivate, PermissionKey::MembersMembershipPlanChangeCreate, PermissionKey::MembersMembershipPlanChangeDelete, PermissionKey::MembersMembershipPlanChangePreview);
+        $this->holding(PermissionKey::MembersMembershipView, PermissionKey::MembersFreeMonthGrantView, PermissionKey::MembersMembershipCancel, PermissionKey::MembersMembershipReactivate, PermissionKey::MembersMembershipPlanChangeCreate, PermissionKey::MembersMembershipPlanChangeDelete, PermissionKey::MembersMembershipPlanChangeCreate);
         $path = '/api/v1/memberships/'.self::MEMBERSHIP;
-        $this->api->answer('DELETE', $path.'/cancellation', 200, self::membership(self::MEMBERSHIP));
+        $this->api->answer('POST', $path.'/reactivate', 200, self::membership(self::MEMBERSHIP));
 
         $this->post('/admin/memberships/'.self::MEMBERSHIP.'/keep', ['etag' => '"rTestTag"'])->assertRedirect('http://localhost/admin/memberships/'.self::MEMBERSHIP)
             ->assertSessionHas('admin.done', 'The membership is kept. It renews as before.');
 
-        $this->assertCount(1, $this->api->callsTo('DELETE', $path.'/cancellation'));
+        $this->assertCount(1, $this->api->callsTo('POST', $path.'/reactivate'));
     }
 
     public function test_canceling_a_membership_acts_in_place_and_redraws_every_part_that_shows_it(): void
     {
-        $this->holding(PermissionKey::MembersMembershipView, PermissionKey::MembersFreeMonthGrantView, PermissionKey::MembersMembershipCancel, PermissionKey::MembersMembershipReactivate, PermissionKey::MembersMembershipPlanChangeCreate, PermissionKey::MembersMembershipPlanChangeDelete, PermissionKey::MembersMembershipPlanChangePreview);
+        $this->holding(PermissionKey::MembersMembershipView, PermissionKey::MembersFreeMonthGrantView, PermissionKey::MembersMembershipCancel, PermissionKey::MembersMembershipReactivate, PermissionKey::MembersMembershipPlanChangeCreate, PermissionKey::MembersMembershipPlanChangeDelete, PermissionKey::MembersMembershipPlanChangeCreate);
         $path = '/api/v1/memberships/'.self::MEMBERSHIP;
         $page = '/admin/memberships/'.self::MEMBERSHIP;
         $canceled = self::membership(self::MEMBERSHIP, ['endsOn' => self::on('+20 days'), 'canceledAt' => self::at('-1 minute')]);
         $this->api->answer('GET', $path, 200, self::membership(self::MEMBERSHIP));
-        $this->api->answer('PUT', $path.'/cancellation', 200, $canceled);
+        $this->api->answer('POST', $path.'/cancel', 200, $canceled);
         $this->api->answer('GET', $path, 200, $canceled);
 
         $before = (string) $this->get($page)->assertOk()->getContent();
@@ -707,7 +729,7 @@ final class MembershipsTest extends AdminTestCase
         $this->assertStringContainsString(MembershipWords::day(self::on('+20 days')), $parts['membershipSummary']);
         $this->assertStringContainsString('data-testid="membership"', $parts['membershipFacts']);
         $this->assertStringContainsString('data-mh-notice data-testid="done">The membership is canceled. It ends on '.MembershipWords::day(self::on('+20 days')).', and it is not charged again.</div>', $html);
-        $this->assertCount(1, $this->api->callsTo('PUT', $path.'/cancellation'));
+        $this->assertCount(1, $this->api->callsTo('POST', $path.'/cancel'));
     }
 
     public function test_an_end_refused_in_place_is_drawn_in_its_box_open_inside_the_header_with_what_was_typed(): void
@@ -716,7 +738,7 @@ final class MembershipsTest extends AdminTestCase
         $path = '/api/v1/memberships/'.self::MEMBERSHIP;
         $page = '/admin/memberships/'.self::MEMBERSHIP;
         $this->api->always('GET', $path, 200, self::membership(self::MEMBERSHIP, ['assignedWithoutCharge' => true]));
-        $this->api->answer('PUT', $path.'/end', 422, self::refusal('endOnlyEarlier', 'An end moves earlier, never later.'));
+        $this->api->answer('POST', $path.'/end', 422, self::refusal('endOnlyEarlier', 'An end moves earlier, never later.'));
 
         $this->call('POST', $page.'/end', ['etag' => '"rTestTag"', 'reason' => 'Moved away.', 'endsOn' => self::on('+9 days')], [], [], InPlace::pressed(ShowMembership::FROM_HEAD, url($page)))->assertRedirect($page);
         $html = (string) $this->get($page, InPlace::read(ShowMembership::FROM_HEAD))->assertOk()->getContent();
@@ -724,15 +746,15 @@ final class MembershipsTest extends AdminTestCase
         $head = InPlace::part($html, 'membershipHead');
         $this->assertMatchesRegularExpression('#data-testid="endForm"\s+open(="")?\s*>.*An end moves earlier, never later\..*>Moved away\.</textarea>#s', $head);
         $this->assertStringContainsString('data-mh-target="'.ShowMembership::FROM_HEAD.'"', $head);
-        $this->assertCount(1, $this->api->callsTo('PUT', $path.'/end'));
+        $this->assertCount(1, $this->api->callsTo('POST', $path.'/end'));
     }
 
     public function test_keeping_a_membership_acts_in_place(): void
     {
-        $this->holding(PermissionKey::MembersMembershipView, PermissionKey::MembersFreeMonthGrantView, PermissionKey::MembersMembershipCancel, PermissionKey::MembersMembershipReactivate, PermissionKey::MembersMembershipPlanChangeCreate, PermissionKey::MembersMembershipPlanChangeDelete, PermissionKey::MembersMembershipPlanChangePreview);
+        $this->holding(PermissionKey::MembersMembershipView, PermissionKey::MembersFreeMonthGrantView, PermissionKey::MembersMembershipCancel, PermissionKey::MembersMembershipReactivate, PermissionKey::MembersMembershipPlanChangeCreate, PermissionKey::MembersMembershipPlanChangeDelete, PermissionKey::MembersMembershipPlanChangeCreate);
         $path = '/api/v1/memberships/'.self::MEMBERSHIP;
         $page = '/admin/memberships/'.self::MEMBERSHIP;
-        $this->api->answer('DELETE', $path.'/cancellation', 200, self::membership(self::MEMBERSHIP));
+        $this->api->answer('POST', $path.'/reactivate', 200, self::membership(self::MEMBERSHIP));
         $this->api->answer('GET', $path, 200, self::membership(self::MEMBERSHIP));
 
         $this->call('POST', $page.'/keep', ['etag' => '"rTestTag"'], [], [], InPlace::pressed(ShowMembership::FROM_STATE, url($page)))
@@ -743,7 +765,7 @@ final class MembershipsTest extends AdminTestCase
         $this->assertStringNotContainsString('data-testid="canceled"', $parts['membershipState']);
         $this->assertStringContainsString('data-testid="cancelForm"', $parts['membershipHead']);
         $this->assertStringContainsString('data-mh-notice data-testid="done">The membership is kept. It renews as before.</div>', $html);
-        $this->assertCount(1, $this->api->callsTo('DELETE', $path.'/cancellation'));
+        $this->assertCount(1, $this->api->callsTo('POST', $path.'/reactivate'));
     }
 
     public function test_resuming_renewal_acts_in_place_and_its_refusal_is_drawn_in_the_hold(): void
@@ -770,7 +792,7 @@ final class MembershipsTest extends AdminTestCase
 
     public function test_canceling_a_change_of_plan_acts_in_place(): void
     {
-        $this->holding(PermissionKey::MembersMembershipView, PermissionKey::MembersFreeMonthGrantView, PermissionKey::MembersMembershipCancel, PermissionKey::MembersMembershipReactivate, PermissionKey::MembersMembershipPlanChangeCreate, PermissionKey::MembersMembershipPlanChangeDelete, PermissionKey::MembersMembershipPlanChangePreview);
+        $this->holding(PermissionKey::MembersMembershipView, PermissionKey::MembersFreeMonthGrantView, PermissionKey::MembersMembershipCancel, PermissionKey::MembersMembershipReactivate, PermissionKey::MembersMembershipPlanChangeCreate, PermissionKey::MembersMembershipPlanChangeDelete, PermissionKey::MembersMembershipPlanChangeCreate);
         $path = '/api/v1/memberships/'.self::MEMBERSHIP;
         $page = '/admin/memberships/'.self::MEMBERSHIP;
         $this->api->answer('DELETE', $path.'/planChanges/ChangeChangeChange0001', 200, self::membership(self::MEMBERSHIP));

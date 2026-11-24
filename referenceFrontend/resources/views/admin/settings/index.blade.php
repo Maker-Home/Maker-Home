@@ -9,8 +9,9 @@
     a plain file field, never the kit's picture field, so the file is sent as chosen and a clear
     background stays clear, with its limits under it, and Remove behind its "are you sure" where there is
     one. Upload and Remove act in place: they redraw the card and the header's brand (siteBrand), with a
-    refusal of the file in the API's words inside the card. Without $mayManage both are drawn disabled,
-    with the kit's sentence, and the field inside a disabled fieldset.
+    refusal of the file in the API's words inside the card. Each is drawn disabled, with the kit's
+    sentence, where the person may not make its call, and the field inside a fieldset disabled without
+    $mayUploadLogo.
 --}}
 @use('App\Http\Controllers\Admin\Settings\SetOrganizationLogo')
 @php
@@ -45,12 +46,12 @@
             @endif
             <form method="post" action="{{ route('admin.organization.logo.set') }}" enctype="multipart/form-data" data-mh-file-not-arrived="{{ $notArrived }}" class="mt-3" data-testid="setLogo" data-mh-target="organizationCard siteBrand">
                 @csrf
-                <fieldset {{ $mayManage ? '' : 'disabled' }}>
+                <fieldset {{ $mayUploadLogo ? '' : 'disabled' }}>
                     <label class="form-label" for="organization-logo">Logo</label>
                     <div class="d-flex flex-wrap gap-2">
                         <input type="file" @class(['form-control', 'w-auto', 'is-invalid' => $logoRefusal !== null]) id="organization-logo" name="{{ SetOrganizationLogo::FILE_FIELD }}"
                                accept="image/png,image/jpeg,image/webp" aria-describedby="organization-logo-hint" required data-testid="logoFile">
-                        <x-permitted-action :when="$mayManage" label="Upload" testid="uploadLogo">
+                        <x-permitted-action operation="setOrganizationLogo" label="Upload" testid="uploadLogo">
                             <button type="submit" class="btn btn-primary" data-testid="uploadLogo">Upload</button>
                         </x-permitted-action>
                     </div>
@@ -59,7 +60,7 @@
             </form>
             @if ($organization->logo !== null)
                 <div class="mt-3">
-                    <x-permitted-action :when="$mayManage" label="Remove" testid="removeLogo">
+                    <x-permitted-action operation="removeOrganizationLogo" label="Remove" testid="removeLogo">
                         <x-confirm-action id="removeLogo" testid="removeLogo" label="Remove" title="Remove the logo?" confirm="Remove" method="delete"
                                           :action="route('admin.organization.logo.remove')" :level="3" target="organizationCard siteBrand">
                             <p class="mb-0">Every page's header and the sign-in pages show the name again.</p>

@@ -496,7 +496,7 @@ final readonly class ShowTeachingCard
      * @param  list<RosterLine>  $lines  The roster.
      * @param  bool  $timed  Whether the class is timed, so submitting also ends it.
      * @param  int  $paying  How many people are paying with an event walk-in code.
-     * @return array{action: string, key: string, etag: string, label: string, words: string, paying: ?string} Submit, with the class's version tag as this card read it.
+     * @return array{action: string, key: string, etag: string, label: string, words: string, paying: ?string, permitted: bool} Submit, with the class's version tag as this card read it, and whether the class says the person may submit its attendance (`maySubmitAttendance`), which is not always whether they may take it.
      */
     private function submit(Request $request, RosterScreen $screen, CalendarEvent $event, CalendarMeeting $meeting, array $lines, bool $timed, int $paying): array
     {
@@ -507,6 +507,7 @@ final readonly class ShowTeachingCard
             'etag' => RecordTags::forForm($request, RosterActions::SUBMIT_FORM, $event->etag),
             'words' => $screen->counts($lines),
             'paying' => RosterActions::stillPaying($paying),
+            'permitted' => $event->yours?->maySubmitAttendance === true,
         ];
     }
 

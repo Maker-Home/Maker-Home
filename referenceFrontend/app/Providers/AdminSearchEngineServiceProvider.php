@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
-use App\ApiClient\PermissionKey;
 use App\Support\Admin\AdminMenu;
 use App\Support\Admin\AdminMenuEntry;
 use App\Support\Admin\AdminMenuGroup;
@@ -26,7 +25,7 @@ final class AdminSearchEngineServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('Search', 'admin.searchEngine', 100, PermissionKey::SystemSearchStateView))->in(AdminMenuGroup::System));
+            $menu->add((new AdminMenuEntry('Search', 'admin.searchEngine', 100, 'readSearchState'))->in(AdminMenuGroup::System));
         });
     }
 }

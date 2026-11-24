@@ -66,7 +66,7 @@ final class PersonSignatureRequestTest extends PersonSignatureRequestsTestCase
         $before = $this->stored(SignatureRequest::class)->count();
 
         [, $member] = $this->signedIn(person: $this->member(null));
-        $this->answered($this->pressFor($person, $member), 403, 'a member')->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'members.agreement.recordPaper');
+        $this->answered($this->pressFor($person, $member), 403, 'a member')->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'members.signatureRequest.create');
         $at = $this->arrivedWaiting();
         $this->answered($this->pressFor($person, $at['as']), 403, 'an instructor')->assertJsonPath('error.code', 'permissionMissing');
         [, $as] = $this->holding(StartingRoles::MEMBERSHIP);
@@ -243,7 +243,7 @@ final class PersonSignatureRequestTest extends PersonSignatureRequestsTestCase
         ['admin' => $admin, 'as' => $as, 'person' => $person] = $this->onboarding();
         $forPerson = $this->pressFor($person, $as)->assertStatus(201);
         $ofCheckIn = $this->press($at['checkInId'], $at['as'])->assertStatus(201);
-        [, $paper] = $this->signedIn([Permission::MembersAgreementSignatureEdit, Permission::MembersPaperSignatureCreate, Permission::MembersSignatureRequestCreate, Permission::MembersSignatureRequestView]);
+        [, $paper] = $this->signedIn([Permission::MembersAgreementSignatureEdit, Permission::MembersPaperSignatureCreate, Permission::MembersSignatureRequestCreate, Permission::MembersSignatureRequestView, Permission::MembersPersonView]);
         [, $roster] = $this->signedIn([Permission::EventsEventRosterView]);
         [, $neither] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
 

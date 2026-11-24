@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Courses;
 
-use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\Events\EventAccessChoices;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\Events\EditableFieldChoices;
@@ -33,7 +32,7 @@ final readonly class ShowCreateCourse
      * @param  IdempotencyKeys  $keys  The form's idempotency key.
      * @param  OrganizationTime  $organization  The organization's currency.
      * @param  EventChoices  $choices  The categories and the certifications to tick, and the roster types to choose among.
-     * @param  CurrentPerson  $access  Whether the person may manage certifications, and so choose what the course grants, and courses, and so choose its roster type.
+     * @param  CurrentPerson  $access  Whether the person may call `changeCertification`, whose permission the server asks of what the course grants, and may change or make the course, and so choose its roster type.
      * @param  EventAccessChoices  $accessChoices  The areas and tools a class's registrations may open.
      * @param  EditableFieldChoices  $editableFields  The fields its instructors can be let edit.
      * @param  CourseTaxClasses  $taxClasses  The tax classes the lines of every class of it are offered.
@@ -60,10 +59,10 @@ final readonly class ShowCreateCourse
             'idempotencyKey' => $this->keys->forForm($request, CreateCourse::FORM),
             'currency' => $this->organization->organization()->currency ?? '',
             'categories' => $this->choices->categories(),
-            'certifications' => $this->access->holds(PermissionKey::CertificationsCertificationView) ? $this->choices->certifications() : null,
-            'mayGrant' => $this->access->holds(PermissionKey::CertificationsCertificationManage),
+            'certifications' => $this->access->mayCall('listCertifications') ? $this->choices->certifications() : null,
+            'mayGrant' => $this->access->mayCall('changeCertification'),
             'rosterTypes' => $this->choices->rosterTypes(),
-            'mayManage' => $this->access->holds(PermissionKey::EventsCourseManage),
+            'mayManage' => $this->access->mayCall('createCourse'),
             'editableFields' => $this->editableFields->offered(),
             'accessChoices' => $this->accessChoices->around(null, null),
             'taxChoices' => $this->taxClasses->choices(),

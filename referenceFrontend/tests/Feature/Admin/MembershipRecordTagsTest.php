@@ -27,12 +27,12 @@ final class MembershipRecordTagsTest extends AdminTestCase
 
     public function test_cancel_sends_the_tag_the_page_was_drawn_with_and_a_change_made_since_is_drawn_in_its_box_with_the_membership_as_it_stands(): void
     {
-        $this->holding(PermissionKey::MembersMembershipView, PermissionKey::MembersFreeMonthGrantView, PermissionKey::MembersMembershipCancel, PermissionKey::MembersMembershipReactivate, PermissionKey::MembersMembershipPlanChangeCreate, PermissionKey::MembersMembershipPlanChangeDelete, PermissionKey::MembersMembershipPlanChangePreview);
+        $this->holding(PermissionKey::MembersMembershipView, PermissionKey::MembersFreeMonthGrantView, PermissionKey::MembersMembershipCancel, PermissionKey::MembersMembershipReactivate, PermissionKey::MembersMembershipPlanChangeCreate, PermissionKey::MembersMembershipPlanChangeDelete, PermissionKey::MembersMembershipPlanChangeCreate);
         $path = '/api/v1/memberships/'.self::MEMBERSHIP;
         $page = '/admin/memberships/'.self::MEMBERSHIP;
         $drawn = self::membership(self::MEMBERSHIP);
         $this->api->answer('GET', $path, 200, $drawn);
-        $this->api->answer('PUT', $path.'/cancellation', 412, self::refusal('changedSinceRead', self::CHANGED));
+        $this->api->answer('POST', $path.'/cancel', 412, self::refusal('changedSinceRead', self::CHANGED));
         $this->api->answer('GET', $path, 200, [...self::membership(self::MEMBERSHIP, ['paidThrough' => self::on('+50 days')]), 'etag' => self::NEWER]);
 
         $before = InPlace::part((string) $this->get($page)->assertOk()->getContent(), 'membershipHead');
@@ -41,7 +41,7 @@ final class MembershipRecordTagsTest extends AdminTestCase
 
         $hidden = '<input type="hidden" name="etag" value="'.e($drawn['etag']).'">';
         $this->assertStringContainsString($hidden, $before);
-        $this->assertSame($drawn['etag'], $this->api->callsTo('PUT', $path.'/cancellation')[0]['headers']['If-Match'] ?? null);
+        $this->assertSame($drawn['etag'], $this->api->callsTo('POST', $path.'/cancel')[0]['headers']['If-Match'] ?? null);
         $head = InPlace::part($after, 'membershipHead');
         $this->assertStringContainsString(self::CHANGED, $head, 'The refusal is drawn in the box that was pressed.');
         $this->assertStringContainsString($hidden, $head, 'The box keeps the tag it was sent with until the membership is opened again.');

@@ -40,7 +40,7 @@ final class BillerSwitchCallersTest extends BillingSwitchTestCase
         [, $as] = $this->signedIn([Permission::MoneyBillerSwitchView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MoneyAccountView]);
 
         $this->switchTo($membership, MembershipBiller::Here, KeysAlone::headers($unable))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->switchTo($membership, MembershipBiller::Here, $as)->assertStatus(403)->assertJsonPath('error.permission', 'money.switch.manage');
+        $this->switchTo($membership, MembershipBiller::Here, $as)->assertStatus(403)->assertJsonPath('error.permission', 'money.billerSwitch.switchBiller');
 
         $this->assertSame(MembershipBiller::ImportSource, $this->reread($membership)->billed_by);
     }

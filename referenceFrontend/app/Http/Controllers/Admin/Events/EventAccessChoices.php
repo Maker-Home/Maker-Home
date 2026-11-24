@@ -6,7 +6,6 @@ namespace App\Http\Controllers\Admin\Events;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\EventAccess;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\ApiClient\Tool;
 use App\Services\Admin\CurrentPerson;
@@ -20,9 +19,10 @@ use App\Support\Api\ShownRefusal;
 /**
  * The places the Access fields offer (docs/design.md EVT-34; resources/views/admin/shared/eventAccessFields.blade.php):
  * the areas from listAreas, drawn as their tree, and the tools from listTools, by name, each one page of
- * the largest the API gives, without the retired ones. Both are asked only of an admin who holds the
- * permission the server checks every place named against today, `access.area.view`: the server reaches a
- * tool through its area, so an admin without it would be refused every tool ticked. A place already set
+ * the largest the API gives, without the retired ones. Each is asked only of an admin who may make its call,
+ * and the tools only of one who may also call listAreas, whose permission the server checks every place
+ * named against today: the server reaches a tool through its area, so an admin without it would be
+ * refused every tool ticked. A place already set
  * that the list does not offer, past the page or retired since, is drawn after the list by the name the
  * server answered, a retired one marked so, so the admin sees it ticked and may take it off. A list the
  * admin may not see is null, and the partial draws it disabled. Beside them, for a door kept unlocked by
@@ -75,7 +75,7 @@ final readonly class EventAccessChoices
      */
     private function areas(?EventAccess $access): array|ShownRefusal|null
     {
-        if (! $this->person->holds(PermissionKey::AccessAreaView)) {
+        if (! $this->person->mayCall('listAreas')) {
             return null;
         }
         $listed = $this->api->listAreas(limit: self::MOST);
@@ -105,7 +105,7 @@ final readonly class EventAccessChoices
      */
     private function tools(?EventAccess $access): array|ShownRefusal|null
     {
-        if (! $this->person->holds(PermissionKey::AccessAreaView)) {
+        if (! $this->person->mayCall('listTools') || ! $this->person->mayCall('listAreas')) {
             return null;
         }
         $listed = $this->api->listTools(limit: self::MOST);

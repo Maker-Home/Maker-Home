@@ -15,7 +15,7 @@ use App\Support\Api\ShownRefusal;
 final readonly class ListingFieldset
 {
     /**
-     * @param  bool  $seen  Whether the person may read the places (`events.event.viewAll`).
+     * @param  bool  $seen  Whether the person may read the places (`listEventPublishers`).
      * @param  list<ListingTick>  $places  The places, by name as the server gave them.
      * @param  list<string>  $types  The types of event ticks are drawn for, each a key of {@see ListingTick::$posted}.
      * @param  ?string  $firstOfRunId  For a repeat, the first event of its run, which its listings are; null otherwise.

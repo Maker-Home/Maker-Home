@@ -38,7 +38,7 @@ final class RecurringItemListReportTest extends ReportsTestCase
     private const int MORE_HOLDINGS = 50;
 
     /** What a caller who reads the whole of every holding holds. */
-    private const array READS_ALL = [Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersItemWaitlistEntryView, Permission::MembersRecurringItemView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MoneyAccountView];
+    private const array READS_ALL = [Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersItemWaitlistEntryView, Permission::MembersRecurringItemView, Permission::MembersPersonView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MoneyAccountView];
 
     private ItemFixture $items;
 
@@ -116,11 +116,11 @@ final class RecurringItemListReportTest extends ReportsTestCase
         $name = $this->holderName($holding);
         [, $reportsAlone] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView]);
         // A role that lists them sees every account at the same level, so a key holds the list alone.
-        $noAccounts = $this->key([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::ReportsReportRunExportPersonalData, Permission::MembersItemWaitlistEntryView, Permission::MembersRecurringItemView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        $noAccounts = $this->key([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::ReportsReportRunExportPersonalData, Permission::MembersItemWaitlistEntryView, Permission::MembersRecurringItemView, Permission::MembersPersonView]);
 
         $this->callOperation('GET', '/api/v1/recurringItems', null, $reportsAlone)->assertStatus(403);
         $this->callOperation('POST', '/api/v1/reports/recurringItemList/runs', [], $reportsAlone)
-            ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'members.recurringItem.list');
+            ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'members.recurringItem.view');
 
         $listed = $this->callOperation('GET', '/api/v1/recurringItems?limit=200', null, $noAccounts)->assertStatus(200);
         $this->assertStringNotContainsString($name, (string) $listed->getContent());

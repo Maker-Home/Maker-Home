@@ -73,13 +73,15 @@ final class EventsTestSource implements SearchSource
     }
 
     /**
-     * The permission its group asks, whose area a personal token its person narrowed must be given for the
-     * group to be asked at all (API-18).
+     * The permissions its group asks, by whose area a personal token its person narrowed is asked the group at
+     * all (API-18).
+     *
+     * @return list<Permission>
      */
     #[\Override]
-    public function permission(): Permission
+    public function permissions(): array
     {
-        return Permission::EventsEventViewAll;
+        return [Permission::EventsEventView];
     }
 
     /**
@@ -218,6 +220,6 @@ final class EventsTestSource implements SearchSource
      */
     private function seesAll(Caller $caller): bool
     {
-        return $this->permissions->holdsForEveryRecord($caller, Permission::EventsEventViewAll) === true;
+        return $this->permissions->holdsForEveryRecord($caller, Permission::EventsEventView) === true;
     }
 }

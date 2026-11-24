@@ -38,7 +38,7 @@ final class EventListingTagsTest extends EventListingsTestCase
                 $listing = $this->listing($event, $publisher);
 
                 return [
-                    'method' => 'PUT',
+                    'method' => 'POST',
                     'uri' => '/api/v1/events/'.$event->public_id.'/listings/'.$publisher->id->value.'/markPosted',
                     'body' => [],
                     'meanwhile' => function () use ($event): void {

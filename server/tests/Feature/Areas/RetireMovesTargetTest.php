@@ -19,13 +19,15 @@ use App\Support\Areas\AreaRetirement;
 use App\Support\PublicId;
 use App\Support\Refusal;
 use Illuminate\Routing\Router;
+use Tests\Support\Permissions\AnswersEachKey;
+use Tests\Support\Permissions\AnswersOneKey;
 
 /**
  * The permission each type of thing that moves asks is asked of the area that takes it too
  * (docs/design.md ACC-29, HW-5, PRM-7): a caller who may move a tool or a piece of hardware where it is,
  * and may not where it goes, is refused `permissionMissing` naming it. The permission function is a double
  * that refuses one permission for one record alone, since no role can hold the permission to manage areas
- * without the permissions to manage the tools and the hardware in them.
+ * without the permissions to edit the tools and the hardware in them.
  */
 final class RetireMovesTargetTest extends AreasTestCase
 {
@@ -34,11 +36,11 @@ final class RetireMovesTargetTest extends AreasTestCase
         [$shop, $moveTo] = $this->twoAreas();
         $tool = $this->stored(Tool::class)->where('public_id', $this->tool($this->manager()['headers'], $shop->public_id))->firstOrFail();
 
-        $refused = $this->moves(Permission::AccessToolManage, $moveTo)->check(Caller::nobody(), $shop, $moveTo)(self::moving([], [$tool], []));
+        $refused = $this->moves(Permission::AccessToolEdit, $moveTo)->check(Caller::nobody(), $shop, $moveTo)(self::moving([], [$tool], []));
 
         $this->assertInstanceOf(Refusal::class, $refused);
-        $this->assertSame([RefusalCode::PermissionMissing, Permission::AccessToolCreate, Permission::AccessToolDelete, Permission::AccessToolEdit], [$refused->code, $refused->permission]);
-        $this->assertNull($this->moves(Permission::AccessToolManage, $shop)->check(Caller::nobody(), $shop, $moveTo)(self::moving([], [$tool], [])), 'Refused only where it goes, it moves.');
+        $this->assertSame([RefusalCode::PermissionMissing, Permission::AccessToolEdit], [$refused->code, $refused->permission]);
+        $this->assertNull($this->moves(Permission::AccessToolEdit, $shop)->check(Caller::nobody(), $shop, $moveTo)(self::moving([], [$tool], [])), 'Refused only where it goes, it moves.');
     }
 
     public function test_the_permission_to_move_hardware_is_asked_of_the_area_that_takes_it(): void
@@ -49,10 +51,10 @@ final class RetireMovesTargetTest extends AreasTestCase
         $this->locate($admin['headers'], $reader['id'], 'area', $shop->public_id)->assertStatus(200);
         $piece = $this->stored(Hardware::class)->where('public_id', $reader['id'])->firstOrFail();
 
-        $refused = $this->moves(Permission::AccessHardwareManage, $moveTo)->check(Caller::nobody(), $shop, $moveTo)(self::moving([], [], [$piece]));
+        $refused = $this->moves(Permission::AccessHardwareEdit, $moveTo)->check(Caller::nobody(), $shop, $moveTo)(self::moving([], [], [$piece]));
 
         $this->assertInstanceOf(Refusal::class, $refused);
-        $this->assertSame([RefusalCode::PermissionMissing, Permission::AccessHardwareCreate, Permission::AccessHardwareDelete, Permission::AccessHardwareEdit, Permission::AccessHardwareEndDemonstration, Permission::AccessHardwareInstallRelease, Permission::AccessHardwareStartDemonstration, Permission::AccessHardwareReleaseCreate, Permission::AccessHardwareReleaseDelete], [$refused->code, $refused->permission]);
+        $this->assertSame([RefusalCode::PermissionMissing, Permission::AccessHardwareEdit], [$refused->code, $refused->permission]);
     }
 
     /**
@@ -88,8 +90,10 @@ final class RetireMovesTargetTest extends AreasTestCase
      */
     private function moves(Permission $refused, AreaRecord $for): RetireMoves
     {
-        $permissions = new readonly class($refused, $for) implements PermissionAnswer
+        $permissions = new readonly class($refused, $for) implements AnswersOneKey, PermissionAnswer
         {
+            use AnswersEachKey;
+
             /**
              * @param  Permission  $refused  The permission refused.
              * @param  AreaRecord  $for  The area it is refused for.
@@ -103,7 +107,7 @@ final class RetireMovesTargetTest extends AreasTestCase
              * @param  Permission  $permission  The permission.
              */
             #[\Override]
-            public function forOperation(Caller $caller, Permission $permission): true
+            public function operationAnswer(Caller $caller, Permission $permission): true|Refusal
             {
                 return true;
             }
@@ -116,7 +120,7 @@ final class RetireMovesTargetTest extends AreasTestCase
              * @param  object  $record  The record.
              */
             #[\Override]
-            public function forRecord(Caller $caller, Permission $permission, object $record): true|Refusal
+            public function recordAnswer(Caller $caller, Permission $permission, object $record): true|Refusal
             {
                 return $permission === $this->refused && $record instanceof AreaRecord && $record->id === $this->for->id ? StandardRefusals::notFound() : true;
             }

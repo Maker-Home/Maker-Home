@@ -15,7 +15,6 @@ use App\Support\Admin\CertificationPermissionsForm;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\RecordTags;
-use App\Support\Admin\Roles\PermissionMeanings;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
@@ -26,8 +25,8 @@ use Illuminate\Http\Response;
 /**
  * `POST /admin/certifications/{certificationId}/permissions/review`: the step before what a certification
  * carries is saved (docs/design.md PRM-7, CERT-2), as a role's review is: the server's preview of the set
- * (previewCertificationPermissions), how many hold it now and what they would gain and lose, each
- * permission named by the catalogue (listPermissions), beside what it would carry after saving. Its one
+ * (previewCertificationPermissions), how many hold it now and what they would gain and lose, by area, row
+ * and single permission in the catalogue's words (listPermissions), beside what it would carry after saving. Its one
  * form sends the set as it was typed, with the key the form drew and the certification's version tag the
  * form was drawn with (App\Support\Admin\RecordTags), to the save
  * ({@see SaveCertificationPermissions}), which asks for the reauthentication. The step is drawn as a
@@ -38,7 +37,7 @@ final readonly class ReviewCertificationPermissions
 {
     /**
      * @param  ApiClient  $api  The API.
-     * @param  PermissionCatalogue  $catalogue  The meaning of each permission named.
+     * @param  PermissionCatalogue  $catalogue  The grid the change is listed by.
      * @param  AdminAnswers  $answers  The page when the API refuses a read.
      * @param  FormOutcome  $outcome  Back to the form with a refusal.
      * @param  AdminFeedback  $feedback  A refusal of a form that cannot be sent.
@@ -75,7 +74,12 @@ final readonly class ReviewCertificationPermissions
 
             return new RedirectResponse($backTo, 303);
         }
-        $preview = $this->api->previewCertificationPermissions($certificationId, new PreviewCertificationPermissionsRequest($sent->levels, $sent->apart, $sent->within));
+        $grid = $this->catalogue->grid();
+        if ($grid instanceof Refusal) {
+            return $this->answers->refusedPage($grid, 'listPermissions', 'Certification');
+        }
+        $sent = $sent->withinReach($grid);
+        $preview = $this->api->previewCertificationPermissions($certificationId, new PreviewCertificationPermissionsRequest($sent->permissions, $sent->within));
         if ($preview instanceof Refusal) {
             return $this->outcome->refused($request, $preview, 'previewCertificationPermissions', CertificationPermissionsForm::FORM, $backTo);
         }
@@ -88,7 +92,7 @@ final readonly class ReviewCertificationPermissions
             'certification' => $certification,
             'sent' => $sent,
             'preview' => $preview,
-            'meanings' => PermissionMeanings::of($this->catalogue->all()),
+            'grid' => $grid,
             'idempotencyKey' => FormInput::filled($request, IdempotencyKeys::FIELD) ?? '',
             'etag' => $etag,
         ])->render());

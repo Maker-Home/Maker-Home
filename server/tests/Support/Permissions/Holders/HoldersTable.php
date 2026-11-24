@@ -29,7 +29,9 @@ use App\Support\SignIn\ExchangedLink;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\Samples\SampleSetLoader;
 use Database\Fixtures\Samples\SampleSize;
+use Illuminate\Container\Container;
 use Illuminate\Database\ConnectionInterface;
+use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Psr\Log\LoggerInterface;
@@ -122,6 +124,9 @@ abstract class HoldersTable extends ApiTestCase
     /** @var list<string> What could not be called, with the reason, for the run's report. */
     protected array $uncalled = [];
 
+    /** @var array<string, mixed> The error of the refusal the last call was answered, decoded; empty after an answer of success. */
+    private array $lastError = [];
+
     /**
      * The table needs the run's database, wherever the test that extends it stands.
      */
@@ -145,11 +150,12 @@ abstract class HoldersTable extends ApiTestCase
     }
 
     /**
-     * Ask every asker of every caller.
+     * Load the world, make every caller, and give the askers of the code run against, those `MH_HOLDERS_ONLY`
+     * names alone where it is set.
      *
-     * @return array{rows: array<string, array<string, string>>, pairs: list<array{0: string, 1: string, 2: string}>}
+     * @return list<HolderAsker>
      */
-    protected function measure(): array
+    protected function world(): array
     {
         // The development plugins are listed, as a developer's machine lists them, so the sample set makes
         // what a payment plugin reports (charges, disputes, a payment held, saved cards) and a plugin's path
@@ -164,7 +170,7 @@ abstract class HoldersTable extends ApiTestCase
             fn (): array => $this->app->make(SampleSetLoader::class)->load(SampleSize::whole()),
         );
         $this->contract = (array) json_decode((string) file_get_contents(dirname(base_path()).'/api/openapi.json'), true, flags: JSON_THROW_ON_ERROR);
-        $bodies = (array) json_decode((string) file_get_contents(self::BODIES), true, flags: JSON_THROW_ON_ERROR);
+        $bodies = $this->bodies();
         $db = $this->app->make(ConnectionInterface::class);
         [$subject, $goodStanding] = $this->members($db);
         $this->world = new HolderWorld($db, $this->app->make(PathRecords::class), $subject);
@@ -176,11 +182,25 @@ abstract class HoldersTable extends ApiTestCase
         if ($only !== '') {
             $askers = array_values(array_filter($askers, static fn (HolderAsker $asker): bool => preg_match('/'.$only.'/', $asker->name) === 1));
         }
+
+        return $askers;
+    }
+
+    /**
+     * Ask every asker of every caller.
+     *
+     * @return array{rows: array<string, array<string, string>>, pairs: list<array{0: string, 1: string, 2: string}>, operations: array<string, string>}
+     */
+    protected function measure(): array
+    {
+        $askers = $this->world();
         $last = array_values(array_filter($askers, fn (HolderAsker $asker): bool => $this->keepsOwnTransactions($asker)));
         $first = array_values(array_filter($askers, fn (HolderAsker $asker): bool => ! $this->keepsOwnTransactions($asker)));
         $rows = [];
         $pairs = [];
+        $operations = [];
         foreach ([...$first, ...$last] as $asker) {
+            $operations[$asker->name] = $asker->operationId;
             try {
                 $rows[$asker->name] = $this->row($asker);
                 if ($asker->type === HolderAsker::OPERATION) {
@@ -193,7 +213,119 @@ abstract class HoldersTable extends ApiTestCase
         }
         ksort($rows);
 
+        return ['rows' => $rows, 'pairs' => $pairs, 'operations' => $operations];
+    }
+
+    /**
+     * Ask one asker as the caller of a token, on the records the world chooses for everyone: its cell, and the
+     * permission its refusal names where it names one. `-` where the world holds no record for its path, unless
+     * values are given for its path where it holds none.
+     *
+     * @param  HolderAsker  $asker  The asker.
+     * @param  string  $token  The caller's token.
+     * @param  ?array<string, string>  $otherwise  The path's values where the world holds no record for it.
+     * @return array{answer: string, permission: ?string}
+     */
+    protected function askAs(HolderAsker $asker, string $token, ?array $otherwise = null): array
+    {
+        $this->askerPath = $asker->path;
+        $everyone = $this->world->choose($asker->parameters(), [], $this->listed(...)) ?? $otherwise;
+        if ($everyone === null) {
+            return ['answer' => '-', 'permission' => null];
+        }
+        $answer = $this->cell($asker, $everyone, $token, null);
+
+        return ['answer' => $answer, 'permission' => is_string($this->lastError['permission'] ?? null) ? $this->lastError['permission'] : null];
+    }
+
+    /**
+     * The callers of the run, made by {@see self::world()}.
+     */
+    protected function callers(): HolderCallers
+    {
+        return $this->callers;
+    }
+
+    /**
+     * The contract of the code run against, read by {@see self::world()}.
+     *
+     * @return array<string, mixed>
+     */
+    protected function contract(): array
+    {
+        return $this->contract;
+    }
+
+    /**
+     * The bodies of the askers that take one, by asker: `bodies.json`. A test that runs on code whose bodies
+     * differ from the code the table was written on gives the bodies of its own code here.
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    protected function bodies(): array
+    {
+        return (array) json_decode((string) file_get_contents(self::BODIES), true, flags: JSON_THROW_ON_ERROR);
+    }
+
+    /**
+     * The table as it was written: each asker's cell for every caller, by asker and caller, and each pair's.
+     *
+     * @return array{rows: array<string, array<string, string>>, pairs: array<string, string>}
+     */
+    protected function table(): array
+    {
+        $lines = file(self::TABLE, FILE_IGNORE_NEW_LINES) ?: [];
+        $header = explode("\t", (string) array_shift($lines));
+        array_shift($header);
+        $rows = [];
+        foreach ($lines as $line) {
+            $cells = explode("\t", $line);
+            $asker = (string) array_shift($cells);
+            $rows[$asker] = array_combine($header, $cells);
+        }
+        $pairs = [];
+        foreach (array_slice(file(self::PAIRS, FILE_IGNORE_NEW_LINES) ?: [], 1) as $line) {
+            [$asker, $pair, $answer] = explode("\t", $line);
+            $pairs[$asker.' '.$pair] = $answer;
+        }
+
         return ['rows' => $rows, 'pairs' => $pairs];
+    }
+
+    /**
+     * Ask the code again and give every cell that differs from the tables: the asker, the operation it calls,
+     * the caller (or the pair), the table's answer and the answer now. An asker the table holds that was not
+     * asked differs as a whole, with the caller `-`.
+     *
+     * @return list<array{asker: string, operation: string, caller: string, table: string, now: string}>
+     */
+    protected function differences(): array
+    {
+        $measured = $this->measure();
+        $table = $this->table();
+        $differ = [];
+        foreach ($table['rows'] as $asker => $cells) {
+            if (! isset($measured['rows'][$asker])) {
+                if (getenv('MH_HOLDERS_ONLY') === false) {
+                    $differ[] = ['asker' => $asker, 'operation' => explode('#', $asker, 2)[0], 'caller' => '-', 'table' => 'asked', 'now' => 'not asked'];
+                }
+
+                continue;
+            }
+            foreach ($cells as $column => $cell) {
+                $now = $measured['rows'][$asker][$column] ?? '-';
+                if ($now !== $cell) {
+                    $differ[] = ['asker' => $asker, 'operation' => $measured['operations'][$asker] ?? $asker, 'caller' => $column, 'table' => $cell, 'now' => $now];
+                }
+            }
+        }
+        foreach ($measured['pairs'] as [$asker, $pair, $answer]) {
+            if (($table['pairs'][$asker.' '.$pair] ?? '-') !== $answer) {
+                $differ[] = ['asker' => $asker, 'operation' => $measured['operations'][$asker] ?? $asker, 'caller' => $pair, 'table' => $table['pairs'][$asker.' '.$pair] ?? '-', 'now' => $answer];
+            }
+        }
+
+        return $differ;
     }
 
     /**
@@ -235,36 +367,10 @@ abstract class HoldersTable extends ApiTestCase
      */
     protected function compareTable(array $meantToDiffer = []): void
     {
-        $measured = $this->measure();
         $differ = [];
-        $lines = file(self::TABLE, FILE_IGNORE_NEW_LINES) ?: [];
-        $header = explode("\t", (string) array_shift($lines));
-        array_shift($header);
-        foreach ($lines as $line) {
-            $cells = explode("\t", $line);
-            $asker = (string) array_shift($cells);
-            if (in_array($asker, $meantToDiffer, true) || ! isset($measured['rows'][$asker])) {
-                if (! isset($measured['rows'][$asker]) && getenv('MH_HOLDERS_ONLY') === false) {
-                    $differ[] = $asker.' | - | asked | not asked';
-                }
-
-                continue;
-            }
-            foreach ($header as $index => $column) {
-                $now = $measured['rows'][$asker][$column] ?? '-';
-                if ($now !== $cells[$index]) {
-                    $differ[] = $asker.' | '.$column.' | '.$cells[$index].' | '.$now;
-                }
-            }
-        }
-        $kept = [];
-        foreach (array_slice(file(self::PAIRS, FILE_IGNORE_NEW_LINES) ?: [], 1) as $line) {
-            [$asker, $pair, $answer] = explode("\t", $line);
-            $kept[$asker.' '.$pair] = $answer;
-        }
-        foreach ($measured['pairs'] as [$asker, $pair, $answer]) {
-            if (! in_array($asker, $meantToDiffer, true) && ($kept[$asker.' '.$pair] ?? '-') !== $answer) {
-                $differ[] = $asker.' | '.$pair.' | '.($kept[$asker.' '.$pair] ?? '-').' | '.$answer;
+        foreach ($this->differences() as $cell) {
+            if (! in_array($cell['asker'], $meantToDiffer, true)) {
+                $differ[] = $cell['asker'].' | '.$cell['caller'].' | '.$cell['table'].' | '.$cell['now'];
             }
         }
         $this->assertSame([], $differ, 'Each cell that differs from the table of holders: asker | caller | table | now.');
@@ -595,6 +701,7 @@ abstract class HoldersTable extends ApiTestCase
      */
     private function cell(HolderAsker $asker, array $values, string $token, ?\Closure $prepare): string
     {
+        $this->lastError = [];
         $body = $asker->body === null ? null : $this->filled($asker->body, $values);
         $query = (string) ($body[self::QUERY] ?? '');
         $values = [...$values, ...(array) ($body[self::PATH] ?? [])];
@@ -635,6 +742,7 @@ abstract class HoldersTable extends ApiTestCase
             $status = $response->getStatusCode();
             $answer = json_decode((string) $response->getContent(), true);
             if ($status >= 400) {
+                $this->lastError = is_array($answer) && is_array($answer['error'] ?? null) ? $answer['error'] : [];
                 $code = is_array($answer) ? ($answer['error']['code'] ?? null) : null;
                 if (getenv('MH_HOLDERS_DEBUG') !== false) {
                     fwrite(STDERR, $asker->name.' '.$uri.' '.$status.' '.json_encode([$answer['error']['devMessage'] ?? $answer, $answer['error']['fields'] ?? null])."\n");
@@ -684,11 +792,20 @@ abstract class HoldersTable extends ApiTestCase
     }
 
     /**
-     * Clear what one call leaves for the next: the rate limits' counts and the memo of what a caller holds.
+     * Clear what one call leaves for the next: the rate limits' counts, the memo of what a caller holds and the
+     * form requests the input step bound.
      */
     private function forgetBetweenCalls(): void
     {
         $this->app->make('cache')->store()->clear();
+        // The input step binds the form request it made into the application, which a test keeps between
+        // calls as no real request does, so each one bound is forgotten.
+        $bound = (new \ReflectionProperty(Container::class, 'instances'))->getValue($this->app);
+        foreach (array_keys(is_array($bound) ? $bound : []) as $abstract) {
+            if (is_string($abstract) && is_subclass_of($abstract, FormRequest::class)) {
+                $this->app->forgetInstance($abstract);
+            }
+        }
         if ($this->app->bound(HoldingsCache::class)) {
             $this->app->make(HoldingsCache::class)->forget();
         }

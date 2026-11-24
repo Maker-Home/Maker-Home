@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\People;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\Relationships;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
@@ -78,27 +78,22 @@ final readonly class ShowPersonAccess
         if ($person instanceof Refusal) {
             return $this->pages->refusedPage($person, 'readPerson', 'Access');
         }
+        $relationships = Relationships::toPerson($person, $this->access);
         $cardsCursor = FormInput::query($request, self::CARDS_CURSOR);
         $phonesCursor = FormInput::query($request, self::PHONES_CURSOR);
 
         return new Response($this->views->make('admin.people.access', [
             'person' => $person,
             'currentPerson' => $this->access,
-            'maySuspend' => $this->access->holds(PermissionKey::MembersPersonSuspend),
-            'mayReset' => $this->access->holds(PermissionKey::MembersSecondFactorReset),
+            'relationships' => $relationships,
             'signInsRevocable' => PersonSignIns::revocableBy($this->access, $person->id),
-            'mayMerge' => $this->access->holds(PermissionKey::MembersPersonList) && ($this->access->holds(PermissionKey::MembersPersonMerge) || $this->access->holds(PermissionKey::MembersPersonMergeWithSignIn)),
-            'mayGrant' => $this->access->holds(PermissionKey::CertificationsCertificationHoldingCreate),
-            'mayRevoke' => $this->access->holds(PermissionKey::CertificationsCertificationHoldingRevoke),
-            'mayAssign' => $this->access->holds(PermissionKey::AccessAccessCardCreate),
-            'mayUnassign' => $this->access->holds(PermissionKey::AccessAccessCardDelete, PermissionKey::AccessAccessCardMineDelete),
-            'mayRevokeBadge' => $this->access->holds(PermissionKey::AccessBadgeEnrollmentDelete, PermissionKey::AccessBadgeEnrollmentMineDelete),
-            'mayViewScans' => $this->access->holds(PermissionKey::AccessRecordView),
-            'certifications' => $this->access->holds(PermissionKey::CertificationsCertificationHoldingView, PermissionKey::CertificationsCertificationHoldingMineView)
+            'mayGrant' => $this->access->mayCall('grantCertification'),
+            'mayRevoke' => $this->access->mayCall('revokeCertificationHolding'),
+            'certifications' => $this->access->mayCallAs('listPersonCertificationHoldings', $relationships)
                 ? $this->part($this->api->listPersonCertificationHoldings($personId), 'listPersonCertificationHoldings') : null,
-            'accessCards' => $this->access->holds(PermissionKey::AccessAccessCardView, PermissionKey::AccessAccessCardMineView)
+            'accessCards' => $this->access->mayCallAs('listAccessCards', $relationships)
                 ? $this->part($this->api->listAccessCards($personId, $cardsCursor, self::PAGE), 'listAccessCards') : null,
-            'phones' => $this->access->holds(PermissionKey::AccessBadgeEnrollmentView, PermissionKey::AccessBadgeEnrollmentMineView)
+            'phones' => $this->access->mayCallAs('listBadgeEnrollments', $relationships)
                 ? $this->part($this->api->listBadgeEnrollments($personId, $phonesCursor, self::PAGE), 'listBadgeEnrollments') : null,
             'zone' => $this->time->zone(),
         ])->render());

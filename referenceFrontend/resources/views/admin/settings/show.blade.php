@@ -10,9 +10,10 @@
     setting kept by key is changed only one entry at a time, whatever its value holds, a hidden one
     included: it is offered no whole value, no hiding and no reset, each of which the API refuses. The API
     may ask the person to confirm it is them when a form is sent, and they come back here once they have.
-    A field the API finds at fault is marked. For a person who may not change settings ($mayManage), Reset
-    to default and Save as a secret are drawn disabled with the kit's sentence, and each form is drawn
-    inside a disabled fieldset with its value, its submit drawn disabled. Each form, the box that saves
+    A field the API finds at fault is marked. Reset to default, Save as a secret and each form's submit are
+    drawn disabled with the kit's sentence for a person who may not make its call, and the form that sets
+    the value is drawn inside a disabled fieldset where $maySet says they may not set it, the form of
+    entries where $mayChange says they may not change it. Each form, the box that saves
     it as a secret and Reset to default act in place: each redraws the head, the card and the details
     (ShowSetting::PARTS). Each carries the setting's version tag as the page read it
     (App\Support\Admin\RecordTags), outside the fieldset, so a form drawn disabled still names it.
@@ -48,7 +49,7 @@
                 <x-slot:actions>
                     <a class="btn btn-outline-secondary" href="{{ route('admin.audit', ['settingKey' => $settingKey]) }}" data-testid="settingHistory">History</a>
                     @if ($setting->isSet && ! $setting->keyed)
-                        <x-permitted-action :when="$mayManage" label="Reset to default" testid="unsetConfirm">
+                        <x-permitted-action operation="clearSetting" label="Reset to default" testid="unsetConfirm">
                             <x-confirm-action id="unset" testid="unsetConfirm" label="Reset to default" :title="'Reset '.$name.' to its default?'"
                                               confirm="Reset to default" :action="route('admin.settings.unset', ['settingKey' => $settingKey])" :target="\App\Http\Controllers\Admin\Settings\ShowSetting::PARTS" :etag="$etag">
                                 <dl class="row" data-testid="unsetValues">
@@ -86,7 +87,7 @@
                 <form method="post" action="{{ route('admin.settings.set', ['settingKey' => $settingKey]) }}" id="settingSet" data-mh-target="{{ \App\Http\Controllers\Admin\Settings\ShowSetting::PARTS }}" data-testid="settingSet" novalidate>
                     @csrf
                     <x-record-tag :etag="$etag" />
-                    <fieldset {{ $mayManage ? '' : 'disabled' }}>
+                    <fieldset {{ $maySet ? '' : 'disabled' }}>
                         <input type="hidden" name="type" value="{{ $type->value }}">
                         @if ($setting->secret)
                             <input type="hidden" name="wasSecret" value="1">
@@ -129,11 +130,11 @@
                             @endif
                         @endif
                         <div class="btn-list">
-                            <x-permitted-action :when="$mayManage" label="Save the value" testid="saveValue">
+                            <x-permitted-action operation="setSetting" label="Save the value" testid="saveValue">
                                 <button type="submit" class="btn btn-primary" data-testid="saveValue">Save the value</button>
                             </x-permitted-action>
                             @if (! $setting->secret && $type === SettingType::Text)
-                                <x-permitted-action :when="$mayManage" label="Save as a secret" testid="secretConfirm">
+                                <x-permitted-action operation="setSetting" label="Save as a secret" testid="secretConfirm">
                                     <details class="mh-confirm-action" id="secretConfirm" data-mh-confirm-action data-testid="secretConfirm">
                                         <summary class="btn btn-outline-secondary">Save as a secret</summary>
                                         <div class="mh-confirm-action__body" data-mh-confirm-action-body data-mh-modal-title-id="secretConfirmTitle">
@@ -163,7 +164,7 @@
                 <form method="post" action="{{ route('admin.settings.patch', ['settingKey' => $settingKey]) }}" @class(['mt-4' => ! $setting->keyed]) data-mh-target="{{ \App\Http\Controllers\Admin\Settings\ShowSetting::PARTS }}" data-testid="settingPatch" novalidate>
                     @csrf
                     <x-record-tag :etag="$etag" />
-                    <fieldset {{ $mayManage ? '' : 'disabled' }}>
+                    <fieldset {{ $mayChange ? '' : 'disabled' }}>
                         <div class="mb-3">
                             <label class="form-label required" for="patch">Entries to change</label>
                             <textarea @class(['form-control', 'font-monospace', 'is-invalid' => $refusal?->concerns('patch')]) id="patch" name="patch" rows="6" spellcheck="false" required aria-describedby="patchHelp{{ $refusal?->concerns('patch') ? ' patchError' : '' }}">{{ old('patch', '') }}</textarea>
@@ -172,7 +173,7 @@
                                 <div class="invalid-feedback" id="patchError">{{ $refusal->fields['patch'] }}</div>
                             @endif
                         </div>
-                        <x-permitted-action :when="$mayManage" label="Save these entries" testid="saveEntries">
+                        <x-permitted-action operation="changeSetting" label="Save these entries" testid="saveEntries">
                             <button type="submit" class="btn btn-primary" data-testid="saveEntries">Save these entries</button>
                         </x-permitted-action>
                     </fieldset>

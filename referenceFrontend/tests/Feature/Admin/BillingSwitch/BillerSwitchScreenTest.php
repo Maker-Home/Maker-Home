@@ -8,7 +8,7 @@ use App\ApiClient\MembershipBiller;
 use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\BillingSwitch\BillerSwitchList;
 use App\Http\Controllers\Admin\BillingSwitch\ListBillerSwitches;
-use App\Http\Controllers\Admin\BillingSwitch\SetMembershipBiller;
+use App\Http\Controllers\Admin\BillingSwitch\SwitchMembershipBiller;
 use App\Http\Middleware\AnswerModal;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\Lists\ListFilter;
@@ -270,7 +270,7 @@ final class BillerSwitchScreenTest extends AdminScreenTestCase
 
         $this->assertStringContainsString('id="biller-'.A::id('samMembership').'-importSource-reason"', $sam, 'Hand back is the form biller-{id}-importSource.');
         $this->assertStringNotContainsString($key, $sam, 'The key kept for Switch is not drawn into Hand back.');
-        $this->assertSame('biller-'.A::id('samMembership').'-here', SetMembershipBiller::form(A::id('samMembership'), MembershipBiller::Here));
+        $this->assertSame('biller-'.A::id('samMembership').'-here', SwitchMembershipBiller::form(A::id('samMembership'), MembershipBiller::Here));
     }
 
     public function test_the_sentence_after_a_press_is_chosen_by_who_bills_it_in_the_answer(): void
@@ -286,8 +286,8 @@ final class BillerSwitchScreenTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::EVERYTHING);
         $put = '/api/v1/memberships/'.A::id('samMembership').'/switchBiller';
-        $this->api->answer('PUT', $put, 200, self::row('sam', 'Sample Member', 'here', ['switchedOn' => '2030-01-15', 'ready' => false]));
-        $this->api->answer('PUT', $put, 200, self::row('sam', 'Sample Member', 'here', ['switchedOn' => '2030-01-15', 'ready' => false]));
+        $this->api->answer('POST', $put, 200, self::row('sam', 'Sample Member', 'here', ['switchedOn' => '2030-01-15', 'ready' => false]));
+        $this->api->answer('POST', $put, 200, self::row('sam', 'Sample Member', 'here', ['switchedOn' => '2030-01-15', 'ready' => false]));
         $this->api->answer('GET', self::LIST, 200, A::list([self::row('sam', 'Sample Member', 'here', ['switchedOn' => '2030-01-15', 'ready' => false])]));
         $from = self::PAGE.'?ready=yes';
         $key = str_repeat('a', 32);
@@ -297,7 +297,7 @@ final class BillerSwitchScreenTest extends AdminScreenTestCase
         $html = (string) $this->get($from, InPlace::read(ListBillerSwitches::ROWS))->assertOk()->getContent();
         $this->from($from)->put('/admin/billingSwitch/memberships/'.A::id('samMembership').'/biller', ['billedBy' => 'here', 'reason' => '', 'etag' => self::SAMPLE_TAG, IdempotencyKeys::FIELD => str_repeat('b', 32)])->assertRedirect($from);
 
-        $sent = $this->api->callsTo('PUT', $put);
+        $sent = $this->api->callsTo('POST', $put);
         $this->assertSame(['billedBy' => 'here', 'reason' => self::REASON], $sent[0]['body']);
         $this->assertSame($key, $sent[0]['headers']['Idempotency-Key']);
         $this->assertSame(['billedBy' => 'here'], $sent[1]['body'], 'No reason typed, none sent.');
@@ -384,13 +384,13 @@ final class BillerSwitchScreenTest extends AdminScreenTestCase
         $put = '/api/v1/memberships/'.A::id('kaiMembership').'/switchBiller';
 
         $again = $this->sendThroughReauthentication(
-            'PUT', $put, 200, self::row('kai', 'Kai Example', 'importSource', ['billerReason' => self::REASON]),
+            'POST', $put, 200, self::row('kai', 'Kai Example', 'importSource', ['billerReason' => self::REASON]),
             self::PAGE, 'PUT', '/admin/billingSwitch/memberships/'.A::id('kaiMembership').'/biller',
             ['billedBy' => 'importSource', 'reason' => self::REASON, 'etag' => self::SAMPLE_TAG, IdempotencyKeys::FIELD => str_repeat('e', 32)], 'switchMembershipBiller', ['membershipId' => A::id('kaiMembership')],
         );
 
         $again->assertRedirect(self::PAGE);
-        $this->assertSame(['billedBy' => 'importSource', 'reason' => self::REASON], $this->api->callsTo('PUT', $put)[1]['body']);
+        $this->assertSame(['billedBy' => 'importSource', 'reason' => self::REASON], $this->api->callsTo('POST', $put)[1]['body']);
     }
 
     public function test_hand_back_sends_the_source_with_the_reason_and_without_one_is_refused_beside_the_field(): void
@@ -398,8 +398,8 @@ final class BillerSwitchScreenTest extends AdminScreenTestCase
         $this->signInHolding(self::EVERYTHING);
         $put = '/api/v1/memberships/'.A::id('kaiMembership').'/switchBiller';
         $handed = self::row('kai', 'Kai Example', 'importSource', ['billerReason' => self::REASON]);
-        $this->api->answer('PUT', $put, 200, $handed);
-        $this->api->answer('PUT', $put, 400, A::refusal('malformed', 'You can\'t hand this membership back without a reason.', ['reason' => 'You can\'t hand this membership back without a reason.']));
+        $this->api->answer('POST', $put, 200, $handed);
+        $this->api->answer('POST', $put, 400, A::refusal('malformed', 'You can\'t hand this membership back without a reason.', ['reason' => 'You can\'t hand this membership back without a reason.']));
         $this->api->answer('GET', self::LIST, 200, A::list([self::row('kai', 'Kai Example', 'here', ['switchedOn' => '2030-01-10', 'ready' => false])]));
         $action = '/admin/billingSwitch/memberships/'.A::id('kaiMembership').'/biller';
 
@@ -408,7 +408,7 @@ final class BillerSwitchScreenTest extends AdminScreenTestCase
         $this->from(self::PAGE)->put($action, ['billedBy' => 'importSource', 'reason' => '', 'etag' => self::SAMPLE_TAG, IdempotencyKeys::FIELD => str_repeat('0', 32)])->assertRedirect(self::PAGE);
         $kai = self::rowOf((string) $this->get(self::PAGE)->getContent(), 'kai');
 
-        $sent = $this->api->callsTo('PUT', $put);
+        $sent = $this->api->callsTo('POST', $put);
         $this->assertSame(['billedBy' => 'importSource', 'reason' => self::REASON], $sent[0]['body']);
         $this->assertSame(['billedBy' => 'importSource'], $sent[1]['body'], 'A hand-back with no reason is sent, and the server refuses it.');
         $this->assertStringContainsString('data-mh-confirm-action-opens', $kai);

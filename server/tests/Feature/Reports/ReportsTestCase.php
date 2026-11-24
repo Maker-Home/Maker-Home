@@ -8,8 +8,6 @@ use App\Contracts\ActorContext;
 use App\Contracts\Notifications\Notifier;
 use App\Contracts\People\PersonRecords;
 use App\Contracts\SignIn\SignInSessions;
-use App\Enums\Catalogue\Area;
-use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Integrations\PluginState;
 use App\Enums\Reports\ReportPeriodType;
@@ -37,7 +35,6 @@ use App\Services\Reports\ReportDefinitions;
 use App\Support\Files\FilesSettings;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Memberships\Money;
-use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\RoleDefinition;
 use App\Support\Reports\ReportQuery;
 use App\Support\Reports\ReportRowValues;
@@ -217,7 +214,7 @@ abstract class ReportsTestCase extends MembershipsTestCase
      *                                                                          money column; null for none.
      * @param  list<Permission>  $rowPermissions  The permissions its rows may ask.
      */
-    protected function sample(Closure $rows, Permission $permission = Permission::MembersPersonList, ReportPeriodType $period = ReportPeriodType::Day, bool $heavy = false, bool $personal = true, ?Closure $moneyTotals = null, array $rowPermissions = []): SampleReport
+    protected function sample(Closure $rows, Permission $permission = Permission::MembersPersonListView, ReportPeriodType $period = ReportPeriodType::Day, bool $heavy = false, bool $personal = true, ?Closure $moneyTotals = null, array $rowPermissions = []): SampleReport
     {
         $report = new SampleReport('sample'.substr($this->ids->next()->value, 0, 12), $period, $heavy, $permission, $rows, $personal, moneyTotals: $moneyTotals, rowPermissions: $rowPermissions);
         $this->app->make(ReportDefinitions::class)->add(static fn (): SampleReport => $report);
@@ -232,18 +229,7 @@ abstract class ReportsTestCase extends MembershipsTestCase
      */
     protected function role(array $permissions): Role
     {
-        $levels = [];
-        foreach (Area::cases() as $area) {
-            $levels[$area->value] = Level::None;
-        }
-        foreach ($permissions as $permission) {
-            $level = $permission->level();
-            if ($level !== null && ! $levels[$permission->area()->value]->includes($level)) {
-                $levels[$permission->area()->value] = $level;
-            }
-        }
-
-        return $this->app->make(RoleService::class)->create(new RoleDefinition('Role '.$this->ids->next()->value, new AreaLevels($levels), []));
+        return $this->app->make(RoleService::class)->create(new RoleDefinition('Role '.$this->ids->next()->value, $permissions));
     }
 
     /**

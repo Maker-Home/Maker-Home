@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Money\Disputes;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
@@ -63,8 +62,7 @@ final readonly class ShowDispute
 
         return new Response($this->views->make('admin.money.disputes.show', [
             'dispute' => $dispute,
-            'mayNote' => $this->access->holds(PermissionKey::MoneyDisputeEdit),
-            'mayRecordRefund' => $this->access->holds(PermissionKey::MoneyPaymentRefund),
+            'mayNote' => $this->access->mayCall('addDisputeNote'),
             'noteKey' => $this->keys->forForm($request, self::NOTE_FORM),
         ])->render());
     }

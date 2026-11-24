@@ -166,7 +166,7 @@
                         </fieldset>
                         <div class="card-footer">
                             <p class="form-hint">You may be asked to confirm it is you.</p>
-                            <x-permitted-action :when="$mayChangeShell" label="Save the list" testid="saveShellAccess">
+                            <x-permitted-action operation="changeSetting" label="Save the list" testid="saveShellAccess">
                                 <button type="submit" class="btn btn-primary" data-testid="saveShellAccess">Save the list</button>
                             </x-permitted-action>
                         </div>

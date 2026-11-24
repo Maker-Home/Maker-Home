@@ -3,7 +3,7 @@
     type of limit with plain choices that are links, a page at a time, each limit and what it counts by
     in words. The choices and Show all limits redraw the choices, #limitChips, and the list, #hitsList, in
     place. Public checkout, in the header, is drawn disabled, with the kit's sentence, for a person who
-    lacks the permission to manage it. On a phone the table stacks.
+    may not read its alerts. On a phone the table stacks.
 --}}
 @inject('moments', 'App\Services\Admin\OrganizationTime')
 @php
@@ -18,7 +18,7 @@
     <x-page-header title="Limits">Who has made too many attempts now, and when each can try again.
         <x-slot:actions>
             <a class="btn btn-outline-secondary" href="{{ route('admin.limits.blocked') }}">Blocked IP addresses</a>
-            <x-permitted-action :when="app(\App\Services\Admin\CurrentPerson::class)->holds(\App\ApiClient\PermissionKey::SystemCheckoutManage)" label="Public checkout" testid="toPublicCheckout">
+            <x-permitted-action operation="listCheckoutAlerts" label="Public checkout" testid="toPublicCheckout">
                 <a class="btn btn-outline-secondary" href="{{ route('admin.limits.checkout') }}" data-testid="toPublicCheckout">Public checkout</a>
             </x-permitted-action>
         </x-slot:actions>

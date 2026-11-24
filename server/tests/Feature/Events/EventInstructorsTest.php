@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Events;
 
 use App\Contracts\People\Households;
+use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\Permission;
 use App\Models\Courses\Course;
 use App\Models\Events\Event;
@@ -92,7 +93,7 @@ final class EventInstructorsTest extends EventsTestCase
             ->assertJsonPath('error.fields', ['personIds.1' => "Not an instructor of {$course->name}."]);
         $this->assertSame([$listed->id], $this->stored(EventInstructor::class)->where('event_id', $event->id)->pluck('person_id')->all());
 
-        [, $courseAdmin] = $this->signedIn([Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete, Permission::CertificationsCertificationHoldingRevoke, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $courseAdmin] = $this->signedIn([Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete, Permission::CertificationsCertificationHoldingRevoke, Permission::MembersPersonView]);
         $this->callOperationFromRead('DELETE', '/api/v1/courses/'.$course->public_id.'/instructors/'.$listed->public_id, headers: $courseAdmin)->assertStatus(204);
         $this->assertTrue($this->stored(EventInstructor::class)->where('event_id', $event->id)->where('person_id', $listed->id)->exists(), 'Taken off the course, they stay on its class.');
         $this->callOperationFromRead('PUT', $path, ['personIds' => [$listed->public_id, $other->public_id]], $as)->assertStatus(422)->assertJsonPath('error.fields', ['personIds.1' => "Not an instructor of {$course->name}."]);
@@ -235,7 +236,7 @@ final class EventInstructorsTest extends EventsTestCase
      */
     private function namingAdmin(): array
     {
-        return $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        return $this->signedIn([...self::everyPermissionOf([Area::Events]), Permission::MembersPersonView]);
     }
 
     /**

@@ -49,9 +49,11 @@ final class SecurityAlertsTest extends RateLimitsTestCase
     public function test_a_record_the_permission_function_refuses_is_counted_against_the_caller(): void
     {
         [$callerId, $as] = $this->person();
-        $this->permissions->hold($callerId, Permission::SystemAddressBlock);
+        $this->permissions->hold($callerId, Permission::SystemBlockedAddressCreate);
+        $this->permissions->hold($callerId, Permission::SystemBlockedAddressDelete);
         [$otherId, $other] = $this->person();
-        $this->permissions->hold($otherId, Permission::SystemAddressBlock);
+        $this->permissions->hold($otherId, Permission::SystemBlockedAddressCreate);
+        $this->permissions->hold($otherId, Permission::SystemBlockedAddressDelete);
         $id = (string) $this->callOperation('POST', '/api/v1/blockedAddresses', ['range' => $this->ownAddress(), 'reason' => 'For the test.'], $other)->assertStatus(201)->json('id');
 
         $this->callOperation('DELETE', '/api/v1/blockedAddresses/'.$id, headers: $as)->assertStatus(404);

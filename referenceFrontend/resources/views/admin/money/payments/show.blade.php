@@ -3,10 +3,10 @@
     W-15, W-123). The header names it by its reference and leads back to the payments. While something is
     left to give back ($left), its actions are Refund (a payment made through the payment company, with no
     dispute that stops it, $refundable) and Record a refund made outside, each opening its form in a modal,
-    and each drawn disabled for a person who may not refund ($mayRefund). $disputes are the disputes that stop a refund: then the page says why no
+    and each drawn disabled for a person who may not make the call it makes. $disputes are the disputes that stop a refund: then the page says why no
     refund is offered and leads to each. A payment that waits for the treasurer's decision says so first
     and offers its two ways out: Refund, of its credit, and Keep it as credit, drawn disabled for a person who
-    may not pay credit out ($mayRelease), an "are you sure" box that names the amount and the person and carries $releaseKey. The summary stands beside the
+    may not keep it as credit, an "are you sure" box that names the amount and the person and carries $releaseKey. The summary stands beside the
     receipt, each line it paid on its invoice, and its refunds, each with the dispute it answers and what
     of it nothing could take, and the purchase it paid for, where it paid one: what it bought, where that
     stands and, for one not given, why. The summary says Billed to with the legal name the payment keeps,
@@ -37,11 +37,11 @@
                 <x-slot:actions>
                     <div class="btn-list">
                         @if ($refundable)
-                            <x-permitted-action :when="$mayRefund" label="Refund" testid="refund">
+                            <x-permitted-action operation="orderRefund" label="Refund" testid="refund">
                                 <a class="btn btn-primary" href="{{ route('admin.payments.refund', ['paymentId' => $payment->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Money\Payments\ShowPayment::HEAD }}" data-testid="refund">Refund</a>
                             </x-permitted-action>
                         @endif
-                        <x-permitted-action :when="$mayRefund" label="Record a refund made outside" testid="recordOutsideRefund">
+                        <x-permitted-action operation="recordOutsideRefund" label="Record a refund made outside" testid="recordOutsideRefund">
                             <a class="btn btn-outline-primary" href="{{ route('admin.payments.outsideRefund', ['paymentId' => $payment->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Money\Payments\ShowPayment::HEAD }}" data-testid="recordOutsideRefund">Record a refund made outside</a>
                         </x-permitted-action>
                     </div>
@@ -74,11 +74,11 @@
                 @include('admin.shared.formRefusal', ['form' => ShowPayment::RELEASE_FORM])
                 <div class="d-flex flex-wrap gap-2">
                     @if ($refundable)
-                        <x-permitted-action :when="$mayRefund" label="Refund it" testid="refundCredit">
+                        <x-permitted-action operation="orderRefund" label="Refund it" testid="refundCredit">
                             <a class="btn btn-primary" href="{{ route('admin.payments.refund', ['paymentId' => $payment->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Money\Payments\ShowPayment::ACTS }}" data-testid="refundCredit">Refund it</a>
                         </x-permitted-action>
                     @endif
-                    <x-permitted-action :when="$mayRelease" label="Keep it as credit" testid="releaseForm">
+                    <x-permitted-action operation="releasePaymentCredit" label="Keep it as credit" testid="releaseForm">
                         <x-confirm-action id="releaseCredit" testid="releaseForm" label="Keep it as credit" tone="primary"
                                           :title="'Keep '.MoneyWords::money($payment->leftAsCredit).' as credit for '.$payment->payer->name.'?'" confirm="Keep it as credit"
                                           :action="route('admin.payments.release', ['paymentId' => $payment->id])" :open="$faults->refusalFor(ShowPayment::RELEASE_FORM) !== null"
@@ -112,9 +112,9 @@
                         <form method="post" action="{{ route('admin.payments.companyReference', ['paymentId' => $payment->id]) }}" data-testid="companyReferenceForm" data-mh-target="{{ \App\Http\Controllers\Admin\Money\Payments\ShowPayment::ACTS }}">
                             @csrf
                             <x-record-tag :etag="\App\Support\Admin\RecordTags::forForm(request(), ShowPayment::COMPANY_REFERENCE_FORM, $payment->etag)" />
-                            @include('admin.shared.field', ['form' => ShowPayment::COMPANY_REFERENCE_FORM, 'field' => 'companyReference', 'name' => 'companyReference', 'label' => 'Charge ID', 'required' => true, 'value' => '', 'noPermission' => ! $mayRefund])
+                            @include('admin.shared.field', ['form' => ShowPayment::COMPANY_REFERENCE_FORM, 'field' => 'companyReference', 'name' => 'companyReference', 'label' => 'Charge ID', 'required' => true, 'value' => '', 'noPermission' => ! $maySetCompanyReference])
                             <p class="text-secondary">You may be asked to confirm it is you.</p>
-                            <x-permitted-action :when="$mayRefund" label="Check this charge" testid="companyReferenceCheck">
+                            <x-permitted-action operation="setPaymentCompanyReference" label="Check this charge" testid="companyReferenceCheck">
                                 <button type="submit" class="btn btn-primary" data-testid="companyReferenceCheck">Check this charge</button>
                             </x-permitted-action>
                         </form>

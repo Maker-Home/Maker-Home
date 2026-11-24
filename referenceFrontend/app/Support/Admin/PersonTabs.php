@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Support\Admin;
 
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Person;
 use App\Services\Admin\CurrentPerson;
 use App\Support\Kit\NoPermission;
@@ -22,8 +21,10 @@ use App\Support\Kit\NoPermission;
  * points, of the profile class, nor the chat accounts untied by hand, which the read gives exactly where
  * the caller may see the record of the person's messages. Activity is one list in time order of what the
  * person did and what happened to them, with the ways to their history in the audit trail under it,
- * disabled for a caller who may read neither. The tabs are made from the person's record as
- * it was read for the page and from the caller's permissions, so they ask the API for nothing.
+ * disabled for a caller who may read neither. A tab is open to whoever the reads it stands on are built in
+ * for (the person themselves, their guardian or payer, an adult of their household) as the record shows them.
+ * The tabs are made from the person's record as it was read for the page and from the caller's
+ * permissions, so they ask the API for nothing.
  */
 final readonly class PersonTabs
 {
@@ -48,25 +49,17 @@ final readonly class PersonTabs
     /** The word of the Billing tab's flag. */
     public const string OVERDUE = 'Overdue';
 
-    /** The permissions of what the Access tab shows: the caller may open it holding any one. */
-    private const array ACCESS_PERMISSIONS = [
-        PermissionKey::CertificationsCertificationHoldingView,
-        PermissionKey::AccessAccessCardView,
-        PermissionKey::AccessBadgeEnrollmentView,
-        PermissionKey::AccessRecordView,
-    ];
+    /** The reads of what the Billing tab shows: the caller may open it where they may make it. */
+    private const array BILLING_OPERATIONS = ['readAccount'];
 
-    /** The permissions of what the Registrations tab shows: the caller may open it holding either. */
-    private const array REGISTRATIONS_PERMISSIONS = [
-        PermissionKey::EventsEventRegistrationView,
-        PermissionKey::EventsRegistrationBlockView,
-    ];
+    /** The reads of what the Access tab shows, by their ids: the caller may open it where they may make any one. */
+    private const array ACCESS_OPERATIONS = ['listPersonCertificationHoldings', 'listAccessCards', 'listBadgeEnrollments', 'listAccessRecords'];
 
-    /** The permissions of what the Activity tab shows, the activity and the ways to the audit trail: the caller may open it holding either. */
-    private const array ACTIVITY_PERMISSIONS = [
-        PermissionKey::MembersActivityView,
-        PermissionKey::SystemAuditEntryView,
-    ];
+    /** The reads of what the Registrations tab shows: the caller may open it where they may make either. */
+    private const array REGISTRATIONS_OPERATIONS = ['listPersonEventRegistrations', 'listPersonNoShows'];
+
+    /** The reads of what the Activity tab shows, the activity and the ways to the audit trail: the caller may open it where they may make either. */
+    private const array ACTIVITY_OPERATIONS = ['listPersonActivity', 'listAuditEntries'];
 
     /**
      * @param  array<string, string>  $tabs  Each tab's route name and what it says, in order.
@@ -102,19 +95,21 @@ final readonly class PersonTabs
             $flags[self::BILLING] = self::OVERDUE;
         }
         $disabled = [];
-        if (! $caller->holds(PermissionKey::MoneyAccountView, PermissionKey::MoneyAccountMineView)) {
+        $relationships = Relationships::toPerson($person, $caller);
+        $mayOpen = static fn (string $operation): bool => $caller->mayCallAs($operation, $relationships);
+        if (! array_any(self::BILLING_OPERATIONS, $mayOpen)) {
             $disabled[self::BILLING] = NoPermission::WORDS;
         }
-        if (array_filter(self::ACCESS_PERMISSIONS, $caller->holds(...)) === []) {
+        if (! array_any(self::ACCESS_OPERATIONS, $mayOpen)) {
             $disabled[self::ACCESS] = NoPermission::WORDS;
         }
-        if (array_filter(self::REGISTRATIONS_PERMISSIONS, $caller->holds(...)) === []) {
+        if (! array_any(self::REGISTRATIONS_OPERATIONS, $mayOpen)) {
             $disabled[self::REGISTRATIONS] = NoPermission::WORDS;
         }
         if ($person->contactPoints === null && $person->untiedChatAccounts === null) {
             $disabled[self::MESSAGES] = NoPermission::WORDS;
         }
-        if (array_filter(self::ACTIVITY_PERMISSIONS, $caller->holds(...)) === []) {
+        if (! array_any(self::ACTIVITY_OPERATIONS, $mayOpen)) {
             $disabled[self::ACTIVITY] = NoPermission::WORDS;
         }
 

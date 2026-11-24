@@ -12,8 +12,9 @@ use App\Enums\ListFilterType;
  * One filter of an admin list, as the list declares it (docs/design.md ADM-1): the operation's own query
  * field, or the two a range of days names; what the bar's pill says; its type; the choices a choice
  * offers, by the value the address holds; for a record, where its choices are read; whether the bar
- * shows it from the start, not set, or only under Add filter; and the permissions that show its field,
- * as the contract names them (`x-shownWith`), any one of which is enough. A filter whose field the
+ * shows it from the start, not set, or only under Add filter; and what shows its field, as the contract
+ * names it (`x-shownWith`), any one of which is enough: by the id of an operation that asks the permission
+ * the contract names, or, where a part still names it so, by the permission itself. A filter whose field the
  * caller is not shown is drawn on the bar disabled, where it would stand, saying that they do not have
  * permission for it, and sends nothing; the API still refuses it. A filter of a person holds the person's
  * id, chosen by the kit's search of the roll ({@see person()}). A range of days may be one the
@@ -42,7 +43,7 @@ final readonly class ListFilter
      * @param  ?string  $until  For a range of days, the field of the day it ends before.
      * @param  ?class-string<RecordChoices>  $records  For a record, the class that reads its choices.
      * @param  bool  $shown  Whether the bar shows it from the start.
-     * @param  list<PermissionKey>  $shownWith  The permissions that show its field; none where the list's own does.
+     * @param  list<PermissionKey|string>  $shownWith  What shows its field, each an operation's id or a permission; none where the list's own does.
      * @param  bool  $moments  For a range of days, whether the operation and the report take each day as the moment it begins.
      * @param  bool  $lastDayIncluded  For a range of days, whether its second day is the last it includes, not the day it ends before.
      * @param  bool  $elsewhere  Whether another page sets it, so the bar draws no pill for it.
@@ -73,9 +74,9 @@ final readonly class ListFilter
      * @param  string  $field  The operation's query field.
      * @param  string  $label  What the pill says.
      * @param  array<string, string>  $choices  Each value, as the operation takes it, and what it says.
-     * @param  PermissionKey  ...$shownWith  The permissions that show its field.
+     * @param  PermissionKey|string  ...$shownWith  What shows its field: an operation's id, or a permission.
      */
-    public static function choice(string $field, string $label, array $choices, PermissionKey ...$shownWith): self
+    public static function choice(string $field, string $label, array $choices, PermissionKey|string ...$shownWith): self
     {
         return new self($field, $label, ListFilterType::Choice, $choices, null, null, false, array_values($shownWith));
     }
@@ -85,9 +86,9 @@ final readonly class ListFilter
      *
      * @param  string  $field  The operation's query field.
      * @param  string  $label  What the pill says.
-     * @param  PermissionKey  ...$shownWith  The permissions that show its field.
+     * @param  PermissionKey|string  ...$shownWith  What shows its field: an operation's id, or a permission.
      */
-    public static function yesOrNo(string $field, string $label, PermissionKey ...$shownWith): self
+    public static function yesOrNo(string $field, string $label, PermissionKey|string ...$shownWith): self
     {
         return new self($field, $label, ListFilterType::YesOrNo, self::YES_OR_NO, null, null, false, array_values($shownWith));
     }
@@ -99,9 +100,9 @@ final readonly class ListFilter
      * @param  string  $label  What the pill says.
      * @param  ?class-string<RecordChoices>  $records  The class that reads the records to choose among; null for a filter
      *                                                 another page sets ({@see setElsewhere()}), whose choices are never drawn.
-     * @param  PermissionKey  ...$shownWith  The permissions that show its field.
+     * @param  PermissionKey|string  ...$shownWith  What shows its field: an operation's id, or a permission.
      */
-    public static function record(string $field, string $label, ?string $records, PermissionKey ...$shownWith): self
+    public static function record(string $field, string $label, ?string $records, PermissionKey|string ...$shownWith): self
     {
         return new self($field, $label, ListFilterType::Record, [], null, $records, false, array_values($shownWith));
     }
@@ -112,9 +113,9 @@ final readonly class ListFilter
      *
      * @param  string  $field  The operation's query field.
      * @param  string  $label  What the pill says.
-     * @param  PermissionKey  ...$shownWith  The permissions that show its field.
+     * @param  PermissionKey|string  ...$shownWith  What shows its field: an operation's id, or a permission.
      */
-    public static function person(string $field, string $label, PermissionKey ...$shownWith): self
+    public static function person(string $field, string $label, PermissionKey|string ...$shownWith): self
     {
         return new self($field, $label, ListFilterType::Person, [], null, null, false, array_values($shownWith));
     }
@@ -126,9 +127,9 @@ final readonly class ListFilter
      * @param  string  $from  The operation's query field of the first day.
      * @param  string  $until  The operation's query field of the day the range ends before, or of its last day.
      * @param  string  $label  What the pill says.
-     * @param  PermissionKey  ...$shownWith  The permissions that show its field.
+     * @param  PermissionKey|string  ...$shownWith  What shows its field: an operation's id, or a permission.
      */
-    public static function days(string $from, string $until, string $label, PermissionKey ...$shownWith): self
+    public static function days(string $from, string $until, string $label, PermissionKey|string ...$shownWith): self
     {
         return new self($from, $label, ListFilterType::Days, [], $until, null, false, array_values($shownWith));
     }
@@ -138,9 +139,9 @@ final readonly class ListFilter
      *
      * @param  string  $field  The operation's query field.
      * @param  string  $label  What the pill, or the search box, says.
-     * @param  PermissionKey  ...$shownWith  The permissions that show its field.
+     * @param  PermissionKey|string  ...$shownWith  What shows its field: an operation's id, or a permission.
      */
-    public static function text(string $field, string $label, PermissionKey ...$shownWith): self
+    public static function text(string $field, string $label, PermissionKey|string ...$shownWith): self
     {
         return new self($field, $label, ListFilterType::Text, [], null, null, false, array_values($shownWith));
     }

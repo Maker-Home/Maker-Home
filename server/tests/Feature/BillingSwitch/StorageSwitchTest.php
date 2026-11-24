@@ -212,7 +212,7 @@ final class StorageSwitchTest extends StorageSwitchTestCase
         [, $as] = $this->signedIn([Permission::MoneyBillerSwitchView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView]);
 
         $this->switchStorage($tote, KeysAlone::headers($unable))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->switchStorage($tote, $as)->assertStatus(403)->assertJsonPath('error.permission', 'money.switch.manage');
+        $this->switchStorage($tote, $as)->assertStatus(403)->assertJsonPath('error.permission', 'money.billerSwitch.switchBiller');
 
         $this->assertSame(MembershipBiller::ImportSource, $this->rereadHolding($tote)->billed_by);
     }
@@ -237,7 +237,7 @@ final class StorageSwitchTest extends StorageSwitchTestCase
         [, $as] = $this->signedIn([Permission::MoneyBillerSwitchRecordHandedOverMethods, Permission::MoneyBillerSwitchSwitchBiller]);
 
         $hidden = $this->switchStorage($tote, $as)->assertStatus(404);
-        $missing = $this->callOperationFromRead('PUT', '/api/v1/recurringItems/'.str_repeat('A', 22).'/biller', ['billedBy' => 'here'], $as)->assertStatus(404);
+        $missing = $this->callOperationFromRead('POST', '/api/v1/recurringItems/'.str_repeat('A', 22).'/switchBiller', ['billedBy' => 'here'], $as)->assertStatus(404);
 
         $this->assertSame($missing->json('error'), $hidden->json('error'));
         $this->assertSame(MembershipBiller::ImportSource, $this->rereadHolding($tote)->billed_by);

@@ -2,8 +2,8 @@
     One mailing list (App\Http\Controllers\Admin\MailingLists\ShowMailingList, MSG-3, MSG-4, MIG-25). Its
     actions lead, in the page's head: Edit, which opens the form in a modal, and Retire, while the list is
     in use and kept here; Take over from the import, while the import keeps it, when the head also says
-    that nothing is sent to it until then. Each is drawn disabled where the person may not manage lists
-    ($mayManage). Take over and Retire are "are you sure" boxes. Edit's save and both boxes redraw the head
+    that nothing is sent to it until then. Each is drawn disabled where the person may not change the list
+    (changeMailingList). Take over and Retire are "are you sure" boxes. Edit's save and both boxes redraw the head
     and the details in place (ShowMailingList::PARTS).
 
     The details say what the list is for, its type, the people a computed list follows ($people, its set's
@@ -24,10 +24,10 @@
         <x-page-header :title="$list->name" :back="route('admin.mailingLists.index')" back-label="Mailing lists">
             <x-slot:actions>
                 @if ($keptHere)
-                    <x-permitted-action :when="$mayManage" label="Edit" testid="editMailingList">
+                    <x-permitted-action operation="changeMailingList" label="Edit" testid="editMailingList">
                         <a class="btn btn-outline-primary" href="{{ route('admin.mailingLists.edit', ['mailingListId' => $list->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\MailingLists\ShowMailingList::PARTS }}" data-testid="editMailingList">Edit</a>
                     </x-permitted-action>
-                    <x-permitted-action :when="$mayManage" label="Retire" testid="retireMailingList">
+                    <x-permitted-action operation="changeMailingList" label="Retire" testid="retireMailingList">
                         <x-confirm-action id="retireMailingList" testid="retireMailingList" label="Retire" :title="'Retire '.$list->name.'?'" confirm="Retire" :target="\App\Http\Controllers\Admin\MailingLists\ShowMailingList::PARTS"
                                           :action="route('admin.mailingLists.retire', ['mailingListId' => $list->id])" :etag="\App\Support\Admin\RecordTags::forForm(request(), null, $list->etag)">
                             <p class="mb-0">Nothing more is sent to it. It stays in the list as retired.</p>
@@ -35,7 +35,7 @@
                     </x-permitted-action>
                 @endif
                 @if ($imported)
-                    <x-permitted-action :when="$mayManage" label="Take over from the import" testid="takeOverMailingList">
+                    <x-permitted-action operation="changeMailingList" label="Take over from the import" testid="takeOverMailingList">
                         <x-confirm-action id="takeOverMailingList" testid="takeOverMailingList" label="Take over from the import" :title="'Take over '.$list->name.' from the import?'" confirm="Take over" tone="primary" :target="\App\Http\Controllers\Admin\MailingLists\ShowMailingList::PARTS"
                                           :action="route('admin.mailingLists.takeOver', ['mailingListId' => $list->id])" :etag="\App\Support\Admin\RecordTags::forForm(request(), null, $list->etag)">
                             <p class="mb-0">From then on the list is kept here, and the import no longer changes it.</p>

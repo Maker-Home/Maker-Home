@@ -56,7 +56,7 @@ final class KeyOutOfServiceTest extends KeyActsTestCase
             $this->assertActorIsTheKey((string) $stored->getAttribute('public_id'), $made);
             KeyColumnChecks::assertHeld($this, $this->app, $stored->getTable(), (int) $stored->getKey(), 'out_of_service', $this->people->person()->id);
 
-            $this->callOperationFromRead('DELETE', $this->path($place), headers: $this->headersOf($made))->assertStatus(200)->assertJsonPath('inService', true);
+            $this->callOperationFromRead('POST', $this->path($place, 'returnToService'), headers: $this->headersOf($made))->assertStatus(200)->assertJsonPath('inService', true);
             $back = $this->reread($place);
             $this->assertSame([null, null], [$back->getAttribute('out_of_service_by_person_id'), $back->getAttribute('out_of_service_by_integration_key_id')]);
         }
@@ -133,17 +133,18 @@ final class KeyOutOfServiceTest extends KeyActsTestCase
      */
     private function mark(Tool|Area $place, MadeKey|array $as): TestResponse
     {
-        return $this->callOperationFromRead('PUT', $this->path($place), ['reason' => 'Belt off'], $as instanceof MadeKey ? $this->headersOf($as) : $as);
+        return $this->callOperationFromRead('POST', $this->path($place, 'takeOutOfService'), ['reason' => 'Belt off'], $as instanceof MadeKey ? $this->headersOf($as) : $as);
     }
 
     /**
-     * The path of a place's mark.
+     * The path of a custom method on a place.
      *
      * @param  Tool|Area  $place  The place.
+     * @param  string  $verb  The method: takeOutOfService or returnToService.
      */
-    private function path(Tool|Area $place): string
+    private function path(Tool|Area $place, string $verb): string
     {
-        return '/api/v1/'.($place instanceof Tool ? 'tools' : 'areas').'/'.$place->public_id.'/outOfServiceMark';
+        return '/api/v1/'.($place instanceof Tool ? 'tools' : 'areas').'/'.$place->public_id.'/'.$verb;
     }
 
     /**

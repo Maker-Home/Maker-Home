@@ -131,7 +131,7 @@ final class EventAccessScreensTest extends EventsScreenTestCase
 
     public function test_save_sends_only_what_changed_in_order_each_with_the_tag_the_call_before_answered(): void
     {
-        $this->managing(PermissionKey::AccessAreaView, PermissionKey::AccessToolView, PermissionKey::MoneyTaxClassEdit);
+        $this->managing(PermissionKey::AccessAreaView, PermissionKey::AccessToolView, PermissionKey::MoneyTaxClassEdit, PermissionKey::MoneyTaxTableView);
         $this->scriptChoices();
         $this->scriptPlaces();
         $this->api->fallback('GET', '/api/v1/taxTable', 200, ['etag' => '"r73e8661eea2183031dfa7df421bf88ec"', 'classes' => [B::taxClass(), B::taxClass(['key' => 'supplies', 'name' => 'Supplies', 'taxed' => true])], 'lineTypes' => []]);
@@ -389,7 +389,7 @@ final class EventAccessScreensTest extends EventsScreenTestCase
 
     public function test_access_is_drawn_disabled_for_a_person_who_may_not_manage_events(): void
     {
-        $this->holding(PermissionKey::EventsEventViewAll);
+        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->scriptChoices();
         $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['access' => self::unlocking()]));
 
@@ -541,7 +541,7 @@ final class EventAccessScreensTest extends EventsScreenTestCase
 
     public function test_the_access_log_is_disabled_with_the_kits_sentence_for_an_admin_who_may_not_see_every_registration(): void
     {
-        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
+        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
         $this->scriptPage();
 
         $log = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), 'eventAccessLog');
@@ -587,7 +587,7 @@ final class EventAccessScreensTest extends EventsScreenTestCase
      */
     private function managing(PermissionKey ...$more): void
     {
-        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::EventsEventPurchaseView, PermissionKey::EventsEventRegistrationView, PermissionKey::EventsEventWaitlistEntryView, ...$more);
+        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::EventsEventPurchaseView, PermissionKey::EventsEventRegistrationView, PermissionKey::EventsEventWaitlistEntryView, ...$more);
     }
 
     /**
@@ -671,7 +671,7 @@ final class EventAccessScreensTest extends EventsScreenTestCase
      */
     private function scriptGeneral(): void
     {
-        $this->managing(PermissionKey::AccessAreaView, PermissionKey::AccessToolView, PermissionKey::MoneyTaxClassEdit);
+        $this->managing(PermissionKey::AccessAreaView, PermissionKey::AccessToolView, PermissionKey::MoneyTaxClassEdit, PermissionKey::MoneyTaxTableView);
         $this->scriptChoices();
         $this->scriptPlaces();
         $this->api->fallback('GET', '/api/v1/taxTable', 200, ['etag' => '"r73e8661eea2183031dfa7df421bf88ec"', 'classes' => [B::taxClass(), B::taxClass(['key' => 'supplies', 'name' => 'Supplies', 'taxed' => true])], 'lineTypes' => []]);

@@ -22,7 +22,7 @@ use Tests\Support\IntegrationKeys\KeysAlone;
  * whose list permission it holds and given the lines those permissions show, in each of the three
  * operations, as a person is; given the permission to search alone it is given no group and is not
  * refused; without it, it is refused for the missing permission. A person's search is the same with or
- * without a role at the view level of the system, and the frontend's key beside a person's token
+ * without a role that sees the system's records, and the frontend's key beside a person's token
  * searches as the person.
  */
 final class KeySearchTest extends SearchTestCase
@@ -41,7 +41,7 @@ final class KeySearchTest extends SearchTestCase
         $person = $this->offered('Ada Quillkey');
         $this->eventsSource->write($this->ids->next()->value, 'Quillkey pens for beginners');
         $this->rebuilt();
-        $key = KeysAlone::headers(KeysAlone::make($this->app, $this->people, [Permission::SystemSearchView, Permission::MembersPersonIdentify, Permission::MembersPersonListView]));
+        $key = KeysAlone::headers(KeysAlone::make($this->app, $this->people, [Permission::SystemSearchView, Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView]));
 
         $found = $this->search('quillkey', $key)->assertStatus(200);
 
@@ -78,7 +78,7 @@ final class KeySearchTest extends SearchTestCase
     {
         $person = $this->offered('Ada Quillnone');
         $this->rebuilt();
-        $key = KeysAlone::headers(KeysAlone::make($this->app, $this->people, [Permission::MembersPersonIdentify, Permission::MembersPersonListView]));
+        $key = KeysAlone::headers(KeysAlone::make($this->app, $this->people, [Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView]));
 
         foreach ([$this->search('quillnone', $key), $this->lines(SearchGroup::People, 'quillnone', $key), $this->neighbors($person->public_id, 'quillnone', $key, SearchGroup::People)] as $refused) {
             $refused->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
@@ -92,13 +92,13 @@ final class KeySearchTest extends SearchTestCase
         $this->rebuilt();
         [, $member] = $this->signedIn();
         [, $viewer] = $this->signedIn([Permission::SystemSearchStateView]);
-        [$admin] = $this->signedIn([Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::EventsEventView, Permission::EventsEventPublisherView]);
+        [$admin] = $this->signedIn([Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::MembersPersonView]);
         $events = $this->callers->withPersonalToken($admin, [TokenScope::SystemRead, TokenScope::EventsRead, TokenScope::RolePowers])['headers'];
 
         $alone = $this->search('quillrole', $member)->assertStatus(200)->json();
 
         $this->assertSame(['events'], array_column((array) $alone['items'], 'group'), 'A member searches events.');
-        $this->assertSame($alone, $this->search('quillrole', $viewer)->assertStatus(200)->json(), 'A role at the view level of the system gives no group.');
+        $this->assertSame($alone, $this->search('quillrole', $viewer)->assertStatus(200)->json(), 'A role that sees only the system records gives no group.');
         $this->assertSame(['events'], array_column((array) $this->search('quillrole', $events)->assertStatus(200)->json('items'), 'group'), 'A token narrowed to events is asked events alone.');
     }
 
@@ -107,7 +107,7 @@ final class KeySearchTest extends SearchTestCase
         $this->offered('Ada Quillbeside');
         $this->eventsSource->write($this->ids->next()->value, 'Quillbeside pens for beginners');
         $this->rebuilt();
-        [, $admin] = $this->signedIn([Permission::MembersPersonIdentify, Permission::MembersPersonListView]);
+        [, $admin] = $this->signedIn([Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView]);
         [, $member] = $this->signedIn();
 
         $this->assertSame($this->search('quillbeside', $admin)->assertStatus(200)->json(), $this->search('quillbeside', $this->besideFrontendKey($admin))->assertStatus(200)->json());

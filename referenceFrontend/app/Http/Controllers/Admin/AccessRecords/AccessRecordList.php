@@ -8,7 +8,6 @@ use App\ApiClient\AccessAction;
 use App\ApiClient\AccessRecordList as Records;
 use App\ApiClient\ApiClient;
 use App\ApiClient\ListAccessRecordsReason;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Services\Admin\OrganizationTime;
 use App\Support\Admin\AccessRecordWords;
@@ -73,9 +72,9 @@ final readonly class AccessRecordList
                 ListFilter::choice('reason', 'Reason', $reasons)->shownFromStart(),
                 ListFilter::choice('action', 'Action', $actions)->shownFromStart(),
                 ListFilter::text('personId', 'Person'),
-                ListFilter::text('toolId', 'Tool', PermissionKey::AccessToolView),
-                ListFilter::text('areaId', 'Area', PermissionKey::AccessAreaView),
-                ListFilter::text('hardwareId', 'Hardware', PermissionKey::AccessHardwareView),
+                ListFilter::text('toolId', 'Tool', 'listTools'),
+                ListFilter::text('areaId', 'Area', 'listAreas'),
+                ListFilter::text('hardwareId', 'Hardware', 'listHardware'),
             ],
         );
     }

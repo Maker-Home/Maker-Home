@@ -8,7 +8,6 @@ use App\Contracts\SignIn\SignInSessions;
 use App\Enums\Catalogue\Permission;
 use App\Enums\SignIn\SignInFactor;
 use Tests\Feature\Registrations\RegistrationsTestCase;
-use Tests\Support\Roles\GivesPermissions;
 
 /**
  * Two marks of the catalogue's rows that a screen reads (docs/design.md PRM-10, PRM-15, AGE-8): which
@@ -19,8 +18,6 @@ use Tests\Support\Roles\GivesPermissions;
  */
 final class CatalogueMarksTest extends RegistrationsTestCase
 {
-    use GivesPermissions;
-
     /**
      * Today's relationshipsUnder18, each old key's carried to the keys it became: every one a guardian's, as the
      * keys a guardian held for a minor before (a person's own record, their agreements, their registrations and
@@ -36,7 +33,6 @@ final class CatalogueMarksTest extends RegistrationsTestCase
         'members.agreementSignature.mine.create' => ['guardian'],
         'members.agreementSignature.mine.view' => ['guardian'],
         'members.person.mine.edit' => ['guardian'],
-        'members.person.mine.sendEmailConfirmationLink' => ['guardian'],
         'members.person.mine.view' => ['guardian'],
         'members.personPhoto.mine.view' => ['guardian'],
     ];

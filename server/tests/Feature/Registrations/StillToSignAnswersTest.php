@@ -173,8 +173,8 @@ final class StillToSignAnswersTest extends AttendanceTestCase
         $this->assertSame($both, $toSign($adult, $this->signedIn(person: $adult)[1]), 'The person themself.');
         $this->assertNull($toSign($adult, $this->signedIn(person: $payer)[1]), 'The payer of the household, who is not the guardian.');
         $this->assertNull($toSign($payer, $this->signedIn(person: $adult)[1]), 'Another adult of the household.');
-        // A role is given by the level of each area, so one that sees people reads their agreements too; a key is given
-        // each permission alone, and is given what its permissions give.
+        // A role and a key are each given the permissions named,
+        // and are given what those permissions give.
         $registrations = KeysAlone::headers(KeysAlone::make($this->app, $this->people, [Permission::EventsEventRegistrationView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]));
         $this->assertNull($toSign($adult, $registrations), 'A key that views registrations and not agreements.');
         $agreements = KeysAlone::headers(KeysAlone::make($this->app, $this->people, [Permission::EventsEventRegistrationView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersAgreementSignatureView]));

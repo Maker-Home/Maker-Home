@@ -29,8 +29,8 @@ final class AdminEventCategoriesScreensFixtureTest extends MembershipsTestCase
         $permissions = $this->callOperation('GET', '/api/v1/people/'.$admin['person']->public_id.'/permissions?limit=200', null, $headers)->assertOk()->json('items.*.permission');
 
         $this->assertIsArray($permissions);
-        $this->assertContains('events.category.manage', $permissions);
-        $this->assertNotContains('members.person.list', $permissions, 'The role is at none outside events.');
+        $this->assertContains('events.eventCategory.create', $permissions);
+        $this->assertNotContains('members.personList.view', $permissions, 'The role is at none outside events.');
         $this->assertTrue($this->app->make(Passwords::class)->matches($admin['person'], self::PASSWORD));
         $this->assertTrue($this->app->make(SecondFactorService::class)->isSetUp($admin['person']));
         $this->assertStringContainsString('@', $admin['address']);

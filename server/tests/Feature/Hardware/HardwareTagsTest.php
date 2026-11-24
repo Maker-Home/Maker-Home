@@ -36,7 +36,7 @@ final class HardwareTagsTest extends KeyActsTestCase
     use GuardedWrites;
 
     /** What an admin who reads and keeps hardware holds, with the tools it is located at. */
-    private const array KEEPER = [Permission::AccessHardwareView, Permission::AccessHardwareReleaseView, Permission::AccessHardwareCreate, Permission::AccessHardwareDelete, Permission::AccessHardwareEdit, Permission::AccessHardwareEndDemonstration, Permission::AccessHardwareInstallRelease, Permission::AccessHardwareStartDemonstration, Permission::AccessHardwareReleaseCreate, Permission::AccessHardwareReleaseDelete, Permission::AccessToolView, Permission::AccessToolCreate, Permission::AccessToolDelete, Permission::AccessToolEdit];
+    private const array KEEPER = [Permission::AccessHardwareView, Permission::AccessHardwareReleaseView, Permission::AccessHardwareCreate, Permission::AccessHardwareDelete, Permission::AccessHardwareEdit, Permission::AccessHardwareEndDemonstration, Permission::AccessHardwareInstallRelease, Permission::AccessHardwareStartDemonstration, Permission::AccessHardwareReleaseEdit, Permission::AccessHardwareReleaseDelete, Permission::AccessToolView, Permission::AccessToolCreate, Permission::AccessToolDelete, Permission::AccessToolEdit];
 
     /** @var ?array<string, string> The headers of the admin who adds the hardware and changes it meanwhile. */
     private ?array $other = null;

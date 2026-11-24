@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
-use App\ApiClient\PermissionKey;
 use App\Support\Admin\AdminMenu;
 use App\Support\Admin\AdminMenuEntry;
 use App\Support\Admin\AdminMenuGroup;
@@ -17,8 +16,9 @@ use Illuminate\View\View as BladeView;
 /**
  * The admin screens for the categories of event (docs/design.md EVT-29): each listed, made, renamed and
  * retired, in routes/web/adminEventCategories.php. The menu offers the categories, in the group Events,
- * to a person the API says may manage them, since anyone may read the categories and only they are
- * offered anything to do there. Each page is given what its last form left ({@see FormFaults}).
+ * to every admin, since its read, listEventCategories, answers anyone: as every entry, it is enabled
+ * exactly where the page's read answers, and the page draws New, Rename and Delete disabled for a person
+ * who may not call theirs. Each page is given what its last form left ({@see FormFaults}).
  */
 final class EventCategoriesAdminServiceProvider extends ServiceProvider
 {
@@ -32,7 +32,7 @@ final class EventCategoriesAdminServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('Event categories', 'admin.eventCategories.index', 50, PermissionKey::EventsCategoryManage))->in(AdminMenuGroup::SetUp));
+            $menu->add((new AdminMenuEntry('Event categories', 'admin.eventCategories.index', 50, 'listEventCategories'))->in(AdminMenuGroup::SetUp));
         });
     }
 

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Support\Api\DeclarationSamples\FrontendDeclared;
 
-use Tests\Support\Api\Operations\SampleStatus;
+use Tests\Support\Api\People\SampleStatus;
 
 /**
  * Read a sample sign-in, with no input, for the route walk's own test.

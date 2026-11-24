@@ -57,7 +57,7 @@ final class IncomingWebhookWorkerTest extends IncomingWebhooksTestCase
         $this->assertSame([], DB::table('plugin_store_entries')->where('plugin_id', $plugin->recordId)->pluck('value')->all(), 'Nothing a failed call did is kept.');
 
         $this->script->failProcessing($plugin->name(), 'first', false);
-        [$adminId, $as] = $this->person([Permission::SystemIncomingWebhookReplay, Permission::SystemIncomingWebhookRefuse]);
+        [$adminId, $as] = $this->person([Permission::SystemIncomingWebhookReplay]);
         $this->permissions->reach($adminId, $this->publicIdOf($rows[0]));
         $this->callOperation('POST', '/api/v1/incomingWebhooks/'.$rows[0]->public_id.'/replay', headers: $as)->assertStatus(202)->assertJsonPath('state', 'waiting');
         $this->workCalls($plugin->id);
@@ -119,7 +119,7 @@ final class IncomingWebhookWorkerTest extends IncomingWebhooksTestCase
         $rows = $this->rows($plugin);
         $this->assertSame(['refused', false, 'Not proven: The sender did not confirm it.'], [$rows[0]->state, (bool) $rows[0]->proven, $rows[0]->last_error]);
         $this->assertNull($rows[0]->kept_body, 'A call refused when its sender was asked keeps nothing of its body.');
-        [$adminId, $as] = $this->person([Permission::SystemIncomingWebhookReplay, Permission::SystemIncomingWebhookRefuse]);
+        [$adminId, $as] = $this->person([Permission::SystemIncomingWebhookReplay]);
         $this->permissions->reach($adminId, $this->publicIdOf($rows[0]));
         $this->callOperation('POST', '/api/v1/incomingWebhooks/'.$rows[0]->public_id.'/replay', headers: $as)->assertStatus(409)->assertJsonPath('error.code', 'callNotKept');
         $this->assertSame(['processed', true], [$rows[1]->state, (bool) $rows[1]->proven]);

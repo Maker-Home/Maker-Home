@@ -18,9 +18,9 @@
 
 declare(strict_types=1);
 
-use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
+use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Contract\NoIfMatch;
 use App\Http\Middleware\CheckPermission;
@@ -38,11 +38,11 @@ use Tests\Support\Api\DeclarationSamples\FrontendDeclared\ChangeSampleSecret;
 use Tests\Support\Api\DeclarationSamples\FrontendDeclared\ReadSampleSignIn;
 use Tests\Support\Api\DeclarationSamples\FrontendDeclared\SignInWithSample;
 use Tests\Support\Api\DeclarationSamples\TakeSampleSecret;
-use Tests\Support\Api\Operations\ForgetSamplePerson;
-use Tests\Support\Api\Operations\ListSamples;
-use Tests\Support\Api\Operations\MakeSampleFeedAddress;
-use Tests\Support\Api\Operations\ReadSampleStatus;
-use Tests\Unit\Contract\Samples\Sketches\ReadSketchPicture;
+use Tests\Support\Api\People\ForgetSamplePerson;
+use Tests\Support\Api\People\ListSamples;
+use Tests\Support\Api\People\MakeSampleFeedAddress;
+use Tests\Support\Api\People\ReadSampleStatus;
+use Tests\Unit\Contract\Samples\People\ReadSketchPicture;
 
 Route::get('/health', ReadSampleStatus::class)->middleware([
     CheckPermission::public(),
@@ -56,13 +56,13 @@ Route::get('/health', ReadSampleStatus::class)->middleware([
     CheckScope::none(),
 ]);
 Route::get('/unplanned/{unplannedId}', ReadSampleStatus::class)->middleware([
-    CheckPermission::using(Permission::MembersPersonView),
+    CheckPermission::byPath(resource: 'person'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::get('/unguarded', ReadSampleStatus::class)->middleware([
-    CheckPermission::using(Permission::MembersPersonView),
+    CheckPermission::byPath(resource: 'person'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -73,7 +73,7 @@ Route::get('/frontendFolder', ReadSampleSignIn::class)->middleware($keyAlone);
 Route::post('/secretInput', TakeSampleSecret::class)->middleware($keyAlone);
 Route::post('/ownTransactions', ReadSampleStatus::class)->middleware([...$keyAlone, OperationDeclarations::KEEPS_OWN_TRANSACTIONS]);
 Route::post('/ownTransactionsWithReauthentication', ChangeSampleSecret::class)->middleware([
-    CheckPermission::using(Permission::MembersSignInOwn),
+    CheckPermission::allPermissions(),
     RateLimit::using(RateLimitClass::SignIn),
     CheckReauthentication::using(Reauthentication::Each),
     CheckScope::using(TokenScope::Everything),
@@ -84,7 +84,7 @@ Route::post('/ownTransactionsWithKey', SignInWithSample::class)->middleware([...
 Route::post('/firstPartyWithKey', SignInWithSample::class)->middleware([...$keyAlone, OperationDeclarations::FIRST_PARTY_ONLY, KeepIdempotency::class]);
 Route::post('/firstPartyWithValue', SignInWithSample::class)->middleware([...$keyAlone, OperationDeclarations::FIRST_PARTY_ONLY.':maybe']);
 Route::delete('/people/{personId}/sampleNotes', ForgetSamplePerson::class)->middleware([
-    CheckPermission::using(Permission::MembersGuardianManage),
+    CheckPermission::byPath(resource: 'guardian'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -111,26 +111,26 @@ Route::post('/nestedTarget', AimTargets::class)->middleware([
     CheckScope::none(),
 ]);
 Route::post('/keptFile', ReadSketchPicture::class)->middleware([
-    CheckPermission::using(Permission::MembersPersonView),
+    CheckPermission::allPermissions(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     KeepIdempotency::class,
 ]);
 Route::get('/samples', ListSamples::class)->middleware([
-    CheckPermission::using(Permission::MembersPersonList),
+    CheckPermission::byPath(resource: 'personList'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::post('/sampleFeedAddresses', MakeSampleFeedAddress::class)->middleware([
-    CheckPermission::using(Permission::MembersPersonView),
+    CheckPermission::byPath(resource: 'person'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::post('/people/{personId}/sampleSignIns', ForgetSamplePerson::class)->middleware([
-    CheckPermission::using(Permission::MembersSignInOwn),
+    CheckPermission::byPath(resource: 'signIn', onlyFor: [Relationship::Own]),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),

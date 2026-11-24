@@ -11,7 +11,6 @@ use App\Contracts\PermissionAnswer;
 use App\Contracts\Permissions\VisibleClassesOfMany;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\HookName;
-use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Ledger\LedgerOutsideMethod;
@@ -25,16 +24,12 @@ use App\Models\People\Person;
 use App\Services\Ledger\Ledger;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Permissions\PermissionFunction;
-use App\Services\Permissions\RoleGrantService;
-use App\Services\Permissions\RoleService;
 use App\Support\ActedBy;
 use App\Support\Contract\FieldPresence;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\Wording;
 use App\Support\People\NewPerson;
-use App\Support\Permissions\AreaLevels;
-use App\Support\Permissions\RoleDefinition;
 use App\Support\Refusal;
 use Database\Fixtures\LedgerFixture;
 use Database\Fixtures\MembershipFixture;
@@ -66,7 +61,7 @@ final class PersonPathNotFoundTest extends IntegrationKeysTestCase
 
     public function test_the_corrections_of_a_person_answer_a_hidden_person_as_an_unknown_id_and_change_nothing(): void
     {
-        $key = $this->key(['members.person.edit', 'members.person.sendEmailConfirmationLink', 'members.dateOfBirth.edit', 'members.legalName.edit', 'members.person.merge']);
+        $key = $this->key(['members.person.edit', 'members.dateOfBirth.edit', 'members.legalName.edit', 'members.person.merge']);
         $hidden = $this->people->person();
         $other = $this->people->person();
         $calls = [
@@ -114,7 +109,7 @@ final class PersonPathNotFoundTest extends IntegrationKeysTestCase
         $membership = $this->app->make(MembershipFixture::class)->assigned($assigner);
         $holder = $this->app->make(PersonRecords::class)->find((string) DB::table('people')->where('id', $membership->person_id)->value('public_id'));
         $this->assertInstanceOf(Person::class, $holder);
-        $as = $this->person([], [Area::Members->value => Level::Manage]);
+        $as = $this->person(self::everyPermissionOf([Area::Members]));
         $this->hiding()->hide($holder->publicId(), VisibilityClass::Account);
         $this->reauthentications->given = false;
 
@@ -131,7 +126,7 @@ final class PersonPathNotFoundTest extends IntegrationKeysTestCase
     public function test_assigning_a_membership_to_a_hidden_person_is_answered_as_for_nobody_and_nothing_is_kept(): void
     {
         $plan = $this->app->make(MembershipFixture::class)->plan();
-        $as = $this->person([], [Area::Members->value => Level::Manage]);
+        $as = $this->person(self::everyPermissionOf([Area::Members]));
         $hidden = $this->people->person();
         $this->hiding()->hide($hidden->publicId(), VisibilityClass::Name);
         $body = static fn (string $personId): array => ['personId' => $personId, 'planId' => $plan->public_id, 'withoutCharge' => true, 'reason' => 'A reason.'];
@@ -154,7 +149,7 @@ final class PersonPathNotFoundTest extends IntegrationKeysTestCase
     public function test_a_repeat_of_an_assignment_after_the_caller_lost_the_view_of_its_person_is_answered_as_for_nobody_and_assigns_nothing_more(): void
     {
         $plan = $this->app->make(MembershipFixture::class)->plan();
-        $as = $this->person([], [Area::Members->value => Level::Manage]);
+        $as = $this->person(self::everyPermissionOf([Area::Members]));
         $holder = $this->people->person();
         $hiding = $this->hiding();
         $body = static fn (string $personId): array => ['personId' => $personId, 'planId' => $plan->public_id, 'withoutCharge' => true, 'reason' => 'A reason.'];
@@ -175,7 +170,7 @@ final class PersonPathNotFoundTest extends IntegrationKeysTestCase
     public function test_assigning_a_membership_asks_of_its_person_each_class_the_step_for_records_asks_of_a_membership(): void
     {
         $plan = $this->app->make(MembershipFixture::class)->plan();
-        $as = $this->person([], [Area::Members->value => Level::Manage]);
+        $as = $this->person(self::everyPermissionOf([Area::Members]));
         $body = static fn (string $personId): array => ['personId' => $personId, 'planId' => $plan->public_id, 'withoutCharge' => true, 'reason' => 'A reason.'];
         $hiding = $this->hiding();
         $nobody = $this->callOperation('POST', '/api/v1/memberships', $body($this->ids->next()->value), [...$as, 'Idempotency-Key' => 'assign-'.$this->ids->next()->value]);
@@ -211,7 +206,7 @@ final class PersonPathNotFoundTest extends IntegrationKeysTestCase
     public function test_a_persons_invoices_payments_and_balance_answer_a_hidden_person_as_an_unknown_id(): void
     {
         $admin = $this->people->withSignIn();
-        $as = $this->person([], [Area::Money->value => Level::View, Area::Members->value => Level::View], true, $admin);
+        $as = $this->person([...self::everyPermissionOf([Area::Money]), Permission::MembersPersonView], true, $admin);
         $subject = 'person:'.$admin->public_id;
         $nameHidden = $this->people->person();
         $moneyHidden = $this->people->person();
@@ -245,8 +240,8 @@ final class PersonPathNotFoundTest extends IntegrationKeysTestCase
 
     public function test_a_payers_invoice_payment_and_balance_answer_a_caller_who_may_not_name_the_payer_as_an_unknown_id(): void
     {
-        $as = $this->person([], [Area::Money->value => Level::View]);
-        $naming = $this->person([], [Area::Money->value => Level::View, Area::Members->value => Level::View]);
+        $as = $this->person(self::everyPermissionOf([Area::Money]));
+        $naming = $this->person([...self::everyPermissionOf([Area::Money]), Permission::MembersPersonView]);
         $payer = $this->people->person(name: 'Named Payer');
         $ledger = $this->app->make(LedgerFixture::class);
         $invoice = $ledger->invoice($payer, [700]);
@@ -269,7 +264,7 @@ final class PersonPathNotFoundTest extends IntegrationKeysTestCase
     public function test_raising_an_invoice_to_a_payer_the_caller_may_not_be_given_is_answered_as_for_nobody_and_nothing_is_kept(): void
     {
         $currency = $this->app->make(LedgerReader::class)->currency();
-        $as = $this->person([], [Area::Money->value => Level::Manage, Area::Members->value => Level::View]);
+        $as = $this->person([...self::everyPermissionOf([Area::Money]), Permission::MembersPersonView]);
         $nameHidden = $this->people->person();
         $moneyHidden = $this->people->person();
         $hiding = $this->hiding();
@@ -296,7 +291,7 @@ final class PersonPathNotFoundTest extends IntegrationKeysTestCase
     public function test_the_ledgers_writes_about_a_payer_whose_money_is_hidden_are_answered_as_for_an_unknown_id_and_leave_nothing(): void
     {
         $admin = $this->people->withSignIn();
-        $as = $this->person([], [Area::Money->value => Level::Manage, Area::Members->value => Level::View], true, $admin);
+        $as = $this->person([...self::everyPermissionOf([Area::Money]), Permission::MembersPersonView], true, $admin);
         $subject = 'person:'.$admin->public_id;
         $ledger = $this->app->make(LedgerFixture::class);
         $payer = $this->people->person();
@@ -310,10 +305,10 @@ final class PersonPathNotFoundTest extends IntegrationKeysTestCase
         $money = $ledger->money(100);
         $amount = ['amount' => $money->amount, 'currency' => $money->currency];
         $calls = [
-            'adjustInvoice' => ['/invoices/', $invoice->public_id, '/adjust', ['type' => 'waive', 'lineId' => $line->public_id, 'amount' => $amount, 'reason' => 'Goodwill.']],
-            'recordOutsidePayment' => ['/invoices/', $invoice->public_id, '/recordOutsidePayment', ['method' => 'cash', 'amount' => $amount, 'receivedOn' => $ledger->day(0)]],
+            'createInvoiceAdjustment' => ['/invoices/', $invoice->public_id, '/adjustments', ['type' => 'waive', 'lineId' => $line->public_id, 'amount' => $amount, 'reason' => 'Goodwill.']],
+            'recordOutsidePayment' => ['/invoices/', $invoice->public_id, '/payments', ['method' => 'cash', 'amount' => $amount, 'receivedOn' => $ledger->day(0)]],
             'orderCreditPayout' => ['/people/', $payer->public_id, '/creditPayoutOrders', ['amount' => $amount, 'method' => 'check']],
-            'confirmCreditPayout' => ['/creditPayoutOrders/', $order->public_id, '/confirmations', null],
+            'confirmCreditPayout' => ['/creditPayoutOrders/', $order->public_id, '/confirm', null],
         ];
         foreach ($calls as $operation => [$type, $id, $tail, $body]) {
             $rows = $this->rowCounts();
@@ -333,7 +328,7 @@ final class PersonPathNotFoundTest extends IntegrationKeysTestCase
 
     public function test_the_writes_and_the_list_a_key_makes_about_a_person_it_may_not_name_are_answered_as_for_an_unknown_id_and_leave_nothing(): void
     {
-        $key = $this->key(['members.guardian.create', 'members.guardian.delete', 'messages.message.view', 'members.person.edit', 'members.person.sendEmailConfirmationLink']);
+        $key = $this->key(['members.guardian.create', 'members.guardian.delete', 'messages.message.view', 'members.person.edit']);
         $as = $this->withKey($key['key']);
         $child = $this->people->person(12);
         $guardian = $this->people->person(44);
@@ -393,7 +388,7 @@ final class PersonPathNotFoundTest extends IntegrationKeysTestCase
     public function test_the_profile_photo_and_notification_operations_an_admin_calls_about_a_hidden_person_are_answered_as_for_an_unknown_id_and_leave_nothing(): void
     {
         $admin = $this->people->withSignIn();
-        $as = $this->person([], [Area::Members->value => Level::Edit, Area::Messages->value => Level::Edit], person: $admin);
+        $as = $this->person(self::everyPermissionOf([Area::Members, Area::Messages]), person: $admin);
         $hidden = $this->people->person();
         $this->hiding()->hide($hidden->publicId(), VisibilityClass::Name, VisibilityClass::Profile, VisibilityClass::Messages);
         $calls = [
@@ -485,7 +480,7 @@ final class PersonPathNotFoundTest extends IntegrationKeysTestCase
 
     public function test_a_merge_that_names_in_its_body_a_person_the_caller_may_not_name_is_answered_as_for_an_unknown_id_and_merges_nothing(): void
     {
-        $as = $this->person([Permission::MembersPersonMergeWithSignIn], [Area::Members->value => Level::Manage]);
+        $as = $this->person(self::everyPermissionOf([Area::Members]));
         $kept = $this->people->withSignIn();
         $plainKept = $this->people->person();
         $hidden = $this->people->person();
@@ -518,7 +513,7 @@ final class PersonPathNotFoundTest extends IntegrationKeysTestCase
         foreach (['First Look-alike', 'Second Look-alike'] as $name) {
             $hiding->hide($this->app->make(PersonRecords::class)->create(new NewPerson(legalName: $name, email: $email))->publicId(), VisibilityClass::Name);
         }
-        $as = $this->person([], [Area::Members->value => Level::View]);
+        $as = $this->person([Permission::MembersPersonListView, Permission::MembersPersonView]);
 
         $page = $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/possibleDuplicates?limit=1', headers: $as)->assertStatus(200);
 
@@ -528,8 +523,8 @@ final class PersonPathNotFoundTest extends IntegrationKeysTestCase
 
     public function test_a_holder_of_the_role_view_whose_powers_lapsed_is_answered_as_for_an_unknown_id(): void
     {
-        $lapsed = $this->person([], [Area::System->value => Level::View], false);
-        $naming = $this->person([], [Area::System->value => Level::View, Area::Members->value => Level::View], false);
+        $lapsed = $this->person(self::everyPermissionOf([Area::System]), false);
+        $naming = $this->person([...self::everyPermissionOf([Area::System]), Permission::MembersPersonView], false);
         $somebody = $this->people->person();
 
         foreach (['/permissions'] as $tail) {
@@ -597,7 +592,7 @@ final class PersonPathNotFoundTest extends IntegrationKeysTestCase
      */
     private function key(array $permissions): array
     {
-        $admin = $this->admin([Area::System->value => Level::Manage, Area::Members->value => Level::Manage, Area::Messages->value => Level::View], [Permission::ReportsReportRunExportPersonalData]);
+        $admin = $this->admin([...self::everyPermissionOf([Area::System, Area::Members, Area::Messages]), Permission::ReportsReportRunExportPersonalData]);
 
         return $this->makeKey($admin['headers'], $permissions, ['expiresAt' => now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z')]);
     }
@@ -615,24 +610,17 @@ final class PersonPathNotFoundTest extends IntegrationKeysTestCase
     }
 
     /**
-     * A person signed in, holding a role with these permissions apart and these levels, every other area
-     * at none.
+     * A person signed in, holding a role of exactly these permissions.
      *
-     * @param  list<Permission>  $apart  The role's permissions apart.
-     * @param  array<string, Level>  $levels  Area value to level.
+     * @param  list<Permission>  $permissions  The role's permissions.
      * @param  bool  $live  Whether the role's powers are live in the session.
      * @param  ?Person  $person  Who signs in; a new person when null.
      * @return array<string, string> The headers that carry their token.
      */
-    private function person(array $apart, array $levels = [], bool $live = true, ?Person $person = null): array
+    private function person(array $permissions, bool $live = true, ?Person $person = null): array
     {
         $person ??= $this->people->withSignIn();
-        $all = [];
-        foreach (Area::cases() as $area) {
-            $all[$area->value] = $levels[$area->value] ?? Level::None;
-        }
-        $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Role '.$this->ids->next()->value, new AreaLevels($all), $apart));
-        $this->app->make(RoleGrantService::class)->give($person, $role, null, ActedBy::system());
+        $this->grantPermissions($person, $permissions);
 
         return $this->callers->signedIn($person, null, $live)['headers'];
     }

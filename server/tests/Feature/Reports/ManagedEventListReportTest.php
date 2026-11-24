@@ -148,9 +148,9 @@ final class ManagedEventListReportTest extends EventsTestCase
 
         $this->callOperation('GET', '/api/v1/managedEvents', headers: $reportsAlone)->assertStatus(403);
         $this->callOperationFromRead('POST', '/api/v1/reports/managedEventList/runs', [], $reportsAlone)
-            ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'events.event.viewAll');
+            ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'events.event.view');
         $this->callOperationFromRead('POST', '/api/v1/savedViews', ['reportKey' => 'managedEventList', 'name' => 'Events'], [...$reportsAlone, 'Idempotency-Key' => $this->ids->next()->value])
-            ->assertStatus(403)->assertJsonPath('error.permission', 'events.event.viewAll');
+            ->assertStatus(403)->assertJsonPath('error.permission', 'events.event.view');
         $this->assertSame(['Keyed'], array_column($this->rows($this->runReport(['categoryId' => $category->id], $this->key([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::EventsEventView, Permission::EventsEventPublisherView]))), 'title'));
     }
 

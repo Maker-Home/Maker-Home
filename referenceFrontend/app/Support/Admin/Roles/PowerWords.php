@@ -4,71 +4,41 @@ declare(strict_types=1);
 
 namespace App\Support\Admin\Roles;
 
-use App\ApiClient\Area;
 use App\ApiClient\GivenWithin;
-use App\ApiClient\RoleLevels;
 use App\Support\Admin\MembershipWords;
+use App\Support\Admin\Permissions\PermissionGrid;
 
 /**
  * What a role or a certification lets its holder do, in the words its page shows (docs/design.md PRM-3,
- * PRM-5, CERT-2): each area with a level above none, as "Members: Edit", then the extra permissions by the
- * catalogue's meaning, and for a certification where they reach. A certification's card reads
- * "Permissions: Members: View, Events: Edit; also record an ID check, within its course." or
- * "Permissions: none." Where the catalogue gave no meaning for an extra permission, the count of them is
- * said in its place, since a page never shows a permission's key. Every level and reach is the server's.
+ * PRM-5, CERT-2): each area with something given and its count of the permissions a role can be given
+ * there, "Members 15 of 70", or All permissions, and for a certification where they reach: "Permissions:
+ * Members 3 of 70, within its course." or "Permissions: none." A list of single permissions is said by
+ * the catalogue's meaning of each; where the catalogue gave no meaning, their count, since a page never
+ * shows a permission's key. Every reach is the server's.
  */
 final class PowerWords
 {
     /**
-     * The levels by area, as a role or a certification answers them.
+     * The permissions in words, by area, as a role's or a certification's line says them: "All
+     * permissions", or each area with something given and its count, "Members 15 of 70, Events 65 of 71";
+     * empty where nothing is given.
      *
-     * @param  RoleLevels  $levels  The levels.
-     * @return array<string, string> Each area's level, by the area's key.
+     * @param  PermissionGrid  $grid  The grid the counts are of.
+     * @param  list<string>  $keys  The permissions given.
      */
-    public static function levelsOf(RoleLevels $levels): array
+    public static function of(PermissionGrid $grid, array $keys): string
     {
-        $by = [];
-        foreach (Area::cases() as $area) {
-            $by[$area->value] = RoleForm::levelIn($levels, $area);
+        if (RoleForm::hasAllPermissions($keys)) {
+            return 'All permissions';
         }
-
-        return $by;
-    }
-
-    /**
-     * The powers in words, with no reach: "Members: Edit, Events: View; also reset another person's second
-     * factor"; empty where there are none.
-     *
-     * @param  array<string, string>  $levels  Each area's level, by the area's key.
-     * @param  list<string>  $apart  The keys of the extra permissions.
-     * @param  array<string, string>  $meanings  The catalogue's meaning of each permission, by key; empty where it could not be read.
-     */
-    public static function of(array $levels, array $apart, array $meanings): string
-    {
         $shown = [];
-        foreach ($levels as $area => $level) {
-            if ($level !== 'none' && $level !== '') {
-                $shown[] = ucfirst($area).': '.ucfirst($level);
+        foreach ($grid->cards() as $card) {
+            if ($grid->countOf($card, $keys) > 0) {
+                $shown[] = $card->title.' '.$grid->countLine($card, $keys);
             }
         }
-        $extra = self::apart($apart, $meanings);
-        if ($shown === []) {
-            return $extra;
-        }
 
-        return implode(', ', $shown).($extra === '' ? '' : '; also '.$extra);
-    }
-
-    /**
-     * The extra permissions in words, each by the catalogue's meaning, in the order given; where one has
-     * no meaning, their count: "2 extra permissions". Empty for none.
-     *
-     * @param  list<string>  $apart  The keys.
-     * @param  array<string, string>  $meanings  The catalogue's meaning of each permission, by key.
-     */
-    public static function apart(array $apart, array $meanings): string
-    {
-        return self::named($apart, $meanings, 'extra permission');
+        return implode(', ', $shown);
     }
 
     /**
@@ -90,30 +60,18 @@ final class PowerWords
     }
 
     /**
-     * A certification's line of what it carries: "Permissions: Members: View; also record an ID check,
-     * within its course." or "Permissions: none."
+     * A certification's line of what it carries: "Permissions: Members 3 of 70, within its course." or
+     * "Permissions: none."
      *
-     * @param  array<string, string>  $levels  Each area's level, by the area's key.
-     * @param  list<string>  $apart  The keys of the extra permissions.
+     * @param  PermissionGrid  $grid  The grid the counts are of.
+     * @param  list<string>  $keys  The permissions it carries.
      * @param  GivenWithin|string|null  $within  Where they reach.
-     * @param  array<string, string>  $meanings  The catalogue's meaning of each permission, by key.
      */
-    public static function certification(array $levels, array $apart, GivenWithin|string|null $within, array $meanings): string
+    public static function certification(PermissionGrid $grid, array $keys, GivenWithin|string|null $within): string
     {
-        $powers = self::of($levels, $apart, $meanings);
+        $powers = self::of($grid, $keys);
 
         return $powers === '' ? 'Permissions: none.' : 'Permissions: '.$powers.', '.self::within($within).'.';
-    }
-
-    /**
-     * Whether a certification carries anything: a level above none in some area, or an extra permission.
-     *
-     * @param  array<string, string>  $levels  Each area's level, by the area's key.
-     * @param  list<string>  $apart  The keys of the extra permissions.
-     */
-    public static function carries(array $levels, array $apart): bool
-    {
-        return self::of($levels, $apart, []) !== '';
     }
 
     /**

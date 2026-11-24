@@ -6,8 +6,6 @@ namespace Tests\Feature\InstructorPay;
 
 use App\Contracts\People\PersonRecords;
 use App\Contracts\Reports\ReportDefinition;
-use App\Enums\Catalogue\Area;
-use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Enums\InstructorPay\InstructorEarningType;
 use App\Models\Events\Event;
@@ -22,7 +20,6 @@ use App\Services\Permissions\RoleService;
 use App\Services\Reports\ReportDefinitions;
 use App\Support\ActedBy;
 use App\Support\Memberships\Money;
-use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\RoleDefinition;
 use App\Support\Reports\ReportQuery;
 use App\Support\Reports\ReportRowValues;
@@ -284,11 +281,11 @@ final class InstructorPayReportsTest extends InstructorPaymentsTestCase
         $this->assertContains('instructorPayOwed', $listed);
         foreach (['classPay', 'instructorPayToCheck'] as $report) {
             $this->assertNotContains($report, $listed, 'Left out, as a report whose permission the caller lacks is.');
-            $this->callOperation('GET', '/api/v1/reports/'.$report, null, $own)->assertStatus(403)->assertJsonPath('error.permission', Permission::MoneyInstructorPayView->value);
+            $this->callOperation('GET', '/api/v1/reports/'.$report, null, $own)->assertStatus(403)->assertJsonPath('error.permission', Permission::MoneyInstructorEarningView->value);
             $this->callOperationFromRead('POST', '/api/v1/savedViews', ['reportKey' => $report, 'name' => 'Mine'], [...$own, 'Idempotency-Key' => $this->ids->next()->value])
-                ->assertStatus(403)->assertJsonPath('error.permission', Permission::MoneyInstructorPayView->value);
+                ->assertStatus(403)->assertJsonPath('error.permission', Permission::MoneyInstructorEarningView->value);
             $this->callOperationFromRead('POST', '/api/v1/reportSchedules', ['reportKey' => $report, 'frequency' => 'weekly', 'roleId' => $scheduleRole], [...$own, 'Idempotency-Key' => $this->ids->next()->value])
-                ->assertStatus(403)->assertJsonPath('error.permission', Permission::MoneyInstructorPayView->value);
+                ->assertStatus(403)->assertJsonPath('error.permission', Permission::MoneyInstructorEarningView->value);
         }
 
         [$treasurer, $as] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::ReportsReportRunExportPersonalData, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
@@ -299,7 +296,7 @@ final class InstructorPayReportsTest extends InstructorPaymentsTestCase
         foreach ($this->stored(RoleGrant::class)->where('person_id', $treasurer->id)->whereNotIn('id', $before)->get()->all() as $grant) {
             $this->assertTrue($grants->end($grant, ActedBy::system()));
         }
-        $this->callOperation('GET', '/api/v1/reportRuns/'.$runId, null, $as)->assertStatus(403)->assertJsonPath('error.permission', Permission::MoneyInstructorPayView->value);
+        $this->callOperation('GET', '/api/v1/reportRuns/'.$runId, null, $as)->assertStatus(403)->assertJsonPath('error.permission', Permission::MoneyInstructorEarningView->value);
     }
 
     #[Group('slow')]
@@ -313,8 +310,9 @@ final class InstructorPayReportsTest extends InstructorPaymentsTestCase
 
         $without = $this->key([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::ReportsReportRunExportPersonalData, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         foreach (self::KEYS as $key) {
+            $asked = $key === 'instructorPaidInYear' ? Permission::MoneyInstructorPaymentView : Permission::MoneyInstructorEarningView;
             $this->callOperationFromRead('POST', '/api/v1/reports/'.$key.'/runs', $this->runBody($key), $without)
-                ->assertStatus(403)->assertJsonPath('error.permission', Permission::MoneyInstructorPayView->value);
+                ->assertStatus(403)->assertJsonPath('error.permission', $asked->value);
         }
 
         [, $own] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView], person: $teacher);
@@ -323,7 +321,7 @@ final class InstructorPayReportsTest extends InstructorPaymentsTestCase
         $this->assertStringNotContainsString($other->display_name, (string) $given->getContent());
         foreach (['classPay', 'instructorPayToCheck'] as $key) {
             $this->callOperationFromRead('POST', '/api/v1/reports/'.$key.'/runs', $this->runBody($key), $own)
-                ->assertStatus(403)->assertJsonPath('error.permission', Permission::MoneyInstructorPayView->value);
+                ->assertStatus(403)->assertJsonPath('error.permission', Permission::MoneyInstructorEarningView->value);
         }
     }
 
@@ -406,12 +404,7 @@ final class InstructorPayReportsTest extends InstructorPaymentsTestCase
      */
     private function emptyRole(): string
     {
-        $levels = [];
-        foreach (Area::cases() as $area) {
-            $levels[$area->value] = Level::None;
-        }
-
-        return $this->app->make(RoleService::class)->create(new RoleDefinition('Role '.$this->ids->next()->value, new AreaLevels($levels), []))->public_id;
+        return $this->app->make(RoleService::class)->create(new RoleDefinition('Role '.$this->ids->next()->value, []))->public_id;
     }
 
     /**

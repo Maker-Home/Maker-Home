@@ -10,7 +10,6 @@ use App\ApiClient\CalendarMeeting;
 use App\ApiClient\CertificationHoldingList;
 use App\ApiClient\CertificationState;
 use App\ApiClient\CertificationSummary;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\QueueItem;
 use App\ApiClient\QueueRecordType;
 use App\ApiClient\Registration;
@@ -69,7 +68,7 @@ final readonly class NotEarnedItems
             }
             $shown[$item->id] = [
                 'line' => $this->line($registration, $event, $item->person->id ?? null),
-                'link' => $this->access->holds(PermissionKey::EventsRegistrationViewAll)
+                'link' => $this->access->mayCall('listEventRegistrations')
                     ? ['label' => 'The registration', 'address' => $this->urls->route('admin.events.show', ['eventId' => $registration->eventId]).'#registrant-'.$registration->id]
                     : null,
             ];

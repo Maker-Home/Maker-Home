@@ -29,7 +29,7 @@ final class AdminCoursesScreensFixtureTest extends CoursesTestCase
 
         $made = $this->callOperation('POST', '/api/v1/courses', ['name' => 'Sample course'], $this->making($adminCalls))->assertStatus(201);
         $this->callOperation('GET', '/api/v1/courses/'.$made->json('id'), null, $viewerCalls)->assertOk()->assertJsonPath('name', 'Sample course');
-        $this->callOperation('POST', '/api/v1/courses', ['name' => 'Sample course'], $this->making($viewerCalls))->assertStatus(403)->assertJsonPath('error.permission', 'events.course.manage');
+        $this->callOperation('POST', '/api/v1/courses', ['name' => 'Sample course'], $this->making($viewerCalls))->assertStatus(403)->assertJsonPath('error.permission', 'events.course.create');
 
         foreach ([$admin, $viewer] as $made) {
             $this->assertTrue($this->app->make(Passwords::class)->matches($made['person'], self::PASSWORD));

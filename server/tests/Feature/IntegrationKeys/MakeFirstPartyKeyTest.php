@@ -6,6 +6,7 @@ namespace Tests\Feature\IntegrationKeys;
 
 use App\Contracts\IntegrationKeyVerifier;
 use App\Contracts\Permissions\SystemAdmins;
+use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
 use App\Enums\IntegrationKeys\IntegrationKeyType;
@@ -35,7 +36,7 @@ final class MakeFirstPartyKeyTest extends IntegrationKeysTestCase
 {
     public function test_a_first_party_frontends_key_is_made_for_a_registered_client_and_its_answer_says_so(): void
     {
-        $admin = $this->admin(apart: [Permission::SystemCallerAddressState, Permission::SystemSignInPass]);
+        $admin = $this->admin([...self::everyPermissionOf([Area::System]), Permission::SystemCallerAddressState, Permission::SystemSignInPass]);
         $client = $this->client();
 
         $made = $this->callOperation('POST', '/api/v1/integrationKeys', ['name' => 'Frontend', 'permissions' => ['system.callerAddress.state', 'system.signIn.pass'], 'clientId' => $client->public_id], $admin['headers']);
@@ -53,7 +54,7 @@ final class MakeFirstPartyKeyTest extends IntegrationKeysTestCase
 
     public function test_any_other_key_says_it_is_no_first_party_frontends_and_names_no_client(): void
     {
-        $admin = $this->admin(apart: [Permission::SystemCallerAddressState]);
+        $admin = $this->admin([...self::everyPermissionOf([Area::System]), Permission::SystemCallerAddressState]);
 
         foreach ([['system.callerAddress.state'], ['system.job.view', 'system.scheduledJob.view']] as $permissions) {
             $this->callOperation('POST', '/api/v1/integrationKeys', ['name' => 'Key', 'permissions' => $permissions], $admin['headers'])
@@ -63,7 +64,7 @@ final class MakeFirstPartyKeyTest extends IntegrationKeysTestCase
 
     public function test_the_mark_needs_a_client_and_a_client_needs_the_mark(): void
     {
-        $admin = $this->admin(apart: [Permission::SystemCallerAddressState, Permission::SystemSignInPass]);
+        $admin = $this->admin([...self::everyPermissionOf([Area::System]), Permission::SystemCallerAddressState, Permission::SystemSignInPass]);
         $client = $this->client()->public_id;
         $before = DB::table('integration_keys')->count();
 
@@ -81,7 +82,7 @@ final class MakeFirstPartyKeyTest extends IntegrationKeysTestCase
 
     public function test_the_mark_fits_only_beside_stating_the_callers_address(): void
     {
-        $admin = $this->admin(apart: [Permission::SystemCallerAddressState, Permission::SystemSignInPass]);
+        $admin = $this->admin([...self::everyPermissionOf([Area::System]), Permission::SystemCallerAddressState, Permission::SystemSignInPass]);
         $client = $this->client()->public_id;
 
         foreach ([['system.signIn.pass'], ['system.signIn.pass', 'system.job.view', 'system.scheduledJob.view'], ['system.callerAddress.state', 'system.signIn.pass', 'system.job.view', 'system.scheduledJob.view']] as $permissions) {
@@ -92,7 +93,7 @@ final class MakeFirstPartyKeyTest extends IntegrationKeysTestCase
 
     public function test_a_client_not_registered_or_removed_is_an_unknown_reference(): void
     {
-        $admin = $this->admin(apart: [Permission::SystemCallerAddressState, Permission::SystemSignInPass]);
+        $admin = $this->admin([...self::everyPermissionOf([Area::System]), Permission::SystemCallerAddressState, Permission::SystemSignInPass]);
         $removed = $this->client();
         $this->app->make(ClientService::class)->remove($removed);
         $before = DB::table('integration_keys')->count();
@@ -109,7 +110,7 @@ final class MakeFirstPartyKeyTest extends IntegrationKeysTestCase
 
     public function test_no_key_is_saved_for_a_client_removed_after_it_was_checked(): void
     {
-        $admin = $this->admin(apart: [Permission::SystemCallerAddressState, Permission::SystemSignInPass]);
+        $admin = $this->admin([...self::everyPermissionOf([Area::System]), Permission::SystemCallerAddressState, Permission::SystemSignInPass]);
         $removed = $this->client();
         $this->assertTrue($this->app->make(KeyGrantRules::class)->clientFor([Permission::SystemCallerAddressState, Permission::SystemSignInPass], $removed->public_id));
         $this->app->make(ClientService::class)->remove($removed);
@@ -127,7 +128,7 @@ final class MakeFirstPartyKeyTest extends IntegrationKeysTestCase
 
     public function test_a_maker_who_does_not_hold_the_mark_cannot_give_it(): void
     {
-        $admin = $this->admin(apart: [Permission::SystemCallerAddressState]);
+        $admin = $this->admin([...self::everyPermissionOf([Area::System]), Permission::SystemCallerAddressState]);
         $before = DB::table('integration_keys')->count();
 
         $this->callOperation('POST', '/api/v1/integrationKeys', ['name' => 'Refused', 'permissions' => ['system.callerAddress.state', 'system.signIn.pass'], 'clientId' => $this->client()->public_id], $admin['headers'])
@@ -151,7 +152,7 @@ final class MakeFirstPartyKeyTest extends IntegrationKeysTestCase
     public function test_a_holding_limited_to_one_record_never_gives_the_mark(): void
     {
         $listId = $this->limitedToAList();
-        $admin = $this->admin(apart: [Permission::SystemCallerAddressState]);
+        $admin = $this->admin([...self::everyPermissionOf([Area::System]), Permission::SystemCallerAddressState]);
         $this->giveSystemAdminLimitedTo($admin['person'], $listId);
         $before = DB::table('integration_keys')->count();
 
@@ -163,9 +164,9 @@ final class MakeFirstPartyKeyTest extends IntegrationKeysTestCase
 
     public function test_replacing_a_marked_key_is_refused_to_an_admin_without_the_mark_and_its_text_still_works(): void
     {
-        $maker = $this->admin(apart: [Permission::SystemCallerAddressState, Permission::SystemSignInPass]);
+        $maker = $this->admin([...self::everyPermissionOf([Area::System]), Permission::SystemCallerAddressState, Permission::SystemSignInPass]);
         $made = $this->makeKey($maker['headers'], ['system.callerAddress.state', 'system.signIn.pass'], ['clientId' => $this->client()->public_id]);
-        $withoutTheMark = $this->admin(apart: [Permission::SystemCallerAddressState]);
+        $withoutTheMark = $this->admin([...self::everyPermissionOf([Area::System]), Permission::SystemCallerAddressState]);
 
         $this->callOperation('POST', '/api/v1/integrationKeys/'.$made['id'].'/replace', headers: $withoutTheMark['headers'])
             ->assertStatus(422)->assertJsonPath('error.code', 'permissionNotHeld');
@@ -177,7 +178,7 @@ final class MakeFirstPartyKeyTest extends IntegrationKeysTestCase
 
     public function test_a_system_admin_replaces_a_marked_key_which_keeps_its_id_its_client_and_its_mark(): void
     {
-        $maker = $this->admin(apart: [Permission::SystemCallerAddressState, Permission::SystemSignInPass]);
+        $maker = $this->admin([...self::everyPermissionOf([Area::System]), Permission::SystemCallerAddressState, Permission::SystemSignInPass]);
         $client = $this->client();
         $made = $this->makeKey($maker['headers'], ['system.callerAddress.state', 'system.signIn.pass'], ['clientId' => $client->public_id]);
         $replacer = $this->callers->admin();

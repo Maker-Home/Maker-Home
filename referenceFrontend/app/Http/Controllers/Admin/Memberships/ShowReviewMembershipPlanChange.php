@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Memberships;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\PreviewMembershipPlanChangeRequest;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
@@ -77,7 +76,7 @@ final readonly class ShowReviewMembershipPlanChange
             'membership' => $membership,
             'planId' => $planId,
             'preview' => $shown,
-            'nowDisabled' => $shown !== null && PlanChangeWords::refunds($shown) && ! $this->access->holds(PermissionKey::MoneyPaymentRefund),
+            'nowDisabled' => $shown !== null && PlanChangeWords::refunds($shown) && ! $this->access->mayCall('orderRefund'),
             'refused' => $preview instanceof Refusal ? $this->refusals->forPerson($preview, 'previewMembershipPlanChange') : null,
             'faults' => FormFaults::fromSession($this->session),
             'changeKey' => $this->keys->forForm($request, self::FORM),

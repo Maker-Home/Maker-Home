@@ -5,11 +5,9 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Roles;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\ApiClient\UnexpectedAnswer;
 use App\Services\Admin\AdminAnswers;
-use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\PermissionCatalogue;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\Roles\AgeBands;
@@ -30,7 +28,6 @@ final readonly class ShowAgeBands
     /**
      * @param  ApiClient  $api  The API.
      * @param  PermissionCatalogue  $catalogue  The catalogue of permissions.
-     * @param  CurrentPerson  $person  Whether the person may read the settings.
      * @param  AdminAnswers  $answers  The page when the API refuses the catalogue.
      * @param  RefusalsForPeople  $refusals  A refused read of the setting, as its card shows it.
      * @param  Factory  $views  Blade.
@@ -38,7 +35,6 @@ final readonly class ShowAgeBands
     public function __construct(
         private ApiClient $api,
         private PermissionCatalogue $catalogue,
-        private CurrentPerson $person,
         private AdminAnswers $answers,
         private RefusalsForPeople $refusals,
         private Factory $views,
@@ -68,7 +64,6 @@ final readonly class ShowAgeBands
             'ageBands' => AgeBands::of($setting instanceof Refusal ? null : $setting->value, $defaults instanceof Refusal ? null : $defaults->value, $permissions),
             'settingRefusal' => $setting instanceof Refusal ? $this->refusals->forPerson($setting, 'readSetting') : null,
             'defaultsRefusal' => $defaults instanceof Refusal ? $this->refusals->forPerson($defaults, 'readSetting') : null,
-            'maySeeSetting' => $this->person->holds(PermissionKey::SystemSettingView),
         ])->render());
     }
 }

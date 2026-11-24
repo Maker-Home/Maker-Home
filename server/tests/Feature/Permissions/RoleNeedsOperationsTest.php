@@ -59,7 +59,7 @@ final class RoleNeedsOperationsTest extends RoleNeedsTestCase
         $first = $this->carrying([]);
         $second = $this->carrying([]);
 
-        $made = $this->callOperation('POST', '/api/v1/roles', ['name' => 'Treasurer '.bin2hex(random_bytes(3)), 'levels' => $this->noLevels(), 'permissionsApart' => [], 'needsCertifications' => [$first->public_id]], $as)
+        $made = $this->callOperation('POST', '/api/v1/roles', ['name' => 'Treasurer '.bin2hex(random_bytes(3)), 'permissions' => [], 'needsCertifications' => [$first->public_id]], $as)
             ->assertStatus(201)->assertJsonPath('needsCertifications', [['certificationId' => $first->public_id, 'name' => $first->name]]);
         $path = '/api/v1/roles/'.$made->json('id');
         $need = $this->stored(RoleNeededCertification::class)->where('certification_id', $first->id)->sole();
@@ -84,7 +84,7 @@ final class RoleNeedsOperationsTest extends RoleNeedsTestCase
         $path = '/api/v1/roles/'.$role->public_id;
         $needed = $this->carrying([]);
 
-        $this->callOperation('POST', '/api/v1/roles', ['name' => 'Nope', 'levels' => $this->noLevels(), 'permissionsApart' => [], 'needsCertifications' => [$needed->public_id]], $viewer)
+        $this->callOperation('POST', '/api/v1/roles', ['name' => 'Nope', 'permissions' => [], 'needsCertifications' => [$needed->public_id]], $viewer)
             ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', Permission::SystemGlobalAdmin->value);
         $this->callOperation('PATCH', $path, ['needsCertifications' => [$needed->public_id]], $this->withTagOf($path, $viewer))
             ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
@@ -295,15 +295,5 @@ final class RoleNeedsOperationsTest extends RoleNeedsTestCase
     private function grantsOf(Person $person, Certification $certification): int
     {
         return $this->stored(CertificationGrant::class)->whereIn('certification_holding_id', $this->stored(CertificationHolding::class)->where('person_id', $person->id)->where('certification_id', $certification->id)->select('id'))->count();
-    }
-
-    /**
-     * Every area's level at none, as the body sends it.
-     *
-     * @return array<string, string>
-     */
-    private function noLevels(): array
-    {
-        return ['members' => 'none', 'money' => 'none', 'events' => 'none', 'certifications' => 'none', 'access' => 'none', 'messages' => 'none', 'reports' => 'none', 'system' => 'none'];
     }
 }

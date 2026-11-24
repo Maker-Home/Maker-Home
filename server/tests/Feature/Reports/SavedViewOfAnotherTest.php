@@ -33,11 +33,11 @@ use Tests\Support\Reports\SortedSampleReport;
  */
 final class SavedViewOfAnotherTest extends ReportsTestCase
 {
-    /** What lets a caller run the list of people's report and keep views of it. */
-    private const array OPENS_PEOPLE = [Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView];
+    /** What lets a caller run the list of people's report, filter it by standing, and keep views of it. */
+    private const array OPENS_PEOPLE = [Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersMembershipView];
 
     /** What lets a caller open the list of people itself, which asks to see every name. */
-    private const array READS_PEOPLE = [...self::OPENS_PEOPLE, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView];
+    private const array READS_PEOPLE = [...self::OPENS_PEOPLE, Permission::MembersPersonView];
 
     public function test_a_view_not_shared_is_answered_to_another_as_an_unknown_id_and_left_as_it_was(): void
     {
@@ -64,10 +64,10 @@ final class SavedViewOfAnotherTest extends ReportsTestCase
         $this->assertArrayNotHasKey($viewId, $this->given($as, mine: true), 'Asked for their own alone, a reader is not given it.');
         $this->assertTrue($this->given($owner)[$viewId]['yours']['mayChange']);
 
-        foreach (['PATCH' => ['name' => 'Taken over', 'shared' => false], 'DELETE' => null] as $method => $body) {
+        foreach ([['PATCH', ['name' => 'Taken over', 'shared' => false], 'reports.savedView.mine.edit'], ['DELETE', null, 'reports.savedView.mine.delete']] as [$method, $body, $permission]) {
             $refused = $this->refusals($other);
             $this->callOperation($method, '/api/v1/savedViews/'.$viewId, $body, $as)
-                ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'reports.savedView.own');
+                ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', $permission);
             $this->assertSame($refused + 1, $this->refusals($other), "{$method} counts one refusal.");
         }
         $this->assertSame($before, $this->stored(SavedView::class)->where('public_id', $viewId)->firstOrFail()->toArray(), 'The view is as its maker left it.');
@@ -114,12 +114,12 @@ final class SavedViewOfAnotherTest extends ReportsTestCase
         $this->assertSame(['standing' => 'good'], ApiTestCase::withoutTags($given[$whole]['parameters']));
         $this->assertSame($parameters, $this->given($owner)[$cut]['parameters'], 'Its maker is given it whole.');
         $this->callOperation('POST', '/api/v1/reports/peopleList/runs', ['parameters' => $parameters], $as)
-            ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'money.paymentMethod.view', 'money.paymentMethod.mine.view');
+            ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'money.paymentMethod.view');
     }
 
     public function test_a_page_of_views_is_read_on_past_a_view_left_out_so_no_gap_tells_it_is_there(): void
     {
-        $sample = new SampleReport('paged'.substr($this->ids->next()->value, 0, 12), ReportPeriodType::Day, false, Permission::MembersPersonList, static fn (ReportQuery $query): array => [], colourFilters: VisibilityClass::Age);
+        $sample = new SampleReport('paged'.substr($this->ids->next()->value, 0, 12), ReportPeriodType::Day, false, Permission::MembersPersonListView, static fn (ReportQuery $query): array => [], colourFilters: VisibilityClass::Age);
         $this->app->make(ReportDefinitions::class)->add(static fn (): SampleReport => $sample);
         $key = $sample->key();
         [, $owner] = $this->signedIn([...self::OPENS_PEOPLE, Permission::MembersDateOfBirthView]);
@@ -143,7 +143,7 @@ final class SavedViewOfAnotherTest extends ReportsTestCase
 
     public function test_a_shared_view_in_an_order_the_reader_may_not_use_is_not_listed_to_them_and_a_run_in_it_is_refused(): void
     {
-        $sample = new SampleReport('sorted'.substr($this->ids->next()->value, 0, 12), ReportPeriodType::Day, false, Permission::MembersPersonList, static fn (ReportQuery $query): array => []);
+        $sample = new SampleReport('sorted'.substr($this->ids->next()->value, 0, 12), ReportPeriodType::Day, false, Permission::MembersPersonListView, static fn (ReportQuery $query): array => []);
         $sorted = new SortedSampleReport($sample, [new ReportSort('age', VisibilityClass::Age), new ReportSort('count')]);
         $this->app->make(ReportDefinitions::class)->add(static fn (): SortedSampleReport => $sorted);
         [, $owner] = $this->signedIn([...self::OPENS_PEOPLE, Permission::MembersDateOfBirthView]);
@@ -162,14 +162,14 @@ final class SavedViewOfAnotherTest extends ReportsTestCase
     public function test_a_shared_view_is_listed_only_to_one_who_could_open_its_list_by_every_permission_the_list_asks(): void
     {
         $invoices = [Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MoneyInvoiceView, Permission::MoneyAccountView];
-        [, $invoicer] = $this->signedIn([...$invoices, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $invoicer] = $this->signedIn([...$invoices, Permission::MembersPersonView]);
         [, $noPayers] = $this->signedIn($invoices);
         $open = $this->made($invoicer, 'Open invoices', ['state' => 'open'], reportKey: 'invoiceList');
 
         $this->callOperation('POST', '/api/v1/reports/invoiceList/runs', [], $noPayers)->assertStatus(202);
         $this->callOperation('GET', '/api/v1/invoices', null, $noPayers)->assertStatus(403)->assertJsonPath('error.permission', 'members.person.view');
         $this->assertArrayNotHasKey($open, $this->given($noPayers), 'The list of invoices asks to see every payer\'s name, so one who may run its report and not open it is not given its views.');
-        $this->assertArrayHasKey($open, $this->given($this->signedIn([...$invoices, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView])[1]));
+        $this->assertArrayHasKey($open, $this->given($this->signedIn([...$invoices, Permission::MembersPersonView])[1]));
         $this->assertArrayHasKey($open, $this->given($invoicer, mine: true), 'Its maker\'s own listing is as it was.');
     }
 
@@ -195,7 +195,7 @@ final class SavedViewOfAnotherTest extends ReportsTestCase
         $before = $this->stored(SavedView::class)->where('public_id', $viewId)->firstOrFail()->toArray();
 
         $this->callOperationFromRead('PATCH', '/api/v1/savedViews/'.$viewId, ['name' => 'Taken over', 'shared' => false, 'parameters' => []], $owner)
-            ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'members.person.list');
+            ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'members.personList.view');
         $this->assertSame($before, $this->stored(SavedView::class)->where('public_id', $viewId)->firstOrFail()->toArray(), 'Nothing of it changed.');
         $this->callOperationFromRead('DELETE', '/api/v1/savedViews/'.$viewId, null, $owner)->assertStatus(204);
         $this->assertFalse($this->stored(SavedView::class)->where('public_id', $viewId)->exists());

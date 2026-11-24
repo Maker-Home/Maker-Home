@@ -8,7 +8,6 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\Course;
 use App\ApiClient\InvoiceLineType;
 use App\ApiClient\Omitted;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\ApiClient\SetCourseTaxClassRequest;
 use App\ApiClient\TaxClass;
@@ -191,7 +190,7 @@ final readonly class CourseTaxClasses
     private function toSet(?array $current, Request $request): array
     {
         $chosen = FormInput::named($request, self::FIELD);
-        if ($current === null || $chosen === [] || ! $this->access->holds(PermissionKey::MoneyTaxClassEdit)) {
+        if ($current === null || $chosen === [] || ! $this->access->mayCall('setCourseTaxClass')) {
             return [];
         }
         $advisedBy = FormInput::filled($request, self::ADVISED_BY);

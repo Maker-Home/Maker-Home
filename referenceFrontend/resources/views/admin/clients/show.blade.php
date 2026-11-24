@@ -2,7 +2,7 @@
     One client (App\Http\Controllers\Admin\Clients\ShowClient): its name, its id, when it was registered and
     its return addresses. Its actions lead, in the page's header: Edit, which opens the client's form in a modal,
     and Remove, an "are you sure" box that says what stops. Each is drawn disabled, with the kit's sentence,
-    where $mayManage says the person lacks the permission to manage clients. Edit's save redraws the head
+    where the person may not make the call it makes. Edit's save redraws the head
     and the return addresses in place (ShowClient::PARTS); Remove goes on to the list of apps, a page of
     its own. For this site's own client ($ownClient) the page and the box say what stops working
     and that only a system admin, on the server, restores it; $ownAddresses are the return addresses this
@@ -13,10 +13,10 @@
     <div id="clientHead" data-mh-part>
         <x-page-header :title="$client->name" :back="route('admin.clients.index')" back-label="Apps">
             <x-slot:actions>
-                <x-permitted-action :when="$mayManage" label="Edit" testid="changeClient">
+                <x-permitted-action operation="changeClient" label="Edit" testid="changeClient">
                     <a class="btn btn-outline-primary" href="{{ route('admin.clients.edit', ['clientId' => $client->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Clients\ShowClient::PARTS }}" data-testid="changeClient">Edit</a>
                 </x-permitted-action>
-                <x-permitted-action :when="$mayManage" label="Remove the app" testid="removeClient">
+                <x-permitted-action operation="removeClient" label="Remove the app" testid="removeClient">
                     <x-confirm-action id="removeClient" testid="removeClient" label="Remove the app" :title="'Remove '.$client->name.'?'" confirm="Remove" method="delete" page
                                       :action="route('admin.clients.remove', ['clientId' => $client->id])"
                                       :etag="\App\Support\Admin\RecordTags::forForm(request(), null, $client->etag)">

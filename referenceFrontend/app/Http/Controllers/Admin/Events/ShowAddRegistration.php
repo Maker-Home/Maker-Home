@@ -8,12 +8,12 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\CertificationHolding;
 use App\ApiClient\CertificationState;
 use App\ApiClient\CertificationSummary;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Api\OperationPermission;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -104,7 +104,7 @@ final readonly class ShowAddRegistration
         if ($required === []) {
             return [];
         }
-        if (! $this->access->holds(PermissionKey::CertificationsCertificationHoldingView, PermissionKey::CertificationsCertificationHoldingMineView) || ! $this->seesEveryHolding()) {
+        if (! $this->access->mayCall('listPersonCertificationHoldings') || ! $this->seesEveryHolding()) {
             return null;
         }
         $holdings = $this->api->listPersonCertificationHoldings($personId, limit: self::HOLDINGS_READ);
@@ -139,7 +139,7 @@ final readonly class ShowAddRegistration
                 return false;
             }
             foreach ($read->items as $held) {
-                if ($held->permission === PermissionKey::CertificationsCertificationHoldingView->value) {
+                if ($held->permission === OperationPermission::of('listPersonCertificationHoldings')) {
                     return $held->limitedTo === [];
                 }
             }

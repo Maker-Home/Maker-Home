@@ -37,7 +37,7 @@
     </x-slot:scripts>
     <x-page-header title="People">
         <x-slot:actions>
-            <x-permitted-action :when="$mayCreate" label="New person" testid="newPerson"><a class="btn btn-primary" href="{{ route('admin.people.create') }}" data-mh-modal data-mh-page data-testid="newPerson">New person</a></x-permitted-action>
+            <x-permitted-action operation="createPerson" label="New person" testid="newPerson"><a class="btn btn-primary" href="{{ route('admin.people.create') }}" data-mh-modal data-mh-page data-testid="newPerson">New person</a></x-permitted-action>
         </x-slot:actions>
     </x-page-header>
     @include('admin.shared.done')
@@ -55,7 +55,7 @@
                     @if ($filtered)
                         <x-slot:action><a class="btn btn-outline-secondary" href="{{ route('admin.people.index') }}" data-mh-target="{{ \App\Support\Admin\Lists\ListBar::TARGET }}">Show everyone</a></x-slot:action>
                     @else
-                        <x-slot:action><x-permitted-action :when="$mayCreate" label="Add the first person" testid="addFirstPerson"><a class="btn btn-primary" href="{{ route('admin.people.create') }}" data-mh-modal data-mh-page data-testid="addFirstPerson">Add the first person</a></x-permitted-action></x-slot:action>
+                        <x-slot:action><x-permitted-action operation="createPerson" label="Add the first person" testid="addFirstPerson"><a class="btn btn-primary" href="{{ route('admin.people.create') }}" data-mh-modal data-mh-page data-testid="addFirstPerson">Add the first person</a></x-permitted-action></x-slot:action>
                     @endif
                 </x-empty>
                 <x-admin.pager :target="\App\Support\Admin\Lists\ListBar::TARGET" footer :first="$firstPage" label="Pages of people" />

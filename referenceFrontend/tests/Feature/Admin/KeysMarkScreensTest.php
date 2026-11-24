@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin;
 
 use App\ApiClient\PermissionKey;
+use App\Http\Controllers\Admin\Keys\ShowNewIntegrationKey;
 use App\Support\Kit\NoPermission;
 use Psr\Log\LoggerInterface;
 use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\Admin\PermissionsFormAssertions;
 use Tests\Support\MemoryLogger;
 
 /**
@@ -19,6 +21,8 @@ use Tests\Support\MemoryLogger;
  */
 final class KeysMarkScreensTest extends AdminScreenTestCase
 {
+    use PermissionsFormAssertions;
+
     /** A key's value as the API makes one. */
     private const string SECRET = 'mhk_pubfront_s3cretValueShownOnceAndNeverAgain';
 
@@ -105,29 +109,30 @@ final class KeysMarkScreensTest extends AdminScreenTestCase
         $page->assertSee('creates a new key for it on the server')->assertDontSee('mh client');
     }
 
-    public function test_the_new_key_form_says_what_the_mark_lets_a_key_do_before_it_offers_it_beside_the_clients(): void
+    public function test_the_new_key_form_offers_the_mark_once_under_system_and_says_what_it_lets_a_key_do_beside_the_clients(): void
     {
         $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.create', 'system.integrationKey.delete', 'system.integrationKey.edit', 'system.integrationKey.replace']);
-        $this->api->answer('GET', '/api/v1/permissions', 200, A::list(self::catalogueWithTheMark()));
         $this->api->answer('GET', '/api/v1/clients', 200, A::list([A::client('web', 'Members site'), A::client('app', 'Phone app')]));
 
         $page = $this->get('/admin/keys/new');
 
         self::assertAdminPage($page);
+        $html = (string) $page->getContent();
+        $boxes = self::permissionBoxes($html);
+        $this->assertNull($boxes['system.signIn.pass']['withheld']);
+        $this->assertNull($boxes['system.callerAddress.state']['withheld']);
+        $this->assertSame(1, substr_count($html, 'value="system.signIn.pass"'), 'The mark is offered once.');
         $page->assertSeeInOrder([
-            'value="system.callerAddress.state"', '</fieldset>',
+            'data-testid="keyPermissionsGrid"', 'value="system.signIn.pass"',
             'data-testid="keyMark"', 'data-testid="keyMarkWarning"', 'This is for a site that shows its own sign-in page.',
-            'value="system.signIn.pass"', 'name="clientId"', 'None: this key signs nobody in', 'value="'.A::id('web').'"', 'Members site', 'Phone app',
+            'name="clientId"', 'None: this key signs nobody in', 'value="'.A::id('web').'"', 'Members site', 'Phone app',
         ], false);
-        $this->assertSame(1, substr_count((string) $page->getContent(), 'value="system.signIn.pass"'), 'The mark is offered once, beside the clients.');
     }
 
-    public function test_the_mark_is_not_offered_where_no_client_is_registered_or_the_caller_may_not_list_them(): void
+    public function test_the_mark_is_drawn_disabled_with_its_words_where_no_client_is_registered_or_the_caller_may_not_list_them(): void
     {
         $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.create', 'system.integrationKey.delete', 'system.integrationKey.edit', 'system.integrationKey.replace']);
-        $this->api->answer('GET', '/api/v1/permissions', 200, A::list(self::catalogueWithTheMark()));
         $this->api->answer('GET', '/api/v1/clients', 200, A::list([]));
-        $this->api->answer('GET', '/api/v1/permissions', 200, A::list(self::catalogueWithTheMark()));
         $this->api->answer('GET', '/api/v1/clients', 403, A::refusal('permissionMissing', 'You may not see the clients.', permission: 'system.client.view'));
 
         $none = $this->get('/admin/keys/new');
@@ -135,24 +140,14 @@ final class KeysMarkScreensTest extends AdminScreenTestCase
 
         self::assertAdminPage($none);
         $none->assertSee('This is for a site that shows its own sign-in page.')->assertSee('No app is registered yet.')->assertSee('href="http://localhost/admin/clients/new"', false);
-        $none->assertDontSee('value="system.signIn.pass"', false)->assertDontSee('name="clientId"', false)->assertSee('value="system.callerAddress.state"', false);
+        $this->assertSame(ShowNewIntegrationKey::NO_CLIENT, self::permissionBoxes((string) $none->getContent())['system.signIn.pass']['withheld']);
+        $none->assertDontSee('name="clientId"', false);
         self::assertAdminPage($refused);
-        $refused->assertSee('You do not have permission to see the apps')->assertDontSee('value="system.signIn.pass"', false)->assertDontSee('name="clientId"', false);
+        $this->assertSame(NoPermission::WORDS, self::permissionBoxes((string) $refused->getContent())['system.signIn.pass']['withheld']);
+        $refused->assertSee('You do not have permission to see the apps')->assertDontSee('name="clientId"', false);
         $refused->assertDontSee('You may not see the clients.');
         $this->assertMatchesRegularExpression('/<select class="form-select" id="keyClient" disabled[^>]*data-testid="keyClient">/', (string) $refused->getContent());
         $refused->assertSee('<div class="form-hint" id="keyClientHint">'.NoPermission::WORDS.'</div>', false);
-    }
-
-    public function test_a_catalogue_without_the_mark_offers_no_mark_and_asks_for_no_clients(): void
-    {
-        $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.create', 'system.integrationKey.delete', 'system.integrationKey.edit', 'system.integrationKey.replace']);
-        $this->api->answer('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
-
-        $page = $this->get('/admin/keys/new');
-
-        self::assertAdminPage($page);
-        $page->assertDontSee('data-testid="keyMark"', false)->assertDontSee('name="clientId"', false);
-        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/clients'));
     }
 
     public function test_making_a_key_that_signs_people_in_sends_its_client_through_the_reauthentication_and_shows_its_value_once(): void
@@ -185,7 +180,6 @@ final class KeysMarkScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.create', 'system.integrationKey.delete', 'system.integrationKey.edit', 'system.integrationKey.replace']);
         $this->api->answer('POST', '/api/v1/integrationKeys', 400, A::refusal('malformed', 'The key could not be created as sent.', ['clientId' => 'A key that passes on sign-ins names the client it serves.']));
-        $this->api->answer('GET', '/api/v1/permissions', 200, A::list(self::catalogueWithTheMark()));
         $this->api->answer('GET', '/api/v1/clients', 200, A::list([A::client('web', 'Members site')]));
 
         $answer = $this->from('/admin/keys/new')->post('/admin/keys', ['name' => 'Frontend', 'permissions' => self::MARKED, 'clientId' => '', 'expiresAt' => '', 'heartbeatIntervalSeconds' => '']);
@@ -198,7 +192,6 @@ final class KeysMarkScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.create', 'system.integrationKey.delete', 'system.integrationKey.edit', 'system.integrationKey.replace']);
         $this->api->answer('POST', '/api/v1/integrationKeys', 422, A::refusal('unknownReference', 'There is no registered client with that id.', ['clientId' => 'No such client.']));
-        $this->api->answer('GET', '/api/v1/permissions', 200, A::list(self::catalogueWithTheMark()));
         $this->api->answer('GET', '/api/v1/clients', 200, A::list([A::client('web', 'Members site'), A::client('app', 'Phone app')]));
 
         $answer = $this->from('/admin/keys/new')->post('/admin/keys', ['name' => 'Frontend', 'permissions' => self::MARKED, 'clientId' => A::id('app'), 'expiresAt' => '', 'heartbeatIntervalSeconds' => '']);
@@ -207,7 +200,7 @@ final class KeysMarkScreensTest extends AdminScreenTestCase
         $page = $this->get('/admin/keys/new');
         $page->assertSee('No such client.');
         $this->assertMatchesRegularExpression('#<option value="'.A::id('app').'"\s+selected#', (string) $page->getContent());
-        $this->assertMatchesRegularExpression('#value="system\.signIn\.pass"\s+checked#', (string) $page->getContent());
+        $this->assertTrue(self::permissionBoxes((string) $page->getContent())['system.signIn.pass']['checked']);
     }
 
     /**
@@ -218,19 +211,5 @@ final class KeysMarkScreensTest extends AdminScreenTestCase
     private static function markedKey(string $word, string $name, string $clientWord): array
     {
         return ['type' => 'frontend', 'firstParty' => true, 'clientId' => A::id($clientWord)] + A::integrationKey($word, $name, self::MARKED);
-    }
-
-    /**
-     * The short catalogue with stating the caller's address and the mark of a first-party frontend.
-     *
-     * @return list<array<string, mixed>>
-     */
-    private static function catalogueWithTheMark(): array
-    {
-        return [
-            ...A::catalogue(),
-            A::permission('system.callerAddress.state', 'system', 'apart', 'State the address of the person calling through a frontend.'),
-            A::permission('system.signIn.pass', 'system', 'apart', 'Pass on what a person typed to sign in on the frontend\'s own pages.'),
-        ];
     }
 }

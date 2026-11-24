@@ -4,8 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Events;
 
-use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\Area;
 use App\Models\Events\Event;
+use App\Models\People\Person;
 use App\Services\CalendarFeeds\CalendarFeedFiles;
 use App\Services\EventListings\EventListingContent;
 use App\Services\Events\EventsSearchSource;
@@ -29,7 +30,7 @@ final class EventLinksNotPublicTest extends InstructorClassActsTestCase
     {
         [$event, $teacher] = $this->taughtEvent();
         $address = self::ADDRESS.bin2hex(random_bytes(4));
-        [, $admin] = $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView]);
+        [, $admin] = $this->signedIn(self::everyPermissionOf([Area::Events]));
         $hooks = (int) DB::table('hook_outbox')->max('id');
         $this->setLinks($event, [['title' => 'Slides', 'address' => $address]], $admin)->assertStatus(200);
         $registrant = $this->member(null);

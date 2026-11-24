@@ -2,8 +2,8 @@
     The schedule of tasks (App\Http\Controllers\Admin\Jobs\ListScheduledJobs): every built-in task and
     every task a person scheduled, each by its name in words, when it runs in words (a built-in task's as
     it is declared, a scheduled task's by its schedule), its options where it has any, and its last run and last success. A task a person scheduled is taken off the schedule
-    behind an "are you sure" that names it, drawn disabled, with the kit's sentence, where $maySchedule
-    says the person lacks the permission. On a phone each row is a block.
+    behind an "are you sure" that names it, drawn disabled, with the kit's sentence, where the person
+    may not remove it. On a phone each row is a block.
 
     Remove acts in place (public/assets/parts.js): it carries the schedule's page and redraws the schedule
     (ListScheduledJobs::LIST). What it left is said as the notice ($done); its refusal is drawn beside the
@@ -65,7 +65,7 @@
                                 <div class="btn-list flex-nowrap">
                                     <a class="btn btn-outline-secondary btn-sm" href="{{ route('admin.jobs.runs', $job->id === null ? ['job' => $job->job] : ['scheduledJobId' => $job->id]) }}">Runs<span class="visually-hidden"> of {{ $jobName }}</span></a>
                                     @if ($job->id !== null)
-                                        <x-permitted-action :when="$maySchedule" label="Remove" :testid="'remove-'.$job->id" small>
+                                        <x-permitted-action operation="removeScheduledJob" label="Remove" :testid="'remove-'.$job->id" small>
                                             <x-confirm-action :id="'remove-'.$job->id" :testid="'remove-'.$job->id" :label="'Remove'" :title="'Remove '.$jobName.' from the schedule?'" confirm="Remove" small
                                                               :action="route('admin.jobs.remove', ['scheduledJobId' => $job->id])" :target="\App\Http\Controllers\Admin\Jobs\ListScheduledJobs::LIST"
                                                               :etag="$refusedFor === $job->id ? \App\Support\Admin\RecordTags::forForm(request(), null, $job->etag) : $job->etag">

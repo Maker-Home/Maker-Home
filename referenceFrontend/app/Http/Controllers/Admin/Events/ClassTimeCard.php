@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Events;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
+use App\ApiClient\Relationship;
 use App\ApiClient\TimeEntry;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
@@ -19,9 +19,9 @@ use Illuminate\Contracts\Routing\UrlGenerator;
  * instructor at each meeting, as `listEventTimeEntries` answers them and in its order, with the meeting's
  * day, the times it was scheduled for, and when the instructor really started and stopped it, or that a
  * time was not recorded; a row that was corrected is marked so. The card is drawn only for an admin who
- * may read the times, and only where the list gives entries, which it does only for a timed class; each
- * row's Edit only for one who may correct them; the server judges both
- * again. Every page of the list is read, up to {@see MOST_PAGES}.
+ * may call `listEventTimeEntries`, and only where the list gives entries, which it does only for a timed
+ * class; the page draws each row's Edit disabled for one who may not call `correctTimeEntry`; the server
+ * judges both again. Every page of the list is read, up to {@see MOST_PAGES}.
  */
 final readonly class ClassTimeCard
 {
@@ -60,16 +60,17 @@ final readonly class ClassTimeCard
      * card is drawn.
      *
      * @param  string  $eventId  The class.
-     * @return ?array{rows: list<array{day: string, instructor: string, scheduled: string, started: string, ended: string, corrected: bool, edit: string}>, mayCorrect: bool, refused: ?ShownRefusal}
+     * @param  list<Relationship>  $relationships  What the admin is to the class, as its read names them: its instructor reads its times.
+     * @return ?array{rows: list<array{day: string, instructor: string, scheduled: string, started: string, ended: string, corrected: bool, edit: string}>, refused: ?ShownRefusal}
      */
-    public function of(string $eventId): ?array
+    public function of(string $eventId, array $relationships = []): ?array
     {
-        if (! $this->access->holds(PermissionKey::EventsTimeEntryView, PermissionKey::EventsTimeEntryMineView)) {
+        if (! $this->access->mayCallAs('listEventTimeEntries', $relationships)) {
             return null;
         }
         $entries = $this->entries($eventId, null);
         if ($entries instanceof Refusal) {
-            return ['rows' => [], 'mayCorrect' => $this->access->holds(PermissionKey::MoneyTimeEntryCorrect), 'refused' => $this->refusals->forPerson($entries, 'listEventTimeEntries')];
+            return ['rows' => [], 'refused' => $this->refusals->forPerson($entries, 'listEventTimeEntries')];
         }
         if ($entries === []) {
             return null;
@@ -80,7 +81,7 @@ final readonly class ClassTimeCard
             ...self::shown($entry, $zone),
             'corrected' => $entry->correction !== null,
             'edit' => $this->urls->route('admin.events.attendance.timeEntry', ['eventId' => $eventId, 'meetingId' => $entry->meetingId, 'personId' => $entry->instructor->id]),
-        ], $entries), 'mayCorrect' => $this->access->holds(PermissionKey::MoneyTimeEntryCorrect), 'refused' => null];
+        ], $entries), 'refused' => null];
     }
 
     /**

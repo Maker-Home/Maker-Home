@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\People;
 
+use App\ApiClient\AddGuardianRequest;
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
@@ -39,7 +40,7 @@ final readonly class AddGuardian
     public function __invoke(Request $request, string $personId): RedirectResponse
     {
         $input = new PersonInput($request);
-        $added = $this->api->addGuardian($personId, $input->text('guardianPersonId'));
+        $added = $this->api->addGuardian($personId, new AddGuardianRequest($input->text('guardianPersonId')));
         if ($added instanceof Refusal) {
             $find = $input->textOrNone(PersonSearch::FIND);
 

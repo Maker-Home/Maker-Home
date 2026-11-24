@@ -1,16 +1,27 @@
 {{--
     A control that acts, for a person who may lack the permission for it (docs/codingStandards.md, Pages).
-    Where `when` is true it draws its slot, the working control, and nothing else. Where false it draws a
+    `operation` names the call of the API the control makes, by its id: the control works where the person
+    may make that call, as the generated client states its permission, and nowhere else, so no page keys a
+    control by hand; several, as `mergePeople|mergePeopleWithSignIn`, where the control makes whichever of
+    them the person may. `also` names the calls the control needs besides, separated by commas, every one of
+    which the person must be allowed: the search of the roll a control opens before its act (`also="listPeople"`).
+    `relationships` names what the person is to the record the control acts on, as the page read it
+    (`[Relationship::Own]` on their own record, `Relationship::Instructor` on their class), so an operation
+    built in for one of them is allowed as the server would answer it.
+    `when` is a further condition of the page's own, true where it gives none. Where both
+    hold it draws its slot, the working control, and nothing else. Where not it draws a
     button in its place that cannot be pressed, takes no focus and says what it is (`label`) and, as its
     title and as words a screen reader reads after its label, the kit's one sentence, or `words` where a
     page names the permission it lacks. `testid` names the
     control in both states, so a test finds it either way; `small` draws the button of a row, and a class
     given is added to the button's own.
 
-        <x-permitted-action :when="$mayClose" label="Close" testid="close"><button ...>Close</button></x-permitted-action>
+        <x-permitted-action operation="closeRecoveryCase" label="Close" testid="close"><button ...>Close</button></x-permitted-action>
 --}}
-@props(['when', 'label', 'testid', 'small' => false, 'words' => \App\Support\Kit\NoPermission::WORDS])
-@if ($when)
+@props(['operation' => null, 'also' => null, 'relationships' => [], 'when' => true, 'label', 'testid', 'small' => false, 'words' => \App\Support\Kit\NoPermission::WORDS])
+@php($mayCall = static fn (string $one): bool => app(\App\Services\Admin\CurrentPerson::class)->mayCallAs($one, $relationships))
+@php($callable = ($operation === null || array_any(explode('|', $operation), $mayCall)) && ($also === null || array_all(explode(',', $also), $mayCall)))
+@if ($when && $callable)
     {{ $slot }}
 @else
     <button type="button" {{ $attributes->class(['btn', 'btn-outline-secondary', 'btn-sm' => $small]) }} disabled title="{{ $words }}" data-testid="{{ $testid }}">{{ $label }}<span class="visually-hidden">, {{ $words }}</span></button>

@@ -6,7 +6,6 @@ namespace App\Http\Controllers\Admin\Events;
 
 use App\ApiClient\AccessRecordList;
 use App\ApiClient\ApiClient;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\Services\Admin\CurrentPerson;
@@ -20,8 +19,8 @@ use Illuminate\Http\Request;
 /**
  * Who came in on a class's passes, for the Access log card of an event's admin page (docs/design.md
  * EVT-37, `listEventAccessRecords`): every scan of a pass of a registration for it, newest first,
- * {@see PAGE} a page, paged by the API's cursor in {@see CURSOR}. It is read only for an admin the API
- * says may see every registration; for any other the card is drawn disabled. Each row is what the
+ * {@see PAGE} a page, paged by the API's cursor in {@see CURSOR}. It is read only for an admin who may
+ * make that call; for any other the card is drawn disabled. Each row is what the
  * server gives this caller, and the server leaves out a scan whose person the caller may not see.
  *
  * The read asks a recent reauthentication. Where the server asks it, the card says so and offers Show
@@ -45,7 +44,7 @@ final readonly class EventAccessLog
 
     /**
      * @param  ApiClient  $api  The API.
-     * @param  CurrentPerson  $person  Whether the admin may see every registration.
+     * @param  CurrentPerson  $person  Whether the admin may read the log.
      * @param  RefusalsForPeople  $refusals  A refused log as the card shows it.
      * @param  Reauthentications  $reauthentications  The dialog that confirms it is you.
      */
@@ -67,7 +66,7 @@ final readonly class EventAccessLog
      */
     public function of(string $eventId, Request $request): RedirectResponse|array
     {
-        if (! $this->person->holds(PermissionKey::EventsRegistrationViewAll)) {
+        if (! $this->person->mayCall(self::OPERATION)) {
             return ['shown' => false, 'list' => null, 'refused' => null, 'confirmFirst' => false];
         }
         $list = $this->api->listEventAccessRecords($eventId, cursor: FormInput::query($request, self::CURSOR), limit: self::PAGE);

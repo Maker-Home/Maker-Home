@@ -11,13 +11,17 @@ use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
 use App\Support\PublicId;
 use App\Support\Refusal;
+use Tests\Support\Permissions\AnswersEachKey;
+use Tests\Support\Permissions\AnswersOneKey;
 
 /**
  * The permission function for tests: the test says which permissions a person holds, which records each
  * person reaches, and which visibility classes they see of whom. Anything not said is refused.
  */
-final class ScriptedPermissionAnswer implements PermissionAnswer
+final class ScriptedPermissionAnswer implements AnswersOneKey, PermissionAnswer
 {
+    use AnswersEachKey;
+
     /** @var array<string, list<Permission>> Person id to the permissions held. */
     private array $held = [];
 
@@ -68,7 +72,7 @@ final class ScriptedPermissionAnswer implements PermissionAnswer
      * @param  Permission  $permission  What is required.
      */
     #[\Override]
-    public function forOperation(Caller $caller, Permission $permission): true|Refusal
+    public function operationAnswer(Caller $caller, Permission $permission): true|Refusal
     {
         $personId = $caller->personId->value ?? '';
 
@@ -83,7 +87,7 @@ final class ScriptedPermissionAnswer implements PermissionAnswer
      * @param  object  $record  The record the path named.
      */
     #[\Override]
-    public function forRecord(Caller $caller, Permission $permission, object $record): true|Refusal
+    public function recordAnswer(Caller $caller, Permission $permission, object $record): true|Refusal
     {
         return $this->reaches($caller, $permission, $record) ? true : StandardRefusals::notFound();
     }

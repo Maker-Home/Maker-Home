@@ -20,7 +20,7 @@
         <div class="card-header">
             <h2 class="card-title" id="personCertificationsTitle">Certifications</h2>
             <div class="card-actions">
-                <x-permitted-action :when="$mayGrant" label="Grant" testid="grantCertification">
+                <x-permitted-action operation="grantCertification" label="Grant" testid="grantCertification">
                     <a class="btn btn-outline-primary" href="{{ route('admin.people.certifications.create', ['personId' => $personId]) }}" data-mh-modal data-mh-target="personCertifications" data-testid="grantCertification">Grant</a>
                 </x-permitted-action>
             </div>
@@ -41,7 +41,7 @@
                                      :testid="'personCertification'.$loop->index">
                         @if (CertificationWords::revocable($holding))
                             <x-slot:actions>
-                                <x-permitted-action :when="$mayRevoke" label="Revoke" testid="revokeCertification" small>
+                                <x-permitted-action operation="revokeCertificationHolding" label="Revoke" testid="revokeCertification" small>
                                     <a class="btn btn-sm btn-outline-danger" href="{{ route('admin.certificationHoldings.revoke', ['certificationHoldingId' => $holding->id]) }}" data-mh-modal data-mh-target="personCertifications" data-testid="revokeCertification">Revoke<span class="visually-hidden"> {{ $holding->certification->name }}</span></a>
                                 </x-permitted-action>
                             </x-slot:actions>

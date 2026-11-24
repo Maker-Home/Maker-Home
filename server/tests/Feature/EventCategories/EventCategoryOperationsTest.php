@@ -138,7 +138,7 @@ final class EventCategoryOperationsTest extends EventCategoriesTestCase
         $key = ['Idempotency-Key' => 'category-'.$this->unknownId()->value];
         $name = 'Not made '.bin2hex(random_bytes(4));
 
-        $this->callOperationFromRead('POST', '/api/v1/eventCategories', ['name' => $name], [...$member, ...$key])->assertStatus(403)->assertJsonPath('error.permission', 'events.category.manage');
+        $this->callOperationFromRead('POST', '/api/v1/eventCategories', ['name' => $name], [...$member, ...$key])->assertStatus(403)->assertJsonPath('error.permission', 'events.eventCategory.create');
         $this->callOperationFromRead('POST', '/api/v1/eventCategories', ['name' => $name], $key)->assertStatus(401);
         $this->callOperationFromRead('PATCH', "/api/v1/eventCategories/{$category->id}", ['name' => 'Changed'], $member)->assertStatus(403);
         $this->callOperationFromRead('DELETE', "/api/v1/eventCategories/{$category->id}", headers: $member)->assertStatus(403);

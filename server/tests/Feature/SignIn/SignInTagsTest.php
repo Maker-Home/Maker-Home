@@ -95,7 +95,7 @@ final class SignInTagsTest extends KeyActsTestCase
     public function test_a_change_of_a_persons_sign_in_address_made_for_them_takes_no_tag_as_it_changes_nothing_of_them_until_confirmed(): void
     {
         [, $as] = $this->signedIn(self::WRITER);
-        $other = $this->other ??= $this->signedIn([...self::WRITER, Permission::MembersPersonEdit, Permission::MembersPersonSendEmailConfirmationLink])[1];
+        $other = $this->other ??= $this->signedIn([...self::WRITER, Permission::MembersPersonEdit])[1];
         $read = '/api/v1/people/'.$this->people->withSignIn()->public_id;
         $asked = count($this->confirmations->asked);
         $this->callOperation('PATCH', $read, ['displayName' => 'Renamed '.bin2hex(random_bytes(3))], $this->withTagOf($read, $other))->assertStatus(200);
@@ -111,7 +111,7 @@ final class SignInTagsTest extends KeyActsTestCase
      */
     private function writes(): array
     {
-        $other = $this->other ??= $this->signedIn([...self::WRITER, Permission::MembersPersonEdit, Permission::MembersPersonSendEmailConfirmationLink])[1];
+        $other = $this->other ??= $this->signedIn([...self::WRITER, Permission::MembersPersonEdit])[1];
         $client = fn (): string => '/api/v1/clients/'.$this->callers->client()['client']->public_id;
         $renameClient = function (string $read) use ($other): void {
             $this->callOperation('PATCH', $read, ['name' => 'Renamed '.bin2hex(random_bytes(3))], $this->withTagOf($read, $other))->assertStatus(200);

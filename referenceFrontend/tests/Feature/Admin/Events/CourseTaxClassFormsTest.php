@@ -108,13 +108,13 @@ final class CourseTaxClassFormsTest extends EventsScreenTestCase
     }
 
     /**
-     * Sign in an admin who reads and manages courses, with the tax table's permission given.
+     * Sign in an admin who reads and manages courses and reads the tax table, with the tax table's permission given.
      *
      * @param  PermissionKey  $tax  What they may do with the tax table.
      */
     private function managing(PermissionKey $tax = PermissionKey::MoneyTaxClassEdit): void
     {
-        $this->holding(PermissionKey::EventsCourseView, PermissionKey::EventsCourseMineView, PermissionKey::EventsCourseCreate, PermissionKey::EventsCourseDelete, PermissionKey::EventsCourseEdit, PermissionKey::EventsCourseInstructorCreate, PermissionKey::EventsCourseInstructorDelete, $tax);
+        $this->holding(PermissionKey::EventsCourseView, PermissionKey::EventsCourseMineView, PermissionKey::EventsCourseCreate, PermissionKey::EventsCourseDelete, PermissionKey::EventsCourseEdit, PermissionKey::EventsCourseInstructorCreate, PermissionKey::EventsCourseInstructorDelete, $tax, PermissionKey::MoneyTaxTableView);
         $this->scriptChoices();
     }
 
@@ -239,7 +239,7 @@ final class CourseTaxClassFormsTest extends EventsScreenTestCase
 
     public function test_a_classs_form_draws_its_courses_classes_read_only(): void
     {
-        $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::MoneyTaxClassEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
+        $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::MoneyTaxClassEdit, PermissionKey::MoneyTaxTableView, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->scriptChoices();
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed());
         $this->api->answer('GET', '/api/v1/courses/'.self::COURSE, 200, self::taxedCourse());
@@ -256,7 +256,7 @@ final class CourseTaxClassFormsTest extends EventsScreenTestCase
 
     public function test_a_classs_form_whose_course_sets_nothing_apart_reads_no_table(): void
     {
-        $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::MoneyTaxClassEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
+        $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::MoneyTaxClassEdit, PermissionKey::MoneyTaxTableView, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->scriptChoices();
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed());
         $this->api->answer('GET', '/api/v1/courses/'.self::COURSE, 200, self::taxedCourse(['taxClasses' => []]));

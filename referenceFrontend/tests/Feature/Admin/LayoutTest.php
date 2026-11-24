@@ -19,8 +19,16 @@ final class LayoutTest extends AdminScreenTestCase
     /** The permissions of several screens, in several groups of the menu. */
     private const array MANY = [
         'members.person.identify', 'members.personList.view', 'members.membership.view', 'members.referral.view', 'members.plan.view', 'system.role.view', 'system.setting.view',
-        'system.job.view', 'system.scheduledJob.view', 'system.logEntry.view', 'system.auditEntry.view', 'system.pluginFault.view', 'system.pluginSetting.view',
+        'system.job.view', 'system.scheduledJob.view', 'system.logEntry.view', 'system.auditEntry.view', 'system.plugin.view', 'system.pluginFault.view', 'system.pluginSetting.view',
     ];
+
+    #[\Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+        // The Roles page these tests draw counts each role's permissions by the catalogue's areas.
+        $this->api->fallback('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
+    }
 
     public function test_an_admin_page_names_the_organization_as_the_api_answers_it_read_once(): void
     {
@@ -188,7 +196,7 @@ final class LayoutTest extends AdminScreenTestCase
 
         $this->get('/admin/roles')->assertOk();
 
-        $this->assertSame(['/api/v1/roles', '/api/v1/tokens/current', '/api/v1/organization'], array_column($this->api->calls, 'path'));
+        $this->assertSame(['/api/v1/roles', '/api/v1/permissions', '/api/v1/tokens/current', '/api/v1/organization'], array_column($this->api->calls, 'path'), 'The frame asks who is calling and the organization; the page reads the roles and the catalogue it counts them by.');
     }
 
     public function test_the_member_frame_asks_who_is_calling_the_organization_and_their_open_payment_cases_for_the_banner_and_nothing_else(): void

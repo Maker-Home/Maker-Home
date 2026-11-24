@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
-use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\Jobs\JobQueueList;
 use App\Http\Controllers\Admin\Jobs\ScheduledJobRunList;
 use App\Support\Admin\AdminMenu;
@@ -30,7 +29,7 @@ final class AdminJobsServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('Jobs', 'admin.jobs', 60, PermissionKey::SystemJobView))->in(AdminMenuGroup::System));
+            $menu->add((new AdminMenuEntry('Jobs', 'admin.jobs', 60, 'listScheduledJobs'))->in(AdminMenuGroup::System));
         });
         $this->callAfterResolving(ListRegistry::class, static function (ListRegistry $lists): void {
             $lists->add(JobQueueList::declaration());

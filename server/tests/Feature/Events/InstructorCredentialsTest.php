@@ -47,10 +47,10 @@ final class InstructorCredentialsTest extends EventsTestCase
         $key = new Caller(CredentialType::IntegrationKey, integrationKeyId: $this->unknownId());
 
         foreach (['a link' => $link, 'a hand-over' => $handOver, 'a key alone' => $key] as $what => $caller) {
-            $answer = $this->answers->forRecord($caller, Permission::EventsAttendanceTake, $own);
+            $answer = $this->answers->forRecord($caller, Permission::EventsEventMineSubmitAttendance, $own);
             $this->assertInstanceOf(Refusal::class, $answer, $what);
             $this->assertNotSame('secondFactorNeeded', $answer->code->value, $what.' is told nothing of a second factor.');
-            $this->assertSame([], $this->taught->offered($caller, Permission::EventsAttendanceTake, [$own]), $what);
+            $this->assertSame([], $this->taught->offered($caller, Permission::EventsEventSubmitAttendance, [$own]), $what);
         }
     }
 
@@ -60,7 +60,7 @@ final class InstructorCredentialsTest extends EventsTestCase
         $teacher = $this->people->withSignIn();
         $this->teach($own, [$teacher]);
 
-        $answer = $this->answers->forRecord($this->callers->caller($teacher, secondFactor: false), Permission::EventsAttendanceTake, $own);
+        $answer = $this->answers->forRecord($this->callers->caller($teacher, secondFactor: false), Permission::EventsEventMineSubmitAttendance, $own);
 
         $this->assertInstanceOf(Refusal::class, $answer);
         $this->assertSame('secondFactorNeeded', $answer->code->value);
@@ -74,22 +74,22 @@ final class InstructorCredentialsTest extends EventsTestCase
         $other = $this->aClass(5);
         $teacher = $this->people->withSignIn();
         $this->teach($own, [$teacher]);
-        [$admin] = $this->signedIn([Permission::EventsEventSubmitAttendance, Permission::EventsEventAttendanceEdit, Permission::EventsEventCheckInDelete, Permission::EventsEventCheckInEdit]);
+        [$admin] = $this->signedIn([Permission::EventsEventSubmitAttendance]);
 
-        $this->assertSame([$own], $this->taught->offered($this->callers->caller($teacher), Permission::EventsAttendanceTake, [$own, $other]));
-        $this->assertSame([], $this->taught->offered($this->callers->caller($teacher, secondFactor: false), Permission::EventsAttendanceTake, [$own, $other]));
-        $this->assertSame([$own], $this->taught->offered($this->callers->personalTokenCaller($teacher), Permission::EventsAttendanceTake, [$own, $other]), 'A personal token of the teacher, who has a factor set up.');
-        $this->assertSame([$own, $other], $this->taught->offered($this->callers->caller($admin), Permission::EventsAttendanceTake, [$own, $other]));
-        $this->assertSame([], $this->taught->offered($this->callers->caller($this->people->withSignIn()), Permission::EventsAttendanceTake, [$own, $other]));
+        $this->assertSame([$own], $this->taught->offered($this->callers->caller($teacher), Permission::EventsEventSubmitAttendance, [$own, $other]));
+        $this->assertSame([], $this->taught->offered($this->callers->caller($teacher, secondFactor: false), Permission::EventsEventSubmitAttendance, [$own, $other]));
+        $this->assertSame([$own], $this->taught->offered($this->callers->personalTokenCaller($teacher), Permission::EventsEventSubmitAttendance, [$own, $other]), 'A personal token of the teacher, who has a factor set up.');
+        $this->assertSame([$own, $other], $this->taught->offered($this->callers->caller($admin), Permission::EventsEventSubmitAttendance, [$own, $other]));
+        $this->assertSame([], $this->taught->offered($this->callers->caller($this->people->withSignIn()), Permission::EventsEventSubmitAttendance, [$own, $other]));
     }
 
     public function test_the_answer_for_a_list_stamps_no_role_as_used(): void
     {
         $own = $this->aClass();
-        [$admin] = $this->signedIn([Permission::EventsEventSubmitAttendance, Permission::EventsEventAttendanceEdit, Permission::EventsEventCheckInDelete, Permission::EventsEventCheckInEdit]);
+        [$admin] = $this->signedIn([Permission::EventsEventSubmitAttendance]);
         $before = DB::table('role_grant_uses')->count();
 
-        $this->assertSame([$own], $this->taught->offered($this->callers->caller($admin), Permission::EventsAttendanceTake, [$own]));
+        $this->assertSame([$own], $this->taught->offered($this->callers->caller($admin), Permission::EventsEventSubmitAttendance, [$own]));
 
         $this->assertSame($before, DB::table('role_grant_uses')->count());
     }

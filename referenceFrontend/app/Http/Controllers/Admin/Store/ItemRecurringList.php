@@ -6,7 +6,6 @@ namespace App\Http\Controllers\Admin\Store;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\MembershipBiller;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\RecurringItemList;
 use App\ApiClient\RecurringItemState;
 use App\ApiClient\Refusal;
@@ -57,7 +56,7 @@ final readonly class ItemRecurringList
         foreach (MembershipBiller::cases() as $biller) {
             $billers[$biller->value] = BillerSwitchWords::biller($biller);
         }
-        $membership = PermissionKey::MembersMembershipView;
+        $membership = 'listMemberships';
 
         return new ListDeclaration(
             routeName: self::ROUTE,

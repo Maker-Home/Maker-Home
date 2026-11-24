@@ -9,7 +9,6 @@ use App\ApiClient\Capability;
 use App\ApiClient\CurrentToken;
 use App\ApiClient\MailingListView;
 use App\ApiClient\MailingListViewList;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\PluginList;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
@@ -66,9 +65,9 @@ final readonly class ShowBroadcastForm
             }
         }
         $token = $this->access->token();
-        $readsLists = $this->access->holds(PermissionKey::MessagesMailingListView) && $token instanceof CurrentToken && $token->rolePowersLive;
+        $readsLists = $this->access->mayCall('readMailingList') && $token instanceof CurrentToken && $token->rolePowersLive;
         $lists = $readsLists ? $this->api->listMailingLists(limit: self::MOST) : null;
-        $transports = $this->access->holds(PermissionKey::SystemPluginView)
+        $transports = $this->access->mayCall('listPlugins')
             ? $this->api->listPlugins(Capability::MessageTransportInterface, null, null, self::MOST)
             : null;
 

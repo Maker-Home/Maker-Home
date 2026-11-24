@@ -8,7 +8,7 @@
     view's form, such as one that holds a filter the person may not use, is shown above the bar. $filtered says
     whether anything is set, and $kept and $cursor are the address's filters and page, for the pager.
     New course opens its form in a modal, whose save leads to the new course's page, so it is a page
-    of its own, and is drawn disabled for a person who may not manage courses ($mayManage).
+    of its own, and is drawn disabled for a person who may not call createCourse.
 --}}
 @use('App\Http\Controllers\Admin\Courses\CourseWords')
 @php
@@ -22,7 +22,7 @@
     <x-page-header title="Courses">
         A course is what its classes are created from: a description, default prices, duration and seats, and who may attend by age. A class keeps what it took from its course.
         <x-slot:actions>
-            <x-permitted-action :when="$mayManage" label="New course" testid="newCourse">
+            <x-permitted-action operation="createCourse" label="New course" testid="newCourse">
                 <a class="btn btn-primary" href="{{ route('admin.courses.create') }}" data-mh-modal data-mh-page data-testid="newCourse">New course</a>
             </x-permitted-action>
         </x-slot:actions>
@@ -45,7 +45,7 @@
                     <x-empty icon="calendar-event" testid="noCourses">
                         No course yet. Create one, and its classes can then be created from it.
                         <x-slot:action>
-                            <x-permitted-action :when="$mayManage" label="New course" testid="newCourseEmpty">
+                            <x-permitted-action operation="createCourse" label="New course" testid="newCourseEmpty">
                                 <a class="btn btn-outline-primary" href="{{ route('admin.courses.create') }}" data-mh-modal data-mh-page data-testid="newCourseEmpty">New course</a>
                             </x-permitted-action>
                         </x-slot:action>

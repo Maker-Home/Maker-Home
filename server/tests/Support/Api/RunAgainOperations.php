@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Support\Api;
 
-use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
@@ -20,9 +19,9 @@ use App\Support\Api\OperationDeclarations;
 use App\Support\Api\PathRecords;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\Facades\Route;
-use Tests\Support\Api\Operations\RenameHeldThing;
-use Tests\Support\Api\Operations\RenameThing;
-use Tests\Support\Api\Operations\RunAgainScript;
+use Tests\Support\Api\People\RenameHeldThing;
+use Tests\Support\Api\People\RenameThing;
+use Tests\Support\Api\People\RunAgainScript;
 
 /**
  * The operation that renames a thing of the audit tests ({@see RenameThing}), registered as a part registers
@@ -52,7 +51,7 @@ final class RunAgainOperations
         $paths->register('heldThingId', static fn (): HeldThingPathResolver => new HeldThingPathResolver);
         $paths->registerAnswer('heldThingId', static fn (): HeldThingLockAnswer => new HeldThingLockAnswer($script));
         $declarations = [
-            CheckPermission::using(Permission::MembersPersonUpdate),
+            CheckPermission::byPath(resource: 'person'),
             RateLimit::using(RateLimitClass::Admin),
             CheckReauthentication::using($reauthentication),
             CheckScope::using(TokenScope::Everything),

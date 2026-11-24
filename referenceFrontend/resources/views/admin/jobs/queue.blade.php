@@ -6,7 +6,7 @@
     Clear all. $items is null where the API refused, with $listRefusal then, shown above the tasks. $kept
     is the address's filters, for the pager. Each task is shown by its type in words, and its status by
     App\Support\Admin\JobWords, as the bar's choices are. A failed task can be tried again, drawn disabled,
-    with the kit's sentence, where $mayRetry says the person lacks the permission, and See the log leads to
+    with the kit's sentence, where the person may not try it again, and See the log leads to
     its lines in the system log.
 
     Try again acts in place (public/assets/parts.js): it carries the list's filters, its page and its open
@@ -63,7 +63,7 @@
                                 </td>
                                 <td>
                                     @if ($itemState === 'failed')
-                                        <x-permitted-action :when="$mayRetry" label="Try again" :testid="'retry-'.$item->id" small>
+                                        <x-permitted-action operation="retryJobQueueItem" label="Try again" :testid="'retry-'.$item->id" small>
                                             <form method="post" action="{{ route('admin.jobs.retry', ['jobQueueItemId' => $item->id]) }}" data-mh-target="{{ \App\Support\Admin\Lists\ListBar::RESULTS }}">
                                                 @csrf
                                                 @foreach ($carried as $field => $value)

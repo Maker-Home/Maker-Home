@@ -4,109 +4,67 @@ declare(strict_types=1);
 
 namespace App\Support\Admin\Roles;
 
-use App\ApiClient\Area;
-use App\ApiClient\Level;
 use App\ApiClient\PermissionKey;
-use App\ApiClient\RoleLevels;
-use App\ApiClient\RoleLevelsInput;
-use App\ApiClient\UnexpectedAnswer;
+use App\ApiClient\Role;
 use App\Support\Admin\FormInput;
-use App\Support\Api\ShownRefusal;
 use Illuminate\Http\Request;
+use Illuminate\Support\HtmlString;
 
 /**
- * The role form's levels as the API takes them (docs/design.md PRM-3): one level for each area, chosen
- * from the four the catalogue names. The form offers only those, so a level that is missing or not one
- * of them was not sent from the form, and is refused here as malformed, naming its field.
+ * The permissions a form that sets them sends, as the API takes them (docs/design.md PRM-3): a list of
+ * single permissions, each its key, ticked in the permissions component. A role's form, a certification's
+ * form and a new key's form send them under one field, a list, and nothing is sent for a cell or a tick:
+ * the component sends the single permissions under it.
  */
 final class RoleForm
 {
-    /** The form's field that holds a level for each area, by the area's key. */
-    public const string LEVELS = 'levels';
-
-    /** The form's field that holds the permissions that stand apart, ticked. */
-    public const string APART = 'permissionsApart';
+    /** The form's field that holds the single permissions ticked, as a list. */
+    public const string PERMISSIONS = 'permissions';
 
     /**
-     * Whether the role has all permissions: it carries the global admin permission, which the server
-     * answers as every permission whatever the role's levels (docs/design.md D295). The page then shows
-     * that, and offers no level or other extra permission for change, since none of them would narrow it.
+     * Whether a list of permissions carries All permissions: the global admin permission, which the server
+     * answers as every permission, any added later included (docs/design.md D295).
      *
-     * @param  list<string>  $permissionsApart  The keys of the permissions apart the role carries.
+     * @param  list<string>  $permissions  The keys.
      */
-    public static function hasAllPermissions(array $permissionsApart): bool
+    public static function hasAllPermissions(array $permissions): bool
     {
-        return in_array(PermissionKey::SystemGlobalAdmin->value, $permissionsApart, true);
+        return in_array(PermissionKey::SystemGlobalAdmin->value, $permissions, true);
     }
 
     /**
-     * The levels the form sent.
+     * The permissions the form sent, each once, in the order sent.
      *
      * @param  Request  $request  The form.
+     * @return list<string>
      */
-    public static function levels(Request $request): RoleLevelsInput|ShownRefusal
+    public static function permissions(Request $request): array
     {
-        $sent = FormInput::named($request, self::LEVELS);
-        $levels = [];
-        foreach (Area::cases() as $area) {
-            $level = Level::tryFrom($sent[$area->value] ?? '');
-            if ($level === null) {
-                return new ShownRefusal('malformed', 'Choose a level for each area.', [self::LEVELS.'.'.$area->value => 'Choose one of the levels.']);
-            }
-            $levels[$area->value] = $level;
-        }
-
-        return new RoleLevelsInput(
-            members: $levels[Area::Members->value],
-            money: $levels[Area::Money->value],
-            events: $levels[Area::Events->value],
-            certifications: $levels[Area::Certifications->value],
-            access: $levels[Area::Access->value],
-            messages: $levels[Area::Messages->value],
-            reports: $levels[Area::Reports->value],
-            system: $levels[Area::System->value],
-        );
+        return array_values(array_unique(FormInput::values($request, self::PERMISSIONS)));
     }
 
     /**
-     * What the role form cannot draw: the first area whose level the client does not know, which the form
-     * would otherwise show as no choice and save as none.
+     * What a role's form draws at the right of each opened permission: a chip for each other role that
+     * holds it, by the permission's key. A role with All permissions holds every one.
      *
-     * @param  RoleLevels  $levels  The role's levels.
-     * @return ?UnexpectedAnswer Null when the client knows every level.
+     * @param  list<Role>  $roles  The roles, as `listRoles` answers them.
+     * @param  ?string  $except  The role the form is of, which is left out; null for a new role.
+     * @param  list<string>  $keys  Every key the form draws.
+     * @return array<string, HtmlString>
      */
-    public static function unknownLevel(RoleLevels $levels): ?UnexpectedAnswer
+    public static function chips(array $roles, ?string $except, array $keys): array
     {
-        foreach (Area::cases() as $area) {
-            $level = self::levelIn($levels, $area);
-            if (Level::tryFrom($level) === null) {
-                return new UnexpectedAnswer("The role's level in {$area->value} is '{$level}', which the role form does not know.");
+        $holders = [];
+        foreach ($roles as $role) {
+            if ($role->id === $except) {
+                continue;
+            }
+            $held = self::hasAllPermissions($role->permissions) ? $keys : $role->permissions;
+            foreach ($held as $key) {
+                $holders[$key][] = '<span class="badge bg-secondary-lt" data-testid="roleChip">'.e($role->name).'</span>';
             }
         }
 
-        return null;
-    }
-
-    /**
-     * The level a role has in one area.
-     *
-     * @param  RoleLevels  $levels  The role's levels.
-     * @param  Area  $area  The area.
-     * @return string The level's value, or the value as the API gave it where the client does not know it.
-     */
-    public static function levelIn(RoleLevels $levels, Area $area): string
-    {
-        $level = match ($area) {
-            Area::Members => $levels->members,
-            Area::Money => $levels->money,
-            Area::Events => $levels->events,
-            Area::Certifications => $levels->certifications,
-            Area::Access => $levels->access,
-            Area::Messages => $levels->messages,
-            Area::Reports => $levels->reports,
-            Area::System => $levels->system,
-        };
-
-        return $level instanceof Level ? $level->value : $level;
+        return array_map(static fn (array $chips): HtmlString => new HtmlString(implode(' ', $chips)), $holders);
     }
 }

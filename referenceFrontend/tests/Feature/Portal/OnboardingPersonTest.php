@@ -114,7 +114,7 @@ final class OnboardingPersonTest extends PortalTestCase
     {
         return ['id' => A::id('orientation'), 'etag' => '"r748e59a7a8ff484c13e6951266ee7c38"', 'name' => 'Orientation', 'description' => '', 'area' => null, 'validityDays' => null, 'validityAppliesFrom' => null,
             'renewalOpensDays' => 60, 'renewableDaysAfterExpiry' => 90, 'renewalMethods' => [], 'course' => null, 'refresherCourse' => null,
-            'grantedByHand' => true, 'removesFromCourseChannel' => false, 'levels' => ['members' => 'none', 'money' => 'none', 'events' => 'none', 'certifications' => 'none', 'access' => 'none', 'messages' => 'none', 'reports' => 'none', 'system' => 'none'], 'permissionsApart' => [], 'permissionsWithin' => 'everywhere', 'documents' => [], 'requirements' => [], 'retiredAt' => null, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT];
+            'grantedByHand' => true, 'removesFromCourseChannel' => false, 'permissions' => [], 'permissionsWithin' => 'everywhere', 'documents' => [], 'requirements' => [], 'retiredAt' => null, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT];
     }
 
     /**
@@ -330,12 +330,12 @@ final class OnboardingPersonTest extends PortalTestCase
     public function test_for_a_caller_not_shown_ages_the_question_is_not_asked_up_front_and_is_asked_after_age_needed(): void
     {
         $unshown = array_diff_key(self::newMember([self::agreement(false)], fields: ['dateOfBirth' => null]), ['under18' => true]);
-        $this->scriptPage($unshown, permissions: [...self::ONBOARDS, 'members.dateOfBirth.edit', 'members.legalName.edit']);
+        $this->scriptPage($unshown, permissions: [...self::ONBOARDS, 'members.person.edit', 'members.dateOfBirth.edit', 'members.legalName.edit']);
         $before = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ShowOnboardingPerson::STEPS);
 
         $this->api->answer('POST', self::PERSON.'/signatureRequests', 422, A::refusal('ageNeeded', 'Say whether Sam is 18 or older, or under 18, first.'));
         $this->call('POST', self::PAGE.'/signatureRequests', ['delivery' => 'code', 'documentId' => 'releasexxxxxxxxxxxxxxx', 'idempotencyKey' => str_repeat('c', 32)], [], [], InPlace::pressed(ShowOnboardingPerson::CODE_AND_STEPS, 'http://localhost'.self::PAGE));
-        $this->scriptPage($unshown, permissions: [...self::ONBOARDS, 'members.dateOfBirth.edit', 'members.legalName.edit']);
+        $this->scriptPage($unshown, permissions: [...self::ONBOARDS, 'members.person.edit', 'members.dateOfBirth.edit', 'members.legalName.edit']);
         $after = InPlace::part((string) $this->get(self::PAGE, InPlace::read(ShowOnboardingPerson::CODE_AND_STEPS))->assertOk()->getContent(), ShowOnboardingPerson::STEPS);
 
         $this->assertStringNotContainsString('18 or older?', $before);

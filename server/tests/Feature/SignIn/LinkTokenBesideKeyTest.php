@@ -40,13 +40,13 @@ final class LinkTokenBesideKeyTest extends PermissionsTestCase
         $subjects->issue($beside, $subject);
 
         $this->assertTrue($answers->forRecord($key, Permission::MembersPersonView, $other), 'The key alone reaches the other person.');
-        $this->assertTrue($answers->forOperation($key, Permission::SystemRateLimitView), 'The key alone holds what it was given.');
+        $this->assertTrue($answers->forOperation($key, Permission::SystemSecurityEventView), 'The key alone holds what it was given.');
 
-        $this->assertRefusedWith('permissionMissing', $answers->forOperation($beside, Permission::SystemRateLimitView));
+        $this->assertRefusedWith('permissionMissing', $answers->forOperation($beside, Permission::SystemSecurityEventView));
         $this->assertRefusedWith('permissionMissing', $answers->forOperation($beside, Permission::MembersPersonView));
         $this->assertTrue($answers->forOperation($beside, Permission::MoneyInvoiceView, Permission::MoneyInvoiceMineView));
-        $this->assertTrue($answers->forRecord($beside, Permission::MoneyInvoiceView, Permission::MoneyInvoiceMineView, $subject), 'It reaches its subject.');
-        $this->assertNotTrue($answers->forRecord($beside, Permission::MoneyInvoiceView, Permission::MoneyInvoiceMineView, $other), 'It reaches nothing the key reaches.');
+        $this->assertTrue($answers->forRecord($beside, [Permission::MoneyInvoiceView, Permission::MoneyInvoiceMineView], $subject), 'It reaches its subject.');
+        $this->assertNotTrue($answers->forRecord($beside, [Permission::MoneyInvoiceView, Permission::MoneyInvoiceMineView], $other), 'It reaches nothing the key reaches.');
         $this->assertNotTrue($answers->forRecord($beside, Permission::MembersPersonView, $other));
         $this->assertSame([], $answers->visibleClasses($beside, $other->publicId()), 'It sees nothing of the other person.');
     }

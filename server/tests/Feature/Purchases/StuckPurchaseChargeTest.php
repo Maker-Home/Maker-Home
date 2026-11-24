@@ -23,7 +23,7 @@ final class StuckPurchaseChargeTest extends PurchasesTestCase
     public function test_an_admin_reads_a_stuck_charge_with_no_payer_and_a_member_is_answered_as_for_none(): void
     {
         [$started, $charge] = $this->stuck();
-        [, $admin] = $this->signedIn([Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $admin] = $this->signedIn([Permission::MoneyAccountView, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         [, $member] = $this->signedIn();
 
         $this->callOperation('GET', '/api/v1/charges/'.$charge->public_id, null, $admin)->assertStatus(200)
@@ -38,7 +38,7 @@ final class StuckPurchaseChargeTest extends PurchasesTestCase
     public function test_a_stuck_charge_with_no_payer_settled_as_taken_places_the_purchase(): void
     {
         [$started, $charge] = $this->stuck();
-        [, $as] = $this->signedIn([Permission::MoneyChargeSettle, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $as] = $this->signedIn([Permission::MoneyChargeSettle, Permission::MoneyAccountView, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $this->reauthentications->given = true;
 
         $answer = $this->callOperationFromRead('POST', $this->path($charge), ['outcome' => 'taken', 'companyReference' => 'fake-ch-found-by-hand', 'takenOn' => $this->ledgerRows->day(0)], [...$as, 'Idempotency-Key' => 'hand-'.$this->unknownId()->value])
@@ -55,7 +55,7 @@ final class StuckPurchaseChargeTest extends PurchasesTestCase
     public function test_a_stuck_charge_with_no_payer_settled_as_not_taken_fails_and_the_purchase_runs_out(): void
     {
         [$started, $charge] = $this->stuck();
-        [, $as] = $this->signedIn([Permission::MoneyChargeSettle, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $as] = $this->signedIn([Permission::MoneyChargeSettle, Permission::MoneyAccountView, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $this->reauthentications->given = true;
 
         $this->callOperationFromRead('POST', $this->path($charge), ['outcome' => 'notTaken'], [...$as, 'Idempotency-Key' => 'hand-'.$this->unknownId()->value])

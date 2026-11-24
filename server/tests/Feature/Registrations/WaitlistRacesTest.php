@@ -56,7 +56,7 @@ final class WaitlistRacesTest extends WaitlistTestCase
         [$event, [$registration]] = $this->fullClass();
         // The job runs in a process of its own, which reads the organization's settings and not this test's, so the
         // event states its own way.
-        [, $admin] = $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView]);
+        [, $admin] = $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView]);
         $this->callOperationFromRead('PATCH', '/api/v1/events/'.$event->public_id, ['waitlistMode' => 'inTurn'], [...$admin, 'Idempotency-Key' => 'change-'.$this->unknownId()->value])->assertStatus(200);
         $id = (string) $this->join($event, $this->visitor())->assertStatus(201)->json('id');
         $this->cancelOne($registration);

@@ -5,10 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Queues;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
-use App\Services\Admin\CurrentPerson;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
 
@@ -24,13 +22,11 @@ final readonly class ShowSecurityEvent
 {
     /**
      * @param  ApiClient  $api  The API.
-     * @param  CurrentPerson  $access  What the person may do.
      * @param  AdminAnswers  $pages  The page for a refusal.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
         private ApiClient $api,
-        private CurrentPerson $access,
         private AdminAnswers $pages,
         private Factory $views,
     ) {}
@@ -49,7 +45,6 @@ final readonly class ShowSecurityEvent
 
         return new Response($this->views->make('admin.queues.securityEvent', [
             'event' => $event,
-            'mayBlock' => $this->access->holds(PermissionKey::SystemAddressBlock),
         ])->render());
     }
 }

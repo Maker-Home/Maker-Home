@@ -36,8 +36,8 @@ final class StoreScreensTest extends AdminScreenTestCase
     private const string UNIT_TAG = '"r9a8b7c6d5e4f30211203f4e5d6c7b8a9"';
 
     /** Every permission of the Store's pages. */
-    private const array ALL = ['members.item.create', 'members.item.edit', 'members.itemUnit.view', 'members.itemUnit.confirmEmpty', 'members.itemUnit.create', 'members.itemUnit.delete', 'members.itemUnit.edit', 'members.itemWaitlistEntry.view', 'members.recurringItem.view',
-        'members.recurringItem.take', 'money.taxTable.view', 'money.taxClass.edit'];
+    private const array ALL = ['members.item.create', 'members.item.edit', 'members.itemUnit.view', 'members.itemUnit.edit', 'members.itemUnit.create', 'members.itemUnit.delete', 'members.itemUnit.edit', 'members.itemWaitlistEntry.view', 'members.recurringItem.view',
+        'money.taxTable.view', 'money.taxClass.edit'];
 
     #[\Override]
     protected function setUp(): void
@@ -195,12 +195,12 @@ final class StoreScreensTest extends AdminScreenTestCase
         AdminTestCase::assertControlDisabled($page, 'editItem');
     }
 
-    public function test_a_role_without_any_of_the_store_permissions_is_shown_no_entry(): void
+    public function test_a_role_without_any_of_the_store_permissions_is_still_led_to_the_store_whose_list_is_public(): void
     {
         $this->signInHolding(['members.person.identify', 'members.personList.view']);
         $this->api->answer('GET', '/api/v1/documents', 200, A::list([]));
 
-        $this->get('/admin/documents')->assertDontSee('href="http://localhost/admin/store"', false);
+        $this->get('/admin/documents')->assertSee('href="http://localhost/admin/store"', false);
     }
 
     public function test_a_refused_list_is_shown_in_the_apis_words(): void
@@ -583,7 +583,7 @@ final class StoreScreensTest extends AdminScreenTestCase
 
     public function test_adding_a_unit_sends_its_number_and_where_it_is_and_goes_back_to_the_item(): void
     {
-        $this->signInHolding(['members.itemUnit.confirmEmpty', 'members.itemUnit.create', 'members.itemUnit.delete', 'members.itemUnit.edit']);
+        $this->signInHolding(['members.itemUnit.edit', 'members.itemUnit.create', 'members.itemUnit.delete', 'members.itemUnit.edit']);
         $toteId = A::id('tote');
         $this->api->answer('GET', '/api/v1/items/'.$toteId, 200, S::item('tote', 'Storage bin'));
 
@@ -600,7 +600,7 @@ final class StoreScreensTest extends AdminScreenTestCase
 
     public function test_a_number_another_unit_has_goes_back_to_the_form_in_the_apis_words(): void
     {
-        $this->signInHolding(['members.itemUnit.confirmEmpty', 'members.itemUnit.create', 'members.itemUnit.delete', 'members.itemUnit.edit']);
+        $this->signInHolding(['members.itemUnit.edit', 'members.itemUnit.create', 'members.itemUnit.delete', 'members.itemUnit.edit']);
         $toteId = A::id('tote');
         $this->api->answer('GET', '/api/v1/items/'.$toteId, 200, S::item('tote', 'Storage bin'));
         $this->api->answer('POST', '/api/v1/items/'.$toteId.'/units', 409, A::refusal('unitNumberTaken', 'Another unit of this item is numbered 14 already.', ['number' => 'In use.']));
@@ -610,7 +610,7 @@ final class StoreScreensTest extends AdminScreenTestCase
 
     public function test_editing_a_unit_starts_from_it_and_goes_back_to_its_item(): void
     {
-        $this->signInHolding(['members.itemUnit.confirmEmpty', 'members.itemUnit.create', 'members.itemUnit.delete', 'members.itemUnit.edit']);
+        $this->signInHolding(['members.itemUnit.edit', 'members.itemUnit.create', 'members.itemUnit.delete', 'members.itemUnit.edit']);
         $unitId = A::id('unit');
         $this->api->answer('GET', '/api/v1/itemUnits/'.$unitId, 200, ['etag' => '"r354318853f47b3cf5c5c7f49a8cebafe"', 'unit' => S::unit('unit', 'tote'), 'holding' => null, 'paid' => false]);
 
@@ -623,7 +623,7 @@ final class StoreScreensTest extends AdminScreenTestCase
 
     public function test_a_units_page_says_whose_it_is_and_whether_it_is_paid_and_offers_emptying_once_its_recurring_item_has_ended(): void
     {
-        $this->signInHolding(['members.itemUnit.view', 'members.itemUnit.confirmEmpty', 'members.itemUnit.create', 'members.itemUnit.delete', 'members.itemUnit.edit']);
+        $this->signInHolding(['members.itemUnit.view', 'members.itemUnit.edit', 'members.itemUnit.create', 'members.itemUnit.delete', 'members.itemUnit.edit']);
         $unitId = A::id('unit');
         $expired = S::holding('holding', 'member', 'Sample Member', ['state' => 'expired', 'nextDueOn' => null]);
         $this->api->answer('GET', '/api/v1/itemUnits/'.$unitId, 200, ['etag' => '"r6bf6de548ef2c04eb7badeb68a57611f"', 'unit' => S::unit('unit', 'tote', ['held' => true]), 'holding' => $expired, 'paid' => false]);
@@ -647,7 +647,7 @@ final class StoreScreensTest extends AdminScreenTestCase
 
     public function test_a_unit_still_held_by_a_running_recurring_item_is_not_offered_to_empty_and_its_refusal_is_shown(): void
     {
-        $this->signInHolding(['members.itemUnit.confirmEmpty', 'members.itemUnit.create', 'members.itemUnit.delete', 'members.itemUnit.edit']);
+        $this->signInHolding(['members.itemUnit.edit', 'members.itemUnit.create', 'members.itemUnit.delete', 'members.itemUnit.edit']);
         $unitId = A::id('unit');
         $read = ['etag' => '"r6bf6de548ef2c04eb7badeb68a57611f"', 'unit' => S::unit('unit', 'tote', ['held' => true]), 'holding' => S::holding('holding', 'member', 'Sample Member'), 'paid' => true];
         $this->api->answer('GET', '/api/v1/itemUnits/'.$unitId, 200, $read);
@@ -662,7 +662,7 @@ final class StoreScreensTest extends AdminScreenTestCase
 
     public function test_retiring_a_free_unit_goes_back_to_its_item(): void
     {
-        $this->signInHolding(['members.itemUnit.confirmEmpty', 'members.itemUnit.create', 'members.itemUnit.delete', 'members.itemUnit.edit']);
+        $this->signInHolding(['members.itemUnit.edit', 'members.itemUnit.create', 'members.itemUnit.delete', 'members.itemUnit.edit']);
         $unitId = A::id('unit');
         $this->api->answer('GET', '/api/v1/itemUnits/'.$unitId, 200, ['etag' => '"r354318853f47b3cf5c5c7f49a8cebafe"', 'unit' => S::unit('unit', 'tote'), 'holding' => null, 'paid' => false]);
 
@@ -674,7 +674,7 @@ final class StoreScreensTest extends AdminScreenTestCase
 
     public function test_retiring_a_held_unit_is_refused_in_the_apis_words(): void
     {
-        $this->signInHolding(['members.itemUnit.confirmEmpty', 'members.itemUnit.create', 'members.itemUnit.delete', 'members.itemUnit.edit']);
+        $this->signInHolding(['members.itemUnit.edit', 'members.itemUnit.create', 'members.itemUnit.delete', 'members.itemUnit.edit']);
         $unitId = A::id('unit');
         $this->api->answer('DELETE', '/api/v1/itemUnits/'.$unitId, 409, A::refusal('unitHeld', 'This unit is assigned, so it is deleted only once it is found empty.'));
         $this->api->answer('GET', '/api/v1/itemUnits/'.$unitId, 200, ['etag' => '"r354318853f47b3cf5c5c7f49a8cebafe"', 'unit' => S::unit('unit', 'tote'), 'holding' => null, 'paid' => false]);
@@ -720,7 +720,7 @@ final class StoreScreensTest extends AdminScreenTestCase
 
     public function test_a_recurring_item_the_person_may_not_end_draws_end_disabled_with_the_kits_sentence(): void
     {
-        $this->signInHolding(['members.recurringItem.view', 'members.recurringItem.take']);
+        $this->signInHolding(['members.recurringItem.view']);
         $id = A::id('holding');
         $this->api->answer('GET', '/api/v1/recurringItems/'.$id, 200, S::holding('holding', 'member', 'Sample Member', ['yours' => ['mayEnd' => false, 'renewal' => null]]));
 
@@ -732,7 +732,7 @@ final class StoreScreensTest extends AdminScreenTestCase
 
     public function test_an_ended_recurring_item_whose_unit_was_not_emptied_offers_emptying_with_the_units_own_tag_and_comes_back_to_it(): void
     {
-        $this->signInHolding(['members.recurringItem.view', 'members.itemUnit.confirmEmpty', 'members.itemUnit.create', 'members.itemUnit.delete', 'members.itemUnit.edit']);
+        $this->signInHolding(['members.recurringItem.view', 'members.itemUnit.edit', 'members.itemUnit.create', 'members.itemUnit.delete', 'members.itemUnit.edit']);
         $id = A::id('holding');
         $holding = S::holding('holding', 'member', 'Sample Member', ['state' => 'ended', 'nextDueOn' => null, 'endingAskedAt' => A::MOMENT, 'yours' => ['mayEnd' => true, 'renewal' => null]]);
         $this->api->answer('GET', '/api/v1/recurringItems/'.$id, 200, $holding);
@@ -1026,7 +1026,7 @@ final class StoreScreensTest extends AdminScreenTestCase
 
     public function test_a_unit_added_redraws_the_units_in_place_at_the_page_of_them_the_person_had(): void
     {
-        $this->signInHolding(['members.itemUnit.view', 'members.itemUnit.confirmEmpty', 'members.itemUnit.create', 'members.itemUnit.delete', 'members.itemUnit.edit']);
+        $this->signInHolding(['members.itemUnit.view', 'members.itemUnit.edit', 'members.itemUnit.create', 'members.itemUnit.delete', 'members.itemUnit.edit']);
         $toteId = A::id('tote');
         $page = url('/admin/store/'.$toteId).'?unitsCursor=second';
         $this->api->answer('POST', '/api/v1/items/'.$toteId.'/units', 201, S::unit('unit', 'tote'));
@@ -1045,7 +1045,7 @@ final class StoreScreensTest extends AdminScreenTestCase
 
     public function test_a_unit_edited_from_its_page_comes_back_to_it_and_redraws_it_in_place(): void
     {
-        $this->signInHolding(['members.itemUnit.confirmEmpty', 'members.itemUnit.create', 'members.itemUnit.delete', 'members.itemUnit.edit']);
+        $this->signInHolding(['members.itemUnit.edit', 'members.itemUnit.create', 'members.itemUnit.delete', 'members.itemUnit.edit']);
         $unitId = A::id('unit');
         $page = url('/admin/store/units/'.$unitId);
         $this->api->answer('PATCH', '/api/v1/itemUnits/'.$unitId, 200, ['etag' => '"r4e133b259b7b204fea4424f62eeba324"', 'unit' => S::unit('unit', 'tote', ['number' => '15', 'location' => 'Rack C']), 'holding' => null, 'paid' => false]);
@@ -1063,7 +1063,7 @@ final class StoreScreensTest extends AdminScreenTestCase
 
     public function test_a_unit_found_empty_acts_in_place_and_a_delete_refused_is_drawn_in_its_card(): void
     {
-        $this->signInHolding(['members.itemUnit.view', 'members.itemUnit.confirmEmpty', 'members.itemUnit.create', 'members.itemUnit.delete', 'members.itemUnit.edit']);
+        $this->signInHolding(['members.itemUnit.view', 'members.itemUnit.edit', 'members.itemUnit.create', 'members.itemUnit.delete', 'members.itemUnit.edit']);
         $unitId = A::id('unit');
         $page = url('/admin/store/units/'.$unitId);
         $this->api->answer('POST', '/api/v1/itemUnits/'.$unitId.'/confirmEmpty', 200, ['etag' => '"r354318853f47b3cf5c5c7f49a8cebafe"', 'unit' => S::unit('unit', 'tote'), 'holding' => null, 'paid' => false]);

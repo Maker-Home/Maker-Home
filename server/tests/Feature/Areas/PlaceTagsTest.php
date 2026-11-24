@@ -95,7 +95,7 @@ final class PlaceTagsTest extends KeyActsTestCase
         $area = fn (): string => '/api/v1/areas/'.$this->made('/api/v1/areas', $other);
         $marked = function (\Closure $place) use ($other): string {
             $read = $place();
-            $this->callOperationFromRead('PUT', $read.'/outOfServiceMark', ['reason' => 'Belt off'], $other)->assertStatus(200);
+            $this->callOperationFromRead('POST', $read.'/takeOutOfService', ['reason' => 'Belt off'], $other)->assertStatus(200);
 
             return $read;
         };
@@ -114,13 +114,13 @@ final class PlaceTagsTest extends KeyActsTestCase
         return [
             'changeTool' => $each($tool, $write('PATCH', '', ['name' => 'Changed tool'])),
             'retireTool' => $each($tool, $write('DELETE', '')),
-            'takeToolOutOfService' => $each($tool, $write('PUT', '/outOfServiceMark', ['reason' => 'Blade dull'])),
-            'returnToolToService' => $each(fn (): string => $marked($tool), $write('DELETE', '/outOfServiceMark')),
+            'takeToolOutOfService' => $each($tool, $write('POST', '/takeOutOfService', ['reason' => 'Blade dull'])),
+            'returnToolToService' => $each(fn (): string => $marked($tool), $write('POST', '/returnToService')),
             'setToolRequirements' => $each($tool, fn (string $read, array $headers): TestResponse => $this->callOperation('PUT', $read.'/requirements', ['certificationIds' => [$certificationId]], $headers)),
             'changeArea' => $each($area, $write('PATCH', '', ['name' => 'Changed area'])),
             'retireArea' => $each($area, $write('DELETE', '')),
-            'takeAreaOutOfService' => $each($area, $write('PUT', '/outOfServiceMark', ['reason' => 'Flooded'])),
-            'returnAreaToService' => $each(fn (): string => $marked($area), $write('DELETE', '/outOfServiceMark')),
+            'takeAreaOutOfService' => $each($area, $write('POST', '/takeOutOfService', ['reason' => 'Flooded'])),
+            'returnAreaToService' => $each(fn (): string => $marked($area), $write('POST', '/returnToService')),
             'setAreaRequirements' => $each($area, fn (string $read, array $headers): TestResponse => $this->callOperation('PUT', $read.'/requirements', ['certifications' => [['certificationId' => $certificationId, 'required' => true]]], $headers)),
         ];
     }

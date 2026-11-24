@@ -17,6 +17,7 @@ use App\Support\Admin\Lists\BuiltInView;
 use App\Support\Admin\Lists\ListDeclaration;
 use App\Support\Admin\Lists\ListFilter;
 use App\Support\Admin\Lists\NeighborsRead;
+use App\Support\Api\OperationPermission;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -100,7 +101,7 @@ final class MoneyListDeclarationsTest extends TestCase
             foreach ($filter->fields() as $field) {
                 $declared = $parameters[$field] ?? null;
                 self::assertIsArray($declared, $operation.' takes '.$field.'.');
-                self::assertSame($declared['x-shownWith'] ?? [], array_map(static fn (PermissionKey $key): string => $key->value, $filter->shownWith), $field.' names the permissions that show it.');
+                self::assertSame($declared['x-shownWith'] ?? [], array_map(static fn (PermissionKey|string $shows): string => $shows instanceof PermissionKey ? $shows->value : OperationPermission::of($shows), $filter->shownWith), $field.' names the permissions that show it.');
                 if ($filter->type === ListFilterType::Days && $field === $filter->preset) {
                     self::assertSame('#/components/schemas/datePreset', $declared['schema']['$ref'] ?? null, $field.' is the preset the contract names.');
                 } elseif ($filter->type === ListFilterType::Days) {

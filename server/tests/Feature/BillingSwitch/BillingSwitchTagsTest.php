@@ -29,17 +29,17 @@ final class BillingSwitchTagsTest extends StorageSwitchTestCase
     public function test_each_write_is_refused_from_a_stale_tag_and_taken_from_the_current_one(): void
     {
         $today = $this->billingToday();
-        [, $as] = $this->signedIn([...self::SWITCHES, Permission::MembersRecurringItemView]);
+        [, $as] = $this->signedIn([...self::SWITCHES, Permission::MembersRecurringItemView, Permission::MembersMembershipView]);
         $writes = [
             'switchMembershipBiller' => function () use ($today): array {
                 $membership = $this->fromSource($this->payer(), MembershipTermDays::after($today, -26), MembershipTermDays::after($today, 4));
                 $uri = '/api/v1/memberships/'.$membership->public_id.'/switchBiller';
 
                 return [
-                    'method' => 'PUT',
+                    'method' => 'POST',
                     'uri' => $uri,
                     'body' => ['billedBy' => 'here'],
-                    'send' => fn (array $headers): TestResponse => $this->callOperation('PUT', $uri, ['billedBy' => 'here'], ['Idempotency-Key' => 'switch-'.$this->ids->next()->value, ...$headers]),
+                    'send' => fn (array $headers): TestResponse => $this->callOperation('POST', $uri, ['billedBy' => 'here'], ['Idempotency-Key' => 'switch-'.$this->ids->next()->value, ...$headers]),
                     'meanwhile' => function () use ($membership): void {
                         $this->asImport(fn (): bool => DB::transaction(function () use ($membership): bool {
                             $stored = $this->reread($membership);
@@ -57,10 +57,10 @@ final class BillingSwitchTagsTest extends StorageSwitchTestCase
                 $body = ['billedBy' => 'here', 'paidThrough' => MembershipFacts::addDays($today, 4)];
 
                 return [
-                    'method' => 'PUT',
+                    'method' => 'POST',
                     'uri' => $uri,
                     'body' => $body,
-                    'send' => fn (array $headers): TestResponse => $this->callOperation('PUT', $uri, $body, ['Idempotency-Key' => 'storage-'.$this->ids->next()->value, ...$headers]),
+                    'send' => fn (array $headers): TestResponse => $this->callOperation('POST', $uri, $body, ['Idempotency-Key' => 'storage-'.$this->ids->next()->value, ...$headers]),
                     'meanwhile' => function () use ($tote): void {
                         $this->asImport(fn (): bool => DB::transaction(function () use ($tote): bool {
                             $stored = $this->rereadHolding($tote);

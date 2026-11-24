@@ -11,9 +11,7 @@ use App\Contracts\SettingsReader;
 use App\Contracts\SignIn\SignInSessions;
 use App\Enums\ActorOrigin;
 use App\Enums\ActorType;
-use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\HookName;
-use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\CredentialType;
@@ -26,16 +24,12 @@ use App\Http\Requests\Memberships\ListMembershipsRequest;
 use App\Http\Requests\Memberships\ReadMembershipNeighborsRequest;
 use App\Http\Requests\PagedListRequest;
 use App\Models\People\Person;
-use App\Models\Permissions\RoleGrant;
 use App\Services\Memberships\MembershipAnnouncements;
 use App\Services\Memberships\MembershipService;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
 use App\Services\SignIn\SigningKeys;
-use App\Support\ActedBy;
 use App\Support\Audit\Actor;
-use App\Support\Permissions\AreaLevels;
-use App\Support\Permissions\RoleDefinition;
 use App\Support\PublicId;
 use App\Support\PublicIdGenerator;
 use App\Support\SettingDeclarations;
@@ -53,6 +47,7 @@ use Tests\ApiTestCase;
 use Tests\Support\Api\RecordingHookAnnouncer;
 use Tests\Support\Api\ScriptedReauthentications;
 use Tests\Support\FakeActorContext;
+use Tests\Support\Roles\GivesPermissions;
 use Tests\Support\StaticSettings;
 
 /**
@@ -68,6 +63,8 @@ use Tests\Support\StaticSettings;
  */
 abstract class MembershipsTestCase extends ApiTestCase
 {
+    use GivesPermissions;
+
     /** The form requests an operation of the tag binds, forgotten after each call. */
     private const array FORM_REQUESTS = [PagedListRequest::class, CreatePlanRequest::class, ChangePlanRequest::class, AssignMembershipRequest::class, EndMembershipRequest::class, ListMembershipsRequest::class, ReadMembershipNeighborsRequest::class];
 
@@ -204,34 +201,14 @@ abstract class MembershipsTestCase extends ApiTestCase
     }
 
     /**
-     * Give a person a role of this test's own: in each area the highest level the permissions given
-     * need there, and those that stand apart from the levels apart.
+     * Give a person a role of this test's own, holding exactly the permissions given.
      *
      * @param  Person  $person  The person.
      * @param  list<Permission>  $permissions  What the role gives.
      */
     protected function give(Person $person, array $permissions): void
     {
-        $levels = [];
-        foreach (Area::cases() as $area) {
-            $levels[$area->value] = Level::None;
-        }
-        $apart = [];
-        foreach ($permissions as $permission) {
-            $level = $permission->level();
-            if ($level === null) {
-                $apart[] = $permission;
-
-                continue;
-            }
-            $area = $permission->area()->value;
-            if (! $levels[$area]->includes($level)) {
-                $levels[$area] = $level;
-            }
-        }
-        $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Role '.$this->ids->next()->value, new AreaLevels($levels), $apart));
-        $grant = $this->app->make(RoleGrantService::class)->give($person, $role, null, ActedBy::system());
-        $this->assertInstanceOf(RoleGrant::class, $grant);
+        $this->grantPermissions($person, $permissions);
     }
 
     /**

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Feature\IdentityChecks;
 
-use App\Enums\Catalogue\Level;
 use App\Models\People\Person;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
@@ -32,7 +31,7 @@ final class LegalNameRacesTest extends IdentityChecksTestCase
 
     public function test_an_admin_s_own_correction_sent_while_a_check_is_recorded_is_refused_as_their_own(): void
     {
-        $admin = $this->staff(Level::Edit);
+        $admin = $this->staff(self::CHECKER);
 
         $this->assertSame('ownRecord', $this->beside($admin, 'correct', [$admin->public_id, 'My Own Meanwhile', 'A reason.', $admin->public_id]));
         $this->assertNotSame('My Own Meanwhile', $this->fresh($admin)->legal_name);

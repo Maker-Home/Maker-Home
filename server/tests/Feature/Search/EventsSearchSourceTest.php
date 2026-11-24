@@ -27,7 +27,7 @@ final class EventsSearchSourceTest extends RealSourcesTestCase
     {
         [, $member] = $this->member();
         [, $nonmember] = $this->signedIn();
-        [, $narrowAdmin] = $this->signedIn([Permission::MembersPersonIdentify, Permission::MembersPersonListView]);
+        [, $narrowAdmin] = $this->signedIn([Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView]);
         [, $eventsAdmin] = $this->signedIn([Permission::EventsEventView, Permission::EventsEventPublisherView]);
         $word = $this->word();
         $draft = $this->event("Tinkering {$word} draft", publish: false);
@@ -94,7 +94,7 @@ final class EventsSearchSourceTest extends RealSourcesTestCase
     public function test_an_event_over_is_left_out_for_a_member_and_past_for_an_admin_and_a_canceled_one_is_marked(): void
     {
         [, $member] = $this->member();
-        [, $admin] = $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView]);
+        [, $admin] = $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView]);
         $word = $this->word();
         $soon = $this->event("Lathe {$word} soon", start: $this->at(1));
         $later = $this->event("Lathe {$word} later", start: $this->at(5));
@@ -120,7 +120,7 @@ final class EventsSearchSourceTest extends RealSourcesTestCase
 
     public function test_a_change_through_the_api_and_a_change_of_its_area_leave_the_document_a_rebuild_would(): void
     {
-        [, $admin] = $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::AccessAreaCreate, Permission::AccessAreaDelete, Permission::AccessAreaEdit]);
+        [, $admin] = $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::AccessAreaCreate, Permission::AccessAreaDelete, Permission::AccessAreaEdit]);
         $area = $this->ground->area();
         $category = $this->ground->category();
         $title = "Welding {$this->word()}";

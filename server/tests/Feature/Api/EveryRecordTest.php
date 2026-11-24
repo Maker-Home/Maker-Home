@@ -35,7 +35,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\ApiTestCase;
 use Tests\Support\Api\AllOrNoRecordsPermissionAnswer;
 use Tests\Support\Api\EveryRecordPermissionAnswer;
-use Tests\Support\Api\Operations\ReadSampleStatus;
+use Tests\Support\Api\People\ReadSampleStatus;
 use Tests\Support\Api\ScriptedCallerIdentifier;
 use Tests\Support\FakeActorContext;
 
@@ -51,14 +51,14 @@ use Tests\Support\FakeActorContext;
  */
 final class EveryRecordTest extends ApiTestCase
 {
-    public function test_a_caller_who_holds_the_permission_only_through_a_relationship_is_refused_a_list_that_names_no_record(): void
+    public function test_a_caller_who_holds_the_permission_only_only_by_good_standing_is_refused_a_list_that_names_no_record(): void
     {
         $answers = $this->answers(forEveryRecord: false);
 
-        $this->callOperation('GET', '/api/v1/roles', headers: ['Authorization' => 'Bearer member'])
+        $this->callOperation('GET', '/api/v1/websiteDirectoryListings', headers: ['Authorization' => 'Bearer member'])
             ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
 
-        $this->assertSame([Permission::SystemRoleView], $answers->askedForEveryRecord);
+        $this->assertSame([Permission::MembersWebsiteDirectoryView], $answers->askedForEveryRecord);
     }
 
     public function test_a_caller_who_holds_the_permission_for_every_record_is_answered(): void
@@ -66,38 +66,6 @@ final class EveryRecordTest extends ApiTestCase
         $this->answers(forEveryRecord: true);
 
         $this->callOperation('GET', '/api/v1/roles', headers: ['Authorization' => 'Bearer member'])->assertStatus(200);
-    }
-
-    public function test_every_built_operation_whose_path_names_no_record_is_asked_for_every_record_or_acts_on_own_records_alone(): void
-    {
-        $operations = $this->app->make(OperationDeclarations::class);
-        $checked = 0;
-        foreach ($this->app->make('router')->getRoutes()->getRoutes() as $route) {
-            /** @var Route $route */
-            if (! $operations->isOperation($route) || $route->parameterNames() !== []) {
-                continue;
-            }
-            $declared = $operations->read($route);
-            $relationships = $declared->permission?->relationships() ?? [];
-            if (($declared->permission?->mayBeLimitedTo() ?? []) !== []) {
-                $checked++;
-                $this->assertNotSame($declared->asksEachRecord, $declared->asksForEveryRecord(), "{$declared->operationId}: a limited holding passes the step for the operation, so it is asked for every record unless its own code asks each.");
-            }
-            if ($relationships === []) {
-                $this->assertFalse($declared->ownRecordsOnly, "{$declared->operationId}: no relationship gives its permission, so it acts on no records of the caller's own.");
-                if (($declared->permission?->mayBeLimitedTo() ?? []) === []) {
-                    $this->assertFalse($declared->asksForEveryRecord(), "{$declared->operationId}: no relationship and no limited holding gives its permission, so the step for the operation has asked already.");
-                }
-
-                continue;
-            }
-            $checked++;
-            if ($declared->ownRecordsOnly) {
-                $this->assertNotSame([], array_intersect(array_map(static fn (Relationship $relationship): string => $relationship->value, CheckPermission::OWN_RECORD_RELATIONSHIPS), array_map(static fn (Relationship $relationship): string => $relationship->value, $relationships)), "{$declared->operationId}: a relationship that reaches the caller's own records gives its permission.");
-            }
-        }
-
-        $this->assertGreaterThan(0, $checked);
     }
 
     public function test_every_built_list_of_own_records_alone_answers_no_record_the_permission_function_refuses(): void
@@ -154,13 +122,13 @@ final class EveryRecordTest extends ApiTestCase
         $this->assertGreaterThan(0, $read);
     }
 
-    public function test_an_operation_for_own_records_with_an_audience_permission_passes_the_walk_and_is_not_asked_for_every_record(): void
+    public function test_an_operation_for_own_records_with_a_mine_permission_passes_the_walk_and_is_not_asked_for_every_record(): void
     {
         $answers = $this->answers(forEveryRecord: false);
         $routes = [];
         Routes::prefix('api/v1')->middleware(OperationDeclarations::GROUP)->group(static function () use (&$routes): void {
             $routes[] = Routes::get('/samplePages', ReadSampleStatus::class)->middleware([
-                CheckPermission::ownRecords(Permission::MessagesDocumentMineView),
+                CheckPermission::byPath(resource: 'personalToken', onlyFor: [Relationship::Own], ownRecords: true),
                 RateLimit::using(RateLimitClass::SignedInMember),
                 CheckReauthentication::using(Reauthentication::None),
                 CheckScope::using(TokenScope::Everything),

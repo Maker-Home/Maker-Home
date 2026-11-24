@@ -95,8 +95,8 @@ final class ProfileCertificationsTest extends PortalTestCase
     {
         $this->signInAsMember();
         $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/certificationHoldings', 200, A::list([
-            ['carries' => ['members.person.identify', 'members.personList.view', 'system.role.view'], 'carriedPermissions' => [self::carried('members.person.list', 'List people'), self::carried('system.role.view', 'system.role.mine.view', 'See the roles')], 'lastUsedAt' => null] + self::holding('guide', 'Orientation instructor', 'current', self::day('+30 days')),
-            ['carries' => ['members.person.identify', 'members.personList.view'], 'carriedPermissions' => [self::carried('members.person.list', 'List people')], 'lastUsedAt' => null] + self::holding('steward', 'Wood shop steward', 'expired', self::day('-3 days')),
+            ['carries' => ['members.person.identify', 'members.personList.view', 'system.role.view'], 'carriedPermissions' => [self::carried('members.personList.view', 'List people'), self::carried('system.role.view', 'See the roles')], 'lastUsedAt' => null] + self::holding('guide', 'Orientation instructor', 'current', self::day('+30 days')),
+            ['carries' => ['members.person.identify', 'members.personList.view'], 'carriedPermissions' => [self::carried('members.personList.view', 'List people')], 'lastUsedAt' => null] + self::holding('steward', 'Wood shop steward', 'expired', self::day('-3 days')),
             ['carries' => [], 'carriedPermissions' => [], 'lastUsedAt' => null] + self::holding('laser', 'Laser cutter', 'current', null),
         ]));
 

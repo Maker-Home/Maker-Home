@@ -115,32 +115,32 @@ final class QueuesTest extends AdminTestCase
     {
         $this->holding();
         $this->api->answer('GET', self::ITEMS, 200, self::page([self::item(['takenBy' => ['id' => self::ME, 'etag' => '"r93c65ed942980dcefabfbd558c903061"', 'name' => 'Me'], 'takenAt' => self::at('-2 hours')])]));
-        $this->api->answer('PUT', self::ITEMS.'/'.self::ITEM.'/taker', 200, self::item(['takenBy' => ['id' => self::ME, 'etag' => '"r93c65ed942980dcefabfbd558c903061"', 'name' => 'Me'], 'takenAt' => self::at('now')]));
+        $this->api->answer('POST', self::ITEMS.'/'.self::ITEM.'/take', 200, self::item(['takenBy' => ['id' => self::ME, 'etag' => '"r93c65ed942980dcefabfbd558c903061"', 'name' => 'Me'], 'takenAt' => self::at('now')]));
 
         $page = $this->get('/admin/queues/guardianMissing')->assertOk();
         $this->post('/admin/queues/guardianMissing/items/'.self::ITEM.'/take', ['etag' => self::TAG])->assertSessionHas('admin.done');
 
         $this->assertMatchesRegularExpression('#action="http://localhost/admin/queues/guardianMissing/items/'.self::ITEM.'/take" data-mh-target="queueItemsList">\s*<input type="hidden" name="_token"[^>]*>\s*<input type="hidden" name="etag" value="[^"]*">\s*<button type="submit" class="btn btn-primary">Keep it</button>#', (string) $page->getContent());
-        $this->assertCount(1, $this->api->callsTo('PUT', self::ITEMS.'/'.self::ITEM.'/taker'));
+        $this->assertCount(1, $this->api->callsTo('POST', self::ITEMS.'/'.self::ITEM.'/take'));
     }
 
     public function test_taking_an_item_puts_the_person_as_its_taker_and_says_so(): void
     {
         $this->holding();
-        $this->api->answer('PUT', self::ITEMS.'/'.self::ITEM.'/taker', 200, self::item(['takenBy' => ['id' => self::ME, 'etag' => '"r93c65ed942980dcefabfbd558c903061"', 'name' => 'Me'], 'takenAt' => self::at('-2 hours')]));
+        $this->api->answer('POST', self::ITEMS.'/'.self::ITEM.'/take', 200, self::item(['takenBy' => ['id' => self::ME, 'etag' => '"r93c65ed942980dcefabfbd558c903061"', 'name' => 'Me'], 'takenAt' => self::at('-2 hours')]));
         $this->api->answer('GET', self::ITEMS, 200, self::page([]));
 
         $this->post('/admin/queues/guardianMissing/items/'.self::ITEM.'/take', ['etag' => self::TAG, 'taken' => 'no'])
             ->assertStatus(303)->assertRedirect('http://localhost/admin/queues/guardianMissing?taken=no');
 
-        $this->assertCount(1, $this->api->callsTo('PUT', self::ITEMS.'/'.self::ITEM.'/taker'));
+        $this->assertCount(1, $this->api->callsTo('POST', self::ITEMS.'/'.self::ITEM.'/take'));
         $this->get('/admin/queues/guardianMissing?taken=no')->assertSee('data-testid="done"', false)->assertSee('The item is yours.');
     }
 
     public function test_an_item_another_person_took_is_refused_in_the_apis_words_beside_it(): void
     {
         $this->holding();
-        $this->api->answer('PUT', self::ITEMS.'/'.self::ITEM.'/taker', 409, self::refusal('takenByAnother', 'Someone else took this item first.'));
+        $this->api->answer('POST', self::ITEMS.'/'.self::ITEM.'/take', 409, self::refusal('takenByAnother', 'Someone else took this item first.'));
         $this->api->answer('GET', self::ITEMS, 200, self::page([self::item()]));
 
         $this->post('/admin/queues/guardianMissing/items/'.self::ITEM.'/take', ['etag' => self::TAG])->assertStatus(303);
@@ -151,11 +151,11 @@ final class QueuesTest extends AdminTestCase
     public function test_letting_go_of_an_item_releases_it(): void
     {
         $this->holding();
-        $this->api->answer('DELETE', self::ITEMS.'/'.self::ITEM.'/taker', 200, self::item());
+        $this->api->answer('POST', self::ITEMS.'/'.self::ITEM.'/release', 200, self::item());
 
         $this->post('/admin/queues/guardianMissing/items/'.self::ITEM.'/release', ['etag' => self::TAG])->assertStatus(303)->assertSessionHas('admin.done', 'You let go of the item.');
 
-        $this->assertCount(1, $this->api->callsTo('DELETE', self::ITEMS.'/'.self::ITEM.'/taker'));
+        $this->assertCount(1, $this->api->callsTo('POST', self::ITEMS.'/'.self::ITEM.'/release'));
     }
 
     public function test_a_note_is_sent_as_typed_and_a_refused_one_is_marked_on_its_field_and_kept(): void
@@ -185,7 +185,7 @@ final class QueuesTest extends AdminTestCase
     public function test_a_refusal_about_an_item_no_longer_on_the_page_is_shown_above_the_list_on_the_page_it_was_sent_from(): void
     {
         $this->holding();
-        $this->api->answer('PUT', self::ITEMS.'/'.self::ITEM.'/taker', 409, self::refusal('takenByAnother', 'Someone else took this item first.'));
+        $this->api->answer('POST', self::ITEMS.'/'.self::ITEM.'/take', 409, self::refusal('takenByAnother', 'Someone else took this item first.'));
         $this->api->answer('GET', self::ITEMS, 200, self::page([self::item(['id' => 'ItemItemItemItemItem02'])]));
 
         $this->post('/admin/queues/guardianMissing/items/'.self::ITEM.'/take', ['etag' => self::TAG, 'taken' => 'no', 'cursor' => 'pageTwo'])
@@ -203,7 +203,7 @@ final class QueuesTest extends AdminTestCase
         $drawn = '"rbdbebf6107209840179ef679fe4c8dc6"';
         $page = 'http://localhost/admin/queues/guardianMissing';
         $this->api->answer('GET', self::ITEMS, 200, self::page([self::item()]));
-        $this->api->answer('PUT', self::ITEMS.'/'.self::ITEM.'/taker', 412, self::refusal('changedSinceRead', 'Someone changed this since you opened it. Open it again and make your change there.'));
+        $this->api->answer('POST', self::ITEMS.'/'.self::ITEM.'/take', 412, self::refusal('changedSinceRead', 'Someone changed this since you opened it. Open it again and make your change there.'));
         $this->api->answer('GET', self::ITEMS, 200, self::page([self::item(['etag' => '"r0000000000000000000000000000beef"'])]));
 
         $first = InPlace::part((string) $this->get($page)->assertOk()->getContent(), ShowQueue::ITEMS);
@@ -211,7 +211,7 @@ final class QueuesTest extends AdminTestCase
         $items = InPlace::part((string) $this->get($page, InPlace::read(ShowQueue::ITEMS))->assertOk()->getContent(), ShowQueue::ITEMS);
 
         $this->assertStringContainsString('<input type="hidden" name="etag" value="'.e($drawn).'">', $first);
-        $this->assertSame($drawn, $this->api->callsTo('PUT', self::ITEMS.'/'.self::ITEM.'/taker')[0]['headers']['If-Match'] ?? null, 'Taking goes with the item\'s tag.');
+        $this->assertSame($drawn, $this->api->callsTo('POST', self::ITEMS.'/'.self::ITEM.'/take')[0]['headers']['If-Match'] ?? null, 'Taking goes with the item\'s tag.');
         $this->assertStringContainsString('Someone changed this since you opened it. Open it again and make your change there.', $items);
         $this->assertStringContainsString('<input type="hidden" name="etag" value="'.e($drawn).'">', $items, 'The item\'s Take keeps the tag it sent.');
     }
@@ -219,8 +219,8 @@ final class QueuesTest extends AdminTestCase
     public function test_take_it_in_place_redraws_the_items_as_they_were_filtered_with_the_notice_and_a_refusal_in_the_items(): void
     {
         $this->holding();
-        $this->api->answer('PUT', self::ITEMS.'/'.self::ITEM.'/taker', 200, self::item(['takenBy' => ['id' => self::ME, 'etag' => '"r93c65ed942980dcefabfbd558c903061"', 'name' => 'Me'], 'takenAt' => self::at('now')]));
-        $this->api->answer('PUT', self::ITEMS.'/'.self::ITEM.'/taker', 409, self::refusal('takenByAnother', 'Someone else took this item first.'));
+        $this->api->answer('POST', self::ITEMS.'/'.self::ITEM.'/take', 200, self::item(['takenBy' => ['id' => self::ME, 'etag' => '"r93c65ed942980dcefabfbd558c903061"', 'name' => 'Me'], 'takenAt' => self::at('now')]));
+        $this->api->answer('POST', self::ITEMS.'/'.self::ITEM.'/take', 409, self::refusal('takenByAnother', 'Someone else took this item first.'));
         $this->api->answer('GET', self::ITEMS, 200, self::page([self::item(['takenBy' => ['id' => self::ME, 'etag' => '"r93c65ed942980dcefabfbd558c903061"', 'name' => 'Me'], 'takenAt' => self::at('now')])]));
         $this->api->answer('GET', self::ITEMS, 200, self::page([self::item(['id' => 'ItemItemItemItemItem02'])]));
         $page = 'http://localhost/admin/queues/guardianMissing?taken=no';
@@ -279,7 +279,7 @@ final class QueuesTest extends AdminTestCase
 
     public function test_an_item_of_certifications_not_earned_names_the_class_its_first_day_and_what_is_not_held_and_opens_the_registration(): void
     {
-        $this->holding(PermissionKey::EventsRegistrationViewAll);
+        $this->holding(PermissionKey::EventsEventPurchaseView, PermissionKey::EventsEventRegistrationView, PermissionKey::EventsEventWaitlistEntryView, PermissionKey::EventsEventRosterView);
         $registrationId = 'RegistrationRegistrat01';
         $eventId = 'EventEventEventEventEv01';
         $starts = CarbonImmutable::now('UTC')->startOfDay()->addDays(9)->setTime(14, 0);
@@ -337,7 +337,7 @@ final class QueuesTest extends AdminTestCase
 
     public function test_an_item_of_attendance_due_names_the_class_its_first_day_and_who_teaches_it_and_opens_its_attendance(): void
     {
-        $this->holding(PermissionKey::EventsEventViewAll);
+        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $eventId = 'EventEventEventEventEv01';
         $starts = CarbonImmutable::now('UTC')->startOfDay()->subDays(4)->setTime(14, 0);
         $this->api->answer('GET', '/api/v1/queues/attendanceDue/items', 200, self::page([
@@ -355,7 +355,7 @@ final class QueuesTest extends AdminTestCase
 
     public function test_a_plugins_fault_leads_to_its_plugin_and_the_backup_watchs_line_to_backups(): void
     {
-        $this->holding(PermissionKey::SystemLogEntryView, PermissionKey::SystemPluginFaultView, PermissionKey::SystemPluginSettingView, PermissionKey::SystemBackupView);
+        $this->holding(PermissionKey::SystemLogEntryView, PermissionKey::SystemPluginView, PermissionKey::SystemPluginFaultView, PermissionKey::SystemPluginSettingView, PermissionKey::SystemBackupView);
         $faults = '/api/v1/queues/systemFaults/items';
         $about = static fn (string $type, string $id, array $fields): array => self::item(['id' => $id, 'etag' => '"r7027e88cd07ec97da4cb8061c42ea879"', 'queueKey' => 'systemFaults', 'record' => ['type' => $type, 'id' => $id, 'etag' => '"r7027e88cd07ec97da4cb8061c42ea879"'], 'person' => null, ...$fields]);
         $this->api->answer('GET', $faults, 200, self::page([
@@ -374,7 +374,7 @@ final class QueuesTest extends AdminTestCase
 
     public function test_a_security_events_item_says_what_was_refused_against_what_and_how_often_and_leads_to_its_own_page(): void
     {
-        $this->holding(PermissionKey::SystemRateLimitView);
+        $this->holding(PermissionKey::SystemBlockedAddressView, PermissionKey::SystemSecurityEventView);
         $events = '/api/v1/queues/securityEvents/items';
         $event = static fn (string $id, array $facts): array => self::item(['id' => $id, 'etag' => '"r7027e88cd07ec97da4cb8061c42ea879"', 'queueKey' => 'securityEvents', 'record' => ['type' => 'securityEvent', 'id' => $id, 'etag' => '"r7027e88cd07ec97da4cb8061c42ea879"'], 'person' => null, 'securityEvent' => $facts]);
         $this->api->answer('GET', $events, 200, self::page([
@@ -408,7 +408,7 @@ final class QueuesTest extends AdminTestCase
 
     public function test_a_security_event_counted_for_a_sign_in_address_shows_the_fingerprint_the_api_gives(): void
     {
-        $this->holding(PermissionKey::SystemRateLimitView);
+        $this->holding(PermissionKey::SystemSecurityEventView);
         $this->api->answer('GET', '/api/v1/securityEvents/EventEventEventEvent01', 200, [
             'id' => 'EventEventEventEvent01',
             'etag' => '"r5e016d2b1e04cc76999d6001786662e4"', 'type' => 'wrongPasswordForAddress', 'rateLimitClass' => null, 'countedBy' => null,
@@ -448,7 +448,7 @@ final class QueuesTest extends AdminTestCase
             'etag' => '"r5e016d2b1e04cc76999d6001786662e4"', 'type' => 'overLimit', 'rateLimitClass' => 'signIn', 'countedBy' => 'address', 'subject' => '192.0.2.10',
             'count' => 14, 'firstCountedAt' => self::at('-3 hours'), 'lastCountedAt' => self::at('-1 hour'),
         ];
-        $this->holding(PermissionKey::SystemRateLimitView);
+        $this->holding(PermissionKey::SystemSecurityEventView);
         $this->api->answer('GET', '/api/v1/securityEvents/EventEventEventEvent01', 200, $event);
 
         $page = $this->get('/admin/queues/securityEvents/events/EventEventEventEvent01')->assertOk();
@@ -462,7 +462,7 @@ final class QueuesTest extends AdminTestCase
 
     public function test_a_holder_of_the_queues_settings_is_led_to_them_from_the_queue(): void
     {
-        $this->holding(PermissionKey::SystemQueueManage);
+        $this->holding(PermissionKey::SystemQueueEdit, PermissionKey::SystemQueueView);
         $this->api->answer('GET', self::ITEMS, 200, self::page([]));
 
         $this->get('/admin/queues/guardianMissing')->assertSee('href="http://localhost/admin/queues/guardianMissing/settings"', false);
@@ -470,19 +470,19 @@ final class QueuesTest extends AdminTestCase
 
     public function test_the_queues_settings_are_not_offered_to_a_person_who_may_not_manage_them(): void
     {
-        $this->holding(PermissionKey::SystemQueueWork);
+        $this->holding(PermissionKey::SystemQueueItemMineEdit, PermissionKey::SystemQueueItemMineRelease, PermissionKey::SystemQueueItemMineTake, PermissionKey::SystemQueueItemMineView);
         $this->api->answer('GET', self::ITEMS, 200, self::page([]));
 
         $page = $this->get('/admin/queues/guardianMissing')->assertOk()->assertDontSee('/settings"', false)->assertSee('aria-disabled="true" title="'.NoPermission::WORDS.'"><span class="nav-link-title">Needs Attention lists</span>', false);
         self::assertControlDisabled($page, 'listSettings');
-        $this->assertControlsDisabledNotLeftOut('/admin/queues/guardianMissing', [PermissionKey::SystemQueueWork], function (): void {
+        $this->assertControlsDisabledNotLeftOut('/admin/queues/guardianMissing', [PermissionKey::SystemQueueItemMineEdit, PermissionKey::SystemQueueItemMineRelease, PermissionKey::SystemQueueItemMineTake, PermissionKey::SystemQueueItemMineView], function (): void {
             $this->api->answer('GET', self::ITEMS, 200, self::page([]));
         });
     }
 
     public function test_every_queues_settings_are_listed_from_the_catalogue_for_a_holder_who_works_none(): void
     {
-        $this->holding(PermissionKey::SystemQueueManage);
+        $this->holding(PermissionKey::SystemQueueEdit, PermissionKey::SystemQueueView);
         foreach (array_diff(array_map(static fn (QueueKey $key): string => $key->value, QueueKey::cases()), ['securityEvents', 'disputes']) as $key) {
             $this->api->answer('GET', '/api/v1/queues/'.$key, 200, self::queue($key, ['roleIds' => ['RoleRoleRoleRoleRole01']]));
         }
@@ -503,7 +503,7 @@ final class QueuesTest extends AdminTestCase
 
     public function test_a_queues_settings_show_its_roles_and_posting_and_send_only_what_was_changed(): void
     {
-        $this->holding(PermissionKey::SystemQueueEdit, PermissionKey::SystemQueueView, PermissionKey::SystemRoleView, PermissionKey::SystemRoleMineView, PermissionKey::SystemPluginFaultView, PermissionKey::SystemPluginSettingView);
+        $this->holding(PermissionKey::SystemQueueEdit, PermissionKey::SystemQueueView, PermissionKey::SystemRoleView, PermissionKey::SystemRoleMineView, PermissionKey::SystemPluginView, PermissionKey::SystemPluginFaultView, PermissionKey::SystemPluginSettingView);
         $path = '/api/v1/queues/guardianMissing';
         $this->api->always('GET', $path, 200, self::queue('guardianMissing', ['roleIds' => ['RoleRoleRoleRoleRole01']]));
         $this->api->answer('GET', '/api/v1/roles', 200, self::page([self::role('RoleRoleRoleRoleRole01', 'Membership'), self::role('RoleRoleRoleRoleRole02', 'Board member')]));
@@ -530,7 +530,7 @@ final class QueuesTest extends AdminTestCase
     {
         $path = '/api/v1/queues/guardianMissing';
         $queue = self::queue('guardianMissing', ['roleIds' => ['RoleRoleRoleRoleRole01'], 'posting' => ['mode' => 'eachItem', 'sharedPlaces' => [['pluginId' => 'ChatChatChatChatChat01', 'place' => 'adminChannel']]]]);
-        $this->holding(PermissionKey::SystemQueueManage);
+        $this->holding(PermissionKey::SystemQueueEdit, PermissionKey::SystemQueueView);
         $this->api->always('GET', $path, 200, $queue);
 
         $page = $this->get('/admin/queues/guardianMissing/settings')->assertOk();
@@ -555,7 +555,7 @@ final class QueuesTest extends AdminTestCase
 
     public function test_a_queues_settings_change_the_api_refuses_comes_back_in_its_words_with_what_was_chosen(): void
     {
-        $this->holding(PermissionKey::SystemQueueManage);
+        $this->holding(PermissionKey::SystemQueueEdit, PermissionKey::SystemQueueView);
         $path = '/api/v1/queues/unreachable';
         $this->api->always('GET', $path, 200, self::queue('unreachable', ['roleIds' => ['RoleRoleRoleRoleRole01']]));
         $this->api->answer('PATCH', $path, 422, self::refusal('unknownReference', 'One of the roles is not on record.', ['roleIds.1' => 'No such role.']));
@@ -576,7 +576,7 @@ final class QueuesTest extends AdminTestCase
 
     public function test_a_queues_settings_the_api_will_not_read_are_its_refusal(): void
     {
-        $this->holding(PermissionKey::SystemQueueWork);
+        $this->holding(PermissionKey::SystemQueueItemMineEdit, PermissionKey::SystemQueueItemMineRelease, PermissionKey::SystemQueueItemMineTake, PermissionKey::SystemQueueItemMineView);
         $this->api->answer('GET', '/api/v1/queues/goneQuiet', 403, self::refusal('permissionMissing', 'You may not change queues.'));
 
         $this->get('/admin/queues/goneQuiet/settings')->assertForbidden()->assertSee('You may not change queues.')->assertSee('aria-disabled="true" title="'.NoPermission::WORDS.'"><span class="nav-link-title">Needs Attention lists</span>', false);
@@ -604,7 +604,7 @@ final class QueuesTest extends AdminTestCase
      */
     private static function role(string $id, string $name): array
     {
-        return ['id' => $id, 'etag' => '"r7027e88cd07ec97da4cb8061c42ea879"', 'name' => $name, 'levels' => ['members' => 'none', 'money' => 'none', 'events' => 'none', 'certifications' => 'none', 'access' => 'none', 'messages' => 'none', 'reports' => 'none', 'system' => 'none'], 'permissionsApart' => [], 'needsCertifications' => [], 'createdAt' => self::at('-10 days'), 'updatedAt' => self::at('-9 days')];
+        return ['id' => $id, 'etag' => '"r7027e88cd07ec97da4cb8061c42ea879"', 'name' => $name, 'permissions' => [], 'needsCertifications' => [], 'createdAt' => self::at('-10 days'), 'updatedAt' => self::at('-9 days')];
     }
 
     /**

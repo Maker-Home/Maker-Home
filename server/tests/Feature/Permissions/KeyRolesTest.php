@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Permissions;
 
-use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Http\Requests\PagedListRequest;
 use App\Http\Requests\Roles\ChangeGivenRoleRequest;
@@ -20,7 +19,6 @@ use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
 use App\Support\ActedBy;
 use App\Support\IntegrationKeys\MadeKey;
-use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\RoleDefinition;
 use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
@@ -42,8 +40,6 @@ use Tests\Support\IntegrationKeys\KeyColumnChecks;
  */
 final class KeyRolesTest extends KeyActsTestCase
 {
-    private const array NO_LEVELS = ['members' => 'none', 'money' => 'none', 'events' => 'none', 'certifications' => 'none', 'access' => 'none', 'messages' => 'none', 'reports' => 'none', 'system' => 'none'];
-
     /**
      * The form requests the operations of this test bind.
      *
@@ -100,7 +96,7 @@ final class KeyRolesTest extends KeyActsTestCase
         $made = $this->globalAdminKey();
         $headers = $this->headersOf($made);
 
-        $created = $this->callOperation('POST', '/api/v1/roles', ['name' => 'Helpers '.bin2hex(random_bytes(3)), 'levels' => [...self::NO_LEVELS, 'events' => 'view'], 'permissionsApart' => []], $headers)->assertStatus(201);
+        $created = $this->callOperation('POST', '/api/v1/roles', ['name' => 'Helpers '.bin2hex(random_bytes(3)), 'permissions' => ['events.event.view']], $headers)->assertStatus(201);
         $roleId = (string) $created->json('id');
         $this->assertActorIsTheKey($roleId, $made);
         $this->callOperation('PATCH', '/api/v1/roles/'.$roleId, ['name' => 'Renamed '.bin2hex(random_bytes(3))], $this->withTagOf('/api/v1/roles/'.$roleId, $headers))->assertStatus(200);
@@ -137,7 +133,7 @@ final class KeyRolesTest extends KeyActsTestCase
         $this->giveThrough($maker->public_id, $this->plainRole(), $headers)->assertStatus(422)->assertJsonPath('error.code', 'ownRoles');
         $this->callOperation('PATCH', $this->holdingPath($maker->public_id, $makersGrant), ['endsAt' => now()->addWeek()->utc()->format('Y-m-d\TH:i:s\Z')], $this->withTagOf('/api/v1/people/'.$maker->public_id, $headers))->assertJsonPath('error.code', 'ownRoles');
         $this->callOperation('DELETE', $this->holdingPath($maker->public_id, $makersGrant), headers: $headers)->assertJsonPath('error.code', 'ownRoles');
-        $this->callOperation('PATCH', '/api/v1/roles/'.$role->public_id, ['levels' => [...self::NO_LEVELS, 'events' => 'manage']], $this->withTagOf('/api/v1/roles/'.$role->public_id, $headers))->assertJsonPath('error.code', 'ownRoles');
+        $this->callOperation('PATCH', '/api/v1/roles/'.$role->public_id, ['permissions' => ['events.event.view', 'events.event.edit']], $this->withTagOf('/api/v1/roles/'.$role->public_id, $headers))->assertJsonPath('error.code', 'ownRoles');
 
         $this->assertNull($this->stored(RoleGrant::class)->whereKey($makersGrant->id)->sole()->ends_at, 'The maker\'s holding stands.');
         $this->assertSame(0, $this->stored(RoleGrant::class)->where('person_id', $maker->id)->where('given_by_integration_key_id', $made->key->id)->count());
@@ -154,7 +150,7 @@ final class KeyRolesTest extends KeyActsTestCase
 
         $refusals = $this->asSomeone(fn (): array => [
             $this->app->make(RoleGrantService::class)->give($person, $role, null, $by),
-            $this->app->make(RoleService::class)->createAs(new RoleDefinition('Late '.bin2hex(random_bytes(3)), AreaLevels::everywhere(Level::None), []), $by),
+            $this->app->make(RoleService::class)->createAs(new RoleDefinition('Late '.bin2hex(random_bytes(3)), []), $by),
             $this->app->make(RoleService::class)->retire($role, $by),
         ]);
 
@@ -172,7 +168,7 @@ final class KeyRolesTest extends KeyActsTestCase
         $person = $this->people->withSignIn();
 
         $this->giveThrough($person->public_id, $this->plainRole(), $this->headersOf($made))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('POST', '/api/v1/roles', ['name' => 'Refused', 'levels' => self::NO_LEVELS, 'permissionsApart' => []], $this->headersOf($made))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperation('POST', '/api/v1/roles', ['name' => 'Refused', 'permissions' => []], $this->headersOf($made))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
 
         $this->assertSame(0, $this->stored(RoleGrant::class)->where('person_id', $person->id)->count());
     }
@@ -234,7 +230,7 @@ final class KeyRolesTest extends KeyActsTestCase
      */
     private function plainRole(): Role
     {
-        return $this->asSomeone(fn (): Role => $this->app->make(RoleService::class)->create(new RoleDefinition('Plain '.bin2hex(random_bytes(4)), new AreaLevels([...array_map(static fn (): Level => Level::None, self::NO_LEVELS), 'events' => Level::View]), [])));
+        return $this->asSomeone(fn (): Role => $this->app->make(RoleService::class)->create(new RoleDefinition('Plain '.bin2hex(random_bytes(4)), [Permission::EventsEventView])));
     }
 
     /**

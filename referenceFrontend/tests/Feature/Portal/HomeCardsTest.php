@@ -68,7 +68,7 @@ final class HomeCardsTest extends PortalTestCase
 
     public function test_on_a_phone_the_membership_and_what_is_left_come_before_the_calendar_and_the_rest_after(): void
     {
-        $this->signInHolding([PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView->value]);
+        $this->signInHolding([PermissionKey::MembersPersonView->value, PermissionKey::MembersPersonPhotoView->value, PermissionKey::MembersPrivatePhotoView->value]);
         $this->api->answer('GET', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId, [
             'emailConfirmed' => false,
             'guardianOf' => [A::personSummary('child', 'Sample Child')],
@@ -159,8 +159,8 @@ final class HomeCardsTest extends PortalTestCase
     public function test_the_link_is_sent_again_and_a_press_after_an_unsure_answer_repeats_the_first_sending(): void
     {
         $this->signInAsMember(['emailConfirmed' => false]);
-        $this->api->answer('POST', $this->path('emailConfirmationLinks'), 503, A::refusal('unavailable', 'The system cannot answer just now. Try again in a minute.'));
-        $this->api->answer('POST', $this->path('emailConfirmationLinks'), 202);
+        $this->api->answer('POST', $this->path('sendEmailConfirmationLink'), 503, A::refusal('unavailable', 'The system cannot answer just now. Try again in a minute.'));
+        $this->api->answer('POST', $this->path('sendEmailConfirmationLink'), 202);
 
         $page = $this->get('/portal')->assertOk();
         $this->assertSame(1, preg_match('/name="idempotencyKey" value="([0-9a-f]{32})"/', (string) $page->getContent(), $found));
@@ -174,14 +174,14 @@ final class HomeCardsTest extends PortalTestCase
 
         $again->assertSeeInOrder(['data-testid="confirmEmail"', 'The system cannot answer just now. Try again in a minute.', 'name="idempotencyKey" value="'.$key.'"'], false);
         $done->assertSee(SendEmailConfirmationLink::DONE)->assertDontSee('value="'.$key.'"', false);
-        $calls = $this->api->callsTo('POST', $this->path('emailConfirmationLinks'));
+        $calls = $this->api->callsTo('POST', $this->path('sendEmailConfirmationLink'));
         $this->assertSame([$key, $key], array_map(static fn (array $call): string => $call['headers']['Idempotency-Key'] ?? '', $calls), 'One key, from the sending whose answer did not arrive to the press again.');
     }
 
     public function test_send_the_link_again_acts_in_place_redrawing_to_finish_and_saying_so(): void
     {
         $this->signInAsMember(['emailConfirmed' => false]);
-        $this->api->answer('POST', $this->path('emailConfirmationLinks'), 202);
+        $this->api->answer('POST', $this->path('sendEmailConfirmationLink'), 202);
 
         $this->call('POST', '/portal/emailConfirmationLinks', ['idempotencyKey' => str_repeat('a', 32)], [], [], InPlace::pressed(ShowHome::TO_FINISH, url('/portal')))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url('/portal'));
@@ -194,7 +194,7 @@ final class HomeCardsTest extends PortalTestCase
     public function test_a_refused_link_is_told_in_the_card_in_the_apis_words(): void
     {
         $this->signInAsMember(['emailConfirmed' => false]);
-        $this->api->answer('POST', $this->path('emailConfirmationLinks'), 429, A::refusal('overLimit', 'You have asked for that link too often today.'));
+        $this->api->answer('POST', $this->path('sendEmailConfirmationLink'), 429, A::refusal('overLimit', 'You have asked for that link too often today.'));
 
         $this->post('/portal/emailConfirmationLinks', ['idempotencyKey' => str_repeat('ab', 16)])->assertRedirect('http://localhost/portal');
         $response = $this->get('/portal');
@@ -213,7 +213,7 @@ final class HomeCardsTest extends PortalTestCase
 
     public function test_a_person_with_a_role_and_no_second_factor_is_led_to_set_one_up(): void
     {
-        $this->signInHolding([PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView->value]);
+        $this->signInHolding([PermissionKey::MembersPersonView->value, PermissionKey::MembersPersonPhotoView->value, PermissionKey::MembersPrivatePhotoView->value]);
         $this->api->answer('GET', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId, ['secondFactorSetUp' => false]));
         $this->api->answer('GET', '/api/v1/queues', 200, A::list([]));
 
@@ -225,7 +225,7 @@ final class HomeCardsTest extends PortalTestCase
 
     public function test_a_second_factor_is_not_asked_again_of_a_person_who_has_one(): void
     {
-        $this->signInHolding([PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView->value]);
+        $this->signInHolding([PermissionKey::MembersPersonView->value, PermissionKey::MembersPersonPhotoView->value, PermissionKey::MembersPrivatePhotoView->value]);
         $this->api->answer('GET', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId, ['secondFactorSetUp' => true]));
         $this->api->answer('GET', '/api/v1/queues', 200, A::list([]));
 
@@ -302,7 +302,7 @@ final class HomeCardsTest extends PortalTestCase
 
     public function test_a_person_who_holds_a_role_beside_what_their_standing_gives_is_told_of_it_and_shown_the_switch(): void
     {
-        $this->signInAsMember(['secondFactorSetUp' => false], [self::membershipAnswer('good')], [PermissionKey::MembersPersonIdentify, PermissionKey::MembersPersonListView->value, PermissionKey::MembersWebsiteDirectoryView->value]);
+        $this->signInAsMember(['secondFactorSetUp' => false], [self::membershipAnswer('good')], [PermissionKey::MembersPersonIdentify->value, PermissionKey::MembersPersonListView->value, PermissionKey::MembersWebsiteDirectoryView->value]);
         $this->api->answer('GET', '/api/v1/queues', 200, A::list([]));
 
         $html = (string) $this->get('/portal')->assertOk()->getContent();
@@ -412,7 +412,7 @@ final class HomeCardsTest extends PortalTestCase
     public function test_a_person_whose_roles_give_no_queue_is_told_nothing_needs_attention(): void
     {
         $this->signInWithRole([]);
-        $this->api->answer('GET', '/api/v1/queues', 403, A::refusal('permissionMissing', 'You may not do that.', [], PermissionKey::SystemQueueWork->value));
+        $this->api->answer('GET', '/api/v1/queues', 403, A::refusal('permissionMissing', 'You may not do that.', [], PermissionKey::SystemQueueItemMineView->value));
 
         $this->get('/portal')->assertOk()->assertSeeInOrder(['data-testid="adminCard"', 'Nothing needs attention'], false)->assertDontSee('You may not do that.');
     }
@@ -435,7 +435,7 @@ final class HomeCardsTest extends PortalTestCase
 
     public function test_a_refused_record_reads_nothing_else_of_the_person(): void
     {
-        $this->signInHolding([PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView->value]);
+        $this->signInHolding([PermissionKey::MembersPersonView->value, PermissionKey::MembersPersonPhotoView->value, PermissionKey::MembersPrivatePhotoView->value]);
         $this->api->answer('GET', '/api/v1/people/'.$this->personId, 503, A::refusal('unavailable', 'The member system is busy. Try again soon.'));
 
         $this->get('/portal')->assertStatus(200)->assertSee('The member system is busy. Try again soon.');
@@ -462,7 +462,7 @@ final class HomeCardsTest extends PortalTestCase
      */
     private function signInWithRole(array $queues): void
     {
-        $this->signInHolding([PermissionKey::SystemQueueWork->value]);
+        $this->signInHolding([PermissionKey::SystemQueueItemMineView->value]);
         $this->api->answer('GET', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId, ['secondFactorSetUp' => true]));
         if ($queues !== []) {
             $this->api->answer('GET', '/api/v1/queues', 200, A::list($queues));

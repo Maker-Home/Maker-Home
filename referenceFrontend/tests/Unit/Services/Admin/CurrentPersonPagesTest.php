@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Unit\Services\Admin;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\PermissionKey;
 use App\Services\Admin\CurrentPerson;
 use App\Services\SignIn\SignedInSession;
 use App\Support\SignIn\TokenGrant;
@@ -34,12 +33,12 @@ final class CurrentPersonPagesTest extends TestCase
 
     public function test_it_holds_what_the_read_of_who_is_calling_answers_and_asks_nothing_else(): void
     {
-        $this->currentToken(['system.pluginFault.view', 'system.pluginSetting.view', 'system.importRun.view']);
+        $this->currentToken(['system.plugin.view', 'system.pluginSetting.view', 'system.importRun.view']);
         $person = $this->permissions(signedIn: true);
 
-        $this->assertTrue($person->holds(PermissionKey::SystemPluginView));
-        $this->assertTrue($person->holds(PermissionKey::SystemImportRunView));
-        $this->assertFalse($person->holds(PermissionKey::SystemPluginManage));
+        $this->assertTrue($person->mayCall('listPlugins'));
+        $this->assertTrue($person->mayCall('listImportRuns'));
+        $this->assertFalse($person->mayCall('enablePlugin'));
         $this->assertSame('Sample Person', $person->name());
         $this->assertSame(['GET /api/v1/tokens/current'], array_map(static fn (array $call): string => $call['method'].' '.$call['path'], $this->api->calls));
         $this->assertSame([], $this->api->callsTo('GET', self::PERMISSIONS_PATH));
@@ -48,7 +47,7 @@ final class CurrentPersonPagesTest extends TestCase
 
     public function test_nobody_signed_in_holds_nothing_and_the_api_is_not_asked(): void
     {
-        $this->assertFalse($this->permissions(signedIn: false)->holds(PermissionKey::SystemPluginView));
+        $this->assertFalse($this->permissions(signedIn: false)->mayCall('listPlugins'));
         $this->assertSame([], $this->api->calls);
     }
 
@@ -56,7 +55,7 @@ final class CurrentPersonPagesTest extends TestCase
     {
         $this->api->answer('GET', '/api/v1/tokens/current', 401, ['error' => ['code' => 'noCredential', 'message' => 'Sign in.', 'devMessage' => 'No token.', 'fields' => new \stdClass]]);
 
-        $this->assertFalse($this->permissions(signedIn: true)->holds(PermissionKey::SystemPluginView));
+        $this->assertFalse($this->permissions(signedIn: true)->mayCall('listPlugins'));
         $this->assertSame([], $this->api->callsTo('GET', self::PERMISSIONS_PATH));
     }
 

@@ -7,7 +7,6 @@ namespace App\Http\Controllers\Portal\Onboarding;
 use App\ApiClient\ApiClient;
 use App\ApiClient\Course;
 use App\ApiClient\IdentifyPersonRequest;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Person;
 use App\ApiClient\RefusalCode;
 use App\Enums\ScanTone;
@@ -93,7 +92,7 @@ final readonly class IdentifyByScan
      */
     private function byCourse(): array
     {
-        if ($this->caller->holds(PermissionKey::MembersPersonList)) {
+        if ($this->caller->mayCall('identifyPerson')) {
             return [];
         }
         $courses = ShowOnboarding::coursesTaught($this->api, $this->caller->id());

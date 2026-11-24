@@ -6,7 +6,7 @@ namespace Tests\Support\RateLimits\FailureSamples;
 
 use App\Support\Api\FailedAnswer;
 use App\Support\Refusal;
-use Tests\Support\Api\Operations\SampleStatus;
+use Tests\Support\Api\People\SampleStatus;
 
 /**
  * The failure sample: answers as its script says, after its input is checked, marking its answer as a

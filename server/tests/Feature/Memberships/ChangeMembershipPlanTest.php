@@ -84,7 +84,7 @@ use Tests\Support\Memberships\ShownPlanChange;
 final class ChangeMembershipPlanTest extends BillingTestCase
 {
     /** What an admin who changes a plan for a member holds, with the classes that read the answer whole. */
-    private const array ADMIN = [Permission::MembersMembershipCancel, Permission::MembersMembershipReactivate, Permission::MembersMembershipPlanChangeCreate, Permission::MembersMembershipPlanChangeDelete, Permission::MembersMembershipPlanChangePreview, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView];
+    private const array ADMIN = [Permission::MembersMembershipCancel, Permission::MembersMembershipReactivate, Permission::MembersMembershipPlanChangeCreate, Permission::MembersMembershipPlanChangeDelete, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MembersPersonView];
 
     #[\Override]
     protected function setUp(): void
@@ -440,7 +440,7 @@ final class ChangeMembershipPlanTest extends BillingTestCase
             $this->callOperationFromRead('DELETE', $this->changes($membership).'/'.$waiting[$which], null, $as)->assertStatus(404);
             $this->assertSame(PlanChangeState::Scheduled, $this->stored(MembershipPlanChange::class)->where('public_id', $waiting[$which])->sole()->state, $who.' is refused.');
         }
-        $unable = KeysAlone::make($this->app, $this->people, [Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        $unable = KeysAlone::make($this->app, $this->people, [Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MembersPersonView]);
         $this->callOperationFromRead('DELETE', $this->changes($own).'/'.$waiting['own'], null, KeysAlone::headers($unable))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->assertSame(PlanChangeState::Scheduled, $this->stored(MembershipPlanChange::class)->where('public_id', $waiting['own'])->sole()->state, 'A key that may not change memberships is refused.');
     }

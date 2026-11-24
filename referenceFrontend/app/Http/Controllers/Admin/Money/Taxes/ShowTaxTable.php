@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Money\Taxes;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
@@ -57,7 +56,7 @@ final readonly class ShowTaxTable
             return $this->pages->refusedPage($table, 'readTaxTable', 'Tax rates');
         }
         $items = null;
-        if ($this->access->holds(PermissionKey::MoneyItemManage)) {
+        if ($this->access->mayCall('changeItem')) {
             $read = $this->api->listItems();
             $items = $read instanceof Refusal ? $this->refusals->forPerson($read, 'listItems') : $read;
         }
@@ -66,7 +65,6 @@ final readonly class ShowTaxTable
             'table' => $table,
             'items' => $items,
             'today' => $this->days->today(),
-            'mayManage' => $this->access->holds(PermissionKey::MoneyTaxClassEdit),
         ])->render());
     }
 }

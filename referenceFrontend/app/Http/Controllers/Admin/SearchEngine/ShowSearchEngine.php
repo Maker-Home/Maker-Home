@@ -5,13 +5,11 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\SearchEngine;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\ApiClient\SearchGroup;
 use App\ApiClient\SearchGroupState;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\AdminFeedback;
-use App\Services\Admin\CurrentPerson;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -36,14 +34,12 @@ final readonly class ShowSearchEngine
 
     /**
      * @param  ApiClient  $api  The API.
-     * @param  CurrentPerson  $access  Whether the person may rebuild.
      * @param  AdminAnswers  $pages  The page for a refusal.
      * @param  Factory  $views  Blade.
      * @param  AdminFeedback  $feedback  What a rebuild left.
      */
     public function __construct(
         private ApiClient $api,
-        private CurrentPerson $access,
         private AdminAnswers $pages,
         private Factory $views,
         private AdminFeedback $feedback,
@@ -68,7 +64,6 @@ final readonly class ShowSearchEngine
 
         return new Response($this->views->make('admin.searchEngine.index', [
             'state' => $state,
-            'mayRebuild' => $this->access->holds(PermissionKey::SystemSearchStateRebuild),
             'done' => $this->feedback->notice(),
             'refusal' => $besideRow === null ? $refusal : null,
             'rowRefusal' => $besideRow === null ? null : $refusal,

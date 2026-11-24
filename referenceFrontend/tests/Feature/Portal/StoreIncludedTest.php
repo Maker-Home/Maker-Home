@@ -133,7 +133,7 @@ final class StoreIncludedTest extends CheckoutTestCase
     {
         $this->signInAsMember();
         $this->api->answer('GET', '/api/v1/items/'.A::id('tote'), 200, S::item('tote', 'Storage bin'));
-        $this->api->answer('POST', $this->person().'/itemTakePreviews', 200, ['includedWith' => S::includedWithPlan('supporting', 'Supporting')] + S::preview(0));
+        $this->api->answer('POST', $this->person().'/recurringItems/previewTake', 200, ['includedWith' => S::includedWithPlan('supporting', 'Supporting')] + S::preview(0));
         $this->api->answer('GET', $this->person().'/paymentMethods', 200, A::list([]));
 
         $page = $this->get('/portal/store/'.A::id('tote').'/prices/'.A::id('toteM'));
@@ -146,9 +146,9 @@ final class StoreIncludedTest extends CheckoutTestCase
     {
         $this->signInAsMember();
         $this->api->answer('GET', '/api/v1/items/'.A::id('tote'), 200, S::item('tote', 'Storage bin'));
-        $this->api->answer('POST', $this->person().'/itemTakePreviews', 200, ['includedWith' => S::includedWith('role', 'steward', 'Shop steward')] + S::preview(0));
+        $this->api->answer('POST', $this->person().'/recurringItems/previewTake', 200, ['includedWith' => S::includedWith('role', 'steward', 'Shop steward')] + S::preview(0));
         $this->api->answer('GET', '/api/v1/items/'.A::id('tote'), 200, S::item('tote', 'Storage bin'));
-        $this->api->answer('POST', $this->person().'/itemTakePreviews', 200, ['includedWith' => S::includedWith('certification', 'laser', 'Laser cutter')] + S::preview(0));
+        $this->api->answer('POST', $this->person().'/recurringItems/previewTake', 200, ['includedWith' => S::includedWith('certification', 'laser', 'Laser cutter')] + S::preview(0));
         $this->api->fallback('GET', $this->person().'/paymentMethods', 200, A::list([]));
 
         $this->get('/portal/store/'.A::id('tote').'/prices/'.A::id('toteM'))->assertSee('data-testid="buyIncluded">Included with your role Shop steward. No charge.<', false);
@@ -159,7 +159,7 @@ final class StoreIncludedTest extends CheckoutTestCase
     {
         $this->signInAsMember();
         $this->api->answer('GET', '/api/v1/items/'.A::id('tote'), 200, S::item('tote', 'Storage bin'));
-        $this->api->answer('POST', $this->person().'/itemTakePreviews', 200, S::preview(250));
+        $this->api->answer('POST', $this->person().'/recurringItems/previewTake', 200, S::preview(250));
         $this->api->answer('GET', $this->person().'/paymentMethods', 200, A::list([]));
 
         $this->get('/portal/store/'.A::id('tote').'/prices/'.A::id('toteM'))->assertSeeInOrder(['Charged now', '$2.50', 'Save a card'])->assertDontSee('data-testid="buyIncluded"', false);
@@ -299,7 +299,7 @@ final class StoreIncludedTest extends CheckoutTestCase
         $page->assertSee('You have no saved card. Save one, then come back here.')->assertSee('for $2.50.')->assertDontSee('Keep it for')
             ->assertSee('action="'.url('/portal/store/recurring/'.A::id('holding').'/methodSaves').'"', false)->assertSee('data-mh-page data-testid="keepSaveCardForm"', false);
         $this->api->answer('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
-        $this->api->answer('POST', $this->person().'/paymentMethodSaves', 201, $this->started(true, 0));
+        $this->api->answer('POST', $this->person().'/paymentMethods/save', 201, $this->started(true, 0));
 
         $this->post('/portal/store/recurring/'.A::id('holding').'/methodSaves', ['idempotencyKey' => str_repeat('ab', 16), 'from' => 'payments'])->assertRedirect('/checkout/'.$this->checkoutId);
 

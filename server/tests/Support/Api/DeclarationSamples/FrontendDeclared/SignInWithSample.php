@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Support\Api\DeclarationSamples\FrontendDeclared;
 
 use Tests\Support\Api\DeclarationSamples\SampleSecretRequest;
-use Tests\Support\Api\Operations\SampleStatus;
+use Tests\Support\Api\People\SampleStatus;
 
 /**
  * Sign in with a sample secret: a first-party frontend's key alone passes on what was typed.

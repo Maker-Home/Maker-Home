@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\InstructorPay;
 
-use App\ApiClient\PermissionKey;
 use App\Services\Admin\CurrentPerson;
 use App\Support\Admin\RefererPage;
 use App\Support\Kit\NoPermission;
@@ -27,11 +26,11 @@ final readonly class InstructorPayTabs
         'admin.instructorPay.paid' => 'Paid',
     ];
 
-    /** @var array<string, PermissionKey> The permission each tab's list asks for, by its route. */
-    public const array PERMISSIONS = [
-        'admin.instructorPay.index' => PermissionKey::MoneyInstructorPayView,
-        'admin.instructorPay.approved' => PermissionKey::MoneyInstructorPayView,
-        'admin.instructorPay.paid' => PermissionKey::MoneyInstructorPayView,
+    /** @var array<string, string> The operation each tab's list is read by, by its route. */
+    public const array OPERATIONS = [
+        'admin.instructorPay.index' => 'listInstructorEarnings',
+        'admin.instructorPay.approved' => 'listInstructorPaymentsDue',
+        'admin.instructorPay.paid' => 'listInstructorPayments',
     ];
 
     /**
@@ -90,6 +89,13 @@ final readonly class InstructorPayTabs
      */
     public function disabled(): array
     {
-        return NoPermission::tabs(self::PERMISSIONS, $this->access->holds(...));
+        $disabled = [];
+        foreach (self::OPERATIONS as $route => $operation) {
+            if (! $this->access->mayCall($operation)) {
+                $disabled[$route] = NoPermission::WORDS;
+            }
+        }
+
+        return $disabled;
     }
 }

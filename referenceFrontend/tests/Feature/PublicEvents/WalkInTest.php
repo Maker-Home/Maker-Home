@@ -777,7 +777,7 @@ final class WalkInTest extends PortalTestCase
             'mayRegister' => $may,
             'missing' => $code === null ? null : ['code' => $code, 'words' => $words],
             'toSign' => [], 'paymentUnderWay' => false, 'waitlistEntry' => null,
-            'mayMoveOrCancel' => false, 'mayMessage' => false, 'maySetLinks' => false, 'mayTakeAttendance' => false,
+            'mayMoveOrCancel' => false, 'mayMessage' => false, 'maySetLinks' => false, 'mayTakeAttendance' => false, 'maySubmitAttendance' => false,
         ];
     }
 

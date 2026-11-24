@@ -44,7 +44,7 @@ final class IntegrationKeyListReportTest extends ReportsTestCase
     {
         [$maker, $makerHeaders] = $this->maker();
         $plain = $this->makeKey($makerHeaders, [Permission::AccessToolView]);
-        $personal = $this->makeKey($makerHeaders, [Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        $personal = $this->makeKey($makerHeaders, [Permission::MembersPersonView]);
         $quiet = $this->makeKey($makerHeaders, [Permission::AccessToolView], 60);
         $revoked = $this->makeKey($makerHeaders, [Permission::AccessToolView]);
         $this->callOperation('DELETE', '/api/v1/integrationKeys/'.$revoked['id'], null, $this->withTagOf('/api/v1/integrationKeys/'.$revoked['id'], $makerHeaders))->assertSuccessful();
@@ -157,7 +157,7 @@ final class IntegrationKeyListReportTest extends ReportsTestCase
      */
     private function maker(): array
     {
-        return $this->signedIn([Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace, Permission::ReportsReportRunExportPersonalData, Permission::AccessToolView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        return $this->signedIn([Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace, Permission::ReportsReportRunExportPersonalData, Permission::AccessToolView, Permission::MembersPersonView]);
     }
 
     /**

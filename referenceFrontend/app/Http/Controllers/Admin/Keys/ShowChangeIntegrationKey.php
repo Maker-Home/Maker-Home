@@ -6,7 +6,6 @@ namespace App\Http\Controllers\Admin\Keys;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\IntegrationKeyState;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
@@ -62,7 +61,7 @@ final readonly class ShowChangeIntegrationKey
             'key' => $key,
             'etag' => RecordTags::forForm($request, ChangeIntegrationKey::FORM, $key->etag),
             'drawn' => KeyNetworks::of($key->allowedNetworks),
-            'mayManage' => $this->access->holds(PermissionKey::SystemIntegrationKeyManage),
+            'mayManage' => $this->access->mayCall('changeIntegrationKey'),
         ])->render());
     }
 }

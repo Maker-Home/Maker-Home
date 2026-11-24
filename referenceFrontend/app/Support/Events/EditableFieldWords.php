@@ -6,7 +6,6 @@ namespace App\Support\Events;
 
 use App\ApiClient\EditableField;
 use App\ApiClient\InstructorEditableField;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\ProfileField;
 
 /**
@@ -136,17 +135,17 @@ final readonly class EditableFieldWords
     }
 
     /**
-     * The permission a person must hold for everyone to add the field a token names to a course's list,
-     * as the server asks it.
+     * The operation that sets the field a token names for everyone, whose permission a person must hold to
+     * add the field to a course's list, as the server asks it.
      *
      * @param  string  $token  The token.
      */
-    public static function permission(string $token): PermissionKey
+    public static function operation(string $token): string
     {
         return match (true) {
-            $token === InstructorEditableField::PrivatePhoto->value => PermissionKey::MembersPrivatePhotoEdit,
-            $token === InstructorEditableField::DateOfBirth->value => PermissionKey::MembersPersonCorrect,
-            default => PermissionKey::MembersPersonUpdate,
+            $token === InstructorEditableField::PrivatePhoto->value => 'setPersonPrivatePhoto',
+            $token === InstructorEditableField::DateOfBirth->value => 'changePersonDateOfBirth',
+            default => 'changePerson',
         };
     }
 }

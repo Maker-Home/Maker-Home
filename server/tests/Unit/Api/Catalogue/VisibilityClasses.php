@@ -18,9 +18,10 @@ final class VisibilityClasses
         'age' => ['relationships' => ['own'], 'permission' => 'members.dateOfBirth.view'],
         'account' => ['relationships' => ['own', 'payer', 'householdAdult'], 'permission' => 'members.membership.view'],
         'signIn' => ['relationships' => ['own'], 'permission' => 'members.person.view'],
-        'roles' => ['relationships' => ['own'], 'permission' => 'system.role.view', 'system.role.mine.view'],
-        'messages' => ['relationships' => ['own'], 'permission' => 'messages.message.view', 'messages.message.mine.view'],
+        'roles' => ['relationships' => ['own'], 'permission' => 'system.role.view'],
+        'messages' => ['relationships' => ['own'], 'permission' => 'messages.message.view'],
         'admin' => ['relationships' => [], 'permission' => 'members.person.view'],
-        'money' => ['relationships' => ['own', 'payer', 'householdAdult'], 'permission' => 'money.account.view', 'money.account.mine.view'],
+        'privatePhoto' => ['relationships' => ['own'], 'permission' => 'members.privatePhoto.view'],
+        'money' => ['relationships' => ['own', 'payer', 'householdAdult'], 'permission' => 'money.account.view'],
     ];
 }

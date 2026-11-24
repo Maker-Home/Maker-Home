@@ -168,12 +168,12 @@ final class MoneySearchTest extends SearchedRecordsTestCase
 
     public function test_a_write_through_the_api_then_a_drained_queue_leaves_the_document_a_rebuild_would(): void
     {
-        [, $admin] = $this->signedIn([...self::MONEY, Permission::MoneyInvoiceRecordOutsidePayment]);
+        [, $admin] = $this->signedIn([...self::MONEY, Permission::MoneyPaymentCreate]);
         $payer = $this->people->person();
         $invoice = $this->raise($payer, ['A fee' => 1200]);
         $before = $this->waiting();
 
-        $response = $this->callOperation('POST', '/api/v1/invoices/'.$invoice->public_id.'/recordOutsidePayment', [
+        $response = $this->callOperation('POST', '/api/v1/invoices/'.$invoice->public_id.'/payments', [
             'method' => 'check', 'amount' => ['amount' => 1200, 'currency' => $this->app->make(LedgerReader::class)->currency()], 'receivedOn' => $this->rows()->day(0), 'note' => 'Check number 1042.',
         ], [...$admin, 'Idempotency-Key' => 'check-'.$this->ids->next()->value])->assertStatus(201);
 

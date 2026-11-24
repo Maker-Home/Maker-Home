@@ -42,7 +42,7 @@ final class ReversedTermHoldTest extends BillingTestCase
         [$payer, $membership, $due] = $this->renewed();
         $renewal = $this->renewals($payer)[0];
         $payment = $this->stored(Payment::class)->where('reference', $this->stored(Charge::class)->where('person_id', $payer->id)->orderByDesc('id')->firstOrFail()->public_id)->sole();
-        [$admin] = $this->signedIn([Permission::MoneyPaymentRefund, Permission::MoneyPaymentEdit, Permission::MoneyPaymentRecordOutsideRefund, Permission::MoneyRefundOrderConfirm, Permission::MoneyRefundOrderSettle]);
+        [$admin] = $this->signedIn([Permission::MoneyRefundOrderCreate, Permission::MoneyPaymentEdit, Permission::MoneyRefundCreate, Permission::MoneyRefundOrderConfirm, Permission::MoneyRefundOrderSettle]);
         $orders = $this->app->make(RefundOrders::class);
         $order = $orders->order($payment, new Money(2500, self::CURRENCY), null, 'Charged by mistake.', ActedBy::person($admin), true);
         $this->assertInstanceOf(RefundOrder::class, $order);

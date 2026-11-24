@@ -162,7 +162,7 @@ final class InvoicePayerChangeTest extends LedgerTestCase
         $this->ledgerRows->pay($paid);
         $moved = $this->invoiceOf($family);
         $this->changePayer($family['household'], $family['new']);
-        [, $admin] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MoneyInvoiceView, Permission::MoneyInvoiceView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $admin] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MoneyInvoiceView, Permission::MoneyAccountView, Permission::MembersPersonView]);
 
         $rows = $this->reportRows('invoiceList', $admin);
 
@@ -176,7 +176,7 @@ final class InvoicePayerChangeTest extends LedgerTestCase
         $this->ledgerRows->pay($this->invoiceOf($family));
         $this->invoiceOf($family, dueInDays: -40);
         $this->changePayer($family['household'], $family['new']);
-        [, $admin] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MoneyAccountView, Permission::MoneyInvoiceView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $admin] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MoneyAccountView, Permission::MoneyInvoiceView, Permission::MembersPersonView]);
 
         $rows = $this->reportRows('agedReceivables', $admin);
 
@@ -205,7 +205,7 @@ final class InvoicePayerChangeTest extends LedgerTestCase
         $this->travel(1)->days();
         $this->ledgerRows->pay($invoice);
         $this->changePayer($family['household'], $family['new']);
-        [, $admin] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MoneyAccountView, Permission::MoneyInvoiceView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $admin] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MoneyAccountView, Permission::MoneyInvoiceView, Permission::MembersPersonView]);
 
         $people = array_column($this->reportRows('agedReceivables', $admin, ['on' => $owedOn]), 'personId');
 
@@ -236,7 +236,7 @@ final class InvoicePayerChangeTest extends LedgerTestCase
         } else {
             $own->assertJsonPath('raisedFor.legalName', $formerName);
         }
-        [, $people] = $this->signedIn([Permission::MoneyInvoiceView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $people] = $this->signedIn([Permission::MoneyInvoiceView, Permission::MoneyAccountView, Permission::MembersPersonView]);
         $this->callOperation('GET', $path, headers: $people)->assertStatus(200)->assertJsonPath('payer.id', $whose->public_id)
             ->assertJsonPath('reassigned', $reassigned)->assertJsonPath('raisedFor.id', $family['former']->public_id)->assertJsonPath('raisedFor.legalName', $formerName);
         [, $money] = $this->signedIn([Permission::MoneyInvoiceView]);
@@ -261,7 +261,7 @@ final class InvoicePayerChangeTest extends LedgerTestCase
      */
     private function assertListed(Invoice $invoice, Person $whose, Person $not): void
     {
-        [, $admin] = $this->signedIn([Permission::MoneyInvoiceView, Permission::MoneyInvoiceView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $admin] = $this->signedIn([Permission::MoneyInvoiceView, Permission::MoneyAccountView, Permission::MembersPersonView]);
         $listed = fn (Person $payer): array => array_column((array) $this->callOperation('GET', '/api/v1/invoices?personId='.$payer->public_id, headers: $admin)->assertStatus(200)->json('items'), 'id');
         $this->assertContains($invoice->public_id, $listed($whose));
         $this->assertNotContains($invoice->public_id, $listed($not));

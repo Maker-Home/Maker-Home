@@ -15,7 +15,6 @@ use App\ApiClient\FileAnswer;
 use App\ApiClient\IdentityCheck;
 use App\ApiClient\IdentityDocumentType;
 use App\ApiClient\InstructorEditableField;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Person;
 use App\ApiClient\PersonAgreement;
 use App\ApiClient\PersonInclude;
@@ -217,7 +216,7 @@ final readonly class ShowOnboardingPerson
         $at = ['personId' => $person->id, ...$from, ...($course === null ? [] : [OnboardingFrom::COURSE => $course->id])];
         $now = \DateTimeImmutable::createFromInterface($this->clock->now());
         $zone = $this->organization->zone();
-        $signing = $this->signing->of($request, $person->id, $person->included?->signatureRequests?->items, $this->caller->holds(PermissionKey::MembersAgreementRecordPaper), $now, $zone);
+        $signing = $this->signing->of($request, $person->id, $person->included?->signatureRequests?->items, $this->caller->mayCall('recordPaperSignature'), $now, $zone);
         $faults = FormFaults::fromSession($request->session());
         // What the step Grant is for, and what each of those certifications requires, are read once for the page.
         [$granted, $requirements] = $refused === null ? $this->grantedAndRequired($person, $course?->id) : [[], []];
@@ -261,7 +260,7 @@ final readonly class ShowOnboardingPerson
     {
         $acts = OnboardingPermissions::actsOnThePerson($this->caller);
         $named = null;
-        if ($this->caller->holds(PermissionKey::CertificationsCertificationHoldingCreate) || ! $acts) {
+        if ($this->caller->mayCall('grantCertification') || ! $acts) {
             $granted = ShowGrant::granted($this->api, $courseId);
             if (is_array($granted)) {
                 $left = ShowGrant::stillToGrant($person, $granted);
@@ -470,7 +469,7 @@ final readonly class ShowOnboardingPerson
             : 'Not signed yet.'
                 .($minor ? ' Both '.$person->displayName.' and a parent or guardian sign. '.MinorSignatures::stillToSignLine($agreement, $person->displayName) : '')
                 .($signing['sent'] !== null && $signing['sentAbout'] === $documentId ? ' '.$signing['sent'] : '');
-        $permitted = $this->caller->holds(PermissionKey::MembersAgreementRecordPaper);
+        $permitted = $this->caller->mayCall('recordPaperSignature');
         $named = [...$at, OnboardingAgreements::FIELD => $documentId];
         $paper = ['words' => 'Record paper signature', 'href' => $this->urls->route('portal.onboarding.paperSignatures.create', $named), 'permitted' => $permitted];
 
@@ -500,7 +499,7 @@ final readonly class ShowOnboardingPerson
      * The question of age, asked where the server refused a code for want of one (`ageNeeded`), and again
      * where an answer to it was refused: "Is Sample
      * Person 18 or older?", with where each answer is sent and whether the person may save it
-     * (members.person.correct, which changePerson asks for the age). It is not asked before that, since
+     * (changePerson, which also asks the permission of changePersonDateOfBirth for the age). It is not asked before that, since
      * the person's read leaves out `under18` for a caller not shown ages exactly as it gives null where
      * nothing is on record.
      *
@@ -513,7 +512,7 @@ final readonly class ShowOnboardingPerson
         return [
             'question' => 'Is '.$person->displayName.' 18 or older?',
             'action' => $this->urls->route('portal.onboarding.statedAge', $at),
-            'permitted' => $this->caller->holds(PermissionKey::MembersPersonCorrect),
+            'permitted' => $this->caller->mayCall('changePerson') && $this->caller->mayCall('changePersonDateOfBirth'),
         ];
     }
 
@@ -550,7 +549,7 @@ final readonly class ShowOnboardingPerson
             },
             'action' => 'Check ID',
             'href' => $this->urls->route('portal.onboarding.identityChecks.create', $at),
-            'permitted' => $this->caller->holds(PermissionKey::MembersIdentityCheckCreate),
+            'permitted' => $this->caller->mayCall('recordIdentityCheck'),
         ];
     }
 
@@ -574,7 +573,7 @@ final readonly class ShowOnboardingPerson
     private function fields(Person $person, ?Course $course, array $at, FormFaults $faults, \DateTimeImmutable $now, \DateTimeZone $zone): array
     {
         if ($course === null) {
-            return ['field:privatePhoto' => $this->photo($person, $this->caller->holds(PermissionKey::MembersPrivatePhotoEdit), $at, $faults, $now, $zone)];
+            return ['field:privatePhoto' => $this->photo($person, $this->caller->mayCall('setPersonPrivatePhoto'), $at, $faults, $now, $zone)];
         }
         $settable = array_map(EditableFieldWords::token(...), $person->courseFields->settable ?? []);
         $definitions = null;
@@ -761,11 +760,11 @@ final readonly class ShowOnboardingPerson
             'card' => $card ? [
                 'action' => $newest === null ? OnboardingWords::ASSIGN_CARD : OnboardingWords::ASSIGN_ANOTHER,
                 'href' => $this->urls->route('portal.onboarding.accessCards.create', $at),
-                'permitted' => $this->caller->holds(PermissionKey::AccessAccessCardCreate),
+                'permitted' => $this->caller->mayCall('assignAccessCard'),
             ] : null,
             'scan' => $badge && $met !== true ? [
                 'action' => $this->urls->route('portal.onboarding.badgeScans', $at),
-                'permitted' => $this->caller->holds(PermissionKey::MembersPersonList),
+                'permitted' => $this->caller->mayCall('identifyPerson'),
                 'answer' => is_string($kept['answer'] ?? null) && $tone !== null ? $kept['answer'] : null,
                 'tone' => $tone,
             ] : null,
@@ -809,7 +808,7 @@ final readonly class ShowOnboardingPerson
                 'title' => $title, 'mark' => OnboardingMark::ToDo,
                 'line' => 'Not granted yet: '.OnboardingWords::names(array_column($left, 'name')).'.', 'action' => 'Grant',
                 'href' => $this->urls->route('portal.onboarding.grant', $at),
-                'permitted' => $this->caller->holds(PermissionKey::CertificationsCertificationHoldingCreate),
+                'permitted' => $this->caller->mayCall('grantCertification'),
                 'waitsOn' => match (true) {
                     $stillNeeded === null => OnboardingWords::REQUIREMENTS_UNREAD,
                     $stillNeeded === [] => null,

@@ -30,8 +30,7 @@ final class RegistrationTagsTest extends AttendanceTestCase
 
     /** What the admin who makes each write holds. */
     private const array ADMIN = [
-        Permission::EventsEventSubmitAttendance, Permission::EventsEventAttendanceEdit, Permission::EventsEventCheckInDelete, Permission::EventsEventCheckInEdit, Permission::EventsCheckInSignatureRequestCreate, Permission::EventsCheckInTabletCreate, Permission::EventsCheckInTabletDelete, Permission::EventsCheckInTabletView, Permission::EventsEventCheckInCreate, Permission::EventsEventRegistrationSearchView, Permission::EventsEventRosterView, Permission::EventsEventRegistrationView, Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView,
-        Permission::EventsEventRegistrationCancel, Permission::EventsEventWaitlistEntryDelete, Permission::EventsEventWaitlistEntryView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView,
+        Permission::EventsEventSubmitAttendance, Permission::EventsEventAttendanceEdit, Permission::EventsEventCheckInDelete, Permission::EventsEventCheckInEdit, Permission::EventsCheckInSignatureRequestCreate, Permission::EventsCheckInTabletCreate, Permission::EventsCheckInTabletDelete, Permission::EventsCheckInTabletView, Permission::EventsEventCheckInCreate, Permission::EventsEventRegistrationSearchView, Permission::EventsEventRosterView, Permission::EventsEventRegistrationView, Permission::EventsEventPurchaseView, Permission::EventsEventWaitlistEntryView, Permission::EventsEventRegistrationCancel, Permission::EventsEventWaitlistEntryDelete, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView,
     ];
 
     public function test_each_write_of_a_registration_a_check_in_and_a_place_is_refused_from_a_stale_tag_and_taken_from_the_current_one(): void
@@ -117,7 +116,7 @@ final class RegistrationTagsTest extends AttendanceTestCase
         };
 
         return [
-            'cancelEventRegistration' => fn (): array => $ofRegistration($next(), 'POST', '/cancellation', ['reason' => 'The person asked.'], false),
+            'cancelEventRegistration' => fn (): array => $ofRegistration($next(), 'POST', '/cancel', ['reason' => 'The person asked.'], false),
             // A mark of completion answers the roster's row, a shape of the registration other than the read a
             // client of the admin finds first; that it answers the row's new tag is held by CompletionTagTest.
             'setRegistrationCompletion' => fn (): array => $ofRegistration($checkedIn()[0], 'PUT', '/completion', [], false),

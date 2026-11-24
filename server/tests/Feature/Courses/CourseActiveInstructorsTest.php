@@ -65,7 +65,7 @@ final class CourseActiveInstructorsTest extends CoursesTestCase
     {
         $course = $this->courses->forMembers();
         $teacher = $this->instructor($course);
-        [, $admin] = $this->signedIn([Permission::EventsCourseInstructorEdit, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $admin] = $this->signedIn([Permission::EventsCourseInstructorEdit, Permission::MembersPersonView]);
 
         $this->change($course, $teacher, ['active' => false], $admin)->assertStatus(200)->assertJsonPath('active', false);
         $this->assertFalse($this->isActive($course, $teacher));
@@ -86,7 +86,7 @@ final class CourseActiveInstructorsTest extends CoursesTestCase
         $this->callOperationFromRead('DELETE', $this->pathOf($course, $gone), headers: $admin)->assertStatus(204);
 
         $this->change($course, $teacher, ['active' => false], $this->callers->signedIn($colleague)['headers'])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        [, $namingColleague] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView], person: $colleague);
+        [, $namingColleague] = $this->signedIn([Permission::MembersPersonView], person: $colleague);
         $this->change($course, $teacher, ['active' => false], $namingColleague)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->change($course, $member, ['active' => true], $this->callers->signedIn($member)['headers'])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->change($course, $gone, ['active' => true], $this->callers->signedIn($gone)['headers'])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
@@ -114,10 +114,10 @@ final class CourseActiveInstructorsTest extends CoursesTestCase
         $refused = $this->change($course, $teacher, ['active' => false], $lapsed)->assertStatus(403)->assertJsonPath('error.code', 'secondFactorNeeded');
         $this->assertSame('Verify with your second factor to mark yourself active or not active for a course you teach, or set one up on the security page if you have none.', $refused->json('error.message'));
         $key = new Caller(CredentialType::IntegrationKey, integrationKeyId: $this->unknownId());
-        $this->assertInstanceOf(Refusal::class, $this->app->make(PermissionAnswer::class)->forRecord($key, Permission::EventsCourseInstructorEdit, Permission::EventsCourseInstructorMineEdit, $course), 'A key without the permission.');
+        $this->assertInstanceOf(Refusal::class, $this->app->make(PermissionAnswer::class)->forRecord($key, Permission::EventsCourseInstructorMineEdit, $course), 'A key without the permission.');
         $this->assertTrue($this->isActive($course, $teacher));
 
-        $this->change($course, $teacher, ['active' => false], $this->key([Permission::EventsCourseInstructorEdit, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]))->assertStatus(200)->assertJsonPath('active', false);
+        $this->change($course, $teacher, ['active' => false], $this->key([Permission::EventsCourseInstructorEdit, Permission::MembersPersonView]))->assertStatus(200)->assertJsonPath('active', false);
     }
 
     public function test_a_person_is_active_at_once_by_add_by_a_grant_on_the_certification_s_page_and_by_an_import(): void
@@ -332,7 +332,7 @@ final class CourseActiveInstructorsTest extends CoursesTestCase
      */
     private function courseAdmin(): array
     {
-        return $this->signedIn([Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete, Permission::EventsCourseView, Permission::EventsCourseInstructorView, Permission::CertificationsCertificationView, Permission::CertificationsCertificationCreate, Permission::CertificationsCertificationDelete, Permission::CertificationsCertificationEdit, Permission::CertificationsCertificationDocumentCreate, Permission::CertificationsCertificationHoldingCreate, Permission::CertificationsCertificationHoldingRevoke, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        return $this->signedIn([Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete, Permission::EventsCourseView, Permission::EventsCourseInstructorView, Permission::CertificationsCertificationView, Permission::CertificationsCertificationCreate, Permission::CertificationsCertificationDelete, Permission::CertificationsCertificationEdit, Permission::CertificationsCertificationDocumentCreate, Permission::CertificationsCertificationHoldingCreate, Permission::CertificationsCertificationHoldingRevoke, Permission::MembersPersonView]);
     }
 
     /**

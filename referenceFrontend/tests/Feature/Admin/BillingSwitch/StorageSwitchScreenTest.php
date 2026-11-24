@@ -52,7 +52,7 @@ final class StorageSwitchScreenTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::SWITCHER);
         $put = '/api/v1/recurringItems/'.A::id('tote').'/switchBiller';
-        $this->api->answer('PUT', $put, 200, self::atTheStore('tote', 'Sample Holder', ['billedBy' => 'here']));
+        $this->api->answer('POST', $put, 200, self::atTheStore('tote', 'Sample Holder', ['billedBy' => 'here']));
         $this->api->answer('GET', self::LIST, 200, A::list([self::atTheStore('shelf', 'Other Holder')]));
         $key = str_repeat('a', 32);
 
@@ -60,7 +60,7 @@ final class StorageSwitchScreenTest extends AdminScreenTestCase
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::PAGE);
         $html = (string) $this->get(self::PAGE, InPlace::read(ListStorageAtTheStore::ROWS))->assertOk()->getContent();
 
-        $sent = $this->api->callsTo('PUT', $put);
+        $sent = $this->api->callsTo('POST', $put);
         $this->assertSame(['billedBy' => 'here', 'paidThrough' => '2030-02-28'], $sent[0]['body']);
         $this->assertSame($key, $sent[0]['headers']['Idempotency-Key']);
         $rows = InPlace::part($html, ListStorageAtTheStore::ROWS);
@@ -110,13 +110,13 @@ final class StorageSwitchScreenTest extends AdminScreenTestCase
         $put = '/api/v1/recurringItems/'.A::id('tote').'/switchBiller';
 
         $again = $this->sendThroughReauthentication(
-            'PUT', $put, 200, self::atTheStore('tote', 'Sample Holder', ['billedBy' => 'here']),
+            'POST', $put, 200, self::atTheStore('tote', 'Sample Holder', ['billedBy' => 'here']),
             self::PAGE, 'PUT', '/admin/billingSwitch/recurringItems/'.A::id('tote').'/biller',
             ['paidThrough' => '2030-02-28', 'etag' => self::SAMPLE_TAG, IdempotencyKeys::FIELD => str_repeat('c', 32)], 'switchRecurringItemBiller', ['recurringItemId' => A::id('tote')],
         );
 
         $again->assertRedirect(self::PAGE);
-        $this->assertSame(['billedBy' => 'here', 'paidThrough' => '2030-02-28'], $this->api->callsTo('PUT', $put)[1]['body']);
+        $this->assertSame(['billedBy' => 'here', 'paidThrough' => '2030-02-28'], $this->api->callsTo('POST', $put)[1]['body']);
     }
 
     public function test_switch_is_drawn_disabled_with_its_words_for_a_person_who_may_not_switch_billing(): void

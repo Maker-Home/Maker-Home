@@ -9,7 +9,6 @@ use App\ApiClient\ItemUnitList;
 use App\ApiClient\ItemWaitlistEntry;
 use App\ApiClient\ItemWaitlistEntryList;
 use App\ApiClient\ItemWaitlistEntryState;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\RecurringItem;
 use App\ApiClient\RecurringItemList;
 use App\ApiClient\Refusal;
@@ -90,7 +89,7 @@ final readonly class ShowItem
      */
     public function __invoke(Request $request, string $itemId): Response|RedirectResponse
     {
-        $lists = $this->access->holds(PermissionKey::MembersRecurringItemList);
+        $lists = $this->access->mayCall('listRecurringItems');
         $list = $this->lists->named(ItemRecurringList::ROUTE);
         $query = null;
         $bar = null;
@@ -113,13 +112,13 @@ final readonly class ShowItem
         }
         $cursor = FormInput::query($request, self::UNITS_CURSOR);
         $units = null;
-        if ($item->numbered && $this->access->holds(PermissionKey::MembersItemUnitView)) {
+        if ($item->numbered && $this->access->mayCall('listItemUnits')) {
             $read = $this->api->listItemUnits($itemId, $cursor);
             $units = $read instanceof ItemUnitList ? $read : $this->refusals->forPerson($read, 'listItemUnits');
         }
         $every = $lists && $units !== null ? $this->recurring($itemId) : null;
         $recurring = $query instanceof ListQuery ? $this->recurringPage($query) : null;
-        $waitlist = $lists && $item->numbered ? $this->waitlist($itemId) : null;
+        $waitlist = $item->numbered && $this->access->mayCall('listItemWaitlistEntries') ? $this->waitlist($itemId) : null;
 
         return new Response($this->views->make('admin.store.show', [
             'item' => $item,
@@ -131,8 +130,7 @@ final readonly class ShowItem
             'kept' => $query === null ? [] : [ItemRecurringList::PARAMETER => $itemId, ...$query->withoutPage()],
             'holders' => is_array($every) ? self::holders($every) : [],
             'waitlist' => $waitlist,
-            'mayManage' => $this->access->holds(PermissionKey::MoneyItemManage),
-            'mayManageUnits' => $this->access->holds(PermissionKey::MembersItemUnitManage),
+            'mayAddPicture' => $this->access->mayCall('addItemPicture'),
             'pictureKey' => $this->keys->forForm($request, AddItemPicture::FORM),
         ])->render());
     }

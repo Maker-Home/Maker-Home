@@ -40,7 +40,7 @@ final class PayerLegalNameMigrationTest extends LedgerTestCase
         $records = $this->app->make(PersonRecords::class);
         $payer = $records->setLegalName($this->people->person(), 'Before Name');
         $this->assertInstanceOf(Person::class, $payer);
-        [, $as] = $this->signedIn([Permission::MoneyInvoiceView, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $as] = $this->signedIn([Permission::MoneyInvoiceView, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MoneyAccountView, Permission::MembersPersonView]);
         $window = $this->app->make(MigrationWindow::class);
         DB::beginTransaction();
         try {

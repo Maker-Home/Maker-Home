@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
-use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\Audit\AuditList;
 use App\Support\Admin\AdminMenu;
 use App\Support\Admin\AdminMenuEntry;
@@ -28,7 +27,7 @@ final class AdminAuditServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('Audit trail', 'admin.audit', 20, PermissionKey::SystemAuditEntryView))->in(AdminMenuGroup::ReportsAndRecords));
+            $menu->add((new AdminMenuEntry('Audit trail', 'admin.audit', 20, 'listAuditEntries'))->in(AdminMenuGroup::ReportsAndRecords));
         });
         $this->callAfterResolving(ListRegistry::class, static function (ListRegistry $lists): void {
             $lists->add(AuditList::declaration());

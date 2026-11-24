@@ -211,17 +211,23 @@ final class PersonActivityTabTest extends AdminTestCase
         $this->assertSame(6, substr_count((string) $page->getContent(), 'data-testid="activityLink"'), 'A line with no admin page of its own, or whose maker is not named, has no link.');
     }
 
-    public function test_a_line_has_no_link_where_the_caller_may_not_open_its_record(): void
+    public function test_a_lines_link_is_drawn_disabled_where_the_caller_may_not_open_its_record(): void
     {
         $this->holding(PermissionKey::MembersActivityView);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
         $this->api->answer('GET', self::ACTIVITY, 200, self::linkedLines());
+        // The caller's own record says they are nothing to the maker of a change, so its page is not theirs to open.
+        $this->api->answer('GET', '/api/v1/people/'.self::ME, 200, self::person(self::ME));
 
         $page = $this->get(self::TAB)->assertOk();
 
-        $this->assertSame(1, substr_count((string) $page->getContent(), 'data-testid="activityLink"'), 'Only the event, which every admin reads, is linked.');
+        $html = (string) $page->getContent();
+        $this->assertSame(1, preg_match_all('#<a [^>]*data-testid="activityLink">#', $html), 'Only the event, which every admin reads, is linked.');
         $page->assertSee('href="http://localhost/admin/events/EventEventEventEvent01" data-testid="activityLink">View event</a>', false);
-        $page->assertDontSee('aria-disabled="true">View', false);
+        foreach (['View invoice', 'View payment', 'View certification', 'View person'] as $label) {
+            $this->assertMatchesRegularExpression('#<button type="button"[^>]*\sdisabled title="'.preg_quote(NoPermission::WORDS, '#').'" data-testid="activityLink">'.$label.'<span#', $html, $label.' is drawn disabled.');
+        }
+        $this->assertSame(5, preg_match_all('#<button [^>]*data-testid="activityLink">#', $html), 'Each other line that has a page draws its link, disabled.');
     }
 
     public function test_the_types_offered_are_links_that_each_send_their_type(): void

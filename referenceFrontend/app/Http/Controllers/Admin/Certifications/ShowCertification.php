@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Certifications;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\Certification;
 use App\ApiClient\PeopleSetKey;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
@@ -19,7 +19,7 @@ use App\Support\Admin\Lists\ListBars;
 use App\Support\Admin\Lists\ListDeclaration;
 use App\Support\Admin\Lists\ListReader;
 use App\Support\Admin\Lists\ListRegistry;
-use App\Support\Admin\Roles\PermissionMeanings;
+use App\Support\Admin\Permissions\PermissionGrid;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -114,7 +114,7 @@ final readonly class ShowCertification
         $list = $this->lists->named(CertificationHoldingList::ROUTE);
         $query = null;
         $bar = null;
-        if ($this->access->holds(PermissionKey::CertificationsCertificationHoldingView, PermissionKey::CertificationsCertificationHoldingMineView)) {
+        if ($this->access->mayCall('listCertificationHoldings')) {
             $query = $this->bars->shownOnly($list, ListReader::read($list, $request->query->all(), [CertificationHoldingList::PARAMETER => $certificationId]));
             $asked = FormInput::query($request, ListDeclaration::VIEW);
             $view = $asked !== null && $this->bars->namesView($list, $asked) ? $asked : null;
@@ -138,7 +138,7 @@ final readonly class ShowCertification
         }
 
         $courseChannels = [];
-        if ($certification->course !== null && $this->access->holds(PermissionKey::MessagesDirectorySyncView)) {
+        if ($certification->course !== null && $this->access->mayCall('listDirectorySyncs')) {
             $syncs = $this->api->listDirectorySyncs(PeopleSetKey::CompletedCourse, $certification->course->id, limit: self::MOST_COURSE_SYNCS);
             $courseChannels = $syncs instanceof Refusal ? [] : array_map(DirectorySyncWords::channel(...), $syncs->items);
         }
@@ -150,13 +150,24 @@ final readonly class ShowCertification
             'bar' => $bar,
             'cursor' => $query?->get(ListDeclaration::CURSOR),
             'kept' => $query === null ? [] : [CertificationHoldingList::PARAMETER => $certificationId, ...$query->withoutPage()],
-            'mayManage' => $this->access->holds(PermissionKey::CertificationsCertificationManage),
-            'mayGrant' => $this->access->holds(PermissionKey::CertificationsCertificationHoldingCreate),
-            'mayRevoke' => $this->access->holds(PermissionKey::CertificationsCertificationHoldingRevoke),
-            'mayEditPermissions' => $this->access->holds(PermissionKey::SystemGlobalAdmin),
-            'meanings' => $certification->permissionsApart !== [] && $this->access->holds(PermissionKey::SystemRoleView, PermissionKey::SystemRoleMineView)
-                ? PermissionMeanings::of($this->catalogue->all()) : [],
+            'grid' => $this->gridFor($certification),
             'zone' => $this->time->zone(),
         ])->render());
+    }
+
+    /**
+     * The grid the card draws what the certification carries in; null where it carries nothing, or the
+     * person may not read the catalogue of permissions, or the catalogue could not be read.
+     *
+     * @param  Certification  $certification  The certification, as read.
+     */
+    private function gridFor(Certification $certification): ?PermissionGrid
+    {
+        if ($certification->permissions === [] || ! $this->access->mayCall('listRoles')) {
+            return null;
+        }
+        $grid = $this->catalogue->grid();
+
+        return $grid instanceof PermissionGrid ? $grid : null;
     }
 }

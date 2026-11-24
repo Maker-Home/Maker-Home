@@ -30,23 +30,23 @@ final class AgreementReportsVisibilityTest extends AgreementReportsTestCase
         'agreementStatus' => 'members.agreementSignature.view', 'members.agreementSignature.mine.view',
         'agreementSignatures' => 'members.agreementSignature.view', 'members.agreementSignature.mine.view',
         'agreementSignaturesExpiring' => 'members.agreementSignature.view', 'members.agreementSignature.mine.view',
-        'agreementsUnsignedForEvents' => 'events.registration.viewAll',
+        'agreementsUnsignedForEvents' => 'events.eventRegistration.view',
     ];
 
     public function test_each_report_is_refused_without_the_permission_to_run_reports_and_without_its_own(): void
     {
-        [, $noReports] = $this->signedIn([Permission::MembersAgreementSignatureView, Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
-        $keyWithout = $this->key([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::ReportsReportRunExportPersonalData]);
-        [, $personWithout] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $noReports] = $this->signedIn([Permission::MembersAgreementSignatureView, Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView, Permission::MembersPersonView]);
+        $keyWithout = $this->key([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonView, Permission::ReportsReportRunExportPersonalData]);
+        [, $personWithout] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonView]);
 
         foreach (array_keys(self::REPORTS) as $report) {
             $this->callOperation('POST', '/api/v1/reports/'.$report.'/runs', $this->bodyOf($report), $noReports)
-                ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'reports.report.run');
+                ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'reports.reportRun.create');
             $this->callOperation('POST', '/api/v1/reports/'.$report.'/runs', $this->bodyOf($report), $keyWithout)
                 ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', self::PERMISSIONS[$report]);
         }
         $this->callOperation('POST', '/api/v1/reports/agreementsUnsignedForEvents/runs', [], $personWithout)
-            ->assertStatus(403)->assertJsonPath('error.permission', 'events.registration.viewAll');
+            ->assertStatus(403)->assertJsonPath('error.permission', 'events.eventRegistration.view');
     }
 
     public function test_a_caller_who_reads_their_own_agreements_is_given_their_own_row_and_a_guardian_their_childs_too(): void
@@ -73,8 +73,8 @@ final class AgreementReportsVisibilityTest extends AgreementReportsTestCase
         $agreement = $this->agreement(40);
         $person = $this->people->person();
         $this->signed($agreement, $person, at: $this->daysAgo(30));
-        $blind = $this->key([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersAgreementSignatureView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::ReportsReportRunExportPersonalData]);
-        $seeing = $this->key([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersAgreementSignatureView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::ReportsReportRunExportPersonalData]);
+        $blind = $this->key([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersAgreementSignatureView, Permission::MembersPersonView, Permission::ReportsReportRunExportPersonalData]);
+        $seeing = $this->key([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersAgreementSignatureView, Permission::MembersPersonView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::ReportsReportRunExportPersonalData]);
         $parameters = ['documentId' => $agreement->public_id];
 
         foreach (['agreementStatus', 'agreementSignaturesExpiring'] as $report) {
@@ -89,7 +89,7 @@ final class AgreementReportsVisibilityTest extends AgreementReportsTestCase
     public function test_a_past_day_of_who_is_current_and_of_who_runs_out_is_refused_to_a_caller_who_does_not_see_the_admin_class_of_everyone(): void
     {
         $without = $this->key([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersAgreementSignatureView, Permission::ReportsReportRunExportPersonalData]);
-        $with = $this->key([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersAgreementSignatureView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::ReportsReportRunExportPersonalData]);
+        $with = $this->key([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersAgreementSignatureView, Permission::MembersPersonView, Permission::ReportsReportRunExportPersonalData]);
 
         foreach (['agreementStatus', 'agreementSignaturesExpiring'] as $report) {
             $this->callOperation('POST', '/api/v1/reports/'.$report.'/runs', ['on' => $this->day(-1)], $without)
@@ -102,7 +102,7 @@ final class AgreementReportsVisibilityTest extends AgreementReportsTestCase
     public function test_the_current_filter_is_refused_to_a_caller_who_does_not_see_everyones_name(): void
     {
         $without = $this->key([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersAgreementSignatureView, Permission::ReportsReportRunExportPersonalData]);
-        $with = $this->key([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersAgreementSignatureView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::ReportsReportRunExportPersonalData]);
+        $with = $this->key([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersAgreementSignatureView, Permission::MembersPersonView, Permission::ReportsReportRunExportPersonalData]);
 
         $refused = $this->callOperation('POST', '/api/v1/reports/agreementStatus/runs', ['parameters' => ['current' => 'false']], $without)
             ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'members.person.view');
@@ -115,7 +115,7 @@ final class AgreementReportsVisibilityTest extends AgreementReportsTestCase
         $agreement = $this->agreement();
         $person = $this->people->person();
         $this->signed($agreement, $person);
-        $key = $this->key([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersAgreementSignatureView, Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::ReportsReportRunExportPersonalData]);
+        $key = $this->key([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersAgreementSignatureView, Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView, Permission::MembersPersonView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::ReportsReportRunExportPersonalData]);
         $parameters = ['documentId' => $agreement->public_id];
 
         foreach (array_keys(self::REPORTS) as $report) {

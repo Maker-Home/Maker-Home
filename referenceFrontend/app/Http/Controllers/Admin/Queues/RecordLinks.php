@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Queues;
 
 use App\ApiClient\InstructorEarningStatus;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\QueueItem;
 use App\ApiClient\QueueKey;
 use App\ApiClient\QueueRecordType;
@@ -15,9 +14,9 @@ use Illuminate\Contracts\Routing\UrlGenerator;
 
 /**
  * Where a queue item leads (docs/design.md QUE-2, W-62 step 2): the screen on which the record its fact
- * is about is seen and fixed, offered only to a person who holds the permission that screen's operation
- * asks for. A person leads to their page; a key to the key's page; a webhook delivery to its page; a
- * line of the stored log to that line by its own id (R107), or to Backups where the item says it is the
+ * is about is seen and fixed, offered only to a person who may make the call that screen reads by. A
+ * person leads to their page; a key to the key's page; a webhook delivery to its page; a line of the
+ * stored log to that line by its own id (R107), or to Backups where the item says it is the
  * backup watch's report of a stale backup; an item of the job queue to the job queue, since it is a job
  * that failed or one a worker holds too long; a failed run of a scheduled job to the failed runs; a
  * plugin's fault to that plugin's page, where the item names it, and otherwise to the plugins;
@@ -35,31 +34,31 @@ use Illuminate\Contracts\Routing\UrlGenerator;
  */
 final readonly class RecordLinks
 {
-    /** What each type of record leads to: the route, the permission it is offered for, and what the link says. */
+    /** What each type of record leads to: the route, the operation it is offered for, and what the link says. */
     private const array SCREENS = [
-        'integrationKey' => ['admin.keys.show', PermissionKey::SystemIntegrationKeyView, 'The key'],
-        'webhookDelivery' => ['admin.webhookDeliveries.show', PermissionKey::SystemWebhookDeliveryView, 'The delivery'],
-        'logEntry' => ['admin.log', PermissionKey::SystemLogEntryView, 'The system log line'],
-        'staleBackup' => ['admin.backups', PermissionKey::SystemBackupView, 'The backups'],
-        'jobQueueItem' => ['admin.jobs.queue', PermissionKey::SystemJobView, 'Background tasks'],
-        'scheduledJobRun' => ['admin.jobs.runs', PermissionKey::SystemJobView, 'The failed runs'],
-        'pluginFault' => ['admin.plugins', PermissionKey::SystemPluginView, 'The plugins and their problems'],
-        'pluginFaultAt' => ['admin.plugins.show', PermissionKey::SystemPluginView, 'The plugin and its problems'],
-        'securityEvent' => ['admin.queues.securityEvent', PermissionKey::SystemRateLimitView, 'The security event'],
-        'payment' => ['admin.payments.show', PermissionKey::MoneyPaymentView, 'The payment'],
-        'dispute' => ['admin.disputes.show', PermissionKey::MoneyDisputeView, 'The dispute'],
-        'recoveryCase' => ['admin.recoveryCases.show', PermissionKey::MoneyRecoveryCaseView, 'The recovery case'],
-        'courseNotMeetingDemand' => ['admin.classDemand.index', PermissionKey::EventsDemandView, 'Class demand'],
-        'courseNeedsTeacher' => ['admin.classDemand.index', PermissionKey::EventsDemandView, 'Class demand'],
-        'classNeedsTeacher' => ['admin.events.show', PermissionKey::EventsEventViewAll, 'The class'],
-        'teachingOffer' => ['admin.classDemand.offers', PermissionKey::EventsTeachingOfferView, 'The offer'],
-        'registrationBlock' => ['admin.noShows.show', PermissionKey::EventsRegistrationBlockView, 'The block'],
-        'noShowAppeal' => ['admin.noShows.appeal', PermissionKey::EventsRegistrationBlockView, 'The appeal'],
-        'instructorApplication' => ['admin.classDemand.applications', PermissionKey::EventsInstructorApplicationView, 'The application'],
-        'instructorEarning' => ['admin.instructorPay.index', PermissionKey::MoneyInstructorPayView, 'The instructor\'s pay'],
-        'instructorEarningApproved' => ['admin.instructorPay.approved', PermissionKey::MoneyInstructorPayView, 'The instructor\'s pay'],
-        'sourceRoll' => ['admin.memberships.show', PermissionKey::MembersMembershipView, 'The membership'],
-        'eventListing' => ['admin.events.show', PermissionKey::EventsEventViewAll, 'The event'],
+        'integrationKey' => ['admin.keys.show', 'readIntegrationKey', 'The key'],
+        'webhookDelivery' => ['admin.webhookDeliveries.show', 'readWebhookDelivery', 'The delivery'],
+        'logEntry' => ['admin.log', 'listLogEntries', 'The system log line'],
+        'staleBackup' => ['admin.backups', 'readBackupStatus', 'The backups'],
+        'jobQueueItem' => ['admin.jobs.queue', 'listJobQueueItems', 'Background tasks'],
+        'scheduledJobRun' => ['admin.jobs.runs', 'listScheduledJobRuns', 'The failed runs'],
+        'pluginFault' => ['admin.plugins', 'listPlugins', 'The plugins and their problems'],
+        'pluginFaultAt' => ['admin.plugins.show', 'readPlugin', 'The plugin and its problems'],
+        'securityEvent' => ['admin.queues.securityEvent', 'readSecurityEvent', 'The security event'],
+        'payment' => ['admin.payments.show', 'readPayment', 'The payment'],
+        'dispute' => ['admin.disputes.show', 'readDispute', 'The dispute'],
+        'recoveryCase' => ['admin.recoveryCases.show', 'readRecoveryCase', 'The recovery case'],
+        'courseNotMeetingDemand' => ['admin.classDemand.index', 'listCourses', 'Class demand'],
+        'courseNeedsTeacher' => ['admin.classDemand.index', 'listCourses', 'Class demand'],
+        'classNeedsTeacher' => ['admin.events.show', 'readEventNeighbors', 'The class'],
+        'teachingOffer' => ['admin.classDemand.offers', 'listTeachingOffers', 'The offer'],
+        'registrationBlock' => ['admin.noShows.show', 'readRegistrationBlock', 'The block'],
+        'noShowAppeal' => ['admin.noShows.appeal', 'readNoShowAppeal', 'The appeal'],
+        'instructorApplication' => ['admin.classDemand.applications', 'listInstructorApplications', 'The application'],
+        'instructorEarning' => ['admin.instructorPay.index', 'listInstructorEarnings', 'The instructor\'s pay'],
+        'instructorEarningApproved' => ['admin.instructorPay.approved', 'listInstructorPaymentsDue', 'The instructor\'s pay'],
+        'sourceRoll' => ['admin.memberships.show', 'readMembership', 'The membership'],
+        'eventListing' => ['admin.events.show', 'readEventNeighbors', 'The event'],
     ];
 
     /**
@@ -120,7 +119,7 @@ final readonly class RecordLinks
             default => $type,
         };
         $to = self::SCREENS[$screen] ?? null;
-        if ($to === null || ! $this->access->holds($to[1])) {
+        if ($to === null || ! $this->access->mayCall($to[1])) {
             return null;
         }
         $id = $item->record->id;

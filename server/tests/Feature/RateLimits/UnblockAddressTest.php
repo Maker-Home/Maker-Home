@@ -18,8 +18,10 @@ final class UnblockAddressTest extends RateLimitsTestCase
     public function test_a_lifted_block_answers_again_is_audited_and_cannot_be_lifted_twice(): void
     {
         [$adminId, $as] = $this->person();
-        $this->permissions->hold($adminId, Permission::SystemAddressBlock);
-        $this->permissions->hold($adminId, Permission::SystemRateLimitView);
+        $this->permissions->hold($adminId, Permission::SystemBlockedAddressCreate);
+        $this->permissions->hold($adminId, Permission::SystemBlockedAddressDelete);
+        $this->permissions->hold($adminId, Permission::SystemBlockedAddressView);
+        $this->permissions->hold($adminId, Permission::SystemSecurityEventView);
         $address = $this->ownAddress();
         $id = $this->block($as, $address);
         $this->permissions->reach($adminId, $id);
@@ -42,9 +44,11 @@ final class UnblockAddressTest extends RateLimitsTestCase
     public function test_a_block_the_caller_cannot_reach_is_answered_as_one_that_does_not_exist(): void
     {
         [$adminId, $as] = $this->person();
-        $this->permissions->hold($adminId, Permission::SystemAddressBlock);
+        $this->permissions->hold($adminId, Permission::SystemBlockedAddressCreate);
+        $this->permissions->hold($adminId, Permission::SystemBlockedAddressDelete);
         [$otherId, $other] = $this->person();
-        $this->permissions->hold($otherId, Permission::SystemAddressBlock);
+        $this->permissions->hold($otherId, Permission::SystemBlockedAddressCreate);
+        $this->permissions->hold($otherId, Permission::SystemBlockedAddressDelete);
         $id = $this->block($other, $this->ownAddress());
         $this->permissions->reach($otherId, $id);
 
@@ -62,7 +66,8 @@ final class UnblockAddressTest extends RateLimitsTestCase
     public function test_an_undeclared_input_field_is_refused(): void
     {
         [$adminId, $as] = $this->person();
-        $this->permissions->hold($adminId, Permission::SystemAddressBlock);
+        $this->permissions->hold($adminId, Permission::SystemBlockedAddressCreate);
+        $this->permissions->hold($adminId, Permission::SystemBlockedAddressDelete);
         $id = $this->block($as, $this->ownAddress());
         $this->permissions->reach($adminId, $id);
 
@@ -73,7 +78,8 @@ final class UnblockAddressTest extends RateLimitsTestCase
     public function test_the_operation_refuses_what_its_declarations_refuse(): void
     {
         [$adminId, $as] = $this->person();
-        $this->permissions->hold($adminId, Permission::SystemAddressBlock);
+        $this->permissions->hold($adminId, Permission::SystemBlockedAddressCreate);
+        $this->permissions->hold($adminId, Permission::SystemBlockedAddressDelete);
         $id = $this->block($as, $this->ownAddress());
         [, $plain] = $this->person();
 

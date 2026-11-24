@@ -8,7 +8,7 @@
     (<x-roster.row>) with its one button and More, the person's sheet, whose forms post to this page's
     routes, and under it Submit attendance behind a box
     that counts what is about to be submitted ($submit), drawn disabled where the server says the admin
-    may not take the attendance ($submitPermitted false). Once attendance is submitted ($submitted) the
+    may not submit the attendance (the server's maySubmitAttendance, which answers for the class's instructor as for a role). Once attendance is submitted ($submitted) the
     page says so with the moment, and the rows draw their marks in words and no button where the admin may
     no longer change them ($editable false). A check-in answered as too early ($early) draws the kit's
     confirm box with the server's words and one button (admin.events.earlyCheckIn); a refusal of the
@@ -105,7 +105,7 @@
                 @if ($refused['submit'] !== null)
                     <div data-testid="submitRefused"><x-refusal :refusal="$refused['submit']" /></div>
                 @endif
-                <x-permitted-action :when="$submitPermitted" :label="$submit['label']" testid="submitBox">
+                <x-permitted-action :when="$event->maySubmitAttendance === true" :label="$submit['label']" testid="submitBox">
                     <x-confirm-action id="submitAttendanceBox" :label="$submit['label']" :title="$submit['label'].'?'" :confirm="$submit['label']" tone="primary"
                                       :action="$submit['action']" testid="submitBox" :target="\App\Http\Controllers\Admin\Events\ShowAttendance::WHOLE" :etag="$submit['etag'] ?? ''">
                         <x-slot:fields>

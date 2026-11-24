@@ -44,6 +44,13 @@ final class CertificationStewardsTest extends AttachedDocumentsTestCase
     /** The writes only an admin who manages documents makes of a document a steward writes as well. */
     private const array ADMINS_ALONE = ['changeInMenu', 'retire'];
 
+    /** The permission each write declares. */
+    private const array OWN = [
+        'publish' => Permission::MessagesDocumentVersionCreate, 'addFile' => Permission::MessagesDocumentEdit, 'removeFile' => Permission::MessagesDocumentEdit,
+        'changeAudience' => Permission::MessagesDocumentEdit, 'changeInMenu' => Permission::MessagesDocumentEdit, 'retire' => Permission::MessagesDocumentDelete,
+        'setSigning' => Permission::MessagesDocumentSigningEdit,
+    ];
+
     /** The documents each write is tried on. */
     private const array DOCUMENTS = ['ours', 'twoAreas', 'inMenu', 'signed', 'loose'];
 
@@ -75,7 +82,7 @@ final class CertificationStewardsTest extends AttachedDocumentsTestCase
                 $caller['managesOurs'] => [201, null, null],
                 // A steward of another area is not told the certification is there (PRM-5).
                 $caller['managesSome'] => [404, 'notFound', null],
-                default => [403, 'permissionMissing', Permission::CertificationsCertificationCreate, Permission::CertificationsCertificationDelete, Permission::CertificationsCertificationEdit, Permission::CertificationsCertificationDocumentCreate->value],
+                default => [403, 'permissionMissing', Permission::CertificationsCertificationDocumentCreate->value],
             };
             $this->assertSame($expected, self::outcome($made), $name);
             if ($expected[0] === 201) {
@@ -101,7 +108,7 @@ final class CertificationStewardsTest extends AttachedDocumentsTestCase
         $refused = $this->callOperation('PATCH', $path, ['documentIds' => [$carried->public_id, $page->public_id]], $this->withTagOf($path, $steward));
         $taken = $this->callOperation('PATCH', $path, ['documentIds' => [$theirOwn->public_id, $carried->public_id]], $this->withTagOf($path, $steward));
 
-        $this->assertSame([403, 'permissionMissing', Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate->value], self::outcome($refused), 'A page the steward does not write.');
+        $this->assertSame([403, 'permissionMissing', Permission::MessagesDocumentEdit->value], self::outcome($refused), 'A page the steward does not write.');
         $this->assertSame([200, null, null], self::outcome($taken), 'A document of their own other certification.');
         $taken->assertJsonPath('documents.*.id', [$theirOwn->public_id, $carried->public_id]);
     }
@@ -135,11 +142,11 @@ final class CertificationStewardsTest extends AttachedDocumentsTestCase
         $area = (string) DB::table('areas')->where('id', $ours->area_id)->value('public_id');
         $course = $this->stored(Course::class)->whereKey($ours->course_id)->sole();
         [$steward, $asSteward] = $this->stewardOf(HoldingLimitType::Area, $area);
-        [, $asCourseSteward] = $this->stewardOf(HoldingLimitType::Course, $course->public_id);
+        [, $asCourseSteward] = $this->refusedStewardOfCourse($course->public_id);
         [, $asCarried] = $this->carriedWithin($course);
         [, $asElsewhere] = $this->stewardOf(HoldingLimitType::Area, $this->newArea()->public_id);
         $lapsed = $this->callers->signedIn(null, null, false);
-        $this->giveWithin($lapsed['person'], [Permission::CertificationsCertificationCreate, Permission::CertificationsCertificationDelete, Permission::CertificationsCertificationEdit, Permission::CertificationsCertificationDocumentCreate], new HoldingLimit(HoldingLimitType::Area, $area));
+        $this->giveWithin($lapsed['person'], [Permission::CertificationsCertificationCreate, Permission::CertificationsCertificationDelete, Permission::CertificationsCertificationEdit, Permission::CertificationsCertificationDocumentCreate, Permission::CertificationsCertificationView], new HoldingLimit(HoldingLimitType::Area, $area));
         [, $asManager] = $this->signedIn([Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate]);
         [, $asMember] = $this->signedIn();
         $every = ['ours', 'twoAreas', 'inMenu', 'loose'];
@@ -148,7 +155,7 @@ final class CertificationStewardsTest extends AttachedDocumentsTestCase
         return [
             'steward' => $caller($asSteward, ['ours'], false, true, true),
             'stewardPersonalToken' => $caller($this->signedInWithPersonalToken(person: $steward)[1], ['ours'], false, true, true),
-            // Managing a certification is limited to an area alone (PRM-5): a holding limited to a course gives it nowhere.
+            // Managing a certification is limited to an area alone (PRM-5): the holding limited to a course is refused, and its person manages nothing.
             'courseSteward' => $caller($asCourseSteward, [], false, false, false),
             'carriedWithinCourse' => $caller($asCarried, [], false, false, false),
             'stewardElsewhere' => $caller($asElsewhere, [], false, false, true),
@@ -156,7 +163,7 @@ final class CertificationStewardsTest extends AttachedDocumentsTestCase
             'documentsManager' => $caller($asManager, $every, true, false, false),
             'member' => $caller($asMember, [], false, false, false),
             'keyDocuments' => $caller($this->key([Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate]), $every, true, false, false),
-            'keyCertifications' => $caller($this->key([Permission::CertificationsCertificationCreate, Permission::CertificationsCertificationDelete, Permission::CertificationsCertificationEdit, Permission::CertificationsCertificationDocumentCreate]), ['ours', 'twoAreas'], false, true, true),
+            'keyCertifications' => $caller($this->key([Permission::CertificationsCertificationCreate, Permission::CertificationsCertificationDelete, Permission::CertificationsCertificationEdit, Permission::CertificationsCertificationDocumentCreate, Permission::CertificationsCertificationView]), ['ours', 'twoAreas'], false, true, true),
         ];
     }
 
@@ -186,11 +193,16 @@ final class CertificationStewardsTest extends AttachedDocumentsTestCase
      */
     private static function expected(string $write, string $type, array $caller): array
     {
-        $documents = [403, 'permissionMissing', Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate->value];
-        $agreements = [403, 'permissionMissing', Permission::MessagesDocumentSigningDelete, Permission::MessagesDocumentSigningEdit->value];
+        $documents = [403, 'permissionMissing', self::OWN[$write]->value];
+        $agreements = [403, 'permissionMissing', Permission::MessagesDocumentSigningEdit->value];
         if ($write === 'setSigning') {
             // Signing is set by whoever manages agreements, which none of them does, and asked before the document.
             return $agreements;
+        }
+        if ($write === 'retire' && ! $caller['managesDocuments']) {
+            // Retiring asks the documents' delete, which only an admin who manages documents holds: anyone else is
+            // refused at the operation's step, before a second factor or the document is asked.
+            return $documents;
         }
         if ($caller['lapsed']) {
             return [403, 'secondFactorNeeded', null];

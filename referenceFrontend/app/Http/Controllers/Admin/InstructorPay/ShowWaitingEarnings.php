@@ -8,10 +8,8 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\InstructorEarning;
 use App\ApiClient\InstructorEarningStatus;
 use App\ApiClient\InstructorEarningType;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
-use App\Services\Admin\CurrentPerson;
 use App\Support\Admin\FormInput;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
@@ -33,14 +31,12 @@ final readonly class ShowWaitingEarnings
 
     /**
      * @param  ApiClient  $api  The API.
-     * @param  CurrentPerson  $access  What the person may do.
      * @param  AdminAnswers  $pages  The page for a refusal.
      * @param  InstructorPayTabs  $tabs  The tabs the person may not open.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
         private ApiClient $api,
-        private CurrentPerson $access,
         private AdminAnswers $pages,
         private InstructorPayTabs $tabs,
         private Factory $views,
@@ -53,7 +49,7 @@ final readonly class ShowWaitingEarnings
      */
     public function __invoke(Request $request): Response
     {
-        $unopened = $this->pages->unlessRoleGives(PermissionKey::MoneyInstructorPayView, InstructorPayTabs::TITLE);
+        $unopened = $this->pages->unlessRoleGives('listInstructorEarnings', InstructorPayTabs::TITLE);
         if ($unopened !== null) {
             return $unopened;
         }
@@ -76,7 +72,6 @@ final readonly class ShowWaitingEarnings
             'groups' => array_values($groups),
             'read' => $this->withCorrected($listed->items, $read),
             'disabledTabs' => $this->tabs->disabled(),
-            'mayManage' => $this->access->holds(PermissionKey::MoneyInstructorPayManage),
         ])->render());
     }
 

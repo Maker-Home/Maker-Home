@@ -5,7 +5,7 @@
     rows: All courses, back to the Demand tab; the course's days and times, every day and every time with
     how many named it (ClassDemandWords), where its demand is given; and Schedule a class, on a course not
     retired, which opens the event form with the course chosen in a modal, drawn disabled where the person
-    may not manage events ($maySchedule). Then each open request for the course ($listed, paged by the
+    may not call createEvent. Then each open request for the course ($listed, paged by the
     API's cursor): the person as the server names them, leading to their page where $personLinks has its
     address, or nothing where it names nobody; the days and the times that suit; since when; and Close
     (admin.classDemand.close). The list is the part #classRequests, which Close redraws in place, with a
@@ -33,7 +33,7 @@
                             </dl>
                         @endif
                         @if ($course->retiredAt === null)
-                            <x-permitted-action :when="$maySchedule" label="Schedule a class" testid="scheduleClass">
+                            <x-permitted-action operation="createEvent" label="Schedule a class" testid="scheduleClass">
                                 <a class="btn btn-primary" href="{{ route('admin.events.new', ['course' => $course->id]) }}" data-mh-modal data-mh-page data-testid="scheduleClass">Schedule a class</a>
                             </x-permitted-action>
                         @endif

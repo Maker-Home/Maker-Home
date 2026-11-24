@@ -6,7 +6,6 @@ namespace Tests\Feature\Hardware;
 
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\HardwareType;
-use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\Reauthentication;
 use App\Models\Hardware\Hardware;
@@ -43,7 +42,7 @@ final class HardwareOperationsTest extends HardwareTestCase
 
     public function test_the_reader_set_up_with_its_preset_holds_the_readers_permission_and_its_key_names_it(): void
     {
-        $admin = $this->admin([Area::System->value => Level::Manage, Area::Access->value => Level::Manage]);
+        $admin = $this->admin(self::everyPermissionOf([Area::System, Area::Access]));
         $added = $this->addReader($admin['headers'], 'Front door');
 
         $made = $this->setUpWithKey($admin['headers'], $added['id'])->assertStatus(201);
@@ -67,8 +66,8 @@ final class HardwareOperationsTest extends HardwareTestCase
 
     public function test_a_readers_key_holds_what_it_was_given_and_is_changed_replaced_and_revoked_like_any_key(): void
     {
-        $admin = $this->admin([Area::System->value => Level::Manage, Area::Access->value => Level::Manage]);
-        $other = $this->admin([Area::System->value => Level::Manage, Area::Access->value => Level::Manage]);
+        $admin = $this->admin(self::everyPermissionOf([Area::System, Area::Access]));
+        $other = $this->admin(self::everyPermissionOf([Area::System, Area::Access]));
         $added = $this->addReader($admin['headers']);
         $made = $this->setUpWithKey($admin['headers'], $added['id'], HardwareType::Reader, ['permissions' => ['access.access.check', 'access.toolSession.end', 'system.job.view', 'system.scheduledJob.view']])->assertStatus(201);
         $keyId = (string) $made->json('integrationKey.id');
@@ -91,7 +90,7 @@ final class HardwareOperationsTest extends HardwareTestCase
 
     public function test_the_removed_set_up_operations_are_not_found(): void
     {
-        $admin = $this->admin([Area::System->value => Level::Manage, Area::Access->value => Level::Manage]);
+        $admin = $this->admin(self::everyPermissionOf([Area::System, Area::Access]));
         $reader = $this->reader($admin['headers']);
 
         $this->callOperation('POST', '/api/v1/hardwareKeys', ['code' => 'mhs_'.str_repeat('Z', 12)])->assertStatus(404);
@@ -103,7 +102,7 @@ final class HardwareOperationsTest extends HardwareTestCase
 
     public function test_a_key_reading_its_own_hardware_is_answered_online_and_a_revoked_or_retired_ones_key_is_refused(): void
     {
-        $admin = $this->admin([Area::System->value => Level::Manage, Area::Access->value => Level::Manage]);
+        $admin = $this->admin(self::everyPermissionOf([Area::System, Area::Access]));
         $reader = $this->reader($admin['headers']);
         $retired = $this->reader($admin['headers']);
 
@@ -148,7 +147,7 @@ final class HardwareOperationsTest extends HardwareTestCase
     public function test_a_viewer_reads_and_lists_by_name_and_may_change_nothing(): void
     {
         $admin = $this->manager();
-        $viewer = $this->admin([Area::Access->value => Level::View, Area::Members->value => Level::View]);
+        $viewer = $this->admin([Permission::AccessHardwareView, Permission::MembersPersonView]);
         $tag = $this->ids->next()->value;
         $b = $this->addReader($admin['headers'], 'B '.$tag);
         $a = $this->reader($admin['headers'], 'A '.$tag);
@@ -162,8 +161,8 @@ final class HardwareOperationsTest extends HardwareTestCase
         $this->assertLessThan(array_search('B '.$tag, $names, true), array_search('A '.$tag, $names, true), 'By name.');
         $row = array_values(array_filter((array) $listed->json('items'), static fn (array $item): bool => $item['id'] === $a['id']))[0];
         $this->assertSame($read->json(), $row, 'A row is the read.');
-        foreach ([['PATCH', '', ['name' => 'X']], ['DELETE', '', null]] as [$method, $tail, $body]) {
-            $this->callOperationFromRead($method, '/api/v1/hardware/'.$b['id'].$tail, $body, $viewer['headers'])->assertStatus(403)->assertJsonPath('error.permission', 'access.hardware.manage');
+        foreach ([['PATCH', '', ['name' => 'X'], 'access.hardware.edit'], ['DELETE', '', null, 'access.hardware.delete']] as [$method, $tail, $body, $permission]) {
+            $this->callOperationFromRead($method, '/api/v1/hardware/'.$b['id'].$tail, $body, $viewer['headers'])->assertStatus(403)->assertJsonPath('error.permission', $permission);
         }
         $this->callOperation('GET', '/api/v1/hardware', headers: $this->callers->signedIn()['headers'])->assertStatus(403)->assertJsonPath('error.permission', 'access.hardware.view');
         $this->callOperation('GET', '/api/v1/hardware')->assertStatus(401);
@@ -171,7 +170,7 @@ final class HardwareOperationsTest extends HardwareTestCase
 
     public function test_the_key_is_shown_to_a_caller_who_may_see_keys(): void
     {
-        $admin = $this->admin([Area::System->value => Level::View, Area::Access->value => Level::Manage]);
+        $admin = $this->admin([...self::everyPermissionOf([Area::Access]), Permission::SystemIntegrationKeyView]);
         $reader = $this->reader($admin['headers']);
         $record = $this->app->make(IntegrationKeyService::class)->liveKeyOf($reader['key']);
         $this->assertInstanceOf(IntegrationKey::class, $record);
@@ -183,7 +182,7 @@ final class HardwareOperationsTest extends HardwareTestCase
 
     public function test_the_filters_keep_the_type_and_the_states_and_quiet_is_no_filter(): void
     {
-        $admin = $this->admin([Area::System->value => Level::Manage, Area::Access->value => Level::Manage]);
+        $admin = $this->admin(self::everyPermissionOf([Area::System, Area::Access]));
         $notSetUp = $this->addReader($admin['headers']);
         $offline = $this->reader($admin['headers']);
         $this->travel(41)->seconds();
@@ -211,7 +210,7 @@ final class HardwareOperationsTest extends HardwareTestCase
 
     public function test_revoking_its_key_stops_it_at_once_and_setting_up_again_brings_it_back(): void
     {
-        $admin = $this->admin([Area::System->value => Level::Manage, Area::Access->value => Level::Manage]);
+        $admin = $this->admin(self::everyPermissionOf([Area::System, Area::Access]));
         $reader = $this->reader($admin['headers']);
 
         $this->callOperationFromRead('DELETE', '/api/v1/integrationKeys/'.$this->keyIdOf($reader['id']), headers: $admin['headers'])->assertStatus(200);
@@ -224,7 +223,7 @@ final class HardwareOperationsTest extends HardwareTestCase
 
     public function test_retiring_revokes_the_key_and_leaves_the_piece_to_be_read_only(): void
     {
-        $admin = $this->admin([Area::System->value => Level::Manage, Area::Access->value => Level::Manage]);
+        $admin = $this->admin(self::everyPermissionOf([Area::System, Area::Access]));
         $reader = $this->reader($admin['headers']);
 
         $retired = $this->callOperationFromRead('DELETE', '/api/v1/hardware/'.$reader['id'], headers: $admin['headers'])->assertStatus(200);

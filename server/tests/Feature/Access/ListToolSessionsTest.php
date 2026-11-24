@@ -6,7 +6,6 @@ namespace Tests\Feature\Access;
 
 use App\Contracts\ReauthenticationVerifier;
 use App\Enums\Catalogue\Area;
-use App\Enums\Catalogue\Level;
 use App\Models\People\Person;
 use Database\Fixtures\MembershipFixture;
 use Illuminate\Support\Facades\DB;
@@ -96,7 +95,7 @@ final class ListToolSessionsTest extends ToolSessionsTestCase
 
     public function test_it_asks_the_permission_and_a_recent_reauthentication(): void
     {
-        $this->list('', $this->admin([Area::Members->value => Level::Manage])['headers'])->assertStatus(403)->assertJsonPath('error.permission', 'access.record.view');
+        $this->list('', $this->admin(self::everyPermissionOf([Area::Members]))['headers'])->assertStatus(403)->assertJsonPath('error.permission', 'access.toolSession.view');
         $reauthentications = $this->app->make(ReauthenticationVerifier::class);
         $this->assertInstanceOf(ScriptedReauthentications::class, $reauthentications);
         $reauthentications->given = false;

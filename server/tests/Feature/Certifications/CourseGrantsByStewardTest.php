@@ -6,17 +6,11 @@ namespace Tests\Feature\Certifications;
 
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\HoldingLimitType;
-use App\Enums\Catalogue\Level;
+use App\Enums\Catalogue\Permission;
 use App\Http\Requests\Courses\ChangeCourseRequest;
 use App\Models\Certifications\Certification;
 use App\Models\Courses\Course;
-use App\Models\Permissions\RoleGrant;
 use App\Services\Certifications\Certifications;
-use App\Services\Permissions\RoleGrantService;
-use App\Services\Permissions\RoleService;
-use App\Support\ActedBy;
-use App\Support\Permissions\AreaLevels;
-use App\Support\Permissions\RoleDefinition;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event as Events;
 use Illuminate\Testing\TestResponse;
@@ -127,16 +121,7 @@ final class CourseGrantsByStewardTest extends CertificationsTestCase
     private function stewardOfCourses(string $areaId): array
     {
         $steward = $this->limited(HoldingLimitType::Area, $areaId);
-        $levels = [];
-        foreach (Area::cases() as $area) {
-            $levels[$area->value] = match ($area) {
-                Area::Events => Level::Manage,
-                Area::Certifications => Level::View,
-                default => Level::None,
-            };
-        }
-        $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Courses '.$this->ids->next()->value, new AreaLevels($levels), []));
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($steward['person'], $role, null, ActedBy::system()));
+        $this->grantPermissions($steward['person'], [...self::everyPermissionOf([Area::Events]), Permission::CertificationsCertificationView, Permission::CertificationsCertificationHoldingView]);
 
         return $steward['headers'];
     }

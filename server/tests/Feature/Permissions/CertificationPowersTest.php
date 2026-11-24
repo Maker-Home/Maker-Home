@@ -42,8 +42,8 @@ final class CertificationPowersTest extends CertificationSourcesTestCase
         $this->grantTo($holder, $this->carrying([Permission::AccessAreaView], PermissionsWithin::Area, $area));
         $this->powers->live = false;
 
-        $this->assertRefusedWith('secondFactorNeeded', $this->answers()->forOperation($this->callerNow($holder), Permission::MembersPersonList));
-        $this->assertRefusedWith('secondFactorNeeded', $this->answers()->holdsForEveryRecord($this->callerNow($holder), Permission::MembersPersonList));
+        $this->assertRefusedWith('secondFactorNeeded', $this->answers()->forOperation($this->callerNow($holder), Permission::MembersPersonListView));
+        $this->assertRefusedWith('secondFactorNeeded', $this->answers()->holdsForEveryRecord($this->callerNow($holder), Permission::MembersPersonListView));
         $this->assertRefusedWith('secondFactorNeeded', $this->answers()->forRecord($this->callerNow($holder), Permission::AccessAreaView, $area), 'Within its limit as everywhere.');
         $this->powers->live = true;
         $this->assertTrue($this->answers()->forRecord($this->callerNow($holder), Permission::AccessAreaView, $area));
@@ -65,7 +65,7 @@ final class CertificationPowersTest extends CertificationSourcesTestCase
     {
         [$holder] = $this->signedIn();
         [$nothing] = $this->signedIn();
-        $this->grantTo($holder, $this->carrying([Permission::MembersPersonIdentify, Permission::MembersPersonListView]));
+        $this->grantTo($holder, $this->carrying([Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView]));
         $this->grantTo($nothing, $this->carrying([]));
 
         $this->callOperation('GET', '/api/v1/people?limit=1', headers: $this->callers->withPersonalToken($holder)['headers'])->assertStatus(200);

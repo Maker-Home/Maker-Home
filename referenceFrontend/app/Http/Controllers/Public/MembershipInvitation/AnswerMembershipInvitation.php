@@ -4,13 +4,12 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Public\MembershipInvitation;
 
+use App\ApiClient\AcceptMembershipInvitationRequest;
+use App\ApiClient\AcceptMembershipInvitationRequestRefundAmount;
 use App\ApiClient\MembershipInvitation;
-use App\ApiClient\MembershipInvitationResponse;
 use App\ApiClient\Omitted;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
-use App\ApiClient\SetMembershipInvitationResponseRequest;
-use App\ApiClient\SetMembershipInvitationResponseRequestRefundAmount;
 use App\ApiClient\SinglePurposeLinkType;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Api\RefusalsForPeople;
@@ -26,10 +25,10 @@ use Psr\Clock\ClockInterface;
 
 /**
  * `POST /membershipInvitation/{membershipInvitationId}/response`: Accept or Decline on the invitation's page
- * (docs/design.md MEM-2, D271, `setMembershipInvitationResponse`), with the date of birth typed to accept, and,
+ * (docs/design.md MEM-2, D271): Accept sends `acceptMembershipInvitation` with the date of birth typed, and,
  * where the page said a membership of the person's own ends, the refund the page showed, sent as it is: the server
  * refunds that or refuses it with the refund it would make now, and the page is drawn again from a fresh read with
- * those words at its top. With the link's token it first reads the invitation, for who invited them to which
+ * those words at its top. Decline sends `declineMembershipInvitation`, with nothing. With the link's token it first reads the invitation, for who invited them to which
  * plan, then answers it. The answer is
  * kept in this browser's session for the invitation's page, since the link no longer works after it, and the
  * link's token is forgotten. A refusal goes back to the page in plain words with the date typed; one after which
@@ -42,6 +41,9 @@ final readonly class AnswerMembershipInvitation
 {
     /** The refusals after which the link does not work. */
     private const array NOT_WORKING = [RefusalCode::NoCredential, RefusalCode::LinkRefused, RefusalCode::NotFound];
+
+    /** The value of the Accept button; any other press declines. */
+    public const string ACCEPT = 'accepted';
 
     /**
      * @param  LinkApi  $links  The API with the link's token.
@@ -78,31 +80,29 @@ final readonly class AnswerMembershipInvitation
         }
         // The answer goes with the version tag of the invitation as the page showed it, never this read's,
         // which is for the words said after; a form without it is drawn again, and nothing is sent.
+        $accept = $request->input('response') === self::ACCEPT;
         $etag = RecordTags::sent($request);
         if ($etag === null) {
-            $this->feedback->refused($this->refusals->untagged('setMembershipInvitationResponse'), ShowMembershipInvitation::FORM);
+            $this->feedback->refused($this->refusals->untagged($accept ? 'acceptMembershipInvitation' : 'declineMembershipInvitation'), ShowMembershipInvitation::FORM);
             $request->flashExcept(['_token']);
 
             return new RedirectResponse($page, 303);
         }
         $api = $this->links->client($token);
         $invitation = $api->readMembershipInvitation($membershipInvitationId);
-        $accept = $request->input('response') === MembershipInvitationResponse::Accepted->value;
         $born = trim((string) $request->string('dateOfBirth'));
-        $answered = $invitation instanceof MembershipInvitation
-            ? $api->setMembershipInvitationResponse($membershipInvitationId, new SetMembershipInvitationResponseRequest(
-                $accept ? MembershipInvitationResponse::Accepted : MembershipInvitationResponse::Declined,
-                $accept ? ($born === '' ? null : $born) : Omitted::Field,
-                $accept ? self::refundShown($request) : Omitted::Field,
-            ), $etag)
-            : $invitation;
+        $answered = match (true) {
+            ! $invitation instanceof MembershipInvitation => $invitation,
+            $accept => $api->acceptMembershipInvitation($membershipInvitationId, new AcceptMembershipInvitationRequest($born === '' ? null : $born, self::refundShown($request)), $etag),
+            default => $api->declineMembershipInvitation($membershipInvitationId, $etag),
+        };
         if ($answered instanceof Refusal) {
             if (in_array(RefusalCode::tryFrom($answered->error->code), self::NOT_WORKING, true)) {
                 $this->tokens->forget($membershipInvitationId, $type);
 
                 return new RedirectResponse($this->urls->route('membershipInvitation.notWorking', [], false), 303);
             }
-            $this->feedback->refused($this->refusals->forPerson($answered, 'setMembershipInvitationResponse'), ShowMembershipInvitation::FORM);
+            $this->feedback->refused($this->refusals->forPerson($answered, $accept ? 'acceptMembershipInvitation' : 'declineMembershipInvitation'), ShowMembershipInvitation::FORM);
             $request->flashExcept(['_token']);
 
             return new RedirectResponse($page, 303);
@@ -125,11 +125,11 @@ final readonly class AnswerMembershipInvitation
      *
      * @param  Request  $request  The form.
      */
-    private static function refundShown(Request $request): SetMembershipInvitationResponseRequestRefundAmount|Omitted
+    private static function refundShown(Request $request): AcceptMembershipInvitationRequestRefundAmount|Omitted
     {
         $amount = FormInput::wholeNumberOf(FormInput::text($request, 'refundAmount'));
         $currency = FormInput::text($request, 'refundCurrency');
 
-        return $amount === null || $currency === '' ? Omitted::Field : new SetMembershipInvitationResponseRequestRefundAmount($amount, $currency);
+        return $amount === null || $currency === '' ? Omitted::Field : new AcceptMembershipInvitationRequestRefundAmount($amount, $currency);
     }
 }

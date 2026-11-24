@@ -6,8 +6,7 @@ namespace Tests\Feature\SecondFactor;
 
 use App\Contracts\People\Suspensions;
 use App\Contracts\Permissions\RolePowers;
-use App\Enums\Catalogue\Area;
-use App\Enums\Catalogue\Level;
+use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\CredentialType;
 use App\Models\People\Suspension;
@@ -17,7 +16,6 @@ use App\Services\Permissions\RoleService;
 use App\Services\SecondFactor\SessionRolePowers;
 use App\Support\ActedBy;
 use App\Support\Api\Caller;
-use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\RoleDefinition;
 use App\Support\SignIn\SignInSettings;
 
@@ -34,7 +32,7 @@ final class RolePowersTest extends SecondFactorTestCase
     public function test_an_admin_with_no_factor_proven_is_told_a_second_factor_is_needed_on_an_operation_and_on_a_record(): void
     {
         $admin = $this->withAuthenticator()['person'];
-        $this->giveRole($admin, [Area::Members->value => Level::View]);
+        $this->giveRole($admin, [Permission::MembersPersonListView, Permission::MembersPersonView]);
         $member = $this->people->withSignIn();
         $signedIn = $this->callers->signedIn($admin, secondFactor: false);
 
@@ -127,11 +125,11 @@ final class RolePowersTest extends SecondFactorTestCase
         $this->settings->set(SignInSettings::ROLE_POWERS_IDLE_SECONDS, 600);
         $this->settings->set(SignInSettings::ROLE_POWERS_SECONDS, 1500);
         $admin = $this->withAuthenticator()['person'];
-        $this->giveRole($admin, [Area::Members->value => Level::View]);
+        $this->giveRole($admin, [Permission::MembersPersonListView, Permission::MembersPersonView]);
         $member = $this->people->withSignIn();
         $personal = $this->callers->withPersonalToken($admin);
         $without = $this->people->withSignIn();
-        $this->giveRole($without, [Area::Members->value => Level::View]);
+        $this->giveRole($without, [Permission::MembersPersonListView, Permission::MembersPersonView]);
         $noFactor = $this->callers->withPersonalToken($without);
 
         $this->callOperation('GET', '/api/v1/people', headers: $personal['headers'])->assertStatus(200);
@@ -152,11 +150,7 @@ final class RolePowersTest extends SecondFactorTestCase
     public function test_an_admins_personal_token_loses_a_roles_powers_when_the_role_ends_and_is_refused_once_its_person_is_suspended(): void
     {
         $admin = $this->withAuthenticator()['person'];
-        $all = [];
-        foreach (Area::cases() as $area) {
-            $all[$area->value] = $area === Area::Members ? Level::View : Level::None;
-        }
-        $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Role '.$this->ids->next()->value, new AreaLevels($all), []));
+        $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Role '.$this->ids->next()->value, [Permission::MembersPersonListView, Permission::MembersPersonView]));
         $grant = $this->app->make(RoleGrantService::class)->give($admin, $role, null, ActedBy::system());
         $this->assertInstanceOf(RoleGrant::class, $grant);
         $personal = $this->callers->withPersonalToken($admin);

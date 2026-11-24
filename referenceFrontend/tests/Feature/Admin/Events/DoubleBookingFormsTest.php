@@ -19,7 +19,7 @@ final class DoubleBookingFormsTest extends EventsScreenTestCase
 
     public function test_a_new_event_that_clashes_comes_back_warned_with_what_was_typed_and_save_anyway_sends_it_again(): void
     {
-        $this->holding(PermissionKey::EventsEventManage);
+        $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
         $this->scriptChoices();
         $this->api->answer('POST', '/api/v1/events', 409, self::refused('areaClash', self::WORDS, ['meetings' => self::WORDS]));
         $this->api->answer('POST', '/api/v1/events', 201, self::managed());
@@ -43,7 +43,7 @@ final class DoubleBookingFormsTest extends EventsScreenTestCase
 
     public function test_times_that_clash_in_edit_save_nothing_after_and_save_anyway_sends_the_form_again_with_the_double_booking_allowed(): void
     {
-        $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
+        $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->scriptChoices();
         $event = self::managed();
         $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, $event);
@@ -70,7 +70,7 @@ final class DoubleBookingFormsTest extends EventsScreenTestCase
 
     public function test_a_repeat_that_clashes_after_the_times_were_saved_comes_back_with_the_times_as_saved_and_save_anyway_sends_the_repeat_alone(): void
     {
-        $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
+        $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->scriptChoices();
         $event = self::managed();
         $meeting = $event['meetings'][0];

@@ -13,7 +13,7 @@ use Tests\TestCase;
  * saved method is asked (docs/design.md PAY-19): a membership's, a service's and a change of plan's the
  * permission that assigns a membership; a class's seat and its materials the
  * permission that registers a person for an event; a donation and a general fee, which belong to no
- * matter, the treasurer's permission that bills an account now.
+ * matter, the treasurer's permission that charges what an account owes.
  */
 final class ChargeMattersTest extends TestCase
 {
@@ -25,14 +25,14 @@ final class ChargeMattersTest extends TestCase
         }
 
         $this->assertSame([
-            'membershipTerm' => 'members.membership.assign',
-            'itemTerm' => 'members.membership.assign',
-            'classSeat' => 'events.registration.manage',
-            'materialsFee' => 'events.registration.manage',
-            'donation' => 'money.billing.run',
-            'fee' => 'money.billing.run',
-            'planChangeCredit' => 'members.membership.assign',
-            'planChangeCharge' => 'members.membership.assign',
+            'membershipTerm' => 'members.membership.create',
+            'itemTerm' => 'members.membership.create',
+            'classSeat' => 'events.eventRegistration.create',
+            'materialsFee' => 'events.eventRegistration.create',
+            'donation' => 'money.account.chargeDue',
+            'fee' => 'money.account.chargeDue',
+            'planChangeCredit' => 'members.membership.create',
+            'planChangeCharge' => 'members.membership.create',
         ], $placed);
     }
 }

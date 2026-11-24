@@ -6,7 +6,6 @@ namespace App\Http\Controllers\Admin\Events;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\Course;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Http\Controllers\Admin\Courses\CourseTaxClasses;
 use App\Http\Controllers\Admin\Events\Listings\ListingChoices;
@@ -80,7 +79,7 @@ final readonly class ShowNewEvent
         $fromId = FormInput::query($request, 'from');
         $from = null;
         if ($fromId !== null) {
-            $unopened = $this->answers->unlessRoleGives(PermissionKey::EventsEventViewAll, 'New event');
+            $unopened = $this->answers->unlessRoleGives('listManagedEvents', 'New event');
             if ($unopened !== null) {
                 return $unopened;
             }

@@ -6,7 +6,6 @@ namespace Tests\Unit\Support\Admin\Home;
 
 use App\ApiClient\Metric;
 use App\ApiClient\MetricUnit;
-use App\ApiClient\PermissionKey;
 use App\Support\Admin\Home\HomeNumber;
 use App\Support\Admin\Home\HomeNumbers;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -17,11 +16,11 @@ final class HomeNumbersTest extends TestCase
     public function test_a_tile_is_given_only_to_a_person_who_holds_each_of_its_permissions_in_position(): void
     {
         $numbers = new HomeNumbers;
-        $numbers->add(new HomeNumber('later', 20, [PermissionKey::MembersMembershipView, PermissionKey::MembersReferralView]));
-        $numbers->add(new HomeNumber('both', 10, [PermissionKey::MembersMembershipView, PermissionKey::MembersReferralView, PermissionKey::MembersPersonIdentify, PermissionKey::MembersPersonListView]));
-        $numbers->add(new HomeNumber('first', 5, [PermissionKey::MembersMembershipView, PermissionKey::MembersReferralView], 'second'));
+        $numbers->add(new HomeNumber('later', 20, ['listMemberships']));
+        $numbers->add(new HomeNumber('both', 10, ['listMemberships', 'listPeople']));
+        $numbers->add(new HomeNumber('first', 5, ['listMemberships'], 'second'));
 
-        $given = $numbers->for(static fn (PermissionKey $permission): bool => $permission === PermissionKey::MembersMembershipList);
+        $given = $numbers->for(static fn (string $operation): bool => $operation === 'listMemberships');
 
         $this->assertSame(['first', 'later'], array_map(static fn (HomeNumber $number): string => $number->metricKey, $given));
         $this->assertSame(['first', 'second'], $given[0]->keys(), 'A tile asks for its own metric and its second line\'s.');

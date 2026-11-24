@@ -159,7 +159,7 @@ final class ClosureScreensTest extends EventsScreenTestCase
      */
     private static function liftPath(): string
     {
-        return self::CLOSURES.'/'.A::id('closure').'/reopening';
+        return self::CLOSURES.'/'.A::id('closure').'/lift';
     }
 
     /**
@@ -244,7 +244,7 @@ final class ClosureScreensTest extends EventsScreenTestCase
 
     public function test_the_menu_does_not_offer_closures_without_the_permission(): void
     {
-        $this->holding(PermissionKey::EventsEventViewAll);
+        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->api->answer('GET', self::EVENTS, 200, A::list([]));
 
         $page = $this->get('/admin/events');
@@ -599,7 +599,7 @@ final class ClosureScreensTest extends EventsScreenTestCase
         $page->assertDontSee('Lifted by')->assertDontSee('Reopening announcement')->assertDontSee('<textarea', false)->assertDontSee('name="'.IdempotencyKeys::FIELD.'"', false);
     }
 
-    public function test_the_announcements_links_are_drawn_disabled_for_a_person_who_may_not_read_announcements(): void
+    public function test_the_announcements_links_lead_to_them_for_a_person_who_may_not_read_broadcasts_since_an_announcements_read_is_public(): void
     {
         $this->holding(PermissionKey::EventsClosureView, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->api->answer('GET', self::CLOSURES.'/'.A::id('closure'), 200, self::closure('lifted', ['liftedAt' => self::at('-10 minutes'), 'reopeningAnnouncementId' => A::id('reopening')]));
@@ -608,9 +608,8 @@ final class ClosureScreensTest extends EventsScreenTestCase
         $html = (string) $this->get('/admin/closures/'.A::id('closure'))->assertOk()->getContent();
 
         $this->assertStringContainsString('>Reopening announcement<', $html);
-        InPlace::assertDisabledIn($html, 'openAnnouncement');
-        InPlace::assertDisabledIn($html, 'openReopeningAnnouncement');
-        $this->assertStringNotContainsString('/admin/announcements/', $html);
+        $this->assertStringContainsString('href="http://localhost/admin/announcements/'.A::id('reopening').'" data-testid="openReopeningAnnouncement"', $html);
+        $this->assertStringContainsString('data-testid="openAnnouncement">Open the announcement</a>', $html);
     }
 
     public function test_a_closure_of_200_days_reads_its_events_as_one_list_page_by_page_each_once(): void
@@ -641,7 +640,7 @@ final class ClosureScreensTest extends EventsScreenTestCase
     public function test_the_events_card_draws_its_refusal_where_the_roles_powers_are_not_live_and_reads_no_event(): void
     {
         $this->withSession([SessionSignInStore::GRANT => (new TokenGrant('access', 'refresh', time() + 600))->toArray()]);
-        $this->api->fallback('GET', '/api/v1/tokens/current', 200, ['rolePowersLive' => false] + A::currentToken($this->personId, $this->sessionId, [PermissionKey::EventsClosureView->value, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView->value]));
+        $this->api->fallback('GET', '/api/v1/tokens/current', 200, ['rolePowersLive' => false] + A::currentToken($this->personId, $this->sessionId, [PermissionKey::EventsClosureView->value, PermissionKey::EventsEventView->value, PermissionKey::EventsEventPublisherView->value]));
         $this->api->answer('GET', '/api/v1/organization', 200, A::organization(self::ZONE));
         $this->api->answer('GET', self::CLOSURES.'/'.A::id('closure'), 200, self::closure());
         $this->api->answer('POST', '/api/v1/frontendReauthentications/secondFactorAgainSteps', 200, A::secondFactorAgain());

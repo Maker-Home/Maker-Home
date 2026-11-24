@@ -46,9 +46,9 @@ final class ReportSchedulesTest extends ReportsTestCase
     #[Group('slow')]
     public function test_a_personal_report_to_a_role_needs_the_export_permission_and_is_sent_to_each_holder_then(): void
     {
-        $role = $this->role([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView]);
-        [, $manager] = $this->signedIn([Permission::ReportsReportScheduleCreate, Permission::ReportsReportScheduleDelete, Permission::ReportsReportScheduleView, Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView]);
-        [, $exporter] = $this->signedIn([Permission::ReportsReportScheduleCreate, Permission::ReportsReportScheduleDelete, Permission::ReportsReportScheduleView, Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::ReportsReportRunExportPersonalData]);
+        $role = $this->role([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView]);
+        [, $manager] = $this->signedIn([Permission::ReportsReportScheduleCreate, Permission::ReportsReportScheduleDelete, Permission::ReportsReportScheduleView, Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView]);
+        [, $exporter] = $this->signedIn([Permission::ReportsReportScheduleCreate, Permission::ReportsReportScheduleDelete, Permission::ReportsReportScheduleView, Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView, Permission::ReportsReportRunExportPersonalData]);
         $body = ['reportKey' => 'peopleList', 'frequency' => 'daily', 'roleId' => $role->public_id];
 
         $this->callOperation('POST', '/api/v1/reportSchedules', $body, [...$manager, 'Idempotency-Key' => $this->ids->next()->value])
@@ -79,7 +79,7 @@ final class ReportSchedulesTest extends ReportsTestCase
         $export = $this->stored(Export::class)->where('path', ExportPath::Schedule->value)->where('report_key', 'peopleList')->latest('id')->firstOrFail();
         $this->assertStringContainsString('2 holders', $export->sent_to);
 
-        [, $holder] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView], person: $first);
+        [, $holder] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView], person: $first);
         $own = (string) $runs->firstWhere('person_id', $first->id)?->public_id;
         $this->assertNotSame([], $this->callOperation('GET', '/api/v1/reportRuns/'.$own, null, $holder)->assertStatus(200)->json('result.rows'));
         $this->callOperation('GET', '/api/v1/reportRuns/'.(string) $runs->firstWhere('person_id', $second->id)?->public_id, null, $holder)->assertStatus(404);
@@ -88,8 +88,8 @@ final class ReportSchedulesTest extends ReportsTestCase
     #[Group('slow')]
     public function test_a_people_list_schedule_s_past_day_is_seen_by_every_admin_who_may_list_people_and_stops_when_its_maker_no_longer_may(): void
     {
-        $role = $this->role([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView]);
-        $needed = [Permission::ReportsReportScheduleCreate, Permission::ReportsReportScheduleDelete, Permission::ReportsReportScheduleView, Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::ReportsReportRunExportPersonalData];
+        $role = $this->role([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView]);
+        $needed = [Permission::ReportsReportScheduleCreate, Permission::ReportsReportScheduleDelete, Permission::ReportsReportScheduleView, Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView, Permission::ReportsReportRunExportPersonalData];
         [$maker, $with] = $this->signedIn($needed);
         $body = ['reportKey' => 'peopleList', 'frequency' => 'daily', 'roleId' => $role->public_id];
 
@@ -107,7 +107,7 @@ final class ReportSchedulesTest extends ReportsTestCase
         $runs = DB::table('report_runs')->where('schedule_public_id', $schedule->public_id)->pluck('public_id', 'person_id');
         $this->assertCount(2, $runs);
         foreach ([$first, $second] as $holder) {
-            [, $headers] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView], person: $holder);
+            [, $headers] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView], person: $holder);
             $this->assertNotSame([], $this->callOperation('GET', '/api/v1/reportRuns/'.(string) $runs[$holder->id], null, $headers)->assertStatus(200)->json('result.rows'), 'The past day tells what admins record, which every admin who may list people sees.');
         }
 
@@ -126,7 +126,7 @@ final class ReportSchedulesTest extends ReportsTestCase
     public function test_a_schedule_to_a_shared_place_posts_only_its_name_and_day(): void
     {
         $plugin = $this->transport();
-        [, $manager] = $this->signedIn([Permission::ReportsReportScheduleCreate, Permission::ReportsReportScheduleDelete, Permission::ReportsReportScheduleView, Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $manager] = $this->signedIn([Permission::ReportsReportScheduleCreate, Permission::ReportsReportScheduleDelete, Permission::ReportsReportScheduleView, Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView]);
         $place = ['pluginId' => $plugin->id->value, 'place' => 'placeholderChannel'];
 
         $this->callOperation('POST', '/api/v1/reportSchedules', ['reportKey' => 'peopleList', 'frequency' => 'weekly', 'roleId' => $this->ids->next()->value, 'place' => $place], [...$manager, 'Idempotency-Key' => $this->ids->next()->value])
@@ -157,7 +157,7 @@ final class ReportSchedulesTest extends ReportsTestCase
 
     public function test_making_a_schedule_asks_a_recent_reauthentication_and_a_key(): void
     {
-        [, $manager] = $this->signedIn([Permission::ReportsReportScheduleCreate, Permission::ReportsReportScheduleDelete, Permission::ReportsReportScheduleView, Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView]);
+        [, $manager] = $this->signedIn([Permission::ReportsReportScheduleCreate, Permission::ReportsReportScheduleDelete, Permission::ReportsReportScheduleView, Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView]);
         $body = ['reportKey' => 'peopleList', 'frequency' => ReportScheduleFrequency::Monthly->value, 'place' => ['pluginId' => $this->transport()->id->value, 'place' => 'placeholderChannel']];
 
         $this->callOperation('POST', '/api/v1/reportSchedules', $body, $manager)->assertStatus(400)->assertJsonPath('error.code', 'idempotencyKeyNeeded');

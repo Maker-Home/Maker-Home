@@ -6,8 +6,8 @@
     The side column shows whom it is sent to (the lists, each a link to its page, the channels it goes by
     and the chat channels, each with where its post stands), then the actions of its status: a draft's Edit, Preview, a test of each version
     its channels carry (BroadcastWords::versions()), Send and Delete; a scheduled broadcast's time and Cancel send;
-    a sending one's Cancel send. Edit, Preview, the tests and Delete are drawn disabled where the person
-    may not write broadcasts ($mayWrite), Send and Cancel send where they may not send them ($maySend). A broadcast
+    a sending one's Cancel send. Each is drawn disabled where the person may not make the call it makes
+    (changeBroadcast, previewBroadcast, sendBroadcastTest, sendBroadcast, removeBroadcast, cancelBroadcastSend). A broadcast
     an announcement holds ($held) draws Edit, Send, Cancel send and Delete disabled with the server's words
     for them (BroadcastWords::OF_ANNOUNCEMENT), and its actions open with a link to the announcement.
 
@@ -79,12 +79,12 @@
                     @if ($status === BroadcastStatus::Draft)
                         <p class="text-secondary">A draft. Nothing is sent until you press Send and confirm.</p>
                         <div class="btn-list mb-3">
-                            <x-permitted-action :when="$mayWrite && ! $held" label="Edit" testid="editBroadcast" :words="$heldWords">
+                            <x-permitted-action operation="changeBroadcast" :when="! $held" label="Edit" testid="editBroadcast" :words="$heldWords">
                                 <a class="btn btn-primary" href="{{ route('admin.broadcasts.edit', ['broadcastId' => $broadcast->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Broadcasts\ShowBroadcast::CHANGE }}" data-testid="editBroadcast">Edit</a>
                             </x-permitted-action>
                             <form method="post" action="{{ route('admin.broadcasts.preview', ['broadcastId' => $broadcast->id]) }}" data-mh-target="{{ \App\Http\Controllers\Admin\Broadcasts\ShowBroadcast::PREVIEW }}" data-testid="previewForm">
                                 @csrf
-                                <x-permitted-action :when="$mayWrite" label="Preview" testid="previewBroadcast">
+                                <x-permitted-action operation="previewBroadcast" label="Preview" testid="previewBroadcast">
                                     <button type="submit" class="btn btn-outline-primary" data-testid="previewBroadcast">Preview</button>
                                 </x-permitted-action>
                             </form>
@@ -104,7 +104,7 @@
                                     @csrf
                                     <input type="hidden" name="version" value="{{ $version->value }}">
                                     <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $testKeys[$version->value] }}">
-                                    <x-permitted-action :when="$mayWrite" :label="$label" :testid="'sendTest-'.$version->value">
+                                    <x-permitted-action operation="sendBroadcastTest" :label="$label" :testid="'sendTest-'.$version->value">
                                         <button type="submit" class="btn btn-outline-secondary" data-testid="sendTest-{{ $version->value }}">{{ $label }}</button>
                                     </x-permitted-action>
                                 </form>
@@ -115,10 +115,10 @@
                         <h3 class="h4 mt-3">Send</h3>
                         <p class="text-secondary">You see how many it goes to, and choose now or a set time, before anything is sent.</p>
                         <div class="btn-list">
-                            <x-permitted-action :when="$maySend && ! $held" label="Send" testid="sendBroadcast" :words="$heldWords">
+                            <x-permitted-action operation="sendBroadcast" :when="! $held" label="Send" testid="sendBroadcast" :words="$heldWords">
                                 <a class="btn btn-primary" href="{{ route('admin.broadcasts.send', ['broadcastId' => $broadcast->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Broadcasts\ShowBroadcast::SEND }}" data-testid="sendBroadcast">Send</a>
                             </x-permitted-action>
-                            <x-permitted-action :when="$mayWrite && ! $held" label="Delete" testid="removeBroadcast" :words="$heldWords">
+                            <x-permitted-action operation="removeBroadcast" :when="! $held" label="Delete" testid="removeBroadcast" :words="$heldWords">
                                 <x-confirm-action id="removeBroadcast" testid="removeBroadcast" label="Delete" :title="'Delete '.$broadcast->name.'?'" confirm="Delete it" method="delete" page
                                                   :action="route('admin.broadcasts.remove', ['broadcastId' => $broadcast->id])" :etag="\App\Support\Admin\RecordTags::forForm(request(), RemoveBroadcast::FORM, $broadcast->etag)">
                                     <p class="mb-0">It is removed for good. A broadcast with a test on record is kept.</p>
@@ -132,7 +132,7 @@
                         @else
                             <p data-testid="sendingNow">Sending now. The results below follow it.</p>
                         @endif
-                        <x-permitted-action :when="$maySend && ! $held" label="Cancel send" testid="cancelSend" :words="$heldWords">
+                        <x-permitted-action operation="cancelBroadcastSend" :when="! $held" label="Cancel send" testid="cancelSend" :words="$heldWords">
                             @if ($status === BroadcastStatus::Scheduled)
                                 <x-confirm-action id="cancelSend" testid="cancelSend" label="Cancel send" title="Cancel this send?" confirm="Cancel send" keep-label="Keep it" method="delete"
                                                   :target="\App\Http\Controllers\Admin\Broadcasts\ShowBroadcast::SEND" :action="route('admin.broadcasts.cancel', ['broadcastId' => $broadcast->id])" :etag="\App\Support\Admin\RecordTags::forForm(request(), CancelBroadcastSend::FORM, $broadcast->etag)">

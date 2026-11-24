@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Support\RateLimits\FailureSamples;
 
 use App\Support\Refusal;
-use Tests\Support\Api\Operations\SampleStatus;
+use Tests\Support\Api\People\SampleStatus;
 
 /**
  * The aimed failure sample: answers as its script says, after its input, an account it is aimed at, is

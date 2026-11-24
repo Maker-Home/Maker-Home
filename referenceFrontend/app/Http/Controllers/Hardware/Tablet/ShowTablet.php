@@ -6,10 +6,10 @@ namespace App\Http\Controllers\Hardware\Tablet;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\CurrentIntegrationKey;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
+use App\Support\Api\OperationPermission;
 use App\Support\Hardware\TabletAnswers;
 use App\Support\Hardware\TabletSigning;
 use App\Support\Hardware\TabletState;
@@ -99,7 +99,7 @@ final readonly class ShowTablet
         return new Response($this->views->make('hardware.tablet.sign', [
             'refusal' => $current instanceof Refusal ? $this->refusals->forPerson($current, 'readCurrentIntegrationKey') : null,
             'readAgain' => ShowTabletClass::readAgain($current instanceof Refusal ? $this->state->pace() : $current->heartbeatIntervalSeconds),
-            'takesSignatures' => $current instanceof Refusal || in_array(PermissionKey::EventsSignatureRequestCreate->value, $current->permissionsHeld, true),
+            'takesSignatures' => $current instanceof Refusal || in_array(OperationPermission::of('createHardwareSignatureRequest'), $current->permissionsHeld, true),
             'answer' => $this->answers->shown(),
             'scanAction' => $eventId === null
                 ? $this->urls->route('hardware.tablet.signScan')

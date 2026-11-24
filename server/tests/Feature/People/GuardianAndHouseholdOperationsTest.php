@@ -6,7 +6,8 @@ namespace Tests\Feature\People;
 
 use App\Contracts\People\Guardianships;
 use App\Contracts\People\PersonRecords;
-use App\Enums\Catalogue\Level;
+use App\Enums\Catalogue\Area;
+use App\Enums\Catalogue\Permission;
 use App\Models\People\Person;
 use Tests\ApiTestCase;
 
@@ -20,7 +21,7 @@ final class GuardianAndHouseholdOperationsTest extends PeopleOperationsTestCase
 {
     public function test_a_guardian_is_put_on_a_child_s_record_and_taken_off(): void
     {
-        $as = $this->signedIn($this->staff(Level::Edit));
+        $as = $this->signedIn($this->staff(self::everyPermissionOf([Area::Members])));
         $guardian = $this->person(40);
         $minor = $this->person(9);
         $path = '/api/v1/people/'.$minor->public_id.'/guardians/'.$guardian->public_id;
@@ -38,7 +39,7 @@ final class GuardianAndHouseholdOperationsTest extends PeopleOperationsTestCase
 
     public function test_a_guardian_is_refused_for_one_record_a_young_guardian_and_an_adult_child(): void
     {
-        $as = $this->signedIn($this->staff(Level::Edit));
+        $as = $this->signedIn($this->staff(self::everyPermissionOf([Area::Members])));
         $adult = $this->person(40);
         $teen = $this->person(16);
         $minor = $this->person(9);
@@ -79,7 +80,7 @@ final class GuardianAndHouseholdOperationsTest extends PeopleOperationsTestCase
                 $this->assertEqualsCanonicalizing([$payer->public_id, $adult->public_id, $minor->public_id], $response->json('people.*.id'));
             }
         }
-        $this->callOperation('GET', $path, headers: $this->signedIn($this->staff(Level::View)))->assertStatus(200)->assertJsonCount(3, 'people');
+        $this->callOperation('GET', $path, headers: $this->signedIn($this->staff([Permission::MembersPersonView, Permission::MembersMembershipView])))->assertStatus(200)->assertJsonCount(3, 'people');
     }
 
     public function test_a_household_is_not_found_by_anyone_off_its_account_exactly_as_one_that_does_not_exist(): void
@@ -93,7 +94,7 @@ final class GuardianAndHouseholdOperationsTest extends PeopleOperationsTestCase
             $other = $this->callOperation('GET', '/api/v1/households/'.$household->public_id, headers: $this->signedIn($caller))->assertStatus(404);
             $this->assertSame($missing->json(), $other->json(), "For {$case}, the household answers as one that does not exist.");
         }
-        $this->callOperation('GET', '/api/v1/households/'.$household->public_id.'?full=1', headers: $this->signedIn($this->staff(Level::View)))->assertStatus(400);
+        $this->callOperation('GET', '/api/v1/households/'.$household->public_id.'?full=1', headers: $this->signedIn($this->staff([Permission::MembersPersonView, Permission::MembersMembershipView])))->assertStatus(400);
     }
 
     public function test_a_person_under_18_or_of_unknown_age_on_the_account_reads_who_is_on_it_and_who_pays_and_nothing_else(): void

@@ -11,14 +11,18 @@ use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
 use App\Support\PublicId;
 use App\Support\Refusal;
+use Tests\Support\Permissions\AnswersEachKey;
+use Tests\Support\Permissions\AnswersOneKey;
 
 /**
  * The real permission function, less one permission for a record or one class of what a caller sees of a
  * person: for a test of a gate that a role cannot hold apart from its neighbours, since a role holds the
  * permissions of an area by its level. Every other answer is the real function's.
  */
-final readonly class WithholdingPermissionAnswer implements PermissionAnswer
+final readonly class WithholdingPermissionAnswer implements AnswersOneKey, PermissionAnswer
 {
+    use AnswersEachKey;
+
     /**
      * @param  PermissionAnswer  $inner  The real permission function.
      * @param  ?Permission  $permission  The permission refused for any record; null for none.
@@ -37,7 +41,7 @@ final readonly class WithholdingPermissionAnswer implements PermissionAnswer
      * @param  Permission  $permission  What the operation requires.
      */
     #[\Override]
-    public function forOperation(Caller $caller, Permission $permission): true|Refusal
+    public function operationAnswer(Caller $caller, Permission $permission): true|Refusal
     {
         return $this->inner->forOperation($caller, $permission);
     }
@@ -50,7 +54,7 @@ final readonly class WithholdingPermissionAnswer implements PermissionAnswer
      * @param  object  $record  The record.
      */
     #[\Override]
-    public function forRecord(Caller $caller, Permission $permission, object $record): true|Refusal
+    public function recordAnswer(Caller $caller, Permission $permission, object $record): true|Refusal
     {
         if ($permission === $this->permission) {
             return StandardRefusals::permissionMissing($permission);

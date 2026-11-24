@@ -52,7 +52,7 @@ final class PersonSubscriptionsTest extends MailingListsTestCase
         [$member] = $this->knownMember();
         [$other] = $this->knownMember();
         [, $personal] = $this->signedInWithPersonalToken(person: $member);
-        [, $admin] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MessagesMailingListCreate, Permission::MessagesMailingListEdit, Permission::MessagesMailingListView]);
+        [, $admin] = $this->signedIn([Permission::MembersPersonView, Permission::MessagesMailingListCreate, Permission::MessagesMailingListEdit, Permission::MessagesMailingListView]);
         $newsletter = $this->lists->subscribed();
 
         $this->callOperation('GET', "/api/v1/people/{$member->public_id}/listSubscriptions", headers: $personal)->assertStatus(200);

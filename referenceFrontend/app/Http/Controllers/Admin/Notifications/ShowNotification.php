@@ -8,7 +8,6 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\Audience;
 use App\ApiClient\Capability;
 use App\ApiClient\Notification;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\PluginList;
 use App\ApiClient\WordingVersion;
 use App\Services\Admin\AdminFeedback;
@@ -84,7 +83,7 @@ final readonly class ShowNotification
         }
 
         $showPlaces = $notification->audience === Audience::Channel || $notification->sharedPlaces !== [];
-        $transports = $showPlaces && $this->permissions->holds(PermissionKey::SystemPluginView)
+        $transports = $showPlaces && $this->permissions->mayCall('listPlugins')
             ? $this->api->listPlugins(Capability::MessageTransportInterface, null, null, self::MOST_TRANSPORTS)
             : null;
 
@@ -94,7 +93,7 @@ final readonly class ShowNotification
             'notification' => $notification,
             'showPlaces' => $showPlaces,
             'transports' => $transports instanceof PluginList ? $transports->items : null,
-            'mayManage' => $this->permissions->holds(PermissionKey::MessagesNotificationManage),
+            'mayWriteText' => $this->permissions->mayCall('changeNotification') || $this->permissions->mayCall('previewNotification'),
             'testKeys' => array_combine(
                 array_map(static fn (WordingVersion $version): string => $version->value, WordingVersion::cases()),
                 array_map(fn (WordingVersion $version): string => $this->keys->forForm($request, SendNotificationTest::formOf($version)), WordingVersion::cases()),

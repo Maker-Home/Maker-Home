@@ -5,17 +5,11 @@ declare(strict_types=1);
 namespace Tests\Feature\Reports;
 
 use App\Enums\Catalogue\Area;
-use App\Enums\Catalogue\Level;
+use App\Enums\Catalogue\Permission;
 use App\Http\Requests\Areas\CreateAreaRequest;
 use App\Http\Requests\Reports\RunReportRequest;
-use App\Models\Permissions\RoleGrant;
 use App\Services\Memberships\MembershipDays;
-use App\Services\Permissions\RoleGrantService;
-use App\Services\Permissions\RoleService;
 use App\Services\Reports\ReportDefinitions;
-use App\Support\ActedBy;
-use App\Support\Permissions\AreaLevels;
-use App\Support\Permissions\RoleDefinition;
 use App\Support\Reports\ReportQuery;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -33,6 +27,9 @@ use Tests\Feature\Access\ToolSessionsTestCase;
  */
 final class ToolHoursReportTest extends ToolSessionsTestCase
 {
+    /** What runs a report, held everywhere. */
+    private const array RUNS_REPORTS = [Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView];
+
     /** How many more sessions the counting test opens. */
     private const int MORE_SESSIONS = 4;
 
@@ -94,15 +91,10 @@ final class ToolHoursReportTest extends ToolSessionsTestCase
     public function test_a_steward_of_some_areas_is_refused(): void
     {
         $steward = $this->steward($this->area());
-        $levels = [];
-        foreach (Area::cases() as $area) {
-            $levels[$area->value] = $area === Area::Reports ? Level::View : Level::None;
-        }
-        $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Runs reports '.$this->ids->next()->value, new AreaLevels($levels), []));
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($steward['person'], $role, null, ActedBy::system()));
+        $this->grantPermissions($steward['person'], self::RUNS_REPORTS);
 
         $this->callOperation('POST', '/api/v1/reports/toolHours/runs', ['from' => $this->days()->today(), 'to' => $this->days()->today()], $steward['headers'])
-            ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'access.record.view');
+            ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'access.toolSession.view');
     }
 
     public function test_it_costs_the_same_statements_for_many_sessions_as_for_one(): void
@@ -161,7 +153,7 @@ final class ToolHoursReportTest extends ToolSessionsTestCase
      */
     private function runner(): array
     {
-        return $this->admin([Area::Access->value => Level::View, Area::Reports->value => Level::View])['headers'];
+        return $this->admin([...self::viewing([Area::Access]), ...self::RUNS_REPORTS])['headers'];
     }
 
     /**
@@ -211,5 +203,16 @@ final class ToolHoursReportTest extends ToolSessionsTestCase
     private function days(): MembershipDays
     {
         return $this->app->make(MembershipDays::class);
+    }
+
+    /**
+     * The permissions to view every record of the areas named, what a holder who only looks there holds.
+     *
+     * @param  list<Area>  $areas  The areas.
+     * @return list<Permission> Their view permissions.
+     */
+    private static function viewing(array $areas): array
+    {
+        return array_values(array_filter(self::everyPermissionOf($areas), static fn (Permission $permission): bool => $permission->action() === 'view'));
     }
 }

@@ -19,8 +19,8 @@
     public/assets/formFits.js, which Edit's form shows and hides its fields by): a chosen picture longer
     than the kit draws one, or larger in bytes than the API takes, is made smaller in the browser before it
     is sent. Each of these is drawn
-    disabled, with the kit's sentence, for a person who lacks the permission: $mayManage for the item and
-    its pictures, $mayManageUnits for the units; the picture form's field inside a disabled fieldset. On a
+    disabled, with the kit's sentence, for a person who may not make the call it makes; the picture form's field inside a disabled
+    fieldset where $mayAddPicture is false. On a
     phone each table is a stack of blocks.
 
     Every press acts in place (public/assets/parts.js), with its sentence as the notice: Edit's save redraws
@@ -49,11 +49,11 @@
             <span data-testid="itemSummary">{{ StoreWords::type($item) }} · {{ StoreWords::prices($item->prices) }} · {{ StoreWords::status($item) }}</span>
             <x-slot:actions>
                 @if ($item->numbered)
-                    <x-permitted-action :when="$mayManageUnits" label="Add a unit" testid="addUnit">
+                    <x-permitted-action operation="addItemUnit" label="Add a unit" testid="addUnit">
                         <a class="btn btn-outline-primary" href="{{ route('admin.store.units.new', ['itemId' => $item->id]) }}" data-mh-modal data-mh-target="itemUnits" data-testid="addUnit">Add a unit</a>
                     </x-permitted-action>
                 @endif
-                <x-permitted-action :when="$mayManage" label="Edit" testid="editItem">
+                <x-permitted-action operation="changeItem" label="Edit" testid="editItem">
                     <a class="btn btn-primary" href="{{ route('admin.store.edit', ['itemId' => $item->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Store\ShowItem::EDITED }}" data-testid="editItem">Edit</a>
                 </x-permitted-action>
             </x-slot:actions>
@@ -77,7 +77,7 @@
                             <img class="mh-item-pictures__small" src="{{ route('store.picture', ['itemId' => $item->id, 'itemPictureId' => $picture->id]) }}" width="{{ $picture->width }}" height="{{ $picture->height }}" alt="Picture {{ $loop->iteration }}">
                             <div class="d-flex flex-wrap gap-2">
                                 @unless ($loop->first)
-                                    <x-permitted-action :when="$mayManage" label="Make first" testid="makeFirst" small>
+                                    <x-permitted-action operation="changeItem" label="Make first" testid="makeFirst" small>
                                         <form method="post" action="{{ route('admin.store.pictures.first', ['itemId' => $item->id, 'itemPictureId' => $picture->id]) }}" data-testid="makeFirst" data-mh-target="itemPictures">
                                             @csrf
                                             @method('PUT')
@@ -86,7 +86,7 @@
                                         </form>
                                     </x-permitted-action>
                                 @endunless
-                                <x-permitted-action :when="$mayManage" label="Remove" testid="removePicture" small>
+                                <x-permitted-action operation="removeItemPicture" label="Remove" testid="removePicture" small>
                                     <x-confirm-action :id="'removePicture'.$loop->iteration" testid="removePicture" label="Remove" small :title="'Remove picture '.$loop->iteration.'?'" confirm="Remove" method="delete"
                                                       :action="route('admin.store.pictures.remove', ['itemId' => $item->id, 'itemPictureId' => $picture->id])" :level="3" target="itemPictures">
                                         <p class="mb-0">It is no longer shown in the Store.</p>
@@ -99,14 +99,14 @@
             @endif
             <form method="post" action="{{ route('admin.store.pictures.add', ['itemId' => $item->id]) }}" enctype="multipart/form-data" data-mh-file-not-arrived="{{ $notArrived }}" class="mt-3" data-testid="addPicture" data-mh-target="itemPictures">
                 @csrf
-                <fieldset {{ $mayManage ? '' : 'disabled' }}>
+                <fieldset {{ $mayAddPicture ? '' : 'disabled' }}>
                     <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $pictureKey }}">
                     <label class="form-label" for="item-picture">Picture</label>
                     <div class="d-flex flex-wrap gap-2">
                         <input type="file" @class(['form-control', 'w-auto', 'is-invalid' => $faults->refusalFor(AddItemPicture::FORM) !== null]) id="item-picture" name="{{ AddItemPicture::FILE_FIELD }}"
                                accept="image/jpeg,image/png,image/webp" aria-describedby="item-picture-hint" required data-testid="pictureFile"
                                data-mh-picture data-mh-picture-bytes="{{ PictureField::ItemPicture->mostBytes() }}" data-mh-picture-side="{{ PictureField::ItemPicture->longestSide() }}">
-                        <x-permitted-action :when="$mayManage" label="Add a picture" testid="addPictureSubmit">
+                        <x-permitted-action operation="addItemPicture" label="Add a picture" testid="addPictureSubmit">
                             <button type="submit" class="btn btn-primary" data-testid="addPictureSubmit">Add a picture</button>
                         </x-permitted-action>
                     </div>
@@ -139,7 +139,7 @@
                                     </td>
                                     <td>
                                         @if ($unit->retiredAt === null)
-                                            <x-permitted-action :when="$mayManageUnits" label="Edit" testid="editUnit" small>
+                                            <x-permitted-action operation="changeItemUnit" label="Edit" testid="editUnit" small>
                                                 <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.store.unit.edit', ['itemUnitId' => $unit->id]) }}" data-mh-modal data-mh-target="itemUnits" data-testid="editUnit">Edit<span class="visually-hidden"> unit {{ $unit->number }}</span></a>
                                             </x-permitted-action>
                                         @endif

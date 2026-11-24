@@ -243,7 +243,7 @@ final class ItemsGeneralizedTest extends RecurringItemsTestCase
     public function test_an_admin_assigns_neither_a_donation_nor_a_price_paid_once(): void
     {
         $member = $this->member();
-        [, $as] = $this->signedIn([Permission::MembersRecurringItemCreate, Permission::MoneyInvoicePay, Permission::MoneyCheckoutCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MoneyAccountView]);
+        [, $as] = $this->signedIn([Permission::MembersRecurringItemCreate, Permission::MoneyInvoicePay, Permission::MoneyCheckoutCreate, Permission::MembersPersonView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MoneyAccountView]);
         $donation = $this->items->donation(once: 500, monthly: 500, takenBy: ItemTakenBy::MembersInGoodStanding);
         $held = $this->stored(RecurringItem::class)->count();
 

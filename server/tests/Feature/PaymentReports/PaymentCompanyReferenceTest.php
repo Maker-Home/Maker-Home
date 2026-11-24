@@ -202,7 +202,7 @@ final class PaymentCompanyReferenceTest extends PaymentReportsTestCase
 
         $first = $this->confirmed($payment, 1000);
         $this->work();
-        $this->callOperationFromRead('POST', '/api/v1/payments/'.$payment->public_id.'/refund', $body(801), [...$as, ...$this->key()])->assertStatus(422)->assertJsonPath('error.code', 'refundTooLarge');
+        $this->callOperationFromRead('POST', '/api/v1/payments/'.$payment->public_id.'/refundOrders', $body(801), [...$as, ...$this->key()])->assertStatus(422)->assertJsonPath('error.code', 'refundTooLarge');
         $rest = $this->confirmed($payment, 800);
         $this->work();
 

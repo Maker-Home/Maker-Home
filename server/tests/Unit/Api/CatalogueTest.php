@@ -4,13 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Api;
 
-use App\Enums\Catalogue\Level;
 use App\Services\Contract\CatalogueBlock;
 use Tests\TestCase;
 use Tests\Unit\Api\Catalogue\HardwareLayouts;
 use Tests\Unit\Api\Catalogue\HardwareTypes;
 use Tests\Unit\Api\Catalogue\Hooks;
-use Tests\Unit\Api\Catalogue\PermissionTables;
 use Tests\Unit\Api\Catalogue\Queues;
 use Tests\Unit\Api\Catalogue\RateLimitClasses;
 use Tests\Unit\Api\Catalogue\RefusalCodes;
@@ -19,19 +17,31 @@ use Tests\Unit\Api\Catalogue\VisibilityClasses;
 
 /**
  * The facts the contract's catalogues give, `x-catalogues` (docs/design.md API-10), are the ones written
- * by hand in the tables under `Catalogue/`: where each permission sits and what else gives it and marks
- * it, which relationships hold only while a person is under 18, who sees each visibility class, what each
- * scope carries and whether it reaches another person's records, each refusal code's status, what each
- * rate limit class counts, each queue's starting role and what its items tell of their person, each
- * hook's area, what each type of hardware states, and the permissions each layout of a screen needs. So a permission moved to another level, a relationship let past a person's
- * eighteenth birthday, a class shown to more people or a key let to a key alone fails here by name, and is changed in
- * its table in the same change, where a review sees it. A value with no row, and a row with no value,
- * fail too.
+ * by hand in the tables under `Catalogue/`: which relationships hold only while a person is under 18, who
+ * sees each visibility class, what each scope carries and whether it reaches another person's records, each
+ * refusal code's status, what each rate limit class counts, each queue's starting role and what its items tell
+ * of their person, each hook's area, what each type of hardware states, and the permissions each layout of a
+ * screen needs. So a relationship let past a person's eighteenth birthday, a class shown to more people or a
+ * key let to a key alone fails here by name, and is changed in its table in the same change, where a review
+ * sees it. A value with no row, and a row with no value, fail too.
  */
 final class CatalogueTest extends TestCase
 {
-    /** The areas, in the catalogue's order. */
-    private const array AREAS = ['members', 'money', 'events', 'certifications', 'access', 'messages', 'reports', 'system'];
+    /**
+     * The areas, in the catalogue's order, each with the title a screen draws.
+     *
+     * @var array<string, array{title: string}>
+     */
+    private const array AREAS = [
+        'members' => ['title' => 'Members'],
+        'money' => ['title' => 'Money'],
+        'events' => ['title' => 'Events'],
+        'certifications' => ['title' => 'Certifications'],
+        'access' => ['title' => 'Access'],
+        'messages' => ['title' => 'Messages and documents'],
+        'reports' => ['title' => 'Reports'],
+        'system' => ['title' => 'System'],
+    ];
 
     /**
      * The relationships to a record, in the catalogue's order, each with whether it holds only while a
@@ -66,30 +76,16 @@ final class CatalogueTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->catalogues = $this->app->make(CatalogueBlock::class)->block();
+        $this->catalogues = $this->app->make(CatalogueBlock::class)->block([]);
     }
 
-    public function test_each_permission_has_the_area_level_relationships_and_marks_its_table_gives(): void
-    {
-        $this->assertFacts(PermissionTables::all(), $this->catalogue('permissions'), static fn (array $entry): array => [
-            'area' => $entry['area'],
-            'level' => $entry['level'],
-            'relationships' => $entry['relationships'] ?? [],
-            'readsPersonalData' => $entry['readsPersonalData'] ?? false,
-            'heldInGoodStanding' => $entry['heldInGoodStanding'] ?? false,
-            'mayBeLimitedTo' => $entry['mayBeLimitedTo'] ?? [],
-        ]);
-    }
-
-    public function test_the_areas_levels_and_relationships_are_the_ones_written_here(): void
+    public function test_the_areas_and_relationships_are_the_ones_written_here(): void
     {
         $this->assertSame(self::AREAS, $this->catalogue('areas'));
         $this->assertSame(array_keys(self::RELATIONSHIPS), array_keys($this->catalogue('relationships')));
         $this->assertFacts(self::RELATIONSHIPS, $this->catalogue('relationships'), static fn (array $entry): array => [
             'onlyUnder18' => $entry['onlyUnder18'] ?? false,
         ]);
-        $this->assertTrue(Level::Manage->includes(Level::View));
-        $this->assertFalse(Level::View->includes(Level::Edit));
     }
 
     public function test_each_visibility_class_is_seen_by_whom_its_table_says(): void

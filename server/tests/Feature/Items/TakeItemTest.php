@@ -226,7 +226,7 @@ final class TakeItemTest extends RecurringItemsTestCase
         $asMembership = $this->holdingStartingRole($membership['adult'], StartingRoles::MEMBERSHIP);
 
         $this->callOperation('POST', '/api/v1/people/'.$events['adult']->public_id.'/recurringItems/take', $this->shownTake($events['adult']->public_id, ['itemPriceId' => $term->public_id], $asEvents), $asEvents)
-            ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'members.membership.assign');
+            ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'members.membership.create');
         $this->assertSame(0, $this->stored(Charge::class)->where('person_id', $events['payer']->id)->count(), "Nothing is charged to the payer's method.");
         $this->assertSame(0, $this->stored(RecurringItem::class)->where('holder_person_id', $events['adult']->id)->count());
 
@@ -243,14 +243,14 @@ final class TakeItemTest extends RecurringItemsTestCase
         $asMembership = $this->holdingStartingRole($family['adult'], StartingRoles::MEMBERSHIP);
 
         $this->callOperation('POST', '/api/v1/people/'.$family['adult']->public_id.'/recurringItems/take', $this->shownTake($family['adult']->public_id, ['itemPriceId' => $once->public_id], $asMembership), $asMembership)
-            ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'money.billing.run');
+            ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'money.account.chargeDue');
         $this->assertSame(0, $this->stored(Charge::class)->where('person_id', $family['payer']->id)->count(), "Nothing is charged to the payer's method.");
         $this->assertSame(0, $this->stored(Invoice::class)->where('payer_person_id', $family['payer']->id)->count());
 
         $invoice = $this->ledger()->raise(new NewInvoice($family['payer'], LedgerInvoiceType::Checkout, [new PricedLine(new DueItem(InvoiceLineType::Fee, $once->public_id, 'A sticker pack', new Money(800, self::CURRENCY)))], $this->fixture->day(0)));
         $this->assertInstanceOf(Invoice::class, $invoice);
         $this->payInvoiceFromRead($invoice->public_id, [...$asMembership, 'Idempotency-Key' => 'pay-'.$this->unknownId()->value])
-            ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'money.billing.run');
+            ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'money.account.chargeDue');
     }
 
     public function test_a_take_at_a_price_paid_once_whose_charge_fails_voids_its_line_and_opens_no_case(): void
@@ -280,7 +280,7 @@ final class TakeItemTest extends RecurringItemsTestCase
     {
         $member = $this->member();
         $item = $this->items->item(numbered: false);
-        [, $as] = $this->signedIn([Permission::MoneyInvoicePay, Permission::MoneyCheckoutCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MembersRecurringItemCreate]);
+        [, $as] = $this->signedIn([Permission::MoneyInvoicePay, Permission::MoneyCheckoutCreate, Permission::MembersPersonView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MembersRecurringItemCreate]);
 
         $this->callOperation('POST', '/api/v1/people/'.$member->public_id.'/recurringItems/take', $this->shownTake($member->public_id, ['itemPriceId' => $this->yearly($item)->public_id], $as), $as)->assertStatus(404);
 
@@ -356,7 +356,7 @@ final class TakeItemTest extends RecurringItemsTestCase
         $made = $this->callers->signedIn($person);
         $this->app->make(SignInSessions::class)->prove($made['session'], SignInFactor::AuthenticatorCode);
         $starting = array_values(array_filter(StartingRoles::all(), static fn (RoleDefinition $role): bool => $role->name === $name))[0];
-        $role = $this->app->make(RoleService::class)->create(new RoleDefinition($name.' '.$this->ids->next()->value, $starting->levels, $starting->permissionsApart));
+        $role = $this->app->make(RoleService::class)->create(new RoleDefinition($name.' '.$this->ids->next()->value, $starting->permissions));
         $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($person, $role, null, ActedBy::system()));
 
         return $made['headers'];

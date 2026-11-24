@@ -27,9 +27,9 @@ use Illuminate\Routing\Route;
 use Illuminate\Support\Facades\Route as Routes;
 use Tests\Support\Permissions\FormSamples;
 use Tests\TestCase;
-use Tests\Unit\Contract\Samples\Sketches\ListSketches;
-use Tests\Unit\Contract\Samples\Sketches\ReadSketch;
-use Tests\Unit\Contract\Samples\Sketches\RemoveSketch;
+use Tests\Unit\Contract\Samples\People\ListSketches;
+use Tests\Unit\Contract\Samples\People\ReadSketch;
+use Tests\Unit\Contract\Samples\People\RemoveSketch;
 
 /**
  * What a route declares by a form that names no key reads back whole (docs/design.md API-10, PRM-15): the key
@@ -45,31 +45,21 @@ final class PermissionDeclarationsTest extends TestCase
         $declarations = new OperationDeclarations(new RoutePermission(FormSamples::frame(), $router));
         $also = FormSamples::add($router, 'GET', '/people/{personId}', 'People\\ReadPerson', [
             CheckPermission::byPath(alsoFor: [Relationship::Own, Relationship::Payer], inGoodStanding: true),
-            AlsoAsks::using('members.dateOfBirth.view', 'members.person.correct'),
+            AlsoAsks::using('members.dateOfBirth.view', 'members.legalName.edit'),
         ]);
         $alone = FormSamples::add($router, 'POST', '/events/{eventId}/people/{personId}/start', 'Events\\StartClass', [
-            CheckPermission::byPath(resource: 'timeEntry', onlyForEach: ['eventId' => Relationship::Instructor, 'personId' => Relationship::Own]),
+            CheckPermission::byPath(resource: 'shiftEntry', onlyForEach: ['eventId' => Relationship::Instructor, 'personId' => Relationship::Own]),
         ]);
         $marks = FormSamples::add($router, 'GET', '/people/{personId}/roles', 'People\\ListPersonRoles', [CheckPermission::byPath(resource: 'person', ownRecords: true, namingPerson: [VisibilityClass::SignIn])]);
 
         $read = $declarations->read($also);
-        $this->assertSame(['members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view', Permission::MembersPersonView, 'byPath', ['own', 'payer'], [], false, true, ['members.dateOfBirth.view', 'members.dateOfBirth.edit', 'members.legalName.edit'], 'members.person.mine.view'],
+        $this->assertSame(['members.person.view', Permission::MembersPersonView, 'byPath', ['own', 'payer'], [], false, true, ['members.dateOfBirth.view', 'members.legalName.edit'], 'members.person.mine.view'],
             [$read->permissionKey, $read->permission, $read->permissionForm, $read->builtInFor, $read->builtInForEach, $read->builtInAlone, $read->heldInGoodStanding, $read->alsoAsks, $read->builtInKey()]);
         $start = $declarations->read($alone);
-        $this->assertSame(['events.timeEntry.mine.start', null, [], ['eventId' => 'instructor', 'personId' => 'own'], true, false, 'events.timeEntry.mine.start'],
+        $this->assertSame(['events.shiftEntry.mine.start', null, [], ['eventId' => 'instructor', 'personId' => 'own'], true, false, 'events.shiftEntry.mine.start'],
             [$start->permissionKey, $start->permission, $start->builtInFor, $start->builtInForEach, $start->builtInAlone, $start->isPublic(), $start->builtInKey()], 'A key that is no case is still asked: the operation is not public.');
         $named = $declarations->read($marks);
         $this->assertSame([true, true, [VisibilityClass::SignIn]], [$named->ownRecordsOnly, $named->namesPathPerson, $named->pathPersonClasses], 'Today\'s marks beside a form read back as today.');
-    }
-
-    public function test_a_route_of_todays_forms_reads_back_its_key_and_no_form(): void
-    {
-        $router = FormSamples::router();
-        $route = FormSamples::add($router, 'GET', '/tools', 'Tools\\ListTools', [CheckPermission::using(Permission::AccessToolView)]);
-
-        $read = (new OperationDeclarations(new RoutePermission(FormSamples::frame(), $router)))->read($route);
-
-        $this->assertSame(['access.tool.view', null, [], false, []], [$read->permissionKey, $read->permissionForm, $read->builtInFor, $read->builtInAlone, $read->alsoAsks]);
     }
 
     public function test_each_way_of_declaring_a_form_badly_is_a_problem_of_the_route(): void
@@ -103,14 +93,14 @@ final class PermissionDeclarationsTest extends TestCase
         $router = FormSamples::router();
         $declarations = new OperationDeclarations(new RoutePermission(FormSamples::frame(), $router));
         $problems = static fn (string $declared, string $path, string $method = 'GET'): array => $declarations->problems(FormSamples::add($router, $method, $path, 'People\\ReadPerson', [$declared]));
-        $noRecord = 'builds its permission in for the relationship payer, and its path names no record for it to reach: only eachRecord allows it, or ownRecords for own';
+        $noRecord = 'builds its permission in for the relationship payer, and its path names no record for it to reach: only eachRecord allows it, or ownRecords for own, queueRole, audience, scopeSubject, student';
         $signedIn = 'builds its permission in for any signed-in person, and its path names a record: only an operation on the caller\'s own records alone (ownRecords) may';
 
         $this->assertContains($noRecord, $problems(CheckPermission::byPath(resource: 'person', alsoFor: [Relationship::Payer]), '/people'), 'A relationship reaches nothing on a path that names no record.');
         $this->assertNotContains($noRecord, $problems(CheckPermission::byPath(resource: 'person', alsoFor: [Relationship::Payer], eachRecord: true), '/people'), 'Unless the operation\'s own code asks each record.');
         $this->assertNotContains($noRecord, $problems(CheckPermission::byPath(resource: 'person', alsoFor: [Relationship::Payer]), '/people/{personId}'), 'A path that names a record gives it one to reach.');
         $this->assertSame([], $problems(CheckPermission::byPath(resource: 'token', onlyFor: [Relationship::Own], ownRecords: true), '/people/current/tokens'), 'On the caller\'s own records the person themselves is the caller.');
-        $this->assertContains('builds its permission in for the relationship payer, and its path names no record for it to reach: only eachRecord allows it, or ownRecords for own', $problems(CheckPermission::byPath(resource: 'token', onlyFor: [Relationship::Payer], ownRecords: true), '/people/current/tokens'), 'Only own is the caller on the caller\'s own records.');
+        $this->assertContains('builds its permission in for the relationship payer, and its path names no record for it to reach: only eachRecord allows it, or ownRecords for own, queueRole, audience, scopeSubject, student', $problems(CheckPermission::byPath(resource: 'token', onlyFor: [Relationship::Payer], ownRecords: true), '/people/current/tokens'), 'Only own is the caller on the caller\'s own records.');
 
         $this->assertContains($signedIn, $problems(CheckPermission::byPath(onlyFor: [BuiltInHolder::SignedIn]), '/people/{personId}/tokens'), 'Any signed-in person may not be given another\'s records.');
         $this->assertSame([], $problems(CheckPermission::byPath(onlyFor: [BuiltInHolder::SignedIn], ownRecords: true), '/people/{personId}/tokens'), 'On the caller\'s own records alone it may.');
@@ -139,7 +129,7 @@ final class PermissionDeclarationsTest extends TestCase
 
         $key = $this->app->make(RoutePermission::class)->keyOf('GET', 'api/v1/areas/{areaId}/retirementPreview', 'App\\Http\\Controllers\\Api\\Areas\\PreviewAreaRetirement', PermissionRoute::of(CheckPermission::preview('retireArea')));
 
-        $this->assertSame(Permission::AccessAreaManage->value, $key, 'A preview is found among the application\'s own routes.');
+        $this->assertSame(Permission::AccessAreaDelete->value, $key, 'A preview is found among the application\'s own routes.');
     }
 
     public function test_the_contract_carries_the_key_whom_it_is_built_in_for_and_what_it_also_asks_and_nothing_where_a_route_declares_none(): void
@@ -153,7 +143,7 @@ final class PermissionDeclarationsTest extends TestCase
         $read = Routes::prefix('api/v1')->middleware(OperationDeclarations::GROUP)->get('/sketches/{sketchId}', ReadSketch::class)
             ->middleware([CheckPermission::byPath(onlyForEach: ['sketchId' => Relationship::Own]), ...$rest]);
         $remove = Routes::prefix('api/v1')->middleware(OperationDeclarations::GROUP)->delete('/sketches/{sketchId}', RemoveSketch::class)
-            ->middleware([CheckPermission::using(Permission::MembersPersonUpdate), ...$rest]);
+            ->middleware([CheckPermission::byPath(), ...$rest]);
 
         $listed = $this->described($list);
         $this->assertSame('members.sketch.view', $listed['x-permission']);
@@ -163,7 +153,7 @@ final class PermissionDeclarationsTest extends TestCase
         $this->assertArrayNotHasKey('x-permission', $alone, 'An operation built in alone asks nothing a role is given.');
         $this->assertSame(['forEach' => ['sketchId' => 'own']], $alone['x-builtIn']);
         $plain = $this->described($remove);
-        $this->assertSame('members.person.update', $plain['x-permission']);
+        $this->assertSame('members.sketch.delete', $plain['x-permission']);
         $this->assertSame([], array_intersect(['x-builtIn', 'x-alsoAsks'], array_keys($plain)));
     }
 

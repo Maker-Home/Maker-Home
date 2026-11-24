@@ -17,7 +17,7 @@ final class ListPluginFaultsTest extends IntegrationsTestCase
     {
         $name = $this->placePlugin();
         $plugin = $this->plugin($name);
-        [$adminId, $as] = $this->person([Permission::SystemPluginView, Permission::SystemPluginFaultView, Permission::SystemPluginSettingView, Permission::SystemPluginDisable, Permission::SystemPluginEnable, Permission::SystemPluginTest]);
+        [$adminId, $as] = $this->person([Permission::SystemPluginView, Permission::SystemPluginFaultView, Permission::SystemPluginSettingView, Permission::SystemPluginDisable, Permission::SystemPluginEnable]);
         $this->permissions->reach($adminId, $plugin->id);
         $this->script->misbehave($name, 'selfTest', 'throw');
         $this->callOperation('POST', '/api/v1/plugins/'.$plugin->id->value.'/test', headers: $as)->assertStatus(200);

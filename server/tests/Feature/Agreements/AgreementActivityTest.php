@@ -50,7 +50,7 @@ final class AgreementActivityTest extends AgreementsTestCase
 
     public function test_each_signature_comes_newest_first_with_its_facts_a_guardians_as_the_guardians_and_a_voided_one_marked(): void
     {
-        [, $as] = $this->signedIn([Permission::MembersActivityView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersAgreementSignatureView]);
+        [, $as] = $this->signedIn([Permission::MembersActivityView, Permission::MembersPersonView, Permission::MembersAgreementSignatureView]);
         ['guardian' => $guardian, 'minor' => $minor] = $this->people->guardianAndMinor(15);
         $agreement = $this->agreement();
         $byGuardian = $this->sign($agreement, $minor, $guardian);
@@ -74,7 +74,7 @@ final class AgreementActivityTest extends AgreementsTestCase
 
     public function test_a_caller_without_the_permission_to_see_agreements_is_given_no_line_and_the_type_is_not_offered(): void
     {
-        $as = $this->key([Permission::MembersActivityView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        $as = $this->key([Permission::MembersActivityView, Permission::MembersPersonView]);
         $person = $this->people->person();
         $this->sign($this->agreement(), $person);
 
@@ -85,7 +85,7 @@ final class AgreementActivityTest extends AgreementsTestCase
 
     public function test_two_pages_neither_repeat_nor_skip_among_signatures_at_one_moment(): void
     {
-        [, $as] = $this->signedIn([Permission::MembersActivityView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersAgreementSignatureView]);
+        [, $as] = $this->signedIn([Permission::MembersActivityView, Permission::MembersPersonView, Permission::MembersAgreementSignatureView]);
         $person = $this->people->person();
         $older = $this->sign($this->agreement(), $person)->public_id;
         $this->travel(1)->minutes();

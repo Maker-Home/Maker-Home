@@ -6,23 +6,17 @@ namespace Tests\Feature\Certifications;
 
 use App\Enums\Catalogue\Area as CatalogueArea;
 use App\Enums\Catalogue\HoldingLimitType;
-use App\Enums\Catalogue\Level;
+use App\Enums\Catalogue\Permission;
 use App\Http\Requests\Areas\SetAreaRequirementsRequest;
 use App\Http\Requests\Tools\SetToolRequirementsRequest;
 use App\Models\Areas\AreaCertification;
 use App\Models\Badges\BadgeEnrollment;
 use App\Models\Certifications\Certification;
 use App\Models\People\Person;
-use App\Models\Permissions\RoleGrant;
 use App\Models\Tools\Tool;
 use App\Models\Tools\ToolCertification;
 use App\Services\Badges\BadgeEnrollments;
-use App\Services\Permissions\RoleGrantService;
-use App\Services\Permissions\RoleService;
-use App\Support\ActedBy;
-use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\HoldingLimit;
-use App\Support\Permissions\RoleDefinition;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\AccessCheckFixture;
 use Illuminate\Testing\TestResponse;
@@ -127,7 +121,7 @@ final class CertificationRequirementsTest extends CertificationsTestCase
         $this->assertSame($nobody, $this->requireOnTool($steward['headers'], $elsewhere, [$one])->assertStatus(404)->json('error'), 'A tool outside the steward\'s area is answered as none.');
         $this->assertSame($nobody, $this->requireOnArea($steward['headers'], $building, [[$one, true]])->assertStatus(404)->json('error'));
         $member = $this->signedInMember();
-        $this->requireOnTool($member['headers'], $tool, [$one])->assertStatus(403)->assertJsonPath('error.permission', 'access.tool.manage');
+        $this->requireOnTool($member['headers'], $tool, [$one])->assertStatus(403)->assertJsonPath('error.permission', 'access.tool.edit');
 
         $this->callOperationFromRead('DELETE', '/api/v1/tools/'.$elsewhere, headers: $admin['headers'])->assertStatus(200);
         $this->requireOnTool($admin['headers'], $elsewhere, [$one])->assertStatus(404);
@@ -198,16 +192,8 @@ final class CertificationRequirementsTest extends CertificationsTestCase
         $this->assertArrayNotHasKey('requiredBy', (array) $this->callOperation('GET', '/api/v1/certifications', headers: $admin['headers'])->assertStatus(200)->json('items.0'), 'A row leaves it out.');
 
         $signedIn = $this->callers->admin();
-        $roles = $this->app->make(RoleService::class);
-        $grants = $this->app->make(RoleGrantService::class);
-        foreach ([[CatalogueArea::Certifications, null], [CatalogueArea::Access, new HoldingLimit(HoldingLimitType::Area, $shop)]] as [$kept, $limit]) {
-            $levels = [];
-            foreach (CatalogueArea::cases() as $area) {
-                $levels[$area->value] = $area === $kept ? Level::View : Level::None;
-            }
-            $role = $roles->create(new RoleDefinition('Viewer '.$this->ids->next()->value, new AreaLevels($levels), []));
-            $this->assertInstanceOf(RoleGrant::class, $grants->give($signedIn['person'], $role, null, ActedBy::system(), $limit));
-        }
+        $this->grantPermissions($signedIn['person'], [Permission::CertificationsCertificationView]);
+        $this->grantPermissions($signedIn['person'], [Permission::AccessToolView, Permission::AccessAreaView], new HoldingLimit(HoldingLimitType::Area, $shop));
         $inShop = $this->callOperation('GET', '/api/v1/certifications/'.$id, headers: $signedIn['headers'])->assertStatus(200);
         $this->assertSame([[$tools[1], $tools[0]], [$shop]], [$names($inShop, 'tools'), $names($inShop, 'areas')], 'A tool or an area outside the shop, and a tool in no area, are left out.');
     }
@@ -232,7 +218,7 @@ final class CertificationRequirementsTest extends CertificationsTestCase
         $allowed = $this->callOperation('GET', '/api/v1/tools/'.$tool, headers: $member['headers'])->assertStatus(200);
         $this->assertSame([true, [], []], [$allowed->json('yours.allowed'), $allowed->json('yours.reasons'), $allowed->json('yours.missing')]);
 
-        $key = $this->makeKey($this->admin([CatalogueArea::System->value => Level::Manage, CatalogueArea::Access->value => Level::View])['headers'], ['access.tool.view']);
+        $key = $this->makeKey($this->admin([...self::everyPermissionOf([CatalogueArea::System]), Permission::AccessToolView])['headers'], ['access.tool.view']);
         $byKey = $this->callOperation('GET', '/api/v1/tools/'.$tool, headers: $this->withKey($key['key']))->assertStatus(200);
         $this->assertSame([$tool, false], [$byKey->json('id'), array_key_exists('yours', (array) $byKey->json())], 'A key reads the tool, with nothing that is a person\'s.');
 

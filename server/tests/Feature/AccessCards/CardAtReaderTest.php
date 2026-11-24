@@ -6,7 +6,6 @@ namespace Tests\Feature\AccessCards;
 
 use App\Enums\Access\AccessCredentialType;
 use App\Enums\Catalogue\Area;
-use App\Enums\Catalogue\Level;
 use App\Http\Requests\Areas\CreateAreaRequest;
 use App\Http\Requests\Areas\SetAreaRequirementsRequest;
 use App\Http\Requests\Certifications\CreateCertificationRequest;
@@ -62,7 +61,7 @@ final class CardAtReaderTest extends AccessCardsTestCase
     {
         parent::setUp();
         $this->freezeTime();
-        $this->keeper = $this->admin([Area::System->value => Level::Manage, Area::Access->value => Level::Manage, Area::Certifications->value => Level::Manage]);
+        $this->keeper = $this->admin(self::everyPermissionOf([Area::System, Area::Access, Area::Certifications]));
     }
 
     public function test_a_members_card_lets_them_in_at_a_reader_that_reads_cards_and_the_record_says_access_card(): void

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Support\Admin;
 
+use Tests\Support\ContractAnswers as Contract;
+
 /**
  * Answers of the API as the contract describes them (api/openapi.json), for the admin screens'
  * tests to script into the fake transport: each a schema with every field it requires, and the values a
@@ -128,43 +130,44 @@ final class ContractAnswers
     /**
      * A role.
      *
-     * @param  array<string, string>  $levels  Levels other than none, by area.
-     * @param  list<string>  $apart  The permissions that stand apart it carries.
+     * @param  list<string>  $permissions  The single permissions it holds, by key.
      * @return array<string, mixed>
      */
-    public static function role(string $word, string $name, array $levels = [], array $apart = []): array
+    public static function role(string $word, string $name, array $permissions = []): array
     {
-        $all = [];
-        foreach (['members', 'money', 'events', 'certifications', 'access', 'messages', 'reports', 'system'] as $area) {
-            $all[$area] = $levels[$area] ?? 'none';
+        return ['id' => self::id($word), 'etag' => '"rbe701ba0d5e06b83a2dac5f435fad6dd"', 'name' => $name, 'permissions' => $permissions, 'needsCertifications' => [], 'createdAt' => self::MOMENT, 'updatedAt' => self::MOMENT];
+    }
+
+    /**
+     * A row of the catalogue of permissions, as `listPermissions` answers it, from the contract's own
+     * catalogue (`x-catalogues.permissions`).
+     *
+     * @param  string  $key  The permission's key.
+     * @return array<string, mixed>
+     *
+     * @throws \LogicException When the catalogue has no such permission.
+     */
+    public static function permission(string $key): array
+    {
+        $entry = Contract::catalogue('permissions')[$key] ?? null;
+        if (! is_array($entry)) {
+            throw new \LogicException("The catalogue of permissions has no {$key}.");
+        }
+        if (is_array($entry['builtInFor'] ?? null)) {
+            $entry['builtInFor'] = array_map(static fn (mixed $holder): mixed => is_string($holder) ? ['name' => $holder] : $holder, $entry['builtInFor']);
         }
 
-        return ['id' => self::id($word), 'etag' => '"rbe701ba0d5e06b83a2dac5f435fad6dd"', 'name' => $name, 'levels' => $all, 'permissionsApart' => $apart, 'needsCertifications' => [], 'createdAt' => self::MOMENT, 'updatedAt' => self::MOMENT];
+        return ['key' => $key, 'etag' => '"r903496693cabc562e0e995f642387805"', ...$entry];
     }
 
     /**
-     * A row of the catalogue of permissions.
-     *
-     * @return array<string, mixed>
-     */
-    public static function permission(string $key, string $area, string $level, string $meaning, bool $readsPersonalData = false): array
-    {
-        return ['key' => $key, 'etag' => '"r903496693cabc562e0e995f642387805"', 'area' => $area, 'level' => $level, 'relationships' => [], 'relationshipsUnder18' => [], 'readsPersonalData' => $readsPersonalData, 'meaning' => $meaning];
-    }
-
-    /**
-     * A short catalogue: two permissions at levels, one that stands apart, and one a role holder signs in by.
+     * The whole catalogue of permissions, as `listPermissions` answers it, from the contract's own.
      *
      * @return list<array<string, mixed>>
      */
     public static function catalogue(): array
     {
-        return [
-            self::permission('system.role.view', 'system.role.mine.view', 'system', 'view', 'See the roles.'),
-            self::permission('members.person.list', 'members', 'view', 'List people.', readsPersonalData: true),
-            self::permission('members.secondFactor.reset', 'members', 'apart', 'Reset another person\'s second factor.'),
-            self::permission('members.signIn.own', 'members', 'view', 'Manage one\'s own sign-in.'),
-        ];
+        return array_map(self::permission(...), array_map(strval(...), array_keys(Contract::catalogue('permissions'))));
     }
 
     /**
@@ -204,7 +207,7 @@ final class ContractAnswers
     public static function agreement(string $word, int $version, array $fields = []): array
     {
         return ['id' => self::id($word), 'etag' => '"rbe701ba0d5e06b83a2dac5f435fad6dd"', 'title' => 'Liability waiver', 'version' => $version, 'changedAt' => self::MOMENT, 'audience' => null, 'inMenu' => false,
-            'signing' => ['holdsMembershipsFrom' => null, 'signatureLifetimeDays' => null], 'retiredAt' => null, 'linkAddress' => null, 'yours' => ['mayChange' => false],
+            'signing' => ['holdsMembershipsFrom' => null, 'signatureLifetimeDays' => null], 'retiredAt' => null, 'linkAddress' => null, 'yours' => ['mayChange' => false, 'mayPublish' => false, 'mayRetire' => false],
             'body' => "You take part at your own risk.\n", 'bodyFormat' => 'plain', 'pdf' => null, 'files' => [], ...$fields];
     }
 

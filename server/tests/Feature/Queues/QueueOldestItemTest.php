@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Queues;
 
 use App\Enums\Catalogue\Area;
-use App\Enums\Catalogue\Level;
+use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\QueueKey;
 use Carbon\CarbonImmutable;
 
@@ -20,7 +20,7 @@ final class QueueOldestItemTest extends QueuesTestCase
     {
         $this->minorWithoutGuardian(14);
         $this->travel(3)->days();
-        $both = $this->signedIn([Area::System->value => Level::Manage, Area::Members->value => Level::Edit]);
+        $both = $this->signedIn(self::everyPermissionOf([Area::System, Area::Members]));
         $this->giveQueue(QueueKey::GuardianMissing, [$both['role']], $both['headers']);
         $this->minorWithoutGuardian(13);
         $worker = $both;
@@ -43,7 +43,7 @@ final class QueueOldestItemTest extends QueuesTestCase
     public function test_an_item_about_a_person_the_caller_may_not_see_moves_neither_the_count_nor_the_oldest(): void
     {
         $manager = $this->manager();
-        $namesOnly = $this->signedIn([Area::Members->value => Level::View]);
+        $namesOnly = $this->signedIn([Permission::MembersPersonView]);
         $this->giveQueue(QueueKey::GuardianMissing, [$namesOnly['role']], $manager['headers']);
         $this->minorWithoutGuardian(15);
 

@@ -1,0 +1,2000 @@
+{
+ "areas": {
+  "members": "Members",
+  "money": "Money",
+  "events": "Events"
+ },
+ "tags": [
+  {
+   "name": "people",
+   "area": "members",
+   "title": "People"
+  },
+  {
+   "name": "invoices",
+   "area": "money",
+   "title": "Invoices"
+  },
+  {
+   "name": "invoiceAdjustments",
+   "area": "money",
+   "title": "Invoice adjustments"
+  },
+  {
+   "name": "payments",
+   "area": "money",
+   "title": "Payments"
+  },
+  {
+   "name": "eventCategories",
+   "area": "events",
+   "title": "Event categories"
+  },
+  {
+   "name": "courses",
+   "area": "events",
+   "title": "Courses"
+  },
+  {
+   "name": "events",
+   "area": "events",
+   "title": "Events"
+  },
+  {
+   "name": "eventListings",
+   "area": "events",
+   "title": "Event listings"
+  },
+  {
+   "name": "registrations",
+   "area": "events",
+   "title": "Registrations"
+  },
+  {
+   "name": "classRequests",
+   "area": "events",
+   "title": "Class requests"
+  },
+  {
+   "name": "teachingOffers",
+   "area": "events",
+   "title": "Teaching offers"
+  },
+  {
+   "name": "instructorApplications",
+   "area": "events",
+   "title": "Instructor applications"
+  },
+  {
+   "name": "eventChangeRequests",
+   "area": "events",
+   "title": "Event change requests"
+  },
+  {
+   "name": "noShows",
+   "area": "events",
+   "title": "No-shows"
+  },
+  {
+   "name": "closures",
+   "area": "events",
+   "title": "Closures"
+  },
+  {
+   "name": "timeEntries",
+   "area": "events",
+   "title": "Time entries"
+  }
+ ],
+ "relationships": {
+  "own": {
+   "title": "The person themselves"
+  },
+  "payer": {
+   "title": "The payer"
+  },
+  "householdAdult": {
+   "title": "An adult of the household"
+  },
+  "householdUnder18": {
+   "title": "A person under 18 of the household"
+  },
+  "guardian": {
+   "title": "A guardian, for their child under 18"
+  },
+  "child": {
+   "title": "A child under 18, for their guardian"
+  },
+  "queueRole": {
+   "title": "A holder of a role the queue is given to"
+  },
+  "audience": {
+   "title": "A person in its audience"
+  },
+  "scopeSubject": {
+   "title": "A person with a link sent for it"
+  },
+  "agreementManager": {
+   "title": "Whoever may set a document's signing, for a document that is signed"
+  },
+  "certificationSteward": {
+   "title": "Whoever may edit a certification, for its documents"
+  },
+  "instructor": {
+   "title": "An instructor of the class"
+  },
+  "courseInstructor": {
+   "title": "An instructor of the course"
+  },
+  "student": {
+   "title": "An instructor, for their students"
+  },
+  "signedIn": {
+   "title": "Any signed-in person"
+  },
+  "goodStanding": {
+   "title": "A member in good standing"
+  }
+ },
+ "permissions": {
+  "events.checkInSignatureRequest.create": {
+   "area": "events",
+   "group": "registrations",
+   "resource": "checkInSignatureRequest",
+   "action": "create",
+   "words": "Make a signature request at check-in",
+   "meaning": "Make a signature request at check-in",
+   "readsPersonalData": true,
+   "row": "checkIn",
+   "column": "create"
+  },
+  "events.checkInSignatureRequest.mine.create": {
+   "area": "events",
+   "group": "registrations",
+   "resource": "checkInSignatureRequest",
+   "action": "create",
+   "words": "Make a signature request at check-in",
+   "meaning": "Make a signature request at check-in",
+   "builtIn": true,
+   "builtInFor": [
+    "instructor"
+   ]
+  },
+  "events.checkInTablet.create": {
+   "area": "events",
+   "group": "registrations",
+   "resource": "checkInTablet",
+   "action": "create",
+   "words": "Point a tablet at a class",
+   "meaning": "Point a tablet at a class",
+   "readsPersonalData": true,
+   "row": "checkIn",
+   "column": "create"
+  },
+  "events.checkInTablet.delete": {
+   "area": "events",
+   "group": "registrations",
+   "resource": "checkInTablet",
+   "action": "delete",
+   "words": "Release a tablet from a class",
+   "meaning": "Release a tablet from a class",
+   "readsPersonalData": true,
+   "row": "checkIn",
+   "column": "delete"
+  },
+  "events.checkInTablet.mine.create": {
+   "area": "events",
+   "group": "registrations",
+   "resource": "checkInTablet",
+   "action": "create",
+   "words": "Point a tablet at a class",
+   "meaning": "Point a tablet at a class",
+   "builtIn": true,
+   "builtInFor": [
+    "instructor"
+   ]
+  },
+  "events.checkInTablet.mine.delete": {
+   "area": "events",
+   "group": "registrations",
+   "resource": "checkInTablet",
+   "action": "delete",
+   "words": "Release a tablet from a class",
+   "meaning": "Release a tablet from a class",
+   "builtIn": true,
+   "builtInFor": [
+    "instructor"
+   ]
+  },
+  "events.checkInTablet.mine.view": {
+   "area": "events",
+   "group": "registrations",
+   "resource": "checkInTablet",
+   "action": "view",
+   "words": "View check-in tablets",
+   "meaning": "View check-in tablets",
+   "builtIn": true,
+   "builtInFor": [
+    "instructor"
+   ]
+  },
+  "events.checkInTablet.view": {
+   "area": "events",
+   "group": "registrations",
+   "resource": "checkInTablet",
+   "action": "view",
+   "words": "View check-in tablets",
+   "meaning": "View check-in tablets",
+   "readsPersonalData": true,
+   "row": "checkIn",
+   "column": "view"
+  },
+  "events.classRequest.delete": {
+   "area": "events",
+   "group": "classRequests",
+   "resource": "classRequest",
+   "action": "delete",
+   "words": "Withdraw a class request",
+   "meaning": "Withdraw a class request",
+   "row": "classRequests",
+   "column": "delete"
+  },
+  "events.classRequest.edit": {
+   "area": "events",
+   "group": "classRequests",
+   "resource": "classRequest",
+   "action": "edit",
+   "words": "Edit class requests",
+   "meaning": "Edit class requests",
+   "row": "classRequests",
+   "column": "edit"
+  },
+  "events.classRequest.view": {
+   "area": "events",
+   "group": "classRequests",
+   "resource": "classRequest",
+   "action": "view",
+   "words": "View class requests",
+   "meaning": "Read class requests: one's own, or every one for a role that sees events.",
+   "readsPersonalData": true,
+   "row": "classRequests",
+   "column": "view"
+  },
+  "events.closure.create": {
+   "area": "events",
+   "group": "closures",
+   "resource": "closure",
+   "action": "create",
+   "words": "Declare a closure",
+   "meaning": "Declare a closure",
+   "row": "closures",
+   "column": "create"
+  },
+  "events.closure.lift": {
+   "area": "events",
+   "group": "closures",
+   "resource": "closure",
+   "action": "lift",
+   "verb": "lift",
+   "words": "Lift a closure",
+   "meaning": "Lift a closure",
+   "row": "closures",
+   "tick": "lift"
+  },
+  "events.closure.view": {
+   "area": "events",
+   "group": "closures",
+   "resource": "closure",
+   "action": "view",
+   "words": "View closures",
+   "meaning": "Read the closures the board declared, each with its period, its reason, its announcements and who declared and lifted it.",
+   "row": "closures",
+   "column": "view"
+  },
+  "events.course.create": {
+   "area": "events",
+   "group": "courses",
+   "resource": "course",
+   "action": "create",
+   "words": "Create courses",
+   "meaning": "Create courses",
+   "row": "courses",
+   "column": "create"
+  },
+  "events.course.delete": {
+   "area": "events",
+   "group": "courses",
+   "resource": "course",
+   "action": "delete",
+   "words": "Delete courses",
+   "meaning": "Delete courses",
+   "row": "courses",
+   "column": "delete"
+  },
+  "events.course.edit": {
+   "area": "events",
+   "group": "courses",
+   "resource": "course",
+   "action": "edit",
+   "words": "Edit courses",
+   "meaning": "Edit courses",
+   "row": "courses",
+   "column": "edit"
+  },
+  "events.course.view": {
+   "area": "events",
+   "group": "courses",
+   "resource": "course",
+   "action": "view",
+   "words": "View courses",
+   "meaning": "Read the courses, the reusable definitions of classes, with their defaults and age lines. A person signed in has it for each course they can come to.",
+   "row": "courses",
+   "column": "view"
+  },
+  "events.courseInstructor.create": {
+   "area": "events",
+   "group": "courses",
+   "resource": "courseInstructor",
+   "action": "create",
+   "words": "Add an instructor to a course",
+   "meaning": "Add an instructor to a course",
+   "row": "courses",
+   "column": "create"
+  },
+  "events.courseInstructor.delete": {
+   "area": "events",
+   "group": "courses",
+   "resource": "courseInstructor",
+   "action": "delete",
+   "words": "Take an instructor off a course",
+   "meaning": "Take an instructor off a course",
+   "row": "courses",
+   "column": "delete"
+  },
+  "events.courseInstructor.edit": {
+   "area": "events",
+   "group": "courses",
+   "resource": "courseInstructor",
+   "action": "edit",
+   "words": "Mark a course instructor active or not",
+   "meaning": "Mark a person on a course's list of instructors active or not active for it. An instructor marks themselves for a course they teach, while their second factor is live.",
+   "row": "courses",
+   "column": "edit"
+  },
+  "events.courseInstructor.view": {
+   "area": "events",
+   "group": "courses",
+   "resource": "courseInstructor",
+   "action": "view",
+   "words": "View course instructors",
+   "meaning": "Read the list of a course's instructors, the people who hold the certification it names for its teachers. No relationship gives it: a person who reads a course as one who can come to it does not read who teaches it here.",
+   "row": "courses",
+   "column": "view"
+  },
+  "events.courseText.edit": {
+   "area": "events",
+   "group": "courses",
+   "resource": "courseText",
+   "action": "edit",
+   "words": "Edit a course's text and picture",
+   "meaning": "Change a course's description and its picture, and nothing else of it: not its name, its rules, its prices, its seats or its categories. A person on the course's list of instructors holds it for that course alone.",
+   "row": "courses",
+   "column": "edit"
+  },
+  "events.demand.view": {
+   "area": "events",
+   "group": "courses",
+   "resource": "demand",
+   "action": "view",
+   "words": "View the demand for classes",
+   "meaning": "Read the demand for a course: how many people want it, the days and times they asked for, its waiting lists and its last classes, in numbers and never a name. A person on the course's list of instructors reads the numbers of that course.",
+   "row": "courses",
+   "column": "view"
+  },
+  "events.event.cancel": {
+   "area": "events",
+   "group": "events",
+   "resource": "event",
+   "action": "cancel",
+   "verb": "cancel",
+   "words": "Cancel an event",
+   "meaning": "Cancel an event",
+   "row": "events",
+   "tick": "cancel"
+  },
+  "events.event.create": {
+   "area": "events",
+   "group": "events",
+   "resource": "event",
+   "action": "create",
+   "words": "Create events",
+   "meaning": "Create events",
+   "row": "events",
+   "column": "create"
+  },
+  "events.event.edit": {
+   "area": "events",
+   "group": "events",
+   "resource": "event",
+   "action": "edit",
+   "words": "Edit events",
+   "meaning": "Edit events",
+   "row": "events",
+   "column": "edit"
+  },
+  "events.event.message": {
+   "area": "events",
+   "group": "events",
+   "resource": "event",
+   "action": "message",
+   "verb": "message",
+   "words": "Message the people registered",
+   "meaning": "Send a message to the people registered for an event, by email: one broadcast to the computed list of its registrants. An instructor of the class holds it for that class alone.",
+   "row": "events",
+   "tick": "message"
+  },
+  "events.event.mine.submitAttendance": {
+   "area": "events",
+   "group": "registrations",
+   "resource": "event",
+   "action": "submitAttendance",
+   "verb": "submitAttendance",
+   "words": "Submit a class's attendance",
+   "meaning": "Submit a class's attendance",
+   "builtIn": true,
+   "builtInFor": [
+    "instructor"
+   ]
+  },
+  "events.event.publish": {
+   "area": "events",
+   "group": "events",
+   "resource": "event",
+   "action": "publish",
+   "verb": "publish",
+   "words": "Publish an event",
+   "meaning": "Publish an event",
+   "row": "events",
+   "tick": "publish"
+  },
+  "events.event.repeat": {
+   "area": "events",
+   "group": "events",
+   "resource": "event",
+   "action": "repeat",
+   "verb": "repeat",
+   "words": "Repeat an event",
+   "meaning": "Repeat an event",
+   "row": "events",
+   "tick": "repeat"
+  },
+  "events.event.submitAttendance": {
+   "area": "events",
+   "group": "registrations",
+   "resource": "event",
+   "action": "submitAttendance",
+   "verb": "submitAttendance",
+   "words": "Submit a class's attendance",
+   "meaning": "Submit a class's attendance",
+   "readsPersonalData": true,
+   "row": "checkIn",
+   "tick": "submitAttendance"
+  },
+  "events.event.view": {
+   "area": "events",
+   "group": "events",
+   "resource": "event",
+   "action": "view",
+   "words": "View every event",
+   "meaning": "View every event",
+   "row": "events",
+   "column": "view"
+  },
+  "events.eventArea.view": {
+   "area": "events",
+   "group": "events",
+   "resource": "eventArea",
+   "action": "view",
+   "words": "View the areas an event can use",
+   "sentence": "Also needed to move an event's meetings to another area.",
+   "meaning": "View the areas an event can use",
+   "row": "events",
+   "column": "create"
+  },
+  "events.eventAttendance.edit": {
+   "area": "events",
+   "group": "registrations",
+   "resource": "eventAttendance",
+   "action": "edit",
+   "words": "Take attendance",
+   "meaning": "Take attendance",
+   "readsPersonalData": true,
+   "row": "checkIn",
+   "column": "edit"
+  },
+  "events.eventAttendance.mine.edit": {
+   "area": "events",
+   "group": "registrations",
+   "resource": "eventAttendance",
+   "action": "edit",
+   "words": "Take attendance",
+   "meaning": "Take attendance",
+   "builtIn": true,
+   "builtInFor": [
+    "instructor"
+   ]
+  },
+  "events.eventCategory.create": {
+   "area": "events",
+   "group": "eventCategories",
+   "resource": "eventCategory",
+   "action": "create",
+   "words": "Create event categories",
+   "meaning": "Create event categories",
+   "row": "eventCategories",
+   "column": "create"
+  },
+  "events.eventCategory.delete": {
+   "area": "events",
+   "group": "eventCategories",
+   "resource": "eventCategory",
+   "action": "delete",
+   "words": "Delete event categories",
+   "meaning": "Delete event categories",
+   "row": "eventCategories",
+   "column": "delete"
+  },
+  "events.eventCategory.edit": {
+   "area": "events",
+   "group": "eventCategories",
+   "resource": "eventCategory",
+   "action": "edit",
+   "words": "Edit event categories",
+   "meaning": "Edit event categories",
+   "row": "eventCategories",
+   "column": "edit"
+  },
+  "events.eventChangeRequest.approve": {
+   "area": "events",
+   "group": "eventChangeRequests",
+   "resource": "eventChangeRequest",
+   "action": "approve",
+   "verb": "approve",
+   "words": "Approve an event change request",
+   "meaning": "Approve an event change request",
+   "readsPersonalData": true,
+   "row": "eventChangeRequests",
+   "tick": "decide"
+  },
+  "events.eventChangeRequest.decline": {
+   "area": "events",
+   "group": "eventChangeRequests",
+   "resource": "eventChangeRequest",
+   "action": "decline",
+   "verb": "decline",
+   "words": "Decline an event change request",
+   "meaning": "Decline an event change request",
+   "readsPersonalData": true,
+   "row": "eventChangeRequests",
+   "tick": "decide"
+  },
+  "events.eventChangeRequest.view": {
+   "area": "events",
+   "group": "eventChangeRequests",
+   "resource": "eventChangeRequest",
+   "action": "view",
+   "words": "View event change requests",
+   "sentence": "The requests of one class.",
+   "meaning": "Read the requests to move or cancel a class: every one, for a role that runs events, and their own for an instructor of the class.",
+   "readsPersonalData": true,
+   "row": "eventChangeRequests",
+   "column": "view"
+  },
+  "events.eventChangeRequestList.view": {
+   "area": "events",
+   "group": "eventChangeRequests",
+   "resource": "eventChangeRequestList",
+   "action": "view",
+   "words": "View the list of every change request",
+   "sentence": "Every request, across all classes.",
+   "meaning": "View the list of every change request",
+   "row": "eventChangeRequests",
+   "column": "view"
+  },
+  "events.eventCheckIn.create": {
+   "area": "events",
+   "group": "registrations",
+   "resource": "eventCheckIn",
+   "action": "create",
+   "words": "Check a person in",
+   "meaning": "Check a person in",
+   "readsPersonalData": true,
+   "row": "checkIn",
+   "column": "create"
+  },
+  "events.eventCheckIn.delete": {
+   "area": "events",
+   "group": "registrations",
+   "resource": "eventCheckIn",
+   "action": "delete",
+   "words": "Delete check-ins",
+   "meaning": "Delete check-ins",
+   "readsPersonalData": true,
+   "row": "checkIn",
+   "column": "delete"
+  },
+  "events.eventCheckIn.edit": {
+   "area": "events",
+   "group": "registrations",
+   "resource": "eventCheckIn",
+   "action": "edit",
+   "words": "Edit check-ins",
+   "meaning": "Edit check-ins",
+   "readsPersonalData": true,
+   "row": "checkIn",
+   "column": "edit"
+  },
+  "events.eventCheckIn.mine.create": {
+   "area": "events",
+   "group": "registrations",
+   "resource": "eventCheckIn",
+   "action": "create",
+   "words": "Check a person in",
+   "meaning": "Check a person in",
+   "builtIn": true,
+   "builtInFor": [
+    "instructor"
+   ]
+  },
+  "events.eventCheckIn.mine.delete": {
+   "area": "events",
+   "group": "registrations",
+   "resource": "eventCheckIn",
+   "action": "delete",
+   "words": "Delete check-ins",
+   "meaning": "Delete check-ins",
+   "builtIn": true,
+   "builtInFor": [
+    "instructor"
+   ]
+  },
+  "events.eventCheckIn.mine.edit": {
+   "area": "events",
+   "group": "registrations",
+   "resource": "eventCheckIn",
+   "action": "edit",
+   "words": "Edit check-ins",
+   "meaning": "Edit check-ins",
+   "builtIn": true,
+   "builtInFor": [
+    "instructor"
+   ]
+  },
+  "events.eventPublisher.edit": {
+   "area": "events",
+   "group": "eventListings",
+   "resource": "eventPublisher",
+   "action": "edit",
+   "words": "Edit event listing places",
+   "meaning": "Edit event listing places",
+   "row": "eventListings",
+   "column": "edit"
+  },
+  "events.eventPublisher.view": {
+   "area": "events",
+   "group": "eventListings",
+   "resource": "eventPublisher",
+   "action": "view",
+   "words": "View event listing places",
+   "meaning": "View event listing places",
+   "row": "eventListings",
+   "column": "view"
+  },
+  "events.eventPurchase.delete": {
+   "area": "events",
+   "group": "registrations",
+   "resource": "eventPurchase",
+   "action": "delete",
+   "words": "Cancel an unfinished purchase of seats",
+   "meaning": "Cancel an unfinished purchase of seats",
+   "row": "registrations",
+   "column": "delete"
+  },
+  "events.eventPurchase.view": {
+   "area": "events",
+   "group": "registrations",
+   "resource": "eventPurchase",
+   "action": "view",
+   "words": "View event purchases",
+   "meaning": "View event purchases",
+   "readsPersonalData": true,
+   "row": "registrations",
+   "column": "view"
+  },
+  "events.eventRegistration.cancel": {
+   "area": "events",
+   "group": "registrations",
+   "resource": "eventRegistration",
+   "action": "cancel",
+   "verb": "cancel",
+   "words": "Cancel a registration",
+   "meaning": "Cancel any person's registration for an event.",
+   "row": "registrations",
+   "tick": "cancel"
+  },
+  "events.eventRegistration.clearNoShowExcuse": {
+   "area": "events",
+   "group": "noShows",
+   "resource": "eventRegistration",
+   "action": "clearNoShowExcuse",
+   "verb": "clearNoShowExcuse",
+   "words": "Clear a no-show's excuse",
+   "meaning": "Clear the excuse given for a no-show.",
+   "readsPersonalData": true,
+   "row": "noShows",
+   "tick": "decide"
+  },
+  "events.eventRegistration.create": {
+   "area": "events",
+   "group": "registrations",
+   "resource": "eventRegistration",
+   "action": "create",
+   "words": "Register a person",
+   "meaning": "Register a person",
+   "row": "registrations",
+   "column": "create"
+  },
+  "events.eventRegistration.excuseNoShow": {
+   "area": "events",
+   "group": "noShows",
+   "resource": "eventRegistration",
+   "action": "excuseNoShow",
+   "verb": "excuseNoShow",
+   "words": "Excuse a no-show",
+   "meaning": "Excuse a no-show, so it does not count toward a block from registering.",
+   "readsPersonalData": true,
+   "row": "noShows",
+   "tick": "decide"
+  },
+  "events.eventRegistration.mine.acknowledgeNoShow": {
+   "area": "events",
+   "group": "registrations",
+   "resource": "eventRegistration",
+   "action": "acknowledgeNoShow",
+   "verb": "acknowledgeNoShow",
+   "words": "Acknowledge a no-show warning",
+   "meaning": "Acknowledge a no-show warning",
+   "builtIn": true,
+   "builtInFor": [
+    "guardian",
+    "own"
+   ],
+   "relationshipsUnder18": [
+    "guardian"
+   ]
+  },
+  "events.eventRegistration.mine.cancel": {
+   "area": "events",
+   "group": "registrations",
+   "resource": "eventRegistration",
+   "action": "cancel",
+   "verb": "cancel",
+   "words": "Cancel a registration",
+   "meaning": "Cancel a registration",
+   "builtIn": true,
+   "builtInFor": [
+    "guardian",
+    "own",
+    "scopeSubject"
+   ],
+   "relationshipsUnder18": [
+    "guardian"
+   ]
+  },
+  "events.eventRegistration.mine.confirmAddress": {
+   "area": "events",
+   "group": "registrations",
+   "resource": "eventRegistration",
+   "action": "confirmAddress",
+   "verb": "confirmAddress",
+   "words": "Confirm a registration's address",
+   "meaning": "Confirm a registration's address",
+   "builtIn": true,
+   "builtInFor": [
+    "scopeSubject"
+   ]
+  },
+  "events.eventRegistration.mine.create": {
+   "area": "events",
+   "group": "registrations",
+   "resource": "eventRegistration",
+   "action": "create",
+   "words": "Register for an event",
+   "meaning": "Register for an event",
+   "builtIn": true,
+   "builtInFor": [
+    "guardian",
+    "own"
+   ],
+   "relationshipsUnder18": [
+    "guardian"
+   ]
+  },
+  "events.eventRegistration.mine.reissuePass": {
+   "area": "events",
+   "group": "registrations",
+   "resource": "eventRegistration",
+   "action": "reissuePass",
+   "verb": "reissuePass",
+   "words": "Send a new class pass",
+   "meaning": "Send a new class pass",
+   "builtIn": true,
+   "builtInFor": [
+    "guardian",
+    "own"
+   ],
+   "relationshipsUnder18": [
+    "guardian"
+   ]
+  },
+  "events.eventRegistration.mine.view": {
+   "area": "events",
+   "group": "registrations",
+   "resource": "eventRegistration",
+   "action": "view",
+   "words": "View registrations",
+   "meaning": "Read one's own registrations for events, a child's, or those of the others on a family account where one is an adult on it.",
+   "builtIn": true,
+   "builtInFor": [
+    "guardian",
+    "householdAdult",
+    "own",
+    "payer",
+    "scopeSubject"
+   ],
+   "relationshipsUnder18": [
+    "guardian"
+   ]
+  },
+  "events.eventRegistration.reissuePass": {
+   "area": "events",
+   "group": "registrations",
+   "resource": "eventRegistration",
+   "action": "reissuePass",
+   "verb": "reissuePass",
+   "words": "Send a new class pass",
+   "meaning": "Send a new class pass for any registration, in place of a lost one.",
+   "row": "registrations",
+   "tick": "reissuePass"
+  },
+  "events.eventRegistration.view": {
+   "area": "events",
+   "group": "registrations",
+   "resource": "eventRegistration",
+   "action": "view",
+   "words": "View registrations",
+   "meaning": "Read every person's registrations for events, as the person page's registrations and activity read them.",
+   "readsPersonalData": true,
+   "row": "registrations",
+   "column": "view"
+  },
+  "events.eventRegistrationSearch.mine.view": {
+   "area": "events",
+   "group": "registrations",
+   "resource": "eventRegistrationSearch",
+   "action": "view",
+   "words": "Find a registration by a typed name",
+   "meaning": "Find a registration by a typed name",
+   "builtIn": true,
+   "builtInFor": [
+    "instructor"
+   ]
+  },
+  "events.eventRegistrationSearch.view": {
+   "area": "events",
+   "group": "registrations",
+   "resource": "eventRegistrationSearch",
+   "action": "view",
+   "words": "Find a registration by a typed name",
+   "meaning": "Find a registration by a typed name",
+   "readsPersonalData": true,
+   "row": "checkIn",
+   "column": "view"
+  },
+  "events.eventRoster.mine.view": {
+   "area": "events",
+   "group": "registrations",
+   "resource": "eventRoster",
+   "action": "view",
+   "words": "View rosters, with photos",
+   "meaning": "View rosters, with photos",
+   "builtIn": true,
+   "builtInFor": [
+    "instructor"
+   ]
+  },
+  "events.eventRoster.view": {
+   "area": "events",
+   "group": "registrations",
+   "resource": "eventRoster",
+   "action": "view",
+   "words": "View rosters, with photos",
+   "sentence": "Shows each registered person's photo. A private photo is shown only with See private photo.",
+   "meaning": "See an event's roster: who is registered and their attendance. An instructor of the class holds it for that class alone, and is given of each person only what taking attendance needs.",
+   "readsPersonalData": true,
+   "row": "registrations",
+   "column": "view"
+  },
+  "events.eventText.edit": {
+   "area": "events",
+   "group": "events",
+   "resource": "eventText",
+   "action": "edit",
+   "words": "Edit an event's text, links and picture",
+   "meaning": "Change the text about a general event and its picture, and set the links an event lists of its own, and nothing else of it: not its price, its seats, its refund terms, whether it is private or where it is posted. An instructor of the event holds it for that event alone, while their powers over it last. A class's text and picture are its course's; its links are its own.",
+   "row": "events",
+   "column": "edit"
+  },
+  "events.eventWaitlistEntry.delete": {
+   "area": "events",
+   "group": "registrations",
+   "resource": "eventWaitlistEntry",
+   "action": "delete",
+   "words": "Take a person off the waitlist",
+   "meaning": "Take any person off an event's waitlist, which declines a seat offered to them.",
+   "row": "registrations",
+   "column": "delete"
+  },
+  "events.eventWaitlistEntry.mine.delete": {
+   "area": "events",
+   "group": "registrations",
+   "resource": "eventWaitlistEntry",
+   "action": "delete",
+   "words": "Take a person off the waitlist",
+   "meaning": "Take a person off the waitlist",
+   "builtIn": true,
+   "builtInFor": [
+    "own",
+    "scopeSubject"
+   ]
+  },
+  "events.eventWaitlistEntry.mine.view": {
+   "area": "events",
+   "group": "registrations",
+   "resource": "eventWaitlistEntry",
+   "action": "view",
+   "words": "View waitlist entries",
+   "meaning": "View waitlist entries",
+   "builtIn": true,
+   "builtInFor": [
+    "own",
+    "scopeSubject"
+   ]
+  },
+  "events.eventWaitlistEntry.view": {
+   "area": "events",
+   "group": "registrations",
+   "resource": "eventWaitlistEntry",
+   "action": "view",
+   "words": "View waitlist entries",
+   "meaning": "View waitlist entries",
+   "readsPersonalData": true,
+   "row": "registrations",
+   "column": "view"
+  },
+  "events.eventWalkInCode.mine.create": {
+   "area": "events",
+   "group": "registrations",
+   "resource": "eventWalkInCode",
+   "action": "create",
+   "words": "Add a walk-in",
+   "meaning": "Add a walk-in",
+   "builtIn": true,
+   "builtInFor": [
+    "instructor"
+   ]
+  },
+  "events.instructorApplication.accept": {
+   "area": "events",
+   "group": "instructorApplications",
+   "resource": "instructorApplication",
+   "action": "accept",
+   "verb": "accept",
+   "words": "Accept an instructor application",
+   "meaning": "Accept an instructor application",
+   "readsPersonalData": true,
+   "row": "instructorApplications",
+   "tick": "decide"
+  },
+  "events.instructorApplication.decline": {
+   "area": "events",
+   "group": "instructorApplications",
+   "resource": "instructorApplication",
+   "action": "decline",
+   "verb": "decline",
+   "words": "Decline an instructor application",
+   "meaning": "Decline an instructor application",
+   "readsPersonalData": true,
+   "row": "instructorApplications",
+   "tick": "decide"
+  },
+  "events.instructorApplication.view": {
+   "area": "events",
+   "group": "instructorApplications",
+   "resource": "instructorApplication",
+   "action": "view",
+   "words": "View instructor applications",
+   "meaning": "Read instructor applications: one's own, or every one for a role that sees events.",
+   "readsPersonalData": true,
+   "row": "instructorApplications",
+   "column": "view"
+  },
+  "events.noShowAppeal.decline": {
+   "area": "events",
+   "group": "noShows",
+   "resource": "noShowAppeal",
+   "action": "decline",
+   "verb": "decline",
+   "words": "Decline a no-show appeal",
+   "meaning": "Decline a person's appeal of a no-show.",
+   "readsPersonalData": true,
+   "row": "noShows",
+   "tick": "decide"
+  },
+  "events.noShowAppeal.view": {
+   "area": "events",
+   "group": "noShows",
+   "resource": "noShowAppeal",
+   "action": "view",
+   "words": "View no-show appeals",
+   "meaning": "View no-show appeals",
+   "readsPersonalData": true,
+   "row": "noShows",
+   "column": "view"
+  },
+  "events.registrationBlock.approve": {
+   "area": "events",
+   "group": "noShows",
+   "resource": "registrationBlock",
+   "action": "approve",
+   "verb": "approve",
+   "words": "Approve a registration block",
+   "meaning": "Approve a block from registering that no-shows have brought about.",
+   "readsPersonalData": true,
+   "row": "noShows",
+   "tick": "decide"
+  },
+  "events.registrationBlock.decline": {
+   "area": "events",
+   "group": "noShows",
+   "resource": "registrationBlock",
+   "action": "decline",
+   "verb": "decline",
+   "words": "Decline a registration block",
+   "meaning": "Decline a block from registering that no-shows have brought about.",
+   "readsPersonalData": true,
+   "row": "noShows",
+   "tick": "decide"
+  },
+  "events.registrationBlock.end": {
+   "area": "events",
+   "group": "noShows",
+   "resource": "registrationBlock",
+   "action": "end",
+   "verb": "end",
+   "words": "End a registration block",
+   "meaning": "End a block from registering early.",
+   "readsPersonalData": true,
+   "row": "noShows",
+   "tick": "decide"
+  },
+  "events.registrationBlock.view": {
+   "area": "events",
+   "group": "noShows",
+   "resource": "registrationBlock",
+   "action": "view",
+   "words": "View no-shows and registration blocks",
+   "meaning": "View no-shows and registration blocks",
+   "readsPersonalData": true,
+   "row": "noShows",
+   "column": "view"
+  },
+  "events.signatureRequest.create": {
+   "area": "events",
+   "group": "registrations",
+   "resource": "signatureRequest",
+   "action": "create",
+   "words": "Make a tablet's signature request",
+   "sentence": "For a check-in tablet's key. A person can't use it.",
+   "meaning": "Make a signature request for the person who shows a badge or a class pass at a check-in tablet, to sign what the tablet's place requires. A check-in tablet's key holds it for every record, pointed at a class or not.",
+   "readsPersonalData": true,
+   "row": "checkIn",
+   "column": "create"
+  },
+  "events.teachingOffer.accept": {
+   "area": "events",
+   "group": "teachingOffers",
+   "resource": "teachingOffer",
+   "action": "accept",
+   "verb": "accept",
+   "words": "Accept an offer to teach",
+   "meaning": "Accept an offer to teach",
+   "readsPersonalData": true,
+   "row": "teachingOffers",
+   "tick": "decide"
+  },
+  "events.teachingOffer.decline": {
+   "area": "events",
+   "group": "teachingOffers",
+   "resource": "teachingOffer",
+   "action": "decline",
+   "verb": "decline",
+   "words": "Decline an offer to teach",
+   "meaning": "Decline an offer to teach",
+   "readsPersonalData": true,
+   "row": "teachingOffers",
+   "tick": "decide"
+  },
+  "events.teachingOffer.view": {
+   "area": "events",
+   "group": "teachingOffers",
+   "resource": "teachingOffer",
+   "action": "view",
+   "words": "View teaching offers",
+   "meaning": "Read offers to teach: one's own, or every one for a role that sees events.",
+   "readsPersonalData": true,
+   "row": "teachingOffers",
+   "column": "view"
+  },
+  "events.timeEntry.view": {
+   "area": "events",
+   "group": "timeEntries",
+   "resource": "timeEntry",
+   "action": "view",
+   "words": "View time entries",
+   "meaning": "Read when each instructor of a class really started and stopped each meeting: a role that sees events, and the instructors of the class.",
+   "readsPersonalData": true,
+   "row": "timeEntries",
+   "column": "view"
+  },
+  "events.waitlistPurchase.create": {
+   "area": "events",
+   "group": "registrations",
+   "resource": "waitlistPurchase",
+   "action": "create",
+   "words": "Take a seat offered from the waitlist",
+   "meaning": "Take a seat offered from an event's waitlist for any person on it.",
+   "row": "registrations",
+   "column": "create"
+  },
+  "events.waitlistPurchase.mine.create": {
+   "area": "events",
+   "group": "registrations",
+   "resource": "waitlistPurchase",
+   "action": "create",
+   "words": "Take a seat offered from the waitlist",
+   "meaning": "Take a seat offered from the waitlist",
+   "builtIn": true,
+   "builtInFor": [
+    "own",
+    "scopeSubject"
+   ]
+  },
+  "members.courseField.edit": {
+   "area": "members",
+   "group": "people",
+   "resource": "courseField",
+   "action": "edit",
+   "words": "Edit a course's fields for its students",
+   "meaning": "Set a student's fields that their course lists. Held only within a course, where it reaches the holder's students through that course and the fields that course lists; held anywhere else, it gives nothing.",
+   "readsPersonalData": true,
+   "mayBeLimitedTo": [
+    "course"
+   ],
+   "row": "people",
+   "tick": "courseFields"
+  },
+  "members.dateOfBirth.edit": {
+   "area": "members",
+   "group": "people",
+   "resource": "dateOfBirth",
+   "action": "edit",
+   "words": "Correct a date of birth",
+   "meaning": "Correct another person's date of birth, and save an age where none is on record. Nobody changes their own.",
+   "row": "people",
+   "tick": "correctDateOfBirth"
+  },
+  "members.dateOfBirth.view": {
+   "area": "members",
+   "group": "people",
+   "resource": "dateOfBirth",
+   "action": "view",
+   "words": "See a date of birth",
+   "meaning": "See a person's date of birth, with whether they are under 18. A guardian, a payer and another adult of the household never see it.",
+   "readsPersonalData": true,
+   "row": "people",
+   "tick": "seeDateOfBirth"
+  },
+  "members.guardian.create": {
+   "area": "members",
+   "group": "people",
+   "resource": "guardian",
+   "action": "create",
+   "words": "Add a guardian",
+   "meaning": "Add a guardian",
+   "row": "people",
+   "column": "create"
+  },
+  "members.guardian.delete": {
+   "area": "members",
+   "group": "people",
+   "resource": "guardian",
+   "action": "delete",
+   "words": "Remove a guardian",
+   "meaning": "Remove a guardian",
+   "row": "people",
+   "column": "delete"
+  },
+  "members.importRefresh.create": {
+   "area": "members",
+   "group": "people",
+   "resource": "importRefresh",
+   "action": "create",
+   "words": "Refresh a person from the old member system",
+   "meaning": "Refresh a person from the old member system",
+   "row": "people",
+   "column": "create"
+  },
+  "members.importRefresh.view": {
+   "area": "members",
+   "group": "people",
+   "resource": "importRefresh",
+   "action": "view",
+   "words": "See whether a refresh finished",
+   "meaning": "See whether a refresh finished",
+   "row": "people",
+   "column": "create"
+  },
+  "members.legalName.edit": {
+   "area": "members",
+   "group": "people",
+   "resource": "legalName",
+   "action": "edit",
+   "words": "Correct a legal name",
+   "meaning": "Correct another person's legal name, one an ID check accepted among them. Nobody corrects their own.",
+   "row": "people",
+   "tick": "correctLegalName"
+  },
+  "members.person.create": {
+   "area": "members",
+   "group": "people",
+   "resource": "person",
+   "action": "create",
+   "words": "Create people",
+   "meaning": "Start a new person's record.",
+   "row": "people",
+   "column": "create"
+  },
+  "members.person.edit": {
+   "area": "members",
+   "group": "people",
+   "resource": "person",
+   "action": "edit",
+   "words": "Edit people",
+   "meaning": "Edit people",
+   "row": "people",
+   "column": "edit"
+  },
+  "members.person.identify": {
+   "area": "members",
+   "group": "people",
+   "resource": "person",
+   "action": "identify",
+   "verb": "identify",
+   "words": "Identify a person from a scan",
+   "sentence": "Uses the scanned code up.",
+   "meaning": "Identify a person from a scan",
+   "readsPersonalData": true,
+   "row": "people",
+   "tick": "identify"
+  },
+  "members.person.merge": {
+   "area": "members",
+   "group": "people",
+   "resource": "person",
+   "action": "merge",
+   "verb": "merge",
+   "words": "Merge two people",
+   "meaning": "Merge two records where neither has a sign-in.",
+   "row": "people",
+   "tick": "merge"
+  },
+  "members.person.mergeWithSignIn": {
+   "area": "members",
+   "group": "people",
+   "resource": "person",
+   "action": "mergeWithSignIn",
+   "verb": "mergeWithSignIn",
+   "words": "Merge two people where either can sign in",
+   "meaning": "Merge two records where either has a sign-in.",
+   "row": "people",
+   "tick": "mergeWithSignIn"
+  },
+  "members.person.mine.edit": {
+   "area": "members",
+   "group": "people",
+   "resource": "person",
+   "action": "edit",
+   "words": "Edit the record",
+   "meaning": "Edit the record",
+   "builtIn": true,
+   "builtInFor": [
+    "guardian",
+    "own"
+   ],
+   "relationshipsUnder18": [
+    "guardian"
+   ]
+  },
+  "members.person.mine.view": {
+   "area": "members",
+   "group": "people",
+   "resource": "person",
+   "action": "view",
+   "words": "View the record",
+   "meaning": "View the record",
+   "builtIn": true,
+   "builtInFor": [
+    "guardian",
+    "householdAdult",
+    "own",
+    "payer",
+    "student"
+   ],
+   "relationshipsUnder18": [
+    "guardian"
+   ]
+  },
+  "members.person.reinstate": {
+   "area": "members",
+   "group": "people",
+   "resource": "person",
+   "action": "reinstate",
+   "verb": "reinstate",
+   "words": "Reinstate a person",
+   "meaning": "Reinstate a person",
+   "row": "people",
+   "tick": "suspend"
+  },
+  "members.person.suspend": {
+   "area": "members",
+   "group": "people",
+   "resource": "person",
+   "action": "suspend",
+   "verb": "suspend",
+   "words": "Suspend a person",
+   "meaning": "Suspend a person",
+   "row": "people",
+   "tick": "suspend"
+  },
+  "members.person.view": {
+   "area": "members",
+   "group": "people",
+   "resource": "person",
+   "action": "view",
+   "words": "View people",
+   "meaning": "View people",
+   "readsPersonalData": true,
+   "row": "people",
+   "column": "view"
+  },
+  "members.personList.mine.view": {
+   "area": "members",
+   "group": "people",
+   "resource": "personList",
+   "action": "view",
+   "words": "View the list of people",
+   "meaning": "View the list of people",
+   "builtIn": true,
+   "builtInFor": [
+    "student"
+   ]
+  },
+  "members.personList.view": {
+   "area": "members",
+   "group": "people",
+   "resource": "personList",
+   "action": "view",
+   "words": "View the list of people",
+   "meaning": "View the list of people",
+   "readsPersonalData": true,
+   "row": "people",
+   "column": "view"
+  },
+  "members.personPhoto.mine.view": {
+   "area": "members",
+   "group": "people",
+   "resource": "personPhoto",
+   "action": "view",
+   "words": "View people's photos",
+   "meaning": "View people's photos",
+   "builtIn": true,
+   "builtInFor": [
+    "guardian",
+    "own",
+    "student"
+   ],
+   "relationshipsUnder18": [
+    "guardian"
+   ]
+  },
+  "members.personPhoto.view": {
+   "area": "members",
+   "group": "people",
+   "resource": "personPhoto",
+   "action": "view",
+   "words": "View people's photos",
+   "sentence": "The photo a person gave. A private photo is See private photo.",
+   "meaning": "View people's photos",
+   "readsPersonalData": true,
+   "row": "people",
+   "column": "view"
+  },
+  "members.privatePhoto.edit": {
+   "area": "members",
+   "group": "people",
+   "resource": "privatePhoto",
+   "action": "edit",
+   "words": "Set a private photo",
+   "meaning": "Keep a person's private photo, taken by the organization in person, in place of the one before. Nothing removes one, and nobody sets their own.",
+   "row": "people",
+   "tick": "setPrivatePhoto"
+  },
+  "members.privatePhoto.mine.view": {
+   "area": "members",
+   "group": "people",
+   "resource": "privatePhoto",
+   "action": "view",
+   "words": "See a private photo",
+   "meaning": "See a private photo",
+   "builtIn": true,
+   "builtInFor": [
+    "own",
+    "student"
+   ]
+  },
+  "members.privatePhoto.view": {
+   "area": "members",
+   "group": "people",
+   "resource": "privatePhoto",
+   "action": "view",
+   "words": "See a private photo",
+   "meaning": "See a person's private photo, taken by the organization in person, and when and by whom it was taken. A guardian, a payer and another adult of the household never see it.",
+   "readsPersonalData": true,
+   "row": "people",
+   "tick": "seePrivatePhoto"
+  },
+  "members.profileField.create": {
+   "area": "members",
+   "group": "people",
+   "resource": "profileField",
+   "action": "create",
+   "words": "Create profile fields",
+   "meaning": "Create profile fields",
+   "row": "profileFields",
+   "column": "create"
+  },
+  "members.profileField.delete": {
+   "area": "members",
+   "group": "people",
+   "resource": "profileField",
+   "action": "delete",
+   "words": "Delete profile fields",
+   "meaning": "Delete profile fields",
+   "row": "profileFields",
+   "column": "delete"
+  },
+  "members.profileField.edit": {
+   "area": "members",
+   "group": "people",
+   "resource": "profileField",
+   "action": "edit",
+   "words": "Edit profile fields",
+   "meaning": "Edit profile fields",
+   "row": "profileFields",
+   "column": "edit"
+  },
+  "money.invoice.create": {
+   "area": "money",
+   "group": "invoices",
+   "resource": "invoice",
+   "action": "create",
+   "words": "Raise an invoice",
+   "meaning": "Create an invoice manually.",
+   "row": "invoices",
+   "column": "create"
+  },
+  "money.invoice.view": {
+   "area": "money",
+   "group": "invoices",
+   "resource": "invoice",
+   "action": "view",
+   "words": "View invoices",
+   "meaning": "View invoices",
+   "readsPersonalData": true,
+   "row": "invoices",
+   "column": "view"
+  },
+  "money.invoiceAdjustment.create": {
+   "area": "money",
+   "group": "invoiceAdjustments",
+   "resource": "invoiceAdjustment",
+   "action": "create",
+   "words": "Adjust an invoice",
+   "meaning": "Void or waive a line of an invoice, by a new row that names it.",
+   "row": "invoiceAdjustments",
+   "column": "create"
+  },
+  "money.payment.create": {
+   "area": "money",
+   "group": "payments",
+   "resource": "payment",
+   "action": "create",
+   "words": "Record a payment made outside",
+   "meaning": "Record a payment made outside the system, by cash or check.",
+   "row": "payments",
+   "column": "create"
+  },
+  "money.payment.edit": {
+   "area": "money",
+   "group": "payments",
+   "resource": "payment",
+   "action": "edit",
+   "words": "Set a payment's company reference",
+   "meaning": "Set a payment's company reference",
+   "row": "payments",
+   "column": "edit"
+  },
+  "money.payment.releaseCredit": {
+   "area": "money",
+   "group": "payments",
+   "resource": "payment",
+   "action": "releaseCredit",
+   "verb": "releaseCredit",
+   "words": "Release credit held for a decision",
+   "meaning": "Release credit held for a decision",
+   "row": "payments",
+   "tick": "releaseCredit"
+  },
+  "money.payment.view": {
+   "area": "money",
+   "group": "payments",
+   "resource": "payment",
+   "action": "view",
+   "words": "View payments",
+   "meaning": "View payments",
+   "readsPersonalData": true,
+   "row": "payments",
+   "column": "view"
+  },
+  "system.globalAdmin": {
+   "area": "system",
+   "group": "roles",
+   "words": "All permissions",
+   "sentence": "Everything, and anything added later.",
+   "meaning": "Everything any permission lets a person do, at every record, and any permission added later: giving, changing and ending a person's role, and creating, changing and deleting a role and what it may do, among them."
+  }
+ },
+ "permissionRows": [
+  {
+   "name": "people",
+   "title": "People",
+   "area": "members",
+   "group": "people",
+   "cells": [],
+   "ticks": [
+    {
+     "name": "seeDateOfBirth",
+     "label": "See date of birth",
+     "heading": "Private details",
+     "permissions": [
+      "members.dateOfBirth.view"
+     ],
+     "sentence": "Shows a person's date of birth and whether they are under 18. A guardian, a payer and the household's other adults never see it."
+    },
+    {
+     "name": "correctDateOfBirth",
+     "label": "Correct date of birth",
+     "permissions": [
+      "members.dateOfBirth.edit"
+     ],
+     "sentence": "Never their own. Another admin does. Needs See date of birth."
+    },
+    {
+     "name": "correctLegalName",
+     "label": "Correct legal name",
+     "permissions": [
+      "members.legalName.edit"
+     ],
+     "sentence": "Changes a legal name, an ID-checked one with a reason. Never their own once an ID check has accepted it. Another admin does."
+    },
+    {
+     "name": "seePrivatePhoto",
+     "label": "See private photo",
+     "permissions": [
+      "members.privatePhoto.view"
+     ],
+     "sentence": "The photo kept for staff. A guardian, a payer and the household's other adults never see it."
+    },
+    {
+     "name": "setPrivatePhoto",
+     "label": "Set private photo",
+     "permissions": [
+      "members.privatePhoto.edit"
+     ],
+     "sentence": "Never their own. Another admin does."
+    },
+    {
+     "name": "courseFields",
+     "label": "Course fields",
+     "permissions": [
+      "members.courseField.edit"
+     ],
+     "sentence": "Sets the fields a course lists, for that course's students. Give it with a course's instructor certification."
+    },
+    {
+     "name": "merge",
+     "label": "Merge",
+     "permissions": [
+      "members.person.merge"
+     ]
+    },
+    {
+     "name": "mergeWithSignIn",
+     "label": "Merge with sign-in",
+     "permissions": [
+      "members.person.mergeWithSignIn"
+     ],
+     "sentence": "Joins two records where either person can sign in. One sign-in is kept."
+    },
+    {
+     "name": "suspend",
+     "label": "Suspend",
+     "permissions": [
+      "members.person.suspend",
+      "members.person.reinstate"
+     ]
+    },
+    {
+     "name": "identify",
+     "label": "Identify",
+     "permissions": [
+      "members.person.identify"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "profileFields",
+   "title": "Profile fields",
+   "area": "members",
+   "group": "people",
+   "cells": [],
+   "ticks": []
+  },
+  {
+   "name": "invoices",
+   "title": "Invoices",
+   "area": "money",
+   "group": "invoices",
+   "cells": [],
+   "ticks": []
+  },
+  {
+   "name": "invoiceAdjustments",
+   "title": "Invoice adjustments",
+   "area": "money",
+   "group": "invoiceAdjustments",
+   "cells": [],
+   "ticks": []
+  },
+  {
+   "name": "payments",
+   "title": "Payments",
+   "area": "money",
+   "group": "payments",
+   "cells": [],
+   "ticks": [
+    {
+     "name": "releaseCredit",
+     "label": "Release credit",
+     "permissions": [
+      "money.payment.releaseCredit"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "eventCategories",
+   "title": "Event categories",
+   "area": "events",
+   "group": "eventCategories",
+   "cells": [],
+   "ticks": []
+  },
+  {
+   "name": "courses",
+   "title": "Courses",
+   "area": "events",
+   "group": "courses",
+   "cells": [],
+   "ticks": []
+  },
+  {
+   "name": "events",
+   "title": "Events",
+   "area": "events",
+   "group": "events",
+   "cells": [],
+   "ticks": [
+    {
+     "name": "publish",
+     "label": "Publish",
+     "permissions": [
+      "events.event.publish"
+     ]
+    },
+    {
+     "name": "cancel",
+     "label": "Cancel",
+     "permissions": [
+      "events.event.cancel"
+     ]
+    },
+    {
+     "name": "message",
+     "label": "Message",
+     "permissions": [
+      "events.event.message"
+     ]
+    },
+    {
+     "name": "repeat",
+     "label": "Repeat",
+     "permissions": [
+      "events.event.repeat"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "eventListings",
+   "title": "Event listings",
+   "area": "events",
+   "group": "eventListings",
+   "cells": [],
+   "ticks": []
+  },
+  {
+   "name": "registrations",
+   "title": "Registrations",
+   "area": "events",
+   "group": "registrations",
+   "cells": {
+    "view": "The roster shows each person's photo. A private photo is shown only with See private photo."
+   },
+   "ticks": [
+    {
+     "name": "cancel",
+     "label": "Cancel",
+     "permissions": [
+      "events.eventRegistration.cancel"
+     ]
+    },
+    {
+     "name": "reissuePass",
+     "label": "Reissue pass",
+     "permissions": [
+      "events.eventRegistration.reissuePass"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "checkIn",
+   "title": "Check-in",
+   "area": "events",
+   "group": "registrations",
+   "cells": [],
+   "ticks": [
+    {
+     "name": "submitAttendance",
+     "label": "Submit attendance",
+     "permissions": [
+      "events.event.submitAttendance"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "classRequests",
+   "title": "Class requests",
+   "area": "events",
+   "group": "classRequests",
+   "cells": [],
+   "ticks": []
+  },
+  {
+   "name": "teachingOffers",
+   "title": "Teaching offers",
+   "area": "events",
+   "group": "teachingOffers",
+   "cells": [],
+   "ticks": [
+    {
+     "name": "decide",
+     "label": "Decide",
+     "permissions": [
+      "events.teachingOffer.accept",
+      "events.teachingOffer.decline"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "instructorApplications",
+   "title": "Instructor applications",
+   "area": "events",
+   "group": "instructorApplications",
+   "cells": [],
+   "ticks": [
+    {
+     "name": "decide",
+     "label": "Decide",
+     "permissions": [
+      "events.instructorApplication.accept",
+      "events.instructorApplication.decline"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "eventChangeRequests",
+   "title": "Event change requests",
+   "area": "events",
+   "group": "eventChangeRequests",
+   "cells": [],
+   "ticks": [
+    {
+     "name": "decide",
+     "label": "Decide",
+     "permissions": [
+      "events.eventChangeRequest.approve",
+      "events.eventChangeRequest.decline"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "noShows",
+   "title": "No-shows",
+   "area": "events",
+   "group": "noShows",
+   "cells": [],
+   "ticks": [
+    {
+     "name": "decide",
+     "label": "Decide",
+     "permissions": [
+      "events.registrationBlock.approve",
+      "events.registrationBlock.decline",
+      "events.registrationBlock.end",
+      "events.eventRegistration.excuseNoShow",
+      "events.eventRegistration.clearNoShowExcuse",
+      "events.noShowAppeal.decline"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "closures",
+   "title": "Closures",
+   "area": "events",
+   "group": "closures",
+   "cells": {
+    "create": "Declares a closure: cancels the events marked in the period and refunds everyone registered."
+   },
+   "ticks": [
+    {
+     "name": "lift",
+     "label": "Lift",
+     "permissions": [
+      "events.closure.lift"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "timeEntries",
+   "title": "Time entries",
+   "area": "events",
+   "group": "timeEntries",
+   "cells": [],
+   "ticks": []
+  }
+ ],
+ "given": [
+  "events.checkInSignatureRequest.create",
+  "events.checkInTablet.create",
+  "events.checkInTablet.delete",
+  "events.checkInTablet.view",
+  "events.classRequest.delete",
+  "events.classRequest.edit",
+  "events.classRequest.view",
+  "events.closure.create",
+  "events.closure.lift",
+  "events.closure.view",
+  "events.course.create",
+  "events.course.delete",
+  "events.course.edit",
+  "events.course.view",
+  "events.courseInstructor.create",
+  "events.courseInstructor.delete",
+  "events.courseInstructor.edit",
+  "events.courseInstructor.view",
+  "events.courseText.edit",
+  "events.demand.view",
+  "events.event.cancel",
+  "events.event.create",
+  "events.event.edit",
+  "events.event.message",
+  "events.event.publish",
+  "events.event.repeat",
+  "events.event.submitAttendance",
+  "events.event.view",
+  "events.eventArea.view",
+  "events.eventAttendance.edit",
+  "events.eventCategory.create",
+  "events.eventCategory.delete",
+  "events.eventCategory.edit",
+  "events.eventChangeRequest.approve",
+  "events.eventChangeRequest.decline",
+  "events.eventChangeRequest.view",
+  "events.eventChangeRequestList.view",
+  "events.eventCheckIn.create",
+  "events.eventCheckIn.delete",
+  "events.eventCheckIn.edit",
+  "events.eventPublisher.edit",
+  "events.eventPublisher.view",
+  "events.eventPurchase.delete",
+  "events.eventPurchase.view",
+  "events.eventRegistration.cancel",
+  "events.eventRegistration.create",
+  "events.eventRegistration.reissuePass",
+  "events.eventRegistration.view",
+  "events.eventRegistrationSearch.view",
+  "events.eventRoster.view",
+  "events.eventText.edit",
+  "events.eventWaitlistEntry.delete",
+  "events.eventWaitlistEntry.view",
+  "events.instructorApplication.accept",
+  "events.instructorApplication.decline",
+  "events.instructorApplication.view",
+  "events.noShowAppeal.view",
+  "events.registrationBlock.view",
+  "events.signatureRequest.create",
+  "events.teachingOffer.accept",
+  "events.teachingOffer.decline",
+  "events.teachingOffer.view",
+  "events.timeEntry.view",
+  "events.waitlistPurchase.create",
+  "members.person.identify",
+  "members.person.view",
+  "members.personList.view",
+  "members.personPhoto.view",
+  "members.privatePhoto.view",
+  "money.payment.create",
+  "money.invoice.view",
+  "money.payment.view"
+ ]
+}

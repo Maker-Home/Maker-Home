@@ -6,7 +6,6 @@ namespace Tests\Feature\Queues;
 
 use App\Contracts\ActorContext;
 use App\Contracts\Queues\QueueReader;
-use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\QueueKey;
 use App\Models\Permissions\Role;
 use App\Models\Queues\Queue;
@@ -15,7 +14,6 @@ use App\Models\Queues\QueueSharedPlace;
 use App\Services\Permissions\RoleService;
 use App\Services\Queues\QueueSettings;
 use App\Services\Queues\StartingQueueSeeder;
-use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\RoleDefinition;
 use App\Support\Permissions\StartingRoles;
 use App\Support\Queues\QueueDeclaration;
@@ -94,7 +92,7 @@ final class StartingQueuesTest extends TestCase
             $membership = (new Role)->newQuery()->where('starting_key', 'membership')->firstOrFail();
             $membership->name = 'Renamed membership';
             $membership->save();
-            $namesake = $this->app->make(RoleService::class)->create(new RoleDefinition('Membership', AreaLevels::everywhere(Level::None), []));
+            $namesake = $this->app->make(RoleService::class)->create(new RoleDefinition('Membership', []));
             $admin = (new Role)->newQuery()->where('starting_key', 'systemAdmin')->firstOrFail();
             $admin->starting_key = null;
             $admin->save();

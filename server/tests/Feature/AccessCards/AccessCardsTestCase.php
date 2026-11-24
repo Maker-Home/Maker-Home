@@ -6,9 +6,7 @@ namespace Tests\Feature\AccessCards;
 
 use App\Contracts\HookAnnouncer;
 use App\Contracts\ReauthenticationVerifier;
-use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\HookName;
-use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Http\Requests\AccessCards\AssignAccessCardRequest;
 use App\Http\Requests\PagedListRequest;
@@ -16,12 +14,8 @@ use App\Models\AccessCards\AccessCard;
 use App\Models\People\Person;
 use App\Models\Permissions\RoleGrant;
 use App\Services\AccessCards\AccessCards;
-use App\Services\Permissions\RoleGrantService;
-use App\Services\Permissions\RoleService;
 use App\Support\AccessCards\AccessCardNumber;
 use App\Support\ActedBy;
-use App\Support\Permissions\AreaLevels;
-use App\Support\Permissions\RoleDefinition;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -66,24 +60,16 @@ abstract class AccessCardsTestCase extends AccessTestCase
     }
 
     /**
-     * A person signed in with a token, holding a role of this test's own with the levels given and the
-     * permissions apart given: by default the members and access areas at view, with assigning and
-     * unassigning a card.
+     * A person signed in with a token, holding a role of this test's own with exactly the permissions given: by
+     * default seeing people, cards and access, and assigning and unassigning a card.
      *
-     * @param  list<Permission>  $apart  The permissions apart the role carries.
-     * @param  array<string, Level>  $levels  Area value to level.
+     * @param  list<Permission>  $permissions  The permissions the role holds.
      * @return array{person: Person, headers: array<string, string>, grant: RoleGrant}
      */
-    protected function cardAdmin(array $apart = [Permission::AccessAccessCardCreate, Permission::AccessAccessCardDelete], array $levels = [Area::Members->value => Level::View, Area::Access->value => Level::View]): array
+    protected function cardAdmin(array $permissions = [Permission::MembersPersonView, Permission::AccessAccessCardView, Permission::AccessAccessCardCreate, Permission::AccessAccessCardDelete]): array
     {
         $signedIn = $this->callers->admin();
-        $all = [];
-        foreach (Area::cases() as $area) {
-            $all[$area->value] = $levels[$area->value] ?? Level::None;
-        }
-        $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Role '.$this->ids->next()->value, new AreaLevels($all), $apart));
-        $grant = $this->app->make(RoleGrantService::class)->give($signedIn['person'], $role, null, ActedBy::system());
-        $this->assertInstanceOf(RoleGrant::class, $grant);
+        $grant = $this->grantPermissions($signedIn['person'], $permissions);
 
         return ['person' => $signedIn['person'], 'headers' => $signedIn['headers'], 'grant' => $grant];
     }

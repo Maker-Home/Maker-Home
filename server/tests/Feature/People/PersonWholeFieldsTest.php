@@ -54,7 +54,7 @@ final class PersonWholeFieldsTest extends LedgerTestCase
         $own = $this->fixture->inGoodStanding(holder: $adult);
         $this->values($adult, ['name' => 'they', 'profile' => 'Welding', 'admin' => 'An admin note']);
         $this->ledgerRows->invoice($adult, [1500]);
-        [, $as] = $this->signedIn([Permission::EventsEventMineView], person: $adult);
+        [, $as] = $this->signedIn([Permission::EventsEventView], person: $adult);
 
         $read = $this->read($adult, $as)->assertStatus(200);
 
@@ -94,7 +94,7 @@ final class PersonWholeFieldsTest extends LedgerTestCase
             $this->values($person, ['name' => 'Name of '.$person->public_id, 'profile' => 'Profile of '.$person->public_id]);
             $this->ledgerRows->invoice($person, [700]);
         }
-        $this->give($adult, [Permission::EventsEventMineView]);
+        $this->give($adult, [Permission::EventsEventView]);
         [, $asPayer] = $this->signedIn(person: $payer);
         [, $asAdult] = $this->signedIn(person: $adult);
         [, $asMinor] = $this->signedIn(person: $minor);
@@ -128,12 +128,12 @@ final class PersonWholeFieldsTest extends LedgerTestCase
         $this->values($person, ['name' => 'they', 'profile' => 'Welding', 'admin' => 'Prefers mornings']);
         $this->fixture->inGoodStanding(holder: $person);
         $this->ledgerRows->invoice($person, [900]);
-        $this->give($person, [Permission::EventsEventMineView]);
-        [, $lookUp] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        $this->give($person, [Permission::EventsEventView]);
+        [, $lookUp] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersMembershipView]);
         [, $everything] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::SystemRoleView, Permission::MoneyAccountView]);
 
         $read = $this->read($person, $lookUp)->assertStatus(200);
-        $this->assertSame(['nameFields', 'profileFields', 'adminFields', 'household', 'memberships'], $this->wholeFieldsOf($read), 'A role at the level of viewing members sees the memberships too, and only a key holds the permission to look a person up alone.');
+        $this->assertSame(['nameFields', 'profileFields', 'adminFields', 'household', 'memberships'], $this->wholeFieldsOf($read), 'A role that sees people and their memberships sees the household and the memberships.');
         $read->assertJsonPath('adminFields.0.value', 'Prefers mornings');
 
         $whole = $this->read($person, $everything)->assertStatus(200);
@@ -144,7 +144,7 @@ final class PersonWholeFieldsTest extends LedgerTestCase
     public function test_a_personal_token_reads_its_own_persons_roles_and_money_and_nobody_elses_record(): void
     {
         $person = $this->people->withSignIn();
-        $this->give($person, [Permission::EventsEventMineView]);
+        $this->give($person, [Permission::EventsEventView]);
         $this->ledgerRows->invoice($person, [400]);
         [, $token] = $this->signedInWithPersonalToken(person: $person);
 
@@ -157,7 +157,7 @@ final class PersonWholeFieldsTest extends LedgerTestCase
     public function test_a_personal_token_its_person_narrowed_reads_their_money_and_roles_only_with_those_areas_and_one_of_everything_reads_them_whole(): void
     {
         $person = $this->people->withSignIn();
-        $this->give($person, [Permission::EventsEventMineView]);
+        $this->give($person, [Permission::EventsEventView]);
         $this->ledgerRows->invoice($person, [400]);
         [, $browser] = $this->signedIn(person: $person);
         $members = $this->callers->withPersonalToken($person, [TokenScope::MembersRead])['headers'];
@@ -230,7 +230,7 @@ final class PersonWholeFieldsTest extends LedgerTestCase
                 $person = $this->people->person(name: "{$tag} Member {$n}");
                 $this->fixture->inGoodStanding(holder: $person);
                 $this->values($person, ['name' => 'they']);
-                $this->give($person, [Permission::EventsEventMineView]);
+                $this->give($person, [Permission::EventsEventView]);
                 $this->ledgerRows->invoice($person, [300]);
             }
         }

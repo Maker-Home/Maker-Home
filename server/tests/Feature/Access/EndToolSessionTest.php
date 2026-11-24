@@ -5,8 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Access;
 
 use App\Enums\Access\ToolSessionEndReason;
-use App\Enums\Catalogue\Area;
-use App\Enums\Catalogue\Level;
+use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Support\Access\ToolSessionState;
 use App\Support\RateLimits\RateLimitSettings;
@@ -145,7 +144,7 @@ final class EndToolSessionTest extends ToolSessionsTestCase
     {
         $reader = $this->readerAt($this->tool());
         $id = (string) $this->scan($this->states->inGoodStanding(), $reader)->json('sessionId');
-        $viewer = $this->admin([Area::Members->value => Level::View])['headers'];
+        $viewer = $this->admin([Permission::MembersPersonView])['headers'];
 
         $this->end($id, $viewer)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->end($id, $reader['headers'])->assertStatus(204)->assertHeader('Cache-Control', 'no-store');

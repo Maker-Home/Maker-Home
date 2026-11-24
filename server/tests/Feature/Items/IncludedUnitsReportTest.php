@@ -90,9 +90,9 @@ final class IncludedUnitsReportTest extends IncludedSourcesTestCase
 
         [, $without] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView]);
         $this->callOperation('POST', '/api/v1/reports/includedUnits/runs', [], $without)
-            ->assertStatus(403)->assertJsonPath('error.permission', Permission::MoneyItemManage->value);
+            ->assertStatus(403)->assertJsonPath('error.permission', Permission::MembersItemEdit->value);
 
-        [, $with] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersItemCreate, Permission::MembersItemEdit]);
+        [, $with] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersItemEdit]);
         $given = $this->callOperation('POST', '/api/v1/reports/includedUnits/runs', [], $with)->assertStatus(202);
         $this->assertAnswersAsDeclared($given);
         $mine = [];

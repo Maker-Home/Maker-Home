@@ -145,12 +145,17 @@ final class SampleReport implements DownloadableReport, RowPermissionReport
     }
 
     /**
-     * The permission it needs.
+     * The permission it was made with, and that permission's mine twin where the catalogue has one, as a report
+     * declares it beside its every-record key.
+     *
+     * @return list<Permission>
      */
     #[\Override]
-    public function permission(): Permission
+    public function permissions(): array
     {
-        return $this->permission;
+        $twin = $this->permission->mine();
+
+        return $twin === null ? [$this->permission] : [$this->permission, $twin];
     }
 
     /**

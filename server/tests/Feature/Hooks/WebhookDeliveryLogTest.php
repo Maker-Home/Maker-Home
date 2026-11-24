@@ -95,7 +95,7 @@ final class WebhookDeliveryLogTest extends HooksTestCase
         [, $as] = $this->person([Permission::SystemWebhookDeliveryView, Permission::SystemWebhookDeliveryReplay]);
         $missing = $this->ids->next()->value;
 
-        foreach ([['GET', ''], ['POST', '/replays']] as [$method, $tail]) {
+        foreach ([['GET', ''], ['POST', '/replay']] as [$method, $tail]) {
             $notTheirs = $this->callOperation($method, '/api/v1/webhookDeliveries/'.$deliveryId.$tail, headers: $as)->assertStatus(404);
             $none = $this->callOperation($method, '/api/v1/webhookDeliveries/'.$missing.$tail, headers: $as)->assertStatus(404);
             $this->assertSame($none->getContent(), $notTheirs->getContent());
@@ -125,7 +125,7 @@ final class WebhookDeliveryLogTest extends HooksTestCase
         [$plainId, $plain] = $this->person();
         $this->permissions->reach($plainId, $deliveryId);
 
-        foreach ([['GET', '/api/v1/webhookDeliveries'], ['GET', '/api/v1/webhookDeliveries/'.$deliveryId], ['POST', '/api/v1/webhookDeliveries/'.$deliveryId.'/replays']] as [$method, $uri]) {
+        foreach ([['GET', '/api/v1/webhookDeliveries'], ['GET', '/api/v1/webhookDeliveries/'.$deliveryId], ['POST', '/api/v1/webhookDeliveries/'.$deliveryId.'/replay']] as [$method, $uri]) {
             $this->callOperation($method, $uri)->assertStatus(401);
             $this->callOperation($method, $uri, headers: $plain)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         }

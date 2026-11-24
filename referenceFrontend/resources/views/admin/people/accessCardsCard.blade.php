@@ -5,9 +5,9 @@
     a time with the pager in the foot, a ShownRefusal where it was refused, or null where the caller may
     not see access cards, which draws no card. Assign card, in the header, opens the form that assigns one in
     a modal, and a current card's row has Replace, the same form for a card in its place; each is drawn
-    disabled, with words that say why, for a caller who may not assign cards ($mayAssign). A current card's
+    disabled, with words that say why, for a caller who may not assign cards (assignAccessCard). A current card's
     row has Unassign, behind an "are you sure", drawn disabled for a caller who may not unassign cards
-    ($mayUnassign), with its refusal beside it. The card is the part personAccessCards, drawn empty where
+    (unassignAccessCard), with its refusal beside it. The card is the part personAccessCards, drawn empty where
     there is no card, which Assign card, Replace and Unassign redraw in place (ShowPersonAccess::CARDS); the
     pager redraws both paged cards (ShowPersonAccess::PAGED).
 --}}
@@ -20,7 +20,7 @@
             <h2 class="card-title" id="accessCardsTitle">Access cards</h2>
             @if (! $accessCards instanceof ShownRefusal)
                 <div class="card-actions">
-                    <x-permitted-action :when="$mayAssign" label="Assign card" testid="assignAccessCard" small :words="ShowAssignAccessCard::NO_PERMISSION">
+                    <x-permitted-action operation="assignAccessCard" label="Assign card" testid="assignAccessCard" small :words="ShowAssignAccessCard::NO_PERMISSION">
                         <a class="btn btn-outline-primary btn-sm" href="{{ route('admin.people.accessCards.new', ['personId' => $person->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\People\ShowPersonAccess::CARDS }}" data-testid="assignAccessCard">Assign card</a>
                     </x-permitted-action>
                 </div>
@@ -52,10 +52,10 @@
                         </td>
                         <td>
                             @if ($card->unassignedAt === null)
-                                <x-permitted-action :when="$mayAssign" label="Replace" testid="replaceAccessCard" small :words="ShowAssignAccessCard::NO_PERMISSION">
+                                <x-permitted-action operation="assignAccessCard" label="Replace" testid="replaceAccessCard" small :words="ShowAssignAccessCard::NO_PERMISSION">
                                     <a class="btn btn-outline-primary btn-sm" href="{{ route('admin.people.accessCards.replacement', ['personId' => $person->id, 'accessCardId' => $card->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\People\ShowPersonAccess::CARDS }}" data-testid="replaceAccessCard">Replace</a>
                                 </x-permitted-action>
-                                <x-permitted-action :when="$mayUnassign" label="Unassign" testid="unassignAccessCard" small>
+                                <x-permitted-action operation="unassignAccessCard" :relationships="$relationships" label="Unassign" testid="unassignAccessCard" small>
                                     <x-confirm-action :id="'unassign-'.$card->id" testid="unassignAccessCard" label="Unassign" confirm="Unassign" small level="3"
                                                       :title="'Unassign '.$card->name.'?'"
                                                       :action="route('admin.people.accessCards.unassign', ['personId' => $person->id, 'accessCardId' => $card->id])"

@@ -73,7 +73,7 @@ final class RegistrationCreditTest extends RegistrationsTestCase
         $event = $this->membersClass(price: self::PRICE);
         $person = $this->member(null);
         $this->given($person, 1000);
-        [, $admin] = $this->signedIn([Permission::EventsEventPurchaseDelete, Permission::EventsEventRegistrationCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $admin] = $this->signedIn([Permission::EventsEventPurchaseDelete, Permission::EventsEventRegistrationCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::EventsEventRegistrationCancel]);
 
         $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/registrations', ['personId' => $person->public_id, 'reason' => 'A sample reason.', 'withoutCharge' => false], [...$admin, 'Idempotency-Key' => 'admin-'.$this->unknownId()->value])
             ->assertStatus(201)->assertJsonPath('registrations.0.state', 'awaitingPayment')->assertJsonPath('charge', null);

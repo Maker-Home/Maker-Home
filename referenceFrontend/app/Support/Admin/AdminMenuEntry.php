@@ -8,15 +8,18 @@ use App\ApiClient\PermissionKey;
 
 /**
  * One entry of the admin screens' menu: what it says, the route it opens, its group and where it stands
- * in it, and the permissions that offer it. Whether the person holds one is the API's answer
- * (readCurrentToken, the read of who is calling), asked once a request; the menu decides nothing itself (docs/design.md PRM-11).
+ * in it, and what its screen's own read asks, which offers it: the operations it reads by, and where the
+ * read also asks a permission no operation asks as its own (`x-alsoAsks`), that permission, as data. The
+ * entry is enabled exactly where the page's read answers the person. Whether the person may call one is
+ * the permission the generated client states for it, held as the API answers (readCurrentToken, the read
+ * of who is calling), asked once a request; the menu decides nothing itself (docs/design.md PRM-11).
  *
- *     (new AdminMenuEntry('People', 'admin.people.index', 20, PermissionKey::MembersPersonList))->in(AdminMenuGroup::People)
+ *     (new AdminMenuEntry('People', 'admin.people.index', 20, 'listPeople'))->in(AdminMenuGroup::People)
  */
 final readonly class AdminMenuEntry
 {
-    /** @var list<PermissionKey> The entry is offered to a person who holds any of these, and drawn disabled for any other; empty, offered to every signed-in person. */
-    public array $permissions;
+    /** @var list<PermissionKey|string> The entry is offered to a person who may call any of these operations, or holds any of these permissions, and drawn disabled for any other; empty, offered to every signed-in person. */
+    public array $operations;
 
     /** The group it stands in, which {@see in()} names; null for none named, which the menu draws under More. */
     public ?AdminMenuGroup $group;
@@ -28,17 +31,19 @@ final readonly class AdminMenuEntry
      * @param  string  $label  What the menu says, in the project's words.
      * @param  string  $routeName  The named route it opens, which takes no parameters.
      * @param  int  $position  Where it stands: lower first, and entries at one position by label.
-     * @param  PermissionKey  ...$permissions  The permissions its screen's operations ask for: the entry is
-     *                                         offered to a person the API says holds any of them. None for
-     *                                         an entry offered to everyone signed in.
+     * @param  PermissionKey|string  ...$operations  What its screen's read asks: the operations it reads by,
+     *                                               by id, or a permission the read also asks that no
+     *                                               operation asks as its own. The entry is offered to a
+     *                                               person who may make any of them. None for an entry
+     *                                               offered to everyone signed in.
      */
     public function __construct(
         public string $label,
         public string $routeName,
         public int $position,
-        PermissionKey ...$permissions,
+        PermissionKey|string ...$operations,
     ) {
-        $this->permissions = array_values($permissions);
+        $this->operations = array_values($operations);
         $this->group = null;
         $this->disabled = false;
     }
@@ -54,7 +59,7 @@ final readonly class AdminMenuEntry
     }
 
     /**
-     * The same entry as the menu draws it for a person who holds none of its permissions: disabled, so
+     * The same entry as the menu draws it for a person who may call none of its operations: disabled, so
      * that they learn the page exists and can ask for it (docs/codingStandards.md, Pages).
      */
     public function disabledFor(): self
@@ -90,15 +95,15 @@ final readonly class AdminMenuEntry
     /**
      * Whether the entry is offered to a person.
      *
-     * @param  \Closure(PermissionKey): bool  $holds  Whether the person holds a permission, as the API says.
+     * @param  \Closure(PermissionKey|string): bool  $mayCall  Whether the person may call an operation, by its id, or holds a permission.
      */
-    public function isOfferedTo(\Closure $holds): bool
+    public function isOfferedTo(\Closure $mayCall): bool
     {
-        if ($this->permissions === []) {
+        if ($this->operations === []) {
             return true;
         }
-        foreach ($this->permissions as $permission) {
-            if ($holds($permission)) {
+        foreach ($this->operations as $operation) {
+            if ($mayCall($operation)) {
                 return true;
             }
         }

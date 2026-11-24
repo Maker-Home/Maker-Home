@@ -111,17 +111,17 @@ final class PersonalTokenChoiceTest extends RegistrationsTestCase
         $this->callOperation('GET', '/api/v1/people', headers: $roles)->assertStatus(200);
         $this->callOperation('GET', '/api/v1/people/'.$other->public_id, headers: $roles)->assertStatus(200)->assertJsonPath('id', $other->public_id);
         $held = (array) $this->callOperation('GET', '/api/v1/tokens/current', headers: $roles)->assertStatus(200)->json('permissionsHeld');
-        $this->assertContains(Permission::MembersPersonList->value, $held);
+        $this->assertContains(Permission::MembersPersonListView->value, $held);
         $this->assertSame([], array_values(array_filter($held, static fn (string $key): bool => Permission::from($key)->area()->value !== 'members')), 'Only the area it was given.');
     }
 
     public function test_the_admin_work_still_asks_a_second_factor_set_up_and_the_ceiling_follows_the_role_ended_and_given_back(): void
     {
         $noFactor = $this->people->withSignIn();
-        $this->give($noFactor, [Permission::MembersPersonIdentify, Permission::MembersPersonListView]);
+        $this->give($noFactor, [Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView]);
         $this->callOperation('GET', '/api/v1/people', headers: $this->tokenOf($noFactor, [TokenScope::MembersRead, TokenScope::RolePowers]))->assertStatus(403)->assertJsonPath('error.code', 'secondFactorNeeded');
 
-        $admin = $this->admin([Permission::MembersPersonIdentify, Permission::MembersPersonListView]);
+        $admin = $this->admin([Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView]);
         $token = $this->tokenOf($admin, [TokenScope::MembersRead, TokenScope::RolePowers]);
         $this->callOperation('GET', '/api/v1/people', headers: $token)->assertStatus(200);
         $grant = $this->stored(RoleGrant::class)->where('person_id', $admin->id)->sole();

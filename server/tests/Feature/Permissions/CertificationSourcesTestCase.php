@@ -5,8 +5,6 @@ declare(strict_types=1);
 namespace Tests\Feature\Permissions;
 
 use App\Contracts\Permissions\RolePowers;
-use App\Enums\Catalogue\Area as PermissionArea;
-use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Certifications\GrantMethod;
 use App\Enums\Certifications\PermissionsWithin;
@@ -14,7 +12,7 @@ use App\Enums\Certifications\RenewalMethod;
 use App\Models\Areas\Area;
 use App\Models\Certifications\Certification;
 use App\Models\Certifications\CertificationHolding;
-use App\Models\Certifications\CertificationPermissionApart;
+use App\Models\Certifications\CertificationPermission;
 use App\Models\Courses\Course;
 use App\Models\People\Person;
 use App\Services\Certifications\CertificationHoldings;
@@ -29,6 +27,7 @@ use Database\Fixtures\CourseFixture;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\IntegrationKeys\KeyActsTestCase;
 use Tests\Support\Permissions\SwitchedRolePowers;
+use Tests\Support\Roles\GivesPermissions;
 
 /**
  * The ground of the tests of permissions held through a certification (docs/design.md PRM-1, PRM-3,
@@ -39,6 +38,8 @@ use Tests\Support\Permissions\SwitchedRolePowers;
  */
 abstract class CertificationSourcesTestCase extends KeyActsTestCase
 {
+    use GivesPermissions;
+
     /** The days a period lasts, for a certification that expires. */
     protected const int VALIDITY_DAYS = 30;
 
@@ -62,7 +63,7 @@ abstract class CertificationSourcesTestCase extends KeyActsTestCase
     /**
      * A certification made now that carries some permissions, given by hand and renewed by a new grant.
      *
-     * @param  list<Permission>  $permissions  What it carries: each at its level, or apart where it stands apart.
+     * @param  list<Permission>  $permissions  What it carries.
      * @param  ?PermissionsWithin  $within  Where they reach; null for everywhere.
      * @param  ?Area  $area  The area it is managed from; null for none.
      * @param  ?int  $validityDays  How many days a period lasts; null where it never expires.
@@ -83,28 +84,11 @@ abstract class CertificationSourcesTestCase extends KeyActsTestCase
             $refresher,
             true,
         ));
-        $levels = [];
-        $apart = [];
-        foreach ($permissions as $permission) {
-            $level = $permission->level();
-            if ($level === null) {
-                $apart[] = $permission;
-
-                continue;
-            }
-            $part = $permission->area()->value;
-            if (! ($levels[$part] ?? Level::None)->includes($level)) {
-                $levels[$part] = $level;
-            }
-        }
-        DB::transaction(static function () use ($certification, $levels, $apart, $within): void {
-            foreach (PermissionArea::cases() as $each) {
-                $certification->setAttribute($each->value.'_level', ($levels[$each->value] ?? Level::None)->value);
-            }
+        DB::transaction(static function () use ($certification, $permissions, $within): void {
             $certification->permissions_within = $within?->value;
             $certification->save();
-            foreach ($apart as $permission) {
-                (new CertificationPermissionApart(['certification_id' => $certification->id, 'permission' => $permission->value]))->save();
+            foreach ($permissions as $permission) {
+                (new CertificationPermission(['certification_id' => $certification->id, 'permission' => $permission->value]))->save();
             }
         });
 

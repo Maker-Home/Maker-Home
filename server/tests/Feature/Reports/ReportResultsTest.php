@@ -48,7 +48,7 @@ final class ReportResultsTest extends ReportsTestCase
         $sample = $this->sample(static fn (ReportQuery $query): array => array_map(
             static fn (int $count): ReportRowValues => new ReportRowValues(null, ['group' => 'g'.$count, 'count' => $count]),
             range(1, 5),
-        ), Permission::MoneyAccountView, Permission::MoneyAccountMineView, personal: false);
+        ), Permission::MoneyAccountView, personal: false);
 
         $cut = $this->callOperation('POST', '/api/v1/reports/'.$sample->key().'/runs', [], $caller)->assertStatus(202);
         $this->assertAnswersAsDeclared($cut);
@@ -74,7 +74,7 @@ final class ReportResultsTest extends ReportsTestCase
         $this->fixture->inGoodStanding();
         $this->fixture->lapsed();
         $this->people->person();
-        [, $admin] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView]);
+        [, $admin] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView, Permission::MembersMembershipView]);
 
         $rows = (array) $this->callOperation('POST', '/api/v1/reports/peopleList/runs', [], $admin)->assertStatus(202)->json('result.rows');
         $expected = [];
@@ -108,11 +108,11 @@ final class ReportResultsTest extends ReportsTestCase
         ];
         // The ledger's reader's own totals, which the engine does not add up again.
         $totals = static fn (ReportQuery $query): array => ['amount' => [new Money(900, 'USD'), new Money(300, 'EUR')]];
-        $sample = $this->sample(static fn (ReportQuery $query): array => $rows, Permission::MoneyAccountView, Permission::MoneyAccountMineView, moneyTotals: $totals);
+        $sample = $this->sample(static fn (ReportQuery $query): array => $rows, Permission::MoneyAccountView, moneyTotals: $totals);
         $withStranger = $this->sample(static fn (ReportQuery $query): array => [
             ...$rows,
             new ReportRowValues($stranger->publicId(), ['name' => $stranger->display_name, 'group' => 'a', 'count' => 4, 'amount' => new Money(700, 'USD')]),
-        ], Permission::MoneyAccountView, Permission::MoneyAccountMineView, moneyTotals: $totals);
+        ], Permission::MoneyAccountView, moneyTotals: $totals);
 
         $response = $this->callOperation('POST', '/api/v1/reports/'.$sample->key().'/runs', [], $caller)->assertStatus(202);
         $this->assertAnswersAsDeclared($response);
@@ -138,9 +138,9 @@ final class ReportResultsTest extends ReportsTestCase
             new ReportRowValues(null, ['group' => 'b', 'count' => 1, 'amount' => new Money(200, 'USD')]),
             new ReportRowValues(null, ['group' => 'c', 'count' => 1, 'amount' => new Money(400, 'USD')], shownWith: Permission::MoneyOutsideSaleView),
         ];
-        $sample = $this->sample(static fn (ReportQuery $query): array => $rows, Permission::MoneyAccountView, Permission::MoneyAccountMineView, personal: false,
+        $sample = $this->sample(static fn (ReportQuery $query): array => $rows, Permission::MoneyAccountView, personal: false,
             moneyTotals: static fn (ReportQuery $query): array => ['amount' => [new Money(700, 'USD')]], rowPermissions: [Permission::MoneyOutsideSaleView]);
-        $held = [Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MoneyAccountView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView];
+        $held = [Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MoneyAccountView, Permission::MembersPersonView];
 
         $without = $this->callOperation('POST', '/api/v1/reports/'.$sample->key().'/runs', [], $this->key($held))->assertStatus(202);
         $this->assertAnswersAsDeclared($without);
@@ -156,7 +156,7 @@ final class ReportResultsTest extends ReportsTestCase
         $person = $this->people->person();
         $sample = $this->sample(static fn (ReportQuery $query): array => [
             new ReportRowValues($person->publicId(), ['group' => 'a', 'count' => 1]),
-        ], Permission::MoneyAccountView, Permission::MoneyAccountMineView, personal: false);
+        ], Permission::MoneyAccountView, personal: false);
         $days = $this->app->make(MembershipDays::class);
         $runs = $this->app->make(ReportRuns::class);
         $run = $runs->begin($sample->key(), $person->id, null, new ReportQuery($days->today(), $days->today(), $days->now()), false, null);

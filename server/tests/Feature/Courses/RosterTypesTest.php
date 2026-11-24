@@ -36,7 +36,7 @@ final class RosterTypesTest extends CoursesTestCase
         $this->assertContains(['key' => 'standard', 'name' => 'Standard roster'], ApiTestCase::withoutTags($declared));
         $this->assertContains(['key' => 'onboarding', 'name' => 'Onboarding'], ApiTestCase::withoutTags($declared));
         $this->callOperation('GET', '/api/v1/rosterTypes', headers: $member)->assertStatus(403)
-            ->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', Permission::EventsCourseView, Permission::EventsCourseMineView->value);
+            ->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', Permission::EventsCourseView->value);
     }
 
     public function test_each_declared_key_is_saved_and_answered_and_left_out_a_course_takes_the_standard_roster(): void

@@ -408,7 +408,7 @@ final class PurchaseCodeAndDonationTest extends PurchasesTestCase
         };
 
         return [
-            'cancelPurchase' => ['record' => $made, 'write' => fn (string $read, array $headers): TestResponse => $this->callOperation('POST', $path($read).'/cancellation', ['secret' => $secret($read)], $headers), 'meanwhile' => $meanwhile, 'stored' => $stored],
+            'cancelPurchase' => ['record' => $made, 'write' => fn (string $read, array $headers): TestResponse => $this->callOperation('POST', $path($read).'/cancel', ['secret' => $secret($read)], $headers), 'meanwhile' => $meanwhile, 'stored' => $stored],
             'setPurchaseDiscountCode' => [
                 'record' => function () use ($made, &$codes): string {
                     $read = $made();

@@ -23,7 +23,7 @@ final class ScheduleJobTest extends JobsTestCase
     public function test_a_job_is_scheduled_audited_and_answered_as_declared_and_not_stored(): void
     {
         [$adminId, $as] = $this->person();
-        $this->permissions->hold($adminId, Permission::SystemJobSchedule);
+        $this->permissions->hold($adminId, Permission::SystemScheduledJobCreate);
         $this->reauthentications->given = true;
         $name = $this->ownName('scheduled');
 
@@ -56,7 +56,7 @@ final class ScheduleJobTest extends JobsTestCase
     public function test_a_one_off_job_needs_its_time_and_only_it_has_one(): void
     {
         [$adminId, $as] = $this->person();
-        $this->permissions->hold($adminId, Permission::SystemJobSchedule);
+        $this->permissions->hold($adminId, Permission::SystemScheduledJobCreate);
         $this->reauthentications->given = true;
         $runAt = now()->addYear()->startOfSecond();
 
@@ -71,7 +71,7 @@ final class ScheduleJobTest extends JobsTestCase
     public function test_only_a_schedulable_job_with_the_parameters_it_declares_is_scheduled(): void
     {
         [$adminId, $as] = $this->person();
-        $this->permissions->hold($adminId, Permission::SystemJobSchedule);
+        $this->permissions->hold($adminId, Permission::SystemScheduledJobCreate);
         $this->reauthentications->given = true;
         $before = DB::table('scheduled_jobs')->count();
 
@@ -92,7 +92,7 @@ final class ScheduleJobTest extends JobsTestCase
     public function test_an_undeclared_input_field_is_refused(): void
     {
         [$adminId, $as] = $this->person();
-        $this->permissions->hold($adminId, Permission::SystemJobSchedule);
+        $this->permissions->hold($adminId, Permission::SystemScheduledJobCreate);
         $this->reauthentications->given = true;
 
         $this->callOperation('POST', '/api/v1/scheduledJobs', ['job' => 'scheduling.purgeRuns', 'schedule' => 'morning', 'scheduledByPersonId' => $adminId->value], $as)
@@ -104,7 +104,7 @@ final class ScheduleJobTest extends JobsTestCase
     public function test_the_operation_refuses_what_its_declarations_refuse(): void
     {
         [$adminId, $as] = $this->person();
-        $this->permissions->hold($adminId, Permission::SystemJobSchedule);
+        $this->permissions->hold($adminId, Permission::SystemScheduledJobCreate);
         [, $plain] = $this->person();
         $body = ['job' => 'scheduling.purgeRuns', 'schedule' => 'morning'];
 
@@ -116,7 +116,7 @@ final class ScheduleJobTest extends JobsTestCase
     public function test_a_key_alone_is_refused_by_the_permission_function_and_nothing_is_made(): void
     {
         $keyId = $this->ids->next();
-        $this->permissions->hold($keyId, Permission::SystemJobSchedule);
+        $this->permissions->hold($keyId, Permission::SystemScheduledJobCreate);
         $this->reauthentications->given = true;
         $this->app->instance(CallerIdentifier::class, new class($keyId) implements CallerIdentifier
         {

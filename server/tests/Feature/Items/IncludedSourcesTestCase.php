@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Feature\Items;
 
 use App\Enums\Catalogue\Area as CatalogueArea;
-use App\Enums\Catalogue\Level;
 use App\Enums\Certifications\GrantMethod;
 use App\Enums\Memberships\MembershipBiller;
 use App\Models\Areas\Area;
@@ -27,7 +26,6 @@ use App\Support\Certifications\CertificationFacts;
 use App\Support\Items\IncludedUnitInput;
 use App\Support\Items\ItemChange;
 use App\Support\Ledger\DueItem;
-use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\HoldingLimit;
 use App\Support\Permissions\RoleDefinition;
 use App\Support\Refusal;
@@ -46,12 +44,7 @@ abstract class IncludedSourcesTestCase extends IncludedUnitsTestCase
      */
     protected function role(): Role
     {
-        $levels = [];
-        foreach (CatalogueArea::cases() as $area) {
-            $levels[$area->value] = $area === CatalogueArea::Certifications ? Level::Manage : Level::None;
-        }
-
-        return $this->app->make(RoleService::class)->create(new RoleDefinition('Shop steward '.$this->unknownId()->value, new AreaLevels($levels), []));
+        return $this->app->make(RoleService::class)->create(new RoleDefinition('Shop steward '.$this->unknownId()->value, self::everyPermissionOf([CatalogueArea::Certifications])));
     }
 
     /**

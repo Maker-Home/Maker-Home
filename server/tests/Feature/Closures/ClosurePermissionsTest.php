@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Closures;
 
+use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
 use App\Models\Closures\Closure;
@@ -14,19 +15,19 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Who may declare a closure, lift one and read them (docs/design.md EVT-27, PRM-12, SEC-2): the critical
- * test set, since declaring cancels every class of a week and gives its money back. A role at the highest
- * level of events that may also post an announcement declares and lifts, with a fresh reauthentication and
- * not without one (the second permission is {@see ClosureAnnouncementsTest}'s); a role at the
- * view or the edit level reads them and declares nothing; a person with no role reads nothing; a personal
- * token is shut out; and a key may hold the reading and never the declaring.
+ * test set, since declaring cancels every class of a week and gives its money back. A role holding the
+ * declaring and the lifting that may also post an announcement declares and lifts, with a fresh
+ * reauthentication and not without one (the second permission is {@see ClosureAnnouncementsTest}'s); a role
+ * holding the reading alone, or every other permission of events, reads them and declares nothing; a person
+ * with no role reads nothing; a personal token is shut out; and a key may hold the reading and never the
+ * declaring.
  */
 final class ClosurePermissionsTest extends ClosuresTestCase
 {
-    public function test_a_role_at_the_highest_level_of_events_declares_and_lifts_with_a_fresh_reauthentication(): void
+    public function test_a_role_holding_the_declaring_and_the_lifting_declares_and_lifts_with_a_fresh_reauthentication(): void
     {
         $event = $this->aClass(3);
         [$admin, $as] = $this->signedIn([Permission::EventsClosureCreate, Permission::EventsClosureLift, Permission::MessagesBroadcastSend, Permission::MessagesAnnouncementCreate, Permission::MessagesAnnouncementDelete, Permission::MessagesAnnouncementEdit, Permission::MessagesBroadcastCancelSend]);
-        $this->assertSame('manage', Permission::EventsClosureDeclare->level()?->value);
 
         $declared = $this->answered($this->declareClosure($this->closureBody([[$event, 'cancel']]), $as), 201, 'declaring')
             ->assertJsonPath('state', 'declared')->assertJsonPath('declaredBy.id', $admin->public_id)->assertJsonPath('reason', 'A storm is coming.');
@@ -54,15 +55,14 @@ final class ClosurePermissionsTest extends ClosuresTestCase
         $this->assertNull($this->stored(Closure::class)->where('public_id', $id)->sole()->lifted_at);
     }
 
-    public function test_a_role_at_the_view_or_the_edit_level_reads_closures_and_declares_and_lifts_nothing(): void
+    public function test_a_role_holding_the_reading_or_every_other_permission_of_events_reads_closures_and_declares_and_lifts_nothing(): void
     {
         $event = $this->aClass(3);
         $id = (string) $this->declareClosure($this->closureBody(), $this->boardAdmin())->assertStatus(201)->json('id');
         [, $viewer] = $this->signedIn([Permission::EventsClosureView]);
-        [, $editor] = $this->signedIn([Permission::EventsEventSubmitAttendance, Permission::EventsEventAttendanceEdit, Permission::EventsEventCheckInDelete, Permission::EventsEventCheckInEdit]);
-        $this->assertSame('edit', Permission::EventsAttendanceTake->level()?->value);
+        [, $editor] = $this->signedIn(self::everyPermissionOf([Area::Events], [Permission::EventsClosureCreate, Permission::EventsClosureLift]));
 
-        foreach (['the view level' => $viewer, 'the edit level' => $editor] as $who => $as) {
+        foreach (['the reading alone' => $viewer, 'every other permission of events' => $editor] as $who => $as) {
             $this->answered($this->callOperation('GET', '/api/v1/closures/'.$id, headers: $as), 200, $who.' reading')->assertJsonPath('id', $id);
             $this->answered($this->callOperation('GET', '/api/v1/closures?limit=200', headers: $as), 200, $who.' listing');
             $this->answered($this->declareClosure($this->closureBody([[$event, 'cancel']]), $as), 403, $who.' declaring')->assertJsonPath('error.code', 'permissionMissing');
@@ -86,8 +86,9 @@ final class ClosurePermissionsTest extends ClosuresTestCase
     {
         $event = $this->aClass(3);
         $id = (string) $this->declareClosure($this->closureBody(), $this->boardAdmin())->assertStatus(201)->json('id');
-        [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace, Permission::EventsClosureCreate, Permission::EventsClosureLift, Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit]);
-        $made = $this->answered($this->makeKey($admin, [Permission::EventsClosureView, Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit]), 201, 'a key given the reading');
+        $reading = [Permission::EventsClosureView, Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventPublish];
+        [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyCreate, Permission::EventsClosureCreate, Permission::EventsClosureLift, ...$reading]);
+        $made = $this->answered($this->makeKey($admin, $reading), 201, 'a key given the reading');
         $key = ['MH-Integration-Key' => (string) $made->json('key')];
 
         $this->answered($this->callOperation('GET', '/api/v1/closures/'.$id, headers: $key), 200, 'a key reading')->assertJsonPath('id', $id);
@@ -99,7 +100,7 @@ final class ClosurePermissionsTest extends ClosuresTestCase
 
     public function test_an_id_that_names_no_closure_is_not_found(): void
     {
-        $as = $this->boardAdmin();
+        [, $as] = $this->signedIn([Permission::EventsClosureView, Permission::EventsClosureLift, Permission::MessagesBroadcastSend]);
 
         $this->answered($this->callOperation('GET', '/api/v1/closures/'.$this->unknownId()->value, headers: $as), 404, 'reading')->assertJsonPath('error.code', 'notFound');
         $this->answered($this->lift($this->unknownId()->value, $as), 404, 'lifting')->assertJsonPath('error.code', 'notFound');

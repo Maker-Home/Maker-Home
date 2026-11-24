@@ -42,7 +42,7 @@ final class PersonNamesScreenTest extends AdminScreenTestCase
 
     public function test_the_legal_name_is_drawn_disabled_with_the_sentence_without_the_permission_to_correct_a_person(): void
     {
-        $this->signInHolding([PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView->value, PermissionKey::MembersPersonEdit, PermissionKey::MembersPersonSendEmailConfirmationLink->value]);
+        $this->signInHolding([PermissionKey::MembersPersonView->value, PermissionKey::MembersPersonPhotoView->value, PermissionKey::MembersPrivatePhotoView->value, PermissionKey::MembersPersonEdit->value, PermissionKey::MembersPersonEdit->value]);
         $this->scriptPerson();
 
         $html = (string) $this->get(self::FORM)->assertOk()->getContent();
@@ -54,7 +54,7 @@ final class PersonNamesScreenTest extends AdminScreenTestCase
 
     public function test_with_the_permission_to_correct_a_person_the_legal_name_is_drawn_and_sent_by_set_person_legal_name(): void
     {
-        $this->signInHolding([PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView->value, PermissionKey::MembersDateOfBirthEdit, PermissionKey::MembersLegalNameEdit->value]);
+        $this->signInHolding([PermissionKey::MembersPersonView->value, PermissionKey::MembersPersonPhotoView->value, PermissionKey::MembersPrivatePhotoView->value, PermissionKey::MembersDateOfBirthEdit->value, PermissionKey::MembersLegalNameEdit->value]);
         $this->scriptPerson();
         $this->api->answer('PUT', '/api/v1/people/'.self::PERSON.'/legalName', 200, ['id' => self::PERSON, 'etag' => '"r6703bfa646bef9ff4acf7c46d73d2cc6"', 'displayName' => 'Sam Sample', 'legalName' => 'Samira New-Legal']);
 

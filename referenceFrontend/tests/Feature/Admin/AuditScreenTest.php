@@ -280,7 +280,7 @@ final class AuditScreenTest extends AdminScreenTestCase
 
     public function test_a_value_pressed_in_a_row_filters_the_list_in_place_with_its_pill(): void
     {
-        $this->signInHolding([self::VIEW, PermissionKey::ReportsReportView, PermissionKey::ReportsReportRunCreate, PermissionKey::ReportsReportRunView->value]);
+        $this->signInHolding([self::VIEW, PermissionKey::ReportsReportView->value, PermissionKey::ReportsReportRunCreate->value, PermissionKey::ReportsReportRunView->value]);
         $this->api->fallback('GET', '/api/v1/auditEntries', 200, self::entries([self::entry()]));
         $target = ListBar::TARGET;
         $address = 'http://localhost/admin/audit?requestId='.A::id('request');
@@ -404,7 +404,7 @@ final class AuditScreenTest extends AdminScreenTestCase
         return [
             'id' => A::id('mine'),
             'etag' => '"rf009665e68fd21b4f056b917b8be49d6"', 'reportKey' => 'auditTrail', 'name' => 'Alerts this year', 'groupBy' => null, 'parameters' => $parameters,
-            'sort' => null, 'shared' => true, 'madeBy' => null, 'yours' => ['mayChange' => true], 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT,
+            'sort' => null, 'shared' => true, 'madeBy' => null, 'yours' => ['mayChange' => true, 'mayRemove' => true], 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT,
         ];
     }
 

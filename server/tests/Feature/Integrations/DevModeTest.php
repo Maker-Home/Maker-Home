@@ -37,11 +37,11 @@ final class DevModeTest extends IntegrationsTestCase
     {
         $name = $this->placeWithDevMode();
         $this->onMachine(EnvironmentName::Local);
-        [$adminId, $as] = $this->person([Permission::SystemPluginView, Permission::SystemPluginFaultView, Permission::SystemPluginSettingView, Permission::SystemPluginDisable, Permission::SystemPluginEnable, Permission::SystemPluginTest]);
+        [$adminId, $as] = $this->person([Permission::SystemPluginView, Permission::SystemPluginFaultView, Permission::SystemPluginSettingView, Permission::SystemPluginDisable, Permission::SystemPluginEnable]);
         $this->permissions->reach($adminId, $this->plugin($name)->id);
 
         $read = $this->callOperation('GET', '/api/v1/plugins/'.$this->plugin($name)->id->value, null, $as)->assertStatus(200);
-        $this->callOperationFromRead('PUT', '/api/v1/plugins/'.$this->plugin($name)->id->value.'/state', ['state' => 'inUse'], $as)
+        $this->callOperationFromRead('POST', '/api/v1/plugins/'.$this->plugin($name)->id->value.'/enable', null, $as)
             ->assertStatus(200)->assertJsonPath('sections.0.settings.state', 'inUse')->assertJsonPath('sections.0.settings.devMode', true);
 
         $this->assertSame([true, null, false, true], [
@@ -129,11 +129,11 @@ final class DevModeTest extends IntegrationsTestCase
     {
         $name = $this->placeReadingOnly();
         $this->onMachine(EnvironmentName::Local);
-        [$adminId, $as] = $this->person([Permission::SystemPluginView, Permission::SystemPluginFaultView, Permission::SystemPluginSettingView, Permission::SystemPluginDisable, Permission::SystemPluginEnable, Permission::SystemPluginTest]);
+        [$adminId, $as] = $this->person([Permission::SystemPluginView, Permission::SystemPluginFaultView, Permission::SystemPluginSettingView, Permission::SystemPluginDisable, Permission::SystemPluginEnable]);
         $this->permissions->reach($adminId, $this->plugin($name)->id);
 
         $read = $this->callOperation('GET', '/api/v1/plugins/'.$this->plugin($name)->id->value, null, $as)->assertStatus(200);
-        $this->callOperationFromRead('PUT', '/api/v1/plugins/'.$this->plugin($name)->id->value.'/state', ['state' => 'inUse'], $as)->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/plugins/'.$this->plugin($name)->id->value.'/enable', null, $as)->assertStatus(200);
 
         $this->assertSame([true, null, false, true], [$read->json('sections.0.settings.fits'), $read->json('sections.0.settings.unfitReason'), $read->json('sections.0.settings.noDevelopmentMode'), $read->json('sections.0.settings.devMode')]);
         $this->assertInstanceOf(ImportSourceInterface::class, $this->app->make(PluginRegistry::class)->importSource($this->plugin($name)), 'It is handed to the import there.');
@@ -176,11 +176,11 @@ final class DevModeTest extends IntegrationsTestCase
     {
         $name = $this->placeByCredentials();
         $this->onMachine(EnvironmentName::Local);
-        [$adminId, $as] = $this->person([Permission::SystemPluginView, Permission::SystemPluginFaultView, Permission::SystemPluginSettingView, Permission::SystemPluginDisable, Permission::SystemPluginEnable, Permission::SystemPluginTest]);
+        [$adminId, $as] = $this->person([Permission::SystemPluginView, Permission::SystemPluginFaultView, Permission::SystemPluginSettingView, Permission::SystemPluginDisable, Permission::SystemPluginEnable]);
         $this->permissions->reach($adminId, $this->plugin($name)->id);
 
         $read = $this->callOperation('GET', '/api/v1/plugins/'.$this->plugin($name)->id->value, null, $as)->assertStatus(200);
-        $this->callOperationFromRead('PUT', '/api/v1/plugins/'.$this->plugin($name)->id->value.'/state', ['state' => 'inUse'], $as)->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/plugins/'.$this->plugin($name)->id->value.'/enable', null, $as)->assertStatus(200);
 
         $this->assertSame([true, null, false, true, self::CREDENTIALS], [
             $read->json('sections.0.settings.fits'), $read->json('sections.0.settings.unfitReason'), $read->json('sections.0.settings.noDevelopmentMode'),

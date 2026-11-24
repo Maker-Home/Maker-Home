@@ -19,7 +19,7 @@ final class WaitlistScreensTest extends EventsScreenTestCase
 {
     public function test_the_card_lists_each_person_waiting_in_order_with_the_seat_offered_and_until_when(): void
     {
-        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventPurchaseView, PermissionKey::EventsEventRegistrationView, PermissionKey::EventsEventWaitlistEntryView);
+        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventPurchaseView, PermissionKey::EventsEventRegistrationView, PermissionKey::EventsEventRosterView, PermissionKey::EventsEventWaitlistEntryView);
         $this->scriptPage(['waitlistMode' => 'inTurn']);
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT.'/waitlistEntries', 200, A::list([
             self::entry('first', 'offered', 1, A::personSummary('firstPerson', 'First Person'), offerEnds: self::at('+20 minutes')),
@@ -37,7 +37,7 @@ final class WaitlistScreensTest extends EventsScreenTestCase
 
     public function test_with_nobody_waiting_the_card_says_so(): void
     {
-        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventPurchaseView, PermissionKey::EventsEventRegistrationView, PermissionKey::EventsEventWaitlistEntryView);
+        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventPurchaseView, PermissionKey::EventsEventRegistrationView, PermissionKey::EventsEventRosterView, PermissionKey::EventsEventWaitlistEntryView);
         $this->scriptPage(['waitlistMode' => 'everyone']);
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT.'/waitlistEntries', 200, A::list([]));
 

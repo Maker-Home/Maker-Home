@@ -19,7 +19,7 @@ final class ItemUnitOperationsTest extends ItemsTestCase
     public function test_a_unit_is_added_audited_and_answered_as_declared(): void
     {
         $item = $this->items->item();
-        [$admin, $as] = $this->signedIn([Permission::MembersItemUnitConfirmEmpty, Permission::MembersItemUnitCreate, Permission::MembersItemUnitDelete, Permission::MembersItemUnitEdit]);
+        [$admin, $as] = $this->signedIn([Permission::MembersItemUnitCreate, Permission::MembersItemUnitDelete, Permission::MembersItemUnitEdit]);
 
         $response = $this->callOperation('POST', '/api/v1/items/'.$item->public_id.'/units', ['number' => 'T-12', 'location' => 'The tote rack'], $as);
 
@@ -37,7 +37,7 @@ final class ItemUnitOperationsTest extends ItemsTestCase
         $item = $this->items->item();
         $this->items->unit($item, 'T-7');
         $plain = $this->items->item(numbered: false);
-        [, $as] = $this->signedIn([Permission::MembersItemUnitConfirmEmpty, Permission::MembersItemUnitCreate, Permission::MembersItemUnitDelete, Permission::MembersItemUnitEdit]);
+        [, $as] = $this->signedIn([Permission::MembersItemUnitCreate, Permission::MembersItemUnitDelete, Permission::MembersItemUnitEdit]);
         $before = DB::table('item_units')->count();
 
         $this->callOperation('POST', '/api/v1/items/'.$item->public_id.'/units', ['number' => 't-7', 'location' => 'Here'], $as)
@@ -73,7 +73,7 @@ final class ItemUnitOperationsTest extends ItemsTestCase
 
     public function test_an_unknown_item_or_unit_is_not_found(): void
     {
-        [, $as] = $this->signedIn([Permission::MembersItemUnitView, Permission::MembersItemUnitConfirmEmpty, Permission::MembersItemUnitCreate, Permission::MembersItemUnitDelete, Permission::MembersItemUnitEdit]);
+        [, $as] = $this->signedIn([Permission::MembersItemUnitView, Permission::MembersItemUnitCreate, Permission::MembersItemUnitDelete, Permission::MembersItemUnitEdit]);
 
         $unknown = $this->callOperation('GET', '/api/v1/items/'.$this->unknownId()->value.'/units', headers: $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->assertSame($unknown->getContent(), $this->callOperation('POST', '/api/v1/items/'.$this->unknownId()->value.'/units', ['number' => 'X-1', 'location' => 'Here'], $as)->assertStatus(404)->getContent());
@@ -89,7 +89,7 @@ final class ItemUnitOperationsTest extends ItemsTestCase
         $third = $this->items->unit($item);
         $this->occupancy->hold($second);
         $other = $this->items->unit($this->items->item());
-        [, $manager] = $this->signedIn([Permission::MembersItemUnitConfirmEmpty, Permission::MembersItemUnitCreate, Permission::MembersItemUnitDelete, Permission::MembersItemUnitEdit]);
+        [, $manager] = $this->signedIn([Permission::MembersItemUnitCreate, Permission::MembersItemUnitDelete, Permission::MembersItemUnitEdit]);
         $this->callOperationFromRead('DELETE', '/api/v1/itemUnits/'.$third->public_id, headers: $manager)->assertStatus(200);
         [, $as] = $this->signedIn([Permission::MembersItemUnitView]);
 
@@ -111,7 +111,7 @@ final class ItemUnitOperationsTest extends ItemsTestCase
         $item = $this->items->item();
         $unit = $this->items->unit($item, 'A-1');
         $this->items->unit($item, 'A-2');
-        [, $as] = $this->signedIn([Permission::MembersItemUnitConfirmEmpty, Permission::MembersItemUnitCreate, Permission::MembersItemUnitDelete, Permission::MembersItemUnitEdit]);
+        [, $as] = $this->signedIn([Permission::MembersItemUnitCreate, Permission::MembersItemUnitDelete, Permission::MembersItemUnitEdit]);
         $path = '/api/v1/itemUnits/'.$unit->public_id;
 
         $this->callOperationFromRead('PATCH', $path, ['number' => 'A-3', 'location' => 'The far wall'], $as)->assertStatus(200)
@@ -129,7 +129,7 @@ final class ItemUnitOperationsTest extends ItemsTestCase
         $held = $this->items->unit($item);
         $this->occupancy->hold($held);
         $unit = $this->items->unit($item);
-        [, $as] = $this->signedIn([Permission::MembersItemUnitConfirmEmpty, Permission::MembersItemUnitCreate, Permission::MembersItemUnitDelete, Permission::MembersItemUnitEdit]);
+        [, $as] = $this->signedIn([Permission::MembersItemUnitCreate, Permission::MembersItemUnitDelete, Permission::MembersItemUnitEdit]);
 
         $this->callOperationFromRead('DELETE', '/api/v1/itemUnits/'.$held->public_id, headers: $as)->assertStatus(409)->assertJsonPath('error.code', 'unitHeld');
         $this->assertNull($this->stored(ItemUnit::class)->whereKey($held->id)->value('retired_at'));

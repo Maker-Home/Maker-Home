@@ -71,7 +71,7 @@ final class StandingAudienceAndSubjectsTest extends PermissionsTestCase
         }
         $this->assertRefused('permissionMissing', $answers->forOperation($this->callerOf($lapsed), Permission::MembersWebsiteDirectoryView));
         $this->assertRefused('permissionMissing', $answers->forOperation($this->callerOf($this->person()), Permission::MembersWebsiteDirectoryView), 'A person with no membership does not hold it.');
-        $this->assertRefused('permissionMissing', $answers->forOperation($this->callerOf($good), Permission::MembersPersonList), 'Standing gives only what is marked as held in good standing.');
+        $this->assertRefused('permissionMissing', $answers->forOperation($this->callerOf($good), Permission::MembersPersonListView), 'Standing gives only what is marked as held in good standing.');
     }
 
     public function test_a_permission_held_in_good_standing_needs_no_role_and_no_second_factor_and_no_narrower_credential_holds_it(): void
@@ -100,14 +100,14 @@ final class StandingAudienceAndSubjectsTest extends PermissionsTestCase
         $lapsed = $this->holder($this->asSomeone(fn (): Membership => $this->memberships->lapsed()));
         $key = new Caller(CredentialType::IntegrationKey, integrationKeyId: $keyId);
 
-        $this->assertTrue($answers->forOperation($this->callerOf($good), Permission::MembersReferralOwn));
-        $this->assertTrue($answers->forRecord($this->callerOf($good), Permission::MembersReferralOwn, $good));
-        $this->assertTrue($answers->forRecord($this->personalTokenCallerOf($good), Permission::MembersReferralOwn, $good), 'A personal token reaches its person\'s own.');
-        $this->assertRefused('notFound', $answers->forRecord($this->callerOf($good), Permission::MembersReferralOwn, $other));
-        $this->assertRefused('permissionMissing', $answers->holdsForEveryRecord($this->callerOf($good), Permission::MembersReferralOwn), 'Good standing gives it for no record but the person\'s own.');
-        $this->assertRefused('permissionMissing', $answers->forOperation($this->callerOf($lapsed), Permission::MembersReferralOwn));
-        $this->assertRefused('notFound', $answers->forRecord($this->callerOf($lapsed), Permission::MembersReferralOwn, $lapsed));
-        $this->assertTrue($answers->forRecord($key, Permission::MembersReferralOwn, $other), 'A key given it holds it for every person.');
+        $this->assertTrue($answers->forOperation($this->callerOf($good), Permission::MembersPersonReferralView, Permission::MembersPersonReferralMineView));
+        $this->assertTrue($answers->forRecord($this->callerOf($good), [Permission::MembersPersonReferralView, Permission::MembersPersonReferralMineView], $good));
+        $this->assertTrue($answers->forRecord($this->personalTokenCallerOf($good), [Permission::MembersPersonReferralView, Permission::MembersPersonReferralMineView], $good), 'A personal token reaches its person\'s own.');
+        $this->assertRefused('notFound', $answers->forRecord($this->callerOf($good), [Permission::MembersPersonReferralView, Permission::MembersPersonReferralMineView], $other));
+        $this->assertRefused('permissionMissing', $answers->holdsForEveryRecord($this->callerOf($good), Permission::MembersPersonReferralView), 'Good standing gives it for no record but the person\'s own.');
+        $this->assertRefused('permissionMissing', $answers->forOperation($this->callerOf($lapsed), Permission::MembersPersonReferralView, Permission::MembersPersonReferralMineView));
+        $this->assertRefused('notFound', $answers->forRecord($this->callerOf($lapsed), [Permission::MembersPersonReferralView, Permission::MembersPersonReferralMineView], $lapsed));
+        $this->assertTrue($answers->forRecord($key, [Permission::MembersPersonReferralView, Permission::MembersPersonReferralMineView], $other), 'A key given it holds it for every person.');
     }
 
     public function test_a_record_for_a_set_of_people_is_reached_by_the_people_in_it_and_refused_to_others_with_the_set_named(): void
@@ -146,11 +146,11 @@ final class StandingAudienceAndSubjectsTest extends PermissionsTestCase
         $keyId = $this->ids->next();
         $this->app->instance(KeyPermissions::class, new FixedKeyPermissions([$keyId->value => []]));
 
-        $this->assertTrue($answers->forRecord($this->callerOf($lapsed), Permission::EventsCourseView, Permission::EventsCourseMineView, $forEveryone));
-        $this->assertTrue($answers->forRecord($this->callerOf($nobody), Permission::EventsCourseView, Permission::EventsCourseMineView, $forEveryone), 'A person with no membership is signed in all the same.');
-        $this->assertTrue($answers->forRecord($this->personalTokenCallerOf($nobody), Permission::EventsCourseView, Permission::EventsCourseMineView, $forEveryone), 'A personal token reads it as the calendar answers such a token.');
-        $this->assertNotTrue($answers->forRecord($this->callerOf($nobody, TokenScope::PayLink), Permission::EventsCourseView, Permission::EventsCourseMineView, $forEveryone), 'A link\'s token is for its one record.');
-        $this->assertNotTrue($this->answers()->forRecord(new Caller(CredentialType::IntegrationKey, integrationKeyId: $keyId), Permission::EventsCourseView, Permission::EventsCourseMineView, $forEveryone), 'A key has nobody to be.');
+        $this->assertTrue($answers->forRecord($this->callerOf($lapsed), [Permission::EventsCourseView, Permission::EventsCourseMineView], $forEveryone));
+        $this->assertTrue($answers->forRecord($this->callerOf($nobody), [Permission::EventsCourseView, Permission::EventsCourseMineView], $forEveryone), 'A person with no membership is signed in all the same.');
+        $this->assertTrue($answers->forRecord($this->personalTokenCallerOf($nobody), [Permission::EventsCourseView, Permission::EventsCourseMineView], $forEveryone), 'A personal token reads it as the calendar answers such a token.');
+        $this->assertNotTrue($answers->forRecord($this->callerOf($nobody, TokenScope::PayLink), [Permission::EventsCourseView, Permission::EventsCourseMineView], $forEveryone), 'A link\'s token is for its one record.');
+        $this->assertNotTrue($this->answers()->forRecord(new Caller(CredentialType::IntegrationKey, integrationKeyId: $keyId), [Permission::EventsCourseView, Permission::EventsCourseMineView], $forEveryone), 'A key has nobody to be.');
         $this->assertRefused('permissionMissing', $answers->forOperation($this->callerOf($nobody), Permission::EventsCourseInstructorView), 'Who teaches a course is no relationship\'s.');
     }
 
@@ -161,10 +161,11 @@ final class StandingAudienceAndSubjectsTest extends PermissionsTestCase
 
         $items = (array) $this->callOperation('GET', '/api/v1/people/'.$grace->public_id.'/permissions?limit=200', headers: $this->signedIn($grace))->assertStatus(200)->json('items');
         $this->assertSame([
-            ['permission' => Permission::MembersWebsiteDirectoryView->value, 'roles' => [], 'certifications' => [], 'limitedTo' => [], 'heldInGoodStanding' => true],
             ['permission' => Permission::AccessToolView->value, 'roles' => [], 'certifications' => [], 'limitedTo' => [], 'heldInGoodStanding' => true],
-            ['permission' => Permission::MembersReferralOwn->value, 'roles' => [], 'certifications' => [], 'limitedTo' => [], 'heldInGoodStanding' => true],
-        ], ApiTestCase::withoutTags($items), 'A member in grace may search the directory, see the tools and refer new members, with no role.');
+            ['permission' => Permission::MembersPersonReferralMineView->value, 'roles' => [], 'certifications' => [], 'limitedTo' => [], 'heldInGoodStanding' => true],
+            ['permission' => Permission::MembersReferralCodeMineEdit->value, 'roles' => [], 'certifications' => [], 'limitedTo' => [], 'heldInGoodStanding' => true],
+            ['permission' => Permission::MembersWebsiteDirectoryView->value, 'roles' => [], 'certifications' => [], 'limitedTo' => [], 'heldInGoodStanding' => true],
+        ], ApiTestCase::withoutTags($items), 'A member in grace may see the tools, refer new members and search the directory, with no role.');
         $this->assertSame([], $this->callOperation('GET', '/api/v1/people/'.$lapsed->public_id.'/permissions?limit=200', headers: $this->signedIn($lapsed))->assertStatus(200)->json('items'), 'A lapsed member holds nothing by standing.');
     }
 
@@ -193,9 +194,9 @@ final class StandingAudienceAndSubjectsTest extends PermissionsTestCase
         $person = $this->holder($membership);
         $scoped = $this->callerOf($person, $scope);
 
-        $this->assertRefused('notFound', $answers->forRecord($scoped, Permission::MoneyInvoiceView, Permission::MoneyInvoiceMineView, $membership));
-        $this->assertRefused('notFound', $answers->forRecord($scoped, Permission::MoneyInvoiceView, Permission::MoneyInvoiceMineView, $person), 'Not even the person\'s own record.');
-        $this->assertRefused('notFound', $answers->forRecord($scoped, Permission::MoneyInvoiceView, Permission::MoneyInvoiceMineView, new UnderSubject($membership)));
+        $this->assertRefused('notFound', $answers->forRecord($scoped, [Permission::MoneyInvoiceView, Permission::MoneyInvoiceMineView], $membership));
+        $this->assertRefused('notFound', $answers->forRecord($scoped, [Permission::MoneyInvoiceView, Permission::MoneyInvoiceMineView], $person), 'Not even the person\'s own record.');
+        $this->assertRefused('notFound', $answers->forRecord($scoped, [Permission::MoneyInvoiceView, Permission::MoneyInvoiceMineView], new UnderSubject($membership)));
         $this->assertSame([], $answers->visibleClasses($scoped, $person->publicId()));
     }
 
@@ -212,20 +213,20 @@ final class StandingAudienceAndSubjectsTest extends PermissionsTestCase
         $plan = $this->stored(Plan::class)->findOrFail($membership->plan_id);
         $otherPlan = $this->stored(Plan::class)->findOrFail($other->plan_id);
 
-        $this->assertTrue($answers->forRecord($scoped, Permission::MoneyInvoiceView, Permission::MoneyInvoiceMineView, $membership), 'The record the token was issued for.');
-        $this->assertTrue($answers->forRecord($scoped, Permission::MoneyInvoiceView, Permission::MoneyInvoiceMineView, new UnderSubject($membership)), 'A record that says it is under it.');
-        $this->assertTrue($answers->forRecord($scoped, Permission::MoneyInvoiceView, Permission::MoneyInvoiceMineView, $plan), 'A record the subject\'s own part says is under it.');
-        $this->assertRefused('notFound', $answers->forRecord($scoped, Permission::MoneyInvoiceView, Permission::MoneyInvoiceMineView, $other));
-        $this->assertRefused('notFound', $answers->forRecord($scoped, Permission::MoneyInvoiceView, Permission::MoneyInvoiceMineView, new UnderSubject($other)));
-        $this->assertRefused('notFound', $answers->forRecord($scoped, Permission::MoneyInvoiceView, Permission::MoneyInvoiceMineView, $otherPlan));
-        $this->assertRefused('notFound', $answers->forRecord($scoped, Permission::MoneyInvoiceView, Permission::MoneyInvoiceMineView, $person), 'Its person\'s own records are not under it.');
+        $this->assertTrue($answers->forRecord($scoped, [Permission::MoneyInvoiceView, Permission::MoneyInvoiceMineView], $membership), 'The record the token was issued for.');
+        $this->assertTrue($answers->forRecord($scoped, [Permission::MoneyInvoiceView, Permission::MoneyInvoiceMineView], new UnderSubject($membership)), 'A record that says it is under it.');
+        $this->assertTrue($answers->forRecord($scoped, [Permission::MoneyInvoiceView, Permission::MoneyInvoiceMineView], $plan), 'A record the subject\'s own part says is under it.');
+        $this->assertRefused('notFound', $answers->forRecord($scoped, [Permission::MoneyInvoiceView, Permission::MoneyInvoiceMineView], $other));
+        $this->assertRefused('notFound', $answers->forRecord($scoped, [Permission::MoneyInvoiceView, Permission::MoneyInvoiceMineView], new UnderSubject($other)));
+        $this->assertRefused('notFound', $answers->forRecord($scoped, [Permission::MoneyInvoiceView, Permission::MoneyInvoiceMineView], $otherPlan));
+        $this->assertRefused('notFound', $answers->forRecord($scoped, [Permission::MoneyInvoiceView, Permission::MoneyInvoiceMineView], $person), 'Its person\'s own records are not under it.');
         $this->assertRefused('notFound', $answers->forRecord($scoped, Permission::MembersPersonView, $membership), 'Only a permission given through scopeSubject reaches it.');
 
         $full = $this->callerOf($person);
         $this->subjects->issue($full, $membership);
-        $this->assertRefused('notFound', $answers->forRecord($full, Permission::MoneyInvoiceView, Permission::MoneyInvoiceMineView, new UnderSubject($membership)), 'A token issued for no record never reaches through a subject.');
+        $this->assertRefused('notFound', $answers->forRecord($full, [Permission::MoneyInvoiceView, Permission::MoneyInvoiceMineView], new UnderSubject($membership)), 'A token issued for no record never reaches through a subject.');
 
-        $own = [VisibilityClass::Name, VisibilityClass::Profile, VisibilityClass::Age, VisibilityClass::Account, VisibilityClass::SignIn, VisibilityClass::Roles, VisibilityClass::Messages, VisibilityClass::Money];
+        $own = [VisibilityClass::Name, VisibilityClass::Profile, VisibilityClass::Age, VisibilityClass::Account, VisibilityClass::SignIn, VisibilityClass::Roles, VisibilityClass::Messages, VisibilityClass::PrivatePhoto, VisibilityClass::Money];
         $otherPerson = $this->holder($other);
         $this->assertSame($own, $answers->visibleClasses($scoped, $person->publicId()), 'Of the subject\'s own person it sees what that person sees of their own record.');
         $this->assertSame([], $answers->visibleClasses($scoped, $otherPerson->publicId()), 'Of any other person it sees nothing.');

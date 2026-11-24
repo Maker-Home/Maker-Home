@@ -6,7 +6,6 @@ namespace Tests\Feature\People;
 
 use App\Contracts\PermissionAnswer;
 use App\Contracts\Permissions\SystemAdmins;
-use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\TokenScope;
@@ -132,7 +131,7 @@ final class ReadPersonIncludesTest extends PeopleOperationsTestCase
     {
         $person = $this->person();
         $everything = $this->read($person, $this->signedIn($this->admin()), self::ALL)->assertStatus(200);
-        $members = $this->read($person, $this->signedIn($this->staff(Level::View, [Permission::MembersIdentityCheckView])), self::ALL)->assertStatus(200);
+        $members = $this->read($person, $this->signedIn($this->staff([Permission::MembersPersonView, Permission::MembersAgreementSignatureView, Permission::MembersIdentityCheckView])), self::ALL)->assertStatus(200);
 
         $this->assertSame(['messages', 'agreements', 'identityChecks', 'accessCards', 'certificationHoldings', 'signatureRequests'], $everything->json('includable'));
         $this->assertSame(['messages', 'agreements', 'identityChecks'], array_keys((array) $everything->json('included')));

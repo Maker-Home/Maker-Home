@@ -4,9 +4,7 @@
     under it the History card, the two ways to the audit trail. $activity is the list's read, a ShownRefusal
     where it was refused, or null where the caller may not read the person's activity, where the kit's
     sentence stands in the card's place; $types the type the
-    list is narrowed to, null for all; $mayViewAudit whether the caller may read the audit trail; each other
-    flag named may… holds whether the caller has the permission of one act the head draws, and
-    $currentPerson what the caller may do, which the tabs and the lines' links are drawn from. Opened by its
+    list is narrowed to, null for all; and $currentPerson what the caller may do, which the tabs and the lines' links are drawn from. Opened by its
     address by a caller who may not read the person's activity, the tab's panel holds the kit's sentence
     for a page the person lacks the permission for; that is a caller who may read neither the activity nor
     the audit trail. It loads the scripts the Overview loads, so a tab

@@ -16,7 +16,8 @@ final class RemoveScheduledJobTest extends JobsTestCase
     public function test_a_row_is_removed_audited_and_cannot_be_removed_twice(): void
     {
         [$adminId, $as] = $this->person();
-        $this->permissions->hold($adminId, Permission::SystemJobSchedule);
+        $this->permissions->hold($adminId, Permission::SystemScheduledJobCreate);
+        $this->permissions->hold($adminId, Permission::SystemScheduledJobDelete);
         $id = $this->schedule($as);
         $this->permissions->reach($adminId, $id);
 
@@ -33,9 +34,11 @@ final class RemoveScheduledJobTest extends JobsTestCase
     public function test_a_row_the_caller_cannot_reach_is_answered_as_one_that_does_not_exist(): void
     {
         [$adminId, $as] = $this->person();
-        $this->permissions->hold($adminId, Permission::SystemJobSchedule);
+        $this->permissions->hold($adminId, Permission::SystemScheduledJobCreate);
+        $this->permissions->hold($adminId, Permission::SystemScheduledJobDelete);
         [$otherId, $other] = $this->person();
-        $this->permissions->hold($otherId, Permission::SystemJobSchedule);
+        $this->permissions->hold($otherId, Permission::SystemScheduledJobCreate);
+        $this->permissions->hold($otherId, Permission::SystemScheduledJobDelete);
         $id = $this->schedule($other);
         $this->permissions->reach($otherId, $id);
 
@@ -53,7 +56,8 @@ final class RemoveScheduledJobTest extends JobsTestCase
     public function test_an_undeclared_input_field_is_refused(): void
     {
         [$adminId, $as] = $this->person();
-        $this->permissions->hold($adminId, Permission::SystemJobSchedule);
+        $this->permissions->hold($adminId, Permission::SystemScheduledJobCreate);
+        $this->permissions->hold($adminId, Permission::SystemScheduledJobDelete);
         $id = $this->schedule($as);
         $this->permissions->reach($adminId, $id);
 
@@ -65,7 +69,8 @@ final class RemoveScheduledJobTest extends JobsTestCase
     public function test_the_operation_refuses_what_its_declarations_refuse(): void
     {
         [$adminId, $as] = $this->person();
-        $this->permissions->hold($adminId, Permission::SystemJobSchedule);
+        $this->permissions->hold($adminId, Permission::SystemScheduledJobCreate);
+        $this->permissions->hold($adminId, Permission::SystemScheduledJobDelete);
         $id = $this->schedule($as);
         [, $plain] = $this->person();
 

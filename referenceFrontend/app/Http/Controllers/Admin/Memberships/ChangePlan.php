@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Memberships;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\FormOutcome;
@@ -66,7 +65,7 @@ final readonly class ChangePlan
         if ($change instanceof Refusal) {
             return $this->outcome->refused($request, $change, 'changePlan', CreatePlan::FORM, $backTo);
         }
-        $areas = $this->access->holds(PermissionKey::AccessAreaView) ? PlanLimitsInput::areasToSet($request) : null;
+        $areas = $this->access->mayCall('listAreas') ? PlanLimitsInput::areasToSet($request) : null;
         $hours = PlanLimitsInput::hoursToSet($request);
         if ($hours instanceof Refusal) {
             return $this->outcome->refused($request, $hours, 'changePlan', CreatePlan::FORM, $backTo);

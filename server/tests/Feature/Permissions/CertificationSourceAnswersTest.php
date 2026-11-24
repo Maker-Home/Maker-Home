@@ -38,7 +38,7 @@ final class CertificationSourceAnswersTest extends CertificationSourcesTestCase
         $until = CarbonImmutable::createFromFormat('!Y-m-d', $this->app->make(MembershipDays::class)->today())?->addDays(self::VALIDITY_DAYS - 1)->format('Y-m-d');
 
         $rows = $this->rowsOf($this->callOperation('GET', '/api/v1/people/'.$holder->public_id.'/permissions?limit=200', headers: $own)->assertStatus(200));
-        $both = $rows[Permission::MembersPersonIdentify, Permission::MembersPersonListView->value];
+        $both = $rows[Permission::MembersPersonIdentify->value];
         $this->assertCount(1, $both['roles'], 'A permission given by both lists both.');
         $this->assertSame([['certificationId' => $everywhere->public_id, 'name' => $everywhere->name, 'within' => 'everywhere', 'countsUntil' => $until, 'lastUsedAt' => null]], ApiTestCase::withoutTags($both['certifications']));
         $this->assertSame([], $both['limitedTo']);
@@ -48,9 +48,9 @@ final class CertificationSourceAnswersTest extends CertificationSourcesTestCase
         $this->assertSame([['type' => 'course', 'recordId' => $course->public_id]], ApiTestCase::withoutTags($within['limitedTo']), 'The course it is given within is in the limits.');
 
         $this->powers->live = true;
-        $this->assertTrue($this->answers()->forOperation($this->callerNow($holder), Permission::MembersPersonList));
+        $this->assertTrue($this->answers()->forOperation($this->callerNow($holder), Permission::MembersPersonListView));
         $used = $this->rowsOf($this->callOperation('GET', '/api/v1/people/'.$holder->public_id.'/permissions?limit=200', headers: $own)->assertStatus(200));
-        $this->assertSame(now()->utc()->format('Y-m-d\TH:i:s'), substr((string) $used[Permission::MembersPersonIdentify, Permission::MembersPersonListView->value]['certifications'][0]['lastUsedAt'], 0, 19), 'A use stamps the holding that gave it.');
+        $this->assertSame(now()->utc()->format('Y-m-d\TH:i:s'), substr((string) $used[Permission::MembersPersonIdentify->value]['certifications'][0]['lastUsedAt'], 0, 19), 'A use stamps the holding that gave it.');
     }
 
     public function test_who_holds_a_permission_names_each_certification_and_a_holder_through_a_certification_alone_has_no_roles(): void
@@ -62,7 +62,7 @@ final class CertificationSourceAnswersTest extends CertificationSourcesTestCase
         $this->grantTo($alone, $certification);
         $this->grantTo($both, $certification);
 
-        $holders = $this->holdersOf(Permission::MembersPersonList, $as);
+        $holders = $this->holdersOf(Permission::MembersPersonListView, $as);
         $this->assertSame([], $holders[$alone->public_id]['roles']);
         $this->assertSame([['certificationId' => $certification->public_id, 'name' => $certification->name, 'within' => 'everywhere', 'countsUntil' => null, 'lastUsedAt' => null]], ApiTestCase::withoutTags($holders[$alone->public_id]['certifications']));
         $this->assertCount(1, $holders[$both->public_id]['roles']);
@@ -79,31 +79,31 @@ final class CertificationSourceAnswersTest extends CertificationSourcesTestCase
         [, $holdings] = $this->signedIn([Permission::SystemRoleView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::CertificationsCertificationHoldingView]);
 
         $this->callOperation('GET', '/api/v1/people/'.$holder->public_id.'/permissions', headers: $blind)->assertStatus(404);
-        $this->assertArrayNotHasKey($holder->public_id, $this->holdersOf(Permission::MembersPersonList, $blind));
+        $this->assertArrayNotHasKey($holder->public_id, $this->holdersOf(Permission::MembersPersonListView, $blind));
         $unnamed = $this->rowsOf($this->callOperation('GET', '/api/v1/people/'.$holder->public_id.'/permissions?limit=200', headers: $roles)->assertStatus(200));
-        $this->assertNull($unnamed[Permission::MembersPersonIdentify, Permission::MembersPersonListView->value]['certifications'][0]['name'], 'A caller who sees the roles and not the holding is told the source without its name.');
-        $this->assertSame($certification->public_id, $unnamed[Permission::MembersPersonIdentify, Permission::MembersPersonListView->value]['certifications'][0]['certificationId']);
-        $this->assertNull($this->holdersOf(Permission::MembersPersonList, $roles)[$holder->public_id]['certifications'][0]['name']);
-        $this->assertSame($certification->name, $this->holdersOf(Permission::MembersPersonList, $holdings)[$holder->public_id]['certifications'][0]['name']);
+        $this->assertNull($unnamed[Permission::MembersPersonIdentify->value]['certifications'][0]['name'], 'A caller who sees the roles and not the holding is told the source without its name.');
+        $this->assertSame($certification->public_id, $unnamed[Permission::MembersPersonIdentify->value]['certifications'][0]['certificationId']);
+        $this->assertNull($this->holdersOf(Permission::MembersPersonListView, $roles)[$holder->public_id]['certifications'][0]['name']);
+        $this->assertSame($certification->name, $this->holdersOf(Permission::MembersPersonListView, $holdings)[$holder->public_id]['certifications'][0]['name']);
     }
 
     public function test_the_list_of_holdings_keeps_to_those_that_carry_permissions_each_with_what_it_carries_and_its_last_use(): void
     {
         [, $as] = $this->signedIn([Permission::SystemRoleView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::CertificationsCertificationHoldingView]);
         $holder = $this->people->person();
-        $carrying = $this->carrying([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::MembersPersonIdentify, Permission::MembersPersonListView]);
+        $carrying = $this->carrying([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::MembersPersonIdentify, Permission::MembersPersonListView]);
         $nothing = $this->carrying([]);
         $this->grantTo($holder, $carrying);
         $this->grantTo($holder, $nothing);
         $this->powers->live = true;
-        $this->assertTrue($this->answers()->forOperation($this->callerNow($holder), Permission::MembersPersonList));
+        $this->assertTrue($this->answers()->forOperation($this->callerNow($holder), Permission::MembersPersonListView));
 
         $carriers = $this->holdingsOf($holder, '&carriesPermissions=true', $as);
         $this->assertSame([$carrying->public_id], array_column(array_column($carriers, 'certification'), 'id'));
         $carried = array_values(array_filter(Permission::cases(), static fn (Permission $permission): bool => in_array($permission->value, $carriers[0]['carries'], true)));
         $this->assertSame(array_map(static fn (Permission $permission): string => $permission->value, $carried), $carriers[0]['carries'], 'In the catalogue\'s order.');
-        $this->assertContains(Permission::MembersPersonList->value, $carriers[0]['carries']);
-        $this->assertContains(Permission::EventsEventManage->value, $carriers[0]['carries']);
+        $this->assertContains(Permission::MembersPersonListView->value, $carriers[0]['carries']);
+        $this->assertContains(Permission::EventsEventEdit->value, $carriers[0]['carries']);
         $this->assertSame(now()->utc()->format('Y-m-d\TH:i:s'), substr((string) $carriers[0]['lastUsedAt'], 0, 19));
         $none = $this->holdingsOf($holder, '&carriesPermissions=false', $as);
         $this->assertSame([$nothing->public_id], array_column(array_column($none, 'certification'), 'id'));
@@ -116,7 +116,7 @@ final class CertificationSourceAnswersTest extends CertificationSourcesTestCase
         $this->assertArrayNotHasKey('carries', $shown[0], 'What it carries and its last use are given only to a caller who sees the holder\'s roles.');
         $this->assertArrayNotHasKey('lastUsedAt', $shown[0]);
         $this->callOperation('GET', '/api/v1/certificationHoldings?carriesPermissions=true', headers: $steward)
-            ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', Permission::SystemRoleView, Permission::SystemRoleMineView->value);
+            ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', Permission::SystemRoleView->value);
     }
 
     public function test_the_holdings_of_a_page_are_answered_in_the_same_statements_however_many_it_holds(): void
@@ -130,8 +130,8 @@ final class CertificationSourceAnswersTest extends CertificationSourcesTestCase
                 $holder = $this->people->person();
                 $permission = match ($i % 3) {
                     0 => Permission::CertificationsCertificationHoldingCreate,
-                    1 => Permission::MembersPersonList,
-                    default => Permission::EventsEventManage,
+                    1 => Permission::MembersPersonListView,
+                    default => Permission::EventsEventEdit,
                 };
                 $pages[$count][] = $this->grantTo($holder, $this->carrying([$permission], $i % 3 === 0 ? PermissionsWithin::Course : null));
                 if ($i % 3 === 0) {

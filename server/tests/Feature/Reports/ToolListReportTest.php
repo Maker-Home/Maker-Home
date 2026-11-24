@@ -6,23 +6,16 @@ namespace Tests\Feature\Reports;
 
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\HoldingLimitType;
-use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Http\Requests\Areas\CreateAreaRequest;
 use App\Http\Requests\Places\OutOfServiceMarkRequest;
 use App\Http\Requests\Tools\CreateToolRequest;
 use App\Http\Requests\Tools\ListToolsRequest;
 use App\Models\Areas\Area as AreaRecord;
-use App\Models\Permissions\RoleGrant;
 use App\Services\Memberships\MembershipDays;
-use App\Services\Permissions\RoleGrantService;
-use App\Services\Permissions\RoleService;
 use App\Services\Reports\ReportDefinitions;
 use App\Services\Tools\Tools;
-use App\Support\ActedBy;
-use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\HoldingLimit;
-use App\Support\Permissions\RoleDefinition;
 use App\Support\Reports\ReportQuery;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
@@ -207,12 +200,7 @@ final class ToolListReportTest extends ReportsTestCase
     private function steward(string $areaId): array
     {
         [$person, $headers] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::ReportsReportScheduleCreate, Permission::ReportsReportScheduleDelete, Permission::ReportsReportScheduleView]);
-        $levels = [];
-        foreach (Area::cases() as $area) {
-            $levels[$area->value] = $area === Area::Access ? Level::View : Level::None;
-        }
-        $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Steward '.$this->ids->next()->value, new AreaLevels($levels), []));
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($person, $role, null, ActedBy::system(), new HoldingLimit(HoldingLimitType::Area, $areaId)));
+        $this->grantPermissions($person, self::viewing([Area::Access]), new HoldingLimit(HoldingLimitType::Area, $areaId));
 
         return $headers;
     }
@@ -285,5 +273,16 @@ final class ToolListReportTest extends ReportsTestCase
         DB::disableQueryLog();
 
         return $count;
+    }
+
+    /**
+     * The permissions to view every record of the areas named, what a holder who only looks there holds.
+     *
+     * @param  list<Area>  $areas  The areas.
+     * @return list<Permission> Their view permissions.
+     */
+    private static function viewing(array $areas): array
+    {
+        return array_values(array_filter(self::everyPermissionOf($areas), static fn (Permission $permission): bool => $permission->action() === 'view'));
     }
 }

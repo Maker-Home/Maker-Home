@@ -105,7 +105,7 @@ final class NotificationOperationsTest extends NotificationsTestCase
     public function test_an_admin_changes_the_long_version_with_a_reauthentication_and_email_is_sent_so(): void
     {
         $this->transport();
-        [$admin, $as] = $this->signedIn([Permission::MessagesNotificationEdit, Permission::MessagesNotificationPreview, Permission::MessagesNotificationSendTest, Permission::MessagesNotificationView]);
+        [$admin, $as] = $this->signedIn([Permission::MessagesNotificationEdit, Permission::MessagesNotificationView]);
         $long = ['subject' => 'Password changed for {name}', 'body' => 'Dear {name}, your password changed at {when}.'];
         $shortBefore = $this->callOperation('GET', '/api/v1/notifications/security.passwordChanged', headers: $as)->json('shortVersion');
 
@@ -132,7 +132,7 @@ final class NotificationOperationsTest extends NotificationsTestCase
     public function test_the_short_version_is_what_a_direct_message_carries_and_both_versions_change_in_one_call(): void
     {
         $chat = $this->transport(['carriesChat']);
-        [, $as] = $this->signedIn([Permission::MessagesNotificationEdit, Permission::MessagesNotificationPreview, Permission::MessagesNotificationSendTest]);
+        [, $as] = $this->signedIn([Permission::MessagesNotificationEdit]);
         $person = $this->knownPerson('Sample Member Three');
         $this->tieChat($person, $chat);
         DB::transaction(fn (): bool => $this->app->make(DoNotSendList::class)->add($this->emailOf($person), NotWorkingReason::Bounced, null));
@@ -159,7 +159,7 @@ final class NotificationOperationsTest extends NotificationsTestCase
 
     public function test_a_change_without_a_reauthentication_or_the_permission_is_refused_and_writes_nothing(): void
     {
-        [, $as] = $this->signedIn([Permission::MessagesNotificationEdit, Permission::MessagesNotificationPreview, Permission::MessagesNotificationSendTest]);
+        [, $as] = $this->signedIn([Permission::MessagesNotificationEdit]);
         [, $viewer] = $this->signedIn([Permission::MessagesNotificationView]);
         $body = ['longVersion' => ['subject' => 'S', 'body' => 'B']];
 
@@ -171,7 +171,7 @@ final class NotificationOperationsTest extends NotificationsTestCase
 
     public function test_a_change_the_notification_cannot_take_is_refused_and_writes_nothing(): void
     {
-        [, $as] = $this->signedIn([Permission::MessagesNotificationEdit, Permission::MessagesNotificationPreview, Permission::MessagesNotificationSendTest]);
+        [, $as] = $this->signedIn([Permission::MessagesNotificationEdit]);
         $path = '/api/v1/notifications/security.roleGiven';
 
         $this->callOperation('PATCH', $path, [], $as)->assertStatus(400);
@@ -207,7 +207,7 @@ final class NotificationOperationsTest extends NotificationsTestCase
 
     public function test_a_board_notice_reworded_without_a_value_its_default_names_is_refused_in_either_version_and_one_that_keeps_them_is_taken(): void
     {
-        [, $as] = $this->signedIn([Permission::MessagesNotificationEdit, Permission::MessagesNotificationPreview, Permission::MessagesNotificationSendTest]);
+        [, $as] = $this->signedIn([Permission::MessagesNotificationEdit]);
         $path = '/api/v1/notifications/board.systemAdminMade';
 
         foreach (['Hello {name}.', 'Hello {name}. {person} was made a system admin of {organization}.'] as $saysNothing) {
@@ -232,7 +232,7 @@ final class NotificationOperationsTest extends NotificationsTestCase
 
     public function test_a_notification_to_a_shared_place_takes_places_at_a_transport_that_posts_to_one(): void
     {
-        [, $as] = $this->signedIn([Permission::MessagesNotificationEdit, Permission::MessagesNotificationPreview, Permission::MessagesNotificationSendTest]);
+        [, $as] = $this->signedIn([Permission::MessagesNotificationEdit]);
         $entry = $this->declareNotification(audience: Audience::Channel);
         $posting = $this->transport(['carriesChat', 'toSharedPlace']);
         $directOnly = $this->transport(['carriesChat']);
@@ -250,7 +250,7 @@ final class NotificationOperationsTest extends NotificationsTestCase
 
     public function test_a_preview_fills_the_saved_or_the_unsaved_version_with_made_up_values_and_stores_nothing(): void
     {
-        [, $as] = $this->signedIn([Permission::MessagesNotificationEdit, Permission::MessagesNotificationPreview, Permission::MessagesNotificationSendTest]);
+        [, $as] = $this->signedIn([Permission::MessagesNotificationEdit]);
         $path = '/api/v1/notifications/security.newDevice/preview';
         $before = [DB::table('messages')->count(), DB::table('audit_entries')->count()];
 
@@ -276,24 +276,24 @@ final class NotificationOperationsTest extends NotificationsTestCase
 
     public function test_a_preview_refuses_board_wording_that_saving_would_refuse(): void
     {
-        [, $as] = $this->signedIn([Permission::MessagesNotificationEdit, Permission::MessagesNotificationPreview, Permission::MessagesNotificationSendTest]);
+        [, $as] = $this->signedIn([Permission::MessagesNotificationEdit]);
         $path = '/api/v1/notifications/board.systemAdminMade';
         $saysNothing = ['shortVersion' => ['body' => 'Hello {name}.']];
 
-        $previewed = $this->callOperation('POST', $path.'/previews', ['version' => 'short', ...$saysNothing], $as);
+        $previewed = $this->callOperation('POST', $path.'/preview', ['version' => 'short', ...$saysNothing], $as);
         $saved = $this->callOperation('PATCH', $path, $saysNothing, $as);
 
         $previewed->assertStatus(422)->assertJsonPath('error.code', 'wordingDropsParameter')->assertJsonStructure(['error' => ['fields' => ['shortVersion.body']]]);
         $this->assertAnswersAsDeclared($previewed);
         $this->assertSame($saved->json('error'), $previewed->json('error'), 'The preview and the save judge the wording alike.');
         $kept = 'At {when}, {person} was given {record}, and is now a system admin of {organization}. Hello {name}.';
-        $this->callOperation('POST', $path.'/previews', ['version' => 'short', 'shortVersion' => ['body' => $kept]], $as)->assertStatus(200);
+        $this->callOperation('POST', $path.'/preview', ['version' => 'short', 'shortVersion' => ['body' => $kept]], $as)->assertStatus(200);
     }
 
     public function test_a_test_send_goes_to_the_admin_alone_once_for_each_idempotency_key(): void
     {
         $this->transport();
-        [$admin, $as] = $this->signedIn([Permission::MessagesNotificationEdit, Permission::MessagesNotificationPreview, Permission::MessagesNotificationSendTest]);
+        [$admin, $as] = $this->signedIn([Permission::MessagesNotificationEdit]);
         $headers = [...$as, 'Idempotency-Key' => 'test-send-'.bin2hex(random_bytes(8))];
         $path = '/api/v1/notifications/security.roleGiven/sendTest';
 
@@ -317,12 +317,12 @@ final class NotificationOperationsTest extends NotificationsTestCase
     {
         $this->freezeTime();
         $this->transport();
-        [$admin, $as] = $this->signedIn([Permission::MessagesNotificationEdit, Permission::MessagesNotificationPreview, Permission::MessagesNotificationSendTest]);
+        [$admin, $as] = $this->signedIn([Permission::MessagesNotificationEdit]);
         $other = $this->people->withSignIn();
         $this->assertTrue($this->app->make(PersonRecords::class)->confirmEmail($other, $this->emailOf($other)), 'A separate address takes messages once its link is pressed (MEM-21).');
         $keyId = $this->ids->next();
         $this->callers->accept('key-'.$keyId->value, new Caller(CredentialType::IntegrationKey, integrationKeyId: $keyId));
-        $this->permissions->hold($keyId, Permission::MessagesNotificationManage);
+        $this->permissions->hold($keyId, Permission::MessagesNotificationEdit);
         $this->permissions->reach($keyId, $admin->public_id);
         $key = ['Authorization' => 'Bearer key-'.$keyId->value];
         $path = '/api/v1/notifications/security.roleGiven/sendTest';
@@ -342,7 +342,7 @@ final class NotificationOperationsTest extends NotificationsTestCase
     public function test_a_test_of_the_short_version_goes_by_direct_message(): void
     {
         $chat = $this->transport(['carriesChat']);
-        [$admin, $as] = $this->signedIn([Permission::MessagesNotificationEdit, Permission::MessagesNotificationPreview, Permission::MessagesNotificationSendTest]);
+        [$admin, $as] = $this->signedIn([Permission::MessagesNotificationEdit]);
         $this->tieChat($admin, $chat);
 
         $this->callOperation('POST', '/api/v1/notifications/security.roleGiven/sendTest', ['version' => 'short'], [...$as, 'Idempotency-Key' => 'short-send-'.bin2hex(random_bytes(8))])->assertStatus(202);
@@ -356,7 +356,7 @@ final class NotificationOperationsTest extends NotificationsTestCase
     public function test_a_test_of_a_post_to_a_shared_place_goes_to_the_admin_alone_by_direct_message(): void
     {
         $chat = $this->transport(['carriesChat', 'toSharedPlace']);
-        [$admin, $as] = $this->signedIn([Permission::MessagesNotificationEdit, Permission::MessagesNotificationPreview, Permission::MessagesNotificationSendTest]);
+        [$admin, $as] = $this->signedIn([Permission::MessagesNotificationEdit]);
         $this->tieChat($admin, $chat);
 
         $this->callOperation('POST', '/api/v1/notifications/'.QueueSummaries::NEW_ITEM_KEY.'/sendTest', ['version' => 'short'], [...$as, 'Idempotency-Key' => 'post-test-'.bin2hex(random_bytes(8))])->assertStatus(202);
@@ -372,7 +372,7 @@ final class NotificationOperationsTest extends NotificationsTestCase
     public function test_a_post_to_a_shared_place_carries_the_short_version_an_admin_saved(): void
     {
         $posting = $this->transport(['carriesChat', 'toSharedPlace']);
-        [, $as] = $this->signedIn([Permission::MessagesNotificationEdit, Permission::MessagesNotificationPreview, Permission::MessagesNotificationSendTest]);
+        [, $as] = $this->signedIn([Permission::MessagesNotificationEdit]);
         $entry = new NotificationEntry(
             key: 'test.post'.ucfirst(strtr(bin2hex(random_bytes(6)), '0123456789', 'ghijklmnop')),
             hook: HookName::PersonUpdated,
@@ -405,7 +405,7 @@ final class NotificationOperationsTest extends NotificationsTestCase
     public function test_a_test_send_by_no_channel_that_reaches_the_admin_is_refused(): void
     {
         $this->transport();
-        [$admin, $as] = $this->signedIn([Permission::MessagesNotificationEdit, Permission::MessagesNotificationPreview, Permission::MessagesNotificationSendTest]);
+        [$admin, $as] = $this->signedIn([Permission::MessagesNotificationEdit]);
         $path = '/api/v1/notifications/security.roleGiven/sendTest';
 
         $this->callOperation('POST', $path, ['version' => 'short'], $as)->assertStatus(422)->assertJsonPath('error.code', 'noWorkingChannel');
@@ -422,7 +422,7 @@ final class NotificationOperationsTest extends NotificationsTestCase
 
     public function test_a_test_send_that_could_not_be_sent_is_answered_with_the_refusal_the_send_gave(): void
     {
-        [$admin, $as] = $this->signedIn([Permission::MessagesNotificationEdit, Permission::MessagesNotificationPreview, Permission::MessagesNotificationSendTest]);
+        [$admin, $as] = $this->signedIn([Permission::MessagesNotificationEdit]);
         $path = '/api/v1/notifications/security.roleGiven/sendTest';
 
         $this->transport();
@@ -439,7 +439,7 @@ final class NotificationOperationsTest extends NotificationsTestCase
 
     public function test_a_test_send_no_transport_carries_is_answered_as_no_working_channel(): void
     {
-        [, $as] = $this->signedIn([Permission::MessagesNotificationEdit, Permission::MessagesNotificationPreview, Permission::MessagesNotificationSendTest]);
+        [, $as] = $this->signedIn([Permission::MessagesNotificationEdit]);
 
         $this->callOperation('POST', '/api/v1/notifications/security.roleGiven/sendTest', ['version' => 'long'], [...$as, 'Idempotency-Key' => 'no-transport-'.bin2hex(random_bytes(8))])
             ->assertStatus(422)->assertJsonPath('error.code', 'noWorkingChannel');
@@ -450,7 +450,7 @@ final class NotificationOperationsTest extends NotificationsTestCase
         $this->transport();
         $this->settings->set(NotificationSettings::OPTIONAL_PER_DAY, 1);
         $optional = $this->declareNotification(canBeTurnedOff: true);
-        [$admin, $as] = $this->signedIn([Permission::MessagesNotificationEdit, Permission::MessagesNotificationPreview, Permission::MessagesNotificationSendTest]);
+        [$admin, $as] = $this->signedIn([Permission::MessagesNotificationEdit]);
 
         $this->callOperation('POST', '/api/v1/notifications/'.$optional->key.'/sendTest', ['version' => 'long'], [...$as, 'Idempotency-Key' => 'counted-'.bin2hex(random_bytes(8))])->assertStatus(202);
         $this->listen($this->hook(HookName::PersonUpdated, ['personId' => $admin->public_id]));

@@ -11,14 +11,18 @@ use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
 use App\Support\PublicId;
 use App\Support\Refusal;
+use Tests\Support\Permissions\AnswersEachKey;
+use Tests\Support\Permissions\AnswersOneKey;
 
 /**
  * The real permission function, but for one permission an operation asks after the layer's own step,
  * which it answers as missing for every caller: for a test that an operation asks it, where no role can
  * give the permission it guards without giving that one too, since both stand at one level of one area.
  */
-final readonly class WithholdingPermissionAnswer implements PermissionAnswer
+final readonly class WithholdingPermissionAnswer implements AnswersOneKey, PermissionAnswer
 {
+    use AnswersEachKey;
+
     /**
      * @param  PermissionAnswer  $inner  The real function.
      * @param  Permission  $withheld  The permission answered as missing.
@@ -32,7 +36,7 @@ final readonly class WithholdingPermissionAnswer implements PermissionAnswer
      * @param  Permission  $permission  What is asked.
      */
     #[\Override]
-    public function forOperation(Caller $caller, Permission $permission): true|Refusal
+    public function operationAnswer(Caller $caller, Permission $permission): true|Refusal
     {
         return $permission === $this->withheld ? StandardRefusals::permissionMissing($permission) : $this->inner->forOperation($caller, $permission);
     }
@@ -45,7 +49,7 @@ final readonly class WithholdingPermissionAnswer implements PermissionAnswer
      * @param  object  $record  The record.
      */
     #[\Override]
-    public function forRecord(Caller $caller, Permission $permission, object $record): true|Refusal
+    public function recordAnswer(Caller $caller, Permission $permission, object $record): true|Refusal
     {
         return $this->inner->forRecord($caller, $permission, $record);
     }

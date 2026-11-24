@@ -25,7 +25,7 @@ final class MessageTagsTest extends NotificationChoicesTestCase
 
     public function test_each_write_of_messages_is_refused_from_a_stale_tag_and_taken_from_the_current_one(): void
     {
-        [$person, $own] = $this->signedIn([Permission::MessagesNotificationPreferenceView, Permission::MessagesTextConsentView, Permission::MessagesTextConsentGive, Permission::MessagesTextConsentDelete]);
+        [$person, $own] = $this->signedIn([Permission::MessagesNotificationPreferenceView, Permission::MessagesTextConsentView, Permission::MessagesTextConsentMineEdit, Permission::MessagesTextConsentDelete]);
         $path = "/api/v1/people/{$person->public_id}/textConsent";
         $number = $this->phone($person);
         $wording = $this->callOperation('GET', $path, headers: $own)->json('wordingVersion');
@@ -45,7 +45,7 @@ final class MessageTagsTest extends NotificationChoicesTestCase
             'stored' => $stored,
         ]], $own);
 
-        [, $manager] = $this->signedIn([Permission::MessagesNotificationView, Permission::MessagesNotificationEdit, Permission::MessagesNotificationPreview, Permission::MessagesNotificationSendTest]);
+        [, $manager] = $this->signedIn([Permission::MessagesNotificationView, Permission::MessagesNotificationEdit]);
         try {
             $this->changeNotificationFromAStaleTagAndTheCurrentOne($manager);
         } finally {
@@ -98,7 +98,7 @@ final class MessageTagsTest extends NotificationChoicesTestCase
     {
         $chat = $this->transport(['carriesChat']);
         [$admin, $as] = $this->signedIn([Permission::MessagesChatAccountCreate, Permission::MessagesChatAccountDelete, Permission::MessagesChatTransportView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
-        [$editor, $other] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersPersonEdit, Permission::MembersPersonSendEmailConfirmationLink]);
+        [$editor, $other] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersPersonEdit]);
         $tie = [
             'record' => function () use ($admin, $editor): string {
                 $person = $this->people->person();

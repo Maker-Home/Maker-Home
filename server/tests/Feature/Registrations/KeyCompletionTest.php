@@ -32,7 +32,7 @@ final class KeyCompletionTest extends AttendanceTestCase
     use KeyActs;
 
     /** What taking a class's attendance asks. */
-    private const array TAKING = [Permission::EventsEventSubmitAttendance, Permission::EventsEventAttendanceEdit, Permission::EventsEventCheckInDelete, Permission::EventsEventCheckInEdit, Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView, Permission::EventsEventRosterView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView];
+    private const array TAKING = [Permission::EventsEventSubmitAttendance, Permission::EventsEventAttendanceEdit, Permission::EventsEventCheckInDelete, Permission::EventsEventCheckInEdit, Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView, Permission::EventsEventRosterView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::EventsEventCheckInCreate, Permission::EventsEventRegistrationSearchView, Permission::EventsEventView, Permission::EventsCheckInSignatureRequestCreate];
 
     public function test_a_keys_submission_grants_each_certification_once_in_its_own_name(): void
     {
@@ -57,7 +57,7 @@ final class KeyCompletionTest extends AttendanceTestCase
         $this->freezeTime();
         [$event, $certification, $registration, $person, $as, , $later] = $this->checkedInClass(withSecond: true);
         $this->submit($event, $as)->assertStatus(200);
-        $made = KeysAlone::make($this->app, $this->people, [...self::TAKING, Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit]);
+        $made = KeysAlone::make($this->app, $this->people, [...self::TAKING, Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit]);
 
         $this->mark($registration, KeysAlone::headers($made))->assertStatus(200);
         $this->callOperationFromRead('DELETE', '/api/v1/eventRegistrations/'.($later ?? throw new \LogicException('A second one is registered.'))->public_id.'/completion', headers: KeysAlone::headers($made))->assertStatus(200);
@@ -75,7 +75,7 @@ final class KeyCompletionTest extends AttendanceTestCase
         $this->fixture->inGoodStanding(holder: $maker);
         $this->signAgreement($maker);
         [, , $registration] = $this->checkedInClass($maker);
-        $managing = KeysAlone::make($this->app, $this->people, [...self::TAKING, Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit]);
+        $managing = KeysAlone::make($this->app, $this->people, [...self::TAKING, Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit]);
 
         $this->mark($registration, KeysAlone::headers($made))->assertJsonPath('error.code', 'ownRegistration');
         $this->callOperationFromRead('DELETE', '/api/v1/eventRegistrations/'.$registration->public_id.'/completion', headers: KeysAlone::headers($made))->assertJsonPath('error.code', 'ownRegistration');

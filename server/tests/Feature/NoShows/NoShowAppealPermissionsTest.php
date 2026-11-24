@@ -48,7 +48,7 @@ final class NoShowAppealPermissionsTest extends NoShowAppealsTestCase
     {
         [$person, $missed] = $this->missedOne();
         [, $maker] = $this->signedIn([Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace, Permission::ReportsReportRunExportPersonalData, Permission::EventsRegistrationBlockView, Permission::EventsNoShowAppealView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView]);
-        $text = (string) $this->callOperationFromRead('POST', '/api/v1/integrationKeys', $this->keyBody([Permission::EventsRegistrationBlockView, Permission::EventsNoShowAppealView->value, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView->value, Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView->value]), $maker)->assertStatus(201)->json('key');
+        $text = (string) $this->callOperationFromRead('POST', '/api/v1/integrationKeys', $this->keyBody([Permission::EventsRegistrationBlockView->value, Permission::EventsNoShowAppealView->value, Permission::MembersPersonView->value, Permission::MembersPersonPhotoView->value, Permission::MembersPrivatePhotoView->value, Permission::EventsEventPurchaseView->value, Permission::EventsEventRegistrationView->value, Permission::EventsEventWaitlistEntryView->value]), $maker)->assertStatus(201)->json('key');
         $asKey = ['MH-Integration-Key' => $text];
         $this->assertContains($this->appeal($missed, $asKey)->status(), [401, 403]);
 
@@ -86,11 +86,11 @@ final class NoShowAppealPermissionsTest extends NoShowAppealsTestCase
         $this->appeal($other, $this->signedIn(person: $second)[1])->assertStatus(201);
         $own = $this->signedIn(person: $person)[1];
 
-        $this->readAppeal($appeal, $own)->assertStatus(403)->assertJsonPath('error.permission', 'events.registrationBlock.view');
-        $this->declineAppeal($appeal, $own)->assertStatus(403)->assertJsonPath('error.permission', 'events.registrationBlock.decide');
+        $this->readAppeal($appeal, $own)->assertStatus(403)->assertJsonPath('error.permission', 'events.noShowAppeal.view');
+        $this->declineAppeal($appeal, $own)->assertStatus(403)->assertJsonPath('error.permission', 'events.noShowAppeal.decline');
         $events = $this->holding(StartingRoles::EVENTS);
         $this->readAppeal($appeal, $events)->assertStatus(200)->assertJsonPath('status', 'pending')->assertHeader('Cache-Control', 'no-store');
-        $this->declineAppeal($appeal, $events)->assertStatus(403)->assertJsonPath('error.permission', 'events.registrationBlock.decide');
+        $this->declineAppeal($appeal, $events)->assertStatus(403)->assertJsonPath('error.permission', 'events.noShowAppeal.decline');
         $this->declineAppeal($appeal, $this->reader())->assertStatus(403);
         $this->assertNull($this->appealOf($missed)->declined_at);
 

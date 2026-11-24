@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Support\IntegrationKeys;
 
-use App\Enums\Catalogue\Area;
-use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Models\Permissions\RoleGrant;
 use App\Services\IntegrationKeys\IntegrationKeyService;
@@ -13,7 +11,6 @@ use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
 use App\Support\ActedBy;
 use App\Support\IntegrationKeys\MadeKey;
-use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\RoleDefinition;
 use Database\Fixtures\PersonFixture;
 use Illuminate\Contracts\Foundation\Application;
@@ -38,24 +35,8 @@ final class KeysAlone
     public static function make(Application $app, PersonFixture $people, array $permissions): MadeKey
     {
         $maker = $people->person();
-        $levels = [];
-        foreach (Area::cases() as $area) {
-            $levels[$area->value] = Level::None;
-        }
-        $apart = [];
-        foreach ([Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace, ...$permissions] as $permission) {
-            $level = $permission->level();
-            if ($level === null) {
-                $apart[] = $permission;
-
-                continue;
-            }
-            $area = $permission->area()->value;
-            if (! $levels[$area]->includes($level)) {
-                $levels[$area] = $level;
-            }
-        }
-        $role = $app->make(RoleService::class)->create(new RoleDefinition('Key maker '.bin2hex(random_bytes(6)), new AreaLevels($levels), $apart));
+        $held = [Permission::SystemIntegrationKeyCreate, ...array_filter($permissions, static fn (Permission $permission): bool => $permission !== Permission::SystemIntegrationKeyCreate)];
+        $role = $app->make(RoleService::class)->create(new RoleDefinition('Key maker '.bin2hex(random_bytes(6)), $held));
         if (! $app->make(RoleGrantService::class)->give($maker, $role, null, ActedBy::system()) instanceof RoleGrant) {
             throw new \LogicException('The maker is given the role.');
         }

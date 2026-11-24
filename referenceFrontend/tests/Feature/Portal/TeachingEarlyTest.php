@@ -125,7 +125,7 @@ final class TeachingEarlyTest extends PortalTestCase
         $nextStart = '/api/v1/eventMeetings/'.A::id(self::CLASS_WORD.'m1').'/timeEntries/'.$this->personId.'/start';
         $this->api->answer('POST', $this->checkIns(), 201, self::checkInAnswer('amy', 'Amy Arrived'));
         $this->api->answer('POST', '/api/v1/eventMeetings/'.A::id(self::CLASS_WORD.'m0').'/timeEntries/'.$this->personId.'/start', 200, $this->entry('11:58'));
-        $this->api->answer('PUT', $nextStart, 409, A::refusal('tooEarly', 'This class starts Friday, December 11 at 6:00 pm. Start it anyway?'));
+        $this->api->answer('POST', $nextStart, 409, A::refusal('tooEarly', 'This class starts Friday, December 11 at 6:00 pm. Start it anyway?'));
         $other = '/api/v1/events/'.A::id('otherClass').'/checkIns';
         $this->api->answer('POST', $other, 409, A::refusal('tooEarly', self::CHECK_IN_WORDS));
 
@@ -136,7 +136,7 @@ final class TeachingEarlyTest extends PortalTestCase
         $this->from($next)->post($next.'/registrations/'.A::id('bob').'/checkIn', ['idempotencyKey' => str_repeat('b', 32)])->assertRedirect($next);
         $this->from($next)->put($next.'/start')->assertRedirect($next);
         $this->assertSame(['meetingId' => A::id(self::CLASS_WORD.'m1'), 'eventRegistrationId' => A::id('bob')], $this->api->callsTo('POST', $this->checkIns())[1]['body'], 'The next meeting is asked again.');
-        $this->assertSame([], $this->api->callsTo('PUT', $nextStart)[0]['body']);
+        $this->assertSame([], $this->api->callsTo('POST', $nextStart)[0]['body']);
 
         $otherCard = 'http://localhost/portal/teaching/'.A::id('otherClass').'/meetings/'.A::id('otherClassm0');
         $this->from($otherCard)->post($otherCard.'/registrations/'.A::id('cat').'/checkIn', ['idempotencyKey' => str_repeat('c', 32)])->assertRedirect($otherCard);
@@ -157,18 +157,18 @@ final class TeachingEarlyTest extends PortalTestCase
     public function test_start_class_too_early_opens_the_box_with_start_class_and_its_confirmed_press_is_remembered_for_the_check_ins(): void
     {
         $start = '/api/v1/eventMeetings/'.A::id(self::CLASS_WORD.'m0').'/timeEntries/'.$this->personId.'/start';
-        $this->api->answer('PUT', $start, 409, A::refusal('tooEarly', 'This class starts Friday, December 4 at 6:00 pm. Start it anyway?'));
-        $this->api->answer('PUT', $start, 200, $this->entry('11:58'));
+        $this->api->answer('POST', $start, 409, A::refusal('tooEarly', 'This class starts Friday, December 4 at 6:00 pm. Start it anyway?'));
+        $this->api->answer('POST', $start, 200, $this->entry('11:58'));
         $this->api->answer('POST', $this->checkIns(), 201, self::checkInAnswer('amy', 'Amy Arrived'));
 
         $this->from(self::card())->put(self::card().'/start')->assertRedirect(self::card());
-        $this->assertSame([], $this->api->callsTo('PUT', $start)[0]['body']);
+        $this->assertSame([], $this->api->callsTo('POST', $start)[0]['body']);
         $html = (string) $this->get(self::card())->assertOk()->getContent();
         $this->assertStringContainsString('Start it anyway?', $html);
         $this->assertMatchesRegularExpression('#<form class="mh-modal__form" method="post" action="'.preg_quote(self::card(), '#').'/start" data-mh-target="'.ShowTeachingCard::TIME.'" >.*?name="_method" value="PUT".*?name="allowEarly" value="1".*?<button type="submit" class="btn btn-primary">Start class</button>#s', $html);
 
         $this->from(self::card())->put(self::card().'/start', ['allowEarly' => '1'])->assertRedirect(self::card());
-        $this->assertSame(['allowEarly' => true], $this->api->callsTo('PUT', $start)[1]['body']);
+        $this->assertSame(['allowEarly' => true], $this->api->callsTo('POST', $start)[1]['body']);
         $this->from(self::card())->post(self::person('amy').'/checkIn', ['idempotencyKey' => str_repeat('a', 32)])->assertRedirect(self::card());
         $this->assertTrue($this->api->callsTo('POST', $this->checkIns())[0]['body']['allowEarly'] ?? false);
     }
@@ -188,6 +188,7 @@ final class TeachingEarlyTest extends PortalTestCase
         $ended = $this->now->modify('-4 days')->setTime(18, 0);
         $closed = $this->taught('closedClass', 'Closed class', $ended, ['teachingClosedAt' => $ended->modify('+3 days')->setTime(20, 0)->format(C::MOMENT)]);
         $closed['yours']['mayTakeAttendance'] = false;
+        $closed['yours']['maySubmitAttendance'] = false;
         $this->api->answer('GET', '/api/v1/events', 200, A::list([$closed]));
         $this->api->answer('GET', '/api/v1/events', 200, A::list([]));
 
@@ -225,7 +226,7 @@ final class TeachingEarlyTest extends PortalTestCase
         return ['etag' => '"r6d561c7278942078c659217badefff1f"', ...C::event($word, $title, $starts, [
             'etag' => '"rc1a104d1dc263dbd6ae2a8a8906257ca"',
             'priceFor' => 'member',
-            'yours' => ['registration' => null, 'mayRegister' => false, 'missing' => null, 'toSign' => [], 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'maySetLinks' => false, 'mayTakeAttendance' => true],
+            'yours' => ['registration' => null, 'mayRegister' => false, 'missing' => null, 'toSign' => [], 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'maySetLinks' => false, 'mayTakeAttendance' => true, 'maySubmitAttendance' => true],
             'instructors' => [['id' => $this->personId, 'etag' => '"rc4c254e34c9ed71a449e82a043c0f660"', 'name' => 'Sample Member', 'hasPhoto' => false]],
             'registeredCount' => 2,
         ]), ...$fields];

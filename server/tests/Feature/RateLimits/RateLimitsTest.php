@@ -112,9 +112,11 @@ final class RateLimitsTest extends RateLimitsTestCase
     {
         $this->settings->set(RateLimitSettings::perSource(RateLimitClass::Admin), 1);
         [$personId, $as] = $this->person();
-        $this->permissions->hold($personId, Permission::SystemRateLimitView);
+        $this->permissions->hold($personId, Permission::SystemBlockedAddressView);
+        $this->permissions->hold($personId, Permission::SystemSecurityEventView);
         [$otherId, $other] = $this->person();
-        $this->permissions->hold($otherId, Permission::SystemRateLimitView);
+        $this->permissions->hold($otherId, Permission::SystemBlockedAddressView);
+        $this->permissions->hold($otherId, Permission::SystemSecurityEventView);
 
         $this->withServerVariables(['REMOTE_ADDR' => $this->ownAddress()]);
         $this->callOperation('GET', '/api/v1/blockedAddresses', headers: $as)->assertStatus(200);
@@ -157,7 +159,8 @@ final class RateLimitsTest extends RateLimitsTestCase
         $this->assertSame('address', $row->counted_by);
 
         [$adminId, $admin] = $this->person();
-        $this->permissions->hold($adminId, Permission::SystemRateLimitView);
+        $this->permissions->hold($adminId, Permission::SystemBlockedAddressView);
+        $this->permissions->hold($adminId, Permission::SystemSecurityEventView);
         $this->withServerVariables(['REMOTE_ADDR' => $this->ownAddress()]);
         $hits = $this->callOperation('GET', '/api/v1/rateLimitHits?rateLimitClass=publicReading&limit=200', headers: $admin)->assertStatus(200);
         $mine = array_values(array_filter((array) $hits->json('items'), static fn (mixed $hit): bool => is_array($hit) && $hit['subject'] === $address));
@@ -212,7 +215,8 @@ final class RateLimitsTest extends RateLimitsTestCase
     {
         $this->settings->set(RateLimitSettings::FRONT_ADDRESS_HEADER, 'X-Test-Front');
         [$adminId, $as] = $this->person();
-        $this->permissions->hold($adminId, Permission::SystemAddressBlock);
+        $this->permissions->hold($adminId, Permission::SystemBlockedAddressCreate);
+        $this->permissions->hold($adminId, Permission::SystemBlockedAddressDelete);
         $blocked = $this->ownAddress();
         $this->callOperation('POST', '/api/v1/blockedAddresses', ['range' => $blocked, 'reason' => 'Abuse.'], $as)->assertStatus(201);
         $this->withServerVariables(['REMOTE_ADDR' => 'unix:', 'MH_LISTENER' => 'connector', 'HTTP_X_FORWARDED_PROTO' => 'https']);
@@ -225,10 +229,12 @@ final class RateLimitsTest extends RateLimitsTestCase
     {
         $this->settings->set(RateLimitSettings::perSource(RateLimitClass::Admin), 1);
         $keyId = $this->ids->next();
-        $this->permissions->hold($keyId, Permission::SystemRateLimitView);
+        $this->permissions->hold($keyId, Permission::SystemBlockedAddressView);
+        $this->permissions->hold($keyId, Permission::SystemSecurityEventView);
         $this->callers->accept('key', new Caller(CredentialType::IntegrationKey, integrationKeyId: $keyId));
         $otherId = $this->ids->next();
-        $this->permissions->hold($otherId, Permission::SystemRateLimitView);
+        $this->permissions->hold($otherId, Permission::SystemBlockedAddressView);
+        $this->permissions->hold($otherId, Permission::SystemSecurityEventView);
         $this->callers->accept('otherKey', new Caller(CredentialType::IntegrationKey, integrationKeyId: $otherId));
         $address = $this->ownAddress();
 

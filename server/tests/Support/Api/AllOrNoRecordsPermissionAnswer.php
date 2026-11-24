@@ -11,6 +11,8 @@ use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
 use App\Support\PublicId;
 use App\Support\Refusal;
+use Tests\Support\Permissions\AnswersEachKey;
+use Tests\Support\Permissions\AnswersOneKey;
 
 /**
  * A permission function that lets any caller use any operation, and reaches either every record or none:
@@ -18,8 +20,10 @@ use App\Support\Refusal;
  * seen; not reaching, every record is not found, nothing is held for every record and nothing is seen. An
  * operation that asks of each record it answers then answers all it holds, or none.
  */
-final readonly class AllOrNoRecordsPermissionAnswer implements PermissionAnswer
+final readonly class AllOrNoRecordsPermissionAnswer implements AnswersOneKey, PermissionAnswer
 {
+    use AnswersEachKey;
+
     /**
      * @param  bool  $reaches  Whether every record is reached, or none.
      */
@@ -32,7 +36,7 @@ final readonly class AllOrNoRecordsPermissionAnswer implements PermissionAnswer
      * @param  Permission  $permission  The permission.
      */
     #[\Override]
-    public function forOperation(Caller $caller, Permission $permission): true|Refusal
+    public function operationAnswer(Caller $caller, Permission $permission): true|Refusal
     {
         return true;
     }
@@ -45,7 +49,7 @@ final readonly class AllOrNoRecordsPermissionAnswer implements PermissionAnswer
      * @param  object  $record  The record.
      */
     #[\Override]
-    public function forRecord(Caller $caller, Permission $permission, object $record): true|Refusal
+    public function recordAnswer(Caller $caller, Permission $permission, object $record): true|Refusal
     {
         return $this->reaches ? true : StandardRefusals::notFound();
     }

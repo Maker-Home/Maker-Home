@@ -40,10 +40,10 @@ final class CrossingDocumentLocks implements DocumentLocks
      *
      * @param  Document  $document  The document.
      * @param  ?Caller  $caller  Who is calling.
-     * @param  Permission  $permission  The permission the operation declares.
+     * @param  Permission|list<Permission>  $permission  The permission the operation declares, or its every-record key and mine twin.
      */
     #[\Override]
-    public function lockToWrite(Document $document, ?Caller $caller, Permission $permission): Document|Refusal
+    public function lockToWrite(Document $document, ?Caller $caller, Permission|array $permission): Document|Refusal
     {
         if ($this->crossing !== null && $caller !== null) {
             $crossing = $this->crossing;

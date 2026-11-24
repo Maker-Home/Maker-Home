@@ -10,9 +10,7 @@ use App\Contracts\People\PersonRecords;
 use App\Contracts\People\SignInAddresses;
 use App\Contracts\People\Suspensions;
 use App\Contracts\Permissions\SystemAdmins;
-use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\HookName;
-use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Notifications\Audience;
@@ -45,7 +43,6 @@ use App\Support\Notifications\SecurityNotices;
 use App\Support\Notifications\SharedPlace;
 use App\Support\Notifications\Wording;
 use App\Support\People\DetailsChange;
-use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\RoleDefinition;
 use App\Support\Permissions\StartingRoles;
 use App\Support\Refusal;
@@ -211,11 +208,11 @@ final class NoticeReceiversTest extends NotificationsTestCase
         $board = (new Role)->newQuery()->where('starting_key', 'boardMember')->firstOrFail();
         $roles = $this->app->make(RoleService::class);
         $name = $board->name;
-        $this->assertInstanceOf(Role::class, $roles->change($board, 'Trustees '.$this->ids->next()->value, null, null, ActedBy::system()));
+        $this->assertInstanceOf(Role::class, $roles->change($board, 'Trustees '.$this->ids->next()->value, null, ActedBy::system()));
         try {
             $this->listen($this->hook(HookName::RoleGranted, ['personId' => $this->people->person()->public_id, 'carriesGlobalAdmin' => true]));
         } finally {
-            $this->assertInstanceOf(Role::class, $roles->change($board->refresh(), $name, null, null, ActedBy::system()));
+            $this->assertInstanceOf(Role::class, $roles->change($board->refresh(), $name, null, ActedBy::system()));
         }
 
         $this->assertSame(['board.systemAdminMade'], array_map(static fn (Message $message): ?string => $message->notification_key, $this->boardMessages($boardMember)), 'The board is found by its key, not its name.');
@@ -326,13 +323,13 @@ final class NoticeReceiversTest extends NotificationsTestCase
         $board = (new Role)->newQuery()->where('starting_key', StartingRoles::keyOf(StartingRoles::BOARD))->whereNull('retired_at')->firstOrFail();
         $roles = $this->app->make(RoleService::class);
         $impostor = $this->knownPerson();
-        $named = $roles->create(new RoleDefinition(StartingRoles::BOARD, new AreaLevels(array_fill_keys(array_map(static fn (Area $area): string => $area->value, Area::cases()), Level::None)), []));
+        $named = $roles->create(new RoleDefinition(StartingRoles::BOARD, []));
         $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($impostor, $named, null, ActedBy::system()));
-        $this->assertInstanceOf(Role::class, DB::transaction(static fn (): mixed => $roles->change($board, 'Renamed board '.bin2hex(random_bytes(3)), null, null, ActedBy::system())));
+        $this->assertInstanceOf(Role::class, DB::transaction(static fn (): mixed => $roles->change($board, 'Renamed board '.bin2hex(random_bytes(3)), null, ActedBy::system())));
         try {
             $this->listen($this->hook(HookName::PluginChanged, ['pluginId' => $this->ids->next()->value, 'keysChanged' => true], causedBy: $this->people->person()));
         } finally {
-            DB::transaction(static fn (): mixed => $roles->change($board, StartingRoles::BOARD, null, null, ActedBy::system()));
+            DB::transaction(static fn (): mixed => $roles->change($board, StartingRoles::BOARD, null, ActedBy::system()));
             DB::transaction(static fn (): mixed => $roles->retire($named, ActedBy::system()));
         }
 
@@ -462,7 +459,7 @@ final class NoticeReceiversTest extends NotificationsTestCase
         $board = (new Role)->newQuery()->where('starting_key', StartingRoles::keyOf(StartingRoles::BOARD))->whereNull('retired_at')->firstOrFail();
         $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($unconfirmed, $board, null, ActedBy::system()));
         $name = 'Sample keyholders '.bin2hex(random_bytes(3));
-        $role = DB::transaction(fn (): Role => $this->app->make(RoleService::class)->create(new RoleDefinition($name, new AreaLevels(array_fill_keys(array_map(static fn (Area $area): string => $area->value, Area::cases()), Level::None)), [])));
+        $role = DB::transaction(fn (): Role => $this->app->make(RoleService::class)->create(new RoleDefinition($name, [])));
 
         $this->listen($this->hook(HookName::RoleGranted, ['personId' => $this->people->person()->public_id, 'roleId' => $role->public_id, 'carriesGlobalAdmin' => true]));
 
@@ -519,7 +516,7 @@ final class NoticeReceiversTest extends NotificationsTestCase
         $this->transport();
         $boardMember = $this->boardMember();
         $name = 'Sample keyholders '.bin2hex(random_bytes(3));
-        $role = DB::transaction(fn (): Role => $this->app->make(RoleService::class)->create(new RoleDefinition($name, new AreaLevels(array_fill_keys(array_map(static fn (Area $area): string => $area->value, Area::cases()), Level::None)), [])));
+        $role = DB::transaction(fn (): Role => $this->app->make(RoleService::class)->create(new RoleDefinition($name, [])));
 
         $this->listen($this->hook(HookName::RoleGranted, ['personId' => $this->people->person(name: 'Sample New Admin')->public_id, 'roleId' => $role->public_id, 'carriesGlobalAdmin' => true]));
 

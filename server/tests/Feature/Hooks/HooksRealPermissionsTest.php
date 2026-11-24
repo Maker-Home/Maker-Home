@@ -11,7 +11,6 @@ use App\Contracts\Hooks\OutboundHttp;
 use App\Contracts\ReauthenticationVerifier;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\HookName;
-use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Http\Requests\Hooks\AddWebhookSubscriptionRequest;
 use App\Http\Requests\Hooks\ChangeWebhookSubscriptionRequest;
@@ -27,7 +26,7 @@ use App\Services\Permissions\RoleService;
 use App\Services\SignIn\SigningKeys;
 use App\Support\ActedBy;
 use App\Support\Hooks\HookQueue;
-use App\Support\Permissions\AreaLevels;
+use App\Support\Permissions\GivenPermissions;
 use App\Support\Permissions\RoleDefinition;
 use App\Support\PublicIdGenerator;
 use Database\Fixtures\CallerFixture;
@@ -108,10 +107,10 @@ final class HooksRealPermissionsTest extends ApiTestCase
         return $response;
     }
 
-    public function test_a_role_in_the_system_area_reaches_the_subscription_operations_at_its_level_and_no_further(): void
+    public function test_a_role_reaches_the_subscription_operations_its_permissions_give_and_no_further(): void
     {
-        $manager = $this->withRole(Level::Manage);
-        $viewer = $this->withRole(Level::View);
+        $manager = $this->withRole(self::systemPermissions());
+        $viewer = $this->withRole([Permission::SystemWebhookSubscriptionView, Permission::SystemWebhookDeliveryView]);
         $nobody = $this->callers->signedIn()['headers'];
 
         $added = $this->callOperation('POST', '/api/v1/webhookSubscriptions', ['address' => $this->listener, 'hooks' => ['role.granted'], 'carriesPersonalData' => false], $manager);
@@ -132,7 +131,7 @@ final class HooksRealPermissionsTest extends ApiTestCase
 
     public function test_a_delivery_replayed_twice_with_the_same_idempotency_key_is_queued_once(): void
     {
-        $manager = $this->withRole(Level::Manage);
+        $manager = $this->withRole(self::systemPermissions());
         $id = (string) $this->callOperation('POST', '/api/v1/webhookSubscriptions', ['address' => $this->listener, 'hooks' => ['role.ended'], 'carriesPersonalData' => false], $manager)->assertStatus(201)->json('webhookSubscription.id');
         $personId = $this->ids->next()->value;
         $this->app->make(ActorContext::class)->actingAs(FakeActorContext::person(), fn (): bool => DB::transaction(function () use ($personId): bool {
@@ -155,8 +154,8 @@ final class HooksRealPermissionsTest extends ApiTestCase
 
     public function test_a_role_reaches_the_delivery_operations_and_a_key_may_replay_a_delivery_and_never_manage_a_subscription(): void
     {
-        $manager = $this->withRole(Level::Manage);
-        $viewer = $this->withRole(Level::View);
+        $manager = $this->withRole(self::systemPermissions());
+        $viewer = $this->withRole([Permission::SystemWebhookSubscriptionView, Permission::SystemWebhookDeliveryView]);
         $id = (string) $this->callOperation('POST', '/api/v1/webhookSubscriptions', ['address' => $this->listener, 'hooks' => ['role.ended'], 'carriesPersonalData' => false], $manager)->assertStatus(201)->json('webhookSubscription.id');
         $personId = $this->ids->next()->value;
         $this->app->make(ActorContext::class)->actingAs(FakeActorContext::person(), fn (): bool => DB::transaction(function () use ($personId): bool {
@@ -176,7 +175,7 @@ final class HooksRealPermissionsTest extends ApiTestCase
         $this->callOperation('POST', '/api/v1/webhookDeliveries/'.$deliveryId.'/replay', headers: $manager)->assertStatus(202)->assertJsonPath('state', 'waiting');
 
         // The delivery log reads personal data, so a key to it comes from a holder of the export permission, with an end (PRM-12).
-        $replayKey = $this->makeKey($this->withRole(Level::Manage, [Permission::ReportsReportRunExportPersonalData]), ['system.webhookDelivery.replay']);
+        $replayKey = $this->makeKey($this->withRole([...self::systemPermissions(), Permission::ReportsReportRunExportPersonalData]), ['system.webhookDelivery.replay']);
         $viewKey = $this->makeKey($manager, ['system.webhookSubscription.view']);
         $this->app->make(WebhookSender::class)->attempt($deliveryId, 1);
         $this->callOperation('POST', '/api/v1/webhookDeliveries/'.$deliveryId.'/replay', headers: $replayKey)->assertStatus(202);
@@ -187,21 +186,16 @@ final class HooksRealPermissionsTest extends ApiTestCase
     }
 
     /**
-     * A person signed in with a token and a second factor just given, holding a role of this test's own:
-     * the system area at the level given and every other area at none.
+     * A person signed in with a token and a second factor just given, holding a role of this test's own with
+     * exactly the permissions given.
      *
-     * @param  Level  $system  The level in the system area.
-     * @param  list<Permission>  $apart  The role's permissions apart.
+     * @param  list<Permission>  $permissions  The role's permissions.
      * @return array<string, string> The header that names them.
      */
-    private function withRole(Level $system, array $apart = []): array
+    private function withRole(array $permissions): array
     {
         $signedIn = $this->callers->admin();
-        $levels = [];
-        foreach (Area::cases() as $area) {
-            $levels[$area->value] = $area === Area::System ? $system : Level::None;
-        }
-        $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Role '.$this->ids->next()->value, new AreaLevels($levels), $apart));
+        $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Role '.$this->ids->next()->value, $permissions));
         $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($signedIn['person'], $role, null, ActedBy::system()));
 
         return $signedIn['headers'];
@@ -220,5 +214,15 @@ final class HooksRealPermissionsTest extends ApiTestCase
         $this->assertSame(201, $response->getStatusCode(), (string) $response->getContent());
 
         return ['MH-Integration-Key' => (string) $response->json('key')];
+    }
+
+    /**
+     * Every permission of the system area a role may be given.
+     *
+     * @return list<Permission>
+     */
+    private static function systemPermissions(): array
+    {
+        return array_values(array_filter(GivenPermissions::givenByAnyRole(), static fn (Permission $permission): bool => $permission->area() === Area::System && ! in_array($permission, [Permission::SystemGlobalAdmin, Permission::SystemCallerAddressState, Permission::SystemSignInPass], true)));
     }
 }

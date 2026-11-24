@@ -5,17 +5,10 @@ declare(strict_types=1);
 namespace Tests\Feature\SignIn;
 
 use App\Enums\Catalogue\Area;
-use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Models\People\Person;
-use App\Models\Permissions\RoleGrant;
 use App\Models\SignIn\SignInSession;
-use App\Services\Permissions\RoleGrantService;
-use App\Services\Permissions\RoleService;
 use App\Services\SignIn\PersonalTokenService;
-use App\Support\ActedBy;
-use App\Support\Permissions\AreaLevels;
-use App\Support\Permissions\RoleDefinition;
 use Database\Fixtures\PersonFixture;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
@@ -24,7 +17,7 @@ use Tests\Feature\IntegrationKeys\IntegrationKeysTestCase;
 
 /**
  * The list of every personal token (docs/design.md API-18, SEC-10, SEC-21, PRM-12, PRM-15): a caller who
- * holds `members.signIn.revoke` apart from any one person is given every live token of the people whose
+ * holds `members.personalToken.delete` apart from any one person is given every live token of the people whose
  * sign-in they are shown, the newest first, each with its person, and never a token's secret. A token
  * ended or revoked is left out; `personId` keeps to one person. A role that carries the permission and not
  * the sight of other people's sign-ins gives its holder only their own tokens, left out before the list is
@@ -128,7 +121,7 @@ final class ListAllPersonalTokensTest extends IntegrationKeysTestCase
     {
         ['payer' => $payer, 'adult' => $adult, 'minor' => $minor] = $this->app->make(PersonFixture::class)->household();
         foreach ([$payer, $adult] as $holder) {
-            $this->giveRole($holder, [Permission::MembersPersonalTokenDelete, Permission::MembersPersonalTokenView, Permission::MembersSignInSessionDelete, Permission::MembersSignInSessionView]);
+            $this->grantPermissions($holder, [Permission::MembersPersonalTokenDelete, Permission::MembersPersonalTokenView, Permission::MembersSignInSessionDelete, Permission::MembersSignInSessionView]);
         }
         $callers = [
             'a guardian' => [$payer, $minor],
@@ -147,7 +140,7 @@ final class ListAllPersonalTokensTest extends IntegrationKeysTestCase
     public function test_a_caller_without_the_permission_apart_from_any_person_is_refused(): void
     {
         $this->callers->withPersonalToken();
-        $manager = $this->admin([Area::Members->value => Level::Manage, Area::System->value => Level::Manage]);
+        $manager = $this->admin(self::everyPermissionOf([Area::Members, Area::System], except: [Permission::MembersPersonalTokenDelete, Permission::MembersPersonalTokenView, Permission::MembersSignInSessionDelete, Permission::MembersSignInSessionView]));
         $member = $this->callers->signedIn();
         $this->callers->withPersonalToken($member['person']);
 
@@ -166,9 +159,9 @@ final class ListAllPersonalTokensTest extends IntegrationKeysTestCase
 
     public function test_a_personal_token_is_given_what_its_person_is_and_a_key_what_its_permissions_give(): void
     {
-        $global = $this->admin(apart: [Permission::SystemGlobalAdmin]);
-        $seeing = $this->makeKey($global['headers'], [Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView->value, Permission::MembersPersonalTokenDelete, Permission::MembersPersonalTokenView, Permission::MembersSignInSessionDelete, Permission::MembersSignInSessionView->value], ['expiresAt' => now()->addDay()->utc()->format('Y-m-d\TH:i:s\Z')]);
-        $blind = $this->makeKey($global['headers'], [Permission::MembersPersonalTokenDelete, Permission::MembersPersonalTokenView, Permission::MembersSignInSessionDelete, Permission::MembersSignInSessionView->value], ['expiresAt' => now()->addDay()->utc()->format('Y-m-d\TH:i:s\Z')]);
+        $global = $this->admin([Permission::SystemGlobalAdmin]);
+        $seeing = $this->makeKey($global['headers'], [Permission::MembersPersonView->value, Permission::MembersPersonPhotoView->value, Permission::MembersPrivatePhotoView->value, Permission::MembersPersonalTokenDelete->value, Permission::MembersPersonalTokenView->value, Permission::MembersSignInSessionDelete->value, Permission::MembersSignInSessionView->value], ['expiresAt' => now()->addDay()->utc()->format('Y-m-d\TH:i:s\Z')]);
+        $blind = $this->makeKey($global['headers'], [Permission::MembersPersonalTokenDelete->value, Permission::MembersPersonalTokenView->value, Permission::MembersSignInSessionDelete->value, Permission::MembersSignInSessionView->value], ['expiresAt' => now()->addDay()->utc()->format('Y-m-d\TH:i:s\Z')]);
         $revoker = $this->revoker();
         $adminsToken = $this->callers->withPersonalToken($revoker['person']);
         $target = $this->callers->withPersonalToken();
@@ -186,7 +179,7 @@ final class ListAllPersonalTokensTest extends IntegrationKeysTestCase
             $made = $this->callers->withPersonalToken();
             $this->callOperation('GET', '/api/v1/tokens/current', headers: $made['headers'])->assertStatus(200);
         }
-        $global = $this->admin(apart: [Permission::SystemGlobalAdmin]);
+        $global = $this->admin([Permission::SystemGlobalAdmin]);
 
         $statements = [];
         foreach ([1, 20] as $limit) {
@@ -213,38 +206,22 @@ final class ListAllPersonalTokensTest extends IntegrationKeysTestCase
      */
     private function revoker(): array
     {
-        return $this->admin([Area::Members->value => Level::View, Area::System->value => Level::View], [Permission::MembersPersonalTokenDelete, Permission::MembersPersonalTokenView, Permission::MembersSignInSessionDelete, Permission::MembersSignInSessionView]);
+        return $this->admin([Permission::MembersPersonView, Permission::MembersPersonalTokenDelete, Permission::MembersPersonalTokenView, Permission::MembersSignInSessionDelete, Permission::MembersSignInSessionView]);
     }
 
     /**
      * A person signed in with their second factor live, holding a role of this test's own that carries the
-     * permissions apart given and every area at none.
+     * permissions given.
      *
-     * @param  list<Permission>  $apart  The role's permissions apart.
+     * @param  list<Permission>  $apart  The role's permissions.
      * @return array{person: Person, headers: array<string, string>}
      */
     private function signedInWithRole(array $apart): array
     {
         $signedIn = $this->callers->signedIn();
-        $this->giveRole($signedIn['person'], $apart);
+        $this->grantPermissions($signedIn['person'], $apart);
 
         return ['person' => $signedIn['person'], 'headers' => $signedIn['headers']];
-    }
-
-    /**
-     * Give a person a role of this test's own, every area at none, carrying the permissions apart given.
-     *
-     * @param  Person  $person  Who holds it.
-     * @param  list<Permission>  $apart  The role's permissions apart.
-     */
-    private function giveRole(Person $person, array $apart): void
-    {
-        $levels = [];
-        foreach (Area::cases() as $area) {
-            $levels[$area->value] = Level::None;
-        }
-        $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Role '.$this->ids->next()->value, new AreaLevels($levels), $apart));
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($person, $role, null, ActedBy::system()));
     }
 
     /**

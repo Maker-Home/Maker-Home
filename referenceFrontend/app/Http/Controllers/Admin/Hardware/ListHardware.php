@@ -7,7 +7,6 @@ namespace App\Http\Controllers\Admin\Hardware;
 use App\ApiClient\ApiClient;
 use App\ApiClient\Hardware;
 use App\ApiClient\HardwareRelease;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
@@ -26,10 +25,10 @@ use Psr\Clock\ClockInterface;
  * it was last seen, its version, its screen and its demonstration. The pieces are read from `listHardware` a page at a
  * time, up to {@see HardwareReads::MOST_PAGES} pages; the page says so where more were left unread. While the page is
  * open, public/assets/parts.js reads it again every {@see READ_AGAIN_SECONDS} seconds, through this frontend, and
- * puts the new table in place of the old. For a person who may manage hardware, each piece is given its
+ * puts the new table in place of the old. Where the person may make each call, each piece is given its
  * screen, put in a demonstration and retired here, and a piece is added; each of those acts in place: its
  * answer redraws the list ({@see LIST}). A piece's key is made here too (Set up), replaced and revoked,
- * which asks the permission to manage API keys besides (HW-4). Set up and Replace key each answer with
+ * each drawn where the person may make that call of the key (HW-4). Set up and Replace key each answer with
  * the key shown once, on a page of their own; Revoke key's modal redraws the list. Making a device's key
  * names the building network, which the server refuses while the setting {@see BUILDING_NETWORK} is
  * empty: where the person may read settings and a piece is offered Set up, the setting is read, and Set up
@@ -90,7 +89,7 @@ final readonly class ListHardware
      * @param  HardwareReads  $reads  The pieces and the releases.
      * @param  AdminAnswers  $answers  The page when the API refuses.
      * @param  RefusalsForPeople  $refusals  A refused read of the releases, as the card says it.
-     * @param  CurrentPerson  $access  Whether the person may manage hardware, manage API keys and read settings.
+     * @param  CurrentPerson  $access  Whether the person may make the calls the page makes.
      * @param  ClockInterface  $clock  Now, for how long ago each piece was last seen.
      * @param  Factory  $views  Blade.
      */
@@ -122,8 +121,7 @@ final readonly class ListHardware
             'releases' => $releases instanceof Refusal ? $this->refusals->forPerson($releases, 'listHardwareReleases') : $releases,
             'updateAllOffered' => ! $releases instanceof Refusal && array_filter($releases, static fn (HardwareRelease $release): bool => $release->inUse) !== [],
             'now' => $this->clock->now(),
-            'mayManage' => $this->access->holds(PermissionKey::AccessHardwareManage),
-            'mayManageKeys' => $this->access->holds(PermissionKey::SystemIntegrationKeyManage),
+            'mayUpload' => $this->access->mayCall('uploadHardwareRelease'),
             'buildingNetworkEmpty' => $this->buildingNetworkEmpty($hardware),
             'readAgain' => self::READ_AGAIN_SECONDS,
         ])->render());
@@ -138,7 +136,7 @@ final readonly class ListHardware
      */
     private function buildingNetworkEmpty(array $hardware): bool
     {
-        if (! $this->access->holds(PermissionKey::SystemSettingView) || array_filter($hardware, HardwareWords::mayBeSetUp(...)) === []) {
+        if (! $this->access->mayCall('readSetting') || array_filter($hardware, HardwareWords::mayBeSetUp(...)) === []) {
             return false;
         }
         $setting = $this->api->readSetting(self::BUILDING_NETWORK);

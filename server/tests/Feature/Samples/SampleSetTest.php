@@ -15,9 +15,7 @@ use App\Contracts\SignIn\SignInSessions;
 use App\Enums\Access\AccessCredentialType;
 use App\Enums\ActorOrigin;
 use App\Enums\ActorType;
-use App\Enums\Catalogue\Area as PermissionArea;
 use App\Enums\Catalogue\HardwareType;
-use App\Enums\Catalogue\Permission;
 use App\Enums\CredentialType;
 use App\Enums\EventGround\AgeLine;
 use App\Enums\Events\EventState;
@@ -283,15 +281,10 @@ final class SampleSetTest extends ApiTestCase
         $course = DB::table('courses')->where('name', SampleSetWords::COURSES[CertificationSamples::ORIENTATION_COURSE][0])->sole();
         $certification = DB::table('certifications')->where('id', $course->instructor_certification_id)->sole();
         $guide = $this->person(SampleRoster::people()[CertificationSamples::GUIDE]->firstName);
-        $levels = [];
-        foreach (PermissionArea::cases() as $area) {
-            $levels[$area->value] = $certification->{$area->value.'_level'};
-        }
 
         $this->assertSame(['notCompleted', 'onboarding'], [$course->roster_scope, $course->roster_type]);
         $this->assertSame(['Orientation'], DB::table('certifications')->where('course_id', $course->id)->pluck('name')->all(), 'It grants the orientation.');
-        $this->assertSame(['members' => 'none', 'money' => 'none', 'events' => 'none', 'certifications' => 'edit', 'access' => 'none', 'messages' => 'none', 'reports' => 'none', 'system' => 'none'], $levels);
-        $this->assertEqualsCanonicalizing([Permission::MembersCourseFieldEdit->value, Permission::MembersIdentityCheckCreate->value, Permission::MembersIdentityCheckView->value], DB::table('certification_permissions_apart')->where('certification_id', $certification->id)->pluck('permission')->all());
+        $this->assertEqualsCanonicalizing(['certifications.certification.view', 'certifications.certificationHolding.view', 'certifications.certificationHolding.create', 'members.courseField.edit', 'members.identityCheck.create', 'members.identityCheck.view'], DB::table('certification_permissions')->where('certification_id', $certification->id)->pluck('permission')->all());
         $this->assertSame(['privatePhoto', 'dateOfBirth', 'emergencyContact'], DB::table('course_editable_fields')->where('course_id', $course->id)->orderBy('position')->pluck('field')->all(), 'Its instructors take the private photo and confirm the date of birth and the emergency contact.');
         $this->assertSame('course', $certification->permissions_within);
         $this->assertTrue(DB::table('certification_holdings')->where('certification_id', $certification->id)->where('person_id', $guide->id)->whereNull('revoked_at')->exists(), 'The guide is one of its instructors.');

@@ -4,10 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Unit\EventGround;
 
-use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\HookArea;
 use App\Enums\Catalogue\HookName;
-use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\Relationship;
@@ -16,8 +14,6 @@ use App\Enums\Payments\PaymentsChargeOrigin;
 use App\Support\Api\RefusalResponse;
 use App\Support\Contract\ContractFrame;
 use App\Support\EventGround\EventTermsSettings;
-use App\Support\Permissions\AreaLevels;
-use App\Support\Permissions\LevelPermissions;
 use App\Support\SettingDeclarations;
 use Tests\TestCase;
 
@@ -28,20 +24,6 @@ use Tests\TestCase;
  */
 final class RegistrationsCatalogueTest extends TestCase
 {
-    /** @var array<string, Level> Each key of registrations, with its level. */
-    private const array KEYS = [
-        'events.registration.register' => Level::None,
-        'events.eventRegistration.view' => Level::View,
-        'events.eventRegistration.cancel' => Level::Manage,
-        'events.eventRegistration.reissuePass' => Level::Manage,
-        'events.registration.viewAll' => Level::View,
-        'events.registration.manage' => Level::Manage,
-        'events.eventRegistration.mine.confirmAddress' => Level::None,
-        'events.eventWaitlistEntry.view' => Level::View,
-        'events.eventWaitlistEntry.delete' => Level::Manage,
-        'events.waitlistPurchase.create' => Level::Manage,
-    ];
-
     /** @var array<string, int> Each refusal code registrations add, with its status. */
     private const array REFUSALS = [
         'eventFull' => 409,
@@ -53,32 +35,20 @@ final class RegistrationsCatalogueTest extends TestCase
         'ageLineExcludes' => 422,
     ];
 
-    public function test_every_registrations_key_is_in_the_area_events_at_its_level_and_says_what_it_gives(): void
+    public function test_a_person_registers_reads_and_cancels_their_own_or_a_childs_an_adult_reads_the_family_accounts_and_a_role_given_the_every_record_keys_reaches_everyones(): void
     {
-        foreach (self::KEYS as $value => $level) {
-            $permission = Permission::from($value);
-            $this->assertSame(Area::Events, $permission->area(), $value);
-            $this->assertSame($level, $permission->level(), $value);
-            $this->assertFalse($permission->heldInGoodStanding(), $value);
-            $this->assertNotFalse((new \ReflectionEnumBackedCase(Permission::class, $permission->name))->getDocComment(), $value);
+        $this->assertSame([Relationship::Guardian, Relationship::Own], Permission::EventsEventRegistrationMineCreate->builtInRelationships());
+        $this->assertSame([Relationship::Guardian, Relationship::Own, Relationship::ScopeSubject], Permission::EventsEventRegistrationMineCancel->builtInRelationships(), 'And the link that manages one registration.');
+        $this->assertSame([Relationship::Guardian, Relationship::HouseholdAdult, Relationship::Own, Relationship::Payer, Relationship::ScopeSubject], Permission::EventsEventRegistrationMineView->builtInRelationships(), 'An adult on a family account reads the others\' registrations, and a person under 18 on it does not.');
+        $this->assertSame([Relationship::ScopeSubject], Permission::EventsEventRegistrationMineConfirmAddress->builtInRelationships(), 'Only the link that proves an address presses its button.');
+        $this->assertSame([Relationship::Guardian, Relationship::Own], Permission::EventsEventRegistrationMineReissuePass->builtInRelationships(), 'A new pass is sent for one\'s own or a child\'s, and never by a link.');
+        foreach ([Permission::EventsEventRegistrationMineCreate, Permission::EventsEventRegistrationMineCancel, Permission::EventsEventRegistrationMineView, Permission::EventsEventRegistrationMineConfirmAddress, Permission::EventsEventRegistrationMineReissuePass] as $mine) {
+            $this->assertFalse($mine->roleMayHold(), $mine->value);
         }
-        $this->assertTrue(Permission::EventsRegistrationViewAll->readsPersonalData());
-    }
-
-    public function test_a_person_registers_reads_and_cancels_their_own_or_a_childs_an_adult_reads_the_family_accounts_no_role_registers_for_them_and_a_role_that_views_events_reads_everyones(): void
-    {
-        $this->assertSame([Relationship::Own, Relationship::Guardian], Permission::EventsRegistrationRegister->relationships());
-        $this->assertSame([Relationship::Own, Relationship::Guardian, Relationship::ScopeSubject], Permission::EventsEventRegistrationCancel, Permission::EventsEventRegistrationMineCancel->relationships(), 'And the link that manages one registration.');
-        $this->assertSame([Relationship::Own, Relationship::Payer, Relationship::HouseholdAdult, Relationship::Guardian, Relationship::ScopeSubject], Permission::EventsEventRegistrationView, Permission::EventsEventRegistrationMineView->relationships(), 'An adult on a family account reads the others\' registrations, and a person under 18 on it does not.');
-        $this->assertSame([Relationship::ScopeSubject], Permission::EventsEventRegistrationMineConfirmAddress->relationships(), 'Only the link that proves an address presses its button.');
-        $everything = LevelPermissions::givenBy(AreaLevels::everywhere(Level::Manage), []);
-        $this->assertNotContains(Permission::EventsRegistrationRegister, $everything);
-        $this->assertContains(Permission::EventsEventRegistrationView, Permission::EventsEventRegistrationMineView, LevelPermissions::givenBy(AreaLevels::everywhere(Level::View), []), 'A role that views events reads every person\'s registrations.');
-        $this->assertContains(Permission::EventsEventRegistrationCancel, Permission::EventsEventRegistrationMineCancel, $everything, 'A role that manages events cancels every registration.');
-        $this->assertSame([Relationship::Own, Relationship::Guardian], Permission::EventsEventRegistrationReissuePass, Permission::EventsEventRegistrationMineReissuePass->relationships(), 'A new pass is sent for one\'s own or a child\'s, and never by a link.');
-        $this->assertContains(Permission::EventsEventRegistrationReissuePass, Permission::EventsEventRegistrationMineReissuePass, $everything, 'A role that manages events sends a new pass for any registration.');
-        $this->assertContains(Permission::EventsRegistrationManage, $everything);
-        $this->assertSame([], Permission::EventsRegistrationManage->relationships());
+        foreach ([Permission::EventsEventRegistrationCreate, Permission::EventsEventRegistrationCancel, Permission::EventsEventRegistrationView, Permission::EventsEventRegistrationReissuePass] as $everyRecord) {
+            $this->assertTrue($everyRecord->roleMayHold(), $everyRecord->value);
+            $this->assertSame([], $everyRecord->builtInRelationships(), $everyRecord->value);
+        }
     }
 
     public function test_each_refusal_code_has_the_status_of_its_type_and_a_meaning(): void

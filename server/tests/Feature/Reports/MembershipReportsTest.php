@@ -38,7 +38,7 @@ use Symfony\Component\HttpFoundation\Response;
 final class MembershipReportsTest extends ReportsTestCase
 {
     /** What a reader of the reports of membership holds. */
-    private const array READER = [Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersMembershipView, Permission::MembersReferralView, Permission::MembersPersonIdentify, Permission::MembersPersonListView];
+    private const array READER = [Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersMembershipView, Permission::MembersReferralView, Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView];
 
     /** How many people the memberships' reports read together. */
     private const int BATCH = 500;

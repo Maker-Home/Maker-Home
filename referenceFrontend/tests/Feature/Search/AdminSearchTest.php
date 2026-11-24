@@ -322,7 +322,7 @@ final class AdminSearchTest extends AdminScreenTestCase
     public function test_any_other_refusal_is_answered_as_every_screen_answers_it(): void
     {
         $this->signInHolding([]);
-        $this->api->answer('GET', self::GROUPS, 403, A::refusal('permissionMissing', 'You may not search.', permission: 'system.search.view', 'system.search.mine.view'));
+        $this->api->answer('GET', self::GROUPS, 403, A::refusal('permissionMissing', 'You may not search.', permission: 'system.search.view'));
 
         $page = $this->get('/admin/search?search=alex');
 
@@ -380,7 +380,7 @@ final class AdminSearchTest extends AdminScreenTestCase
         $this->signInHolding(['events.course.view']);
         $this->api->answer('GET', self::GROUPS, 200, self::found([]));
 
-        $page = $this->get('/admin/search?search=plans');
+        $page = $this->get('/admin/search?search=roles');
 
         self::assertAdminPage($page);
         $page->assertDontSee('data-testid="searchGoTo"', false)->assertSee(self::NOTHING);

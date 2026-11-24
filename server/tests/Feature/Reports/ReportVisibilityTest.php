@@ -31,8 +31,8 @@ final class ReportVisibilityTest extends ReportsTestCase
     public function test_a_run_kept_to_one_standing_is_refused_to_a_key_that_does_not_see_standing_for_everyone(): void
     {
         $lapsed = $this->fixture->lapsed();
-        $without = $this->key([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersMembershipView, Permission::MembersReferralView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::ReportsReportRunExportPersonalData]);
-        $with = $this->key([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::ReportsReportRunExportPersonalData]);
+        $without = $this->key([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersReferralView, Permission::MembersPersonView, Permission::ReportsReportRunExportPersonalData]);
+        $with = $this->key([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::ReportsReportRunExportPersonalData]);
 
         foreach (['peopleList', 'membershipList'] as $report) {
             $refused = $this->callOperation('POST', '/api/v1/reports/'.$report.'/runs', ['parameters' => ['standing' => 'lapsed']], $without)
@@ -50,7 +50,7 @@ final class ReportVisibilityTest extends ReportsTestCase
     public function test_a_kept_run_with_such_a_parameter_is_refused_when_read(): void
     {
         $this->storage();
-        $without = $this->key([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::ReportsReportRunExportPersonalData]);
+        $without = $this->key([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView, Permission::ReportsReportRunExportPersonalData]);
         $keyKey = (int) $this->stored(IntegrationKey::class)->latest('id')->value('id');
         $definition = $this->app->make(ReportDefinitions::class)->find('peopleList');
         $this->assertNotNull($definition);
@@ -76,7 +76,7 @@ final class ReportVisibilityTest extends ReportsTestCase
     {
         $this->people->person();
         $yesterday = now()->subDay()->format('Y-m-d');
-        [, $lister] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView]);
+        [, $lister] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView]);
 
         $this->assertSame(VisibilityClass::Admin->value, $this->callOperation('GET', '/api/v1/reports/peopleList', null, $lister)->json('pastDayClass'));
         $this->assertSame(Permission::MembersPersonView, VisibilityClass::Admin->seenWith());
@@ -88,12 +88,11 @@ final class ReportVisibilityTest extends ReportsTestCase
     {
         $membership = $this->fixture->inGoodStanding();
         $holder = $this->holderOf($membership);
-        $without = $this->key([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersMembershipView, Permission::MembersReferralView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::ReportsReportRunExportPersonalData]);
-        $with = $this->key([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersReferralView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::ReportsReportRunExportPersonalData]);
+        $without = $this->key([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersReferralView, Permission::MembersPersonView, Permission::ReportsReportRunExportPersonalData]);
+        $with = $this->key([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersReferralView, Permission::MembersPersonView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::ReportsReportRunExportPersonalData]);
 
-        $refused = $this->callOperation('POST', '/api/v1/reports/membershipList/runs', [], $without)->assertStatus(202);
-        $this->assertAnswersAsDeclared($refused);
-        $this->assertSame([[], 0, []], [$refused->json('result.rows'), $refused->json('result.rowCount'), $refused->json('result.totals')]);
+        $refused = $this->callOperation('POST', '/api/v1/reports/membershipList/runs', [], $without)
+            ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'members.membership.view');
         $this->assertStringNotContainsString($holder->display_name, (string) $refused->getContent());
         $this->assertStringNotContainsString($holder->public_id, (string) $refused->getContent());
 
@@ -110,7 +109,7 @@ final class ReportVisibilityTest extends ReportsTestCase
     {
         $good = $this->fixture->inGoodStanding();
         $lapsed = $this->fixture->lapsed();
-        [, $admin] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersMembershipView, Permission::MembersReferralView]);
+        [, $admin] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersMembershipView, Permission::MembersReferralView, Permission::MembersPersonView]);
 
         $response = $this->callOperation('POST', '/api/v1/reports/membershipList/runs', ['parameters' => ['standing' => 'lapsed']], $admin)->assertStatus(202);
         $this->assertAnswersAsDeclared($response);

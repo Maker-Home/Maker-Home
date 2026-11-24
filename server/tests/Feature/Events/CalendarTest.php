@@ -89,7 +89,7 @@ final class CalendarTest extends EventsTestCase
         $days = $this->span($category->id);
         $span = substr($days, 0, (int) strpos($days, '&categoryId='));
 
-        foreach ([[], $lapsed, $nobody, $this->key(Permission::EventsCourseView, Permission::EventsCourseMineView)] as $visitor) {
+        foreach ([[], $lapsed, $nobody, $this->key(Permission::EventsCourseView)] as $visitor) {
             $listed = array_values(array_filter((array) $this->callOperation('GET', '/api/v1/events?'.$span, headers: $visitor)->assertStatus(200)->json('items'), static fn (array $item): bool => $item['id'] === $social->public_id));
             $this->assertCount(1, $listed, 'The span of days alone keeps it.');
             $this->assertSame(['id', 'etag', 'title', 'whoCanCome', 'meetings', 'whole'], array_keys($listed[0]));
@@ -330,9 +330,9 @@ final class CalendarTest extends EventsTestCase
      * @param  Permission  $permission  What it is given: reading every event, or another permission for a key that is a visitor to the calendar.
      * @return array<string, string> The header that names it.
      */
-    private function key(Permission $permission = Permission::EventsEventViewAll): array
+    private function key(Permission $permission = Permission::EventsEventView): array
     {
-        [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace, $permission]);
+        [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyCreate, $permission]);
         $key = $this->callOperationFromRead('POST', '/api/v1/integrationKeys', [
             'name' => 'Key '.$this->ids->next()->value,
             'expiresAt' => CarbonImmutable::now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z'),

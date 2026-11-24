@@ -26,7 +26,7 @@
     <x-page-header :title="ListCertifications::TITLE">
         A certification is the record that a person is signed off on something, such as a tool.
         <x-slot:actions>
-            <x-permitted-action :when="$mayManage" label="New certification" testid="addCertification">
+            <x-permitted-action operation="createCertification" label="New certification" testid="addCertification">
                 <a class="btn btn-primary" href="{{ route('admin.certifications.new') }}" data-mh-modal data-mh-page data-testid="addCertification">New certification</a>
             </x-permitted-action>
         </x-slot:actions>

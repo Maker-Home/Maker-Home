@@ -7,8 +7,8 @@ namespace App\Support\Admin;
 use App\ApiClient\ActivityType;
 use App\ApiClient\LedgerPaymentMethod;
 use App\ApiClient\Money;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\PersonActivityLine;
+use App\ApiClient\Relationship;
 use App\Services\Admin\CurrentPerson;
 use App\Support\Portal\NoticeWords;
 
@@ -129,44 +129,44 @@ final readonly class ActivityWords
     }
 
     /**
-     * The link to a line's record, where the admin's page of it exists and the caller may open it.
+     * The link to a line's record, where the admin's page of it exists, with the read its page makes and
+     * what the caller is to the record, so a link the caller may not follow is drawn disabled with the
+     * kit's words, never left out.
      *
      * @param  PersonActivityLine  $line  The line.
      * @param  CurrentPerson  $caller  What the caller may do.
-     * @return ?array{route: string, parameters: array<string, string>, label: string} The page's route and its parameters, which the view makes the address from, and the link's words; null where there is none.
+     * @return ?array{route: string, parameters: array<string, string>, label: string, operation: string, relationships: list<Relationship>} The page's route and its parameters, which the view makes the address from, the link's words, the read the page makes, and what the caller is to the record; null where there is no page.
      */
     public static function link(PersonActivityLine $line, CurrentPerson $caller): ?array
     {
         $facts = $line->facts;
         $type = self::value($line->type);
-        if ($type === 'invoice' && $line->what === 'raised' && $caller->holds(PermissionKey::MoneyInvoiceView, PermissionKey::MoneyInvoiceMineView)) {
-            return ['route' => 'admin.invoices.show', 'parameters' => ['invoiceId' => $line->recordId], 'label' => 'View invoice'];
+        if ($type === 'invoice' && $line->what === 'raised') {
+            return ['route' => 'admin.invoices.show', 'parameters' => ['invoiceId' => $line->recordId], 'label' => 'View invoice', 'operation' => 'readInvoice', 'relationships' => []];
         }
-        if ($type === 'payment' && $caller->holds(PermissionKey::MoneyPaymentView)) {
-            $paymentId = match ($line->what) {
-                'received' => $line->recordId,
-                'refunded' => self::fact($facts, 'paymentId'),
-                default => null,
-            };
-            if ($paymentId !== null) {
-                return ['route' => 'admin.payments.show', 'parameters' => ['paymentId' => $paymentId], 'label' => 'View payment'];
-            }
+        $paymentId = $type !== 'payment' ? null : match ($line->what) {
+            'received' => $line->recordId,
+            'refunded' => self::fact($facts, 'paymentId'),
+            default => null,
+        };
+        if ($paymentId !== null) {
+            return ['route' => 'admin.payments.show', 'parameters' => ['paymentId' => $paymentId], 'label' => 'View payment', 'operation' => 'readPayment', 'relationships' => []];
         }
         $toolId = self::fact($facts, 'toolId');
-        if ($type === 'toolSession' && $toolId !== null && $caller->holds(PermissionKey::AccessToolView)) {
-            return ['route' => 'admin.tools.show', 'parameters' => ['placeId' => $toolId], 'label' => 'View tool'];
+        if ($type === 'toolSession' && $toolId !== null) {
+            return ['route' => 'admin.tools.show', 'parameters' => ['placeId' => $toolId], 'label' => 'View tool', 'operation' => 'readTool', 'relationships' => []];
         }
         $eventId = self::fact($facts, 'eventId');
         if ($type === 'registration' && $eventId !== null) {
-            return ['route' => 'admin.events.show', 'parameters' => ['eventId' => $eventId], 'label' => 'View event'];
+            return ['route' => 'admin.events.show', 'parameters' => ['eventId' => $eventId], 'label' => 'View event', 'operation' => 'readEvent', 'relationships' => []];
         }
         $certificationId = self::fact($facts, 'certificationId');
-        if ($type === 'certification' && $certificationId !== null && $caller->holds(PermissionKey::CertificationsCertificationView)) {
-            return ['route' => 'admin.certifications.show', 'parameters' => ['certificationId' => $certificationId], 'label' => 'View certification'];
+        if ($type === 'certification' && $certificationId !== null) {
+            return ['route' => 'admin.certifications.show', 'parameters' => ['certificationId' => $certificationId], 'label' => 'View certification', 'operation' => 'readCertification', 'relationships' => []];
         }
         $byPersonId = self::fact($facts, 'byPersonId');
-        if ($type === 'change' && $byPersonId !== null && self::fact($facts, 'by') !== null && $caller->holds(PermissionKey::MembersPersonView)) {
-            return ['route' => 'admin.people.show', 'parameters' => ['personId' => $byPersonId], 'label' => 'View person'];
+        if ($type === 'change' && $byPersonId !== null && self::fact($facts, 'by') !== null) {
+            return ['route' => 'admin.people.show', 'parameters' => ['personId' => $byPersonId], 'label' => 'View person', 'operation' => 'readPerson', 'relationships' => $caller->mayCall('readPerson') ? [] : $caller->relationshipsTo($byPersonId)];
         }
 
         return null;

@@ -27,7 +27,7 @@ final class FakePermissionAnswersTest extends PermissionsTestCase
 
         $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/permissions', headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
 
-        $fake->hold($admin->publicId(), Permission::SystemRoleView, Permission::SystemRoleMineView);
+        $fake->hold($admin->publicId(), Permission::SystemRoleView);
         $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/permissions', headers: $as)->assertStatus(404);
 
     }

@@ -6,8 +6,8 @@
     "{chat service}: {channel}" with Private where it is, whether it removes people, when it last synced and
     its status, and Stop syncing, a confirm that redraws the list in place. Add a directory sync opens the
     form in a modal; it is drawn disabled, saying why, where $services (the chat services that sync
-    channels) is empty. Add and Stop syncing are drawn disabled where the person may not manage directory
-    syncs ($mayManage). The list is the part ListDirectorySyncs::PART: the pager, a save and a stop redraw
+    channels) is empty. Add and Stop syncing are drawn disabled where the person may not make their call
+    (createDirectorySync, $mayAdd; removeDirectorySync). The list is the part ListDirectorySyncs::PART: the pager, a save and a stop redraw
     it, a stop's refusal drawn at its top. On a phone the table is a stack of blocks.
 --}}
 @use('App\Http\Controllers\Admin\DirectorySyncs\RemoveDirectorySync')
@@ -18,7 +18,7 @@
     <x-page-header :title="DirectorySyncWords::TITLE">
         {{ DirectorySyncWords::LINE }}
         <x-slot:actions>
-            <x-permitted-action :when="$mayManage && $services !== []" :label="DirectorySyncWords::ADD" testid="addDirectorySync" :words="$mayManage ? DirectorySyncWords::NO_SERVICE : NoPermission::WORDS">
+            <x-permitted-action operation="createDirectorySync" :when="$services !== []" :label="DirectorySyncWords::ADD" testid="addDirectorySync" :words="$mayAdd ? DirectorySyncWords::NO_SERVICE : NoPermission::WORDS">
                 <a class="btn btn-primary" href="{{ route('admin.directorySyncs.new') }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\DirectorySyncs\ListDirectorySyncs::PART }}" data-testid="addDirectorySync">{{ DirectorySyncWords::ADD }}</a>
             </x-permitted-action>
         </x-slot:actions>
@@ -42,7 +42,7 @@
                         <td data-testid="directorySyncSynced">@if ($sync->syncedAt !== null)<x-moment :at="$sync->syncedAt" />@else {{ DirectorySyncWords::NOT_YET }} @endif</td>
                         <td data-testid="directorySyncStatus">{{ DirectorySyncWords::status($sync) }}</td>
                         <td>
-                            <x-permitted-action :when="$mayManage" :label="DirectorySyncWords::STOP" testid="stopDirectorySync" small>
+                            <x-permitted-action operation="removeDirectorySync" :label="DirectorySyncWords::STOP" testid="stopDirectorySync" small>
                                 <x-confirm-action :id="'stopDirectorySync-'.$sync->id" testid="stopDirectorySync" :label="DirectorySyncWords::STOP" :title="DirectorySyncWords::stopTitle($sync)" :confirm="DirectorySyncWords::STOP"
                                                   :action="route('admin.directorySyncs.remove', ['directorySyncId' => $sync->id])" method="delete" small :target="\App\Http\Controllers\Admin\DirectorySyncs\ListDirectorySyncs::PART"
                                                   :etag="old(RemoveDirectorySync::DIRECTORY_SYNC) === $sync->id ? \App\Support\Admin\RecordTags::forForm(request(), RemoveDirectorySync::FORM, $sync->etag) : $sync->etag">

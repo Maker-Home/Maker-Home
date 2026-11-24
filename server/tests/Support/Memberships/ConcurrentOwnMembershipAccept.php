@@ -7,7 +7,6 @@ namespace Tests\Support\Memberships;
 use App\Contracts\ActorContext;
 use App\Contracts\NamedLock;
 use App\Contracts\SettingsReader;
-use App\Enums\Memberships\MembershipInvitationResponse;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\MembershipInvitation;
 use App\Models\Memberships\MembershipPlanChange;
@@ -130,7 +129,7 @@ final class ConcurrentOwnMembershipAccept
         $invitations = $app->make(MembershipInvitations::class);
 
         return static function () use ($invitations, $invitation, $dateOfBirth, $refund): string {
-            $answer = $invitations->respond($invitation, MembershipInvitationResponse::Accepted, $dateOfBirth, $refund);
+            $answer = $invitations->acceptInvitation($invitation, $dateOfBirth, $refund);
 
             return $answer instanceof Refusal ? $answer->code->value : 'accepted';
         };

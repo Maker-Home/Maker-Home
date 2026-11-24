@@ -5,10 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Money\Payments;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
-use App\Services\Admin\CurrentPerson;
 use App\Support\Admin\IdempotencyKeys;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
@@ -38,14 +36,12 @@ final readonly class ShowRefundOrder
 
     /**
      * @param  ApiClient  $api  The API.
-     * @param  CurrentPerson  $access  What the person may do.
      * @param  IdempotencyKeys  $keys  The key the confirmation carries.
      * @param  AdminAnswers  $pages  The page when the API refuses.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
         private ApiClient $api,
-        private CurrentPerson $access,
         private IdempotencyKeys $keys,
         private AdminAnswers $pages,
         private Factory $views,
@@ -78,7 +74,6 @@ final readonly class ShowRefundOrder
             'lineWords' => $words,
             'fromQueue' => $request->query(RefundOfItem::FROM) === RefundOfItem::QUEUE,
             'needsSettling' => $order->stuck || $order->reportedOutcome !== null,
-            'mayRefund' => $this->access->holds(PermissionKey::MoneyPaymentRefund),
             'confirmKey' => $this->keys->forForm($request, self::CONFIRM_FORM),
         ])->render());
     }

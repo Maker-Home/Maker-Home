@@ -4,10 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\People;
 
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
-use App\Services\Admin\CurrentPerson;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\Lists\ListBars;
@@ -43,7 +41,6 @@ final readonly class ListPeople
      * @param  PeopleList  $people  The list's calls to the API.
      * @param  ListRegistry  $lists  The registered lists, this one among them.
      * @param  ListBars  $bars  The list's bar.
-     * @param  CurrentPerson  $access  What the person may do.
      * @param  RefusalsForPeople  $refusals  Makes a refusal fit to show.
      * @param  Factory  $views  Blade.
      */
@@ -51,7 +48,6 @@ final readonly class ListPeople
         private PeopleList $people,
         private ListRegistry $lists,
         private ListBars $bars,
-        private CurrentPerson $access,
         private RefusalsForPeople $refusals,
         private Factory $views,
     ) {}
@@ -86,7 +82,6 @@ final readonly class ListPeople
             'filtered' => $filters !== [],
             'cursor' => $query->get(ListDeclaration::CURSOR),
             'kept' => $filters,
-            'mayCreate' => $this->access->holds(PermissionKey::MembersPersonCreate),
         ])->render(), $refusal === null ? 200 : AdminAnswers::statusOf($refusal));
     }
 }

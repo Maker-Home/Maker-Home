@@ -53,7 +53,7 @@ final class GrantPastRequirementsTest extends CertificationSourcesTestCase
     private const array OVERRIDE = ['overrideUnmetRequirements' => true];
 
     /** What granting by hand and reading what was granted ask: seeing the person, granting, and reading holdings. */
-    private const array GRANTING = [Permission::CertificationsCertificationHoldingCreate, Permission::CertificationsCertificationHoldingView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView];
+    private const array GRANTING = [Permission::CertificationsCertificationHoldingCreate, Permission::CertificationsCertificationHoldingView, Permission::MembersPersonView];
 
     private TestAgreements $agreements;
 
@@ -80,7 +80,7 @@ final class GrantPastRequirementsTest extends CertificationSourcesTestCase
         $instructors = $this->carrying([Permission::CertificationsCertificationHoldingCreate], PermissionsWithin::Course);
         $course = $this->courseTaughtBy($instructors);
         $orientation = $this->certification([new RequirementToSet(RequirementType::IdentityCheck)], course: $course);
-        [$guide, $asGuide] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [$guide, $asGuide] = $this->signedIn([Permission::MembersPersonView]);
         $this->grantTo($guide, $instructors);
         $waiting = $this->people->person();
         $this->grant($asGuide, $waiting, $orientation)->assertStatus(422)->assertJsonPath('error.code', 'requirementsNotMet');
@@ -138,9 +138,9 @@ final class GrantPastRequirementsTest extends CertificationSourcesTestCase
         $shop = $fixture->area('Override shop');
         $other = $fixture->area('Override other');
         $certification = $this->certification([new RequirementToSet(RequirementType::IdentityCheck)], area: $this->stored(Area::class)->where('public_id', $shop->id)->sole());
-        [$there, $asThere] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [$there, $asThere] = $this->signedIn([Permission::MembersPersonView]);
         $this->giveWithin($there, [Permission::CertificationsCertificationHoldingCreate], new HoldingLimit(HoldingLimitType::Area, $shop->id));
-        [$elsewhere, $asElsewhere] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [$elsewhere, $asElsewhere] = $this->signedIn([Permission::MembersPersonView]);
         $this->giveWithin($elsewhere, [Permission::CertificationsCertificationHoldingCreate], new HoldingLimit(HoldingLimitType::Area, $other->id));
         $this->grantTo($elsewhere, $this->carrying([Permission::CertificationsCertificationHoldingCreate]));
         $refusedTo = $this->people->person();
@@ -156,7 +156,7 @@ final class GrantPastRequirementsTest extends CertificationSourcesTestCase
     {
         $certification = $this->certification([new RequirementToSet(RequirementType::IdentityCheck)]);
         $holds = KeysAlone::make($this->app, $this->people, [...self::GRANTING, Permission::CertificationsCertificationView]);
-        $without = KeysAlone::make($this->app, $this->people, [Permission::CertificationsCertificationHoldingView, Permission::CertificationsCertificationView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        $without = KeysAlone::make($this->app, $this->people, [Permission::CertificationsCertificationHoldingView, Permission::CertificationsCertificationView, Permission::MembersPersonView]);
         $refusedTo = $this->people->person();
 
         $this->grant(KeysAlone::headers($without), $refusedTo, $certification, self::OVERRIDE)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
@@ -171,7 +171,7 @@ final class GrantPastRequirementsTest extends CertificationSourcesTestCase
     {
         $certification = $this->certification([new RequirementToSet(RequirementType::IdentityCheck)]);
         [$byRole, $roleToken] = $this->withPersonalToken(self::GRANTING);
-        [$byCertification, $certificationToken] = $this->withPersonalToken([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [$byCertification, $certificationToken] = $this->withPersonalToken([Permission::MembersPersonView]);
         $this->grantTo($byCertification, $this->carrying([Permission::CertificationsCertificationHoldingCreate]));
         $refusedTo = $this->people->person();
 
@@ -259,7 +259,7 @@ final class GrantPastRequirementsTest extends CertificationSourcesTestCase
         $certification = $this->certification([new RequirementToSet(RequirementType::IdentityCheck)]);
         ['adult' => $adult, 'minor' => $minor] = $this->people->household();
         [, $granter] = $this->signedIn(self::GRANTING);
-        [, $viewer] = $this->signedIn([Permission::CertificationsCertificationHoldingView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $viewer] = $this->signedIn([Permission::CertificationsCertificationHoldingView, Permission::MembersPersonView]);
         $holder = $this->callers->signedIn($minor)['headers'];
         $relative = $this->callers->signedIn($adult)['headers'];
         $holdingId = (string) $this->grant($granter, $minor, $certification, self::OVERRIDE)->assertStatus(200)->assertJsonPath('lastGrant.unmetRequirements.0.type', 'identityCheck')->json('id');

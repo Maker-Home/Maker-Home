@@ -189,7 +189,7 @@ final class ListBarPresetsTest extends AdminScreenTestCase
         return [
             'id' => A::id($word),
             'etag' => '"r6db6992eb0b2adc66319e4e08236113d"', 'reportKey' => 'invoiceList', 'name' => 'This week', 'groupBy' => null, 'parameters' => $parameters,
-            'sort' => null, 'shared' => true, 'madeBy' => null, 'yours' => ['mayChange' => true], 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT,
+            'sort' => null, 'shared' => true, 'madeBy' => null, 'yours' => ['mayChange' => true, 'mayRemove' => true], 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT,
         ];
     }
 

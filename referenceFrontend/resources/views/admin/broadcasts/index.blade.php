@@ -5,7 +5,7 @@
     its page, its status, who ordered its send, when it is sent, in the organization's time, and how many it
     went to and reached, summed over its channels (BroadcastWords::total), a dash before its send starts. New
     broadcast opens its form in a modal, whose save goes on to the new broadcast's page, and is drawn disabled where
-    the person may not write broadcasts ($mayWrite). On a phone the table is a stack of blocks.
+    the person may not make one (createBroadcast). On a phone the table is a stack of blocks.
 --}}
 @use('App\Http\Controllers\Admin\Broadcasts\BroadcastWords')
 @use('App\Http\Controllers\Admin\Broadcasts\ListBroadcasts')
@@ -23,7 +23,7 @@
     <x-page-header :title="ListBroadcasts::TITLE">
         Messages written once and sent to mailing lists, by email, by text to those who agreed, or to a chat channel.
         <x-slot:actions>
-            <x-permitted-action :when="$mayWrite" label="New broadcast" testid="newBroadcast">
+            <x-permitted-action operation="createBroadcast" label="New broadcast" testid="newBroadcast">
                 <a class="btn btn-primary" href="{{ route('admin.broadcasts.create') }}" data-mh-modal data-mh-target="broadcastsList" data-testid="newBroadcast">New broadcast</a>
             </x-permitted-action>
         </x-slot:actions>

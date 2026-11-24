@@ -6,7 +6,6 @@ namespace App\Http\Controllers\Admin\Money\Recovery;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\InvoiceLineType;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
@@ -59,7 +58,7 @@ final readonly class ShowExtendGrace
             throw new NotFoundHttpException('Only a case of a membership has grace to extend.');
         }
 
-        $membership = $this->access->holds(PermissionKey::MembersMembershipView) ? $this->api->readMembership($case->forId) : null;
+        $membership = $this->access->mayCall('readMembership') ? $this->api->readMembership($case->forId) : null;
 
         return new Response($this->views->make('admin.money.recovery.extendGrace', [
             'case' => $case,

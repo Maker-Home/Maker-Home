@@ -42,7 +42,7 @@ final class EventListBarTest extends EventsScreenTestCase
         $this->assertSame(['from', 'until', 'datePreset', 'audience', 'courseId', 'areaId', 'needsTeacher', 'firstOfRunId'], array_slice($list->filterFields(), 2));
         $this->assertSame('search', $list->fields()[0] ?? null, 'The search is the first field of the address.');
         foreach ($list->filters as $filter) {
-            $this->assertSame($filter->field === EventList::RUN ? [PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView] : [], $filter->shownWith, 'The contract names a permission on the run alone.');
+            $this->assertSame($filter->field === EventList::RUN ? ['listManagedEvents'] : [], $filter->shownWith, 'The contract names a permission on the run alone.');
         }
     }
 
@@ -83,7 +83,7 @@ final class EventListBarTest extends EventsScreenTestCase
     {
         $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsCourseView, PermissionKey::EventsCourseMineView);
         $this->api->fallback('GET', '/api/v1/eventCategories', 200, A::list([['id' => self::CATEGORY, 'etag' => '"rf66b37894f84a8049fef3ed799bdec0e"', 'name' => 'Sample category']]));
-        $this->api->fallback('GET', '/api/v1/courses', 403, A::refusal('permissionMissing', 'You may not see courses.', [], 'events.course.view', 'events.course.mine.view'));
+        $this->api->fallback('GET', '/api/v1/courses', 403, A::refusal('permissionMissing', 'You may not see courses.', [], 'events.course.view'));
         $this->api->answer('GET', '/api/v1/events', 200, A::list([]));
 
         $html = (string) $this->get('/admin/events?categoryId='.self::CATEGORY)->assertOk()->getContent();
@@ -216,7 +216,7 @@ final class EventListBarTest extends EventsScreenTestCase
 
     public function test_an_events_page_opened_from_a_search_steps_through_the_search_and_draws_no_place(): void
     {
-        $this->holding(PermissionKey::EventsEventViewAll);
+        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed());
         $path = '/api/v1/searchGroups/events/results/'.self::EVENT.'/neighbors';
         $this->api->answer('GET', $path, 200, ['etag' => '"r51158db3fe130aac893762edc657f952"', 'previous' => null, 'next' => ['id' => A::id('after'), 'etag' => '"rdb6b7965eb9894b67576ffcac7cb0352"', 'name' => 'Late night'], 'place' => null, 'total' => null, 'totalIsMore' => false, 'inList' => true]);
@@ -235,7 +235,7 @@ final class EventListBarTest extends EventsScreenTestCase
 
     public function test_an_event_no_longer_in_its_list_says_so(): void
     {
-        $this->holding(PermissionKey::EventsEventViewAll);
+        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['state' => 'published']));
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT.'/neighbors', 200, ['etag' => '"r51158db3fe130aac893762edc657f952"', 'previous' => null, 'next' => null, 'place' => null, 'total' => 4, 'totalIsMore' => false, 'inList' => false]);
 
@@ -257,7 +257,7 @@ final class EventListBarTest extends EventsScreenTestCase
     #[DataProvider('addressesNotTheList')]
     public function test_an_events_page_opened_another_way_draws_back_alone_to_the_list_with_nothing_set(string $query): void
     {
-        $this->holding(PermissionKey::EventsEventViewAll);
+        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed());
 
         $html = (string) $this->get('/admin/events/'.self::EVENT.$query)->assertOk()->getContent();

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Feature\Areas;
 
 use App\Enums\Catalogue\Area as CatalogueArea;
-use App\Enums\Catalogue\Level;
 use App\Models\Areas\Area;
 use App\Models\Documents\Document;
 use App\Models\Requirements\Requirement;
@@ -150,7 +149,7 @@ final class AreaRequirementListTest extends AreasTestCase
         }
         $this->assertSame([], $this->rowsOf($id));
 
-        $keeper = $this->admin([CatalogueArea::Certifications->value => Level::Manage]);
+        $keeper = $this->admin(self::everyPermissionOf([CatalogueArea::Certifications]));
         $this->callOperation('POST', '/api/v1/certifications', ['name' => 'Card holders '.$this->ids->next()->value, 'requirements' => [['type' => 'credential', 'accepts' => 'accessCard']]], $keeper['headers'])
             ->assertStatus(201)->assertJsonPath('requirements.0.type', 'credential');
     }

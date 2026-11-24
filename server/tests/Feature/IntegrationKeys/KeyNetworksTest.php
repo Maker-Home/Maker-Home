@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Feature\IntegrationKeys;
 
 use App\Enums\Catalogue\Area;
-use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Enums\RateLimits\SecurityEventType;
 use App\Http\Requests\IntegrationKeys\SetIntegrationKeyAllowedNetworksRequest;
@@ -159,7 +158,7 @@ final class KeyNetworksTest extends IntegrationKeysTestCase
 
     public function test_a_stated_address_is_believed_only_from_a_frontends_key_which_is_held_to_its_own_connection(): void
     {
-        $admin = $this->admin([Area::System->value => Level::Manage], apart: [Permission::SystemCallerAddressState]);
+        $admin = $this->admin([...self::everyPermissionOf([Area::System]), Permission::SystemCallerAddressState]);
         $general = $this->makeKey($admin['headers'], ['system.job.view', 'system.scheduledJob.view'], ['allowedNetworks' => ['buildingNetwork' => false, 'ranges' => ['203.0.113.0/24']]]);
         $ownConnection = $this->makeKey($admin['headers'], ['system.callerAddress.state'], ['allowedNetworks' => ['buildingNetwork' => false, 'ranges' => [$this->address]]]);
         $statedOnly = $this->makeKey($admin['headers'], ['system.callerAddress.state'], ['allowedNetworks' => ['buildingNetwork' => false, 'ranges' => ['198.51.100.0/24']]]);

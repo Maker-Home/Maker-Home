@@ -11,6 +11,7 @@ use App\Support\Admin\Lists\BuiltInView;
 use App\Support\Admin\Lists\ListDeclaration;
 use App\Support\Admin\Lists\ListOrder;
 use App\Support\Admin\Lists\NeighborsRead;
+use App\Support\Api\OperationPermission;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -31,7 +32,7 @@ final class PeopleListDeclarationTest extends TestCase
                 $this->assertNotNull($filter);
                 $declared = $parameters[$filter->field] ?? null;
                 $this->assertIsArray($declared, $operation.' takes '.$filter->field.'.');
-                $this->assertSame($declared['x-shownWith'] ?? [], array_map(static fn (PermissionKey $key): string => $key->value, $filter->shownWith), $filter->field.' names the permissions that show it.');
+                $this->assertSame($declared['x-shownWith'] ?? [], array_map(static fn (PermissionKey|string $key): string => $key instanceof PermissionKey ? $key->value : OperationPermission::of($key), $filter->shownWith), $filter->field.' names the permissions that show it.');
                 if ($filter->type === ListFilterType::Choice) {
                     $this->assertSame(self::enum($declared), array_keys($filter->choices), $filter->field.' offers every value of its enum.');
                 }
@@ -39,7 +40,7 @@ final class PeopleListDeclarationTest extends TestCase
             $sort = $parameters[ListDeclaration::SORT];
             $this->assertSame(self::enum($sort), array_map(static fn (ListOrder $order): string => $order->value, $list->orders));
             foreach ($list->orders as $order) {
-                $this->assertSame($sort['x-shownWith'][$order->value] ?? [], array_map(static fn (PermissionKey $key): string => $key->value, $order->shownWith));
+                $this->assertSame($sort['x-shownWith'][$order->value] ?? [], array_map(static fn (PermissionKey|string $key): string => $key instanceof PermissionKey ? $key->value : OperationPermission::of($key), $order->shownWith));
             }
         }
         $this->assertSame(['Good standing', 'In grace', 'Lapsed', 'Suspended', 'No sign-in'], array_map(static fn (BuiltInView $view): string => $view->name, $list->views));

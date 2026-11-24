@@ -8,7 +8,6 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\InvoiceLineType;
 use App\ApiClient\LineTypeTaxClass;
 use App\ApiClient\Omitted;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalError;
 use App\ApiClient\SetEventTaxClassRequest;
@@ -72,21 +71,21 @@ final readonly class EventTaxClasses
     /**
      * What the form draws: the classes where at least one is taxed, an empty list where the person may not
      * read the table, or null, with the table's refusal where it could not be read; and whether the person
-     * may set them.
+     * may set them, which asks that they may read the classes to choose among too.
      *
      * @return array{classes: ?list<TaxClass>, refusal: ?ShownRefusal, mayTax: bool}
      */
     public function choices(): array
     {
-        if (! $this->access->holds(PermissionKey::MoneyTaxClassEdit) && ! $this->access->holds(PermissionKey::MoneyTaxTableView)) {
-            return ['classes' => [], 'refusal' => null, 'mayTax' => $this->access->holds(PermissionKey::MoneyTaxClassEdit)];
+        if (! $this->access->mayCall('readTaxTable')) {
+            return ['classes' => [], 'refusal' => null, 'mayTax' => $this->access->mayCall('setEventTaxClass')];
         }
         $table = $this->api->readTaxTable();
         if ($table instanceof Refusal) {
-            return ['classes' => null, 'refusal' => $this->refusals->forPerson($table, 'readTaxTable'), 'mayTax' => $this->access->holds(PermissionKey::MoneyTaxClassEdit)];
+            return ['classes' => null, 'refusal' => $this->refusals->forPerson($table, 'readTaxTable'), 'mayTax' => $this->access->mayCall('setEventTaxClass')];
         }
 
-        return ['classes' => array_any($table->classes, static fn (TaxClass $class): bool => $class->taxed) ? $table->classes : null, 'refusal' => null, 'mayTax' => $this->access->holds(PermissionKey::MoneyTaxClassEdit)];
+        return ['classes' => array_any($table->classes, static fn (TaxClass $class): bool => $class->taxed) ? $table->classes : null, 'refusal' => null, 'mayTax' => $this->access->mayCall('setEventTaxClass')];
     }
 
     /**
@@ -225,7 +224,7 @@ final readonly class EventTaxClasses
      */
     public function choseApart(Request $request): bool
     {
-        if (! $this->access->holds(PermissionKey::MoneyTaxClassEdit)) {
+        if (! $this->access->mayCall('setEventTaxClass')) {
             return false;
         }
         $chosen = FormInput::named($request, self::FIELD);
@@ -294,7 +293,7 @@ final readonly class EventTaxClasses
     private function toSet(?array $current, Request $request): array
     {
         $chosen = FormInput::named($request, self::FIELD);
-        if ($current === null || $chosen === [] || ! $this->access->holds(PermissionKey::MoneyTaxClassEdit)) {
+        if ($current === null || $chosen === [] || ! $this->access->mayCall('setEventTaxClass')) {
             return [];
         }
         $advisedBy = FormInput::filled($request, self::ADVISED_BY);

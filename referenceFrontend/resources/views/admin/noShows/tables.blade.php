@@ -14,7 +14,7 @@
     decided it and why it was declined or ended; with $endOnRows, End block on a block that holds, a box
     that asks the reason. A refused read is shown in its table's place in the server's words. Each form
     carries $from, the page it goes back to, and $tableId makes each box's id unique on its page. Each act
-    is drawn disabled where the person may not decide blocks ($mayDecide). $zone is the organization's
+    is drawn disabled where the person may not make its call (excuseNoShow, clearNoShowExcuse). $zone is the organization's
     time zone, which a day is told in. Both tables are one part of the page, noShowHistory
     (NoShowHistory::PART), with the refusal of a row's form at its top, which each row's press redraws in
     place (public/assets/parts.js), and so does the no-shows' pager, with every other part of the page
@@ -78,7 +78,7 @@
                     </td>
                     <td>
                         @if (! $excused)
-                            <x-permitted-action :when="$mayDecide" label="Excuse" testid="excuseNoShow" small>
+                            <x-permitted-action operation="excuseNoShow" label="Excuse" testid="excuseNoShow" small>
                                 <x-confirm-action :id="'excuse-'.$tableId.'-'.$registration->id" testid="excuseNoShow" label="Excuse" small tone="primary" title="Excuse this no-show?" confirm="Excuse" method="put"
                                                   :action="route('admin.noShows.excuse', ['eventRegistrationId' => $registration->id])"
                                                   :target="\App\Http\Controllers\Admin\NoShows\NoShowHistory::PART"
@@ -95,7 +95,7 @@
                                 </x-confirm-action>
                             </x-permitted-action>
                         @else
-                            <x-permitted-action :when="$mayDecide" label="Clear excuse" testid="clearExcuse" small>
+                            <x-permitted-action operation="clearNoShowExcuse" label="Clear excuse" testid="clearExcuse" small>
                                 <x-confirm-action :id="'clearExcuse-'.$tableId.'-'.$registration->id" testid="clearExcuse" label="Clear excuse" small title="Clear the excuse?" confirm="Clear excuse" method="delete"
                                                   :action="route('admin.noShows.excuse.clear', ['eventRegistrationId' => $registration->id])"
                                                   :target="\App\Http\Controllers\Admin\NoShows\NoShowHistory::PART"

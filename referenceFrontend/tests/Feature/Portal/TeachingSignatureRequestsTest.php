@@ -274,7 +274,7 @@ final class TeachingSignatureRequestsTest extends PortalTestCase
     public function test_without_the_permission_both_are_drawn_disabled_and_once_attendance_is_submitted_both_are_left_out(): void
     {
         $this->signInTeaching();
-        $this->scriptClass([], ['yours' => [...$this->classAnswer()['yours'], 'mayTakeAttendance' => false]]);
+        $this->scriptClass([], ['yours' => [...$this->classAnswer()['yours'], 'mayTakeAttendance' => false, 'maySubmitAttendance' => false]]);
         $this->scriptRequests([]);
 
         $row = $this->waitingRow();
@@ -312,7 +312,7 @@ final class TeachingSignatureRequestsTest extends PortalTestCase
     {
         return C::event(self::CLASS_WORD, 'Woodshop basics', $this->now->setTime(18, 0), [
             'priceFor' => 'member',
-            'yours' => ['registration' => null, 'mayRegister' => false, 'missing' => null, 'toSign' => [], 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayTakeAttendance' => true, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'maySetLinks' => false],
+            'yours' => ['registration' => null, 'mayRegister' => false, 'missing' => null, 'toSign' => [], 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayTakeAttendance' => true, 'maySubmitAttendance' => true, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'maySetLinks' => false],
             'instructors' => [['id' => $this->personId, 'etag' => '"r7ee0a2efd63f4d629285c97271f219f5"', 'name' => 'Sample Member', 'hasPhoto' => false]],
             ...$fields,
         ]);

@@ -9,6 +9,7 @@ use App\Contracts\NamedLock;
 use App\Contracts\OperatorFacts;
 use App\Contracts\People\Suspensions;
 use App\Contracts\Permissions\SystemAdmins;
+use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
 use App\Enums\LogContextKey;
@@ -109,7 +110,7 @@ final class ClientAddFrontendKeyTest extends IntegrationKeysTestCase
     {
         $admin = $this->app->make(PersonFixture::class)->withSignIn();
         $this->app->make(SystemAdmins::class)->make($admin);
-        $unmarked = $this->admin(apart: [Permission::SystemCallerAddressState]);
+        $unmarked = $this->admin([...self::everyPermissionOf([Area::System]), Permission::SystemCallerAddressState]);
         $before = $this->counts();
 
         [$alone, $aloneOutput] = $this->runCommand('mh:client:add', [...$this->commandOptions($admin->public_id), '--own-sign-in-pages' => true]);

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\ApiClient\Metric;
-use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\Money\Payments\PaymentList;
 use App\Support\Admin\AdminMenu;
 use App\Support\Admin\AdminMenuEntry;
@@ -43,7 +42,7 @@ final class AdminPaymentsServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('Payments', 'admin.payments.index', 20, PermissionKey::MoneyPaymentList))->in(AdminMenuGroup::Money));
+            $menu->add((new AdminMenuEntry('Payments', 'admin.payments.index', 20, 'listPayments'))->in(AdminMenuGroup::Money));
         });
         $this->callAfterResolving(ListRegistry::class, static function (ListRegistry $lists): void {
             $lists->add(PaymentList::declaration());
@@ -52,7 +51,7 @@ final class AdminPaymentsServiceProvider extends ServiceProvider
             $numbers->add(new HomeNumber(
                 'paymentsCollected',
                 self::NUMBER_POSITION,
-                [PermissionKey::MoneyPaymentList],
+                ['listPayments'],
                 'paymentsCollected',
                 static fn (Metric $collected): string => 'This month',
             ));

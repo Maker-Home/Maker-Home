@@ -24,7 +24,7 @@ use Tests\Support\Api\HidingPermissionAnswer;
 final class ReadMembershipNeighborsTest extends MembershipsTestCase
 {
     /** What the list's callers hold. */
-    private const array LISTS = [Permission::MembersReferralView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView];
+    private const array LISTS = [Permission::MembersMembershipView, Permission::MembersPersonView];
 
     public function test_the_memberships_on_either_side_are_those_beside_it_on_the_lists_own_pages_for_each_order(): void
     {

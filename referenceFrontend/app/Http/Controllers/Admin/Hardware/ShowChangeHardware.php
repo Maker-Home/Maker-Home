@@ -7,7 +7,6 @@ namespace App\Http\Controllers\Admin\Hardware;
 use App\ApiClient\ApiClient;
 use App\ApiClient\HardwareLocationType;
 use App\ApiClient\HardwareState;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\AdminFeedback;
@@ -33,8 +32,8 @@ use Illuminate\Http\Response;
  * credential; and its Screen, a layout and named lines, or, for a type that states its layouts, one choice of
  * them. Retired hardware is not changed: the browser is sent to the Hardware page.
  *
- * Every group is drawn disabled with the kit's sentence for a person who may not manage hardware, and
- * Location also for one who may not see the tools and the areas, whose lists are then not read; the
+ * Every group is drawn disabled with the kit's sentence for a person who may not call changeHardware, and
+ * Location also for one who may not set the location or list the tools and the areas, whose lists are then not read; the
  * piece's place is then said in words.
  */
 final readonly class ShowChangeHardware
@@ -74,7 +73,7 @@ final readonly class ShowChangeHardware
             return new RedirectResponse($this->urls->route('admin.hardware.index'), 303);
         }
         $places = null;
-        if ($this->access->holds(PermissionKey::AccessHardwareManage) && ChangeHardware::mayPlace($this->access)) {
+        if ($this->access->mayCall('setHardwareLocation') && ChangeHardware::mayPlace($this->access)) {
             $choices = [];
             foreach ([HardwareLocationType::Tool, HardwareLocationType::Area] as $type) {
                 $read = $this->places->all($type);
@@ -97,7 +96,7 @@ final readonly class ShowChangeHardware
             'reads' => ChangeHardware::readValues($piece),
             'layouts' => HardwareWords::layouts($piece),
             'lines' => ChangeHardware::MOST_LINES,
-            'mayManage' => $this->access->holds(PermissionKey::AccessHardwareManage),
+            'mayManage' => $this->access->mayCall('changeHardware'),
         ])->render());
     }
 }

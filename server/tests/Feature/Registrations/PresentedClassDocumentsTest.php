@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Registrations;
 
-use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Events\EventRegistration;
 use App\Enums\PeopleSets\PeopleSetKey;
@@ -20,7 +19,6 @@ use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\Documents\DocumentWriting;
 use App\Support\PeopleSets\PeopleSetChoice;
-use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\RoleDefinition;
 use App\Support\Registrations\RegistrationFilter;
 use Database\Fixtures\EventFixture;
@@ -140,7 +138,7 @@ final class PresentedClassDocumentsTest extends AttendanceTestCase
      */
     private function roleId(): string
     {
-        $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Readers '.bin2hex(random_bytes(4)), AreaLevels::everywhere(Level::None), []));
+        $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Readers '.bin2hex(random_bytes(4)), []));
 
         return $role->public_id;
     }

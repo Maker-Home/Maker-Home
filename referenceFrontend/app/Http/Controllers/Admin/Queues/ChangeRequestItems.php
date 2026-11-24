@@ -8,7 +8,6 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\CalendarEvent;
 use App\ApiClient\CalendarMeeting;
 use App\ApiClient\EventChangeRequest;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\QueueItem;
 use App\ApiClient\QueueRecordType;
 use App\Services\Admin\CurrentPerson;
@@ -65,7 +64,7 @@ final readonly class ChangeRequestItems
             }
             $shown[$item->id] = [
                 'line' => self::line($request, $events[$eventId]),
-                'link' => $this->access->holds(PermissionKey::EventsEventChangeRequestView, PermissionKey::EventsEventChangeRequestMineView)
+                'link' => $this->access->mayCall('readEventChangeRequest')
                     ? ['label' => 'The request', 'address' => $this->urls->route('admin.events.changeRequests.show', ['eventId' => $eventId, 'eventChangeRequestId' => $request->id])]
                     : null,
             ];

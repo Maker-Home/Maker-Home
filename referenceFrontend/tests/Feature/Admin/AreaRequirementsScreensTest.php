@@ -193,7 +193,7 @@ final class AreaRequirementsScreensTest extends AdminScreenTestCase
         $id = A::id('wood');
         $this->answerArea([self::agreementRow('shop', 'Shop rules')], fallback: true);
         $this->api->fallback('GET', '/api/v1/documents', 200, A::list([]));
-        $this->api->answer('PUT', '/api/v1/areas/'.$id.'/requirements', 403, A::refusal('permissionMissing', 'You may not manage areas.', [], 'access.area.manage'));
+        $this->api->answer('PUT', '/api/v1/areas/'.$id.'/requirements', 403, A::refusal('permissionMissing', 'You may not manage areas.', [], 'access.area.edit'));
 
         $this->put('/admin/areas/'.$id.'/requirements', ['etag' => self::TAG, RequirementRows::DRAWN => '1', 'requirements' => []])
             ->assertRedirect('/admin/areas/'.$id.'/requirements/edit');

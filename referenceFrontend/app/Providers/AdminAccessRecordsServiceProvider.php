@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
-use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\AccessRecords\AccessRecordList;
 use App\Support\Admin\AdminMenu;
 use App\Support\Admin\AdminMenuEntry;
@@ -33,7 +32,7 @@ final class AdminAccessRecordsServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('Access record', 'admin.accessRecords', 10, PermissionKey::AccessRecordView))->in(AdminMenuGroup::Access));
+            $menu->add((new AdminMenuEntry('Access record', 'admin.accessRecords', 10, 'listAccessRecords'))->in(AdminMenuGroup::Access));
         });
         $this->callAfterResolving(ListRegistry::class, static function (ListRegistry $lists): void {
             $lists->add(AccessRecordList::declaration());

@@ -36,13 +36,16 @@ use Tests\Support\IntegrationKeys\KeysAlone;
 final class KeyMoneyByHandTest extends LedgerTestCase
 {
     /** What a key, or an admin, who records a payment made outside is given. */
-    private const array RECORDS = [Permission::MoneyInvoiceRecordOutsidePayment, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MoneyAccountView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView];
+    private const array RECORDS = [Permission::MoneyPaymentCreate, Permission::MoneyInvoiceView, Permission::MoneyPaymentView, Permission::MoneyAccountView, Permission::MembersPersonView];
 
     /** What a key, or an admin, who records a refund made outside is given. */
-    private const array REFUNDS = [Permission::MoneyPaymentRefund, Permission::MoneyPaymentEdit, Permission::MoneyPaymentRecordOutsideRefund, Permission::MoneyRefundOrderConfirm, Permission::MoneyRefundOrderSettle, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MoneyAccountView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView];
+    private const array REFUNDS = [Permission::MoneyRefundCreate, Permission::MoneyPaymentView, Permission::MoneyAccountView, Permission::MembersPersonView];
 
     /** What a key, or an admin, who raises an invoice is given. */
-    private const array RAISES = [Permission::MoneyInvoiceCreate, Permission::MoneyInvoiceView, Permission::MoneyAccountView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView];
+    private const array RAISES = [Permission::MoneyInvoiceCreate, Permission::MoneyInvoiceView, Permission::MoneyAccountView, Permission::MembersPersonView];
+
+    /** What a key, or an admin, who does all three is given: each permission once. */
+    private const array ALL_THREE = [Permission::MoneyPaymentCreate, Permission::MoneyRefundCreate, Permission::MoneyInvoiceCreate, Permission::MoneyInvoiceView, Permission::MoneyPaymentView, Permission::MoneyAccountView, Permission::MembersPersonView];
 
     #[\Override]
     protected function setUp(): void
@@ -108,7 +111,7 @@ final class KeyMoneyByHandTest extends LedgerTestCase
 
     public function test_a_key_without_the_permission_is_refused_and_nothing_is_written(): void
     {
-        $unable = KeysAlone::make($this->app, $this->people, [Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MoneyInvoiceView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        $unable = KeysAlone::make($this->app, $this->people, [Permission::MoneyPaymentView, Permission::MoneyInvoiceView, Permission::MoneyAccountView, Permission::MembersPersonView]);
         $invoice = $this->ledgerRows->invoice(amounts: [1000]);
         $payment = $this->ledgerRows->pay($this->ledgerRows->invoice(amounts: [1000]));
         $payer = $this->people->person();
@@ -124,7 +127,7 @@ final class KeyMoneyByHandTest extends LedgerTestCase
 
     public function test_a_person_a_personal_token_and_the_frontends_key_beside_a_persons_token_each_record_the_person(): void
     {
-        $permissions = [...self::RECORDS, ...self::REFUNDS, ...self::RAISES];
+        $permissions = self::ALL_THREE;
         [$admin, $as] = $this->signedIn($permissions);
         [$owner, $token] = $this->signedInWithPersonalToken($permissions, KeyActorChecks::withFactor($this->app, $this->people));
         [$beside, $besideAs] = $this->signedIn($permissions);
@@ -149,8 +152,8 @@ final class KeyMoneyByHandTest extends LedgerTestCase
 
     public function test_while_the_columns_are_pending_a_key_is_refused_and_a_persons_acts_are_taken(): void
     {
-        $made = KeysAlone::make($this->app, $this->people, [...self::RECORDS, ...self::REFUNDS, ...self::RAISES]);
-        [$admin, $as] = $this->signedIn([...self::RECORDS, ...self::REFUNDS, ...self::RAISES]);
+        $made = KeysAlone::make($this->app, $this->people, self::ALL_THREE);
+        [$admin, $as] = $this->signedIn(self::ALL_THREE);
         $invoice = $this->ledgerRows->invoice(amounts: [1000]);
         $payment = $this->ledgerRows->pay($this->ledgerRows->invoice(amounts: [1000]));
         $payer = $this->people->person();
@@ -214,7 +217,7 @@ final class KeyMoneyByHandTest extends LedgerTestCase
      */
     private function recordPayment(Invoice $invoice, array $headers): TestResponse
     {
-        return $this->callOperationFromRead('POST', '/api/v1/invoices/'.$invoice->public_id.'/recordOutsidePayment', ['method' => 'cash', 'amount' => ['amount' => 1000, 'currency' => self::CURRENCY], 'receivedOn' => $this->ledgerRows->day(0)], $headers);
+        return $this->callOperationFromRead('POST', '/api/v1/invoices/'.$invoice->public_id.'/payments', ['method' => 'cash', 'amount' => ['amount' => 1000, 'currency' => self::CURRENCY], 'receivedOn' => $this->ledgerRows->day(0)], $headers);
     }
 
     /**
@@ -226,7 +229,7 @@ final class KeyMoneyByHandTest extends LedgerTestCase
      */
     private function recordRefund(Payment $payment, array $headers): TestResponse
     {
-        return $this->callOperationFromRead('POST', '/api/v1/payments/'.$payment->public_id.'/recordOutsideRefund', ['amount' => ['amount' => 400, 'currency' => self::CURRENCY], 'givenBackOn' => $this->ledgerRows->day(0), 'reason' => 'Given back in cash.'], $headers);
+        return $this->callOperationFromRead('POST', '/api/v1/payments/'.$payment->public_id.'/refunds', ['amount' => ['amount' => 400, 'currency' => self::CURRENCY], 'givenBackOn' => $this->ledgerRows->day(0), 'reason' => 'Given back in cash.'], $headers);
     }
 
     /**

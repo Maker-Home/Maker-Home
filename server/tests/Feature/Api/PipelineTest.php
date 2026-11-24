@@ -197,7 +197,7 @@ final class PipelineTest extends ApiTestCase
 
     public function test_the_record_is_checked_before_the_input(): void
     {
-        $this->permissions->hold($this->memberId, Permission::MembersPersonUpdate);
+        $this->permissions->hold($this->memberId, Permission::MembersPersonCreate);
 
         $this->callOperation('POST', $this->samplePath().'/changes', ['extra' => 1], $this->as('memberToken'))
             ->assertStatus(404)->assertJsonPath('error.code', 'notFound');
@@ -445,7 +445,8 @@ final class PipelineTest extends ApiTestCase
      */
     private function mayChange(): void
     {
-        $this->permissions->hold($this->memberId, Permission::MembersPersonUpdate);
+        $this->permissions->hold($this->memberId, Permission::MembersPersonCreate);
+        $this->permissions->hold($this->memberId, Permission::MembersPersonalTokenDelete);
         $this->permissions->reach($this->memberId, $this->sample->id);
         $this->permissions->see($this->memberId, $this->sample->id, VisibilityClass::Name);
     }

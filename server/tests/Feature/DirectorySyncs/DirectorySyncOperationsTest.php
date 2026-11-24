@@ -86,7 +86,7 @@ final class DirectorySyncOperationsTest extends DirectorySyncsTestCase
         $chat = $this->keeper();
         $body = ['pluginId' => $chat->id->value, 'peopleSet' => ['set' => 'goodStandingOrGrace'], 'place' => $this->place()];
 
-        $this->made($viewer, $body)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'messages.directorySync.manage');
+        $this->made($viewer, $body)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'messages.directorySync.create');
         $this->reauthentications->given = false;
         $this->made($as, $body)->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
         $this->callOperation('POST', '/api/v1/directorySyncs', $body)->assertStatus(401);

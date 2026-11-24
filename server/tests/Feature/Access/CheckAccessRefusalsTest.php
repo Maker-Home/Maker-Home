@@ -34,7 +34,7 @@ final class CheckAccessRefusalsTest extends AccessTestCase
         $before = $this->lastRecord();
 
         $this->check($code, $other['headers'])->assertStatus(403)
-            ->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'access.check.start');
+            ->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'access.access.check');
 
         $this->assertSame(0, $this->codeReads);
         $this->assertSame([], $this->recordsAfter($before));

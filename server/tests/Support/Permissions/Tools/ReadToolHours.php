@@ -19,6 +19,6 @@ final readonly class ReadToolHours
      */
     public function __invoke(): array
     {
-        return [Permission::AccessToolCreate, Permission::AccessToolDelete, Permission::AccessToolEdit->value, 'access.area.view'];
+        return [Permission::AccessToolEdit->value, 'access.area.view'];
     }
 }

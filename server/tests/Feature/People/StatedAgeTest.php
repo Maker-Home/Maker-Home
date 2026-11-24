@@ -7,8 +7,9 @@ namespace Tests\Feature\People;
 use App\Contracts\People\ContactDetailsCharge;
 use App\Contracts\People\Guardianships;
 use App\Contracts\People\PersonRecords;
+use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\HookName;
-use App\Enums\Catalogue\Level;
+use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
 use App\Http\Requests\People\ChangePersonRequest;
 use App\Models\People\Person;
@@ -37,7 +38,7 @@ final class StatedAgeTest extends PeopleOperationsTestCase
     public function test_an_admin_who_corrects_records_saves_and_clears_it_and_it_is_announced(): void
     {
         $person = $this->noAge();
-        $as = $this->signedIn($this->staff(Level::Edit));
+        $as = $this->signedIn($this->staff(self::everyPermissionOf([Area::Members])));
 
         $this->state($person, 'under18', $as)->assertStatus(200)->assertJsonPath('statedAge', 'under18')->assertJsonPath('dateOfBirth', null);
         $this->assertSame('under18', $this->fresh($person)->stated_age);
@@ -53,7 +54,7 @@ final class StatedAgeTest extends PeopleOperationsTestCase
     public function test_an_admin_whose_powers_are_not_live_is_asked_for_the_second_factor(): void
     {
         $person = $this->noAge();
-        $guardian = $this->staff(Level::Edit);
+        $guardian = $this->staff(self::everyPermissionOf([Area::Members]));
         $this->assertTrue($this->asSomeone(fn (): true|Refusal => $this->app->make(Guardianships::class)->addPlanChild($guardian, $person)));
         $token = $this->ids->next()->value;
         $this->callers->accept($token, $this->asSomeone(fn (): Caller => $this->app->make(CallerFixture::class)->caller($guardian, TokenScope::Everything, false)));
@@ -67,18 +68,18 @@ final class StatedAgeTest extends PeopleOperationsTestCase
         $charged = $this->noAge();
         $this->app->instance(ContactDetailsCharge::class, new ChargedPeople([$charged->id]));
         $born = $this->person();
-        $editor = $this->staff(Level::Edit);
+        $editor = $this->staff(self::everyPermissionOf([Area::Members]));
         $as = $this->signedIn($editor);
         $refused = $this->state($born, 'adult', $as)->assertStatus(422)->assertJsonPath('error.code', 'dateOfBirthOnRecord')->assertJsonPath('error.fields.statedAge', 'The date of birth is on record.');
         $this->assertSame("{$born->display_name}'s date of birth is on record, so their age is worked out from it.", $refused->json('error.message'));
 
         $person = $this->noAge();
-        $this->state($person, 'adult', $this->signedIn($person))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'members.person.correct');
+        $this->state($person, 'adult', $this->signedIn($person))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'members.dateOfBirth.edit');
         $this->callOperation('PATCH', '/api/v1/people/'.$person->public_id, ['displayName' => 'Shown Name', 'statedAge' => 'adult'], $this->withTagOf('/api/v1/people/'.$person->public_id, $this->signedIn($person)))->assertStatus(403);
         $this->assertSame($person->display_name, $this->fresh($person)->display_name, 'Nothing sent beside it changed.');
 
         $own = $this->noAge();
-        $this->give($own, $this->role(['members' => Level::Edit->value]));
+        $this->give($own, $this->role(self::everyPermissionOf([Area::Members])));
         $this->state($own, 'adult', $this->signedIn($own))->assertStatus(422)->assertJsonPath('error.code', 'ownRecord');
 
         $this->state($charged, 'adult', $as)->assertStatus(422)->assertJsonPath('error.code', 'inChargeElsewhere');
@@ -89,17 +90,17 @@ final class StatedAgeTest extends PeopleOperationsTestCase
     public function test_it_is_shown_to_whoever_sees_the_persons_age_and_to_nobody_else(): void
     {
         $person = $this->noAge();
-        $this->state($person, 'under18', $this->signedIn($this->staff(Level::Edit)))->assertStatus(200);
+        $this->state($person, 'under18', $this->signedIn($this->staff(self::everyPermissionOf([Area::Members]))))->assertStatus(200);
 
         $this->read($person, $this->signedIn($person))->assertJsonPath('statedAge', 'under18');
-        $this->read($person, $this->signedIn($this->staff(Level::Edit)))->assertJsonPath('statedAge', 'under18');
-        $this->read($person, $this->signedIn($this->staff(Level::View)))->assertJsonMissingPath('statedAge')->assertJsonMissingPath('dateOfBirth');
+        $this->read($person, $this->signedIn($this->staff(self::everyPermissionOf([Area::Members]))))->assertJsonPath('statedAge', 'under18');
+        $this->read($person, $this->signedIn($this->staff([Permission::MembersPersonListView, Permission::MembersPersonView])))->assertJsonMissingPath('statedAge')->assertJsonMissingPath('dateOfBirth');
     }
 
     public function test_while_its_migration_is_pending_it_is_refused_and_a_person_reads_as_before(): void
     {
         $person = $this->noAge();
-        $as = $this->signedIn($this->staff(Level::Edit));
+        $as = $this->signedIn($this->staff(self::everyPermissionOf([Area::Members])));
         DB::beginTransaction();
         try {
             $this->app->make(MigrationWindow::class)->during(static function (): void {

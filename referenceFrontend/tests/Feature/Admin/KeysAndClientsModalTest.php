@@ -39,6 +39,7 @@ final class KeysAndClientsModalTest extends AdminScreenTestCase
     {
         parent::setUp();
         $this->api->fallback('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
+        $this->api->fallback('GET', '/api/v1/clients', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/people/'.$this->personId.'/permissions', 200, A::list(array_map(static fn (PermissionKey $permission): array => A::personPermission($permission->value), PermissionKey::cases())));
     }
 
@@ -51,7 +52,7 @@ final class KeysAndClientsModalTest extends AdminScreenTestCase
     {
         $html = (string) $page->getContent();
         self::assertSame(1, substr_count($html, 'data-mh-modal-body'), 'The page holds one modal body.');
-        self::assertSame(1, preg_match('#<section class="mh-modal-page" data-mh-modal-body.*?</section>#s', $html, $found));
+        self::assertSame(1, preg_match('#<section class="mh-modal-page[^"]*" data-mh-modal-body.*?</section>#s', $html, $found));
 
         return $found[0] ?? '';
     }
@@ -99,7 +100,7 @@ final class KeysAndClientsModalTest extends AdminScreenTestCase
         $this->assertMatchesRegularExpression('#<div class="mh-modal__refusal" data-mh-modal-refusal tabindex="-1">\s*<div class="alert alert-danger" role="alert" data-testid="refusal" data-code="endDateNeeded">#', $body);
         $this->assertStringContainsString('Give the key an end.', $body);
         $this->assertStringContainsString('value="Export"', $body);
-        $this->assertMatchesRegularExpression('#value="members\.person\.list"\s+checked#', $body);
+        $this->assertMatchesRegularExpression('#name="permissions\[\]" value="members\.personList\.view"[^>]*\schecked#', $body);
         $this->assertMatchesRegularExpression('#class="form-control is-invalid" id="keyExpiresAt"#', $body);
     }
 

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Feature\SignIn;
 
 use App\Contracts\SignIn\Reauthentications;
-use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Enums\SignIn\SignInFactor;
 use App\Models\People\Person;
@@ -16,7 +15,6 @@ use App\Models\SignIn\SignInSession;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
 use App\Support\ActedBy;
-use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\RoleDefinition;
 use PHPUnit\Framework\Attributes\DataProvider;
 
@@ -107,11 +105,7 @@ final class StandingReauthenticationTest extends SignInTestCase
      */
     private function mayAlsoSuspend(Person $person): void
     {
-        $levels = [];
-        foreach (AreaLevels::everywhere(Level::None)->all() as $area => $none) {
-            $levels[$area] = $area === 'members' ? Level::Manage : $none;
-        }
-        $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Suspends people', new AreaLevels($levels), [Permission::MembersPersonSuspend, Permission::MembersPersonReinstate]));
+        $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Suspends people', [Permission::MembersPersonView, Permission::MembersPersonSuspend, Permission::MembersPersonReinstate]));
         $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($person, $role, null, ActedBy::system()));
     }
 }

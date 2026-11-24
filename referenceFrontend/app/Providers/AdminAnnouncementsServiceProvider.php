@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
-use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\Announcements\AnnouncementList;
 use App\Support\Admin\AdminMenu;
 use App\Support\Admin\AdminMenuEntry;
@@ -19,8 +18,9 @@ use Illuminate\View\View as BladeView;
 /**
  * The admin screens of announcements (docs/design.md MSG-12): the list, an announcement's page, the form
  * of a new one with its confirm, and the form that changes one, in routes/web/adminAnnouncements.php. The
- * menu offers the Announcements page in the Communications group, after Broadcasts, to a person who may read
- * broadcasts, which is what shows where an announcement went; the list registers its declaration
+ * menu offers the Announcements page in the Communications group, after Broadcasts, to every admin, since
+ * its read, listAnnouncements, answers the current announcements to anyone; what only a reader of every
+ * broadcast is shown (another status, where one went) is drawn disabled; the list registers its declaration
  * ({@see AnnouncementList}).
  */
 final class AdminAnnouncementsServiceProvider extends ServiceProvider
@@ -35,7 +35,7 @@ final class AdminAnnouncementsServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('Announcements', AnnouncementList::ROUTE, self::POSITION, PermissionKey::MessagesBroadcastView))->in(AdminMenuGroup::Communications));
+            $menu->add((new AdminMenuEntry('Announcements', AnnouncementList::ROUTE, self::POSITION, 'listAnnouncements'))->in(AdminMenuGroup::Communications));
         });
         $this->callAfterResolving(ListRegistry::class, static function (ListRegistry $lists): void {
             $lists->add(AnnouncementList::declaration());

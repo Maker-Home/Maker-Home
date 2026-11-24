@@ -18,7 +18,7 @@
         </div>
         @if ($tablets['pointRefused'])
             <div class="card-body">
-                <x-permitted-action :when="false" :label="TabletWords::POINT_A_TABLET" testid="pointTablet" :words="TabletWords::CANT_POINT" />
+                <x-permitted-action operation="pointCheckInTablet" :when="false" :label="TabletWords::POINT_A_TABLET" testid="pointTablet" :words="TabletWords::CANT_POINT" />
             </div>
         @elseif ($tablets['refused'] !== null)
             <div class="card-body" data-testid="checkInTabletsRefused"><x-refusal :refusal="$tablets['refused']" /></div>

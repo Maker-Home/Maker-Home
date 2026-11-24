@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\EventListings;
 
+use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
@@ -52,7 +53,7 @@ final class EventListingOperationsTest extends EventListingsTestCase
 
     public function test_the_places_are_refused_without_the_permission_and_to_a_token_of_another_scope(): void
     {
-        [, $none] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $none] = $this->signedIn([Permission::MembersPersonView]);
         $members = $this->personalToken([Permission::EventsEventView, Permission::EventsEventPublisherView], TokenScope::MembersRead);
         $events = $this->personalToken([Permission::EventsEventView, Permission::EventsEventPublisherView], TokenScope::EventsRead);
 
@@ -84,8 +85,8 @@ final class EventListingOperationsTest extends EventListingsTestCase
     {
         $this->freezeTime();
         [$publisher, $event, $listing] = $this->waiting();
-        $made = KeysAlone::make($this->app, $this->people, [Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView]);
-        [, $reader] = $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::SystemIntegrationKeyView]);
+        $made = KeysAlone::make($this->app, $this->people, [Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView]);
+        [, $reader] = $this->signedIn([...self::everyPermissionOf([Area::Events]), Permission::SystemIntegrationKeyView]);
 
         $answer = $this->markListing($event, $publisher, [], KeysAlone::headers($made))->assertStatus(200);
         $this->assertSame(['posted', null], [$this->listingIn($answer, $publisher)['status'] ?? null, $this->listingIn($answer, $publisher)['postedByIntegrationKeyId'] ?? null], 'The key is given only to a reader who may see keys.');
@@ -103,7 +104,7 @@ final class EventListingOperationsTest extends EventListingsTestCase
     {
         [$publisher, $event, $listing] = $this->waiting();
         $person = $this->withFactor();
-        $headers = $this->personalToken([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit], TokenScope::Everything, $person);
+        $headers = $this->personalToken([Permission::EventsEventEdit, Permission::EventsEventView], TokenScope::Everything, $person);
 
         $this->assertSame('posted', $this->listingIn($this->markListing($event, $publisher, [], $headers)->assertStatus(200), $publisher)['status'] ?? null);
 
@@ -132,8 +133,8 @@ final class EventListingOperationsTest extends EventListingsTestCase
     {
         [$publisher, $event, $listing] = $this->waiting();
         [, $viewer] = $this->signedIn([Permission::EventsEventView, Permission::EventsEventPublisherView]);
-        $reading = $this->personalToken([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit], TokenScope::EventsRead);
-        $changing = $this->personalToken([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit], TokenScope::EventsChange);
+        $reading = $this->personalToken([Permission::EventsEventEdit, Permission::EventsEventView], TokenScope::EventsRead);
+        $changing = $this->personalToken([Permission::EventsEventEdit, Permission::EventsEventView], TokenScope::EventsChange);
         $unable = KeysAlone::make($this->app, $this->people, [Permission::EventsEventView, Permission::EventsEventPublisherView]);
 
         $this->markListing($event, $publisher, [], $viewer)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');

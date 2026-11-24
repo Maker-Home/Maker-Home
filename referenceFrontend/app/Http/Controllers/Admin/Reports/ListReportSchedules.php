@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Reports;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\ApiClient\ReportSchedule;
 use App\Services\Admin\AdminAnswers;
@@ -80,10 +79,9 @@ final readonly class ListReportSchedules
      */
     private function makerLinks(array $schedules): array
     {
-        $opens = $this->access->holds(PermissionKey::MembersPersonView);
         $links = [];
         foreach ($schedules as $schedule) {
-            $links[$schedule->id] = $opens && $schedule->madeBy !== null
+            $links[$schedule->id] = $schedule->madeBy !== null && $this->access->mayOpenPerson($schedule->madeBy)
                 ? $this->urls->route('admin.people.show', ['personId' => $schedule->madeBy])
                 : null;
         }

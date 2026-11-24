@@ -11,8 +11,10 @@
     Beside the main column stands what the key is: how it stands, whether it signs people in and for which
     client ($clientName, null where the caller may not list it), who made it ($maker, the key's madeBy,
     null where the API does not let the caller see their name), when it last called and when it ends. The
-    main column holds what it was given and what it can use now, each by its meaning ($meanings, by key;
-    the key itself where the catalogue gives no meaning), and its recent unusual activity. Where the key
+    main column holds what it was given in the permissions component, read only and with no Advanced
+    ($grid): filled where given, amber where given and not usable now ($unusable), with "Not usable now" at
+    the right of such a permission; where the catalogue could not be read ($grid null), how many it was
+    given and can use now. Then its recent unusual activity. Where the key
     is this site's own ($ownKey), the page and both boxes say what stops, and say that a system admin must
     act on the server. A key tied to a piece of hardware says "Key of" the hardware's name, with a link to
     the Hardware page, and is changed, replaced and revoked here as any key. What it is lists the networks
@@ -21,20 +23,22 @@
 @inject('moments', 'App\Services\Admin\OrganizationTime')
 @use('App\Support\Admin\Words')
 @php
-    $named = static fn (string $permission): string => $meanings[$permission] ?? $permission;
     $working = $key->state === \App\ApiClient\IntegrationKeyState::Working;
     $live = $key->revokedAt === null;
 @endphp
 <x-layouts.admin :title="$key->name">
+    <x-slot:scripts>
+        <script src="/assets/permissions.js?v={{ (int) filemtime(public_path('assets/permissions.js')) }}" defer></script>
+    </x-slot:scripts>
     <div id="keyHead" data-mh-part>
         <x-page-header :title="$key->name" :back="route('admin.keys.index')" back-label="API keys">
             <x-slot:actions>
                 @if ($live)
                     @if ($working)
-                        <x-permitted-action :when="$mayManage" label="Edit" testid="changeKey">
+                        <x-permitted-action operation="changeIntegrationKey" label="Edit" testid="changeKey">
                             <a class="btn btn-outline-primary" href="{{ route('admin.keys.edit', ['integrationKeyId' => $key->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Keys\ShowIntegrationKey::PARTS }}" data-testid="changeKey">Edit</a>
                         </x-permitted-action>
-                        <x-permitted-action :when="$mayManage" label="Replace the key" testid="replaceKey">
+                        <x-permitted-action operation="replaceIntegrationKey" label="Replace the key" testid="replaceKey">
                             <x-confirm-action id="replaceKey" testid="replaceKey" label="Replace the key" :title="'Replace '.$key->name.'?'" confirm="Replace" tone="primary" page
                                               :action="route('admin.keys.replace', ['integrationKeyId' => $key->id])">
                                 <p>The key gets a new value, shown once on the next page. The old value stops working immediately. You may be asked to confirm it is you.</p>
@@ -45,7 +49,7 @@
                             </x-confirm-action>
                         </x-permitted-action>
                     @endif
-                    <x-permitted-action :when="$mayManage" label="Revoke the key" testid="revokeKey">
+                    <x-permitted-action operation="revokeIntegrationKey" label="Revoke the key" testid="revokeKey">
                         <x-confirm-action id="revokeKey" testid="revokeKey" label="Revoke the key" :title="'Revoke '.$key->name.'?'" confirm="Revoke" method="delete" :target="\App\Http\Controllers\Admin\Keys\ShowIntegrationKey::PARTS"
                                           :action="route('admin.keys.revoke', ['integrationKeyId' => $key->id])"
                                           :etag="\App\Support\Admin\RecordTags::forForm(request(), null, $key->etag)">
@@ -119,28 +123,16 @@
             </x-card>
         </x-slot:side>
         <x-card title="Permissions" id="keyPermissionsTitle" testid="keyPermissions">
-            <dl class="row mb-0">
-                <dt class="col-sm-4">Permissions given</dt>
-                <dd class="col-sm-8">
-                    <ul class="list-unstyled mb-0">
-                        @foreach ($key->permissions as $permission)
-                            <li>{{ $named($permission) }}</li>
-                        @endforeach
-                    </ul>
-                </dd>
-                <dt class="col-sm-4">Can use now</dt>
-                <dd class="col-sm-8" data-testid="keyPermissionsHeld">
-                    @if ($key->permissionsHeld === [])
-                        Nothing
-                    @else
-                        <ul class="list-unstyled mb-0">
-                            @foreach ($key->permissionsHeld as $permission)
-                                <li>{{ $named($permission) }}</li>
-                            @endforeach
-                        </ul>
-                    @endif
-                </dd>
-            </dl>
+            @if ($grid !== null)
+                <x-permissions :grid="$grid" id="keyGiven" :mode="\App\Support\Admin\Permissions\PermissionsMode::Key" :given="$key->permissions" :unusable="$unusable" :aside="array_fill_keys($unusable, 'Not usable now')" testid="keyGivenPermissions" />
+            @else
+                <dl class="row mb-0">
+                    <dt class="col-sm-4">Permissions given</dt>
+                    <dd class="col-sm-8">{{ count($key->permissions) }}</dd>
+                    <dt class="col-sm-4">Can use now</dt>
+                    <dd class="col-sm-8" data-testid="keyPermissionsHeld">{{ $key->permissionsHeld === [] ? 'Nothing' : count($key->permissionsHeld) }}</dd>
+                </dl>
+            @endif
             <p class="form-hint mb-0 mt-2">A key can only do what the person who created it is still allowed to do.</p>
         </x-card>
         <x-card title="Unusual activity" id="unusualUsesTitle" flush testid="keyUnusualUses">

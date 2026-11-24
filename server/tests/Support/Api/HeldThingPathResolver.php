@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Support\Api;
 
 use App\Contracts\PathRecordResolver;
-use Tests\Support\Api\Operations\HeldThing;
+use Tests\Support\Api\People\HeldThing;
 use Tests\Support\Audit\AuditedThing;
 
 /**

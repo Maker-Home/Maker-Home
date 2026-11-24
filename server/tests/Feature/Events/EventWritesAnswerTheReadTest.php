@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Events;
 
+use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\Permission;
 use Carbon\CarbonImmutable;
 use Tests\Support\IntegrationKeys\KeysAlone;
@@ -25,7 +26,7 @@ final class EventWritesAnswerTheReadTest extends InstructorClassActsTestCase
     public function test_a_write_answers_what_reading_the_event_answers_its_caller_and_an_online_link_to_an_admin_alone(): void
     {
         [$event, $teacher] = $this->taughtEvent();
-        [, $admin] = $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView]);
+        [, $admin] = $this->signedIn(self::everyPermissionOf([Area::Events]));
         [, $asTeacher] = $this->signedIn(person: $teacher);
         $online = ['meetings' => [['startsAt' => $this->at(10)->format('Y-m-d\TH:i:s\Z'), 'endsAt' => $this->at(10)->modify('+2 hours')->format('Y-m-d\TH:i:s\Z')]], 'place' => ['type' => 'online', 'onlineLink' => 'https://meet.example.org/night'], 'reason' => 'It moves online.'];
 
@@ -44,8 +45,8 @@ final class EventWritesAnswerTheReadTest extends InstructorClassActsTestCase
     {
         $class = $this->aClass(5);
         $this->teach($class, [$this->people->withSignIn()]);
-        [, $admin] = $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView]);
-        [, $paid] = $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::MoneyInstructorEarningView, Permission::MoneyInstructorPaymentView]);
+        [, $admin] = $this->signedIn(self::everyPermissionOf([Area::Events]));
+        [, $paid] = $this->signedIn([...self::everyPermissionOf([Area::Events]), Permission::MoneyInstructorEarningView, Permission::MoneyInstructorPaymentView]);
 
         $this->assertArrayNotHasKey('payArrangement', (array) $this->callOperationFromRead('PATCH', '/api/v1/events/'.$class->public_id, ['access' => self::ACCESS], $admin)->assertStatus(200)->json());
         $this->assertArrayHasKey('payArrangement', (array) $this->callOperationFromRead('PATCH', '/api/v1/events/'.$class->public_id, ['access' => self::ACCESS], $paid)->assertStatus(200)->json());
@@ -63,7 +64,7 @@ final class EventWritesAnswerTheReadTest extends InstructorClassActsTestCase
         [$byAdmin] = $this->taughtClass(2);
         [$byTeacher, $teacher] = $this->taughtClass(2);
         $this->travelTo(CarbonImmutable::instance($this->meetings($byTeacher)[0]->starts_at)->addMinutes(30));
-        [, $admin] = $this->signedIn([Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::EventsEventRosterView, Permission::EventsEventSubmitAttendance, Permission::EventsEventAttendanceEdit, Permission::EventsEventCheckInDelete, Permission::EventsEventCheckInEdit, Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $admin] = $this->signedIn([Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::EventsEventRosterView, Permission::EventsEventSubmitAttendance, Permission::EventsEventAttendanceEdit, Permission::EventsEventCheckInDelete, Permission::EventsEventCheckInEdit, Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView, Permission::MembersPersonView]);
         [, $asTeacher] = $this->signedIn(person: $teacher);
 
         $submitted = $this->callOperationFromRead('POST', '/api/v1/events/'.$byAdmin->public_id.'/submitAttendance', headers: [...$admin, 'Idempotency-Key' => 'submit-'.$this->unknownId()->value])->assertStatus(200);
@@ -83,8 +84,8 @@ final class EventWritesAnswerTheReadTest extends InstructorClassActsTestCase
     public function test_a_key_that_manages_events_and_sees_pay_and_the_tax_table_but_does_not_read_every_event_is_answered_none_of_the_admins_facts(): void
     {
         [$event] = $this->taughtEvent();
-        $without = ['MH-Integration-Key' => KeysAlone::make($this->app, $this->people, [Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::MoneyInstructorEarningView, Permission::MoneyInstructorPaymentView, Permission::MoneyTaxTableView])->text->text()];
-        $with = ['MH-Integration-Key' => KeysAlone::make($this->app, $this->people, [Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::MoneyInstructorEarningView, Permission::MoneyInstructorPaymentView, Permission::MoneyTaxTableView])->text->text()];
+        $without = ['MH-Integration-Key' => KeysAlone::make($this->app, $this->people, [Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::MoneyInstructorEarningView, Permission::MoneyInstructorPaymentView, Permission::MoneyTaxTableView])->text->text()];
+        $with = ['MH-Integration-Key' => KeysAlone::make($this->app, $this->people, [...self::everyPermissionOf([Area::Events]), Permission::MoneyInstructorEarningView, Permission::MoneyInstructorPaymentView, Permission::MoneyTaxTableView])->text->text()];
         $facts = ['state', 'private', 'onlineLink', 'lengthSeconds', 'recordedAt', 'createdAt', 'publishedAt', 'firstOfRunId', 'runEndsOn', 'recurrence', 'access', 'waitlistModeOwn', 'instructorsNotCertified', 'mayTakeAttendance', 'payArrangement', 'listings', 'taxClasses'];
 
         $given = (array) $this->callOperationFromRead('PATCH', '/api/v1/events/'.$event->public_id, ['access' => self::ACCESS], $with)->assertStatus(200)->json();

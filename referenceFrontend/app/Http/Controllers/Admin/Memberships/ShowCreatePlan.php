@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Memberships;
 
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
@@ -45,14 +44,14 @@ final readonly class ShowCreatePlan
      */
     public function __invoke(Request $request): Response
     {
-        $areaChoices = $this->access->holds(PermissionKey::AccessAreaView) ? $this->areaChoices->around(null) : [];
+        $areaChoices = $this->access->mayCall('listAreas') ? $this->areaChoices->around(null) : [];
         if ($areaChoices instanceof Refusal) {
             return $this->pages->refusedPage($areaChoices, 'listAreas', 'New plan');
         }
 
         return new Response($this->views->make('admin.memberships.planCreate', [
             'idempotencyKey' => $this->keys->forForm($request, CreatePlan::FORM),
-            'mayViewAreas' => $this->access->holds(PermissionKey::AccessAreaView),
+            'mayViewAreas' => $this->access->mayCall('listAreas'),
             'areaChoices' => $areaChoices,
         ])->render());
     }

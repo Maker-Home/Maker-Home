@@ -20,7 +20,9 @@
     ($sections['empty']), or the refusal of the courses, in place of Waiting.
 
     Where the person holds none of the permissions the steps act with ($permitted false), the page draws its title, the kit's
-    sentence ($noPermission), and the field, Search and Scan a code disabled, and nothing else.
+    sentence ($noPermission), and the field, Search and Scan a code disabled, and nothing else. Scan a code
+    is drawn disabled too for a person who may not identify a person by a code (identifyPerson), such as
+    an instructor who holds only a step's permission.
 
     Each press acts in place (public/assets/parts.js): the name's form redraws the results, and the
     address follows; More redraws Waiting; a scan redraws the panel, whose answer line holds a refusal,
@@ -49,7 +51,7 @@
             </div>
         </form>
         <div id="onboardingScan" data-mh-part>
-            <x-permitted-action :when="$permitted" label="Scan a code" testid="scanPanelButton" class="w-100">
+            <x-permitted-action operation="identifyPerson" label="Scan a code" testid="scanPanelButton" class="w-100">
                 <div id="scanPanel" data-mh-scan data-mh-scan-decoder="/assets/vendor/jsqr/jsQR.js?v={{ (int) filemtime(public_path('assets/vendor/jsqr/jsQR.js')) }}" hidden>
                     <x-scan-panel id="scan" testid="scanPanel" :answer="$scan['answer']" :tone="$scan['tone']">
                         <video playsinline muted data-mh-scan-video></video>

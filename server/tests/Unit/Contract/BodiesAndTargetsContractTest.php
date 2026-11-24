@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Contract;
 
-use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\TokenScope;
@@ -29,11 +28,11 @@ use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Facades\Route as Routes;
 use Tests\TestCase;
 use Tests\Unit\Contract\Samples\CountedFormRequest;
+use Tests\Unit\Contract\Samples\People\PaySketch;
+use Tests\Unit\Contract\Samples\People\PutSketchPicture;
+use Tests\Unit\Contract\Samples\People\ReadSketchPicture;
+use Tests\Unit\Contract\Samples\People\UnsubscribeSketch;
 use Tests\Unit\Contract\Samples\SampleSketches;
-use Tests\Unit\Contract\Samples\Sketches\PaySketch;
-use Tests\Unit\Contract\Samples\Sketches\PutSketchPicture;
-use Tests\Unit\Contract\Samples\Sketches\ReadSketchPicture;
-use Tests\Unit\Contract\Samples\Sketches\UnsubscribeSketch;
 use Tests\Unit\Contract\Samples\SketchPictureRequest;
 use Tests\Unit\Contract\Samples\SketchUnsubscribeRequest;
 
@@ -131,7 +130,7 @@ final class BodiesAndTargetsContractTest extends TestCase
      */
     private function contract(): array
     {
-        return ContractFiles::decode(ContractFiles::encode($this->app->make(ContractGenerator::class)->generate($this->routes(), SampleSketches::frame(), everyWebhook: false)));
+        return ContractFiles::decode(ContractFiles::encode($this->app->make(ContractGenerator::class)->generate($this->routes(), SampleSketches::frame())));
     }
 
     /**
@@ -144,14 +143,14 @@ final class BodiesAndTargetsContractTest extends TestCase
         $routes = SampleSketches::register($this->app);
         Routes::prefix('api/v1')->middleware(OperationDeclarations::GROUP)->group(static function () use (&$routes): void {
             $routes[] = Routes::put('/sketches/{sketchId}/picture', PutSketchPicture::class)->middleware([
-                CheckPermission::using(Permission::MembersPersonUpdate),
+                CheckPermission::byPath(resource: 'person'),
                 RateLimit::countingMarkedAnswers(RateLimitClass::Admin),
                 CountTarget::caller(),
                 CheckReauthentication::using(Reauthentication::None),
                 CheckScope::using(TokenScope::Everything),
             ]);
             $routes[] = Routes::get('/sketches/{sketchId}/picture', ReadSketchPicture::class)->middleware([
-                CheckPermission::using(Permission::MembersPersonView),
+                CheckPermission::byPath(resource: 'person'),
                 RateLimit::using(RateLimitClass::SignedInMember),
                 CheckReauthentication::using(Reauthentication::None),
                 CheckScope::using(TokenScope::Everything),
@@ -164,7 +163,7 @@ final class BodiesAndTargetsContractTest extends TestCase
                 CheckScope::none(),
             ]);
             $routes[] = Routes::post('/sketches/{sketchId}/payments', PaySketch::class)->middleware([
-                CheckPermission::using(Permission::MembersPersonUpdate),
+                CheckPermission::byPath(resource: 'person'),
                 RateLimit::using(RateLimitClass::Admin),
                 CheckReauthentication::using(Reauthentication::None),
                 CheckScope::using(TokenScope::Everything),

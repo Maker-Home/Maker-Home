@@ -6,7 +6,7 @@
     the payment in a modal (admin.instructorPay.payment); how it was paid; its reference; and its amount,
     the server's. A voided payment says so, with who voided it and why where the answer gives them, and
     offers nothing. A payment that stands offers Void, in a modal, drawn disabled with the kit's sentence
-    for a person who may not manage instructor pay ($mayManage). The filter by instructor
+    for a person who may not void a payment. The filter by instructor
     ($instructor) is said in a line, with Show every payment, which clears it. The list, the line and the
     pager are the part #paidList, which the filter, the pager and a void redraw in place.
 --}}
@@ -48,7 +48,7 @@
                             <td data-testid="paidAmount">{{ InstructorPaymentWords::amount($payment) }}</td>
                             <td>
                                 @if ($payment->void === null)
-                                    <x-permitted-action :when="$mayManage" label="Void" testid="void" small>
+                                    <x-permitted-action operation="voidInstructorPayment" label="Void" testid="void" small>
                                         <a class="btn btn-sm btn-outline-danger" href="{{ route('admin.instructorPay.payments.voidForm', ['instructorPaymentId' => $payment->id, ...$kept]) }}" data-mh-modal data-mh-target="paidList" data-testid="void">Void<span class="visually-hidden"> the payment to {{ $payment->instructor->name }}</span></a>
                                     </x-permitted-action>
                                 @else

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Services\Search;
 
-use App\ApiClient\PermissionKey;
 use App\Enums\SearchArea;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Portal\PortalPerson;
@@ -53,7 +52,7 @@ final readonly class GoToEntries
         $lines = match ($area) {
             SearchArea::Admin => array_map(
                 fn (AdminMenuEntry $entry): GoToLine => new GoToLine($entry->label, $this->urls->route($entry->routeName), $entry->shownIn()->label()),
-                $this->adminMenu->entriesFor(fn (PermissionKey $permission): bool => $this->caller->holds($permission)),
+                $this->adminMenu->entriesFor($this->caller->allows(...)),
             ),
             SearchArea::Member => array_map(
                 fn (PortalMenuEntry $entry): GoToLine => new GoToLine($entry->label, $this->urls->route($entry->routeName), $entry->place->isGroup() ? $entry->place->heading() : null),

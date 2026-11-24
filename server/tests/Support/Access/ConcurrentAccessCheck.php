@@ -49,7 +49,7 @@ final class ConcurrentAccessCheck
         $path = is_string($given['path'] ?? null) ? $given['path'] : null;
         $request = Request::create(
             rtrim((string) $app->make('config')->get('app.url'), '/').($path ?? '/api/v1/access/check'),
-            $path === null ? 'POST' : 'PUT',
+            'POST',
             [],
             [],
             [],

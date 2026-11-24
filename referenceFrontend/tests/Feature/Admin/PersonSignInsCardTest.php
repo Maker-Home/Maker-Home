@@ -225,6 +225,7 @@ final class PersonSignInsCardTest extends AdminTestCase
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersPersonalTokenDelete, PermissionKey::MembersPersonalTokenView, PermissionKey::MembersSignInSessionDelete, PermissionKey::MembersSignInSessionView);
         $this->api->answer('GET', '/api/v1/people/'.self::ME, 200, self::person(self::ME));
+        $this->api->answer('GET', '/api/v1/people/'.self::ME.'/recurringItems', 200, A::list([]));
 
         $card = InPlace::part((string) $this->get('/admin/people/'.self::ME)->assertOk()->getContent(), ShowPerson::SIGN_INS);
 

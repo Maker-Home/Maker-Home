@@ -290,7 +290,7 @@ final class DocumentVersionPdfTest extends SignedDocumentsTestCase
     public function test_a_signature_requests_agreement_answers_the_pdf_it_asks(): void
     {
         $agreement = $this->documents->agreement();
-        [, $as] = $this->signedIn([Permission::MessagesDocumentSigningDelete, Permission::MessagesDocumentSigningEdit, Permission::MembersAgreementSignatureEdit, Permission::MembersPaperSignatureCreate, Permission::MembersSignatureRequestCreate, Permission::MembersSignatureRequestView]);
+        [, $as] = $this->signedIn([Permission::MessagesDocumentSigningDelete, Permission::MessagesDocumentSigningEdit, Permission::MembersAgreementSignatureEdit, Permission::MembersPaperSignatureCreate, Permission::MembersSignatureRequestCreate, Permission::MembersSignatureRequestView, Permission::MembersPersonView]);
         $bytes = $this->pdfBytes(800);
         $this->publishPdf($agreement, self::TITLE, $bytes, $as)->assertStatus(201);
         $person = $this->people->withSignIn();

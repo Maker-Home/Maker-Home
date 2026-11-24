@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Events;
 
+use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Events\EventRegistration;
 use App\Jobs\Events\MakeRecurringEvents;
@@ -84,7 +85,7 @@ final class RecurrenceWithNoEndTest extends EventsTestCase
 
     public function test_the_next_date_copies_the_last_event_that_is_not_canceled_with_its_facts_instructors_links_place_and_access(): void
     {
-        [, $as] = $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $as] = $this->signedIn([...self::everyPermissionOf([Area::Events]), Permission::MembersPersonView]);
         $night = $this->night('Never copied night');
         $made = (array) $this->repeat($night, $as)->assertStatus(201)->json('items');
         $source = (string) $made[2]['id'];
@@ -533,7 +534,7 @@ final class RecurrenceWithNoEndTest extends EventsTestCase
     {
         // Signed in afresh, since the clock may have moved past the first sign-in.
         [, $as] = $this->admin();
-        $this->callOperationFromRead('POST', '/api/v1/events/'.$this->lastOf($first, true)->public_id.'/cancellation', ['reason' => 'The test is over.', 'range' => 'allEvents'], $as)->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/events/'.$this->lastOf($first, true)->public_id.'/cancel', ['reason' => 'The test is over.', 'range' => 'allEvents'], $as)->assertStatus(200);
         $this->assertStringContainsString('UNTIL=', (string) $this->fresh($first)->recurrence);
     }
 

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
-use App\ApiClient\PermissionKey;
 use App\Support\Admin\AdminMenu;
 use App\Support\Admin\AdminMenuEntry;
 use App\Support\Admin\AdminMenuGroup;
@@ -31,7 +30,7 @@ final class AdminBroadcastsServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('Broadcasts', 'admin.broadcasts.index', self::POSITION, PermissionKey::MessagesBroadcastView))->in(AdminMenuGroup::Communications));
+            $menu->add((new AdminMenuEntry('Broadcasts', 'admin.broadcasts.index', self::POSITION, 'listBroadcasts'))->in(AdminMenuGroup::Communications));
         });
     }
 

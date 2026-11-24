@@ -16,7 +16,7 @@ final class ListScheduledJobRunsTest extends JobsTestCase
     public function test_the_runs_of_one_job_are_listed_newest_first_and_not_stored(): void
     {
         [$adminId, $as] = $this->person();
-        $this->permissions->hold($adminId, Permission::SystemJobView);
+        $this->permissions->hold($adminId, Permission::SystemScheduledJobView);
         $job = 'testing.'.lcfirst($this->ownName('runs'));
         $runs = $this->app->make(SchedulerRuns::class);
         $runs->finish($runs->start($job), null);
@@ -41,7 +41,7 @@ final class ListScheduledJobRunsTest extends JobsTestCase
     public function test_runs_are_filtered_by_status_and_by_row_and_paged(): void
     {
         [$adminId, $as] = $this->person();
-        $this->permissions->hold($adminId, Permission::SystemJobView);
+        $this->permissions->hold($adminId, Permission::SystemScheduledJobView);
         $job = 'testing.'.lcfirst($this->ownName('filtered'));
         $row = $this->ids->next()->value;
         $runs = $this->app->make(SchedulerRuns::class);
@@ -64,7 +64,7 @@ final class ListScheduledJobRunsTest extends JobsTestCase
     public function test_an_undeclared_input_field_and_an_unknown_status_are_refused(): void
     {
         [$adminId, $as] = $this->person();
-        $this->permissions->hold($adminId, Permission::SystemJobView);
+        $this->permissions->hold($adminId, Permission::SystemScheduledJobView);
 
         $this->callOperation('GET', '/api/v1/scheduledJobRuns?host=here', headers: $as)
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['host']]]);

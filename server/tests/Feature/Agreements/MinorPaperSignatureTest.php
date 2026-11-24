@@ -28,7 +28,7 @@ final class MinorPaperSignatureTest extends AgreementsTestCase
     {
         $agreement = $this->agreement();
         ['guardian' => $guardian, 'minor' => $minor] = $this->people->guardianAndMinor();
-        [, $as] = $this->signedIn([Permission::MembersAgreementSignatureEdit, Permission::MembersPaperSignatureCreate, Permission::MembersSignatureRequestCreate, Permission::MembersSignatureRequestView]);
+        [, $as] = $this->signedIn([Permission::MembersPaperSignatureCreate, Permission::MembersPersonView]);
 
         $response = $this->callOperation('POST', $this->paperPath($minor), [...$this->body($agreement), 'nameAsSigned' => 'Paper Child', 'guardianNameAsSigned' => 'Paper Guardian', 'guardianPersonId' => $guardian->public_id], $as);
 
@@ -48,7 +48,7 @@ final class MinorPaperSignatureTest extends AgreementsTestCase
         $agreement = $this->agreement();
         ['minor' => $minor] = $this->people->guardianAndMinor();
         $stranger = $this->people->person();
-        [, $as] = $this->signedIn([Permission::MembersAgreementSignatureEdit, Permission::MembersPaperSignatureCreate, Permission::MembersSignatureRequestCreate, Permission::MembersSignatureRequestView]);
+        [, $as] = $this->signedIn([Permission::MembersPaperSignatureCreate, Permission::MembersPersonView]);
 
         $this->callOperation('POST', $this->paperPath($minor), [...$this->body($agreement), 'nameAsSigned' => 'Paper Child', 'guardianNameAsSigned' => 'Paper Stranger', 'guardianPersonId' => $stranger->public_id], $as)
             ->assertStatus(422)->assertJsonPath('error.code', 'guardianNeeded');
@@ -62,7 +62,7 @@ final class MinorPaperSignatureTest extends AgreementsTestCase
         $agreement = $this->agreement();
         ['minor' => $ownOnly] = $this->people->guardianAndMinor();
         ['guardian' => $other, 'minor' => $guardianOnly] = $this->people->guardianAndMinor();
-        [, $as] = $this->signedIn([Permission::MembersAgreementSignatureEdit, Permission::MembersPaperSignatureCreate, Permission::MembersSignatureRequestCreate, Permission::MembersSignatureRequestView]);
+        [, $as] = $this->signedIn([Permission::MembersPaperSignatureCreate, Permission::MembersPersonView]);
 
         $own = $this->callOperation('POST', $this->paperPath($ownOnly), [...$this->body($agreement), 'nameAsSigned' => 'Paper Child'], $as)->assertStatus(201);
         $theirs = $this->callOperation('POST', $this->paperPath($guardianOnly), [...$this->body($agreement), 'guardianNameAsSigned' => 'Paper Guardian', 'guardianPersonId' => $other->public_id], $as)->assertStatus(201);
@@ -80,7 +80,7 @@ final class MinorPaperSignatureTest extends AgreementsTestCase
     {
         $agreement = $this->agreement();
         ['minor' => $minor] = $this->people->guardianAndMinor();
-        [, $as] = $this->signedIn([Permission::MembersAgreementSignatureEdit, Permission::MembersPaperSignatureCreate, Permission::MembersSignatureRequestCreate, Permission::MembersSignatureRequestView]);
+        [, $as] = $this->signedIn([Permission::MembersPaperSignatureCreate, Permission::MembersPersonView]);
 
         $response = $this->callOperation('POST', $this->paperPath($minor), [...$this->body($agreement), 'nameAsSigned' => 'Paper Child', 'guardianNameAsSigned' => 'Paper Parent'], $as)->assertStatus(201);
 
@@ -99,7 +99,7 @@ final class MinorPaperSignatureTest extends AgreementsTestCase
             $child->save();
         });
         $child = $this->stored(Person::class)->whereKey($child->id)->firstOrFail();
-        [, $as] = $this->signedIn([Permission::MembersAgreementSignatureEdit, Permission::MembersPaperSignatureCreate, Permission::MembersSignatureRequestCreate, Permission::MembersSignatureRequestView]);
+        [, $as] = $this->signedIn([Permission::MembersPaperSignatureCreate, Permission::MembersPersonView]);
 
         $this->callOperation('POST', $this->paperPath($child), [...$this->body($agreement), 'nameAsSigned' => 'Paper Child'], $as)->assertStatus(201);
         $this->assertFalse($this->signatures->isCurrent($child, $agreement, $this->now()), 'Their own part alone, as for any person under 18.');
@@ -112,7 +112,7 @@ final class MinorPaperSignatureTest extends AgreementsTestCase
     {
         $agreement = $this->agreement();
         ['guardian' => $guardian, 'minor' => $minor] = $this->people->guardianAndMinor();
-        [, $as] = $this->signedIn([Permission::MembersAgreementSignatureEdit, Permission::MembersPaperSignatureCreate, Permission::MembersSignatureRequestCreate, Permission::MembersSignatureRequestView]);
+        [, $as] = $this->signedIn([Permission::MembersPaperSignatureCreate, Permission::MembersPersonView]);
         $this->callOperation('POST', $this->paperPath($minor), [...$this->body($agreement), 'guardianNameAsSigned' => 'Paper Guardian', 'guardianPersonId' => $guardian->public_id], $as)->assertStatus(201);
 
         $this->callOperation('POST', $this->paperPath($minor), [...$this->body($agreement), 'nameAsSigned' => 'Paper Child', 'guardianNameAsSigned' => 'Paper Guardian', 'guardianPersonId' => $guardian->public_id], $as)
@@ -130,7 +130,7 @@ final class MinorPaperSignatureTest extends AgreementsTestCase
         $agreement = $this->agreement();
         $adult = $this->people->person();
         $someone = $this->people->person();
-        [, $as] = $this->signedIn([Permission::MembersAgreementSignatureEdit, Permission::MembersPaperSignatureCreate, Permission::MembersSignatureRequestCreate, Permission::MembersSignatureRequestView]);
+        [, $as] = $this->signedIn([Permission::MembersPaperSignatureCreate, Permission::MembersPersonView]);
 
         $this->callOperation('POST', $this->paperPath($adult), [...$this->body($agreement), 'nameAsSigned' => 'Paper Adult', 'guardianNameAsSigned' => 'Paper Parent'], $as)
             ->assertStatus(422)->assertJsonPath('error.code', 'guardianNeeded');
@@ -148,7 +148,7 @@ final class MinorPaperSignatureTest extends AgreementsTestCase
     {
         $agreement = $this->agreement();
         ['guardian' => $guardian, 'minor' => $minor] = $this->people->guardianAndMinor();
-        [, $as] = $this->signedIn([Permission::MembersAgreementSignatureEdit, Permission::MembersPaperSignatureCreate, Permission::MembersSignatureRequestCreate, Permission::MembersSignatureRequestView]);
+        [, $as] = $this->signedIn([Permission::MembersPaperSignatureCreate, Permission::MembersPersonView]);
         [, $asViewer] = $this->signedIn([Permission::MembersAgreementSignatureView]);
 
         $this->callOperation('POST', $this->paperPath($minor), $this->body($agreement), $as)
@@ -156,7 +156,7 @@ final class MinorPaperSignatureTest extends AgreementsTestCase
         $this->callOperation('POST', $this->paperPath($minor), [...$this->body($agreement), 'nameAsSigned' => 'Paper Child', 'guardianPersonId' => $guardian->public_id], $as)
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['guardianNameAsSigned']]]);
         $this->callOperation('POST', $this->paperPath($minor), [...$this->body($agreement), 'nameAsSigned' => 'Paper Child', 'guardianNameAsSigned' => 'Paper Guardian', 'guardianPersonId' => $guardian->public_id], $asViewer)
-            ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'members.agreement.recordPaper');
+            ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'members.paperSignature.create');
 
         $this->assertSame(0, $this->paperRowsOf($minor));
     }

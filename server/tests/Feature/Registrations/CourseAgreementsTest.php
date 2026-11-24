@@ -73,7 +73,7 @@ final class CourseAgreementsTest extends SignatureRequestsTestCase
     private const int LIST_STATEMENTS_A_CLASS = 42;
 
     /** How many statements a class's check-in list costs, however many check-ins it holds. */
-    private const int CHECK_IN_LIST_STATEMENTS = 44;
+    private const int CHECK_IN_LIST_STATEMENTS = 46;
 
     /** What checking people in at any class asks. */
     private const array CHECKING_IN = [Permission::EventsCheckInSignatureRequestCreate, Permission::EventsCheckInTabletCreate, Permission::EventsCheckInTabletDelete, Permission::EventsCheckInTabletView, Permission::EventsEventCheckInCreate, Permission::EventsEventRegistrationSearchView, Permission::EventsEventRosterView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView];
@@ -225,7 +225,7 @@ final class CourseAgreementsTest extends SignatureRequestsTestCase
     {
         $event = $this->classAsking();
         $at = $this->arrive($event, $this->people->withSignIn());
-        [, $admin] = $this->signedIn([Permission::MembersAgreementSignatureEdit, Permission::MembersPaperSignatureCreate, Permission::MembersSignatureRequestCreate, Permission::MembersSignatureRequestView]);
+        [, $admin] = $this->signedIn([Permission::MembersAgreementSignatureEdit, Permission::MembersPaperSignatureCreate, Permission::MembersSignatureRequestCreate, Permission::MembersSignatureRequestView, Permission::MembersPersonView]);
         $today = $this->app->make(MembershipDays::class)->today();
         $paper = fn (Document $document): TestResponse => $this->callOperation('POST', '/api/v1/people/'.$at['person']->public_id.'/paperSignatures', ['documentId' => $document->public_id, 'versionNumber' => 1, 'signedOn' => $today, 'nameAsSigned' => 'Paper Signer'], [...$admin, 'Idempotency-Key' => 'paper-'.$this->unknownId()->value]);
 

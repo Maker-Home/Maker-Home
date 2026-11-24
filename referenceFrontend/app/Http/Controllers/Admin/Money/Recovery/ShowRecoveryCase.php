@@ -6,7 +6,6 @@ namespace App\Http\Controllers\Admin\Money\Recovery;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\InvoiceLineType;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\RecoveryCaseDetail;
 use App\ApiClient\RecoveryCaseInclude;
 use App\ApiClient\Refusal;
@@ -107,7 +106,7 @@ final readonly class ShowRecoveryCase
         $open = BillingWords::caseIsOpen($case->standing);
         // The membership is read for its version tag, which Remove extension carries, only where that press is
         // drawn and the person may read it; otherwise the press carries none, and the server asks none.
-        $membership = $case->type === InvoiceLineType::MembershipTerm && $case->graceExtension !== null && $this->access->holds(PermissionKey::MembersMembershipView)
+        $membership = $case->type === InvoiceLineType::MembershipTerm && $case->graceExtension !== null && $this->access->mayCall('readMembership')
             ? $this->api->readMembership($case->forId) : null;
 
         return new Response($this->views->make('admin.money.recovery.show', [
@@ -116,7 +115,8 @@ final readonly class ShowRecoveryCase
             'notes' => $notes,
             'cursors' => $cursors,
             'today' => $this->days->today(),
-            'mayWork' => $this->access->holds(PermissionKey::MoneyRecoveryWork),
+            'mayExtendGrace' => $this->access->mayCall('extendGrace'),
+            'mayAddNote' => $this->access->mayCall('addRecoveryCaseNote'),
             'membershipTag' => RecordTags::forForm($request, self::CLEAR_EXTENSION_FORM, $membership === null || $membership instanceof Refusal ? null : $membership->etag),
             'noteKey' => $notes !== null ? $this->keys->forForm($request, self::NOTE_FORM) : null,
             'reminderKey' => $open && $case->hold === null ? $this->keys->forForm($request, self::REMINDER_FORM) : null,

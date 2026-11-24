@@ -6,16 +6,10 @@ namespace Tests\Feature\IntegrationKeys;
 
 use App\Contracts\People\Suspensions;
 use App\Enums\Catalogue\Area;
-use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
-use App\Models\People\Person;
-use App\Models\Permissions\RoleGrant;
 use App\Services\Audit\MigrationWindow;
 use App\Services\Permissions\RoleGrantService;
-use App\Services\Permissions\RoleService;
 use App\Support\ActedBy;
-use App\Support\Permissions\AreaLevels;
-use App\Support\Permissions\RoleDefinition;
 use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
@@ -58,8 +52,8 @@ final class KeyStandingTest extends IntegrationKeysTestCase
 
     public function test_a_general_key_whose_maker_lost_one_permission_keeps_it_and_has_outlived_its_maker(): void
     {
-        $maker = $this->admin(apart: [Permission::ReportsReportRunExportPersonalData]);
-        $members = $this->secondRole($maker['person'], [Area::Members->value => Level::View]);
+        $maker = $this->admin([...self::everyPermissionOf([Area::System]), Permission::ReportsReportRunExportPersonalData]);
+        $members = $this->grantPermissions($maker['person'], [Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $made = $this->makeKey($maker['headers'], ['system.job.view', 'system.scheduledJob.view', 'members.person.identify', 'members.personList.view', 'members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view'], ['expiresAt' => now()->addDays(10)->utc()->format('Y-m-d\TH:i:s\Z')]);
         $this->read($maker['headers'], $made['id'])->assertJsonPath('outlivesMaker', false)->assertJsonPath('readsPersonalData', true);
 
@@ -107,7 +101,7 @@ final class KeyStandingTest extends IntegrationKeysTestCase
         $made = $this->makeKey($maker['headers'], ['system.integrationKey.view']);
         $other = $this->admin();
         $gone = $this->ids->next()->value;
-        $this->viewer = $this->admin([Area::System->value => Level::Manage, Area::Reports->value => Level::View])['headers'];
+        $this->viewer = $this->admin(self::everyPermissionOf([Area::System, Area::Reports]))['headers'];
         DB::beginTransaction();
         try {
             $this->app->make(MigrationWindow::class)->during(static function () use ($made, $gone): void {
@@ -124,7 +118,7 @@ final class KeyStandingTest extends IntegrationKeysTestCase
 
     public function test_a_frontends_key_whose_makers_role_ended_works_holds_its_shape_and_has_outlived_its_maker(): void
     {
-        $maker = $this->admin(apart: [Permission::SystemCallerAddressState]);
+        $maker = $this->admin([...self::everyPermissionOf([Area::System]), Permission::SystemCallerAddressState]);
         $made = $this->makeKey($maker['headers'], ['system.callerAddress.state']);
         $other = $this->admin();
 
@@ -137,7 +131,7 @@ final class KeyStandingTest extends IntegrationKeysTestCase
     #[Group('slow')]
     public function test_the_list_is_filtered_by_reading_personal_data_and_by_having_outlived_the_maker(): void
     {
-        $maker = $this->admin([Area::System->value => Level::Manage, Area::Members->value => Level::View], [Permission::ReportsReportRunExportPersonalData]);
+        $maker = $this->admin([...self::everyPermissionOf([Area::System, Area::Members]), Permission::ReportsReportRunExportPersonalData]);
         $personal = $this->makeKey($maker['headers'], ['members.person.identify', 'members.personList.view'], ['expiresAt' => now()->addDays(10)->utc()->format('Y-m-d\TH:i:s\Z')]);
         $plain = $this->makeKey($maker['headers'], ['system.job.view', 'system.scheduledJob.view']);
         $leaving = $this->admin();
@@ -191,31 +185,12 @@ final class KeyStandingTest extends IntegrationKeysTestCase
      */
     private function assertMarked(string $id, bool $marked): void
     {
-        $viewer = $this->viewer ??= $this->admin([Area::System->value => Level::Manage, Area::Reports->value => Level::View])['headers'];
+        $viewer = $this->viewer ??= $this->admin(self::everyPermissionOf([Area::System, Area::Reports]))['headers'];
         $name = $this->read($viewer, $id)->assertJsonPath('outlivesMaker', $marked)->json('name');
         $this->assertSame($marked, in_array($id, $this->ids($viewer, ['outlivesMaker' => 'true']), true), 'The list kept to the keys that outlived their maker.');
         $run = $this->callOperation('POST', '/api/v1/reports/integrationKeyList/runs', ['parameters' => ['outlivesMaker' => 'true']], $viewer)->assertStatus(202)->assertJsonPath('state', 'done');
         $names = array_map(static fn (array $row): mixed => array_column((array) $row['cells'], 'value', 'column')['name'] ?? null, array_values((array) $run->json('result.rows')));
         $this->assertSame($marked, in_array($name, $names, true), 'The report of keys that outlived their maker.');
-    }
-
-    /**
-     * Give a person a second role of this test's own, every area at none but those named.
-     *
-     * @param  Person  $person  The person.
-     * @param  array<string, Level>  $levels  Area value to level.
-     */
-    private function secondRole(Person $person, array $levels): RoleGrant
-    {
-        $all = [];
-        foreach (Area::cases() as $area) {
-            $all[$area->value] = $levels[$area->value] ?? Level::None;
-        }
-        $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Role '.$this->ids->next()->value, new AreaLevels($all), []));
-        $grant = $this->app->make(RoleGrantService::class)->give($person, $role, null, ActedBy::system());
-        $this->assertInstanceOf(RoleGrant::class, $grant);
-
-        return $grant;
     }
 
     /**

@@ -46,7 +46,7 @@ final class SecretsAcrossTheWholeWayTest extends AdminTestCase
 
     private const string PASSWORD_REAUTHENTICATION = 'PasswordProofPassword1';
 
-    private const string SUSPENSION = '/api/v1/people/'.self::OTHER.'/suspension';
+    private const string SUSPENSION = '/api/v1/people/'.self::OTHER.'/suspend';
 
     private const string PAGE = '/admin/people/'.self::OTHER;
 
@@ -81,14 +81,14 @@ final class SecretsAcrossTheWholeWayTest extends AdminTestCase
 
         $this->signedInAdmin();
         $this->api->always('GET', '/api/v1/people/'.self::OTHER, 200, self::person(self::OTHER));
-        $this->api->answer('PUT', self::SUSPENSION, 403, self::refusal('reauthenticationNeeded', 'Prove it is you first.'));
+        $this->api->answer('POST', self::SUSPENSION, 403, self::refusal('reauthenticationNeeded', 'Prove it is you first.'));
         $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, [
             'id' => self::REAUTHENTICATION,
             'etag' => '"r6395393e688c3408835d7aea380ff8ac"', 'action' => 'Suspend a person.', 'records' => [], 'ways' => ['authenticatorCode'],
             'passwordInUse' => true, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => self::at('+10 minutes'),
         ]);
         $this->api->answer('POST', '/api/v1/frontendReauthentications/'.self::REAUTHENTICATION.'/answers', 204);
-        $this->api->answer('PUT', self::SUSPENSION, 200, self::person(self::OTHER, ['suspended' => true]));
+        $this->api->answer('POST', self::SUSPENSION, 200, self::person(self::OTHER, ['suspended' => true]));
 
         $this->from(self::PAGE)->post(self::ACTION, ['reason' => 'Left the door propped open.', 'etag' => self::PERSON_TAG])->assertRedirect(self::PAGE);
         $this->get(self::PAGE)->assertOk()->assertSee('data-testid="confirmDialog"', false);
@@ -98,7 +98,7 @@ final class SecretsAcrossTheWholeWayTest extends AdminTestCase
             Reauthentications::ANSWER_FIELD => self::DIALOG_CODE,
             Reauthentications::PASSWORD_IN_USE_FIELD => self::PASSWORD_IN_USE,
         ])->assertSessionHas('admin.done');
-        $this->assertSame(['reason' => 'Left the door propped open.'], $this->api->callsTo('PUT', self::SUSPENSION)[1]['body']);
+        $this->assertSame(['reason' => 'Left the door propped open.'], $this->api->callsTo('POST', self::SUSPENSION)[1]['body']);
 
         $this->api->answer('GET', '/api/v1/people/'.self::ME.'/signInSecurity', 200, [
             'etag' => '"r25df69435d161f30ef04a98dc15bfcae"',

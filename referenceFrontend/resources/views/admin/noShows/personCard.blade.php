@@ -6,7 +6,7 @@
     End block on a block that holds, or "None" where the person has no no-show and no block. Each form goes
     back to the person's Registrations tab ($personId), and redraws the history in place (NoShowHistory::PART), where a refusal of
     a form is shown at its top in the server's words; with nothing to show the part holds "None".
-    $mayDecide draws each act working or disabled, and $zone is the organization's time zone.
+    Each act is drawn working or disabled by its own call, and $zone is the organization's time zone.
     $pagedParts and $pagerFilters, where given, are the page's paged parts and cursors, which the no-shows'
     pager redraws and keeps.
 --}}

@@ -17,18 +17,12 @@ use App\Enums\Recovery\RecoveryCause;
 use App\Jobs\Reports\RunHeavyReport;
 use App\Models\Ledger\InvoiceLine;
 use App\Models\Memberships\Plan;
-use App\Models\Permissions\RoleGrant;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Memberships\MembershipDays;
-use App\Services\Permissions\RoleGrantService;
-use App\Services\Permissions\RoleService;
 use App\Services\Reports\Board\BoardSummaryReport;
-use App\Support\ActedBy;
 use App\Support\ClassDemand\ClassDemandSettings;
 use App\Support\Memberships\NewMembership;
-use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\HoldingLimit;
-use App\Support\Permissions\RoleDefinition;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -170,16 +164,11 @@ final class BoardSummaryReportTest extends ClassDemandTestCase
     public function test_a_steward_kept_to_one_area_is_refused(): void
     {
         [$person, $headers] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView]);
-        $levels = [];
-        foreach (Area::cases() as $area) {
-            $levels[$area->value] = $area === Area::Access ? Level::View : Level::None;
-        }
-        $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Steward '.$this->ids->next()->value, new AreaLevels($levels), []));
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($person, $role, null, ActedBy::system(), new HoldingLimit(HoldingLimitType::Area, $this->ground->area('Area '.$this->unknownId()->value)->id)));
+        $this->grantPermissions($person, self::viewing([Area::Access]), new HoldingLimit(HoldingLimitType::Area, $this->ground->area('Area '.$this->unknownId()->value)->id));
         $today = $this->app->make(MembershipDays::class)->today();
 
         $this->callOperation('POST', '/api/v1/reports/boardSummary/runs', ['from' => $today, 'to' => $today], $headers)
-            ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'members.membership.list');
+            ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'members.membership.view');
     }
 
     /**
@@ -381,5 +370,16 @@ final class BoardSummaryReportTest extends ClassDemandTestCase
     private function after(string $day, int $days): string
     {
         return CarbonImmutable::parse($day)->addDays($days)->format('Y-m-d');
+    }
+
+    /**
+     * The permissions to view every record of the areas named, what a holder who only looks there holds.
+     *
+     * @param  list<Area>  $areas  The areas.
+     * @return list<Permission> Their view permissions.
+     */
+    private static function viewing(array $areas): array
+    {
+        return array_values(array_filter(self::everyPermissionOf($areas), static fn (Permission $permission): bool => $permission->action() === 'view'));
     }
 }

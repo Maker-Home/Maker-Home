@@ -5,10 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Money\Accounts;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
-use App\Services\Admin\CurrentPerson;
 use App\Support\Admin\IdempotencyKeys;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
@@ -31,14 +29,12 @@ final readonly class ShowPayoutOrder
 
     /**
      * @param  ApiClient  $api  The API.
-     * @param  CurrentPerson  $access  What the person may do.
      * @param  IdempotencyKeys  $keys  The key the confirmation carries.
      * @param  AdminAnswers  $pages  The page when the API refuses.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
         private ApiClient $api,
-        private CurrentPerson $access,
         private IdempotencyKeys $keys,
         private AdminAnswers $pages,
         private Factory $views,
@@ -59,7 +55,6 @@ final readonly class ShowPayoutOrder
 
         return new Response($this->views->make('admin.money.accounts.payoutOrder', [
             'order' => $order,
-            'mayConfirm' => $this->access->holds(PermissionKey::MoneyCreditPayOut),
             'confirmKey' => $this->keys->forForm($request, self::CONFIRM_FORM),
         ])->render());
     }

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Settings;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\AdminFeedback;
@@ -69,7 +68,7 @@ final readonly class ListSettings
             'first' => $cursor === null ? null : $this->urls->route('admin.settings'),
             'organization' => $this->time->organization(),
             'zone' => $this->time->zone(),
-            'mayManage' => $this->access->holds(PermissionKey::SystemSettingManage),
+            'mayUploadLogo' => $this->access->mayCall('setOrganizationLogo'),
             'done' => $this->feedback->notice(),
             'faults' => $faults,
             'refusal' => $faults->pageRefusal(),

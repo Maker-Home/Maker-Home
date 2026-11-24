@@ -31,11 +31,19 @@ final class MembershipTest extends PortalTestCase
     }
 
     /**
-     * The membership's cancellation at the API.
+     * The membership's cancel at the API.
      */
     private static function cancellation(): string
     {
-        return '/api/v1/memberships/'.A::id('membershipgood').'/cancellation';
+        return '/api/v1/memberships/'.A::id('membershipgood').'/cancel';
+    }
+
+    /**
+     * The membership's reactivate at the API: a canceled membership kept.
+     */
+    private static function reactivation(): string
+    {
+        return '/api/v1/memberships/'.A::id('membershipgood').'/reactivate';
     }
 
     /**
@@ -205,7 +213,7 @@ final class MembershipTest extends PortalTestCase
             ->assertSeeText('Sample storage, T-12 at the sample rack')
             ->assertSee('<a class="btn btn-link" href="http://localhost/portal/payments" data-testid="keepMembershipLink">Keep membership</a>', false);
         $this->assertMatchesRegularExpression('#action="http://localhost/portal/memberships/'.A::id('membershipgood').'/cancellation" data-testid="cancelMembershipForm" data-mh-page>.*value="PUT".*Cancel membership</button>#s', (string) $page->getContent());
-        $this->assertSame([], $this->api->callsTo('PUT', self::cancellation()), 'Opening the page cancels nothing.');
+        $this->assertSame([], $this->api->callsTo('POST', self::cancellation()), 'Opening the page cancels nothing.');
     }
 
     public function test_canceled_in_grace_it_ends_today(): void
@@ -219,11 +227,11 @@ final class MembershipTest extends PortalTestCase
     public function test_canceling_sends_it_once_and_says_the_day_it_ends(): void
     {
         $this->signInAsMember([], [self::membershipAnswer('good')]);
-        $this->api->answer('PUT', self::cancellation(), 200, self::canceled());
+        $this->api->answer('POST', self::cancellation(), 200, self::canceled());
 
         $this->put('/portal/memberships/'.A::id('membershipgood').'/cancellation', ['etag' => '"rTestTag"'])->assertStatus(303)->assertRedirect('/portal/payments');
 
-        $this->assertCount(1, $this->api->callsTo('PUT', self::cancellation()));
+        $this->assertCount(1, $this->api->callsTo('POST', self::cancellation()));
         $this->signInAsMember([], [self::canceled()]);
         $this->get('/portal/payments')->assertSeeText('Your membership is canceled. It ends on '.self::words('+20 days').', and you will not be charged again.');
     }
@@ -231,12 +239,12 @@ final class MembershipTest extends PortalTestCase
     public function test_keeping_one_that_has_ended_shows_the_servers_words(): void
     {
         $this->signInAsMember([], [self::canceled()]);
-        $this->api->answer('DELETE', self::cancellation(), 409, A::refusal('membershipEnded', 'This membership has ended, so it can no longer be kept. To come back, join again.'));
+        $this->api->answer('POST', self::reactivation(), 409, A::refusal('membershipEnded', 'This membership has ended, so it can no longer be kept. To come back, join again.'));
 
         $this->call('DELETE', '/portal/memberships/'.A::id('membershipgood').'/cancellation', ['etag' => '"rTestTag"', 'from' => 'payments'], [], [], InPlace::pressed(ShowPayments::MEMBERSHIP, url('/portal/payments')))
             ->assertRedirect('/portal/payments');
 
-        $this->assertCount(1, $this->api->callsTo('DELETE', self::cancellation()));
+        $this->assertCount(1, $this->api->callsTo('POST', self::reactivation()));
         $this->signInAsMember([], [self::canceled()]);
         $html = (string) $this->get('/portal/payments', InPlace::read(ShowPayments::MEMBERSHIP))->assertOk()->getContent();
         $this->assertMatchesRegularExpression('#data-testid="membershipRefused">.*?This membership has ended, so it can no longer be kept\. To come back, join again\.#s', InPlace::part($html, 'membershipCard'));
@@ -245,7 +253,7 @@ final class MembershipTest extends PortalTestCase
     public function test_keep_membership_on_billing_acts_in_place_redrawing_the_card_and_what_you_owe_saying_so(): void
     {
         $this->signInAsMember([], [self::canceled()]);
-        $this->api->answer('DELETE', self::cancellation(), 200, self::membershipAnswer('good'));
+        $this->api->answer('POST', self::reactivation(), 200, self::membershipAnswer('good'));
 
         $this->call('DELETE', '/portal/memberships/'.A::id('membershipgood').'/cancellation', ['etag' => '"rTestTag"', 'from' => 'payments'], [], [], InPlace::pressed(ShowPayments::MEMBERSHIP, url('/portal/payments')))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url('/portal/payments'));
@@ -271,6 +279,6 @@ final class MembershipTest extends PortalTestCase
         $this->get('/portal/payments')->assertRedirect();
         $this->get('/portal/membership/cancel')->assertRedirect();
         $this->put('/portal/memberships/'.A::id('membershipgood').'/cancellation')->assertRedirect();
-        $this->assertSame([], $this->api->callsTo('PUT', self::cancellation()));
+        $this->assertSame([], $this->api->callsTo('POST', self::cancellation()));
     }
 }

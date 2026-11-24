@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Courses;
 
-use App\Enums\Catalogue\Area as PermissionArea;
-use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Certifications\GrantMethod;
@@ -29,7 +27,6 @@ use App\Support\ActedBy;
 use App\Support\Certifications\CertificationFacts;
 use App\Support\Certifications\CertificationPermissionSet;
 use App\Support\Courses\EditableFieldItem;
-use App\Support\Permissions\AreaLevels;
 use App\Support\Refusal;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
@@ -111,10 +108,10 @@ final class CourseFieldSetTest extends CourseFieldsTestCase
     public function test_held_everywhere_or_by_a_role_limited_to_the_course_without_teaching_it_it_sets_nothing(): void
     {
         [$course, , , $student] = $this->guided([self::item(InstructorEditableField::DateOfBirth), self::item(InstructorEditableField::PrivatePhoto)]);
-        [, $whole] = $this->signedIn([Permission::MembersCourseFieldEdit, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $whole] = $this->signedIn([Permission::MembersCourseFieldEdit, Permission::MembersPersonView]);
         $outsider = $this->member(null);
         $this->limitedRole($outsider, $course);
-        $this->give($outsider, [Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        $this->give($outsider, [Permission::MembersPersonView]);
         $outside = $this->live($outsider);
 
         foreach (['held everywhere' => $whole, 'a role limited to the course by no instructor of it' => $outside] as $who => $as) {
@@ -128,12 +125,8 @@ final class CourseFieldSetTest extends CourseFieldsTestCase
     public function test_a_certification_that_carries_only_it_everywhere_gives_nothing_and_is_granted_to_nobody(): void
     {
         $certification = $this->app->make(Certifications::class)->create(new CertificationFacts('Fields everywhere '.bin2hex(random_bytes(3)), '', null, null, 30, 30, [], null, null, true));
-        $levels = [];
-        foreach (PermissionArea::cases() as $area) {
-            $levels[$area->value] = Level::None;
-        }
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(CertificationPermissions::class)->set($certification, new CertificationPermissionSet(new AreaLevels($levels), [Permission::MembersCourseFieldEdit], GivenWithin::Everywhere), ActedBy::system()));
-        [$granter] = $this->signedIn([Permission::MembersCourseFieldEdit, Permission::CertificationsCertificationHoldingCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(CertificationPermissions::class)->set($certification, new CertificationPermissionSet([Permission::MembersCourseFieldEdit], GivenWithin::Everywhere), ActedBy::system()));
+        [$granter] = $this->signedIn([Permission::MembersCourseFieldEdit, Permission::CertificationsCertificationHoldingCreate, Permission::MembersPersonView]);
 
         $this->assertSame([], $this->app->make(CertificationSources::class)->givings($certification), 'Held everywhere, it gives nothing.');
         $granted = $this->app->make(CertificationHoldings::class)->grant($this->member(null), $certification, GrantMethod::Hand, ActedBy::person($granter), 'Checked.');
@@ -156,7 +149,7 @@ final class CourseFieldSetTest extends CourseFieldsTestCase
     public function test_a_key_sets_nothing_and_the_guides_personal_token_does_what_the_guide_may(): void
     {
         [$course, , $guide, $student] = $this->guided([self::item(InstructorEditableField::DateOfBirth), self::item(InstructorEditableField::PrivatePhoto)]);
-        $key = KeysAlone::make($this->app, $this->people, [Permission::MembersCourseFieldEdit, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        $key = KeysAlone::make($this->app, $this->people, [Permission::MembersCourseFieldEdit, Permission::MembersPersonView]);
 
         $this->setFields($student, $course, ['dateOfBirth' => '1990-04-05'], KeysAlone::headers($key))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->assertGreaterThanOrEqual(400, $this->setPhoto($student, KeysAlone::headers($key))->getStatusCode());

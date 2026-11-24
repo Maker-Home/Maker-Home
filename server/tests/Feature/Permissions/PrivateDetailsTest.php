@@ -37,7 +37,6 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Registrations\RegistrationsTestCase;
 use Tests\Support\Files\LocalStorageInTest;
 use Tests\Support\People\ChargedPeople;
-use Tests\Support\Roles\GivesPermissions;
 
 /**
  * A private photo, a legal name and a date of birth: the limits the code keeps below the permission step
@@ -50,7 +49,6 @@ use Tests\Support\Roles\GivesPermissions;
  */
 final class PrivateDetailsTest extends RegistrationsTestCase
 {
-    use GivesPermissions;
     use LocalStorageInTest;
 
     #[\Override]

@@ -6,7 +6,6 @@ namespace App\Http\Controllers\Admin\Keys;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\IntegrationKey;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\PersonalToken;
 use App\ApiClient\PersonalTokenList;
 use App\ApiClient\Refusal;
@@ -44,7 +43,7 @@ use Illuminate\Http\Response;
  * Under the keys, the personal tokens of people (`listAllPersonalTokens`, docs/design.md API-18), a page
  * at a time by a cursor of their own, each with whose it is and what it may do in the words of the
  * server's list of the choices, read only where a token on the page is limited, and Revoke. They are read
- * only for a caller who holds `members.signIn.revoke`; for anyone else the section is drawn saying they
+ * only for a caller who may call `listAllPersonalTokens`; for anyone else the section is drawn saying they
  * lack the permission, and nothing of the tokens is read. A refusal of the read is drawn in the section.
  */
 final readonly class ListIntegrationKeys
@@ -113,8 +112,7 @@ final readonly class ListIntegrationKeys
             'filtered' => $filters !== [],
             'cursor' => $query->get(ListDeclaration::CURSOR),
             'kept' => $filters,
-            'mayManage' => $this->access->holds(PermissionKey::SystemIntegrationKeyManage),
-            ...$this->tokens($this->access->holds(PermissionKey::MembersSignInRevoke), FormInput::query($request, self::TOKENS_CURSOR)),
+            ...$this->tokens($this->access->mayCall('listAllPersonalTokens'), FormInput::query($request, self::TOKENS_CURSOR)),
         ])->render());
     }
 

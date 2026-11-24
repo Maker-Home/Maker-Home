@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\People;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
@@ -70,7 +69,7 @@ final readonly class ShowPersonActivity
         }
         $types = FormInput::query($request, self::TYPES);
         $activity = null;
-        if ($this->access->holds(PermissionKey::MembersActivityView)) {
+        if ($this->access->mayCall('listPersonActivity')) {
             $read = $this->api->listPersonActivity($personId, $types, FormInput::query($request, self::CURSOR), self::PAGE);
             $activity = $read instanceof Refusal ? $this->refusals->forPerson($read, 'listPersonActivity') : $read;
         }
@@ -78,10 +77,6 @@ final readonly class ShowPersonActivity
         return new Response($this->views->make('admin.people.activity', [
             'person' => $person,
             'currentPerson' => $this->access,
-            'maySuspend' => $this->access->holds(PermissionKey::MembersPersonSuspend),
-            'mayReset' => $this->access->holds(PermissionKey::MembersSecondFactorReset),
-            'mayMerge' => $this->access->holds(PermissionKey::MembersPersonList) && ($this->access->holds(PermissionKey::MembersPersonMerge) || $this->access->holds(PermissionKey::MembersPersonMergeWithSignIn)),
-            'mayViewAudit' => $this->access->holds(PermissionKey::SystemAuditEntryView),
             'activity' => $activity,
             'types' => $types,
         ])->render());

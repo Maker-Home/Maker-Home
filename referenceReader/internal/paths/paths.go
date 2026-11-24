@@ -8,7 +8,7 @@ package paths
 const (
 	// Check is the access check (ACC-8).
 	Check = "/api/v1/access/check"
-	// ToolSessions and ToolSessionEndSuffix are ending a tool's session, PUT with the session's id
+	// ToolSessions and ToolSessionEndSuffix are ending a tool's session, POST with the session's id
 	// between the two parts. The address is the server's own.
 	ToolSessions         = "/api/v1/toolSessions/"
 	ToolSessionEndSuffix = "/end"

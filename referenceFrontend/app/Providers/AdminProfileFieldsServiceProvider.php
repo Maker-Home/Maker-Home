@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
-use App\ApiClient\PermissionKey;
 use App\Support\Admin\AdminMenu;
 use App\Support\Admin\AdminMenuEntry;
 use App\Support\Admin\AdminMenuGroup;
@@ -17,8 +16,8 @@ use Illuminate\View\View as BladeView;
 /**
  * The admin screens for the organization's own profile fields (docs/design.md MEM-13): each listed, made,
  * changed and deleted, in routes/web/adminProfileFields.php. The menu offers them, in the group Set up,
- * to a person the API says may manage them, since anyone may read the fields and only they are offered
- * anything to do there. Each page is given what its last form left ({@see FormFaults}).
+ * to every admin, since their read, listProfileFields, answers anyone, and the page draws New, Edit and
+ * Delete disabled for a person who may not call theirs. Each page is given what its last form left ({@see FormFaults}).
  */
 final class AdminProfileFieldsServiceProvider extends ServiceProvider
 {
@@ -32,7 +31,7 @@ final class AdminProfileFieldsServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('Profile fields', 'admin.profileFields.index', self::POSITION, PermissionKey::MembersProfileFieldManage))->in(AdminMenuGroup::SetUp));
+            $menu->add((new AdminMenuEntry('Profile fields', 'admin.profileFields.index', self::POSITION, 'listProfileFields'))->in(AdminMenuGroup::SetUp));
         });
     }
 

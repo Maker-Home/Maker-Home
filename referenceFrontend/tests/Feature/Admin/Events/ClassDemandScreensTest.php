@@ -9,6 +9,7 @@ use App\Http\Controllers\Admin\ClassDemand\ClassDemandList;
 use App\Http\Middleware\AnswerModal;
 use App\Support\Admin\Lists\ListFilter;
 use App\Support\Admin\Lists\ListRegistry;
+use App\Support\Api\OperationPermission;
 use App\Support\Kit\NoPermission;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
@@ -49,7 +50,7 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
     private const string MADE = 'EventEventEventEvent09';
 
     /** Every permission the pages ask for. */
-    private const array EVERY = [PermissionKey::EventsDemandView, PermissionKey::EventsCourseView, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit,
+    private const array EVERY = [PermissionKey::EventsDemandView, PermissionKey::EventsCourseView, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit,
         PermissionKey::EventsClassRequestView, PermissionKey::EventsClassRequestDelete, PermissionKey::EventsClassRequestEdit, PermissionKey::EventsTeachingOfferView, PermissionKey::EventsTeachingOfferAccept, PermissionKey::EventsTeachingOfferDecline,
         PermissionKey::EventsInstructorApplicationView, PermissionKey::EventsInstructorApplicationAccept, PermissionKey::EventsInstructorApplicationDecline];
 
@@ -244,7 +245,7 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
         $this->assertSame(['listCourses', null, null, null, [], []], [$list->operation, $list->neighbors, $list->report, $list->search, $list->orders, $list->views]);
         $this->assertSame(
             [['needsTeacher', 'Needs a teacher', true, ['events.demand.view']], ['notMeetingDemand', 'Not meeting demand', true, ['events.demand.view']]],
-            array_map(static fn (ListFilter $filter): array => [$filter->field, $filter->label, $filter->shown, array_map(static fn (PermissionKey $key): string => $key->value, $filter->shownWith)], $list->filters),
+            array_map(static fn (ListFilter $filter): array => [$filter->field, $filter->label, $filter->shown, array_map(static fn (PermissionKey|string $key): string => $key instanceof PermissionKey ? $key->value : OperationPermission::of($key), $filter->shownWith)], $list->filters),
         );
     }
 
@@ -544,6 +545,14 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
             ->assertDontSee('href="http://localhost/admin/classDemand/applications"', false);
     }
 
+    public function test_the_menu_entry_is_offered_to_a_person_who_may_view_the_demand_alone(): void
+    {
+        $this->holding(PermissionKey::EventsDemandView);
+        $this->api->answer('GET', '/api/v1/courses', 200, A::list([]));
+
+        self::assertMenuOffers($this->get('/admin/classDemand')->assertOk(), 'Class demand');
+    }
+
     public function test_the_menu_entry_opens_on_the_applications_tab_for_a_person_who_may_view_applications_alone(): void
     {
         $this->holding(PermissionKey::EventsInstructorApplicationView, PermissionKey::EventsInstructorApplicationMineView);
@@ -792,6 +801,19 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
         $page->assertDontSee('/course"', false)->assertDontSee('<details class="mh-confirm-action"', false);
     }
 
+    public function test_on_the_viewers_own_suggestion_set_course_and_close_are_drawn_disabled_since_the_server_refuses_the_course_and_the_reason_to_its_person(): void
+    {
+        $this->holding(PermissionKey::EventsClassRequestView);
+        $own = ['id' => $this->personId, 'etag' => self::SAMPLE_TAG, 'name' => self::ACCOUNT_NAME];
+        $this->api->answer('GET', '/api/v1/classRequests', 200, A::list([[...self::suggestion(), 'person' => $own]]));
+
+        $page = $this->get('/admin/classDemand/suggestions')->assertOk();
+
+        $page->assertSee('title="You do not have permission for this." data-testid="setCourse">Set course<span', false);
+        $page->assertSee('title="You do not have permission for this." data-testid="close">Close<span', false);
+        $page->assertDontSee('/course"', false)->assertDontSee('<details class="mh-confirm-action"', false);
+    }
+
     public function test_a_tab_the_person_may_not_open_is_drawn_disabled_and_the_page_opens_on_the_first_they_may(): void
     {
         $this->holding(PermissionKey::EventsTeachingOfferView, PermissionKey::EventsTeachingOfferMineView);
@@ -809,7 +831,7 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
 
     public function test_the_menu_entry_is_drawn_disabled_for_a_person_who_may_open_no_tab(): void
     {
-        $this->holding(PermissionKey::EventsEventViewAll);
+        $this->holding(PermissionKey::EventsEventView);
         $this->api->answer('GET', '/api/v1/queues', 200, A::list([]));
 
         $page = $this->get('/admin')->assertOk();

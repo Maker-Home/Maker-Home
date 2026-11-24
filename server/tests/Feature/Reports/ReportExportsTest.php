@@ -30,8 +30,8 @@ final class ReportExportsTest extends ReportsTestCase
         $this->storage();
         $person = $this->people->person(name: '=Formula Person');
         $sample = $this->sample(static fn (ReportQuery $query): array => [new ReportRowValues($person->publicId(), ['name' => $person->display_name, 'group' => 'a', 'count' => 1])]);
-        [, $admin] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView]);
-        [, $exporter] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::ReportsReportRunExportPersonalData]);
+        [, $admin] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView]);
+        [, $exporter] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView, Permission::ReportsReportRunExportPersonalData]);
         $refusedRun = (string) $this->callOperation('POST', '/api/v1/reports/'.$sample->key().'/runs', [], $admin)->assertStatus(202)->json('id');
         $runId = (string) $this->callOperation('POST', '/api/v1/reports/'.$sample->key().'/runs', [], $exporter)->assertStatus(202)->json('id');
         $before = $this->stored(Export::class)->where('path', ExportPath::PersonalDownload->value)->count();
@@ -62,7 +62,7 @@ final class ReportExportsTest extends ReportsTestCase
     public function test_a_report_not_given_as_a_file_is_not_found_to_export_and_records_nothing(): void
     {
         $this->storage();
-        [, $exporter] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::ReportsReportRunExportPersonalData]);
+        [, $exporter] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView, Permission::MembersMembershipView, Permission::ReportsReportRunExportPersonalData]);
         $runId = (string) $this->callOperation('POST', '/api/v1/reports/peopleList/runs', [], $exporter)->assertStatus(202)->json('id');
         $this->callOperation('GET', '/api/v1/reportRuns/'.$runId, null, $exporter)->assertStatus(200);
         $this->assertFalse($this->callOperation('GET', '/api/v1/reports/peopleList', null, $exporter)->assertStatus(200)->json('downloadable'));
@@ -77,8 +77,8 @@ final class ReportExportsTest extends ReportsTestCase
     public function test_another_callers_run_is_not_found_to_export(): void
     {
         $this->storage();
-        [, $owner] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::ReportsReportRunExportPersonalData]);
-        [, $other] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::ReportsReportRunExportPersonalData]);
+        [, $owner] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView, Permission::ReportsReportRunExportPersonalData]);
+        [, $other] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView, Permission::ReportsReportRunExportPersonalData]);
         $sample = $this->sample(static fn (ReportQuery $query): array => []);
         $runId = (string) $this->callOperation('POST', '/api/v1/reports/'.$sample->key().'/runs', [], $owner)->assertStatus(202)->json('id');
 
@@ -92,7 +92,7 @@ final class ReportExportsTest extends ReportsTestCase
         $plain = $this->sample(static fn (ReportQuery $query): array => [
             new ReportRowValues(null, ['group' => 'a', 'count' => 2]),
             new ReportRowValues(null, ['group' => 'b', 'count' => 3]),
-        ], Permission::MoneyAccountView, Permission::MoneyAccountMineView, personal: false);
+        ], Permission::MoneyAccountView, personal: false);
         $runId = (string) $this->callOperation('POST', '/api/v1/reports/'.$plain->key().'/runs', [], $caller)->assertStatus(202)->json('id');
 
         $csv = (string) $this->callOperation('POST', '/api/v1/reportRuns/'.$runId.'/exportPersonalData', null, $caller)->assertStatus(200)->streamedContent();
@@ -111,7 +111,7 @@ final class ReportExportsTest extends ReportsTestCase
             new ReportRowValues(null, ['group' => '-minus', 'count' => 4]),
             new ReportRowValues(null, ['group' => '@at', 'count' => '@SUM(A1)']),
             new ReportRowValues(null, ['group' => "\ttab", 'count' => "\rreturn"]),
-        ], Permission::MoneyAccountView, Permission::MoneyAccountMineView, personal: false);
+        ], Permission::MoneyAccountView, personal: false);
         $runId = (string) $this->callOperation('POST', '/api/v1/reports/'.$plain->key().'/runs', [], $caller)->assertStatus(202)->json('id');
 
         $csv = (string) $this->callOperation('POST', '/api/v1/reportRuns/'.$runId.'/exportPersonalData', null, $caller)->assertStatus(200)->streamedContent();
@@ -127,8 +127,8 @@ final class ReportExportsTest extends ReportsTestCase
         $this->storage();
         $plain = $this->sample(static fn (ReportQuery $query): array => [
             new ReportRowValues(null, ['group' => 'a', 'count' => 2]),
-            new ReportRowValues(null, ['group' => 'b', 'count' => 3, 'amount' => new Money(300, 'USD')], shownWith: Permission::MoneyPaymentList),
-        ], Permission::MoneyAccountView, Permission::MoneyAccountMineView, personal: false, moneyTotals: static fn (ReportQuery $query): array => ['amount' => [new Money(300, 'USD')]]);
+            new ReportRowValues(null, ['group' => 'b', 'count' => 3, 'amount' => new Money(300, 'USD')], shownWith: Permission::MoneyPaymentView),
+        ], Permission::MoneyAccountView, personal: false, moneyTotals: static fn (ReportQuery $query): array => ['amount' => [new Money(300, 'USD')]]);
         [, $without] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::ReportsReportRunExportPersonalData]);
         [, $with] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MoneyChargeView, Permission::MoneyPaymentView, Permission::MoneyRefundOrderView, Permission::ReportsReportRunExportPersonalData]);
         $read = [];
@@ -155,7 +155,7 @@ final class ReportExportsTest extends ReportsTestCase
         $plain = $this->sample(static fn (ReportQuery $query): array => [
             new ReportRowValues(null, ['group' => 'a', 'count' => 1, 'amount' => new Money(1250, 'USD')]),
             new ReportRowValues(null, ['group' => '=b', 'count' => 2, 'amount' => new Money(300, 'EUR')]),
-        ], Permission::MoneyAccountView, Permission::MoneyAccountMineView, personal: false, moneyTotals: static fn (ReportQuery $query): array => ['amount' => [new Money(1250, 'USD'), new Money(300, 'EUR')]]);
+        ], Permission::MoneyAccountView, personal: false, moneyTotals: static fn (ReportQuery $query): array => ['amount' => [new Money(1250, 'USD'), new Money(300, 'EUR')]]);
         $runId = (string) $this->callOperation('POST', '/api/v1/reports/'.$plain->key().'/runs', [], $caller)->assertStatus(202)->json('id');
 
         $csv = (string) $this->callOperation('POST', '/api/v1/reportRuns/'.$runId.'/exportPersonalData', null, $caller)->assertStatus(200)->streamedContent();

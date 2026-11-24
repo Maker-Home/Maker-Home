@@ -14,7 +14,6 @@ use App\Services\Ledger\LedgerReader;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Ledger\LedgerTestCase;
-use Tests\Support\Roles\GivesPermissions;
 
 /**
  * createInvoiceAdjustment (docs/design.md PAY-5, PAY-16, PRM-1, SEC-28): a void or an amount waived of a line, made
@@ -24,8 +23,6 @@ use Tests\Support\Roles\GivesPermissions;
  */
 final class CreateInvoiceAdjustmentTest extends LedgerTestCase
 {
-    use GivesPermissions;
-
     /** The keys of a caller who may adjust and see the invoice, but not the payer's money. */
     private const array WITHOUT_MONEY = [Permission::MoneyInvoiceAdjustmentCreate, Permission::MoneyInvoiceView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView];
 

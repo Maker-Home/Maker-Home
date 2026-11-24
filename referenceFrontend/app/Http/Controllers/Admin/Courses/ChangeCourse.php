@@ -6,7 +6,6 @@ namespace App\Http\Controllers\Admin\Courses;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\Course;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\ApiClient\SetCoursePayArrangementRequest;
 use App\Http\Controllers\Admin\Events\EventTaxClasses;
@@ -42,7 +41,7 @@ use Illuminate\Http\Request;
  *    {@see PayArrangementInput}), the chosen type's fields alone, where the group Instructor pay was drawn and
  *    changed. Its answer carries no tag of the course, so it is the last call.
  *
- * Its own fields, its tax classes and its picture are sent only for a person who may manage courses, and the
+ * Its own fields, its tax classes and its picture are sent only for a person who may call `changeCourse`, and the
  * pay only for one who may set it: the form draws each disabled for anyone else, so nothing of it arrives, and
  * what is posted anyway is not read. A course has no From the course, so a box posted anyway is not read
  * either. A file that did not arrive, a file with the tick, and an amount or a percent of the pay that cannot
@@ -86,7 +85,7 @@ final readonly class ChangeCourse
     {
         $page = $this->urls->route('admin.courses.show', ['courseId' => $courseId]);
         $form = $this->urls->route('admin.courses.edit', ['courseId' => $courseId]);
-        $manages = $this->access->holds(PermissionKey::EventsCourseManage);
+        $manages = $this->access->mayCall('changeCourse');
         $picture = CoursePictureInput::of($request, true, $this->uploads);
         $early = $manages ? $picture->refusedBeforeSending() : null;
         if ($early !== null) {
@@ -156,7 +155,7 @@ final readonly class ChangeCourse
      */
     private function payToSet(Request $request): SetCoursePayArrangementRequest|Refusal|null
     {
-        if (! PayArrangementInput::sent($request) || ! $this->access->holds(PermissionKey::MoneyPayArrangementSet)) {
+        if (! PayArrangementInput::sent($request) || ! $this->access->mayCall('setCoursePayArrangement')) {
             return null;
         }
         $pay = PayArrangementInput::from($request, false);

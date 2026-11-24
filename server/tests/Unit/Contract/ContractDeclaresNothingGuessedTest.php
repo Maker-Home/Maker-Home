@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Contract;
 
-use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\TokenScope;
@@ -30,9 +29,9 @@ use Tests\Unit\Contract\Samples\Bad\ReturnsUntypedList;
 use Tests\Unit\Contract\Samples\Bad\TakesUuid;
 use Tests\Unit\Contract\Samples\Bad\Undocumented;
 use Tests\Unit\Contract\Samples\HalfDocumentedType;
+use Tests\Unit\Contract\Samples\People\ReadSketch;
 use Tests\Unit\Contract\Samples\RulesHolder;
 use Tests\Unit\Contract\Samples\SampleSketches;
-use Tests\Unit\Contract\Samples\Sketches\ReadSketch;
 
 /**
  * The generator infers nothing: what the code does not declare stops it, with an error that names the
@@ -155,7 +154,7 @@ final class ContractDeclaresNothingGuessedTest extends TestCase
     private function problemsOf(string $method, string $path, string $controller, array $more = []): array
     {
         $route = Route::prefix('api/v1')->middleware(OperationDeclarations::GROUP)->{$method}($path, $controller)->middleware([
-            CheckPermission::using(Permission::MembersPersonView),
+            CheckPermission::allPermissions(),
             RateLimit::using(RateLimitClass::Admin),
             CheckReauthentication::using(Reauthentication::None),
             CheckScope::using(TokenScope::Everything),

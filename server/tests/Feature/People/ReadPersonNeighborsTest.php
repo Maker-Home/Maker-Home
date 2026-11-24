@@ -8,7 +8,7 @@ use App\Contracts\IntegrationKeyVerifier;
 use App\Contracts\People\Suspensions;
 use App\Contracts\PermissionAnswer;
 use App\Contracts\Permissions\KeyPermissions;
-use App\Enums\Catalogue\Level;
+use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\CredentialType;
@@ -34,7 +34,7 @@ final class ReadPersonNeighborsTest extends PeopleOperationsTestCase
 {
     public function test_the_people_on_either_side_are_those_beside_them_on_the_lists_own_pages_for_each_order(): void
     {
-        $as = $this->signedIn($this->staff(Level::Manage));
+        $as = $this->signedIn($this->staff(self::everyPermissionOf([Area::Members])));
         $word = 'Zq'.$this->unknownId();
         foreach (['Cy', 'Ab', 'Bo', 'Ab', 'Di'] as $first) {
             $this->asSomeone(fn (): Person => $this->fixture->person(30, "{$first} {$word}"));
@@ -61,7 +61,7 @@ final class ReadPersonNeighborsTest extends PeopleOperationsTestCase
 
     public function test_a_person_worked_out_of_the_list_keeps_their_place_and_is_said_to_have_left(): void
     {
-        $as = $this->signedIn($this->staff(Level::Manage));
+        $as = $this->signedIn($this->staff(self::everyPermissionOf([Area::Members])));
         $word = 'Zq'.$this->unknownId();
         [$first, $second, $third] = array_map(fn (string $name): Person => $this->asSomeone(fn (): Person => $this->fixture->person(30, "{$name} {$word}")), ['Ann', 'Ben', 'Cal']);
         $this->asSomeone(fn (): Suspension|Refusal => $this->app->make(Suspensions::class)->suspend($second, 'For the test.', ActedBy::person($first)));
@@ -77,7 +77,7 @@ final class ReadPersonNeighborsTest extends PeopleOperationsTestCase
 
     public function test_the_people_of_one_standing_answer_their_neighbors_and_no_place(): void
     {
-        $as = $this->signedIn($this->staff(Level::Manage));
+        $as = $this->signedIn($this->staff(self::everyPermissionOf([Area::Members])));
         $word = 'Zq'.$this->unknownId();
         [$good, $none, $alsoGood] = array_map(fn (string $name): Person => $this->asSomeone(fn (): Person => $this->fixture->person(30, "{$name} {$word}")), ['Ann', 'Ben', 'Cal']);
         $this->asSomeone(function () use ($good, $alsoGood): void {
@@ -100,7 +100,7 @@ final class ReadPersonNeighborsTest extends PeopleOperationsTestCase
     {
         $person = $this->person();
         [$narrow, $listOnly] = $this->keysHolding([Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView], [Permission::MembersPersonIdentify, Permission::MembersPersonListView]);
-        $as = $this->signedIn($this->staff(Level::View));
+        $as = $this->signedIn($this->staff([Permission::MembersPersonListView, Permission::MembersPersonView]));
         $path = "/api/v1/people/{$person->public_id}/neighbors";
         $countedBefore = (int) DB::table('security_events')->where('type', 'permissionRefused')->sum('count');
 
@@ -116,7 +116,7 @@ final class ReadPersonNeighborsTest extends PeopleOperationsTestCase
 
     public function test_a_person_the_caller_may_not_name_is_answered_as_an_id_that_names_nobody(): void
     {
-        $as = $this->signedIn($this->staff(Level::View));
+        $as = $this->signedIn($this->staff([Permission::MembersPersonListView, Permission::MembersPersonView]));
         $hidden = $this->person();
         $hiding = new HidingPermissionAnswer($this->app->make(PermissionFunction::class));
         $this->app->instance(PermissionAnswer::class, $hiding);

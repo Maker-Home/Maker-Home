@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Certifications;
 
 use App\Enums\Catalogue\HoldingLimitType;
-use App\Enums\Catalogue\Level;
+use App\Enums\Catalogue\Permission;
 use App\Enums\Certifications\CertificationState;
 use App\Models\Certifications\CertificationHolding;
 
@@ -81,7 +81,7 @@ final class CertificationHoldingReachTest extends CertificationsTestCase
         $granted = $this->certification($admin['headers'], ['courseId' => $course]);
         $refreshed = $this->certification($admin['headers'], ['refresherCourseId' => $course]);
         $other = $this->certification($admin['headers'], ['courseId' => $this->course()]);
-        $instructor = $this->limited(HoldingLimitType::Course, $course, Level::Edit);
+        $instructor = $this->limited(HoldingLimitType::Course, $course, [Permission::CertificationsCertificationHoldingCreate, Permission::CertificationsCertificationHoldingView]);
         $person = $this->people->person();
 
         $this->grant($instructor['headers'], $person, $granted)->assertStatus(200);

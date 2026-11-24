@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
-use App\ApiClient\PermissionKey;
 use App\Support\Admin\AdminMenu;
 use App\Support\Admin\AdminMenuEntry;
 use App\Support\Admin\AdminMenuGroup;
@@ -27,7 +26,7 @@ final class AdminRolesServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('Roles', 'admin.roles.index', 90, PermissionKey::SystemRoleView, PermissionKey::SystemRoleMineView))->in(AdminMenuGroup::SetUp));
+            $menu->add((new AdminMenuEntry('Roles', 'admin.roles.index', 90, 'listRoles'))->in(AdminMenuGroup::SetUp));
         });
     }
 }

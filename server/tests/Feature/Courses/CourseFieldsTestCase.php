@@ -4,9 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Courses;
 
-use App\Enums\Catalogue\Area as PermissionArea;
 use App\Enums\Catalogue\HoldingLimitType;
-use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Courses\InstructorEditableField;
 use App\Enums\Courses\RosterScope;
@@ -16,17 +14,11 @@ use App\Models\Courses\Course;
 use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Models\People\ProfileField;
-use App\Models\Permissions\RoleGrant;
 use App\Services\Courses\CourseEditableFields;
 use App\Services\People\ProfileFields;
-use App\Services\Permissions\RoleGrantService;
-use App\Services\Permissions\RoleService;
-use App\Support\ActedBy;
 use App\Support\Courses\EditableFieldItem;
 use App\Support\People\NewProfileField;
-use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\HoldingLimit;
-use App\Support\Permissions\RoleDefinition;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Once;
 use Illuminate\Testing\TestResponse;
@@ -57,15 +49,15 @@ abstract class CourseFieldsTestCase extends StudentsTestCase
      * A course that lists some fields, the guide and a student of the guide's class of it.
      *
      * @param  list<EditableFieldItem>  $items  The fields the course lists.
-     * @param  list<Permission>  $apart  What the course's instructor certification carries within it.
+     * @param  list<Permission>  $permissions  What the course's instructor certification carries within it.
      * @return array{0: Course, 1: Event, 2: Person, 3: Person} The course, the class, the guide and the student.
      */
-    protected function guided(array $items, array $apart = [Permission::MembersCourseFieldEdit]): array
+    protected function guided(array $items, array $permissions = [Permission::MembersCourseFieldEdit]): array
     {
         [$event, $course] = $this->scopedClass(RosterScope::Registered);
         $guide = $this->member(null);
         $this->teach($event, [$guide]);
-        $this->carries($course, [], $apart);
+        $this->carries($course, $permissions);
         $this->lists($course, $items);
         $student = $this->member(null);
         $this->registered($event, $student);
@@ -74,19 +66,14 @@ abstract class CourseFieldsTestCase extends StudentsTestCase
     }
 
     /**
-     * Give a person a role that carries members.courseField.set, limited to a course.
+     * Give a person a role that carries members.courseField.edit, limited to a course.
      *
      * @param  Person  $person  The person.
      * @param  Course  $course  The course.
      */
     protected function limitedRole(Person $person, Course $course): void
     {
-        $levels = [];
-        foreach (PermissionArea::cases() as $area) {
-            $levels[$area->value] = Level::None;
-        }
-        $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Course fields '.$this->ids->next()->value, new AreaLevels($levels), [Permission::MembersCourseFieldEdit]));
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($person, $role, null, ActedBy::system(), new HoldingLimit(HoldingLimitType::Course, $course->public_id)));
+        $this->grantPermissions($person, [Permission::MembersCourseFieldEdit], new HoldingLimit(HoldingLimitType::Course, $course->public_id));
     }
 
     /**

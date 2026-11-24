@@ -6,7 +6,6 @@ namespace Tests\Feature\SecondFactorPages;
 
 use App\Contracts\SignIn\SignInSessions;
 use App\Enums\Catalogue\Area;
-use App\Enums\Catalogue\Level;
 use App\Enums\SignIn\SignInFactor;
 use App\Models\People\Person;
 use App\Models\SignIn\Client;
@@ -15,7 +14,6 @@ use App\Models\SignIn\SignInSession;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
 use App\Support\ActedBy;
-use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\RoleDefinition;
 use App\Support\PublicIdGenerator;
 use App\Support\Refusal;
@@ -24,6 +22,7 @@ use Database\Fixtures\CallerFixture;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
+use Tests\Support\Roles\GivesPermissions;
 
 /**
  * The second factor in a reauthentication (docs/design.md SEC-59, SEC-2): a person who has a second factor,
@@ -34,6 +33,8 @@ use Symfony\Component\HttpFoundation\Response;
  */
 final class ReauthenticationStepTest extends SecondFactorPagesTestCase
 {
+    use GivesPermissions;
+
     public function test_a_member_with_a_second_factor_gives_a_reauthentication_only_with_it(): void
     {
         $made = $this->withAuthenticator();
@@ -251,11 +252,7 @@ final class ReauthenticationStepTest extends SecondFactorPagesTestCase
      */
     private function giveRole(Person $person): void
     {
-        $levels = [];
-        foreach (Area::cases() as $area) {
-            $levels[$area->value] = $area === Area::Members ? Level::Manage : Level::None;
-        }
-        $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Role '.$this->app->make(PublicIdGenerator::class)->next()->value, new AreaLevels($levels), []));
+        $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Role '.$this->app->make(PublicIdGenerator::class)->next()->value, self::everyPermissionOf([Area::Members])));
         $this->app->make(RoleGrantService::class)->give($person, $role, null, ActedBy::system());
     }
 }

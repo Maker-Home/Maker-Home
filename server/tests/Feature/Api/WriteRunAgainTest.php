@@ -26,7 +26,7 @@ use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\ApiTestCase;
 use Tests\Support\Api\EveryRecordPermissionAnswer;
-use Tests\Support\Api\Operations\RunAgainScript;
+use Tests\Support\Api\People\RunAgainScript;
 use Tests\Support\Api\RecordingRefusedPermissions;
 use Tests\Support\Api\RunAgainOperations;
 use Tests\Support\Api\ScriptedCallerIdentifier;

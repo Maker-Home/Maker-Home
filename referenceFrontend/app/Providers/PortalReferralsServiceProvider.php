@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
-use App\ApiClient\PermissionKey;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Portal\PortalPerson;
 use App\Support\Portal\PortalMenu;
@@ -31,7 +30,7 @@ final class PortalReferralsServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(PortalMenu::class, function (PortalMenu $menu): void {
-            $menu->add(new PortalMenuEntry('Referrals', 'portal.referrals', self::PORTAL_POSITION, $this->offered(...), permission: PermissionKey::MembersReferralOwn));
+            $menu->add(new PortalMenuEntry('Referrals', 'portal.referrals', self::PORTAL_POSITION, $this->offered(...), operation: 'listPersonReferrals'));
         });
     }
 

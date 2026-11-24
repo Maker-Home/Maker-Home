@@ -9,6 +9,7 @@ use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\Services\Api\RefusalsForPeople;
+use App\Support\Api\OperationPermission;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\RedirectResponse;
@@ -65,18 +66,18 @@ final readonly class AdminAnswers
 
     /**
      * The refused page of an admin's page that only a role opens, where the API's read of it is also open
-     * to people who hold no role (docs/design.md PRM-11, SEC-21): null where the person holds the
-     * permission through a role whose powers count now. One who does not hold it is refused as the API
+     * to people who hold no role (docs/design.md PRM-11, SEC-21): null where the person may make the call
+     * the page stands on through a role whose powers count now. One who may not is refused as the API
      * refuses a missing permission; one whose roles' powers do not count now is refused as needing the
      * second factor, which draws the dialog that asks for it, so neither is shown what the API gives a
      * person with no role.
      *
-     * @param  PermissionKey  $permission  The permission the page needs.
+     * @param  string|PermissionKey  $operation  The operation the page stands on, by its id; or, where no operation asks it, the permission the contract says the page's read also asks.
      * @param  string  $title  The page's title.
      */
-    public function unlessRoleGives(PermissionKey $permission, string $title): ?Response
+    public function unlessRoleGives(string|PermissionKey $operation, string $title): ?Response
     {
-        $refusal = $this->unlessRoleRefusal($permission);
+        $refusal = $this->unlessRoleRefusal($operation);
 
         return $refusal === null ? null : $this->shownRefusedPage($refusal, $title);
     }
@@ -84,15 +85,16 @@ final readonly class AdminAnswers
     /**
      * The refusal of a part of a page that only a role shows, where the API's read of it is also open to
      * people who hold no role, as {@see unlessRoleGives()} words it for a whole page: null where the person
-     * holds the permission through a role whose powers count now.
+     * may make the call through a role whose powers count now.
      *
-     * @param  PermissionKey  $permission  The permission the part needs.
+     * @param  string|PermissionKey  $operation  The operation the part stands on, by its id; or, where no operation asks it, the permission the contract says the part's read also asks.
      */
-    public function unlessRoleRefusal(PermissionKey $permission): ?ShownRefusal
+    public function unlessRoleRefusal(string|PermissionKey $operation): ?ShownRefusal
     {
         $token = $this->person->token();
-        if (! $this->person->holds($permission) || ! $token instanceof CurrentToken) {
-            return new ShownRefusal(RefusalCode::PermissionMissing->value, 'You do not have permission to do that.', [], $permission->value);
+        $permission = $operation instanceof PermissionKey ? $operation->value : OperationPermission::of($operation);
+        if (! $this->person->allows($operation) || ! $token instanceof CurrentToken) {
+            return new ShownRefusal(RefusalCode::PermissionMissing->value, 'You do not have permission to do that.', [], $permission !== '' ? $permission : null);
         }
         if (! $token->rolePowersLive) {
             return new ShownRefusal(RefusalCode::SecondFactorNeeded->value, 'Verify with your second factor to use this role, or set one up on the security page if you have none.');

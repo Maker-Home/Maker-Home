@@ -6,7 +6,6 @@ namespace Tests\Feature\Access;
 
 use App\Contracts\Permissions\LimitedReach;
 use App\Enums\Catalogue\Area;
-use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Http\Requests\Access\ListAccessRecordsRequest;
 use App\Http\Requests\Audit\ListAuditEntriesRequest;
@@ -163,9 +162,9 @@ final class ListAccessRecordsTest extends AreasTestCase
     public function test_it_asks_the_permission_and_a_recent_reauthentication_of_a_person_and_of_a_key_alike(): void
     {
         $admin = $this->recordReader();
-        $viewer = $this->admin([Area::Members->value => Level::Manage]);
-        $this->list('', $viewer['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'access.record.view');
-        $maker = $this->admin([Area::Access->value => Level::Manage, Area::System->value => Level::Manage], [Permission::ReportsReportRunExportPersonalData]);
+        $viewer = $this->admin(self::everyPermissionOf([Area::Members]));
+        $this->list('', $viewer['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'access.accessRecord.view');
+        $maker = $this->admin([...self::everyPermissionOf([Area::Access, Area::System]), Permission::ReportsReportRunExportPersonalData]);
         $key = $this->makeKey($maker['headers'], ['access.accessRecord.view', 'access.toolSession.view'], ['expiresAt' => now()->addDays(30)->utc()->format('Y-m-d\\TH:i:s\\Z')]);
 
         $this->list('', $admin['headers'])->assertStatus(200);
@@ -228,7 +227,7 @@ final class ListAccessRecordsTest extends AreasTestCase
         $this->assertSame($before + 1, $this->readsOf($person), 'The look-up is the act.');
         $this->list('personId='.$admin['person']->public_id, $admin['headers'])->assertStatus(200);
         $this->assertSame($ownBefore, $this->readsOf($admin['person']), 'Looking up oneself is not recorded.');
-        $steward = $this->admin([Area::Access->value => Level::Manage]);
+        $steward = $this->admin(self::everyPermissionOf([Area::Access]));
         $this->list('personId='.$person->public_id, $steward['headers'])->assertStatus(200);
         $this->assertSame($before + 1, $this->readsOf($person), 'A person whose name the caller may not see is looked up as nobody, and nothing is recorded.');
     }
@@ -270,8 +269,8 @@ final class ListAccessRecordsTest extends AreasTestCase
         $this->scan($code, $atArea['key']);
         $record = $this->stored(AccessRecord::class)->where('person_id', $person->id)->sole();
         $this->assertInstanceOf(AccessRecord::class, $record);
-        $auditor = $this->admin([Area::System->value => Level::Manage]);
-        $everything = $this->admin([Area::System->value => Level::Manage, Area::Access->value => Level::Manage, Area::Members->value => Level::Manage]);
+        $auditor = $this->admin(self::everyPermissionOf([Area::System]));
+        $everything = $this->admin(self::everyPermissionOf([Area::System, Area::Access, Area::Members]));
 
         foreach (['an auditor alone' => $auditor, 'an admin who may read the access record' => $everything] as $who => $caller) {
             $response = $this->callOperation('GET', '/api/v1/auditEntries?recordType=accessRecord&recordId='.$record->public_id, headers: $caller['headers'])->assertStatus(200);
@@ -313,7 +312,7 @@ final class ListAccessRecordsTest extends AreasTestCase
      */
     private function recordReader(): array
     {
-        $admin = $this->admin([Area::Access->value => Level::Manage, Area::Members->value => Level::View]);
+        $admin = $this->admin([...self::everyPermissionOf([Area::Access]), Permission::MembersPersonView]);
 
         return ['personId' => $admin['personId'], 'headers' => $admin['headers'], 'person' => $admin['person']];
     }

@@ -9,14 +9,14 @@
     ticked: the boxes belong to its form, which is sent with GET, so with script off it is the form's own
     page. The figure owed in all under the lines is the server's and does not follow the boxes. Where the total cannot
     be paid, the card says what the lines come to and offers nothing. Record payment and the boxes are
-    drawn disabled, with the kit's sentence, for a person who may not manage instructor pay
-    ($mayManage). The cards are the part #approvedList, which a payment recorded redraws in place.
+    drawn disabled, with the kit's sentence, for a person who may not record a payment
+    ($mayRecord). The cards are the part #approvedList, which a payment recorded redraws in place.
 --}}
 @use('App\Http\Controllers\Admin\InstructorPay\EarningWords')
 @use('App\Http\Controllers\Admin\InstructorPay\InstructorPayTabs')
 @use('App\Support\Admin\MoneyAmount')
 @php
-    $boxesOff = ! $mayManage;
+    $boxesOff = ! $mayRecord;
 @endphp
 <x-layouts.admin :title="InstructorPayTabs::TITLE">
     @include('admin.instructorPay.head')
@@ -58,7 +58,7 @@
                             @if ($owed->payable)
                                 <p class="mb-1"><strong>Owed in all:</strong> <span data-testid="dueTotal">{{ $total }}</span></p>
                                 <p class="text-secondary">The payment is the total of the lines ticked.</p>
-                                <x-permitted-action :when="$mayManage" label="Record payment" testid="recordPayment">
+                                <x-permitted-action operation="recordInstructorPayment" label="Record payment" testid="recordPayment">
                                     <form method="get" action="{{ route('admin.instructorPay.payment', ['personId' => $owed->instructor->id]) }}" id="pay-{{ $key }}" data-mh-modal data-mh-target="approvedList">
                                         <button type="submit" class="btn btn-primary" data-testid="recordPayment">Record payment<span class="visually-hidden"> to {{ $owed->instructor->name }}</span></button>
                                     </form>

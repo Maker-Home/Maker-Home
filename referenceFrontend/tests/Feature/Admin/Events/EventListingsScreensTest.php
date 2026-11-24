@@ -141,7 +141,7 @@ final class EventListingsScreensTest extends EventsScreenTestCase
 
     public function test_a_new_events_ticks_start_as_each_places_default_for_a_general_event_and_for_a_class(): void
     {
-        $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
+        $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->scriptChoices();
         $this->scriptPlaces();
 
@@ -156,7 +156,7 @@ final class EventListingsScreensTest extends EventsScreenTestCase
 
     public function test_an_events_edit_form_ticks_each_place_as_its_listings_say(): void
     {
-        $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
+        $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->scriptChoices();
         $this->scriptPlaces();
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['listings' => [
@@ -173,7 +173,7 @@ final class EventListingsScreensTest extends EventsScreenTestCase
 
     public function test_a_new_event_sends_whole_only_the_places_whose_tick_differs_from_their_default(): void
     {
-        $this->holding(PermissionKey::EventsEventManage);
+        $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
         $this->api->answer('POST', '/api/v1/events', 201, self::managed());
 
         $this->post('/admin/events', self::created([
@@ -189,7 +189,7 @@ final class EventListingsScreensTest extends EventsScreenTestCase
 
     public function test_with_no_place_set_up_the_form_says_so_and_sends_no_choice(): void
     {
-        $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
+        $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->scriptChoices();
         $this->api->answer('POST', '/api/v1/events', 201, self::managed());
 
@@ -203,7 +203,7 @@ final class EventListingsScreensTest extends EventsScreenTestCase
 
     public function test_a_repeats_form_leads_to_the_first_event_of_its_run_in_place_of_ticks(): void
     {
-        $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
+        $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->scriptChoices();
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['firstOfRunId' => self::FIRST, 'listings' => []]));
 
@@ -215,7 +215,7 @@ final class EventListingsScreensTest extends EventsScreenTestCase
 
     public function test_a_person_who_may_not_read_the_places_is_told_so_and_the_form_reads_none(): void
     {
-        $this->holding(PermissionKey::EventsEventManage);
+        $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
         $this->scriptChoices();
 
         $this->get('/admin/events/new')->assertOk()->assertSee(ListingWords::CANNOT_SEE)->assertDontSee('data-testid="listingTick"', false);
@@ -225,7 +225,7 @@ final class EventListingsScreensTest extends EventsScreenTestCase
 
     public function test_the_edit_form_sends_the_choices_only_where_a_tick_was_changed(): void
     {
-        $this->holding(PermissionKey::EventsEventManage);
+        $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
         $this->api->answer('PATCH', '/api/v1/events/'.self::EVENT, 200, self::managed());
         $drawn = ['title' => 'Safety class one', 'description' => "A first line.\nA second line.", 'categoryIds' => self::CATEGORY, 'courseId' => self::COURSE,
             'private' => '0', 'registration' => 'here', 'agreementsAsked' => '1', 'note' => ''];
@@ -242,7 +242,7 @@ final class EventListingsScreensTest extends EventsScreenTestCase
 
     public function test_after_a_later_call_is_refused_the_ticks_are_drawn_as_the_event_now_has_them(): void
     {
-        $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::MoneyPayArrangementDelete, PermissionKey::MoneyPayArrangementEdit);
+        $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::MoneyPayArrangementDelete, PermissionKey::MoneyPayArrangementEdit);
         $this->scriptChoices();
         $this->scriptPlaces();
         $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['listings' => [self::listing(self::BOARD, 'Sample board', 'notPosted')]]));
@@ -261,7 +261,7 @@ final class EventListingsScreensTest extends EventsScreenTestCase
 
     public function test_the_card_says_where_the_event_stands_at_each_place(): void
     {
-        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
+        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['state' => 'published', 'publishedAt' => self::at('-1 hour'), 'listings' => [
             self::listing(A::id('posted'), 'Posted place', 'posted', ['address' => 'https://example.org/listing/1', 'postedAt' => self::at('-1 hour')]),
             self::listing(A::id('pending'), 'Sending place', 'pending', ['due' => 'post']),
@@ -283,7 +283,7 @@ final class EventListingsScreensTest extends EventsScreenTestCase
 
     public function test_a_listing_that_waits_shows_what_to_post_with_copy_and_the_mark_by_what_is_due(): void
     {
-        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
+        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['state' => 'published', 'publishedAt' => self::at('-1 hour'), 'listings' => [
             self::listing(self::CHANNEL, 'Sample channel', 'waiting', ['due' => 'post', 'prepared' => self::prepared(true)]),
             self::listing(self::CALENDAR, 'Sample calendar', 'waiting', ['due' => 'change', 'prepared' => self::prepared(false)]),
@@ -306,7 +306,7 @@ final class EventListingsScreensTest extends EventsScreenTestCase
 
     public function test_a_mark_opens_its_form_and_its_save_redraws_the_card_in_place_or_the_page_whole(): void
     {
-        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
+        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
         $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['state' => 'published', 'listings' => [
             self::listing(self::CALENDAR, 'Sample calendar', 'waiting', ['due' => 'change', 'prepared' => self::prepared(false)]),
         ]]));
@@ -327,25 +327,25 @@ final class EventListingsScreensTest extends EventsScreenTestCase
 
     public function test_a_mark_sends_the_events_tag_and_a_change_since_is_drawn_in_its_form_in_the_servers_words(): void
     {
-        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
+        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
         $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['state' => 'published', 'listings' => [
             self::listing(self::CALENDAR, 'Sample calendar', 'waiting', ['due' => 'change', 'prepared' => self::prepared(false)]),
         ]]));
         $posting = '/api/v1/events/'.self::EVENT.'/listings/'.self::CALENDAR.'/markPosted';
-        $this->api->answer('PUT', $posting, 412, A::refusal('changedSinceRead', self::CHANGED_SINCE));
+        $this->api->answer('POST', $posting, 412, A::refusal('changedSinceRead', self::CHANGED_SINCE));
         $form = self::PAGE.'/listings/'.self::CALENDAR.'/posting';
 
         $this->from($form)->put($form, ['etag' => self::EVENT_TAG, 'due' => 'change', 'address' => 'https://example.org/listing/3'])->assertRedirect($form);
         $again = (string) $this->get($form)->assertOk()->getContent();
 
-        $this->assertSame(self::EVENT_TAG, $this->api->callsTo('PUT', $posting)[0]['headers']['If-Match'] ?? null);
+        $this->assertSame(self::EVENT_TAG, $this->api->callsTo('POST', $posting)[0]['headers']['If-Match'] ?? null);
         $this->assertStringContainsString(self::CHANGED_SINCE, $again);
         $this->assertStringContainsString('value="https://example.org/listing/3"', $again, 'What was typed is kept.');
     }
 
     public function test_the_marks_and_the_posting_defaults_are_drawn_disabled_for_a_person_who_may_not_manage_events(): void
     {
-        $this->holding(PermissionKey::EventsEventViewAll);
+        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['state' => 'published', 'listings' => [
             self::listing(self::CHANNEL, 'Sample channel', 'waiting', ['due' => 'post', 'prepared' => self::prepared(false)]),
         ]]));
@@ -357,7 +357,7 @@ final class EventListingsScreensTest extends EventsScreenTestCase
 
     public function test_the_posting_defaults_open_in_a_modal_over_the_list_and_save_each_place_changed(): void
     {
-        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
+        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
         $this->scriptPlaces();
         $this->api->answer('GET', '/api/v1/events', 200, A::list([self::managed()]));
         $this->api->answer('PUT', '/api/v1/eventPublishers/'.self::CHANNEL.'/defaults', 200, self::place(self::CHANNEL, 'Sample channel', true, true));
@@ -381,7 +381,7 @@ final class EventListingsScreensTest extends EventsScreenTestCase
 
     public function test_the_posting_defaults_draw_each_places_tag_and_a_change_since_in_the_servers_words_keeping_the_tag_sent(): void
     {
-        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
+        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
         $this->scriptPlaces();
         $this->api->answer('PUT', '/api/v1/eventPublishers/'.self::CHANNEL.'/defaults', 412, A::refusal('changedSinceRead', self::CHANGED_SINCE));
         $page = 'http://localhost/admin/events/postingDefaults';
@@ -400,7 +400,7 @@ final class EventListingsScreensTest extends EventsScreenTestCase
 
     public function test_an_item_of_the_listings_to_post_says_what_is_due_and_leads_to_the_events_card(): void
     {
-        $this->holding(PermissionKey::EventsEventViewAll);
+        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->api->answer('GET', '/api/v1/queues/listingsToPost/items', 200, A::list([[
             'id' => A::id('item'),
             'etag' => '"r61219596f2b5bcb25f3efdd03af49ada"', 'queueKey' => 'listingsToPost', 'record' => ['type' => 'eventListing', 'id' => A::id('listing'), 'etag' => '"r1400656f5fb39522ad62c3341c923894"'], 'person' => null,

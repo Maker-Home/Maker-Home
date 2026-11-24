@@ -4,10 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Announcements;
 
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
-use App\Services\Admin\CurrentPerson;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\Lists\ListBars;
 use App\Support\Admin\Lists\ListDeclaration;
@@ -35,7 +33,6 @@ final readonly class ListAnnouncements
      * @param  AnnouncementList  $announcements  The list's calls to the API.
      * @param  ListRegistry  $lists  The registered lists, this one among them.
      * @param  ListBars  $bars  The list's bar.
-     * @param  CurrentPerson  $access  What the person may do.
      * @param  AdminAnswers  $pages  The page when the API refuses.
      * @param  Factory  $views  Blade.
      */
@@ -43,7 +40,6 @@ final readonly class ListAnnouncements
         private AnnouncementList $announcements,
         private ListRegistry $lists,
         private ListBars $bars,
-        private CurrentPerson $access,
         private AdminAnswers $pages,
         private Factory $views,
     ) {}
@@ -77,7 +73,6 @@ final readonly class ListAnnouncements
             'bar' => $bar,
             'cursor' => $query->get(ListDeclaration::CURSOR),
             'kept' => $query->withoutPage(),
-            'mayPost' => $this->access->holds(PermissionKey::MessagesBroadcastSend),
         ])->render());
     }
 }

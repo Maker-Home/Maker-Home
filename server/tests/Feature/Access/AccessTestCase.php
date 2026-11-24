@@ -8,7 +8,6 @@ use App\Contracts\ActorContext;
 use App\Contracts\ReauthenticationVerifier;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\Area;
-use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Http\Requests\Access\CheckAccessRequest;
 use App\Http\Requests\Hardware\AddHardwareRequest;
@@ -19,12 +18,7 @@ use App\Models\Access\AccessRecord;
 use App\Models\Hardware\Hardware;
 use App\Models\People\Person;
 use App\Models\Permissions\RoleGrant;
-use App\Services\Permissions\RoleGrantService;
-use App\Services\Permissions\RoleService;
 use App\Services\SignIn\SigningKeys;
-use App\Support\ActedBy;
-use App\Support\Permissions\AreaLevels;
-use App\Support\Permissions\RoleDefinition;
 use App\Support\PublicIdGenerator;
 use App\Support\SettingDeclarations;
 use Database\Fixtures\AccessCheckFixture;
@@ -47,6 +41,7 @@ use Tests\Support\FakeActorContext;
 use Tests\Support\Hardware\BuildingNetwork;
 use Tests\Support\Hardware\DeviceKeys;
 use Tests\Support\MemoryLogger;
+use Tests\Support\Roles\GivesPermissions;
 use Tests\Support\StaticSettings;
 
 /**
@@ -61,6 +56,8 @@ use Tests\Support\StaticSettings;
  */
 abstract class AccessTestCase extends ApiTestCase
 {
+    use GivesPermissions;
+
     /** How many reads of the badge enrollments' table this test has made to resolve a text, the making of a code not counted. */
     protected int $codeReads = 0;
 
@@ -147,23 +144,16 @@ abstract class AccessTestCase extends ApiTestCase
     }
 
     /**
-     * A person signed in with a token, holding a role of this test's own: the system and access areas
-     * at manage unless other levels are given, every other area at none, and the permissions apart given.
+     * A person signed in with a token, holding a role of this test's own with exactly the permissions given:
+     * by default every permission of the system and access areas.
      *
-     * @param  array<string, Level>  $levels  Area value to level.
-     * @param  list<Permission>  $apart  The permissions that stand apart the role carries.
+     * @param  ?list<Permission>  $permissions  The permissions the role holds; null for every one of system and access.
      * @return array{person: Person, headers: array<string, string>, grant: RoleGrant}
      */
-    protected function admin(array $levels = [Area::System->value => Level::Manage, Area::Access->value => Level::Manage], array $apart = []): array
+    protected function admin(?array $permissions = null): array
     {
         $signedIn = $this->callers->admin();
-        $all = [];
-        foreach (Area::cases() as $area) {
-            $all[$area->value] = $levels[$area->value] ?? Level::None;
-        }
-        $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Role '.$this->ids->next()->value, new AreaLevels($all), $apart));
-        $grant = $this->app->make(RoleGrantService::class)->give($signedIn['person'], $role, null, ActedBy::system());
-        $this->assertInstanceOf(RoleGrant::class, $grant);
+        $grant = $this->grantPermissions($signedIn['person'], $permissions ?? self::everyPermissionOf([Area::System, Area::Access]));
 
         return ['person' => $signedIn['person'], 'headers' => $signedIn['headers'], 'grant' => $grant];
     }

@@ -28,8 +28,8 @@ use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\Group;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\ApiTestCase;
-use Tests\Support\Api\Operations\SampleTextRequest;
-use Tests\Support\Api\Operations\TakeSampleText;
+use Tests\Support\Api\People\SampleTextRequest;
+use Tests\Support\Api\People\TakeSampleText;
 use Tests\Support\Api\SampleOperations;
 use Tests\Support\Api\ScriptedCallerIdentifier;
 use Tests\Support\Api\ScriptedPermissionAnswer;
@@ -75,7 +75,7 @@ final class BodyReadOnceTest extends ApiTestCase
         $callers->accept('member', new Caller(CredentialType::Token, $memberId, $ids->next(), [TokenScope::Everything]));
         $this->app->instance(CallerIdentifier::class, $callers);
         $permissions = new ScriptedPermissionAnswer;
-        $permissions->hold($memberId, Permission::MembersPersonUpdate);
+        $permissions->hold($memberId, Permission::SystemGlobalAdmin);
         $this->app->instance(PermissionAnswer::class, $permissions);
         $this->server = $this->transformHeadersToServerVars(['Authorization' => 'Bearer member']);
         $this->server['CONTENT_TYPE'] = 'application/json';
@@ -83,7 +83,7 @@ final class BodyReadOnceTest extends ApiTestCase
         SampleOperations::register($this->app);
         Route::prefix('api/v1')->middleware(OperationDeclarations::GROUP)->group(static function (): void {
             Route::post('/sampleTexts', TakeSampleText::class)->middleware([
-                CheckPermission::using(Permission::MembersPersonUpdate),
+                CheckPermission::allPermissions(),
                 RateLimit::using(RateLimitClass::Admin),
                 CheckReauthentication::using(Reauthentication::None),
                 CheckScope::using(TokenScope::Everything),

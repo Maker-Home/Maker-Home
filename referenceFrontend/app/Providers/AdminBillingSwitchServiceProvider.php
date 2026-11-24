@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
-use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\BillingSwitch\BillerSwitchList;
 use App\Http\Controllers\Admin\BillingSwitch\ListBillerSwitches;
 use App\Http\Controllers\Admin\BillingSwitch\ListShadowCharges;
@@ -43,8 +42,8 @@ final class AdminBillingSwitchServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry(ListBillerSwitches::TITLE, BillerSwitchList::ROUTE, self::POSITION, PermissionKey::MoneyBillerSwitchView))->in(AdminMenuGroup::Money));
-            $menu->add((new AdminMenuEntry(ListShadowCharges::TITLE, 'admin.billingSwitch.shadowBilling', self::SHADOW_POSITION, PermissionKey::MoneyBillerSwitchView))->in(AdminMenuGroup::Money));
+            $menu->add((new AdminMenuEntry(ListBillerSwitches::TITLE, BillerSwitchList::ROUTE, self::POSITION, 'listBillerSwitches'))->in(AdminMenuGroup::Money));
+            $menu->add((new AdminMenuEntry(ListShadowCharges::TITLE, 'admin.billingSwitch.shadowBilling', self::SHADOW_POSITION, 'listShadowCharges'))->in(AdminMenuGroup::Money));
         });
         $this->callAfterResolving(ListRegistry::class, static function (ListRegistry $lists): void {
             $lists->add(BillerSwitchList::declaration());

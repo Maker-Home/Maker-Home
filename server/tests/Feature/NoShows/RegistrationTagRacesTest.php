@@ -75,15 +75,15 @@ final class RegistrationTagRacesTest extends NoShowAppealsTestCase
         $rows = array_values(array_filter((array) $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/noShows?limit=200', headers: $as)->assertStatus(200)->json('items'), static fn (mixed $row): bool => is_array($row) && ($row['registration']['id'] ?? null) === $registration->public_id));
         $this->assertCount(1, $rows);
         $tag = (string) $rows[0]['etag'];
-        $path = '/api/v1/eventRegistrations/'.$registration->public_id.'/noShowExcuse';
+        $path = '/api/v1/eventRegistrations/'.$registration->public_id.'/excuseNoShow';
         $excuses = static fn (): int => DB::table('audit_entries')->where('record_public_id', $registration->public_id)->where('operation_id', 'excuseNoShow')->count();
 
-        $answers = $this->together(array_map(static fn (string $reason): array => ['method' => 'PUT', 'path' => $path, 'body' => ['reason' => $reason], 'headers' => [...$as, 'If-Match' => $tag]], ['The class moved.', 'Was away that week.']));
+        $answers = $this->together(array_map(static fn (string $reason): array => ['method' => 'POST', 'path' => $path, 'body' => ['reason' => $reason], 'headers' => [...$as, 'If-Match' => $tag]], ['The class moved.', 'Was away that week.']));
 
         $this->assertSame(['200', '412'], $this->statuses($answers));
         $this->assertNotNull($this->stored(Registration::class)->whereKey($registration->id)->value('no_show_excused_at'));
         $this->assertSame(1, $excuses(), 'One excuse, one audit entry.');
-        $this->callOperation('PUT', $path, ['reason' => 'A third time.'], [...$as, 'If-Match' => $tag])->assertStatus(412)->assertJsonPath('error.code', 'changedSinceRead');
+        $this->callOperation('POST', $path, ['reason' => 'A third time.'], [...$as, 'If-Match' => $tag])->assertStatus(412)->assertJsonPath('error.code', 'changedSinceRead');
         $this->assertSame(1, $excuses());
     }
 

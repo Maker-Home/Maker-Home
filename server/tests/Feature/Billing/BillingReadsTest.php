@@ -136,8 +136,8 @@ final class BillingReadsTest extends BillingTestCase
             $record->save();
         });
         $this->fakePlugin();
-        [, $as] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MoneyPaymentMethodView]);
-        [, $blind] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $as] = $this->signedIn([Permission::MembersPersonListView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MoneyPaymentMethodView]);
+        [, $blind] = $this->signedIn([Permission::MembersPersonListView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $ids = function (string $value) use ($tag, $as): array {
             $items = $this->callOperation('GET', '/api/v1/people?search='.$tag.'&savedMethod='.$value.'&limit=50', headers: $as)->assertStatus(200)->json('items');
             $this->assertIsArray($items);
@@ -159,7 +159,7 @@ final class BillingReadsTest extends BillingTestCase
         $this->callOperation('GET', '/api/v1/people/'.$none->public_id.'/neighbors?search='.$tag.'&savedMethod=none', headers: $as)->assertStatus(200);
 
         $this->callOperation('GET', '/api/v1/people?search='.$tag.'&savedMethod=none', headers: $blind)->assertStatus(403)
-            ->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', Permission::MoneyPaymentMethodView, Permission::MoneyPaymentMethodMineView->value);
+            ->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', Permission::MoneyPaymentMethodView->value);
         $this->callOperation('GET', '/api/v1/people/'.$none->public_id.'/neighbors?savedMethod=none', headers: $blind)->assertStatus(403);
         $this->callOperation('GET', '/api/v1/people?search='.$tag, headers: $blind)->assertStatus(200);
         $this->callOperation('GET', '/api/v1/people?savedMethod=expired', headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');

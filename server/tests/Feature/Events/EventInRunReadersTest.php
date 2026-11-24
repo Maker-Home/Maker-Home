@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Events;
 
+use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\Permission;
 use App\Models\Events\Event;
 use Illuminate\Support\Facades\DB;
@@ -24,7 +25,7 @@ final class EventInRunReadersTest extends InstructorClassActsTestCase
     public function test_whoever_may_set_the_links_and_whoever_reads_every_event_are_told_it_is_of_a_run_and_nobody_else(): void
     {
         [$event, $teacher] = $this->taughtEvent();
-        [, $admin] = $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView]);
+        [, $admin] = $this->signedIn(self::everyPermissionOf([Area::Events]));
         $repeat = $this->repeated($event, $admin)[0];
         $registrant = $this->member(null);
         $this->registered($event, $registrant);
@@ -61,7 +62,7 @@ final class EventInRunReadersTest extends InstructorClassActsTestCase
         $class = $this->membersClass(days: 6);
         $teacher = $this->people->withSignIn();
         $this->teach($class, [$teacher]);
-        [, $admin] = $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView]);
+        [, $admin] = $this->signedIn(self::everyPermissionOf([Area::Events]));
         $this->repeated($class, $admin);
 
         $this->read($class, $this->signedIn(person: $teacher)[1])->assertJsonPath('whole', false)->assertJsonPath('yours.maySetLinks', true)->assertJsonPath('inRun', true);
@@ -72,7 +73,7 @@ final class EventInRunReadersTest extends InstructorClassActsTestCase
     public function test_a_page_of_the_run_tells_its_instructor_with_no_statement_about_the_run(): void
     {
         [$event, $teacher] = $this->taughtEvent();
-        [, $admin] = $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView]);
+        [, $admin] = $this->signedIn(self::everyPermissionOf([Area::Events]));
         $this->repeated($event, $admin);
         $asTeacher = $this->signedIn(person: $teacher)[1];
         $today = $this->at(0);

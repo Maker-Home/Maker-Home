@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\InstructorPay;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
@@ -45,7 +44,7 @@ final readonly class ShowApprovedEarnings
      */
     public function __invoke(): Response
     {
-        $unopened = $this->pages->unlessRoleGives(PermissionKey::MoneyInstructorPayView, InstructorPayTabs::TITLE);
+        $unopened = $this->pages->unlessRoleGives('listInstructorPaymentsDue', InstructorPayTabs::TITLE);
         if ($unopened !== null) {
             return $unopened;
         }
@@ -57,7 +56,7 @@ final readonly class ShowApprovedEarnings
         return new Response($this->views->make('admin.instructorPay.approved', [
             'due' => $due->items,
             'disabledTabs' => $this->tabs->disabled(),
-            'mayManage' => $this->access->holds(PermissionKey::MoneyInstructorPayManage),
+            'mayRecord' => $this->access->mayCall('recordInstructorPayment'),
         ])->render());
     }
 }

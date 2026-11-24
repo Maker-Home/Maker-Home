@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Events;
 
+use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\Permission;
 use App\Models\Events\Event;
 use App\Models\People\Person;
@@ -81,7 +82,7 @@ final class InstructorsOnTheCalendarTest extends EventsTestCase
 
     public function test_taking_an_instructor_off_a_class_is_in_the_audit_trail(): void
     {
-        [$admin, $as] = $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [$admin, $as] = $this->signedIn([...self::everyPermissionOf([Area::Events]), Permission::MembersPersonView]);
         $class = $this->aClass(null, 3);
         $first = $this->people->person();
         $second = $this->people->person();

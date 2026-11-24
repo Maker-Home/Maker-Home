@@ -211,7 +211,7 @@ final class ReauthenticationOperationsTest extends FrontendReauthenticationTestC
         $body = ['operationId' => 'registerClient', 'pathParameters' => (object) []];
 
         $keyAlone = $this->callOperation('POST', '/api/v1/frontendReauthentications', $body, $this->frontend->headers($browser['handle']));
-        $keyAlone->assertStatus(403)->assertJsonPath('error.permission', 'members.signIn.own');
+        $keyAlone->assertStatus(403)->assertJsonPath('error.permission', 'members.signIn.mine.create');
         $this->callOperation('POST', '/api/v1/frontendReauthentications', $body, $browser['token'])->assertStatus(403)->assertJsonPath('error.permission', 'system.signIn.pass');
         $this->assertSame(0, (new Reauthentication)->newQuery()->where('sign_in_session_id', $browser['session']->id)->count());
     }

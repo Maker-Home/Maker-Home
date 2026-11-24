@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Places;
 
 use App\ApiClient\HardwareLocationType;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
@@ -33,9 +32,8 @@ use Illuminate\Http\Response;
  * redirect to the address as mended before anything is read for the bar. The Areas page reads every area,
  * as its forms do, and draws them as their tree, each under the area it is inside, with its address, its
  * stewards where the person may see who holds roles, and its status. An area's steward is shown their own
- * area and what is inside it alone, as the API answers. Add, Edit and Delete are drawn where the person
- * may manage them, and Take out of service and Return to service where they may mark them. An area's
- * Delete is drawn disabled, saying what is lacking, where the person may not move the tools in it or the
+ * area and what is inside it alone, as the API answers. Add, Edit, Delete, Take out of service and Return to
+ * service are each drawn where the person may make the call it makes. An area's Delete is drawn disabled, saying what is lacking, where the person may not move the tools in it or the
  * hardware at it, as far as they may see them (ACC-29, PRM-7).
  */
 final readonly class ListPlaces
@@ -98,14 +96,14 @@ final readonly class ListPlaces
             return $this->pages->refusedPage($areas, Places::operation('list', $type), PlaceWords::plural($type));
         }
         $stewards = null;
-        if (! $tools && $this->access->holds(PermissionKey::SystemRoleView, PermissionKey::SystemRoleMineView)) {
+        if (! $tools && $this->access->mayCall('listPermissionHolders')) {
             $stewards = $this->places->stewards();
             if ($stewards instanceof Refusal) {
                 return $this->pages->refusedPage($stewards, 'listPermissionHolders', PlaceWords::plural($type));
             }
         }
 
-        $retireWords = $tools ? [] : $this->retireWords($areas);
+        $retireWords = $tools || ! $this->access->mayCall('retireArea') ? [] : $this->retireWords($areas);
         if ($retireWords instanceof Refusal) {
             return $this->pages->refusedPage($retireWords, 'listHardware', PlaceWords::plural($type));
         }
@@ -119,8 +117,6 @@ final readonly class ListPlaces
             'cursor' => $cursor,
             'bar' => $bar,
             'kept' => $kept,
-            'mayManage' => $this->access->holds($tools ? PermissionKey::AccessToolManage : PermissionKey::AccessAreaManage),
-            'mayMark' => $this->access->holds(PermissionKey::AccessOutOfServiceMark),
             'retireWords' => $retireWords,
         ])->render());
     }
@@ -135,10 +131,10 @@ final readonly class ListPlaces
      */
     private function retireWords(array $areas): array|Refusal
     {
-        $mayMoveTools = $this->access->holds(PermissionKey::AccessToolManage);
-        $mayMoveHardware = $this->access->holds(PermissionKey::AccessHardwareManage);
+        $mayMoveTools = $this->access->mayCall('changeTool');
+        $mayMoveHardware = $this->access->mayCall('setHardwareLocation');
         $withTools = [];
-        if (! $mayMoveTools && $this->access->holds(PermissionKey::AccessToolView)) {
+        if (! $mayMoveTools && $this->access->mayCall('listTools')) {
             $all = $this->places->all(HardwareLocationType::Tool);
             if ($all instanceof Refusal) {
                 return $all;
@@ -150,7 +146,7 @@ final readonly class ListPlaces
             }
         }
         $withHardware = [];
-        if (! $mayMoveHardware && $this->access->holds(PermissionKey::AccessHardwareView)) {
+        if (! $mayMoveHardware && $this->access->mayCall('listHardware')) {
             $ids = $this->places->areasWithHardware();
             if ($ids instanceof Refusal) {
                 return $ids;

@@ -5,9 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Registrations;
 
 use App\Contracts\SignIn\SignInSessions;
-use App\Enums\Catalogue\Area as PermissionArea;
 use App\Enums\Catalogue\HoldingLimitType;
-use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Permissions\GivenWithin;
 use App\Enums\SignIn\SignInFactor;
@@ -25,7 +23,6 @@ use App\Services\Permissions\RoleService;
 use App\Services\Registrations\RegistrationAnswers;
 use App\Support\ActedBy;
 use App\Support\Certifications\CertificationPermissionSet;
-use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\HoldingLimit;
 use App\Support\Permissions\RoleDefinition;
 use App\Support\Refusal;
@@ -69,11 +66,7 @@ final class RosterCourseCompletedTest extends AttendanceTestCase
         $this->assertSame(['completed' => null, 'lacking' => null], $this->read($event, $people, $as), 'Not by the class alone.');
         $course = $this->courseOf($event);
         $certification = $this->stored(Certification::class)->whereKey($this->stored(Course::class)->whereKey($course->id)->sole()->instructor_certification_id)->sole();
-        $levels = [];
-        foreach (PermissionArea::cases() as $area) {
-            $levels[$area->value] = $area === PermissionArea::Certifications ? Level::View : Level::None;
-        }
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(CertificationPermissions::class)->set($certification, new CertificationPermissionSet(new AreaLevels($levels), [], GivenWithin::Course), ActedBy::system()));
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(CertificationPermissions::class)->set($certification, new CertificationPermissionSet([Permission::CertificationsCertificationHoldingView], GivenWithin::Course), ActedBy::system()));
 
         $this->assertSame(['completed' => true, 'lacking' => false], $this->read($event, $people, $this->live($teacher)));
     }
@@ -83,11 +76,7 @@ final class RosterCourseCompletedTest extends AttendanceTestCase
         [$event, , $people] = $this->ground();
         [, $reader] = $this->signedIn(self::ROSTER);
         [$limited, $limitedAs] = $this->signedIn(self::ROSTER);
-        $levels = [];
-        foreach (PermissionArea::cases() as $area) {
-            $levels[$area->value] = $area === PermissionArea::Certifications ? Level::View : Level::None;
-        }
-        $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Limited '.$this->ids->next()->value, new AreaLevels($levels), []));
+        $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Limited '.$this->ids->next()->value, [Permission::CertificationsCertificationHoldingView]));
         $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($limited, $role, null, ActedBy::system(), new HoldingLimit(HoldingLimitType::Course, $this->courseOf($this->aClass())->public_id)));
 
         $this->assertSame(['completed' => null, 'lacking' => null], $this->read($event, $people, $reader));

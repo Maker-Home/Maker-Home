@@ -30,8 +30,8 @@ final class StewardReachTest extends AttachedDocumentsTestCase
     /** The writes a steward makes of a document they write, each by its status when taken. */
     private const array WRITES = ['publish' => 201, 'addFile' => 200, 'removeFile' => 204, 'changeAudience' => 200];
 
-    /** What a write of a document the caller does not write is answered. */
-    private const array NOT_THEIRS = [403, 'permissionMissing', 'messages.document.create', 'messages.document.delete', 'messages.document.edit', 'messages.documentVersion.create'];
+    /** The permission a write of a document the caller does not write is refused for, by the write. */
+    private const array NOT_THEIRS = ['publish' => 'messages.documentVersion.create', 'addFile' => 'messages.document.edit', 'removeFile' => 'messages.document.edit', 'changeAudience' => 'messages.document.edit'];
 
     public function test_a_document_a_course_carries_as_well_is_written_by_no_steward_and_read_as_their_audience_may(): void
     {
@@ -46,7 +46,7 @@ final class StewardReachTest extends AttachedDocumentsTestCase
         $this->carriedByCourse($this->course(), [$forEveryone, $forHolders]);
 
         foreach (array_keys(self::WRITES) as $write) {
-            $this->assertSame(self::NOT_THEIRS, self::outcome($this->write($write, $forEveryone, $steward)), $write);
+            $this->assertSame([403, 'permissionMissing', self::NOT_THEIRS[$write]], self::outcome($this->write($write, $forEveryone, $steward)), $write);
         }
         $this->assertFalse(DB::table('document_versions')->where('document_id', $forEveryone->id)->where('title', 'Written')->exists(), 'No version is published.');
         $this->callOperation('GET', self::pathOf($forEveryone), headers: $steward)->assertStatus(200)->assertJsonPath('yours.mayChange', false);
@@ -60,16 +60,16 @@ final class StewardReachTest extends AttachedDocumentsTestCase
         $certification = $this->certificationIn($from);
         [, $old] = $this->stewardOf(HoldingLimitType::Area, $from->public_id);
         [, $new] = $this->stewardOf(HoldingLimitType::Area, $to->public_id);
-        [, $admin] = $this->signedIn([Permission::CertificationsCertificationCreate, Permission::CertificationsCertificationDelete, Permission::CertificationsCertificationEdit, Permission::CertificationsCertificationDocumentCreate]);
+        [, $admin] = $this->signedIn([Permission::CertificationsCertificationCreate, Permission::CertificationsCertificationDelete, Permission::CertificationsCertificationEdit, Permission::CertificationsCertificationDocumentCreate, Permission::CertificationsCertificationView]);
         $document = $this->procedure();
         $this->carriedBy($certification, [$document]);
         $path = self::pathOf($document);
 
         $this->assertSame([201, null, null], self::outcome($this->write('publish', $document, $old)), 'Before the move, the old area\'s steward.');
-        $this->assertSame(self::NOT_THEIRS, self::outcome($this->write('publish', $document, $new)), 'Before the move, the new area\'s steward.');
+        $this->assertSame([403, 'permissionMissing', self::NOT_THEIRS['publish']], self::outcome($this->write('publish', $document, $new)), 'Before the move, the new area\'s steward.');
         $this->callOperationFromRead('PATCH', '/api/v1/certifications/'.$certification->public_id, ['areaId' => $to->public_id], $admin)->assertStatus(200);
 
-        $this->assertSame(self::NOT_THEIRS, self::outcome($this->write('publish', $document, $old)), 'After the move, the old area\'s steward.');
+        $this->assertSame([403, 'permissionMissing', self::NOT_THEIRS['publish']], self::outcome($this->write('publish', $document, $old)), 'After the move, the old area\'s steward.');
         $this->assertSame([201, null, null], self::outcome($this->write('publish', $document, $new)), 'After the move, the new area\'s steward.');
         $this->callOperation('GET', $path, headers: $old)->assertJsonPath('yours.mayChange', false);
     }
@@ -87,7 +87,7 @@ final class StewardReachTest extends AttachedDocumentsTestCase
         $this->assertTrue(DB::transaction(fn (): mixed => $this->app->make(RoleGrantService::class)->end($grant, ActedBy::system())));
 
         foreach (array_keys(self::WRITES) as $write) {
-            $this->assertSame(self::NOT_THEIRS, self::outcome($this->write($write, $document, $steward)), $write);
+            $this->assertSame([403, 'permissionMissing', self::NOT_THEIRS[$write]], self::outcome($this->write($write, $document, $steward)), $write);
         }
         $this->assertFalse(DB::table('document_versions')->where('document_id', $document->id)->where('title', 'Written')->exists(), 'No version is published.');
     }
@@ -107,7 +107,7 @@ final class StewardReachTest extends AttachedDocumentsTestCase
 
         $refused = $this->publish(self::pathOf($document), ['title' => 'Written', 'body' => "A new text.\n"], $headers);
 
-        $this->assertSame(self::NOT_THEIRS, self::outcome($refused));
+        $this->assertSame([403, 'permissionMissing', self::NOT_THEIRS['publish']], self::outcome($refused));
         $this->assertSame(1, $this->current($this->stored(Document::class)->whereKey($document->id)->sole())->number, 'No version is published.');
     }
 

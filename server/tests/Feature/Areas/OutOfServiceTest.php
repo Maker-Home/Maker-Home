@@ -7,7 +7,6 @@ namespace Tests\Feature\Areas;
 use App\Contracts\People\PersonMerger;
 use App\Contracts\ReauthenticationVerifier;
 use App\Enums\Catalogue\Area as CatalogueArea;
-use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Reauthentication;
 use App\Models\Access\AccessRecord;
 use App\Models\Areas\Area;
@@ -76,8 +75,8 @@ final class OutOfServiceTest extends AreasTestCase
         $this->reauthentications->given = false;
 
         foreach (['tools/'.$toolId => 'returnToolToService', 'areas/'.$areaId => 'returnAreaToService'] as $path => $operationId) {
-            $this->callOperationFromRead('PUT', '/api/v1/'.$path.'/outOfServiceMark', ['reason' => 'Belt off'], $admin['headers'])->assertStatus(200)->assertJsonPath('inService', false);
-            $this->callOperationFromRead('DELETE', '/api/v1/'.$path.'/outOfServiceMark', headers: $admin['headers'])->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
+            $this->callOperationFromRead('POST', '/api/v1/'.$path.'/takeOutOfService', ['reason' => 'Belt off'], $admin['headers'])->assertStatus(200)->assertJsonPath('inService', false);
+            $this->callOperationFromRead('POST', '/api/v1/'.$path.'/returnToService', headers: $admin['headers'])->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
             $this->assertContains([Reauthentication::Recent, $operationId, [explode('/', $path)[1]]], $this->reauthentications->asked, 'A standing reauthentication is asked, not one for this call alone.');
         }
         $this->assertFalse($this->stored(Area::class)->where('public_id', $areaId)->firstOrFail()->inService(), 'A refused return leaves the mark.');
@@ -89,7 +88,7 @@ final class OutOfServiceTest extends AreasTestCase
 
     public function test_a_key_that_holds_the_mark_takes_a_tool_or_an_area_out_of_service_and_returns_it_standing_for_a_reauthentication(): void
     {
-        $admin = $this->admin([CatalogueArea::System->value => Level::Manage, CatalogueArea::Access->value => Level::Manage]);
+        $admin = $this->admin(self::everyPermissionOf([CatalogueArea::System, CatalogueArea::Access]));
         $toolId = $this->tool($admin['headers']);
         $areaId = $this->area($admin['headers']);
         $key = $this->withKey($this->makeKey($admin['headers'], ['access.area.returnToService', 'access.area.takeOutOfService', 'access.tool.returnToService', 'access.tool.takeOutOfService'])['key']);
@@ -97,8 +96,8 @@ final class OutOfServiceTest extends AreasTestCase
         $this->app->instance(ReauthenticationVerifier::class, $this->app->make(ReauthenticationService::class));
 
         foreach (['tools/'.$toolId, 'areas/'.$areaId] as $path) {
-            $this->callOperationFromRead('PUT', '/api/v1/'.$path.'/outOfServiceMark', ['reason' => 'Belt off'], $key)->assertStatus(200)->assertJsonPath('inService', false);
-            $this->callOperationFromRead('DELETE', '/api/v1/'.$path.'/outOfServiceMark', headers: $key)->assertStatus(200)->assertJsonPath('inService', true);
+            $this->callOperationFromRead('POST', '/api/v1/'.$path.'/takeOutOfService', ['reason' => 'Belt off'], $key)->assertStatus(200)->assertJsonPath('inService', false);
+            $this->callOperationFromRead('POST', '/api/v1/'.$path.'/returnToService', headers: $key)->assertStatus(200)->assertJsonPath('inService', true);
         }
         $this->assertTrue($this->stored(Tool::class)->where('public_id', $toolId)->firstOrFail()->inService());
         $this->assertTrue($this->stored(Area::class)->where('public_id', $areaId)->firstOrFail()->inService());

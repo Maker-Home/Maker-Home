@@ -3,7 +3,7 @@
     "Your link" says that referrals are for members in good standing. Where the person has no code yet,
     "Get my link", which acts in place and redraws this card (ShowReferrals::LINK), with its refusal drawn
     in it in the server's words, and which is drawn disabled with the kit's sentence for a person who may
-    not refer anyone ($mayRefer); then their link ($link) in a field to select, with Copy, which
+    not refer anyone, and Get my link drawn disabled where they may not make their link ($mayGetLink); then their link ($link) in a field to select, with Copy, which
     assets/copy.js shows and works (with script off it is not drawn), and the code beside it, or the code
     alone where the server gives no link. A refusal of the link's read is drawn in its place ($linkRefused).
     The card "Your referrals" (ShowReferrals::LIST), where the referrals were read, which they never are for
@@ -41,7 +41,7 @@
             @endif
             <p class="mb-0">Your code: <code data-testid="referralCode">{{ $link->code }}</code></p>
         @else
-            <x-permitted-action :when="$mayRefer" label="Get my link" testid="getReferralLink">
+            <x-permitted-action :when="$mayGetLink" label="Get my link" testid="getReferralLink">
                 <form method="post" action="{{ route('portal.referrals.code') }}" data-testid="getReferralLinkForm" data-mh-target="{{ \App\Http\Controllers\Portal\Referrals\ShowReferrals::LINK }}">
                     @csrf
                     @method('PUT')

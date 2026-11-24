@@ -4,12 +4,12 @@
     Back, Previous and Next through that list, with its place, or that it is no longer in the list; opened
     any other way, Back alone, to the list with nothing set. The page is led by its actions as $actions
     offers them for the event's state (App\Support\Admin\Events\EventActions), each drawn disabled where
-    $mayManage says the person may not manage events: Publish and Cancel are "are you sure" boxes, Cancel
+    the person may not make its call (publishEvent, createEvent, cancelEvent, setEventMeetings): Publish and Cancel are "are you sure" boxes, Cancel
     with its reason, and the rest open their forms in a modal. An event with no meeting yet offers Give it
     a time under Meetings, which opens Edit, where its times are set. Below, the summary beside the event's
     text, meetings, who teaches it (admin/events/instructors.blade.php), for a class where $pay is given how
-    they are paid (admin/instructorPay/card.blade.php, set in Edit, which $editEnabled enables too for a person
-    who may set the pay or the links), place and what it asks, every word from what
+    they are paid (admin/instructorPay/card.blade.php, set in Edit, which $editEnabled enables for a person
+    who may call changeEvent or may set the pay or the links, as the server answers them), place and what it asks, every word from what
     readEvent answered: $event. The summary's Documents lists a class's course's documents and then the
     event's own links (EVT-11, portal.documents.carried), each opening in a new tab with its host, with no
     press of their own: Edit sets the links. A move and a canceling are said
@@ -84,7 +84,7 @@
         {{ EventWords::type($event) }}
         <x-slot:actions>
             @if ($actions->publish)
-                <x-permitted-action :when="$mayManage" label="Publish" testid="publishBox">
+                <x-permitted-action operation="publishEvent" label="Publish" testid="publishBox">
                     <x-confirm-action id="publishEvent" testid="publishBox" label="Publish" title="Publish this event?" tone="primary" confirm="Publish it" :action="route('admin.events.publish', ['eventId' => $event->id])" :keep="$here" :target="\App\Http\Controllers\Admin\Events\ShowEvent::WHOLE"
                                       :etag="RecordTags::forForm(request(), ShowEvent::PUBLISH_FORM, $event->etag)">
                         <x-slot:fields>
@@ -96,17 +96,19 @@
                 </x-permitted-action>
             @endif
             @if ($actions->edit)
-                <x-permitted-action :when="$editEnabled" label="Edit" testid="editEvent">
+                @if ($editEnabled)
                     <a class="btn btn-outline-secondary" href="{{ route('admin.events.edit', ['eventId' => $event->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Events\ShowEvent::WHOLE }}" data-testid="editEvent">Edit</a>
-                </x-permitted-action>
+                @else
+                    <button type="button" class="btn btn-outline-secondary" disabled title="{{ \App\Support\Kit\NoPermission::WORDS }}" data-testid="editEvent">Edit<span class="visually-hidden">, {{ \App\Support\Kit\NoPermission::WORDS }}</span></button>
+                @endif
             @endif
             @if ($actions->startFrom)
-                <x-permitted-action :when="$mayManage" label="Duplicate" testid="duplicateEvent">
+                <x-permitted-action operation="createEvent" label="Duplicate" testid="duplicateEvent">
                     <a class="btn btn-outline-secondary" href="{{ route('admin.events.new', ['from' => $event->id]) }}" data-mh-modal data-mh-page data-testid="duplicateEvent">Duplicate</a>
                 </x-permitted-action>
             @endif
             @if ($actions->cancel)
-                <x-permitted-action :when="$mayManage" label="Cancel the event" testid="cancelBox">
+                <x-permitted-action operation="cancelEvent" label="Cancel the event" testid="cancelBox">
                     <x-confirm-action id="cancelEvent" testid="cancelBox" label="Cancel the event" title="Cancel this event?" :confirm="$runRanges !== null ? 'Cancel event' : 'Cancel it'" :action="route('admin.events.cancel', ['eventId' => $event->id])" :keep="$here" :opens="$cancelRefusal !== null" :target="\App\Http\Controllers\Admin\Events\ShowEvent::WHOLE"
                                       :etag="RecordTags::forForm(request(), ShowEvent::CANCEL_FORM, $event->etag)" :confirmShownWhen="$runRanges !== null ? 'range:'.EventRange::ThisEvent->value : null">
                         <x-slot:fields>
@@ -190,7 +192,7 @@
                         @if ($event->state === EventState::Canceled)
                             <div class="d-flex flex-wrap gap-2 mt-2">
                                 @if ($event->picture !== null)
-                                    <x-permitted-action :when="$mayManage" label="Remove the picture" testid="removeEventPicture" small>
+                                    <x-permitted-action operation="removeEventPicture" :relationships="$relationships" label="Remove the picture" testid="removeEventPicture" small>
                                         <x-confirm-action id="removeEventPicture" testid="removeEventPicture" label="Remove the picture" title="Remove the picture?" confirm="Remove it" method="delete" small
                                                           :action="route('admin.events.removePicture', ['eventId' => $event->id])" :keep="$here" :target="\App\Http\Controllers\Admin\Events\ShowEvent::WHOLE"
                                                           :etag="RecordTags::forForm(request(), RemoveEventPicture::FORM, $event->etag)">
@@ -198,7 +200,7 @@
                                         </x-confirm-action>
                                     </x-permitted-action>
                                 @endif
-                                <x-permitted-action :when="false" label="Set a picture" testid="setEventPicture" small :words="EventWords::CANCELED_PICTURE" />
+                                <x-permitted-action operation="setEventPicture" :when="false" label="Set a picture" testid="setEventPicture" small :words="EventWords::CANCELED_PICTURE" />
                             </div>
                             @if ($faults->refusalFor(RemoveEventPicture::FORM) !== null)
                                 <div class="mt-2" data-testid="removeEventPictureRefused"><x-refusal :refusal="$faults->refusalFor(RemoveEventPicture::FORM)" /></div>
@@ -252,7 +254,7 @@
                         It has no meeting yet.
                         @if ($actions->meetings)
                             <x-slot:action>
-                                <x-permitted-action :when="$mayManage" label="Give it a time" testid="giveTime">
+                                <x-permitted-action operation="setEventMeetings" label="Give it a time" testid="giveTime">
                                     <a class="btn btn-outline-secondary" href="{{ route('admin.events.edit', ['eventId' => $event->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Events\ShowEvent::WHOLE }}" data-testid="giveTime">Give it a time</a>
                                 </x-permitted-action>
                             </x-slot:action>

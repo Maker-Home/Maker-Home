@@ -6,19 +6,13 @@ namespace Tests\Feature\Certifications;
 
 use App\Contracts\Access\AccessCertifications;
 use App\Enums\Catalogue\Area;
-use App\Enums\Catalogue\Level;
+use App\Enums\Catalogue\Permission;
 use App\Enums\Certifications\CertificationState;
 use App\Models\Certifications\Certification;
 use App\Models\Certifications\CertificationHolding;
 use App\Models\People\Person;
-use App\Models\Permissions\RoleGrant;
 use App\Services\Audit\MigrationWindow;
 use App\Services\Certifications\CertificationHoldings;
-use App\Services\Permissions\RoleGrantService;
-use App\Services\Permissions\RoleService;
-use App\Support\ActedBy;
-use App\Support\Permissions\AreaLevels;
-use App\Support\Permissions\RoleDefinition;
 use Database\Fixtures\AccessCheckFixture;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
@@ -39,7 +33,7 @@ final class RequiredToEnterTest extends CertificationsTestCase
 {
     public function test_only_a_mark_on_an_area_with_none_above_it_that_is_not_retired_makes_a_certification_required_to_enter(): void
     {
-        $as = $this->keeper()['headers'];
+        $as = $this->lister();
         $top = $this->area($as);
         $inner = $this->area($as, $top);
         $retired = $this->area($as);
@@ -62,7 +56,7 @@ final class RequiredToEnterTest extends CertificationsTestCase
     #[Group('slow')]
     public function test_the_list_of_people_keeps_those_who_hold_every_certification_required_to_enter_as_the_access_decision_counts_it(): void
     {
-        $as = $this->keeper()['headers'];
+        $as = $this->lister();
         $building = $this->area($as);
         $expiring = $this->certification($as, ['validityDays' => 30, 'renewalOpensDays' => 10, 'renewableDaysAfterExpiry' => 10, 'renewalMethods' => ['grant']]);
         $lasting = $this->certification($as);
@@ -105,7 +99,7 @@ final class RequiredToEnterTest extends CertificationsTestCase
 
     public function test_where_nothing_is_required_to_enter_everyone_holds_it(): void
     {
-        $as = $this->keeper()['headers'];
+        $as = $this->lister();
         $word = 'Zq'.$this->ids->next()->value;
         $person = $this->app->make(AccessCheckFixture::class)->inGoodStanding("Sample {$word}");
 
@@ -118,16 +112,11 @@ final class RequiredToEnterTest extends CertificationsTestCase
     public function test_a_caller_who_may_not_see_holdings_for_everyone_is_refused_the_filter_naming_the_permission(): void
     {
         $signedIn = $this->callers->admin();
-        $levels = [];
-        foreach (Area::cases() as $area) {
-            $levels[$area->value] = $area === Area::Members ? Level::View : Level::None;
-        }
-        $role = $this->app->make(RoleService::class)->create(new RoleDefinition('People viewer '.$this->ids->next()->value, new AreaLevels($levels), []));
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($signedIn['person'], $role, null, ActedBy::system()));
+        $this->grantPermissions($signedIn['person'], [Permission::MembersPersonView, Permission::MembersPersonListView]);
 
         $this->callOperation('GET', '/api/v1/people?holdsCertificationsToEnter=false&limit=1', headers: $signedIn['headers'])->assertStatus(403)
             ->assertJsonPath('error.code', 'permissionMissing')
-            ->assertJsonPath('error.devMessage', static fn (string $message): bool => str_contains($message, 'certifications.certificationHolding.view', 'certifications.certificationHolding.mine.view'));
+            ->assertJsonPath('error.devMessage', static fn (string $message): bool => str_contains($message, 'certifications.certificationHolding.view'));
         $this->callOperation('GET', '/api/v1/people?limit=1', headers: $signedIn['headers'])->assertStatus(200);
     }
 
@@ -217,5 +206,19 @@ final class RequiredToEnterTest extends CertificationsTestCase
     private function imported(Person $person, string $certificationId, string $startsOn): void
     {
         $this->assertTrue($this->app->make(CertificationHoldings::class)->grantFromImport($person, $this->record($certificationId), $startsOn));
+    }
+
+    /**
+     * A keeper of access and certifications who also lists people and reads their standing, as the filter is read
+     * on the list of people.
+     *
+     * @return array<string, string> The keeper's headers.
+     */
+    private function lister(): array
+    {
+        $keeper = $this->keeper();
+        $this->grantPermissions($keeper['person'], [Permission::MembersPersonListView, Permission::MembersMembershipView]);
+
+        return $keeper['headers'];
     }
 }

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Support\Api;
 
 use App\Contracts\Permissions\RecordOfPerson;
-use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
@@ -26,7 +25,7 @@ use App\Support\Api\PathRecords;
 use App\Support\Api\TokenChoice;
 use App\Support\Contract\ContractFrame;
 use App\Support\Contract\Filter;
-use App\Support\Permissions\LevelPermissions;
+use App\Support\Permissions\GivenPermissions;
 use Illuminate\Foundation\Application;
 use Illuminate\Routing\Route;
 use Illuminate\Routing\Router;
@@ -96,12 +95,14 @@ final readonly class RouteWalk
     }
 
     /**
-     * Everything wrong with a set of operations' routes.
+     * Everything wrong with a set of operations' routes. The checks that hold only the whole set (the path rule
+     * with its censuses, each resource's group, each tag's area) run where the routes are every operation's.
      *
      * @param  list<Route>  $routes  The routes.
+     * @param  bool  $everyRoute  Whether the routes are every operation the server serves.
      * @return list<string>
      */
-    public function findings(array $routes): array
+    public function findings(array $routes, bool $everyRoute = false): array
     {
         $operations = $this->app->make(OperationDeclarations::class);
         $resolvers = $this->app->make(PathRecords::class);
@@ -139,7 +140,7 @@ final readonly class RouteWalk
         }
 
         return [...$findings, ...$this->includeFindings($operations, $routes), ...$this->filterFindings($routes), ...$this->credentialFindings($operations, $routes), ...self::choiceFindings($operations, $routes, false),
-            ...(new PermissionRuleWalk($operations))->findings($routes, PermissionRuleWalk::EVERY_ROUTE_DECLARES_BY_RULE)];
+            ...(new PermissionRuleWalk($operations))->findings($routes, $everyRoute)];
     }
 
     /**
@@ -263,7 +264,7 @@ final readonly class RouteWalk
             if ($secret !== null) {
                 $findings[] = "{$declared->operationId}: its answer {$secret} carries a value marked SensitiveParameter, and it neither declares ChangesCredentials nor is on the list of operations open to a personal token and a key with its reason";
             }
-            if ($declared->permission === Permission::MembersSignInOwn && $declared->method !== 'GET') {
+            if (in_array($declared->permission, [Permission::MembersSignInMineCreate, Permission::MembersSignInMineDelete, Permission::MembersSignInMineEdit, Permission::MembersSignInMineRequestReauthentication, Permission::MembersPersonalTokenMineCreate], true) && $declared->method !== 'GET') {
                 $findings[] = "{$declared->operationId}: acts on the caller's own sign-in, and it neither declares ChangesCredentials nor is on the list of operations open to a personal token and a key with its reason";
             }
         }
@@ -317,7 +318,7 @@ final readonly class RouteWalk
             }
             if ($type === 'fact') {
                 $permission = $permissions[$operationId];
-                if ($permission !== null && in_array($permission, LevelPermissions::givenByAnyRole(), true)) {
+                if ($permission !== null && in_array($permission, GivenPermissions::givenByAnyRole(), true)) {
                     $findings[] = "{$operationId}: its census row is a fact, and a role gives {$permission->value}, so a key may hold it";
                 }
                 if (isset($declaring[$operationId])) {
@@ -388,14 +389,17 @@ final readonly class RouteWalk
         return $findings;
     }
 
-    /** The marks a row of the permission catalogue may carry beside its area, level and meaning. No mark keeps a permission from a key (PRM-14). */
-    public const array PERMISSION_MARKS = ['relationships', 'readsPersonalData', 'heldInGoodStanding', 'mayBeLimitedTo'];
+    /** What a row of the permission catalogue says of its key, where it sits in the grid and who it is built in for. */
+    public const array PERMISSION_PLACE = ['area', 'group', 'resource', 'action', 'verb', 'words', 'sentence', 'meaning', 'row', 'column', 'tick', 'builtIn', 'builtInFor'];
+
+    /** The marks a row of the permission catalogue may carry beside its place. No mark keeps a permission from a key (PRM-14): `relationshipsUnder18` names the relationships of a mine key that hold only while the person is under 18. */
+    public const array PERMISSION_MARKS = ['readsPersonalData', 'heldInGoodStanding', 'mayBeLimitedTo', 'relationshipsUnder18'];
 
     /**
      * What a committed contract says that keeps a key from what its permissions allow (docs/design.md
      * PRM-14, API-10, API-22): an operation that asks a permission, is neither first-party nor closed to
      * delegated credentials, and does not list a key alone in its security; and a row of the permission
-     * catalogue that carries a mark beside its area, level and meaning that is not one of {@see PERMISSION_MARKS},
+     * catalogue that carries a mark beside its place ({@see PERMISSION_PLACE}) that is not one of {@see PERMISSION_MARKS},
      * such as a mark that a permission is for a person only. A mark added to the catalogue is added to
      * that list, and is a review point.
      *
@@ -426,7 +430,7 @@ final readonly class RouteWalk
         /** @var array<string, array<string, mixed>> $permissions */
         $permissions = $contract['x-catalogues']['permissions'] ?? [];
         foreach ($permissions as $key => $entry) {
-            foreach (array_diff(array_keys($entry), ['area', 'level', 'meaning', ...self::PERMISSION_MARKS]) as $mark) {
+            foreach (array_diff(array_keys($entry), [...self::PERMISSION_PLACE, ...self::PERMISSION_MARKS]) as $mark) {
                 $findings[] = "the permission {$key} carries the mark {$mark}, which is no mark the catalogue may carry: no mark keeps a permission from a key";
             }
         }
@@ -620,7 +624,7 @@ final readonly class RouteWalk
                 $listScopes = array_map(static fn (TokenScope $scope): string => $scope->value, $list->scopes);
                 sort($scopes);
                 sort($listScopes);
-                if ($list->permission !== $include->permission() || $list->reauthentication !== $include->reauthentication() || $scopes !== $listScopes) {
+                if ($list->permissions() !== $include->permissions() || $list->reauthentication !== $include->reauthentication() || $scopes !== $listScopes) {
                     $findings[] = "{$id}: its include {$name} asks another permission, reauthentication or scopes than {$continuedBy}, which continues it";
                 }
             }
@@ -687,15 +691,14 @@ final readonly class RouteWalk
     }
 
     /**
-     * Whether a permission is held for a record by the relationship own alone: no level of a role
-     * includes it, so no maker holds it for every record and no key is given it (PRM-12), and no
-     * relationship but own gives it.
+     * Whether a permission is held for a record by the relationship own alone: no role holds it, so no
+     * maker holds it for every record and no key is given it (PRM-12), and no relationship but own gives it.
      *
      * @param  Permission  $permission  The permission.
      */
     private static function ownAlone(Permission $permission): bool
     {
-        return $permission->level() === Level::None && $permission->relationships() === [Relationship::Own];
+        return ! $permission->roleMayHold() && $permission->builtInRelationships() === [Relationship::Own];
     }
 
     /**

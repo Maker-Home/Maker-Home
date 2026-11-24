@@ -7,12 +7,10 @@ namespace App\Http\Controllers\Admin\Imports;
 use App\ApiClient\ApiClient;
 use App\ApiClient\ImportRun;
 use App\ApiClient\ImportRunState;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Plugin;
 use App\ApiClient\UnplacedRecord;
 use App\ApiClient\UnplacedRecordList;
 use App\Services\Admin\AdminFeedback;
-use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\IntegrationScreenAnswers;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
@@ -68,7 +66,6 @@ final readonly class ShowImportRun
      * @param  IntegrationScreenAnswers  $answers  A refused read as a page.
      * @param  AdminFeedback  $feedback  What the last form's call said.
      * @param  RefusalsForPeople  $refusals  A refused list of records as the page shows it.
-     * @param  CurrentPerson  $permissions  Whether to offer the real run.
      * @param  UrlGenerator  $urls  The pages' addresses.
      */
     public function __construct(
@@ -77,7 +74,6 @@ final readonly class ShowImportRun
         private IntegrationScreenAnswers $answers,
         private AdminFeedback $feedback,
         private RefusalsForPeople $refusals,
-        private CurrentPerson $permissions,
         private UrlGenerator $urls,
     ) {}
 
@@ -111,9 +107,7 @@ final readonly class ShowImportRun
         return $this->views->make('admin.imports.show', [
             'run' => $run,
             'sourceName' => $source instanceof Plugin ? $source->name : null,
-            'mayLink' => $this->permissions->holds(PermissionKey::SystemImportRun),
             'realRunReady' => $run->dryRun && $run->personId === null && $run->state === ImportRunState::Finished,
-            'mayStartRealRun' => $this->permissions->holds(PermissionKey::SystemImportRun),
             'unplaced' => $unplaced instanceof UnplacedRecordList ? $unplaced->items : [],
             'unplacedRefusal' => $unplaced instanceof UnplacedRecordList ? null : $this->refusals->forPerson($unplaced, 'listUnplacedRecords'),
             'firstUnplaced' => $page,

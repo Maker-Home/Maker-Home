@@ -69,7 +69,7 @@ final class RegistrationLinkTokenTest extends TestCase
 
         Http::assertSent(static fn (SentRequest $sent): bool => str_ends_with($sent->url(), '/linkSessions') && ! $sent->hasHeader('Authorization'));
         Http::assertSent(fn (SentRequest $sent): bool => str_ends_with($sent->url(), '/eventRegistrations/'.$this->registrationId) && $sent->header('Authorization') === ['Bearer '.self::MANAGE_TOKEN]);
-        Http::assertSent(fn (SentRequest $sent): bool => str_ends_with($sent->url(), '/addressConfirmation') && $sent->method() === 'PUT' && $sent->header('Authorization') === ['Bearer '.self::CONFIRM_TOKEN]);
+        Http::assertSent(fn (SentRequest $sent): bool => str_ends_with($sent->url(), '/confirmAddress') && $sent->method() === 'POST' && $sent->header('Authorization') === ['Bearer '.self::CONFIRM_TOKEN]);
         Http::assertNotSent(static fn (SentRequest $sent): bool => (str_contains($sent->url(), '/eventRegistrations/') || str_contains($sent->url(), '/linkSessions') || str_contains($sent->url(), '/events/'))
             && $sent->header('Authorization') === ['Bearer '.self::MEMBER_TOKEN]);
         Http::assertSent(static fn (SentRequest $sent): bool => str_contains($sent->url(), '/events/') && ! $sent->hasHeader('Authorization'));

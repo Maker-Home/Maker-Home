@@ -6,7 +6,6 @@ namespace Tests\Feature\Areas;
 
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\HookName;
-use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Events\EventPlaceType;
 use App\Enums\Events\EventRegistration;
@@ -196,12 +195,12 @@ final class RetireAreaUsesTest extends CertificationsTestCase
         $admin = $this->everything();
         $access = ['access.area.view', 'access.area.create', 'access.area.delete', 'access.area.edit'];
         $cases = [
-            'events.event.manage' => [fn (string $area): Event => $this->event($area, $this->now->addDays(3)), $access],
-            'events.course.manage' => [fn (string $area): Course => $this->courseOpening([$area => null]), $access],
-            'certifications.certification.manage' => [fn (string $area): string => $this->certification($admin['headers'], ['areaId' => $area]), $access],
+            'events.event.edit' => [fn (string $area): Event => $this->event($area, $this->now->addDays(3)), $access],
+            'events.course.edit' => [fn (string $area): Course => $this->courseOpening([$area => null]), $access],
+            'certifications.certification.edit' => [fn (string $area): string => $this->certification($admin['headers'], ['areaId' => $area]), $access],
         ];
         $other = $this->area($admin['headers']);
-        $cases['events.event.manage, for the access'] = [fn (string $area): null => $this->setAccess($this->event($other, $this->now->addDays(3)), [$area => null]), $access];
+        $cases['events.event.edit, for the access'] = [fn (string $area): null => $this->setAccess($this->event($other, $this->now->addDays(3)), [$area => null]), $access];
         foreach ($cases as $missing => [$use, $given]) {
             $area = $this->area($admin['headers']);
             $target = $this->area($admin['headers']);
@@ -216,7 +215,7 @@ final class RetireAreaUsesTest extends CertificationsTestCase
         $area = $this->area($admin['headers']);
         $target = $this->area($admin['headers']);
         $this->event($area, $this->now->addDays(3));
-        $this->retire($this->keyWith($admin['headers'], [...$access, 'events.event.cancel', 'events.event.create', 'events.event.edit', 'events.event.markPosted', 'events.event.publish', 'events.event.repeat', 'events.eventArea.view', 'events.eventChangeRequestList.view', 'events.eventPublisher.edit']), $area, $target)->assertStatus(200);
+        $this->retire($this->keyWith($admin['headers'], [...$access, 'events.event.cancel', 'events.event.create', 'events.event.edit', 'events.event.publish', 'events.event.repeat', 'events.eventArea.view', 'events.eventChangeRequestList.view', 'events.eventPublisher.edit']), $area, $target)->assertStatus(200);
     }
 
     public function test_a_certification_and_age_lines_moved_ask_the_reauthentication_their_moves_declare(): void
@@ -278,7 +277,7 @@ final class RetireAreaUsesTest extends CertificationsTestCase
         $this->assertSame([2, 2], [$preview->json('notifiedEvents'), $preview->json('notifiedPeople')], 'The published events moved, and the people registered for them, each once; not the draft.');
         $this->assertSame([['fromAge' => 18, 'line' => 'notAtAll']], self::withoutTags($preview->json('ageLines')));
 
-        $viewer = $this->admin([Area::Access->value => Level::Manage]);
+        $viewer = $this->admin(self::everyPermissionOf([Area::Access]));
         $seen = $this->callOperation('GET', '/api/v1/areas/'.$shop.'/retirementPreview', headers: $viewer['headers'])->assertStatus(200);
         $this->assertSame([3, [$sooner->public_id, $later->public_id]], [$seen->json('comingEvents.total'), array_column((array) $seen->json('comingEvents.items'), 'id')], 'A draft is counted, not named, to one who does not read every event.');
         $this->assertSame([1, [], 1, [], 1, []], [$seen->json('courseAccess.total'), $seen->json('courseAccess.items'), $seen->json('certifications.total'), $seen->json('certifications.items'), $seen->json('courseUnlocksTurnedOff.total'), $seen->json('courseUnlocksTurnedOff.items')]);
@@ -289,7 +288,7 @@ final class RetireAreaUsesTest extends CertificationsTestCase
         $this->retire($admin['headers'], $shop, $other)->assertStatus(200);
         $gone = $this->callOperation('GET', '/api/v1/areas/'.$shop.'/retirementPreview', headers: $admin['headers'])->assertStatus(200);
         $this->assertSame([false, 0, [], 0, []], [$gone->json('moveToNeeded'), $gone->json('comingEvents.total'), $gone->json('comingEvents.items'), $gone->json('certifications.total'), $gone->json('ageLines')], 'A retired area moves nothing.');
-        $this->callOperation('GET', '/api/v1/areas/'.$shop.'/retirementPreview', headers: $this->admin([Area::Access->value => Level::View])['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperation('GET', '/api/v1/areas/'.$shop.'/retirementPreview', headers: $this->admin([Permission::AccessAreaView])['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
     }
 
     public function test_the_preview_reads_in_a_number_of_statements_that_does_not_grow_with_what_would_move(): void
@@ -325,11 +324,7 @@ final class RetireAreaUsesTest extends CertificationsTestCase
         $shop = $this->area($admin['headers']);
         $target = $this->area($admin['headers']);
         $certification = $this->certification($admin['headers'], ['areaId' => $shop]);
-        $levels = [];
-        foreach (Area::cases() as $area) {
-            $levels[$area->value] = $area === Area::Access ? 'view' : 'none';
-        }
-        $this->callOperationFromRead('PUT', '/api/v1/certifications/'.$certification.'/permissions', ['levels' => $levels, 'permissionsApart' => [], 'within' => 'area'], $admin['headers'])->assertStatus(200);
+        $this->callOperationFromRead('PUT', '/api/v1/certifications/'.$certification.'/permissions', ['permissions' => [Permission::AccessAreaView->value, Permission::AccessToolView->value], 'within' => 'area'], $admin['headers'])->assertStatus(200);
         $holder = $this->callers->signedIn();
         $this->grant($admin['headers'], $holder['person'], $certification)->assertStatus(200);
         $this->callOperation('GET', '/api/v1/areas/'.$shop, headers: $holder['headers'])->assertStatus(200);
@@ -347,16 +342,8 @@ final class RetireAreaUsesTest extends CertificationsTestCase
         $target = $this->area($admin['headers']);
         $tool = $this->tool($admin['headers'], $shop);
         $certification = $this->certification($admin['headers'], ['areaId' => $shop]);
-        $levels = [];
-        foreach (Area::cases() as $area) {
-            $levels[$area->value] = $area === Area::Access ? 'view' : 'none';
-        }
-        $this->callOperationFromRead('PUT', '/api/v1/certifications/'.$certification.'/permissions', ['levels' => $levels, 'permissionsApart' => [], 'within' => 'area'], $admin['headers'])->assertStatus(200);
-        $managing = [];
-        foreach (Area::cases() as $area) {
-            $managing[$area->value] = Level::Manage;
-        }
-        $steward = $this->admin($managing);
+        $this->callOperationFromRead('PUT', '/api/v1/certifications/'.$certification.'/permissions', ['permissions' => [Permission::AccessAreaView->value, Permission::AccessToolView->value], 'within' => 'area'], $admin['headers'])->assertStatus(200);
+        $steward = $this->admin(self::everyPermissionARoleCanBeGiven());
 
         $refused = $this->retire($steward['headers'], $shop, $target)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'system.globalAdmin');
 
@@ -388,11 +375,7 @@ final class RetireAreaUsesTest extends CertificationsTestCase
      */
     private function everything(): array
     {
-        $levels = [];
-        foreach (Area::cases() as $area) {
-            $levels[$area->value] = Level::Manage;
-        }
-        $admin = $this->admin($levels, [Permission::SystemGlobalAdmin]);
+        $admin = $this->admin([Permission::SystemGlobalAdmin]);
 
         return ['personId' => $admin['personId'], 'headers' => $admin['headers']];
     }

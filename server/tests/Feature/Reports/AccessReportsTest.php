@@ -9,23 +9,17 @@ use App\Enums\Access\AccessCredentialType;
 use App\Enums\Access\AccessReason;
 use App\Enums\Catalogue\Area as CatalogueArea;
 use App\Enums\Catalogue\HoldingLimitType;
-use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Models\Access\AccessRecord;
 use App\Models\Areas\Area;
 use App\Models\People\Person;
-use App\Models\Permissions\RoleGrant;
 use App\Models\Tools\Tool;
 use App\Services\Areas\Areas;
 use App\Services\Memberships\MembershipDays;
-use App\Services\Permissions\RoleGrantService;
-use App\Services\Permissions\RoleService;
 use App\Services\Reports\ReportDefinitions;
 use App\Services\Tools\Tools;
 use App\Support\ActedBy;
-use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\HoldingLimit;
-use App\Support\Permissions\RoleDefinition;
 use App\Support\Reports\ReportQuery;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -174,7 +168,7 @@ final class AccessReportsTest extends ReportsTestCase
         $steward = $this->steward($this->area('Steward\'s')->public_id);
         $period = ['from' => $this->day(-1), 'to' => $this->day(0)];
 
-        foreach (['accessEntriesByHour' => 'access.record.view', 'accessRefusals' => 'access.record.view', 'toolTimeOutOfService' => 'access.tool.view'] as $report => $permission) {
+        foreach (['accessEntriesByHour' => 'access.accessRecord.view', 'accessRefusals' => 'access.accessRecord.view', 'toolTimeOutOfService' => 'access.tool.view'] as $report => $permission) {
             $this->callOperation('POST', '/api/v1/reports/'.$report.'/runs', $period, $steward)
                 ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', $permission);
         }
@@ -302,12 +296,7 @@ final class AccessReportsTest extends ReportsTestCase
     private function steward(string $areaId): array
     {
         [$person, $headers] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView]);
-        $levels = [];
-        foreach (CatalogueArea::cases() as $area) {
-            $levels[$area->value] = $area === CatalogueArea::Access ? Level::View : Level::None;
-        }
-        $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Steward '.$this->ids->next()->value, new AreaLevels($levels), []));
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($person, $role, null, ActedBy::system(), new HoldingLimit(HoldingLimitType::Area, $areaId)));
+        $this->grantPermissions($person, self::viewing([CatalogueArea::Access]), new HoldingLimit(HoldingLimitType::Area, $areaId));
 
         return $headers;
     }
@@ -354,5 +343,16 @@ final class AccessReportsTest extends ReportsTestCase
         DB::disableQueryLog();
 
         return $count;
+    }
+
+    /**
+     * The permissions to view every record of the areas named, what a holder who only looks there holds.
+     *
+     * @param  list<CatalogueArea>  $areas  The areas.
+     * @return list<Permission> Their view permissions.
+     */
+    private static function viewing(array $areas): array
+    {
+        return array_values(array_filter(self::everyPermissionOf($areas), static fn (Permission $permission): bool => $permission->action() === 'view'));
     }
 }

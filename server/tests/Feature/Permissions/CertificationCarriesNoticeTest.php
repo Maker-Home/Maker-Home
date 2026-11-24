@@ -31,7 +31,7 @@ final class CertificationCarriesNoticeTest extends CertificationSourcesTestCase
     {
         $start = now()->toImmutable();
         $holder = $this->people->person();
-        // Four that stand apart from the levels, so the certification carries these four and nothing else.
+        // The certification carries these six and nothing else.
         $carrying = $this->carrying([Permission::AccessPresenceView, Permission::MembersPersonSuspend, Permission::MembersPersonReinstate, Permission::AccessBadgeEnrollmentDelete, Permission::MoneyPayArrangementDelete, Permission::MoneyPayArrangementEdit], validityDays: self::VALIDITY_DAYS);
         $nothing = $this->carrying([], validityDays: self::VALIDITY_DAYS);
         $carried = $this->grantTo($holder, $carrying);
@@ -41,10 +41,10 @@ final class CertificationCarriesNoticeTest extends CertificationSourcesTestCase
 
         $this->travelTo($start->addDays(self::VALIDITY_DAYS - 2));
         $soon = $this->targetOf($expiring, HookName::CertificationExpiring, $holder, $carried);
-        $this->assertSame("\nWhen it runs out you also lose:\nSuspend or reinstate a person\nRevoke any person's badge phone\nSet how instructors are paid\nSee who is in the building\n", $soon['carries'], 'One to a line in the catalogue\'s order, each by its short words for a member.');
+        $this->assertSame("\nWhen it runs out you also lose:\nRevoke a phone enrolled for a badge\nSee who is in the building\nReinstate a person\nSuspend a person\nClear a class's own pay arrangement\nSet what instructors are paid\n", $soon['carries'], 'One to a line in the catalogue\'s order, each by its short words for a member.');
         $this->assertSame('', $this->targetOf($expiring, HookName::CertificationExpiring, $holder, $plain)['carries']);
         $this->travelTo($start->addDays(self::VALIDITY_DAYS + 1));
-        $this->assertSame("\nYou have also lost:\nSuspend or reinstate a person\nRevoke any person's badge phone\nSet how instructors are paid\nSee who is in the building\n", $this->targetOf($expired, HookName::CertificationExpired, $holder, $carried)['carries']);
+        $this->assertSame("\nYou have also lost:\nRevoke a phone enrolled for a badge\nSee who is in the building\nReinstate a person\nSuspend a person\nClear a class's own pay arrangement\nSet what instructors are paid\n", $this->targetOf($expired, HookName::CertificationExpired, $holder, $carried)['carries']);
         $after = $this->targetOf($expired, HookName::CertificationExpired, $holder, $plain);
         $this->assertSame('', $after['carries']);
 
@@ -54,7 +54,7 @@ final class CertificationCarriesNoticeTest extends CertificationSourcesTestCase
                 $this->assertStringEndsWith('{carries} {roles}', $wording->body, 'The two parameters end each default wording.');
             }
         }
-        $this->assertStringEndsWith("\nYou have also lost:\nSuspend or reinstate a person\nRevoke any person's badge phone\nSet how instructors are paid\nSee who is in the building", $renderer->render($expired->defaults[0], $this->targetOf($expired, HookName::CertificationExpired, $holder, $carried))->text);
+        $this->assertStringEndsWith("\nYou have also lost:\nRevoke a phone enrolled for a badge\nSee who is in the building\nReinstate a person\nSuspend a person\nClear a class's own pay arrangement\nSet what instructors are paid", $renderer->render($expired->defaults[0], $this->targetOf($expired, HookName::CertificationExpired, $holder, $carried))->text);
         $this->assertStringEndsWith('Ask an admin how to renew it.', $renderer->render($expired->defaults[0], $after)->text, 'Nothing is left behind where it carries nothing.');
         $edited = Wording::long('Your {certification} has expired', 'Hello {name}. Renew {certification} by {renewBy}.');
         $this->assertSame('Hello '.$after['name'].'. Renew '.$nothing->name.' by '.$after['renewBy'].'.', $renderer->render($edited, $after)->text, 'A wording edited without it still works.');

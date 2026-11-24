@@ -15,8 +15,8 @@ use App\Support\Events\EditableFieldWords;
 /**
  * The fields a course's form offers to let its instructors edit, and the names its page says them by
  * (docs/design.md EVT-1, MEM-13): the built-in ones and the organization's own fields in use, which
- * listProfileFields answers, each with whether the signed-in person may add it, holding the permission
- * that sets it for everyone ({@see EditableFieldWords::permission()}). Nothing is kept: each form asks
+ * listProfileFields answers, each with whether the signed-in person may add it, as they may make the call
+ * that sets it for everyone ({@see EditableFieldWords::operation()}). Nothing is kept: each form asks
  * again.
  */
 final readonly class EditableFieldChoices
@@ -27,7 +27,7 @@ final readonly class EditableFieldChoices
     /**
      * @param  ApiClient  $api  The API.
      * @param  RefusalsForPeople  $refusals  Makes a refusal fit to show.
-     * @param  CurrentPerson  $access  Whether the person holds each field's permission.
+     * @param  CurrentPerson  $access  Whether the person may make each field's call.
      */
     public function __construct(
         private ApiClient $api,
@@ -48,7 +48,7 @@ final readonly class EditableFieldChoices
         $choices = EditableFieldWords::choices($fields instanceof Refusal ? [] : $fields->items);
         $allowed = [];
         foreach (array_keys($choices) as $token) {
-            $allowed[$token] = $this->access->holds(EditableFieldWords::permission($token));
+            $allowed[$token] = $this->access->mayCall(EditableFieldWords::operation($token));
         }
 
         return ['choices' => $choices, 'allowed' => $allowed, 'refusal' => $refusal];

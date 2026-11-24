@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Money\Invoices;
 
-use App\ApiClient\AdjustInvoiceRequest;
-use App\ApiClient\AdjustInvoiceRequestAmount;
 use App\ApiClient\ApiClient;
+use App\ApiClient\CreateInvoiceAdjustmentRequest;
+use App\ApiClient\CreateInvoiceAdjustmentRequestAmount;
 use App\ApiClient\LedgerAdjustmentType;
 use App\ApiClient\Refusal;
 use App\Http\Controllers\Admin\Money\MoneyForms;
@@ -18,7 +18,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /admin/invoices/{invoiceId}/lines/{lineId}/adjustments`: correct one line of an invoice from its
- * form (docs/design.md PAY-5, W-15 step 3, adjustInvoice), and go back to the invoice. A choice not made,
+ * form (docs/design.md PAY-5, W-15 step 3, createInvoiceAdjustment), and go back to the invoice. A choice not made,
  * or an amount that cannot be read, is marked and nothing is sent. The API asks a recent
  * reauthentication, so the dialog may be drawn over the form's page; a refusal, as for more than is owed
  * or a refund of the line still under way, goes back to the form in the API's words.
@@ -58,9 +58,9 @@ final readonly class AdjustInvoice
         if ($type === null || $amount === null) {
             return $this->forms->notSent($request, ShowAdjustInvoice::FORM, $backTo, $faults);
         }
-        $adjusted = $this->api->adjustInvoice($invoiceId, new AdjustInvoiceRequest($type, $lineId, new AdjustInvoiceRequestAmount($amount, $currency), FormInput::text($request, 'reason')), MoneyForms::key($request));
+        $adjusted = $this->api->createInvoiceAdjustment($invoiceId, new CreateInvoiceAdjustmentRequest($type, $lineId, new CreateInvoiceAdjustmentRequestAmount($amount, $currency), FormInput::text($request, 'reason')), MoneyForms::key($request));
         if ($adjusted instanceof Refusal) {
-            return $this->outcome->refused($request, $adjusted, 'adjustInvoice', ShowAdjustInvoice::FORM, $backTo, ['invoiceId' => $invoiceId]);
+            return $this->outcome->refused($request, $adjusted, 'createInvoiceAdjustment', ShowAdjustInvoice::FORM, $backTo, ['invoiceId' => $invoiceId]);
         }
 
         return $this->outcome->done($request, $this->urls->route('admin.invoices.show', ['invoiceId' => $invoiceId]),

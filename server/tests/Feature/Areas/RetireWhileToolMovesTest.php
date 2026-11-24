@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Feature\Areas;
 
 use App\Enums\Catalogue\Area;
-use App\Enums\Catalogue\Level;
 use App\Enums\Events\EventPlaceType;
 use App\Enums\Events\EventRegistration;
 use App\Models\Areas\Area as AreaRecord;
@@ -109,7 +108,7 @@ final class RetireWhileToolMovesTest extends AreasTestCase
 
     public function test_an_event_already_in_the_area_saved_while_the_area_is_retired_meets_it_the_other_way_round_and_the_one_ended_runs_again(): void
     {
-        $admin = $this->admin([Area::Access->value => Level::Manage, Area::Events->value => Level::Manage]);
+        $admin = $this->admin(self::everyPermissionOf([Area::Access, Area::Events]));
         $shop = $this->area($admin['headers']);
         $moveTo = $this->area($admin['headers']);
         $start = CarbonImmutable::now()->utc()->addDays(3)->startOfMinute();

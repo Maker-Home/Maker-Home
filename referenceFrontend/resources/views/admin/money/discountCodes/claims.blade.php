@@ -1,9 +1,9 @@
 {{--
     Every claim of a discount code (App\Http\Controllers\Admin\Money\DiscountCodes\ListDiscountCodeClaims,
     PAY-17, ADM-1), the Claims tab of the code, under its head (admin/money/discountCodes/head.blade.php,
-    which takes $code, $today and $mayManage): $claims a page of the API's list, released ones included, the newest first, or null
+    which takes $code and $today): $claims a page of the API's list, released ones included, the newest first, or null
     where the API refused, with $refusal then, shown above the rows; $cursor its cursor, $kept the code's id
-    and the address's filters, for the pager; and $mayManage whether a claim that counts offers Release.
+    and the address's filters, for the pager.
     Over it stands the list's bar (<x-list-bar>, $bar), drawn from what the list declares
     (App\Http\Controllers\Admin\Money\DiscountCodes\DiscountCodeClaimList), every address of it carrying
     the code's id: one form with Order, sent by its one Apply, then Clear all. Release acts in place and

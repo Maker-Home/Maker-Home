@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Courses;
 
+use App\ApiClient\AddCourseInstructorRequest;
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
@@ -40,7 +41,7 @@ final readonly class AddCourseInstructor
      */
     public function __invoke(Request $request, string $courseId, string $personId): RedirectResponse
     {
-        $added = $this->api->addCourseInstructor($courseId, $personId);
+        $added = $this->api->addCourseInstructor($courseId, new AddCourseInstructorRequest($personId));
         if ($added instanceof Refusal) {
             return $this->answers->actionRefused($added, 'addCourseInstructor', ['courseId' => $courseId, 'personId' => $personId], $request);
         }

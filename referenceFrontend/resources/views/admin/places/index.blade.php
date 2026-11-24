@@ -8,10 +8,9 @@
     filters, for the pager. A refusal of a saved view's form is shown above the bar. The list's results hold the part #placesList. For areas, $tree is every
     area drawn as its tree, each under the area it is inside, by name at each level, and each row names its
     address, its stewards where $stewards is given (the person may see who holds roles), and its status.
-    A value taken from above has "From" and the area's name under it. Add, Edit and Delete are drawn
-    disabled, with the kit's sentence, where $mayManage says the person lacks the permission to manage
-    them, and Take out of service and Return to service, which is offered for a mark of the row's own, where
-    $mayMark says they lack the permission to mark them. Deleted ones are listed as deleted and offer
+    A value taken from above has "From" and the area's name under it. Add, Edit, Delete, Take out of
+    service and Return to service, which is offered for a mark of the row's own, are each drawn disabled,
+    with the kit's sentence, where the person may not make the call it makes. Deleted ones are listed as deleted and offer
     nothing. On a phone the table is a stack of blocks. The list is the part #placesList: Add's and Edit's
     saves, Take out of service's save, Return to service and Delete redraw it in place, a refusal of
     Return to service or Delete drawn at its top (App\Http\Middleware\BackToPlaces brings each back
@@ -41,9 +40,15 @@
             An area is a place that access is controlled to: a site, a building, a shop or a room. Each is drawn under the area it is inside.
         @endif
         <x-slot:actions>
-            <x-permitted-action :when="$mayManage" :label="'Add '.strtolower(PlaceWords::noun($type))" testid="addPlace">
-                <a class="btn btn-primary" href="{{ route($routes.'new') }}" data-mh-modal data-mh-target="placesList" data-testid="addPlace">Add {{ strtolower(PlaceWords::noun($type)) }}</a>
-            </x-permitted-action>
+            @if ($tools)
+                <x-permitted-action operation="createTool" label="Add tool" testid="addPlace">
+                    <a class="btn btn-primary" href="{{ route('admin.tools.new') }}" data-mh-modal data-mh-target="placesList" data-testid="addPlace">Add tool</a>
+                </x-permitted-action>
+            @else
+                <x-permitted-action operation="createArea" label="Add area" testid="addPlace">
+                    <a class="btn btn-primary" href="{{ route('admin.areas.new') }}" data-mh-modal data-mh-target="placesList" data-testid="addPlace">Add area</a>
+                </x-permitted-action>
+            @endif
         </x-slot:actions>
     </x-page-header>
     @include('admin.shared.done')

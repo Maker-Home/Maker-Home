@@ -31,7 +31,7 @@ final class InstructorApplicationTagsTest extends InstructorApplicationsTestCase
         [, $as] = $this->eventsAdmin();
         $record = fn (): string => '/api/v1/instructorApplications/'.$this->opened()[0];
         $writes = [
-            'acceptInstructorApplication' => ['record' => $record, 'write' => fn (string $read, array $headers): TestResponse => $this->callOperation('POST', $read.'/acceptance', null, [...$headers, 'Idempotency-Key' => 'accept-'.$this->unknownId()->value]), 'meanwhile' => $this->renamed(...), 'stored' => $this->storedOf(...), 'row' => '/api/v1/instructorApplications'],
+            'acceptInstructorApplication' => ['record' => $record, 'write' => fn (string $read, array $headers): TestResponse => $this->callOperation('POST', $read.'/accept', null, [...$headers, 'Idempotency-Key' => 'accept-'.$this->unknownId()->value]), 'meanwhile' => $this->renamed(...), 'stored' => $this->storedOf(...), 'row' => '/api/v1/instructorApplications'],
             'declineInstructorApplication' => ['record' => $record, 'write' => fn (string $read, array $headers): TestResponse => $this->callOperation('POST', $read.'/decline', ['reason' => 'We need someone who has used it for a year.'], [...$headers, 'Idempotency-Key' => 'decline-'.$this->unknownId()->value]), 'meanwhile' => $this->renamed(...), 'stored' => $this->storedOf(...), 'row' => '/api/v1/instructorApplications'],
         ];
 

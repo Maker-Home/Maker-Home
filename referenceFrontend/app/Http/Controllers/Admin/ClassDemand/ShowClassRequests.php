@@ -8,10 +8,8 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\ClassRequest;
 use App\ApiClient\ClassRequestStatus;
 use App\ApiClient\Course;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
-use App\Services\Admin\CurrentPerson;
 use App\Support\Admin\FormInput;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
@@ -28,9 +26,9 @@ use Illuminate\Http\Response;
  * course is read for its name and its totals of the days and the times; where it cannot be read, the
  * page names no course and draws neither. A person's name leads to their page where the person may open
  * people ({@see ClassDemandLinks}). Schedule a class, over the rows of a course not retired, opens the event
- * form with the course chosen, drawn disabled for a person who may not manage events. Each row has Close,
- * which asks the reason; a suggestion also has Set course. Both are drawn disabled for a person who may
- * not manage the requests.
+ * form with the course chosen, drawn disabled for a person who may not call `createEvent`. Each row has Close,
+ * which asks the reason; a suggestion also has Set course. Each is drawn disabled for a person who may
+ * not make its call.
  */
 final readonly class ShowClassRequests
 {
@@ -42,7 +40,6 @@ final readonly class ShowClassRequests
 
     /**
      * @param  ApiClient  $api  The API.
-     * @param  CurrentPerson  $access  What the person may do.
      * @param  AdminAnswers  $pages  The page for a refusal.
      * @param  ClassDemandTabs  $tabs  The tabs the person may not open.
      * @param  ClassDemandLinks  $links  Where a person's name leads.
@@ -51,7 +48,6 @@ final readonly class ShowClassRequests
      */
     public function __construct(
         private ApiClient $api,
-        private CurrentPerson $access,
         private AdminAnswers $pages,
         private ClassDemandTabs $tabs,
         private ClassDemandLinks $links,
@@ -71,7 +67,7 @@ final readonly class ShowClassRequests
         if (! $suggestions && $courseId === null) {
             return new RedirectResponse($this->urls->route(self::DEMAND));
         }
-        $unopened = $this->pages->unlessRoleGives(PermissionKey::EventsClassRequestView, PermissionKey::EventsClassRequestMineView, ClassDemandTabs::TITLE);
+        $unopened = $this->pages->unlessRoleGives('listClassRequests', ClassDemandTabs::TITLE);
         if ($unopened !== null) {
             return $unopened;
         }
@@ -83,7 +79,6 @@ final readonly class ShowClassRequests
         $view = [
             'listed' => $listed,
             'disabledTabs' => $this->tabs->disabled(),
-            'mayManage' => $this->access->holds(PermissionKey::EventsClassRequestManage),
         ];
         if ($suggestions) {
             return new Response($this->views->make('admin.classDemand.suggestions', $view)->render());
@@ -94,7 +89,6 @@ final readonly class ShowClassRequests
             ...$view,
             'currentTab' => self::DEMAND,
             'course' => $course instanceof Course ? $course : null,
-            'maySchedule' => $this->access->holds(PermissionKey::EventsEventManage),
             'personLinks' => $this->links->people(array_map(static fn (ClassRequest $asked): ?string => $asked->person?->id, $listed->items)),
         ])->render());
     }

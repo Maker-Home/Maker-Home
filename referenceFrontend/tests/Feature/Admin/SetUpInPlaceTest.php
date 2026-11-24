@@ -24,6 +24,7 @@ final class SetUpInPlaceTest extends AdminScreenTestCase
     {
         parent::setUp();
         $this->api->fallback('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
+        $this->api->fallback('GET', '/api/v1/roles', 200, A::list([]));
     }
 
     public function test_a_change_of_a_key_closes_its_modal_into_the_head_and_the_facts_redrawn(): void

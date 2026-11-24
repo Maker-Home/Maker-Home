@@ -26,9 +26,9 @@ final readonly class SampleSearchSource implements SearchSource
 {
     /**
      * @param  SearchGroup  $group  The group it answers.
-     * @param  Permission  $permission  The permission its group asks.
+     * @param  list<Permission>  $permissions  The permissions its group asks.
      */
-    public function __construct(private SearchGroup $group, private Permission $permission = Permission::SystemSearchView, Permission::SystemSearchMineView) {}
+    public function __construct(private SearchGroup $group, private array $permissions = [Permission::SystemSearchView, Permission::SystemSearchMineView]) {}
 
     /**
      * The group it was given.
@@ -40,12 +40,14 @@ final readonly class SampleSearchSource implements SearchSource
     }
 
     /**
-     * The permission it was given.
+     * The permissions it was given.
+     *
+     * @return list<Permission>
      */
     #[\Override]
-    public function permission(): Permission
+    public function permissions(): array
     {
-        return $this->permission;
+        return $this->permissions;
     }
 
     /**

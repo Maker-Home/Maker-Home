@@ -355,12 +355,12 @@ final class JoinPurchaseTest extends JoinTestCase
     {
         $this->keepPurchase();
         $this->api->answer('GET', $this->purchaseApi(), 200, $this->purchase('open', [], 0));
-        $this->api->answer('POST', $this->purchaseApi().'/completion', 200, $this->purchase('completed', [], 0));
+        $this->api->answer('POST', $this->purchaseApi().'/complete', 200, $this->purchase('completed', [], 0));
 
         $this->get($this->purchasePath())->assertSeeInOrder(['There is nothing to pay.', 'Finish joining</button>'], false)->assertDontSee('data-testid="joinPayForm"', false);
         $this->post($this->purchasePath().'/completion', ['etag' => '"rTestTag"', 'idempotencyKey' => str_repeat('ab', 16)])->assertRedirect($this->purchasePath());
 
-        $this->assertSame(['secret' => self::PURCHASE_SECRET], $this->api->callsTo('POST', $this->purchaseApi().'/completion')[0]['body']);
+        $this->assertSame(['secret' => self::PURCHASE_SECRET], $this->api->callsTo('POST', $this->purchaseApi().'/complete')[0]['body']);
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/checkoutState'));
     }
 
@@ -379,18 +379,18 @@ final class JoinPurchaseTest extends JoinTestCase
     {
         $this->keepPurchase();
         $this->api->answer('GET', $this->purchaseApi(), 200, $this->purchase('open', [], 0));
-        $this->api->answer('POST', $this->purchaseApi().'/cancellation', 200, $this->purchase('canceled', [], 0));
+        $this->api->answer('POST', $this->purchaseApi().'/cancel', 200, $this->purchase('canceled', [], 0));
 
         $this->get($this->purchasePath())->assertOk()->assertSeeInOrder(['action="/join/purchases/'.$this->purchaseId.'/cancellation"', 'Choose another plan</button>'], false);
         $this->post($this->purchasePath().'/cancellation', ['etag' => '"rTestTag"'])->assertStatus(303)->assertRedirect('/join');
 
-        $this->assertSame(['secret' => self::PURCHASE_SECRET], $this->api->callsTo('POST', $this->purchaseApi().'/cancellation')[0]['body']);
+        $this->assertSame(['secret' => self::PURCHASE_SECRET], $this->api->callsTo('POST', $this->purchaseApi().'/cancel')[0]['body']);
     }
 
     public function test_a_refused_choice_of_another_plan_comes_back_in_the_servers_words(): void
     {
         $this->keepPurchase();
-        $this->api->answer('POST', $this->purchaseApi().'/cancellation', 409, A::refusal('paymentUnderWay', 'The payment for this is still going through. Wait for it to finish.'));
+        $this->api->answer('POST', $this->purchaseApi().'/cancel', 409, A::refusal('paymentUnderWay', 'The payment for this is still going through. Wait for it to finish.'));
         $this->api->answer('GET', $this->purchaseApi(), 200, $this->purchase('open', [], 0));
 
         $this->post($this->purchasePath().'/cancellation', ['etag' => '"rTestTag"'])->assertRedirect($this->purchasePath());
@@ -488,12 +488,12 @@ final class JoinPurchaseTest extends JoinTestCase
     public function test_change_it_lets_the_joining_go_and_draws_the_form_with_the_address_put_back(): void
     {
         $this->keepPurchase(email: 'mistyped@example.org');
-        $this->api->answer('POST', $this->purchaseApi().'/cancellation', 200, $this->purchase('canceled'));
+        $this->api->answer('POST', $this->purchaseApi().'/cancel', 200, $this->purchase('canceled'));
         $this->api->answer('GET', '/api/v1/plans/'.$this->planId, 200, $this->plan());
 
         $this->post($this->purchasePath().'/address', ['etag' => '"rTestTag"'])->assertStatus(303)->assertRedirect('/join/plans/'.$this->planId);
 
-        $this->assertSame(['secret' => self::PURCHASE_SECRET], $this->api->callsTo('POST', $this->purchaseApi().'/cancellation')[0]['body']);
+        $this->assertSame(['secret' => self::PURCHASE_SECRET], $this->api->callsTo('POST', $this->purchaseApi().'/cancel')[0]['body']);
         $this->assertSame([], $this->app->make(Session::class)->get(PurchaseSessions::SESSION), 'This browser forgets the joining let go.');
         $this->get('/join/plans/'.$this->planId)->assertOk()->assertSee('value="mistyped@example.org"', false);
         $this->get('/join/plans/'.$this->planId)->assertOk()->assertDontSee('mistyped@example.org');

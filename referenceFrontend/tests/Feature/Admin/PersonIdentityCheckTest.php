@@ -334,5 +334,8 @@ final class PersonIdentityCheckTest extends AdminTestCase
         $this->assertStringContainsString('<div class="form-hint" id="details-legalName-hint">You can&#039;t change your own legal name after your ID check. Another admin can.</div>', $html);
         $this->assertStringNotContainsString('name="reason"', $html);
         $this->assertStringNotContainsString(NoPermission::WORDS, $html);
+        $this->assertMatchesRegularExpression('#id="details-dateOfBirth" name="dateOfBirth"[^>]*disabled#', $html);
+        $this->assertStringContainsString('You can&#039;t change your own date of birth. Another admin can.', $html);
+        $this->assertStringContainsString('You can&#039;t set your own private photo. Another admin can.', $html);
     }
 }

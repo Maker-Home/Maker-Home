@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\BillingSwitch;
 
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
@@ -83,7 +82,7 @@ final readonly class ListShadowCharges
         $refusal = $rows instanceof Refusal ? $this->refusals->forPerson($rows, 'listShadowCharges') : null;
 
         $invoiceLinks = [];
-        if (! $rows instanceof Refusal && $this->person->holds(PermissionKey::MoneyInvoiceView, PermissionKey::MoneyInvoiceMineView)) {
+        if (! $rows instanceof Refusal && $this->person->mayCall('readInvoice')) {
             foreach ($rows->items as $row) {
                 if ($row->charged !== null) {
                     $invoiceLinks[$row->charged->invoiceId] = $this->urls->route('admin.invoices.show', ['invoiceId' => $row->charged->invoiceId]);
@@ -99,7 +98,6 @@ final readonly class ListShadowCharges
             'filtered' => $filters !== [],
             'cursor' => $query->get(ListDeclaration::CURSOR),
             'kept' => $filters,
-            'mayRunReports' => $this->person->holds(PermissionKey::ReportsReportRun),
             'invoiceLinks' => $invoiceLinks,
         ])->render(), $refusal === null ? 200 : AdminAnswers::statusOf($refusal));
     }

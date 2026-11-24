@@ -6,7 +6,6 @@ namespace Tests\Feature\Hardware;
 
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\HardwareType;
-use App\Enums\Catalogue\Level;
 use App\Http\Requests\Hardware\AddHardwareRequest;
 use App\Http\Requests\Hardware\ChangeHardwareRequest;
 use App\Http\Requests\Hardware\ListHardwareRequest;
@@ -69,13 +68,13 @@ abstract class HardwareTestCase extends IntegrationKeysTestCase
     }
 
     /**
-     * An admin who manages the hardware: the access area at manage, and nothing else.
+     * An admin who manages the hardware: every permission of the access area, and nothing else.
      *
      * @return array{personId: string, headers: array<string, string>, session: SignInSession, person: Person, grant: RoleGrant, role: Role}
      */
     protected function manager(): array
     {
-        return $this->admin([Area::Access->value => Level::Manage]);
+        return $this->admin(self::everyPermissionOf([Area::Access]));
     }
 
     /**

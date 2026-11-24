@@ -44,7 +44,10 @@ final class KeyPayInvoiceTest extends PaymentsTestCase
     use GuardedWrites;
 
     /** What a key that charges an invoice of a general fee for its payer is given. */
-    private const array PAYS = [Permission::MoneyInvoicePay, Permission::MoneyCheckoutCreate, Permission::MoneyAccountChargeDue, Permission::MoneyMembershipRenewalDelete, Permission::MoneyMembershipRenewalEdit, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MoneyAccountView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView];
+    private const array PAYS = [Permission::MoneyInvoicePay, Permission::MoneyAccountChargeDue, Permission::MoneyChargeView, Permission::MoneyAccountView, Permission::MembersPersonView];
+
+    /** What a person who reads an invoice and charges it for its payer holds. */
+    private const array READS_AND_PAYS = [...self::PAYS, Permission::MoneyInvoiceView];
 
     public function test_a_key_charges_a_payers_saved_method_once_and_the_charge_is_ordered_by_the_key(): void
     {
@@ -67,7 +70,7 @@ final class KeyPayInvoiceTest extends PaymentsTestCase
         $this->assertSame(PaymentsChargeState::Succeeded, $this->stored(Charge::class)->whereKey($charge->id)->sole()->state);
         $this->assertSame(1, $this->stored(Charge::class)->where('person_id', $payer['person']->id)->count(), 'One charge.');
         $this->assertSame(0, $this->app->make(LedgerReader::class)->view($payer['invoice'])->owed(), 'Paid once.');
-        [, $unseeing] = $this->signedIn([Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MoneyAccountView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $unseeing] = $this->signedIn([Permission::MoneyChargeView, Permission::MoneyAccountView, Permission::MembersPersonView]);
         $this->callOperation('GET', '/api/v1/charges/'.$charge->public_id, headers: $unseeing)->assertStatus(200)->assertJsonMissingPath('orderedByIntegrationKeyId');
     }
 
@@ -91,11 +94,11 @@ final class KeyPayInvoiceTest extends PaymentsTestCase
         $this->freezeTime();
         $plugin = $this->fakePlugin();
         $payer = $this->payerOwing($plugin, 1500);
-        $noPay = KeysAlone::make($this->app, $this->people, [Permission::MoneyAccountChargeDue, Permission::MoneyMembershipRenewalDelete, Permission::MoneyMembershipRenewalEdit, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MoneyAccountView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
-        $noMatter = KeysAlone::make($this->app, $this->people, [Permission::MoneyInvoicePay, Permission::MoneyCheckoutCreate, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MoneyAccountView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        $noPay = KeysAlone::make($this->app, $this->people, [Permission::MoneyAccountChargeDue, Permission::MoneyChargeView, Permission::MoneyAccountView, Permission::MembersPersonView]);
+        $noMatter = KeysAlone::make($this->app, $this->people, [Permission::MoneyInvoicePay, Permission::MoneyChargeView, Permission::MoneyAccountView, Permission::MembersPersonView]);
 
         $this->pay($payer['invoice'], KeysAlone::headers($noPay))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->pay($payer['invoice'], KeysAlone::headers($noMatter))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'money.billing.run');
+        $this->pay($payer['invoice'], KeysAlone::headers($noMatter))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'money.account.chargeDue');
         $this->work();
 
         $this->assertSame(0, $this->stored(Charge::class)->where('person_id', $payer['person']->id)->count(), 'Nothing is charged.');
@@ -110,8 +113,8 @@ final class KeyPayInvoiceTest extends PaymentsTestCase
         [$payer, $own] = $this->signedIn();
         $this->savedFake($payer, $plugin);
         $ownInvoice = $this->ledgerRows->invoice($payer, [700]);
-        [$admin, $as] = $this->signedIn(self::PAYS);
-        [$owner, $token] = $this->signedInWithPersonalToken(self::PAYS, KeyActorChecks::withFactor($this->app, $this->people));
+        [$admin, $as] = $this->signedIn(self::READS_AND_PAYS);
+        [$owner, $token] = $this->signedInWithPersonalToken(self::READS_AND_PAYS, KeyActorChecks::withFactor($this->app, $this->people));
         $byAdmin = $this->payerOwing($plugin, 800);
         $byToken = $this->payerOwing($plugin, 800);
         $beside = $this->payerOwing($plugin, 800);
@@ -135,7 +138,7 @@ final class KeyPayInvoiceTest extends PaymentsTestCase
         $first = $this->payerOwing($plugin, 1500);
         $second = $this->payerOwing($plugin, 1500);
         $made = KeysAlone::make($this->app, $this->people, self::PAYS);
-        [$admin, $as] = $this->signedIn(self::PAYS);
+        [$admin, $as] = $this->signedIn(self::READS_AND_PAYS);
         DB::beginTransaction();
         try {
             $this->app->make(MigrationWindow::class)->during(static function (): void {
@@ -160,7 +163,7 @@ final class KeyPayInvoiceTest extends PaymentsTestCase
     {
         $this->freezeTime();
         $plugin = $this->fakePlugin();
-        [, $as] = $this->signedIn(self::PAYS);
+        [, $as] = $this->signedIn(self::READS_AND_PAYS);
 
         $this->assertRefusedWithoutTag($this->invoicePayments($plugin), $as);
         $this->assertStaleRefusedAndCurrentTaken($this->invoicePayments($plugin), $as);
@@ -170,10 +173,10 @@ final class KeyPayInvoiceTest extends PaymentsTestCase
     {
         $this->freezeTime();
         $plugin = $this->fakePlugin();
-        [, $as] = $this->signedIn(self::PAYS);
-        [, $token] = $this->signedInWithPersonalToken(self::PAYS, KeyActorChecks::withFactor($this->app, $this->people));
+        [, $as] = $this->signedIn(self::READS_AND_PAYS);
+        [, $token] = $this->signedInWithPersonalToken(self::READS_AND_PAYS, KeyActorChecks::withFactor($this->app, $this->people));
         // A key holds what it is given and no more: it reads the invoice, so it drew a version of it.
-        $key = KeysAlone::headers(KeysAlone::make($this->app, $this->people, [...self::PAYS, Permission::MoneyInvoiceView]));
+        $key = KeysAlone::headers(KeysAlone::make($this->app, $this->people, self::READS_AND_PAYS));
         $write = $this->invoicePayments($plugin)['payInvoiceWithSavedMethod'];
 
         $this->assertWeakAndAnyRefused($write, $as);

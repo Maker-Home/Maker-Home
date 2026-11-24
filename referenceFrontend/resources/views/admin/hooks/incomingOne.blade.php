@@ -2,8 +2,8 @@
     One stored incoming webhook (App\Http\Controllers\Admin\Hooks\ShowIncomingWebhook). Its actions lead,
     in the page's header: processing it again, with its idempotency key, where something of the message is
     kept, and, where the API says it can be given up now, giving it up behind an "are you sure" that says
-    what that throws away. Each is drawn disabled, with the kit's sentence, for a person who lacks the
-    permission to replay. Beside the main column how its processing stands;
+    what that throws away. Each is drawn disabled, with the kit's sentence, for a person who may not make
+    its call. Beside the main column how its processing stands;
     in the main column the message as it arrived, as plain text, or why nothing of it is kept. Retry and
     Give it up redraw the head, the processing and the message in place (ShowIncomingWebhook::PARTS).
 --}}
@@ -18,7 +18,7 @@
             <span class="ms-1">Received <x-moment :at="$call->receivedAt" /></span>
             <x-slot:actions>
                 @if ($call->body !== null)
-                    <x-permitted-action :when="$mayReplay" label="Retry" testid="replayForm">
+                    <x-permitted-action operation="replayIncomingWebhook" label="Retry" testid="replayForm">
                         <form method="post" action="{{ route('admin.incomingWebhooks.replay', ['incomingWebhookId' => $call->id]) }}" data-mh-target="{{ \App\Http\Controllers\Admin\Hooks\ShowIncomingWebhook::PARTS }}" data-testid="replayForm">
                             @csrf
                             <input type="hidden" name="{{ \App\Support\Admin\IdempotencyKeys::FIELD }}" value="{{ $keys->forForm(request(), \App\Http\Controllers\Admin\Hooks\ReplayIncomingWebhook::FORM) }}">
@@ -27,7 +27,7 @@
                     </x-permitted-action>
                 @endif
                 @if ($call->mayBeGivenUp)
-                    <x-permitted-action :when="$mayReplay" label="Give it up" testid="refuseForm">
+                    <x-permitted-action operation="refuseIncomingWebhook" label="Give it up" testid="refuseForm">
                         <x-confirm-action id="giveUp" testid="refuseForm" label="Give it up" title="Give up this message?" confirm="Give it up" :action="route('admin.incomingWebhooks.refuse', ['incomingWebhookId' => $call->id])" :target="\App\Http\Controllers\Admin\Hooks\ShowIncomingWebhook::PARTS">
                             @if ($call->proven && $call->body !== null)
                                 <p>The message is marked rejected and nothing is done with it. You can still retry it from this page.</p>

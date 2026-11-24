@@ -10,7 +10,6 @@ use App\Enums\Access\AccessCredentialType;
 use App\Enums\Access\AccessReason;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\HoldingLimitType;
-use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Http\Requests\Access\CheckAccessRequest;
 use App\Http\Requests\Access\ListAccessRecordsRequest;
@@ -26,15 +25,12 @@ use App\Models\Permissions\RoleGrant;
 use App\Models\Tools\Tool;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Permissions\RoleGrantService;
-use App\Services\Permissions\RoleService;
 use App\Services\Reports\ReportDefinitions;
 use App\Services\Reports\ReportEngine;
 use App\Services\Reports\ReportRunAnswers;
 use App\Services\Reports\ReportSchedules;
 use App\Support\ActedBy;
-use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\HoldingLimit;
-use App\Support\Permissions\RoleDefinition;
 use App\Support\Reports\ReportQuery;
 use App\Support\Reports\ReportRowValues;
 use Carbon\CarbonImmutable;
@@ -68,7 +64,7 @@ final class AccessRecordListReportTest extends ReportsTestCase
     private const array PLACE_REQUESTS = [ListAccessRecordsRequest::class, CheckAccessRequest::class, CreateAreaRequest::class, CreateToolRequest::class, AddHardwareRequest::class];
 
     /** What reading the access record with people's names asks. */
-    private const array READS = [Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::ReportsReportScheduleCreate, Permission::ReportsReportScheduleDelete, Permission::ReportsReportScheduleView, Permission::AccessAccessRecordView, Permission::AccessToolSessionView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView];
+    private const array READS = [Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::ReportsReportScheduleCreate, Permission::ReportsReportScheduleDelete, Permission::ReportsReportScheduleView, Permission::AccessAccessRecordView, Permission::AccessToolView, Permission::AccessAreaView, Permission::AccessHardwareView, Permission::AccessToolSessionView, Permission::MembersPersonView];
 
     /** How many checks the test of a run's cost adds. */
     private const int MORE_CHECKS = 50;
@@ -179,7 +175,7 @@ final class AccessRecordListReportTest extends ReportsTestCase
         $area = $this->area($manager);
         $tool = $this->tool($manager, $area['id']);
         $reader = $this->reader($manager);
-        [, $admin] = $this->signedIn([...self::READS, Permission::ReportsSavedViewOwn, Permission::ReportsReportRunExportPersonalData]);
+        [, $admin] = $this->signedIn([...self::READS, Permission::ReportsReportRunExportPersonalData]);
         $filters = ['toolId' => [$tool['id'], 'access.tool.view'], 'areaId' => [$area['id'], 'access.area.view'], 'hardwareId' => [$reader['id'], 'access.hardware.view', 'access.hardwareRelease.view']];
         $views = [];
         foreach ($filters as $field => [$id, $permission]) {
@@ -207,15 +203,15 @@ final class AccessRecordListReportTest extends ReportsTestCase
         $area = $this->area($manager);
         $this->entry(null, ['tool_id' => null, 'area_id' => $area['key']], CarbonImmutable::now(), false, AccessReason::CredentialUnknown);
         $steward = $this->steward($area['id']);
-        [, $admin] = $this->signedIn([...self::READS, Permission::ReportsSavedViewOwn]);
+        [, $admin] = $this->signedIn([...self::READS]);
         $viewId = (string) $this->saveView($admin, [], true)->assertStatus(201)->json('id');
 
         $this->callOperation('GET', '/api/v1/accessRecords', null, $steward)->assertStatus(200);
         $this->callOperation('POST', '/api/v1/reports/accessRecordList/runs', [], $steward)
-            ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'access.record.view');
-        $this->saveView($steward, [])->assertStatus(403)->assertJsonPath('error.permission', 'access.record.view');
+            ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'access.accessRecord.view');
+        $this->saveView($steward, [])->assertStatus(403)->assertJsonPath('error.permission', 'access.accessRecord.view');
         $this->callOperation('POST', '/api/v1/reportSchedules', ['reportKey' => 'accessRecordList', 'frequency' => 'daily', 'roleId' => $this->role([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView])->public_id], [...$steward, 'Idempotency-Key' => $this->ids->next()->value])
-            ->assertStatus(403)->assertJsonPath('error.permission', 'access.record.view');
+            ->assertStatus(403)->assertJsonPath('error.permission', 'access.accessRecord.view');
         $this->assertNotContains($viewId, array_column((array) $this->callOperation('GET', '/api/v1/savedViews?reportKey=accessRecordList', null, $steward)->json('items'), 'id'), 'A view another shares is not given to them.');
     }
 
@@ -226,7 +222,7 @@ final class AccessRecordListReportTest extends ReportsTestCase
         $person = $this->people->person();
         $this->entry($person, ['tool_id' => null, 'area_id' => $area['key']], CarbonImmutable::now()->subMinute());
         $this->entry(null, ['tool_id' => null, 'area_id' => $area['key']], CarbonImmutable::now(), false, AccessReason::CredentialUnknown);
-        [, $nameless] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::AccessAccessRecordView, Permission::AccessToolSessionView]);
+        [, $nameless] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::AccessAccessRecordView, Permission::AccessAreaView, Permission::AccessToolSessionView]);
         [, $admin] = $this->signedIn(self::READS);
 
         $run = $this->runReport(['areaId' => $area['id']], $nameless);
@@ -264,11 +260,11 @@ final class AccessRecordListReportTest extends ReportsTestCase
         $area = $this->area($manager);
         $person = $this->people->person();
         $this->entry($person, ['tool_id' => null, 'area_id' => $area['key']], CarbonImmutable::now());
-        [, $reportsAlone] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $reportsAlone] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonView]);
 
         $this->callOperation('POST', '/api/v1/reports/accessRecordList/runs', [], $reportsAlone)
-            ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'access.record.view');
-        $key = $this->key([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::AccessAccessRecordView, Permission::AccessToolSessionView, Permission::AccessAreaView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::ReportsReportRunExportPersonalData]);
+            ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'access.accessRecord.view');
+        $key = $this->key([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::AccessAccessRecordView, Permission::AccessToolSessionView, Permission::AccessAreaView, Permission::MembersPersonView, Permission::ReportsReportRunExportPersonalData]);
         $this->assertSame([$person->display_name], array_column($this->rows($this->runReport(['areaId' => $area['id']], $key)), 'person'));
     }
 
@@ -290,7 +286,7 @@ final class AccessRecordListReportTest extends ReportsTestCase
         $window = ['checkedAtFrom' => $nobodyAt->subSecond()->utc()->format('Y-m-d\TH:i:s\Z'), 'checkedAtBefore' => $nobodyAt->addSeconds(2)->utc()->format('Y-m-d\TH:i:s\Z')];
         $names = ['tool' => $this->stored(Tool::class)->whereKey($tool['key'])->value('name'), 'area' => $this->stored(AreaRecord::class)->whereKey($area['key'])->value('name'), 'hardware' => $this->stored(Hardware::class)->where('public_id', $reader['id'])->value('name')];
         $columns = ['tool' => Permission::AccessToolView, 'area' => Permission::AccessAreaView, 'hardware' => Permission::AccessHardwareView];
-        $base = [Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::AccessAccessRecordView, Permission::AccessToolSessionView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::ReportsReportRunExportPersonalData];
+        $base = [Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::AccessAccessRecordView, Permission::AccessToolSessionView, Permission::MembersPersonView, Permission::ReportsReportRunExportPersonalData];
 
         foreach ($columns as $column => $permission) {
             $without = $this->key([...$base, ...array_values(array_filter($columns, static fn (Permission $other): bool => $other !== $permission))]);
@@ -317,7 +313,7 @@ final class AccessRecordListReportTest extends ReportsTestCase
         $this->entry($person, ['tool_id' => null, 'area_id' => $first['key']], CarbonImmutable::now()->subMinutes(2));
         $this->entry($person, ['tool_id' => null, 'area_id' => $second['key']], CarbonImmutable::now()->subMinute());
         $this->entry($person, ['tool_id' => null, 'area_id' => $second['key']], CarbonImmutable::now());
-        $base = [Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::AccessAccessRecordView, Permission::AccessToolSessionView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::ReportsReportRunExportPersonalData];
+        $base = [Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::AccessAccessRecordView, Permission::AccessToolSessionView, Permission::MembersPersonView, Permission::ReportsReportRunExportPersonalData];
         $names = [$this->stored(AreaRecord::class)->whereKey($first['key'])->value('name'), $this->stored(AreaRecord::class)->whereKey($second['key'])->value('name')];
 
         $grouped = static fn (TestResponse $run): array => array_map(static fn (array $row): array => [array_column((array) $row['cells'], 'value', 'column')['area'], $row['groupCount']], array_values((array) $run->json('result.rows')));
@@ -337,9 +333,9 @@ final class AccessRecordListReportTest extends ReportsTestCase
         $person = $this->people->person();
         $this->entry($person, ['tool_id' => null, 'area_id' => $area['key']], CarbonImmutable::now());
         $areaName = $this->stored(AreaRecord::class)->whereKey($area['key'])->value('name');
-        [, $maker] = $this->signedIn([...self::READS, Permission::ReportsSavedViewOwn, Permission::ReportsReportRunExportPersonalData]);
+        [, $maker] = $this->signedIn([...self::READS, Permission::ReportsReportRunExportPersonalData]);
         $this->storage();
-        $role = $this->role([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::AccessAccessRecordView, Permission::AccessToolSessionView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        $role = $this->role([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::AccessAccessRecordView, Permission::AccessAreaView, Permission::AccessToolSessionView, Permission::MembersPersonView]);
         $holder = $this->people->withSignIn();
         $this->give($holder, [Permission::ReportsReportRunExportPersonalData]);
         $this->assertInstanceOf(RoleGrant::class, DB::transaction(fn (): object => $this->app->make(RoleGrantService::class)->give($holder, $role, null, ActedBy::system())));
@@ -370,7 +366,7 @@ final class AccessRecordListReportTest extends ReportsTestCase
     {
         $person = $this->people->person();
         $sample = $this->sample(static fn (ReportQuery $query): array => [new ReportRowValues($person->publicId(), ['name' => $person->display_name, 'group' => 'Red', 'count' => 3])]);
-        [, $admin] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $admin] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView]);
         $this->app->instance(PermissionAnswer::class, new WithheldForEveryRecord($this->app->make(PermissionAnswer::class), [Permission::AccessToolView, Permission::AccessAreaView, Permission::AccessHardwareView, Permission::AccessHardwareReleaseView]));
         $this->app->forgetInstance(ReportEngine::class);
         $this->app->forgetInstance(ReportRunAnswers::class);
@@ -454,7 +450,7 @@ final class AccessRecordListReportTest extends ReportsTestCase
      */
     private function manager(): array
     {
-        [, $headers] = $this->signedIn([Permission::AccessToolCreate, Permission::AccessToolDelete, Permission::AccessToolEdit, Permission::AccessAreaCreate, Permission::AccessAreaDelete, Permission::AccessAreaEdit, Permission::AccessHardwareCreate, Permission::AccessHardwareDelete, Permission::AccessHardwareEdit, Permission::AccessHardwareEndDemonstration, Permission::AccessHardwareInstallRelease, Permission::AccessHardwareStartDemonstration, Permission::AccessHardwareReleaseCreate, Permission::AccessHardwareReleaseDelete]);
+        [, $headers] = $this->signedIn([Permission::AccessToolCreate, Permission::AccessToolDelete, Permission::AccessToolEdit, Permission::AccessAreaCreate, Permission::AccessAreaDelete, Permission::AccessAreaEdit, Permission::AccessHardwareCreate, Permission::AccessHardwareDelete, Permission::AccessHardwareEdit, Permission::AccessHardwareEndDemonstration, Permission::AccessHardwareInstallRelease, Permission::AccessHardwareStartDemonstration, Permission::AccessHardwareReleaseDelete]);
 
         return $headers;
     }
@@ -468,13 +464,8 @@ final class AccessRecordListReportTest extends ReportsTestCase
      */
     private function steward(string $areaId): array
     {
-        [$person, $headers] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::ReportsReportScheduleCreate, Permission::ReportsReportScheduleDelete, Permission::ReportsReportScheduleView, Permission::ReportsSavedViewOwn, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
-        $levels = [];
-        foreach (Area::cases() as $area) {
-            $levels[$area->value] = $area === Area::Access ? Level::View : Level::None;
-        }
-        $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Steward '.$this->ids->next()->value, new AreaLevels($levels), []));
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($person, $role, null, ActedBy::system(), new HoldingLimit(HoldingLimitType::Area, $areaId)));
+        [$person, $headers] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::ReportsReportScheduleCreate, Permission::ReportsReportScheduleDelete, Permission::ReportsReportScheduleView, Permission::MembersPersonView]);
+        $this->grantPermissions($person, self::viewing([Area::Access]), new HoldingLimit(HoldingLimitType::Area, $areaId));
 
         return $headers;
     }
@@ -618,5 +609,16 @@ final class AccessRecordListReportTest extends ReportsTestCase
         DB::disableQueryLog();
 
         return $count;
+    }
+
+    /**
+     * The permissions to view every record of the areas named, what a holder who only looks there holds.
+     *
+     * @param  list<Area>  $areas  The areas.
+     * @return list<Permission> Their view permissions.
+     */
+    private static function viewing(array $areas): array
+    {
+        return array_values(array_filter(self::everyPermissionOf($areas), static fn (Permission $permission): bool => $permission->action() === 'view'));
     }
 }

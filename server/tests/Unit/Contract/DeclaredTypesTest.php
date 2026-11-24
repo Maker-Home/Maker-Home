@@ -7,9 +7,9 @@ namespace Tests\Unit\Contract;
 use App\Services\Contract\DeclaredTypes;
 use App\Support\Contract\DocType;
 use PHPUnit\Framework\TestCase;
+use Tests\Unit\Contract\Samples\People\ListSketches;
+use Tests\Unit\Contract\Samples\People\ReadSketch;
 use Tests\Unit\Contract\Samples\SketchAnswer;
-use Tests\Unit\Contract\Samples\Sketches\ListSketches;
-use Tests\Unit\Contract\Samples\Sketches\ReadSketch;
 
 /**
  * Doc comment types are read as PHP resolves names in their file, and nothing outside the small grammar
@@ -23,7 +23,7 @@ final class DeclaredTypesTest extends TestCase
         $context = new \ReflectionClass(ListSketches::class);
 
         $this->assertEquals([new DocType('App\Support\Api\Page', [[new DocType(SketchAnswer::class)]]), new DocType('App\Support\Refusal')], $types->parse('Page<SketchAnswer>|Refusal', $context));
-        $this->assertEquals([new DocType('Tests\Unit\Contract\Samples\Sketches\ReadSketch'), new DocType('null')], $types->parse('?ReadSketch', $context));
+        $this->assertEquals([new DocType('Tests\Unit\Contract\Samples\People\ReadSketch'), new DocType('null')], $types->parse('?ReadSketch', $context));
         $this->assertEquals([new DocType('list', [[new DocType('list', [[new DocType('int')]])]])], $types->parse('list<list<int>>', $context));
         $this->assertEquals([new DocType('Other\Thing')], $types->parse('\Other\Thing', $context));
     }

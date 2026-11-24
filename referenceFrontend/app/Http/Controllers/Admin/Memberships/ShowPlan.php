@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Memberships;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
@@ -58,7 +57,7 @@ final readonly class ShowPlan
         if ($plan instanceof Refusal) {
             return $this->pages->refusedPage($plan, 'readPlan', 'Plan');
         }
-        $areaChoices = $this->access->holds(PermissionKey::MoneyPlanManage) && $this->access->holds(PermissionKey::AccessAreaView)
+        $areaChoices = $this->access->mayCall('changePlan') && $this->access->mayCall('listAreas')
             ? $this->areaChoices->around($plan) : PlanAreaChoices::grantedOnly($plan);
         if ($areaChoices instanceof Refusal) {
             return $this->pages->refusedPage($areaChoices, 'listAreas', 'Plan');
@@ -66,10 +65,10 @@ final readonly class ShowPlan
 
         return new Response($this->views->make('admin.memberships.plan', [
             'plan' => $plan,
-            'mayManage' => $this->access->holds(PermissionKey::MoneyPlanManage),
-            'mayViewAreas' => $this->access->holds(PermissionKey::AccessAreaView),
+            'mayManage' => $this->access->mayCall('changePlan'),
+            'mayViewAreas' => $this->access->mayCall('listAreas'),
+            'mayOpenAreas' => $this->access->mayCall('readArea'),
             'areaChoices' => $areaChoices,
-            'mayListPeople' => $this->access->holds(PermissionKey::MembersPersonList) && $this->access->holds(PermissionKey::MembersMembershipView),
         ])->render());
     }
 }

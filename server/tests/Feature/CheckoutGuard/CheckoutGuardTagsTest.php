@@ -80,7 +80,7 @@ final class CheckoutGuardTagsTest extends MembershipsTestCase
 
                     return '/api/v1/checkoutState';
                 },
-                'write' => fn (string $read, array $headers): TestResponse => $this->callOperation('PUT', $read.'/pause', ['reason' => 'For the test of the tag.'], $headers),
+                'write' => fn (string $read, array $headers): TestResponse => $this->callOperation('POST', $read.'/pause', ['reason' => 'For the test of the tag.'], $headers),
                 'meanwhile' => function (): void {
                     DB::transaction(fn (): object => $this->pauses()->pauseByHand('Another admin paused it.'));
                 },
@@ -92,7 +92,7 @@ final class CheckoutGuardTagsTest extends MembershipsTestCase
 
                     return '/api/v1/checkoutState';
                 },
-                'write' => fn (string $read, array $headers): TestResponse => $this->callOperation('DELETE', $read.'/pause', null, $headers),
+                'write' => fn (string $read, array $headers): TestResponse => $this->callOperation('POST', $read.'/resume', null, $headers),
                 'meanwhile' => function (): void {
                     DB::transaction(function (): void {
                         $this->pauses()->resume();

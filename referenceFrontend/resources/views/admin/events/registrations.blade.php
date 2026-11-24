@@ -6,7 +6,7 @@
     page at a time. "Add a person", which opens the search for them in a modal and then the form in the
     same modal, whose save redraws the card as a Cancel does, and on
     each registration not canceled "Cancel", an "are you sure" box with a reason, each drawn disabled for an
-    admin who may not manage registrations. A refusal of the list or of a cancel is drawn in the server's words. $registrantKeys holds
+    admin who may not make its call (registerPersonForEvent, cancelEventRegistration). A refusal of the list or of a cancel is drawn in the server's words. $registrantKeys holds
     each row's cancel box's idempotency key, by the registration's id ($registrantKeys), each row its own. Under each registration's state, where the server answers them,
     "Checked in 6:02 PM", "Completed" and "No-show" (App\Support\Portal\AttendanceWords), and, for one canceled whose
     money is not refunded yet, "$25.00 not refunded yet", leading to the payment it is owed on for an admin who may
@@ -25,13 +25,15 @@
     row is no longer drawn. On each row the server says has a working class pass and is not canceled
     ($passKeys, each row's own idempotency key, by the registration's id), "Send a new pass", an "are you
     sure" box that says the pass they have now stops working (EVT-33), drawn disabled for an admin who may
-    not send one ($registrants['maySendPass']). It redraws the card, where its row then says the new pass is
+    not call reissueRegistrationPass. It redraws the card, where its row then says the new pass is
     on its way ($passSent), or its refusal in the server's words. Nothing of a pass is drawn.
 --}}
+@use('App\ApiClient\Relationship')
 @use('App\Http\Controllers\Admin\Events\CancelRegistrant')
 @use('App\Http\Controllers\Admin\Events\EventRegistrants')
 @use('App\Http\Controllers\Admin\Events\ReissueRegistrantPass')
 @use('App\Support\Admin\IdempotencyKeys')
+@use('App\Support\Admin\Relationships')
 @use('App\Support\Portal\AttendanceWords')
 @use('App\Support\Portal\OnItsWayWords')
 @inject('organizationTime', 'App\Services\Admin\OrganizationTime')
@@ -46,11 +48,11 @@
             <h2 class="card-title" id="registrantsTitle">Who is registered</h2>
             <div class="card-actions">
                 @if ($attendance['offered'])
-                    <x-permitted-action :when="$attendance['take'] !== null" label="Take attendance" testid="takeAttendance" small>
-                        <a class="btn btn-outline-primary btn-sm" href="{{ $attendance['take'] }}" data-mh-page data-testid="takeAttendance">Take attendance</a>
+                    <x-permitted-action :when="$event->mayTakeAttendance === true" label="Take attendance" testid="takeAttendance" small>
+                        <a class="btn btn-outline-primary btn-sm" href="{{ route('admin.events.attendance', ['eventId' => $event->id]) }}" data-mh-page data-testid="takeAttendance">Take attendance</a>
                     </x-permitted-action>
                 @endif
-                <x-permitted-action :when="$registrants['mayManage']" label="Add a person" testid="addRegistrant" small>
+                <x-permitted-action operation="registerPersonForEvent" label="Add a person" testid="addRegistrant" small>
                     <a class="btn btn-outline-primary btn-sm" href="{{ route('admin.events.registrations.people', ['eventId' => $event->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Events\ShowEvent::REGISTRATIONS }}" data-testid="addRegistrant">Add a person</a>
                 </x-permitted-action>
             </div>
@@ -90,7 +92,7 @@
                                 @if ($passSent === $registrant->id)
                                     <p class="mb-2" data-testid="registrantPassSent">{{ ReissueRegistrantPass::DONE }}</p>
                                 @else
-                                    <x-permitted-action :when="$registrants['maySendPass']" label="Send a new pass" testid="registrantNewPass" small>
+                                    <x-permitted-action operation="reissueRegistrationPass" :relationships="Relationships::named($viewerId, [Relationship::Own->value => [$registrant->person->id]])" label="Send a new pass" testid="registrantNewPass" small>
                                         <x-confirm-action :id="'registrantNewPass'.$registrant->id" testid="registrantNewPass" label="Send a new pass" :title="'Send '.$registrant->person->name.' a new pass?'"
                                                           confirm="Send" tone="primary" small :keep="route('admin.events.show', ['eventId' => $event->id], false)"
                                                           :action="route('admin.events.registrations.reissuePass', ['eventId' => $event->id, 'eventRegistrationId' => $registrant->id])" target="registrantsList">
@@ -106,7 +108,7 @@
                                 @endif
                             @endif
                             @if ($registrant->state !== \App\ApiClient\RegistrationState::Canceled)
-                                <x-permitted-action :when="$registrants['mayManage']" label="Cancel" testid="cancelRegistrant" small>
+                                <x-permitted-action operation="cancelEventRegistration" :relationships="Relationships::named($viewerId, [Relationship::Own->value => [$registrant->person->id]])" label="Cancel" testid="cancelRegistrant" small>
                                     <x-confirm-action :id="'cancelRegistrant'.$registrant->id" testid="cancelRegistrant" label="Cancel" :title="'Cancel the registration of '.$registrant->person->name.'?'"
                                                       confirm="Cancel it" small :keep="route('admin.events.show', ['eventId' => $event->id], false)"
                                                       :action="route('admin.events.registrations.cancel', ['eventId' => $event->id, 'eventRegistrationId' => $registrant->id])" :target="\App\Http\Controllers\Admin\Events\ShowEvent::REGISTRATIONS"

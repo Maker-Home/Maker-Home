@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
-use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\Money\PaymentSettings\ShowPaymentSettings;
 use App\Support\Admin\AdminMenu;
 use App\Support\Admin\AdminMenuEntry;
@@ -32,7 +31,7 @@ final class AdminPaymentSettingsServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry(ShowPaymentSettings::TITLE, 'admin.paymentSettings.index', self::POSITION, PermissionKey::SystemSettingView))->in(AdminMenuGroup::Money));
+            $menu->add((new AdminMenuEntry(ShowPaymentSettings::TITLE, 'admin.paymentSettings.index', self::POSITION, 'readPaymentSettings'))->in(AdminMenuGroup::Money));
         });
     }
 

@@ -61,13 +61,13 @@ final class RecordIncludesTest extends TestCase
     {
         $give = static fn (): object => new \stdClass;
         $mistakes = [
-            'made under another name' => [new SampleRecordInclude(SampleInclude::Second, Permission::MembersPersonList, $give), 'The include added as first of listPeople gives second.'],
-            'a reauthentication for each call' => [new SampleRecordInclude(SampleInclude::First, Permission::MembersPersonList, $give, reauthentication: Reauthentication::Each), 'asks a reauthentication for each call'],
-            'both a list and an object' => [new SampleRecordInclude(SampleInclude::First, Permission::MembersPersonList, $give, resource: SampleIncludedObject::class), 'and not both or neither'],
-            'neither a list nor an object' => [new SampleRecordInclude(SampleInclude::First, Permission::MembersPersonList, $give, continuedBy: null, size: null), 'and not both or neither'],
-            'a list with no size' => [new SampleRecordInclude(SampleInclude::First, Permission::MembersPersonList, $give, size: null), 'declares a size from 1 to 200'],
-            'a list too long' => [new SampleRecordInclude(SampleInclude::First, Permission::MembersPersonList, $give, size: 201), 'declares a size from 1 to 200'],
-            'an object with a size' => [new SampleRecordInclude(SampleInclude::First, Permission::MembersPersonList, $give, continuedBy: null, size: 10, resource: SampleIncludedObject::class), 'is an object, which has no size'],
+            'made under another name' => [new SampleRecordInclude(SampleInclude::Second, Permission::MembersPersonListView, $give), 'The include added as first of listPeople gives second.'],
+            'a reauthentication for each call' => [new SampleRecordInclude(SampleInclude::First, Permission::MembersPersonListView, $give, reauthentication: Reauthentication::Each), 'asks a reauthentication for each call'],
+            'both a list and an object' => [new SampleRecordInclude(SampleInclude::First, Permission::MembersPersonListView, $give, resource: SampleIncludedObject::class), 'and not both or neither'],
+            'neither a list nor an object' => [new SampleRecordInclude(SampleInclude::First, Permission::MembersPersonListView, $give, continuedBy: null, size: null), 'and not both or neither'],
+            'a list with no size' => [new SampleRecordInclude(SampleInclude::First, Permission::MembersPersonListView, $give, size: null), 'declares a size from 1 to 200'],
+            'a list too long' => [new SampleRecordInclude(SampleInclude::First, Permission::MembersPersonListView, $give, size: 201), 'declares a size from 1 to 200'],
+            'an object with a size' => [new SampleRecordInclude(SampleInclude::First, Permission::MembersPersonListView, $give, continuedBy: null, size: 10, resource: SampleIncludedObject::class), 'is an object, which has no size'],
         ];
         foreach ($mistakes as $mistake => [$include, $message]) {
             $includes = new RecordIncludes;
@@ -80,7 +80,7 @@ final class RecordIncludesTest extends TestCase
             }
         }
         $object = new RecordIncludes;
-        $object->add(SampleInclude::First, static fn (): RecordInclude => new SampleRecordInclude(SampleInclude::First, Permission::MembersPersonList, $give, continuedBy: null, size: null, resource: SampleIncludedObject::class));
+        $object->add(SampleInclude::First, static fn (): RecordInclude => new SampleRecordInclude(SampleInclude::First, Permission::MembersPersonListView, $give, continuedBy: null, size: null, resource: SampleIncludedObject::class));
         $this->assertCount(1, $object->of('listPeople'), 'An object with its resource and no size is made.');
     }
 
@@ -98,6 +98,6 @@ final class RecordIncludesTest extends TestCase
      */
     private static function sample(SampleInclude $name): RecordInclude
     {
-        return new SampleRecordInclude($name, Permission::MembersPersonList, static fn (): object => new \stdClass);
+        return new SampleRecordInclude($name, Permission::MembersPersonListView, static fn (): object => new \stdClass);
     }
 }

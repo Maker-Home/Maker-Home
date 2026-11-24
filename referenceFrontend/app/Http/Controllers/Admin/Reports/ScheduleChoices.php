@@ -6,7 +6,6 @@ namespace App\Http\Controllers\Admin\Reports;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\Capability;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Plugin;
 use App\ApiClient\PluginList;
 use App\ApiClient\PluginState;
@@ -94,7 +93,7 @@ final readonly class ScheduleChoices
      */
     public function roles(): array|ShownRefusal|null
     {
-        if (! $this->access->holds(PermissionKey::SystemRoleView, PermissionKey::SystemRoleMineView)) {
+        if (! $this->access->mayCall('listRoles')) {
             return null;
         }
         $roles = $this->api->listRoles(null, self::MOST);
@@ -116,7 +115,7 @@ final readonly class ScheduleChoices
      */
     public function transports(): array|ShownRefusal|null
     {
-        if (! $this->access->holds(PermissionKey::SystemPluginView)) {
+        if (! $this->access->mayCall('listPlugins')) {
             return null;
         }
         $plugins = $this->api->listPlugins(Capability::MessageTransportInterface, PluginState::InUse, null, self::MOST);

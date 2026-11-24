@@ -22,7 +22,7 @@
         <form method="post" action="{{ route('admin.plugins.runs.start', ['pluginId' => $plugin->id]) }}" data-mh-page data-testid="startForm" novalidate>
             @csrf
             <p class="form-hint">A dry run changes nothing. It shows what a real run would do. Start the real run from the finished dry run's page, once you have checked its numbers.</p>
-            <x-permitted-action :when="$importRuns->mayStartRuns" label="Start a dry run" testid="startRun">
+            <x-permitted-action operation="startImportRun" :when="$importRuns->mayStartRuns" label="Start a dry run" testid="startRun">
                 <button type="submit" class="btn btn-primary" data-testid="startRun">Start a dry run</button>
             </x-permitted-action>
         </form>

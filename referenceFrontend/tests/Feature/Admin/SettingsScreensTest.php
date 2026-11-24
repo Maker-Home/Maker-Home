@@ -243,7 +243,7 @@ final class SettingsScreensTest extends SystemScreenTestCase
 
     public function test_the_reasons_to_join_are_saved_with_each_line_ended_by_a_line_feed(): void
     {
-        $this->signInHolding(PermissionKey::SystemSettingManage);
+        $this->signInHolding(PermissionKey::SystemSettingDelete, PermissionKey::SystemSettingEdit);
         $this->answer('PUT', '/api/v1/settings/organizationReasonsToJoin', 200, self::setting('organizationReasonsToJoin', "Tools for members.\nClasses every week."));
 
         $this->post('/admin/settings/organizationReasonsToJoin', ['type' => 'text', 'value' => "Tools for members.\r\nClasses every week.", 'etag' => self::TAG])
@@ -353,7 +353,7 @@ final class SettingsScreensTest extends SystemScreenTestCase
 
     public function test_clearing_a_secret_is_its_own_tick_and_sends_empty_text_whatever_the_field_holds(): void
     {
-        $this->signInHolding(PermissionKey::SystemSettingManage);
+        $this->signInHolding(PermissionKey::SystemSettingDelete, PermissionKey::SystemSettingEdit);
         $this->answer('PUT', '/api/v1/settings/mailApiKey', 200, self::setting('mailApiKey', null, secret: true));
         $this->answer('PUT', '/api/v1/settings/organizationName', 200, self::setting('organizationName', 'A sample place'));
 
@@ -366,7 +366,7 @@ final class SettingsScreensTest extends SystemScreenTestCase
 
     public function test_a_whole_number_too_long_to_hold_is_sent_as_typed_for_the_api_to_refuse(): void
     {
-        $this->signInHolding(PermissionKey::SystemSettingManage);
+        $this->signInHolding(PermissionKey::SystemSettingDelete, PermissionKey::SystemSettingEdit);
         $this->refuse('PUT', '/api/v1/settings/backupKeepCount', 400, 'malformed', 'Check the value.', ['value' => 'This must be a whole number.']);
         $this->answer('PUT', '/api/v1/settings/backupKeepCount', 200, self::setting('backupKeepCount', 123456789012345678, type: 'integer'));
 
@@ -583,7 +583,7 @@ final class SettingsScreensTest extends SystemScreenTestCase
 
     public function test_a_refused_return_to_the_default_is_shown_in_the_apis_words(): void
     {
-        $this->signInHolding(PermissionKey::SystemSettingManage);
+        $this->signInHolding(PermissionKey::SystemSettingDelete, PermissionKey::SystemSettingEdit);
         $this->refuse('DELETE', '/api/v1/settings/organization.name', 404, 'notFound', 'There is no such setting.');
 
         $this->post('/admin/settings/organization.name/unset', ['etag' => self::TAG])->assertRedirect('http://localhost/admin/settings/organization.name');
@@ -618,7 +618,7 @@ final class SettingsScreensTest extends SystemScreenTestCase
 
     public function test_a_value_marked_secret_is_sent_as_one_and_never_put_back_into_the_form(): void
     {
-        $this->signInHolding(PermissionKey::SystemSettingManage);
+        $this->signInHolding(PermissionKey::SystemSettingDelete, PermissionKey::SystemSettingEdit);
         $this->refuse('PUT', '/api/v1/settings/plugins.mail.key', 400, 'malformed', 'Check the value.', ['value' => 'This is too short.']);
 
         $this->post('/admin/settings/plugins.mail.key', ['type' => 'text', 'value' => 'theSecretValue', 'secret' => '1', 'etag' => self::TAG])
@@ -645,7 +645,7 @@ final class SettingsScreensTest extends SystemScreenTestCase
 
     public function test_a_change_in_place_sends_the_parts_typed(): void
     {
-        $this->signInHolding(PermissionKey::SystemSettingManage);
+        $this->signInHolding(PermissionKey::SystemSettingDelete, PermissionKey::SystemSettingEdit);
         $this->answer('PATCH', '/api/v1/settings/organization.colors', 200, self::setting('organization.colors', ['primary' => 'green'], type: 'structured'));
 
         $this->post('/admin/settings/organization.colors/patch', ['patch' => '{"primary": "green", "accent": null, "shades": {}, "7": "seven"}', 'etag' => self::TAG])
@@ -657,7 +657,7 @@ final class SettingsScreensTest extends SystemScreenTestCase
 
     public function test_a_change_in_place_that_is_not_a_json_object_is_not_sent(): void
     {
-        $this->signInHolding(PermissionKey::SystemSettingManage);
+        $this->signInHolding(PermissionKey::SystemSettingDelete, PermissionKey::SystemSettingEdit);
 
         $this->post('/admin/settings/organization.colors/patch', ['patch' => '["primary"]', 'etag' => self::TAG])->assertRedirect('http://localhost/admin/settings/organization.colors');
 
@@ -667,7 +667,7 @@ final class SettingsScreensTest extends SystemScreenTestCase
 
     public function test_the_apis_refusal_of_a_change_in_place_is_shown_in_its_own_words(): void
     {
-        $this->signInHolding(PermissionKey::SystemSettingManage);
+        $this->signInHolding(PermissionKey::SystemSettingDelete, PermissionKey::SystemSettingEdit);
         $this->refuse('PATCH', '/api/v1/settings/organization.name', 422, 'notStructured', 'This setting is not changed part by part.');
 
         $this->post('/admin/settings/organization.name/patch', ['patch' => '{"a": 1}', 'etag' => self::TAG]);
@@ -677,7 +677,7 @@ final class SettingsScreensTest extends SystemScreenTestCase
 
     public function test_an_answer_with_another_state_does_nothing(): void
     {
-        $this->signInHolding(PermissionKey::SystemSettingManage);
+        $this->signInHolding(PermissionKey::SystemSettingDelete, PermissionKey::SystemSettingEdit);
         $this->reauthenticationNeededFor('PUT', '/api/v1/settings/signIn.tokenSeconds');
         $this->post('/admin/settings/signIn.tokenSeconds', ['type' => 'integer', 'value' => '900', 'etag' => self::TAG]);
 
@@ -690,7 +690,7 @@ final class SettingsScreensTest extends SystemScreenTestCase
 
     public function test_a_refused_request_for_a_reauthentication_is_shown_and_nothing_waits(): void
     {
-        $this->signInHolding(PermissionKey::SystemSettingManage);
+        $this->signInHolding(PermissionKey::SystemSettingDelete, PermissionKey::SystemSettingEdit);
         $this->refuse('PUT', '/api/v1/settings/signIn.tokenSeconds', 403, 'reauthenticationNeeded');
         $this->refuse('POST', '/api/v1/frontendReauthentications', 422, 'noReauthenticationAsked', 'This action does not ask you to prove it is you.');
 

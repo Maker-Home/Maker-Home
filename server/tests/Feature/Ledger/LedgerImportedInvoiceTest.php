@@ -92,9 +92,9 @@ final class LedgerImportedInvoiceTest extends LedgerTestCase
         $this->assertSame(0, $this->stored(PaymentAllocation::class)->whereIn('invoice_line_id', array_map(static fn (InvoiceLine $line): int => $line->id, $this->linesOf($invoice)))->count());
         $this->assertSame([5000, 1000], [$reader->view($invoice)->owed(), $reader->balance($payer)->inCredit->amount]);
 
-        [, $as] = $this->signedIn([Permission::MoneyInvoiceRecordOutsidePayment, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $as] = $this->signedIn([Permission::MoneyPaymentCreate, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MoneyAccountView, Permission::MembersPersonView]);
         $body = ['method' => 'cash', 'amount' => ['amount' => 5000, 'currency' => self::CURRENCY], 'receivedOn' => $this->ledgerRows->day(0)];
-        $this->callOperationFromRead('POST', '/api/v1/invoices/'.$invoice->public_id.'/recordOutsidePayment', $body, $as)->assertStatus(422)->assertJsonPath('error.code', 'inChargeElsewhere');
+        $this->callOperationFromRead('POST', '/api/v1/invoices/'.$invoice->public_id.'/payments', $body, $as)->assertStatus(422)->assertJsonPath('error.code', 'inChargeElsewhere');
         $this->assertSame(0, $payments());
     }
 

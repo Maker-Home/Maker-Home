@@ -58,7 +58,8 @@ final class CheckoutGuardOperationsTest extends CheckoutGuardTestCase
     public function test_an_undeclared_input_field_is_refused_by_each_operation(): void
     {
         [$adminId, $as] = $this->person();
-        $this->permissions->hold($adminId, Permission::SystemCheckoutManage);
+        $this->permissions->hold($adminId, Permission::SystemCheckoutStatePause);
+        $this->permissions->hold($adminId, Permission::SystemCheckoutStateResume);
         $this->permissions->hold($adminId, Permission::SystemCheckoutAlertView);
 
         $this->callOperation('GET', '/api/v1/checkoutState?form=donation')->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['form']]]);
@@ -71,7 +72,8 @@ final class CheckoutGuardOperationsTest extends CheckoutGuardTestCase
     public function test_an_admin_pauses_checkout_in_one_step_audited_and_a_second_pause_is_the_same_one(): void
     {
         [$adminId, $as] = $this->person();
-        $this->permissions->hold($adminId, Permission::SystemCheckoutManage);
+        $this->permissions->hold($adminId, Permission::SystemCheckoutStatePause);
+        $this->permissions->hold($adminId, Permission::SystemCheckoutStateResume);
 
         $response = $this->callOperationFromRead('POST', '/api/v1/checkoutState/pause', ['reason' => 'Declines from many addresses at once.'], $as);
 
@@ -97,7 +99,8 @@ final class CheckoutGuardOperationsTest extends CheckoutGuardTestCase
     public function test_an_admin_resumes_checkout_in_one_step_audited_and_a_resume_with_none_held_changes_nothing(): void
     {
         [$adminId, $as] = $this->person();
-        $this->permissions->hold($adminId, Permission::SystemCheckoutManage);
+        $this->permissions->hold($adminId, Permission::SystemCheckoutStatePause);
+        $this->permissions->hold($adminId, Permission::SystemCheckoutStateResume);
         $this->callOperationFromRead('POST', '/api/v1/checkoutState/pause', ['reason' => 'For the test.'], $as)->assertStatus(200);
         $id = (string) DB::table('checkout_pauses')->whereNull('resumed_at')->value('public_id');
 
@@ -119,11 +122,11 @@ final class CheckoutGuardOperationsTest extends CheckoutGuardTestCase
         [$viewerId, $viewer] = $this->person();
         $this->permissions->hold($viewerId, Permission::SystemCheckoutAlertView);
 
-        foreach ([['PUT', '/api/v1/checkoutState/pause', ['reason' => 'No.']], ['DELETE', '/api/v1/checkoutState/pause', null], ['GET', '/api/v1/checkoutAlerts', null]] as [$method, $uri, $body]) {
+        foreach ([['POST', '/api/v1/checkoutState/pause', ['reason' => 'No.']], ['POST', '/api/v1/checkoutState/resume', null], ['GET', '/api/v1/checkoutAlerts', null]] as [$method, $uri, $body]) {
             $this->callOperation($method, $uri, $body)->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
             $this->callOperation($method, $uri, $body, $plain)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         }
-        $this->callOperationFromRead('POST', '/api/v1/checkoutState/pause', ['reason' => 'No.'], $viewer)->assertStatus(403)->assertJsonPath('error.permission', 'system.checkout.manage');
+        $this->callOperationFromRead('POST', '/api/v1/checkoutState/pause', ['reason' => 'No.'], $viewer)->assertStatus(403)->assertJsonPath('error.permission', 'system.checkoutState.pause');
         $this->assertSame(0, DB::table('checkout_pauses')->whereNull('resumed_at')->count());
     }
 
@@ -214,7 +217,8 @@ final class CheckoutGuardOperationsTest extends CheckoutGuardTestCase
     {
         [$viewerId, $as] = $this->person();
         $this->permissions->hold($viewerId, Permission::SystemCheckoutAlertView);
-        $this->permissions->hold($viewerId, Permission::SystemCheckoutManage);
+        $this->permissions->hold($viewerId, Permission::SystemCheckoutStatePause);
+        $this->permissions->hold($viewerId, Permission::SystemCheckoutStateResume);
         $this->settings->set(CheckoutGuardSettings::SOURCE_DECLINES, 2);
         $this->settings->set(CheckoutGuardSettings::CHALLENGE_DECLINES, 3);
         $this->settings->set(CheckoutGuardSettings::PAUSE_DECLINES, 4);

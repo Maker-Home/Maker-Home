@@ -4,9 +4,10 @@
     of each version sent to the person alone. It is a detail page: what the notification is, and the
     test, stand in the side column, which comes first on a phone; the wording is the main column. The
     notification and its trigger are named in words, as the catalogue names them; its key is shown once,
-    under what it is, as the name it is found by. Where the person may not manage notifications
-    ($mayManage), the form is drawn inside a disabled fieldset, and its Preview and Save, and each test,
-    are drawn disabled.
+    under what it is, as the name it is found by. Where the person may neither change nor preview it
+    ($mayWriteText), the form is drawn inside a disabled fieldset; Save, each Preview and each test are
+    drawn disabled where the person may not make its call (changeNotification, previewNotification,
+    sendNotificationTest).
 
     Each press acts in place: a test redraws its card (ShowNotification::TEST), Save and each Preview the
     text's card and the preview (ShowNotification::WORDING). A refusal of a test is drawn in the test's
@@ -82,7 +83,7 @@
                                     @csrf
                                     <input type="hidden" name="version" value="{{ $shown['version']->value }}">
                                     <input type="hidden" name="idempotencyKey" value="{{ $testKeys[$shown['version']->value] }}">
-                                    <x-permitted-action :when="$mayManage" :label="'Send a test of the '.mb_strtolower(NotificationVersions::name($shown['version']))" :testid="'sendTest-'.$shown['version']->value">
+                                    <x-permitted-action operation="sendNotificationTest" :label="'Send a test of the '.mb_strtolower(NotificationVersions::name($shown['version']))" :testid="'sendTest-'.$shown['version']->value">
                                         <button type="submit" class="btn btn-outline-secondary" data-testid="sendTest-{{ $shown['version']->value }}">Send a test of the {{ mb_strtolower(NotificationVersions::name($shown['version'])) }}</button>
                                     </x-permitted-action>
                                 </form>
@@ -102,7 +103,7 @@
                     <form method="post" action="{{ route('admin.notifications.change', ['notificationKey' => $notification->key]) }}" data-mh-target="{{ \App\Http\Controllers\Admin\Notifications\ShowNotification::WORDING }}" data-testid="wordingForm" novalidate>
                         @csrf
                         <x-record-tag :etag="\App\Support\Admin\RecordTags::forForm(request(), $sentBack ? ChangeNotification::FORM : null, $notification->etag)" />
-                        <fieldset {{ $mayManage ? '' : 'disabled' }}>
+                        <fieldset {{ $mayWriteText ? '' : 'disabled' }}>
                             @foreach ($versions as $shown)
                                 @php
                                     $field = NotificationVersions::field($shown['version']);
@@ -136,7 +137,7 @@
                                             <div class="invalid-feedback" id="body{{ $loop->index }}Error">{{ $bodyMessage }}</div>
                                         @endif
                                     </div>
-                                    <x-permitted-action :when="$mayManage" :label="'Preview the '.mb_strtolower(NotificationVersions::name($shown['version']))" :testid="'preview-'.$shown['version']->value">
+                                    <x-permitted-action operation="previewNotification" :label="'Preview the '.mb_strtolower(NotificationVersions::name($shown['version']))" :testid="'preview-'.$shown['version']->value">
                                         <button type="submit" class="btn btn-outline-primary" formaction="{{ route('admin.notifications.preview', ['notificationKey' => $notification->key]) }}" name="previewVersion" value="{{ $shown['version']->value }}" data-testid="preview-{{ $shown['version']->value }}">Preview the {{ mb_strtolower(NotificationVersions::name($shown['version'])) }}</button>
                                     </x-permitted-action>
                                 </fieldset>
@@ -172,7 +173,7 @@
                             @endif
 
                             <p class="text-secondary">You may be asked to confirm it is you.</p>
-                            <x-permitted-action :when="$mayManage" label="Save the text" testid="saveText">
+                            <x-permitted-action operation="changeNotification" label="Save the text" testid="saveText">
                                 <button type="submit" class="btn btn-primary" data-testid="saveText">Save the text</button>
                             </x-permitted-action>
                         </fieldset>

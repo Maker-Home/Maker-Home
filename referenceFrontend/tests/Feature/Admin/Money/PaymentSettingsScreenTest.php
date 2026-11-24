@@ -28,7 +28,7 @@ use Tests\Support\InPlace;
 final class PaymentSettingsScreenTest extends AdminScreenTestCase
 {
     /** An admin who may change the payment settings. */
-    private const array MANAGER = ['system.setting.view', 'system.setting.delete', 'system.setting.edit', 'members.person.identify', 'members.personList.view', 'system.pluginFault.view', 'system.pluginSetting.view'];
+    private const array MANAGER = ['system.setting.view', 'system.setting.delete', 'system.setting.edit', 'members.person.identify', 'members.personList.view', 'system.pluginFault.view', 'system.pluginSetting.view', 'system.plugin.view'];
 
     /** The page. */
     private const string PAGE = 'http://localhost/admin/paymentSettings';

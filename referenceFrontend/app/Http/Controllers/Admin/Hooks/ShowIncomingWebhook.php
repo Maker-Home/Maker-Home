@@ -6,9 +6,7 @@ namespace App\Http\Controllers\Admin\Hooks;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\IncomingWebhook;
-use App\ApiClient\PermissionKey;
 use App\Services\Admin\AdminFeedback;
-use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\IntegrationScreenAnswers;
 use App\Support\Admin\ReauthenticationFor;
 use Illuminate\Contracts\View\Factory;
@@ -39,14 +37,12 @@ final readonly class ShowIncomingWebhook
      * @param  Factory  $views  Blade.
      * @param  IntegrationScreenAnswers  $answers  A refused read as a page, or the reauthentication.
      * @param  AdminFeedback  $feedback  What the last replay said.
-     * @param  CurrentPerson  $permissions  Whether to offer a replay.
      */
     public function __construct(
         private ApiClient $api,
         private Factory $views,
         private IntegrationScreenAnswers $answers,
         private AdminFeedback $feedback,
-        private CurrentPerson $permissions,
     ) {}
 
     /**
@@ -64,7 +60,6 @@ final readonly class ShowIncomingWebhook
 
         return $this->views->make('admin.hooks.incomingOne', [
             'call' => $call,
-            'mayReplay' => $this->permissions->holds(PermissionKey::SystemIncomingWebhookReplay),
             'refusal' => $this->feedback->refusal(),
             'notice' => $this->feedback->notice(),
         ]);

@@ -6,14 +6,9 @@ namespace Tests\Feature\IntegrationKeys;
 
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\HardwareType;
-use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
-use App\Models\Permissions\RoleGrant;
 use App\Services\Permissions\RoleGrantService;
-use App\Services\Permissions\RoleService;
 use App\Support\ActedBy;
-use App\Support\Permissions\AreaLevels;
-use App\Support\Permissions\RoleDefinition;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\Hardware\BuildingNetwork;
 use Tests\Support\Hardware\DeviceKeys;
@@ -40,18 +35,18 @@ final class ReadCurrentIntegrationKeyTest extends IntegrationKeysTestCase
 
     public function test_a_key_that_stands_for_no_hardware_is_answered_its_state_and_null_byte_for_byte(): void
     {
-        $admin = $this->admin([Area::System->value => Level::Manage, Area::Access->value => Level::Manage]);
+        $admin = $this->admin(self::everyPermissionOf([Area::System, Area::Access]));
         $made = $this->makeKey($admin['headers'], ['access.access.check', 'access.toolSession.end'], ['name' => 'Sample reader']);
 
         $read = $this->callOperation('GET', self::PATH, headers: $this->withKey($made['key']));
 
         $read->assertStatus(200);
-        $this->assertSame('{"etag":'.json_encode((string) $read->json('etag')).',"name":"Sample reader","permissionsHeld":["access.check.start"],"heartbeatIntervalSeconds":null,"expiresAt":null,"hardware":null}', $read->getContent());
+        $this->assertSame('{"etag":'.json_encode((string) $read->json('etag')).',"name":"Sample reader","permissionsHeld":["access.access.check","access.toolSession.end"],"heartbeatIntervalSeconds":null,"expiresAt":null,"hardware":null}', $read->getContent());
     }
 
     public function test_a_readers_key_is_answered_its_hardware_whole_with_its_words_byte_for_byte(): void
     {
-        $admin = $this->admin([Area::System->value => Level::Manage, Area::Access->value => Level::Manage]);
+        $admin = $this->admin(self::everyPermissionOf([Area::System, Area::Access]));
         $added = $this->callOperation('POST', '/api/v1/hardware', ['name' => 'Sample reader', 'type' => 'reader'], $admin['headers'])->assertStatus(201);
         $hardwareId = (string) $added->json('id');
         $key = (string) $this->callOperation('POST', '/api/v1/integrationKeys', DeviceKeys::body($hardwareId, HardwareType::Reader, 'Sample reader'), $admin['headers'])->assertStatus(201)->json('key');
@@ -60,7 +55,7 @@ final class ReadCurrentIntegrationKeyTest extends IntegrationKeysTestCase
         $read = $this->callOperation('GET', self::PATH, headers: [...$this->withKey($key), 'User-Agent' => 'makerhome-reader/1.4.0']);
 
         $read->assertStatus(200);
-        $this->assertSame('{"etag":'.json_encode((string) $read->json('etag')).',"name":"Sample reader","permissionsHeld":["access.check.start"],"heartbeatIntervalSeconds":30,"expiresAt":null,"hardware":{"id":"'.$hardwareId.'","etag":'.json_encode((string) $read->json('hardware.etag')).',"name":"Sample reader","createdAt":"'.$added->json('createdAt').'","type":"reader","credentialTypes":["badge","classPass"],"location":null,"area":null,"inService":true,"outOfServiceReason":null,"state":"online","lastSeenAt":"'.$read->json('hardware.lastSeenAt').'","software":{"name":"makerhome-reader","version":"1.4.0"},"release":null,"releaseNotTaken":null,"faults":[],"faultsReportedAt":null,"screen":{"layout":"welcome","values":{"heading":"Welcome","place":"Sample place","link":"https://example.org","note":"Scan your code here"}},"demonstration":null,"pointedAt":null,"session":null,"unlockedUntil":null,"key":null,"addedBy":null}}', $read->getContent());
+        $this->assertSame('{"etag":'.json_encode((string) $read->json('etag')).',"name":"Sample reader","permissionsHeld":["access.access.check","access.toolSession.end"],"heartbeatIntervalSeconds":30,"expiresAt":null,"hardware":{"id":"'.$hardwareId.'","etag":'.json_encode((string) $read->json('hardware.etag')).',"name":"Sample reader","createdAt":"'.$added->json('createdAt').'","type":"reader","credentialTypes":["badge","classPass"],"location":null,"area":null,"inService":true,"outOfServiceReason":null,"state":"online","lastSeenAt":"'.$read->json('hardware.lastSeenAt').'","software":{"name":"makerhome-reader","version":"1.4.0"},"release":null,"releaseNotTaken":null,"faults":[],"faultsReportedAt":null,"screen":{"layout":"welcome","values":{"heading":"Welcome","place":"Sample place","link":"https://example.org","note":"Scan your code here"}},"demonstration":null,"pointedAt":null,"session":null,"unlockedUntil":null,"key":null,"addedBy":null}}', $read->getContent());
         $this->assertNotNull($read->json('hardware.lastSeenAt'), 'The read is a call of the key, and is seen.');
         foreach (['heartbeat', 'saysItIs', 'place'] as $gone) {
             $this->assertArrayNotHasKey($gone, (array) $read->json('hardware'));
@@ -81,13 +76,8 @@ final class ReadCurrentIntegrationKeyTest extends IntegrationKeysTestCase
 
     public function test_a_key_whose_maker_lost_a_role_reads_what_it_was_given(): void
     {
-        $maker = $this->admin(apart: [Permission::ReportsReportRunExportPersonalData]);
-        $levels = [];
-        foreach (Area::cases() as $area) {
-            $levels[$area->value] = $area === Area::Members ? Level::View : Level::None;
-        }
-        $members = $this->app->make(RoleGrantService::class)->give($maker['person'], $this->app->make(RoleService::class)->create(new RoleDefinition('Role '.$this->ids->next()->value, new AreaLevels($levels), [])), null, ActedBy::system());
-        $this->assertInstanceOf(RoleGrant::class, $members);
+        $maker = $this->admin([...self::everyPermissionOf([Area::System]), Permission::ReportsReportRunExportPersonalData]);
+        $members = $this->grantPermissions($maker['person'], [Permission::MembersPersonIdentify, Permission::MembersPersonListView]);
         $made = $this->makeKey($maker['headers'], ['system.job.view', 'system.scheduledJob.view', 'members.person.identify', 'members.personList.view'], ['expiresAt' => now()->addDays(10)->utc()->format('Y-m-d\TH:i:s\Z')]);
         $this->callOperation('GET', self::PATH, headers: $this->withKey($made['key']))->assertStatus(200)->assertJsonPath('permissionsHeld', ['system.job.view', 'system.scheduledJob.view', 'members.person.identify', 'members.personList.view']);
 
@@ -117,7 +107,7 @@ final class ReadCurrentIntegrationKeyTest extends IntegrationKeysTestCase
 
     public function test_a_frontends_key_beside_a_persons_token_reads_the_keys_own_state(): void
     {
-        $admin = $this->admin(apart: [Permission::SystemCallerAddressState]);
+        $admin = $this->admin([...self::everyPermissionOf([Area::System]), Permission::SystemCallerAddressState]);
         $frontend = $this->makeKey($admin['headers'], ['system.callerAddress.state'], ['name' => 'Sample frontend']);
         $member = $this->callers->signedIn();
 

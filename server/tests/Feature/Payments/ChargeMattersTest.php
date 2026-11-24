@@ -42,13 +42,13 @@ use Tests\ApiTestCase;
 final class ChargeMattersTest extends PaymentsTestCase
 {
     /** The permission of the membership's matters. */
-    private const string MEMBERSHIP = 'members.membership.assign';
+    private const string MEMBERSHIP = 'members.membership.create';
 
     /** The permission of the matters of classes and events. */
-    private const string EVENTS = 'events.registration.manage';
+    private const string EVENTS = 'events.eventRegistration.create';
 
     /** The treasurer's permission, for a line of no matter and in place of every matter. */
-    private const string TREASURER = 'money.billing.run';
+    private const string TREASURER = 'money.account.chargeDue';
 
     /** The permission to raise an invoice by hand. */
     private const string RAISE = 'money.invoice.create';
@@ -154,12 +154,12 @@ final class ChargeMattersTest extends PaymentsTestCase
         }
 
         $this->assertSame([
-            'chargeAccountNow' => ['money.account.chargeDue', 'money.membershipRenewal.delete', 'money.membershipRenewal.edit', 'Treasurer'],
-            'resumeRenewal' => ['money.account.chargeDue', 'money.membershipRenewal.delete', 'money.membershipRenewal.edit', 'Treasurer'],
+            'chargeAccountNow' => ['money.account.chargeDue', 'Treasurer'],
+            'resumeRenewal' => ['money.membershipRenewal.delete', 'Treasurer'],
             'assignItem' => ['members.recurringItem.create', StartingRoles::MEMBERSHIP],
             // A member's own: no role gives it, and an admin it charges another person's method for asks the
             // item's matter beside it, as the items' own test of a household shows.
-            'takeItem' => ['members.recurringItem.take'],
+            'takeItem' => ['members.recurringItem.mine.take'],
         ], ApiTestCase::withoutTags($holders));
     }
 
@@ -231,7 +231,7 @@ final class ChargeMattersTest extends PaymentsTestCase
         $this->app->make(SignInSessions::class)->prove($made['session'], SignInFactor::AuthenticatorCode);
         foreach ($names as $name) {
             $starting = $this->startingRole($name);
-            $role = $this->app->make(RoleService::class)->create(new RoleDefinition($name.' '.$this->ids->next()->value, $starting->levels, $starting->permissionsApart));
+            $role = $this->app->make(RoleService::class)->create(new RoleDefinition($name.' '.$this->ids->next()->value, $starting->permissions));
             $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($made['person'], $role, null, ActedBy::system()));
         }
 

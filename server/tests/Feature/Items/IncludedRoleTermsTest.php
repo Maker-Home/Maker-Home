@@ -162,7 +162,7 @@ final class IncludedRoleTermsTest extends IncludedSourcesTestCase
         $this->assertInstanceOf(RecurringItem::class, $holding);
         $paidThrough = $this->paidThroughOf($holding);
         $this->setRows($item, []);
-        [, $as] = $this->signedIn([Permission::MembersItemWaitlistEntryView, Permission::MembersRecurringItemView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MoneyAccountView]);
+        [, $as] = $this->signedIn([Permission::MembersItemWaitlistEntryView, Permission::MembersRecurringItemView, Permission::MembersPersonView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MoneyAccountView]);
 
         $this->assertFalse($this->rowOf($item, 'role_id')->offered, 'Kept, as no longer offered.');
         $this->callOperation('GET', '/api/v1/recurringItems/'.$holding->public_id, headers: $as)->assertStatus(200)->assertJsonPath('includedWith.role.id', $role->public_id)->assertJsonPath('paidThrough', $paidThrough);

@@ -7,7 +7,6 @@ namespace App\Http\Controllers\Admin\Events;
 use App\ApiClient\ApiClient;
 use App\ApiClient\CalendarEvent;
 use App\ApiClient\EventRegistration;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\ApiClient\WaitlistEntry;
 use App\Http\Controllers\Public\Events\WaitlistWords;
@@ -19,7 +18,7 @@ use App\Support\Api\ShownRefusal;
  * An event's waiting list, for the admins' page of it (docs/design.md EVT-31, `listEventWaitlistEntries`):
  * the people waiting or with a seat offered, in the order they joined, as the server lists them. It is
  * drawn only where the event has a waiting list, a limit of seats on an event people register for here,
- * and only for a person the API says may see every registration.
+ * and only for a person who may call `listEventWaitlistEntries`.
  */
 final readonly class EventWaitlist
 {
@@ -46,7 +45,7 @@ final readonly class EventWaitlist
      */
     public function of(CalendarEvent $event): array|ShownRefusal|null
     {
-        if ($event->registration !== EventRegistration::Here || $event->seats?->limit === null || ! $this->person->holds(PermissionKey::EventsRegistrationViewAll)) {
+        if ($event->registration !== EventRegistration::Here || $event->seats?->limit === null || ! $this->person->mayCall('listEventWaitlistEntries')) {
             return null;
         }
         $list = $this->api->listEventWaitlistEntries($event->id, null, null, self::PAGE);

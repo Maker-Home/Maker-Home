@@ -8,22 +8,15 @@ use App\Enums\Access\AccessAction;
 use App\Enums\Access\AccessCredentialType;
 use App\Enums\Catalogue\Area as CatalogueArea;
 use App\Enums\Catalogue\HoldingLimitType;
-use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Jobs\Reports\RunHeavyReport;
 use App\Models\Access\AccessRecord;
 use App\Models\Areas\Area;
 use App\Models\People\Person;
-use App\Models\Permissions\RoleGrant;
 use App\Services\Areas\Areas;
 use App\Services\Memberships\MembershipDays;
-use App\Services\Permissions\RoleGrantService;
-use App\Services\Permissions\RoleService;
 use App\Services\Reports\ReportDefinitions;
-use App\Support\ActedBy;
-use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\HoldingLimit;
-use App\Support\Permissions\RoleDefinition;
 use App\Support\Reports\ReportQuery;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
@@ -54,7 +47,7 @@ final class MembersNotSeenReportTest extends ReportsTestCase
         $this->entered($gone, $area, 100);
         $this->entered($gone, $area, 2, AccessAction::Ask);
         $this->entered($never, $area, 2, AccessAction::Ask);
-        [, $reader] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::AccessAccessRecordView, Permission::AccessToolSessionView, Permission::MembersMembershipView, Permission::MembersReferralView]);
+        [, $reader] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::AccessAccessRecordView, Permission::AccessToolSessionView, Permission::MembersMembershipView, Permission::MembersPersonView, Permission::MembersReferralView]);
         $plan = $this->planOf($gone);
 
         $rows = $this->runHeavy(['on' => $this->days()->today()], $reader);
@@ -70,15 +63,10 @@ final class MembersNotSeenReportTest extends ReportsTestCase
     public function test_a_steward_of_some_areas_is_refused(): void
     {
         [$person, $headers] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersMembershipView, Permission::MembersReferralView]);
-        $levels = [];
-        foreach (CatalogueArea::cases() as $area) {
-            $levels[$area->value] = $area === CatalogueArea::Access ? Level::View : Level::None;
-        }
-        $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Steward '.$this->ids->next()->value, new AreaLevels($levels), []));
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($person, $role, null, ActedBy::system(), new HoldingLimit(HoldingLimitType::Area, $this->place()->public_id)));
+        $this->grantPermissions($person, self::viewing([CatalogueArea::Access]), new HoldingLimit(HoldingLimitType::Area, $this->place()->public_id));
 
         $this->callOperation('POST', '/api/v1/reports/membersNotSeen/runs', ['on' => $this->days()->today()], $headers)
-            ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'access.record.view');
+            ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'access.accessRecord.view');
     }
 
     #[Group('slow')]
@@ -216,5 +204,16 @@ final class MembersNotSeenReportTest extends ReportsTestCase
     private function days(): MembershipDays
     {
         return $this->app->make(MembershipDays::class);
+    }
+
+    /**
+     * The permissions to view every record of the areas named, what a holder who only looks there holds.
+     *
+     * @param  list<CatalogueArea>  $areas  The areas.
+     * @return list<Permission> Their view permissions.
+     */
+    private static function viewing(array $areas): array
+    {
+        return array_values(array_filter(self::everyPermissionOf($areas), static fn (Permission $permission): bool => $permission->action() === 'view'));
     }
 }

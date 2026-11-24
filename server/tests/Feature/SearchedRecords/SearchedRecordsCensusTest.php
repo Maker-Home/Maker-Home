@@ -6,8 +6,6 @@ namespace Tests\Feature\SearchedRecords;
 
 use App\Contracts\People\PersonRecords;
 use App\Contracts\Search\SearchSource;
-use App\Enums\Catalogue\Area;
-use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\SearchGroup;
 use App\Enums\Ledger\InvoiceLineType;
@@ -35,7 +33,6 @@ use App\Support\Documents\DocumentWriting;
 use App\Support\Ledger\DueItem;
 use App\Support\Ledger\NewInvoice;
 use App\Support\Ledger\PricedLine;
-use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\RoleDefinition;
 use App\Support\Search\SearchDocument;
 use App\Support\Search\SearchHit;
@@ -91,11 +88,7 @@ final class SearchedRecordsCensusTest extends SearchedRecordsTestCase
         $this->assertInstanceOf(Document::class, $document);
         $key = $this->app->make(IntegrationKeyService::class)->make('Census key', [Permission::MembersPlanView], null, null, $person->publicId());
         $client = $this->app->make(ClientService::class)->register('Census client', ['https://census.example.org/back']);
-        $levels = [];
-        foreach (Area::cases() as $area) {
-            $levels[$area->value] = Level::None;
-        }
-        $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Census role '.$this->ids->next()->value, new AreaLevels($levels), []));
+        $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Census role '.$this->ids->next()->value, []));
         $ids = [
             'invoices' => $invoice->public_id, 'payments' => $payment->public_id, 'documents' => $document->public_id, 'plans' => $this->fixture->plan()->public_id,
             'roles' => $role->public_id, 'clients' => $client->client->public_id, 'plugins' => $this->plugin->id->value,
@@ -129,11 +122,7 @@ final class SearchedRecordsCensusTest extends SearchedRecordsTestCase
             $made['documents'][] = $document->public_id;
             $made['plans'][] = $this->fixture->plan()->public_id;
             $made['clients'][] = $this->app->make(ClientService::class)->register('Cost client '.$index, ['https://cost.example.org/back'])->client->public_id;
-            $levels = [];
-            foreach (Area::cases() as $area) {
-                $levels[$area->value] = Level::None;
-            }
-            $made['roles'][] = $this->app->make(RoleService::class)->create(new RoleDefinition('Cost role '.$this->ids->next()->value, new AreaLevels($levels), []))->public_id;
+            $made['roles'][] = $this->app->make(RoleService::class)->create(new RoleDefinition('Cost role '.$this->ids->next()->value, []))->public_id;
             $made['plugins'][] = $this->placeInUse()->id->value;
         }
         $callers = array_map(fn (Person $person): Caller => $this->callers->caller($person), [$self, $moneyOnly, $member]);

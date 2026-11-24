@@ -158,20 +158,22 @@ final class LedgerGivingBackTest extends LedgerTestCase
         $this->assertSame(2500, $reader->balance($this->payerOf($invoice))->inCredit->amount);
     }
 
-    public function test_a_void_sent_through_the_operation_answers_the_invoice_and_the_payment_reads_the_credit(): void
+    public function test_a_void_sent_through_the_operation_answers_the_adjustment_and_the_invoice_and_the_payment_read_the_credit(): void
     {
-        [, $as] = $this->signedIn([Permission::MoneyInvoiceAdjust, Permission::MoneyInvoiceView, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $as] = $this->signedIn([Permission::MoneyInvoiceAdjustmentCreate, Permission::MoneyInvoiceView, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MoneyAccountView, Permission::MembersPersonView]);
         $invoice = $this->ledgerRows->invoice(amounts: [5000]);
         [$line] = $this->linesOf($invoice);
         $payment = $this->ledgerRows->pay($invoice, 5000);
         $body = ['type' => 'void', 'lineId' => $line->public_id, 'amount' => ['amount' => 2000, 'currency' => self::CURRENCY], 'reason' => 'Part taken back.'];
 
-        $this->callOperationFromRead('POST', '/api/v1/invoices/'.$invoice->public_id.'/adjust', $body, $as)->assertStatus(201)
+        $this->callOperationFromRead('POST', '/api/v1/invoices/'.$invoice->public_id.'/adjustments', $body, $as)->assertStatus(201)
+            ->assertJsonPath('type', 'void')->assertJsonPath('amount.amount', 2000)->assertJsonPath('lineId', $line->public_id);
+        $this->callOperation('GET', '/api/v1/invoices/'.$invoice->public_id, null, $as)->assertStatus(200)
             ->assertJsonPath('state', 'paid')->assertJsonPath('owed.amount', 0)->assertJsonPath('paid.amount', 3000)
             ->assertJsonPath('lines.0.adjustments.0.type', 'void')->assertJsonPath('payments.0.amount.amount', 3000);
         $this->callOperation('GET', '/api/v1/payments/'.$payment->public_id, headers: $as)->assertStatus(200)
             ->assertJsonPath('paidLines.0.amount.amount', 3000)->assertJsonPath('leftAsCredit.amount', 2000);
-        $this->callOperationFromRead('POST', '/api/v1/invoices/'.$invoice->public_id.'/adjust', [...$body, 'amount' => ['amount' => 3001, 'currency' => self::CURRENCY]], $as)
+        $this->callOperationFromRead('POST', '/api/v1/invoices/'.$invoice->public_id.'/adjustments', [...$body, 'amount' => ['amount' => 3001, 'currency' => self::CURRENCY]], $as)
             ->assertStatus(409)->assertJsonPath('error.code', 'nothingOwed');
     }
 
@@ -195,7 +197,7 @@ final class LedgerGivingBackTest extends LedgerTestCase
 
     public function test_an_invoice_of_only_a_line_that_gives_back_is_paid_and_not_void(): void
     {
-        [, $as] = $this->signedIn([Permission::MoneyInvoiceView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $as] = $this->signedIn([Permission::MoneyInvoiceView, Permission::MoneyAccountView, Permission::MembersPersonView]);
         $payer = $this->people->person();
         $invoice = $this->ledgerRows->invoice($payer, [-1200]);
 

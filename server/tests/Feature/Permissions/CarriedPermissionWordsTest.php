@@ -34,17 +34,17 @@ final class CarriedPermissionWordsTest extends RoleNeedsTestCase
         foreach ($seeing as $who => $as) {
             $answer = $this->holdingOf($holding, $as);
             $carries = (array) $answer['carries'];
-            $this->assertContains(Permission::MembersPersonList->value, $carries, $who);
+            $this->assertContains(Permission::MembersPersonListView->value, $carries, $who);
             $this->assertSame($carries, array_column((array) $answer['carriedPermissions'], 'permission'), "{$who}: the same permissions as its keys, in the catalogue's order.");
             foreach ((array) $answer['carriedPermissions'] as $carried) {
-                $this->assertSame(Permission::from((string) $carried['permission'])->summary(), $carried['summary'], "{$who}: each summary is the permission's short words.");
+                $this->assertSame(Permission::from((string) $carried['permission'])->words(), $carried['summary'], "{$who}: each summary is the permission's short words.");
             }
         }
         $given = $this->holdingOf($holding, $adminAs)['carriedPermissions'];
-        $this->assertContains(['permission' => Permission::MembersPersonList->value, 'summary' => 'List and search people'], $given);
-        $this->assertContains(['permission' => Permission::MembersPersonView->value, 'summary' => "View a person's record"], $given);
-        $this->assertContains(['permission' => Permission::EventsEventRegistrationView, Permission::EventsEventRegistrationMineView->value, 'summary' => "View people's registrations for events"], $given);
-        $this->assertContains(['permission' => Permission::CertificationsCertificationHoldingView, Permission::CertificationsCertificationHoldingMineView->value, 'summary' => 'See who holds a certification'], $given);
+        $this->assertContains(['permission' => Permission::MembersPersonListView->value, 'summary' => Permission::MembersPersonListView->words()], $given);
+        foreach ([Permission::MembersPersonView, Permission::EventsEventRegistrationView, Permission::CertificationsCertificationHoldingView] as $permission) {
+            $this->assertContains(['permission' => $permission->value, 'summary' => $permission->words()], $given);
+        }
 
         [, $holdingsOnly] = $this->signedIn([Permission::CertificationsCertificationHoldingView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         foreach (['an adult of the holder\'s household' => $this->callers->signedIn($relative)['headers'], 'an admin who may not see roles' => $holdingsOnly] as $who => $as) {

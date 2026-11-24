@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Feature\People;
 
-use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Courses\RosterScope;
 use App\Models\Events\Event;
@@ -64,7 +63,7 @@ final class PeopleRegistrationFiltersTest extends StudentsTestCase
             foreach ($this->paths($someone) as $path) {
                 $before = $this->refusalsCountedFor($subject);
                 $this->callOperation('GET', $path, headers: $headers)->assertStatus(403)
-                    ->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', Permission::EventsRegistrationViewAll->value);
+                    ->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', Permission::EventsEventRegistrationView->value);
                 $this->assertSame($before + 1, $this->refusalsCountedFor($subject), "The {$who}'s refusal on {$path} is counted.");
             }
         }
@@ -98,7 +97,7 @@ final class PeopleRegistrationFiltersTest extends StudentsTestCase
         foreach ($this->paths($someone) as $path) {
             $this->callOperation('GET', $path, headers: $withToken)->assertStatus(200);
             $this->callOperation('GET', $path, headers: $withoutToken)->assertStatus(403)
-                ->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', Permission::EventsRegistrationViewAll->value);
+                ->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', Permission::EventsEventRegistrationView->value);
         }
     }
 
@@ -126,7 +125,7 @@ final class PeopleRegistrationFiltersTest extends StudentsTestCase
         $nonmember = $this->people->withSignIn();
         $instructor = $this->member(null);
         $this->teach($event, [$instructor]);
-        $this->carries($course, ['certifications' => Level::View], []);
+        $this->carries($course, [Permission::CertificationsCertificationView, Permission::CertificationsCertificationHoldingView]);
         $all = [$registrant, $waiting, $completed, $nonmember];
         $as = $this->live($instructor);
         $notCompleted = 'notCompletedCourseId='.$course->public_id;

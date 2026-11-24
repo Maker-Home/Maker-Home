@@ -1,7 +1,7 @@
 {{--
     One order to pay credit out (App\Http\Controllers\Admin\Money\Accounts\ShowPayoutOrder, PAY-41,
     SEC-59): $order as read. While it waits the page names the amount, the person and how it is paid,
-    and offers Confirm the payout, drawn disabled for a person who may not pay credit out ($mayConfirm), an "are you sure" box whose title and button carry the
+    and offers Confirm the payout, drawn disabled for a person who may not confirm it, an "are you sure" box whose title and button carry the
     amount and the person, with $confirmKey; until then nothing is spent. Once confirmed, or lapsed, it
     says so.
 
@@ -30,7 +30,7 @@
                 <h2 class="h3">Nothing has been spent yet</h2>
                 <p>Hand {{ $amount }} to {{ $order->payer->name }} by {{ lcfirst(MoneyWords::outsideMethod($order->method)) }}, then confirm it. Their credit is spent by that amount. You may be asked to confirm it is you.</p>
                 @include('admin.shared.formRefusal', ['form' => ShowPayoutOrder::CONFIRM_FORM])
-                <x-permitted-action :when="$mayConfirm" label="Confirm the payout" testid="confirmPayout">
+                <x-permitted-action operation="confirmCreditPayout" label="Confirm the payout" testid="confirmPayout">
                     <x-confirm-action id="confirmPayout" testid="confirmPayout" label="Confirm the payout" tone="primary"
                                       :title="'Pay '.$amount.' of credit out to '.$order->payer->name.'?'" :confirm="'Pay out '.$amount"
                                       :action="route('admin.creditPayouts.confirm', ['creditPayoutOrderId' => $order->id])" :open="$faults->refusalFor(ShowPayoutOrder::CONFIRM_FORM) !== null"

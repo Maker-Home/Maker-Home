@@ -102,7 +102,7 @@ final class LegacySubscriptionComparisonTest extends LegacySubscriptionsTestCase
         $this->paid('I-NOUSE0000001', 31, 2500, $email);
         $this->paid('I-NOUSE0000001', 0, 2500, $email, '-1 hour');
         [, $admin] = $this->signedIn(self::ADMIN);
-        [, $manager] = $this->signedIn([Permission::MoneyLegacySubscriptionCreate, Permission::MoneyLegacySubscriptionEdit, Permission::MoneyLegacySubscriptionEnd, Permission::MoneyLegacySubscriptionView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $manager] = $this->signedIn([Permission::MoneyLegacySubscriptionCreate, Permission::MoneyLegacySubscriptionEdit, Permission::MoneyLegacySubscriptionEnd, Permission::MoneyLegacySubscriptionView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MoneyAccountView]);
 
         $item = $this->itemOf($this->callOperation('GET', self::PATH, headers: $admin)->assertStatus(200), $this->plugin);
         $made = $this->callOperationFromRead('POST', '/api/v1/legacySubscriptions', ['pluginId' => $this->plugin->id->value, 'membershipId' => $other->public_id, 'intervalMonths' => 1], [...$manager, 'Idempotency-Key' => 'make-'.$this->unknownId()->value]);
@@ -311,7 +311,7 @@ final class LegacySubscriptionComparisonTest extends LegacySubscriptionsTestCase
         [, $member] = $this->signedIn(person: $holder['person']);
         [, $token] = $this->signedInWithPersonalToken(self::ADMIN, $this->withFactor());
         $key = KeysAlone::make($this->app, $this->people, self::ADMIN);
-        // A role gives every permission of its level of an area, so only a key holds the subscriptions' without the held payments'.
+        // A key holds the subscriptions' permission without the held payments'.
         $noHeld = KeysAlone::headers(KeysAlone::make($this->app, $this->people, [Permission::MoneyLegacySubscriptionView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MoneyAccountView]));
 
         $this->callOperation('GET', self::PATH, headers: $member)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');

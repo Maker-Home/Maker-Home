@@ -62,8 +62,8 @@ final class KeySuspensionTest extends KeyActsTestCase
         [$admin, $as] = $this->signedIn([Permission::MembersPersonSuspend, Permission::MembersPersonReinstate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $this->suspend($person, $as)->assertStatus(200);
 
-        $this->callOperation('DELETE', $this->path($person), headers: $this->withTagOf('/api/v1/people/'.$person->public_id, $this->headersOf($made)))->assertStatus(200);
-        $this->callOperation('DELETE', $this->path($person), headers: $this->withTagOf('/api/v1/people/'.$person->public_id, $this->headersOf($made)))->assertStatus(200);
+        $this->callOperation('POST', $this->path($person, 'reinstate'), headers: $this->withTagOf('/api/v1/people/'.$person->public_id, $this->headersOf($made)))->assertStatus(200);
+        $this->callOperation('POST', $this->path($person, 'reinstate'), headers: $this->withTagOf('/api/v1/people/'.$person->public_id, $this->headersOf($made)))->assertStatus(200);
 
         $suspension = $this->stored(Suspension::class)->where('person_id', $person->id)->sole();
         $this->assertSame([$admin->id, null], [$suspension->suspended_by_person_id, $suspension->suspended_by_integration_key_id], 'A person\'s suspension names the person.');
@@ -93,7 +93,7 @@ final class KeySuspensionTest extends KeyActsTestCase
         $person = $this->people->withSignIn();
 
         $this->suspend($person, $made)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('DELETE', $this->path($person), headers: $this->withTagOf('/api/v1/people/'.$person->public_id, $this->headersOf($made)))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperation('POST', $this->path($person, 'reinstate'), headers: $this->withTagOf('/api/v1/people/'.$person->public_id, $this->headersOf($made)))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
 
         $this->assertSame(0, $this->stored(Suspension::class)->where('person_id', $person->id)->count());
     }
@@ -111,7 +111,7 @@ final class KeySuspensionTest extends KeyActsTestCase
         $this->suspend($first, $as)->assertStatus(200);
         $this->suspend($second, $token)->assertStatus(200);
         $this->suspend($third, $besideHeaders)->assertStatus(200);
-        $this->callOperation('DELETE', $this->path($first), headers: $this->withTagOf('/api/v1/people/'.$first->public_id, $token))->assertStatus(200);
+        $this->callOperation('POST', $this->path($first, 'reinstate'), headers: $this->withTagOf('/api/v1/people/'.$first->public_id, $token))->assertStatus(200);
 
         $this->assertSame([$admin->id, null], $this->suspendersOf($first));
         $this->assertSame([$owner->id, null], $this->suspendersOf($second));
@@ -136,7 +136,7 @@ final class KeySuspensionTest extends KeyActsTestCase
         });
         $this->suspend($person, $as)->assertStatus(200);
         $this->whileColumnIsPending('suspensions', 'lifted_by_integration_key_id', [Suspensions::class], function () use ($made, $person): void {
-            $this->assertUnavailable($this->callOperation('DELETE', $this->path($person), headers: $this->withTagOf('/api/v1/people/'.$person->public_id, $this->headersOf($made))));
+            $this->assertUnavailable($this->callOperation('POST', $this->path($person, 'reinstate'), headers: $this->withTagOf('/api/v1/people/'.$person->public_id, $this->headersOf($made))));
 
             $this->assertTrue($this->app->make(Suspensions::class)->isSuspended($person));
         });
@@ -171,7 +171,7 @@ final class KeySuspensionTest extends KeyActsTestCase
      */
     private function suspend(Person $person, MadeKey|array $as): TestResponse
     {
-        return $this->callOperation('PUT', $this->path($person), ['reason' => 'Left the door propped open.'], $this->withTagOf('/api/v1/people/'.$person->public_id, $as instanceof MadeKey ? $this->headersOf($as) : $as));
+        return $this->callOperation('POST', $this->path($person, 'suspend'), ['reason' => 'Left the door propped open.'], $this->withTagOf('/api/v1/people/'.$person->public_id, $as instanceof MadeKey ? $this->headersOf($as) : $as));
     }
 
     /**
@@ -186,13 +186,14 @@ final class KeySuspensionTest extends KeyActsTestCase
     }
 
     /**
-     * The path of a person's suspension.
+     * The path of a custom method on a person.
      *
      * @param  Person  $person  The person.
+     * @param  string  $verb  The method: suspend or reinstate.
      */
-    private function path(Person $person): string
+    private function path(Person $person, string $verb): string
     {
-        return '/api/v1/people/'.$person->public_id.'/suspension';
+        return '/api/v1/people/'.$person->public_id.'/'.$verb;
     }
 
     /**

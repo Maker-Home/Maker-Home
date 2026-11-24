@@ -7,7 +7,6 @@ namespace App\Http\Controllers\Admin\Events;
 use App\ApiClient\ApiClient;
 use App\ApiClient\CalendarEvent;
 use App\ApiClient\CalendarMeeting;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Http\Controllers\Portal\Teaching\ShowTeachingCard;
 use App\Services\Admin\AdminAnswers;
@@ -23,6 +22,7 @@ use App\Services\Portal\TeachingWalkIns;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\RecordTags;
+use App\Support\Admin\Relationships;
 use App\Support\Events\GuestWords;
 use App\Support\Events\MeetingChoice;
 use App\Support\Events\RosterLine;
@@ -64,10 +64,11 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  *
  * Whether the admin may take the attendance is the server's answer (`mayTakeAttendance`). Once it is
  * submitted the page says "Attendance submitted" with the moment and offers no Submit; the rows keep their
- * controls only for an admin the API says may manage events, and are words alone for anyone else.
+ * controls only for an admin who may manage events (`changeEvent`, the permission the server asks of every
+ * mark then, an instructor's included), and are words alone for anyone else.
  * Under it, where the admin may read them and the class is timed, the Class time card ({@see ClassTimeCard});
  * Submit is drawn only where attendance can be submitted now, once the last meeting has started, and is
- * drawn disabled where the server says the admin may not take the attendance; for a timed class it reads
+ * drawn disabled where the server says the admin may not submit it (`maySubmitAttendance`); for a timed class it reads
  * Submit attendance and end class, since submitting ends it.
  */
 final readonly class ShowAttendance
@@ -122,7 +123,7 @@ final readonly class ShowAttendance
      */
     public function __invoke(Request $request, string $eventId, ?string $meetingId = null): Response
     {
-        $unopened = $this->answers->unlessRoleGives(PermissionKey::EventsEventViewAll, self::TITLE);
+        $unopened = $this->answers->unlessRoleGives('listManagedEvents', self::TITLE);
         if ($unopened !== null) {
             return $unopened;
         }
@@ -140,8 +141,8 @@ final readonly class ShowAttendance
         $lines = $meeting === null ? [] : $this->roster->lines($eventId, $meeting->id);
         $mayTake = $managed->mayTakeAttendance === true && is_array($lines);
         $submitted = $event->attendanceSubmittedAt;
-        $editable = $mayTake && ($submitted === null || $this->person->holds(PermissionKey::EventsEventManage));
-        $classTime = $this->classTime->of($event->id);
+        $editable = $mayTake && ($submitted === null || $this->person->mayCall('changeEvent'));
+        $classTime = $this->classTime->of($event->id, Relationships::toEvent($event, $this->person->id()));
         $this->signing->dropRunOut();
         $signing = is_array($lines) && $meeting !== null && $submitted === null && $event->cancellation === null ? $this->signing->of(
             $request, $event, $lines,
@@ -166,7 +167,6 @@ final readonly class ShowAttendance
             'editable' => $editable,
             'submitted' => $submitted,
             'submit' => is_array($lines) && RosterActions::submittable($event, $now) && $meeting !== null ? $this->submit($request, $event, $meeting, $lines, $classTime !== null && $classTime['refused'] === null, $managed->mayTakeAttendance === true) : null,
-            'submitPermitted' => $managed->mayTakeAttendance === true,
             'back' => $this->urls->route('admin.events.show', ['eventId' => $event->id]),
             'classTime' => $classTime,
             'early' => $early,

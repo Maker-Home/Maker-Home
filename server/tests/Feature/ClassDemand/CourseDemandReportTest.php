@@ -98,7 +98,7 @@ final class CourseDemandReportTest extends ClassDemandTestCase
         $this->travelTo($start->addHours(30));
         $days = $this->app->make(MembershipDays::class);
         $period = ['from' => $days->dayOf($start), 'to' => $days->today()];
-        // A role's level of the events part gives both; a key is given each permission apart.
+        // A role and a key are each given the permissions named.
         $events = $this->key([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::EventsEventView, Permission::EventsEventPublisherView]);
         [, $demand] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::EventsDemandView]);
 

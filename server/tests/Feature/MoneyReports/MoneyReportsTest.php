@@ -73,15 +73,15 @@ final class MoneyReportsTest extends LedgerTestCase
         foreach (['incomeByType', 'salesTax', 'agedReceivables', 'refundsAndDisputes', 'accountingExport'] as $key) {
             $definition = $definitions->find($key);
             $this->assertInstanceOf(ReportDefinition::class, $definition, $key);
-            $found[$key] = [$definition->permission(), $definition->holdsPersonalData(), $definition->isHeavy()];
+            $found[$key] = [$definition->permissions(), $definition->holdsPersonalData(), $definition->isHeavy()];
         }
 
         $this->assertSame([
-            'incomeByType' => [Permission::MoneyChargeView, Permission::MoneyPaymentView, Permission::MoneyRefundOrderView, false, false],
-            'salesTax' => [Permission::MoneyTaxTableView, false, false],
-            'agedReceivables' => [Permission::MoneyInvoiceView, true, true],
-            'refundsAndDisputes' => [Permission::MoneyChargeView, Permission::MoneyPaymentView, Permission::MoneyRefundOrderView, true, false],
-            'accountingExport' => [Permission::MoneyAccountingExportView, true, false],
+            'incomeByType' => [[Permission::MoneyPaymentView], false, false],
+            'salesTax' => [[Permission::MoneyTaxTableView], false, false],
+            'agedReceivables' => [[Permission::MoneyInvoiceView], true, true],
+            'refundsAndDisputes' => [[Permission::MoneyPaymentView], true, false],
+            'accountingExport' => [[Permission::MoneyAccountingExportView], true, false],
         ], ApiTestCase::withoutTags($found), 'What is owed by age reads every charging line ever raised, so it is heavy.');
     }
 

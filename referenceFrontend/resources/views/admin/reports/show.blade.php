@@ -7,7 +7,7 @@
     shown now; with a view open ($view), Update view and Delete view; and Export, only on a report given
     as a file (the voting roll and the accounting export, each read into another system), for a run that
     is done and whole, drawn disabled where the person may not export personal data
-    ($mayExportPersonalData). A run cut short says to narrow it instead. Update view's save
+    (exportPersonalReportRun). A run cut short says to narrow it instead. Update view's save
     redraws the head, the view's name and the form in place (ShowReport::VIEW); Saved views, Save view,
     Delete view, Export and Run each lead to another address, so each is marked a page (data-mh-page).
 
@@ -58,15 +58,19 @@
                 <a class="btn btn-outline-secondary" href="{{ route('admin.reports.views.index', ['reportKey' => $report->key]) }}" data-mh-modal data-mh-page data-testid="savedViews">Saved views</a>
                 <a class="btn btn-outline-secondary" href="{{ route('admin.reports.views.create', ['reportKey' => $report->key, ...$viewQuery]) }}" data-mh-modal data-mh-page data-testid="saveView">Save view</a>
                 @if ($view !== null)
-                    <a class="btn btn-outline-secondary" href="{{ route('admin.reports.views.edit', ['reportKey' => $report->key, 'savedViewId' => $view->id, ...$viewQuery]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Reports\ShowReport::VIEW }}" data-testid="updateView">Update view</a>
-                    <x-confirm-action id="removeView" testid="removeView" label="Delete view" title="Delete this view?" confirm="Delete it" method="delete" page
-                                      :action="route('admin.reports.views.remove', ['reportKey' => $report->key, 'savedViewId' => $view->id])"
-                                      :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Admin\Reports\RemoveSavedView::FORM, $view->etag)">
-                        <p class="mb-0">The view "{{ $view->name }}" is deleted. A schedule made from it goes on sending what it copied when it was made.</p>
-                    </x-confirm-action>
+                    <x-permitted-action :when="$view->yours->mayChange" label="Update view" testid="updateView">
+                        <a class="btn btn-outline-secondary" href="{{ route('admin.reports.views.edit', ['reportKey' => $report->key, 'savedViewId' => $view->id, ...$viewQuery]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Reports\ShowReport::VIEW }}" data-testid="updateView">Update view</a>
+                    </x-permitted-action>
+                    <x-permitted-action :when="$view->yours->mayRemove" label="Delete view" testid="removeView">
+                        <x-confirm-action id="removeView" testid="removeView" label="Delete view" title="Delete this view?" confirm="Delete it" method="delete" page
+                                          :action="route('admin.reports.views.remove', ['reportKey' => $report->key, 'savedViewId' => $view->id])"
+                                          :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Admin\Reports\RemoveSavedView::FORM, $view->etag)">
+                            <p class="mb-0">The view "{{ $view->name }}" is deleted. A schedule made from it goes on sending what it copied when it was made.</p>
+                        </x-confirm-action>
+                    </x-permitted-action>
                 @endif
                 @if ($report->downloadable && $result !== null && ! $result->truncated)
-                    <x-permitted-action :when="$mayExportPersonalData" label="Export" testid="exportForm">
+                    <x-permitted-action operation="exportPersonalReportRun" label="Export" testid="exportForm">
                         <form method="post" action="{{ route('admin.reports.runs.export', ['reportKey' => $report->key, 'reportRunId' => $run->id]) }}" data-mh-page data-testid="exportForm">
                             @csrf
                             <button type="submit" class="btn btn-primary">Export</button>

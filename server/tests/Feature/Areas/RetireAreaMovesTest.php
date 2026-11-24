@@ -7,7 +7,7 @@ namespace Tests\Feature\Areas;
 use App\Console\Commands\Test\FrontendCredentials;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\HoldingLimitType;
-use App\Enums\Catalogue\Level;
+use App\Enums\Catalogue\Permission;
 use App\Models\Areas\Area as AreaRecord;
 use App\Models\Hardware\Hardware;
 use App\Models\IntegrationKeys\IntegrationKey;
@@ -17,7 +17,6 @@ use App\Models\Tools\Tool;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
 use App\Support\ActedBy;
-use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\HoldingLimit;
 use App\Support\Permissions\RoleDefinition;
 use Carbon\CarbonImmutable;
@@ -169,7 +168,7 @@ final class RetireAreaMovesTest extends AreasTestCase
     public function test_a_repeat_answers_the_retired_area_and_moves_nothing_and_a_viewer_retires_nothing(): void
     {
         $admin = $this->manager();
-        $viewer = $this->admin([Area::Access->value => Level::View]);
+        $viewer = $this->admin(self::everyPermissionOf([Area::Access], [Permission::AccessAreaDelete]));
         $target = $this->area($admin['headers']);
         $other = $this->area($admin['headers']);
         $shop = $this->area($admin['headers']);
@@ -187,7 +186,7 @@ final class RetireAreaMovesTest extends AreasTestCase
 
     public function test_an_integration_key_retires_and_moves_as_its_permissions_allow(): void
     {
-        $maker = $this->admin([Area::System->value => Level::Manage, Area::Access->value => Level::Manage]);
+        $maker = $this->admin(self::everyPermissionOf([Area::System, Area::Access]));
         $made = $this->callOperation('POST', '/api/v1/integrationKeys', [
             'name' => 'Key '.$this->ids->next()->value,
             'permissions' => ['access.area.create', 'access.area.delete', 'access.area.edit', 'access.area.view'],
@@ -210,12 +209,7 @@ final class RetireAreaMovesTest extends AreasTestCase
         $outside = $this->area($admin['headers'], $building);
         $steward = $this->steward($own);
         $person = $this->stored(Person::class)->where('public_id', $steward['personId'])->firstOrFail();
-        $levels = [];
-        foreach (Area::cases() as $area) {
-            $levels[$area->value] = $area === Area::Access ? Level::View : Level::None;
-        }
-        $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Viewer '.$this->ids->next()->value, new AreaLevels($levels), []));
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($person, $role, null, ActedBy::system()));
+        $this->grantPermissions($person, [Permission::AccessAreaView]);
 
         $seen = $this->ids($this->callOperation('GET', '/api/v1/areas?limit=200', headers: $steward['headers']));
         $managed = $this->ids($this->callOperation('GET', '/api/v1/areas?manageable=true&limit=200', headers: $steward['headers']));
@@ -232,20 +226,13 @@ final class RetireAreaMovesTest extends AreasTestCase
         $second = $this->area($admin['headers']);
         $outside = $this->area($admin['headers']);
         $signedIn = $this->callers->admin();
-        $levels = [];
-        $viewing = [];
-        foreach (Area::cases() as $area) {
-            $levels[$area->value] = $area === Area::Access ? Level::Manage : Level::None;
-            $viewing[$area->value] = $area === Area::Access ? Level::View : Level::None;
-        }
         $roles = $this->app->make(RoleService::class);
         $grants = $this->app->make(RoleGrantService::class);
-        $steward = $roles->create(new RoleDefinition('Steward '.$this->ids->next()->value, new AreaLevels($levels), []));
+        $steward = $roles->create(new RoleDefinition('Steward '.$this->ids->next()->value, self::everyPermissionOf([Area::Access])));
         foreach ([$first, $second] as $chosen) {
             $this->assertInstanceOf(RoleGrant::class, $grants->give($signedIn['person'], $steward, null, ActedBy::system(), new HoldingLimit(HoldingLimitType::Area, $chosen)));
         }
-        $viewer = $roles->create(new RoleDefinition('Viewer '.$this->ids->next()->value, new AreaLevels($viewing), []));
-        $this->assertInstanceOf(RoleGrant::class, $grants->give($signedIn['person'], $viewer, null, ActedBy::system()));
+        $this->grantPermissions($signedIn['person'], [Permission::AccessAreaView]);
         $token = $this->callers->withPersonalToken($signedIn['person'])['headers'];
         $frontend = FrontendCredentials::fresh();
         $this->app->make(FrontendFixture::class)->registered($frontend->clientId, $frontend->clientSecret, $frontend->frontendKey, 'https://frontend-'.bin2hex(random_bytes(4)).'.example.org/signIn/return');
@@ -253,7 +240,7 @@ final class RetireAreaMovesTest extends AreasTestCase
             'name' => 'Key '.$this->ids->next()->value,
             'permissions' => ['access.area.create', 'access.area.delete', 'access.area.edit', 'access.area.view'],
             'expiresAt' => CarbonImmutable::now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z'),
-        ], $this->admin([Area::System->value => Level::Manage, Area::Access->value => Level::Manage])['headers'])->assertStatus(201);
+        ], $this->admin(self::everyPermissionOf([Area::System, Area::Access]))['headers'])->assertStatus(201);
         $ours = [$first, $second, $outside];
 
         foreach (['session' => $signedIn['headers'], 'personal token' => $token, 'beside the frontend\'s key' => [...$signedIn['headers'], 'MH-Integration-Key' => $frontend->frontendKey]] as $by => $headers) {

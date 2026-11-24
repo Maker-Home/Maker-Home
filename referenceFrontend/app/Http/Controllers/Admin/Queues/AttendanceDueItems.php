@@ -8,7 +8,6 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\CalendarEvent;
 use App\ApiClient\CalendarInstructor;
 use App\ApiClient\CalendarMeeting;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\QueueItem;
 use App\ApiClient\QueueKey;
 use App\ApiClient\QueueRecordType;
@@ -53,7 +52,7 @@ final readonly class AttendanceDueItems
             $event = $this->api->readEvent($item->record->id);
             $shown[$item->id] = [
                 'line' => $event instanceof CalendarEvent ? self::line($event) : null,
-                'link' => $this->access->holds(PermissionKey::EventsEventViewAll)
+                'link' => $this->access->mayCall('readEventNeighbors')
                     ? ['label' => 'The attendance', 'address' => $this->urls->route('admin.events.attendance', ['eventId' => $item->record->id])]
                     : null,
             ];

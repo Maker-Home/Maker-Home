@@ -8,7 +8,6 @@ use App\Contracts\ActorContext;
 use App\Enums\ActorOrigin;
 use App\Enums\ActorType;
 use App\Enums\Catalogue\Area;
-use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Enums\CredentialType;
 use App\Enums\RateLimits\SecurityEventType;
@@ -104,7 +103,7 @@ final class BuildingNetworkTest extends HardwareTestCase
 
     public function test_a_general_key_a_frontends_key_and_a_persons_token_pass_with_the_list_empty_and_a_devices_key_made_then_is_refused(): void
     {
-        $admin = $this->admin([Area::System->value => Level::Manage, Area::Access->value => Level::Manage], apart: [Permission::SystemCallerAddressState]);
+        $admin = $this->admin([...self::everyPermissionOf([Area::System, Area::Access]), Permission::SystemCallerAddressState]);
         $general = $this->makeKey($admin['headers'], ['access.access.check', 'access.toolSession.end']);
         $frontend = $this->makeKey($admin['headers'], ['system.callerAddress.state']);
         $added = $this->addReader($admin['headers']);
@@ -122,7 +121,7 @@ final class BuildingNetworkTest extends HardwareTestCase
 
     public function test_a_devices_key_made_with_its_preset_names_the_building_network_and_one_with_none_stored_is_used_from_anywhere(): void
     {
-        $admin = $this->admin([Area::System->value => Level::Manage, Area::Access->value => Level::Manage]);
+        $admin = $this->admin(self::everyPermissionOf([Area::System, Area::Access]));
         $added = $this->addReader($admin['headers']);
         $made = $this->setUpWithKey($admin['headers'], $added['id'])->assertStatus(201)->assertJsonPath('integrationKey.allowedNetworks', ['buildingNetwork' => true, 'ranges' => []]);
         $keyId = (string) $made->json('integrationKey.id');
@@ -147,7 +146,7 @@ final class BuildingNetworkTest extends HardwareTestCase
 
     public function test_a_devices_networks_are_set_and_cleared_by_the_keys_operations(): void
     {
-        $admin = $this->admin([Area::System->value => Level::Manage, Area::Access->value => Level::Manage]);
+        $admin = $this->admin(self::everyPermissionOf([Area::System, Area::Access]));
         $reader = $this->reader($admin['headers']);
         $keyId = (string) DB::table('integration_keys')->where('hardware_id', DB::table('hardware')->where('public_id', $reader['id'])->value('id'))->value('public_id');
         $path = '/api/v1/integrationKeys/'.$keyId.'/allowedNetworks';
@@ -164,7 +163,7 @@ final class BuildingNetworkTest extends HardwareTestCase
 
     public function test_a_working_key_naming_the_building_network_keeps_the_list_from_being_emptied_and_one_with_none_stored_or_revoked_does_not(): void
     {
-        $admin = $this->admin([Area::System->value => Level::Manage, Area::Access->value => Level::Manage]);
+        $admin = $this->admin(self::everyPermissionOf([Area::System, Area::Access]));
         $reader = $this->reader($admin['headers']);
         $keyId = (string) DB::table('integration_keys')->where('hardware_id', DB::table('hardware')->where('public_id', $reader['id'])->value('id'))->value('public_id');
         $store = $this->app->make(SettingsStore::class);

@@ -9,6 +9,7 @@ use App\Http\Controllers\Admin\Money\Recovery\RecoveryCaseList;
 use App\Support\Admin\Lists\BuiltInView;
 use App\Support\Admin\Lists\ListFilter;
 use App\Support\Admin\Lists\ListRegistry;
+use App\Support\Api\OperationPermission;
 use App\Support\Kit\NoPermission;
 use Tests\Feature\Admin\AdminScreenTestCase;
 use Tests\Support\Admin\BillingAnswers as B;
@@ -29,7 +30,7 @@ final class RecoveryCaseWorkTest extends AdminScreenTestCase
     private const string TAG = '"r0000000000000000000000000000a5a5"';
 
     /** Everything an admin who works cases holds. */
-    private const array WORKS = ['money.recoveryCase.view', 'money.recoveryCase.view', 'money.graceExtension.delete', 'money.graceExtension.edit', 'money.recoveryCase.close', 'money.recoveryCase.edit', 'money.recoveryCase.hold', 'money.recoveryCase.release', 'money.recoveryCase.sendReminder', 'members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view', 'money.account.view'];
+    private const array WORKS = ['money.recoveryCase.view', 'money.recoveryCase.view', 'money.graceExtension.delete', 'money.graceExtension.edit', 'money.recoveryCase.close', 'money.recoveryCase.edit', 'money.recoveryCase.hold', 'money.recoveryCase.release', 'money.recoveryCase.edit', 'members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view', 'money.account.view'];
 
     /** The standings of an open case, as the board's Open view asks for them. */
     private const string OPEN = 'retrying,waitingOnMember,withAdmins';
@@ -132,8 +133,8 @@ final class RecoveryCaseWorkTest extends AdminScreenTestCase
         $this->assertSame(['listRecoveryCases', null, null, null, []], [$list->operation, $list->neighbors, $list->report, $list->search, $list->orders]);
         $this->assertSame([
             ['standing', 'Status', true, ['money.account.view']], ['type', 'Type', true, ['money.account.view']], ['from', 'First due', true, ['money.account.view']],
-            ['contacted', 'Contact logged', true, ['members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view']], ['held', 'On hold', true, ['money.account.view']],
-        ], array_map(static fn (ListFilter $filter): array => [$filter->field, $filter->label, $filter->shown, array_map(static fn (PermissionKey $key): string => $key->value, $filter->shownWith)], $list->filters));
+            ['contacted', 'Contact logged', true, ['members.person.view']], ['held', 'On hold', true, ['money.account.view']],
+        ], array_map(static fn (ListFilter $filter): array => [$filter->field, $filter->label, $filter->shown, array_map(static fn (PermissionKey|string $key): string => $key instanceof PermissionKey ? $key->value : OperationPermission::of($key), $filter->shownWith)], $list->filters));
         $this->assertSame([self::OPEN => 'Open', 'withAdmins' => 'With admins', 'waitingOnMember' => 'Waiting on member', 'retrying' => 'Retrying', 'recovered' => 'Recovered', 'ended' => 'Ended'], $list->filters[0]->choices);
         $this->assertSame(['membershipTerm' => 'Membership dues', 'itemTerm' => 'Recurring item'], $list->filters[1]->choices);
         $this->assertTrue($list->filters[2]->lastDayIncluded);
@@ -254,7 +255,7 @@ final class RecoveryCaseWorkTest extends AdminScreenTestCase
 
         $page = $this->get('/admin/recoveryCases');
 
-        $page->assertSee('Sample Plan dues')->assertDontSee('data-testid="caseLink"', false);
+        $page->assertSee('Sample Plan dues')->assertSee('data-testid="caseLink"', false);
         self::assertControlDisabled($page, 'logContact');
         self::assertControlDisabled($page, 'sendReminder');
         $this->assertControlsDisabledNotLeftOut('/admin/recoveryCases', [PermissionKey::MoneyRecoveryCaseView], function (): void {
@@ -428,9 +429,9 @@ final class RecoveryCaseWorkTest extends AdminScreenTestCase
         $path = '/api/v1/recoveryCases/'.A::id('case').'/hold';
         $formPage = 'http://localhost/admin/recoveryCases/'.A::id('case').'/hold';
         $this->api->fallback('GET', '/api/v1/recoveryCases/'.A::id('case'), 200, self::workedCase('case'));
-        $this->api->answer('PUT', $path, 200, self::workedCase('case'));
-        $this->api->answer('PUT', $path, 200, self::workedCase('case'));
-        $this->api->answer('PUT', $path, 409, A::refusal('caseNotOpen', 'This case is recovered, so it is not held.'));
+        $this->api->answer('POST', $path, 200, self::workedCase('case'));
+        $this->api->answer('POST', $path, 200, self::workedCase('case'));
+        $this->api->answer('POST', $path, 409, A::refusal('caseNotOpen', 'This case is recovered, so it is not held.'));
 
         $form = $this->get('/admin/recoveryCases/'.A::id('case').'/hold');
         self::assertAdminPage($form);
@@ -438,15 +439,15 @@ final class RecoveryCaseWorkTest extends AdminScreenTestCase
 
         $this->assertBackWithRefusal($this->put('/admin/recoveryCases/'.A::id('case').'/hold', ['etag' => self::TAG, 'reason' => '', 'expectedPaymentOn' => 'soon']),
             $formPage, 'Nothing was sent. Correct the fields marked.', 'holdCase-expectedPaymentOn');
-        $this->assertCount(0, $this->api->callsTo('PUT', $path));
+        $this->assertCount(0, $this->api->callsTo('POST', $path));
 
         $this->put('/admin/recoveryCases/'.A::id('case').'/hold', ['etag' => self::TAG, 'reason' => 'Promised to pay.', 'expectedPaymentOn' => '2030-01-25'])
             ->assertRedirect('http://localhost/admin/recoveryCases/'.A::id('case'));
-        $this->assertSame(['reason' => 'Promised to pay.', 'expectedPaymentOn' => '2030-01-25'], $this->api->callsTo('PUT', $path)[0]['body']);
+        $this->assertSame(['reason' => 'Promised to pay.', 'expectedPaymentOn' => '2030-01-25'], $this->api->callsTo('POST', $path)[0]['body']);
         $this->assertSame('The case is on hold until 25 Jan 2030. No message or retry follows until then.', session('admin.done'));
 
         $this->put('/admin/recoveryCases/'.A::id('case').'/hold', ['etag' => self::TAG, 'reason' => 'Lost their job.', 'expectedPaymentOn' => '']);
-        $this->assertSame(['reason' => 'Lost their job.'], $this->api->callsTo('PUT', $path)[1]['body']);
+        $this->assertSame(['reason' => 'Lost their job.'], $this->api->callsTo('POST', $path)[1]['body']);
         $this->assertSame('The case is on hold. No message or retry follows until it is released.', session('admin.done'));
 
         $this->assertBackWithRefusal($this->put('/admin/recoveryCases/'.A::id('case').'/hold', ['etag' => self::TAG, 'reason' => 'Late.']), $formPage, 'This case is recovered, so it is not held.');
@@ -455,13 +456,13 @@ final class RecoveryCaseWorkTest extends AdminScreenTestCase
     public function test_a_hold_is_released_and_a_refusal_is_shown_on_the_case(): void
     {
         $this->signInHolding(self::WORKS);
-        $path = '/api/v1/recoveryCases/'.A::id('case').'/hold';
+        $path = '/api/v1/recoveryCases/'.A::id('case').'/release';
         $this->api->fallback('GET', '/api/v1/recoveryCases/'.A::id('case'), 200, self::workedCase('case', ['included' => ['messages' => A::list([]), 'notes' => A::list([])]]));
-        $this->api->answer('DELETE', $path, 200, self::workedCase('case'));
-        $this->api->answer('DELETE', $path, 409, A::refusal('caseNotOpen', 'This case is ended, so it has no hold to release.'));
+        $this->api->answer('POST', $path, 200, self::workedCase('case'));
+        $this->api->answer('POST', $path, 409, A::refusal('caseNotOpen', 'This case is ended, so it has no hold to release.'));
 
         $this->delete('/admin/recoveryCases/'.A::id('case').'/hold', ['etag' => self::TAG])->assertRedirect('http://localhost/admin/recoveryCases/'.A::id('case'));
-        $this->assertCount(1, $this->api->callsTo('DELETE', $path));
+        $this->assertCount(1, $this->api->callsTo('POST', $path));
         $this->assertSame('The hold is released. The messages start again from the first.', session('admin.done'));
 
         $this->assertBackWithRefusal($this->delete('/admin/recoveryCases/'.A::id('case').'/hold', ['etag' => self::TAG]),

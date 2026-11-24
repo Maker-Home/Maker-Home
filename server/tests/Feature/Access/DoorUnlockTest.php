@@ -6,7 +6,6 @@ namespace Tests\Feature\Access;
 
 use App\Enums\Access\AccessAction;
 use App\Enums\Catalogue\Area;
-use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Events\EventPlaceType;
 use App\Enums\Events\EventRegistration;
@@ -240,7 +239,7 @@ final class DoorUnlockTest extends AreasTestCase
     public function test_both_lists_answer_the_entry_and_its_event_only_to_a_caller_who_may_read_it(): void
     {
         $manager = $this->manager()['headers'];
-        $events = $this->admin([Area::Access->value => Level::Manage, Area::Events->value => Level::Manage, Area::Members->value => Level::View])['headers'];
+        $events = $this->admin([...self::everyPermissionOf([Area::Access, Area::Events]), Permission::MembersPersonView])['headers'];
         $door = $this->area($manager);
         $reader = $this->readerAt($manager, 'area', $door);
         $opens = CarbonImmutable::now()->subMinutes(10);
@@ -268,7 +267,7 @@ final class DoorUnlockTest extends AreasTestCase
 
     public function test_an_unlock_entry_is_no_visit_and_no_report_of_checks_counts_it(): void
     {
-        $as = $this->admin([Area::Access->value => Level::Manage, Area::Reports->value => Level::Manage])['headers'];
+        $as = $this->admin(self::everyPermissionOf([Area::Access, Area::Reports]))['headers'];
         $door = $this->area($as);
         $reader = $this->readerAt($as, 'area', $door);
         $this->eventAt($door, CarbonImmutable::now()->subMinutes(10), 3600);
@@ -345,7 +344,7 @@ final class DoorUnlockTest extends AreasTestCase
         $door = $this->area($as);
         $added = $this->addReader($as);
         $piece = $this->stored(Hardware::class)->where('public_id', $added['id'])->sole();
-        $given = [...array_values(array_filter($piece->typeOf()->preset()->permissions, static fn (Permission $permission): bool => $permission !== Permission::AccessCheckStart)), Permission::AccessHardwareView, Permission::AccessHardwareReleaseView];
+        $given = [...array_values(array_filter($piece->typeOf()->preset()->permissions, static fn (Permission $permission): bool => $permission !== Permission::AccessAccessCheck)), Permission::AccessHardwareView, Permission::AccessHardwareReleaseView];
         $text = DeviceKeys::make($this->app, $piece, $this->app->make(PersonFixture::class)->person()->publicId(), $given)->text->text();
         $this->locate($as, $added['id'], 'area', $door)->assertStatus(200);
         $opens = CarbonImmutable::now()->subMinutes(10);

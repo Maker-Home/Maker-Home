@@ -51,15 +51,15 @@ final class RoleNeedsTest extends RoleNeedsTestCase
         $needed = $this->expiring();
         $this->giveRole($holder, $this->roleNeeding([Permission::MembersPersonIdentify, Permission::MembersPersonListView], [$needed]));
 
-        $this->assertRefusedWith('permissionMissing', $this->answers()->forOperation($this->callerNow($holder), Permission::MembersPersonList), 'Never held, it does not count.');
+        $this->assertRefusedWith('permissionMissing', $this->answers()->forOperation($this->callerNow($holder), Permission::MembersPersonListView), 'Never held, it does not count.');
         $this->grantTo($holder, $needed);
-        $this->assertTrue($this->answers()->forOperation($this->callerNow($holder), Permission::MembersPersonList), 'Current counts.');
+        $this->assertTrue($this->answers()->forOperation($this->callerNow($holder), Permission::MembersPersonListView), 'Current counts.');
         $this->travelTo($start->addDays(self::VALIDITY_DAYS - 2));
-        $this->assertTrue($this->answers()->forOperation($this->callerNow($holder), Permission::MembersPersonList), 'Due for renewal counts.');
+        $this->assertTrue($this->answers()->forOperation($this->callerNow($holder), Permission::MembersPersonListView), 'Due for renewal counts.');
         $this->travelTo($start->addDays(self::VALIDITY_DAYS + 1));
-        $this->assertRefusedWith('permissionMissing', $this->answers()->forOperation($this->callerNow($holder), Permission::MembersPersonList), 'Expired, it stops at the next call.');
+        $this->assertRefusedWith('permissionMissing', $this->answers()->forOperation($this->callerNow($holder), Permission::MembersPersonListView), 'Expired, it stops at the next call.');
         $this->grantTo($holder, $needed);
-        $this->assertTrue($this->answers()->forOperation($this->callerNow($holder), Permission::MembersPersonList), 'A renewal gives it again at the next call.');
+        $this->assertTrue($this->answers()->forOperation($this->callerNow($holder), Permission::MembersPersonListView), 'A renewal gives it again at the next call.');
         $this->assertSame(0, DB::table('role_grants')->where('person_id', $holder->id)->whereNotNull('ends_at')->count(), 'Nothing of the holding is written.');
     }
 
@@ -82,14 +82,14 @@ final class RoleNeedsTest extends RoleNeedsTestCase
         $this->grantTo($revoked, $expiring);
         $this->grantTo($halfway, $expiring);
 
-        $this->assertRefusedWith('permissionMissing', $this->answers()->forOperation($this->callerNow($halfway), Permission::MembersPersonList), 'Each certification it needs must count.');
+        $this->assertRefusedWith('permissionMissing', $this->answers()->forOperation($this->callerNow($halfway), Permission::MembersPersonListView), 'Each certification it needs must count.');
         $this->grantTo($halfway, $forever);
-        $this->assertTrue($this->answers()->forOperation($this->callerNow($halfway), Permission::MembersPersonList));
+        $this->assertTrue($this->answers()->forOperation($this->callerNow($halfway), Permission::MembersPersonListView));
         $this->revoke($this->stored(CertificationHolding::class)->where('person_id', $revoked->id)->sole());
-        $this->assertRefusedWith('permissionMissing', $this->answers()->forOperation($this->callerNow($revoked), Permission::MembersPersonList), 'A revocation stops it at the next call.');
+        $this->assertRefusedWith('permissionMissing', $this->answers()->forOperation($this->callerNow($revoked), Permission::MembersPersonListView), 'A revocation stops it at the next call.');
         $this->travelTo($start->addDays(self::VALIDITY_DAYS + self::RENEWABLE_DAYS + 1));
-        $this->assertRefusedWith('permissionMissing', $this->answers()->forOperation($this->callerNow($lapses), Permission::MembersPersonList), 'Lapsed, it does not count.');
-        $this->assertTrue($this->answers()->forOperation($this->callerNow($plain), Permission::MembersPersonList), 'A role that needs nothing is untouched.');
+        $this->assertRefusedWith('permissionMissing', $this->answers()->forOperation($this->callerNow($lapses), Permission::MembersPersonListView), 'Lapsed, it does not count.');
+        $this->assertTrue($this->answers()->forOperation($this->callerNow($plain), Permission::MembersPersonListView), 'A role that needs nothing is untouched.');
     }
 
     public function test_every_reader_of_who_holds_a_role_follows_a_needed_certification(): void
@@ -108,7 +108,7 @@ final class RoleNeedsTest extends RoleNeedsTestCase
         $choice = new PeopleSetChoice(PeopleSetKey::RoleHolders, $role->public_id);
         $notice = $this->entry(RoleNotices::NEEDED_CERTIFICATION_STOPPED);
         $readers = fn (): array => [
-            'who holds a permission' => in_array($holder->id, array_map(static fn (PermissionHolding $holding): int => $holding->person->id, $holdings->holders(Permission::MembersPersonList)), true),
+            'who holds a permission' => in_array($holder->id, array_map(static fn (PermissionHolding $holding): int => $holding->person->id, $holdings->holders(Permission::MembersPersonListView)), true),
             'a people set of the role' => in_array($holder->id, array_map(static fn (Person $person): int => $person->id, $sets->people($choice)), true),
             'a people set at a moment' => $sets->contains($choice, $holder, now()->toImmutable()),
             'a notice\'s audience' => in_array($holder->id, array_map(static fn (Person $person): int => $person->id, $this->app->make(NotificationRoles::class)->holdersOf($notice)), true),
@@ -129,13 +129,13 @@ final class RoleNeedsTest extends RoleNeedsTestCase
     {
         $made = $this->key([Permission::MembersPersonIdentify, Permission::MembersPersonListView]);
         $keys = $this->app->make(IntegrationKeyService::class);
-        $this->assertContains(Permission::MembersPersonList, $keys->heldBy($made->key->publicId()));
+        $this->assertContains(Permission::MembersPersonListView, $keys->heldBy($made->key->publicId()));
         $role = $this->stored(Role::class)->whereKey($this->stored(RoleGrant::class)->where('person_id', $this->makerOf($made)->id)->sole()->role_id)->sole();
 
         $this->setNeeds($role, [$this->carrying([])]);
         $this->app->make(HoldingsCache::class)->forget();
 
-        $this->assertContains(Permission::MembersPersonList, $keys->heldBy($made->key->publicId()), 'The key keeps what it was given.');
+        $this->assertContains(Permission::MembersPersonListView, $keys->heldBy($made->key->publicId()), 'The key keeps what it was given.');
         $this->assertTrue($keys->standingOf($made->key)->outlivesMaker, 'Its maker no longer holds it, so it is listed.');
     }
 
@@ -144,7 +144,7 @@ final class RoleNeedsTest extends RoleNeedsTestCase
         $start = now()->toImmutable();
         $holder = $this->people->person();
         $needed = $this->expiring();
-        $this->giveRole($holder, $this->roleNeeding([Permission::MembersPersonIdentify, Permission::MembersPersonListView], [$needed]));
+        $this->giveRole($holder, $this->roleNeeding([Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView], [$needed]));
         $this->grantTo($holder, $needed);
         $headers = $this->callers->withPersonalToken($holder)['headers'];
         $this->callOperation('GET', '/api/v1/people?limit=1', headers: $headers)->assertStatus(200);
@@ -152,7 +152,7 @@ final class RoleNeedsTest extends RoleNeedsTestCase
         $this->travelTo($start->addDays(self::VALIDITY_DAYS + 1));
         $this->callOperation('GET', '/api/v1/people?limit=1', headers: $headers)->assertStatus(403)
             ->assertJsonPath('error.code', 'permissionMissing')
-            ->assertJsonPath('error.permission', Permission::MembersPersonList->value)
+            ->assertJsonPath('error.permission', Permission::MembersPersonListView->value)
             ->assertJsonPath('error.message', "You can't do this while your {$needed->name} has run out. Renew it to carry on.");
         $this->grantTo($holder, $needed);
         $this->callOperation('GET', '/api/v1/people?limit=1', headers: $headers)->assertStatus(200);

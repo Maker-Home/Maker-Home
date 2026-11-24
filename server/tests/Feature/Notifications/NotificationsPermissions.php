@@ -15,6 +15,8 @@ use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\PersonNotification;
 use App\Support\PublicId;
 use App\Support\Refusal;
+use Tests\Support\Permissions\AnswersEachKey;
+use Tests\Support\Permissions\AnswersOneKey;
 
 /**
  * The permission function for the notifications part's tests: the test says which permissions a person
@@ -24,8 +26,10 @@ use App\Support\Refusal;
  * is a notification as that person has it. A
  * person sees every field of themselves and of the people they reach, and nothing of anyone else.
  */
-final class NotificationsPermissions implements PermissionAnswer
+final class NotificationsPermissions implements AnswersOneKey, PermissionAnswer
 {
+    use AnswersEachKey;
+
     /** @var array<string, list<Permission>> A person's id to what they hold. */
     private array $held = [];
 
@@ -65,7 +69,7 @@ final class NotificationsPermissions implements PermissionAnswer
      * @param  Permission  $permission  What is required.
      */
     #[\Override]
-    public function forOperation(Caller $caller, Permission $permission): true|Refusal
+    public function operationAnswer(Caller $caller, Permission $permission): true|Refusal
     {
         return in_array($permission, $this->held[($caller->personId ?? $caller->integrationKeyId)->value ?? ''] ?? [], true) ? true : StandardRefusals::permissionMissing($permission);
     }
@@ -78,7 +82,7 @@ final class NotificationsPermissions implements PermissionAnswer
      * @param  object  $record  The record the path named.
      */
     #[\Override]
-    public function forRecord(Caller $caller, Permission $permission, object $record): true|Refusal
+    public function recordAnswer(Caller $caller, Permission $permission, object $record): true|Refusal
     {
         return $this->reaches($caller, $permission, $record) ? true : StandardRefusals::notFound();
     }

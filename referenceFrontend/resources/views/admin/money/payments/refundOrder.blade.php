@@ -6,7 +6,7 @@
     and button carry the amount and the person, with $confirmKey; until then nothing moves. Once
     confirmed it says where the refund stands, and why it failed where it did. A refund stuck at the
     payment company says so, and it, or one a later report contradicts, offers Settle by hand ($needsSettling), its form in a modal.
-    Both are drawn disabled for a person who may not refund ($mayRefund). Opened from the treasurer's
+    Each is drawn disabled for a person who may not make the call it makes. Opened from the treasurer's
     queue ($fromQueue), it goes back to the queue, and Confirm the refund goes back there too.
 
     Every press acts in place (public/assets/parts.js). The page's parts, each drawn always: the head
@@ -32,7 +32,7 @@
             <span @class(['badge', 'bg-warning-lt' => $waiting, 'bg-success-lt' => $order->state === PaymentReportsRefundState::Succeeded, 'bg-danger-lt' => $order->state === PaymentReportsRefundState::Failed, 'bg-secondary-lt' => ! $waiting && $order->state !== PaymentReportsRefundState::Succeeded && $order->state !== PaymentReportsRefundState::Failed]) data-testid="refundState">{{ MoneyWords::refundState($order->state) }}</span>
             @if ($needsSettling)
                 <x-slot:actions>
-                    <x-permitted-action :when="$mayRefund" label="Settle manually" testid="settleRefund">
+                    <x-permitted-action operation="settleRefundByHand" label="Settle manually" testid="settleRefund">
                         <a class="btn btn-outline-primary" href="{{ route('admin.refundOrders.settle', ['refundOrderId' => $order->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Money\Payments\ShowRefundOrder::HEAD }}" data-testid="settleRefund">Settle manually</a>
                     </x-permitted-action>
                 </x-slot:actions>
@@ -51,7 +51,7 @@
                 <h2 class="h3">Nothing has gone back yet</h2>
                 <p>Confirm it to refund {{ $amount }} to {{ $order->payer->name }}, through the payment company that charged the payment. You may be asked to confirm it is you.</p>
                 @include('admin.shared.formRefusal', ['form' => ShowRefundOrder::CONFIRM_FORM])
-                <x-permitted-action :when="$mayRefund" label="Confirm the refund" testid="confirmRefund">
+                <x-permitted-action operation="confirmRefundOrder" label="Confirm the refund" testid="confirmRefund">
                     <x-confirm-action id="confirmRefund" testid="confirmRefund" label="Confirm the refund" tone="primary"
                                       :title="'Refund '.$amount.' to '.$order->payer->name.'?'" :confirm="'Refund '.$amount"
                                       :action="route('admin.refundOrders.confirm', ['refundOrderId' => $order->id])" :open="$faults->refusalFor(ShowRefundOrder::CONFIRM_FORM) !== null"

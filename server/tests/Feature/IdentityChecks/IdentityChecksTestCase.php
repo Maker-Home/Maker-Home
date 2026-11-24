@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Feature\IdentityChecks;
 
-use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Enums\CredentialType;
 use App\Enums\IdentityChecks\IdentityDocumentType;
@@ -30,6 +29,21 @@ use Tests\Feature\People\PeopleOperationsTestCase;
  */
 abstract class IdentityChecksTestCase extends PeopleOperationsTestCase
 {
+    /**
+     * What an admin who checks identity holds: seeing, listing and changing people, correcting a legal name, and seeing
+     * and recording identity checks.
+     *
+     * @var list<Permission>
+     */
+    protected const array CHECKER = [Permission::MembersPersonView, Permission::MembersPersonListView, Permission::MembersPersonEdit, Permission::MembersLegalNameEdit, Permission::MembersIdentityCheckView, Permission::MembersIdentityCheckCreate];
+
+    /**
+     * What an admin who only reads them holds: seeing people and their identity checks.
+     *
+     * @var list<Permission>
+     */
+    protected const array READER = [Permission::MembersPersonView, Permission::MembersIdentityCheckView];
+
     /**
      * Call an operation, as the base class does, forgetting the part's form requests after it.
      *
@@ -85,24 +99,5 @@ abstract class IdentityChecksTestCase extends PeopleOperationsTestCase
         $this->callers->accept($token, new Caller(CredentialType::IntegrationKey, integrationKeyId: $made->key->publicId()));
 
         return ['Authorization' => 'Bearer '.$token];
-    }
-
-    /**
-     * A person who holds a role with a level in the members area, the identity check permissions that
-     * level's starting roles carry by name, and the permissions given apart.
-     *
-     * @param  Level  $members  The level in the members area.
-     * @param  list<Permission>  $apart  The other permissions apart.
-     */
-    #[\Override]
-    protected function staff(Level $members, array $apart = []): Person
-    {
-        $checks = match (true) {
-            $members->includes(Level::Edit) => [Permission::MembersIdentityCheckCreate, Permission::MembersIdentityCheckView],
-            $members->includes(Level::View) => [Permission::MembersIdentityCheckView],
-            default => [],
-        };
-
-        return parent::staff($members, [...$checks, ...$apart]);
     }
 }

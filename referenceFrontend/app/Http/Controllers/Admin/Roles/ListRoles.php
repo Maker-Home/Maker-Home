@@ -5,10 +5,9 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Roles;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
-use App\Services\Admin\CurrentPerson;
+use App\Services\Admin\PermissionCatalogue;
 use App\Support\Admin\FormInput;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
@@ -16,7 +15,8 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /admin/roles`: the roles, a page at a time by the API's cursor (docs/design.md PRM-3), each with
- * its level in every area. Making a role and giving one are offered to a holder of the global admin
+ * a count for each area of the permissions it holds there of those a role can be given, "65 of 71", and
+ * the badge All for a role with All permissions. Making a role and giving one are offered to a holder of the global admin
  * permission alone, which both operations ask (PRM-7).
  */
 final readonly class ListRoles
@@ -25,13 +25,13 @@ final readonly class ListRoles
      * @param  ApiClient  $api  The API.
      * @param  AdminAnswers  $answers  The page when the API refuses.
      * @param  Factory  $views  Blade.
-     * @param  CurrentPerson  $person  What the signed-in person may do, which offers the changes.
+     * @param  PermissionCatalogue  $catalogue  The grid each role's counts are of.
      */
     public function __construct(
         private ApiClient $api,
         private AdminAnswers $answers,
         private Factory $views,
-        private CurrentPerson $person,
+        private PermissionCatalogue $catalogue,
     ) {}
 
     /**
@@ -45,7 +45,11 @@ final readonly class ListRoles
         if ($roles instanceof Refusal) {
             return $this->answers->refusedPage($roles, 'listRoles', 'Roles');
         }
+        $grid = $this->catalogue->grid();
+        if ($grid instanceof Refusal) {
+            return $this->answers->refusedPage($grid, 'listPermissions', 'Roles');
+        }
 
-        return new Response($this->views->make('admin.roles.index', ['roles' => $roles, 'mayChange' => $this->person->holds(PermissionKey::SystemGlobalAdmin)])->render());
+        return new Response($this->views->make('admin.roles.index', ['roles' => $roles, 'grid' => $grid])->render());
     }
 }

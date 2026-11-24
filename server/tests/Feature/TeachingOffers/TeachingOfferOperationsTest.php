@@ -266,7 +266,7 @@ final class TeachingOfferOperationsTest extends TeachingOffersTestCase
         $course = $this->neededCourse();
         [$teacher, $as] = $this->teacherOf($course);
         [, $asAdmin] = $this->eventsAdmin();
-        [, $asGlobal] = $this->signedIn(Permission::cases());
+        [, $asGlobal] = $this->signedIn([Permission::SystemGlobalAdmin]);
 
         $this->offer($teacher, ['courseId' => $course->public_id, 'starts' => $this->starts()], $asAdmin)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->offer($teacher, ['courseId' => $course->public_id, 'starts' => $this->starts()], $asGlobal)->assertStatus(404)->assertJsonPath('error.code', 'notFound');

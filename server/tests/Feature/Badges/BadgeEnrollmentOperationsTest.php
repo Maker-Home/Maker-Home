@@ -8,7 +8,6 @@ use App\Contracts\CallerIdentifier;
 use App\Contracts\ReauthenticationVerifier;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\HookName;
-use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\CredentialType;
@@ -105,7 +104,7 @@ final class BadgeEnrollmentOperationsTest extends BadgesTestCase
     {
         $member = $this->callers->signedIn();
         $person = $member['person'];
-        $admin = $this->admin([Area::System->value => Level::Manage, Area::Access->value => Level::Manage, Area::Members->value => Level::Manage]);
+        $admin = $this->admin(self::everyPermissionOf([Area::System, Area::Access, Area::Members]));
         $key = $this->makeKey($admin['headers'], ['access.access.check', 'access.toolSession.end']);
         $body = ['publicKey' => PhoneKey::make()->publicKey()];
 
@@ -158,7 +157,7 @@ final class BadgeEnrollmentOperationsTest extends BadgesTestCase
     {
         $person = $this->people->person(name: 'Sample Hidden Person');
         $phone = $this->phoneOf($person);
-        $admin = $this->admin([Area::Access->value => Level::View, Area::Members->value => Level::View]);
+        $admin = $this->admin([Permission::AccessBadgeEnrollmentView, Permission::MembersPersonView]);
         $member = $this->callers->signedIn();
 
         $this->callOperation('GET', $this->enrollmentsOf($person), headers: $admin['headers'])->assertStatus(200)->assertJsonPath('items.0.id', $phone['enrollment']->public_id);
@@ -192,9 +191,9 @@ final class BadgeEnrollmentOperationsTest extends BadgesTestCase
     {
         $person = $this->people->person();
         $phone = $this->phoneOf($person);
-        $admin = $this->admin([Area::Access->value => Level::View, Area::Members->value => Level::View], [Permission::AccessBadgeEnrollmentDelete]);
-        $viewer = $this->admin([Area::Access->value => Level::View, Area::Members->value => Level::View]);
-        $manager = $this->admin([Area::Access->value => Level::Manage, Area::Members->value => Level::Manage]);
+        $admin = $this->admin([Permission::AccessBadgeEnrollmentView, Permission::AccessBadgeEnrollmentDelete, Permission::MembersPersonView]);
+        $viewer = $this->admin([Permission::AccessBadgeEnrollmentView, Permission::MembersPersonView]);
+        $manager = $this->admin(self::everyPermissionOf([Area::Access, Area::Members], [Permission::AccessBadgeEnrollmentDelete]));
         $path = $this->enrollmentsOf($person).'/'.$phone['enrollment']->public_id;
 
         $this->callOperationFromRead('DELETE', $path, headers: $viewer['headers'])->assertStatus(404)->assertJsonPath('error.code', 'notFound');

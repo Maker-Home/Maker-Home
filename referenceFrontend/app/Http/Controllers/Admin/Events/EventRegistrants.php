@@ -6,12 +6,12 @@ namespace App\Http\Controllers\Admin\Events;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\CheckInToSign;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\PersonSummary;
 use App\ApiClient\Refusal;
 use App\ApiClient\Registrant;
 use App\ApiClient\RegistrantList;
 use App\ApiClient\RegistrationState;
+use App\ApiClient\Relationship;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\MoneyWords;
@@ -21,9 +21,8 @@ use App\Support\Api\ShownRefusal;
  * Who is registered for an event, for the admins' page of it (docs/design.md ADM-1, EVT-3,
  * `listEventRegistrations`): each person by name, how their registration stands and what the event asks
  * that they still have to sign, the first registered first, canceled ones included, a page at a
- * time. It is read only for a person the API says may see every registration; Add a person and Cancel are
- * drawn disabled for one it says may not manage them, and Send a new pass for one it says may not send a
- * registration a new class pass (EVT-33). The server leaves out a person the admin may not be given.
+ * time. It is read only for a person who may call `listEventRegistrations`; the page draws Add a person,
+ * Cancel and Send a new pass (EVT-33) each by the operation it calls. The server leaves out a person the admin may not be given.
  * A canceled registration whose money is not refunded yet says how much, led to the payment it is owed on for an
  * admin who may read payments ({@see refundOwed()}).
  */
@@ -51,16 +50,17 @@ final readonly class EventRegistrants
      *
      * @param  string  $eventId  The event.
      * @param  ?string  $cursor  The page's cursor; null for the first.
-     * @return array{shown: bool, mayManage: bool, maySendPass: bool, paymentOf: array<string, string>, list: ?RegistrantList, refused: ?ShownRefusal} `paymentOf` is the payment each canceled registration's money is owed on, by the registration's id, for an admin who may read payments; empty otherwise.
+     * @param  list<Relationship>  $relationships  What the admin is to the event, as its read names them: its instructor reads its roster.
+     * @return array{shown: bool, paymentOf: array<string, string>, list: ?RegistrantList, refused: ?ShownRefusal} `paymentOf` is the payment each canceled registration's money is owed on, by the registration's id, for an admin who may read payments; empty otherwise.
      */
-    public function of(string $eventId, ?string $cursor): array
+    public function of(string $eventId, ?string $cursor, array $relationships = []): array
     {
-        if (! $this->person->holds(PermissionKey::EventsRegistrationViewAll)) {
-            return ['shown' => false, 'mayManage' => $this->person->holds(PermissionKey::EventsRegistrationManage), 'maySendPass' => $this->person->holds(PermissionKey::EventsEventRegistrationReissuePass, PermissionKey::EventsEventRegistrationMineReissuePass), 'paymentOf' => [], 'list' => null, 'refused' => null];
+        if (! $this->person->mayCallAs('listEventRegistrations', $relationships)) {
+            return ['shown' => false, 'paymentOf' => [], 'list' => null, 'refused' => null];
         }
         $list = $this->api->listEventRegistrations($eventId, $cursor, self::PAGE);
         $paymentOf = [];
-        if (! $list instanceof Refusal && $this->person->holds(PermissionKey::MoneyPaymentView)) {
+        if (! $list instanceof Refusal && $this->person->mayCall('readPayment')) {
             foreach ($list->items as $registrant) {
                 if (self::refundOwed($registrant) !== null && $registrant->money?->paymentId !== null) {
                     $paymentOf[$registrant->id] = $registrant->money->paymentId;
@@ -70,8 +70,6 @@ final readonly class EventRegistrants
 
         return [
             'shown' => true,
-            'mayManage' => $this->person->holds(PermissionKey::EventsRegistrationManage),
-            'maySendPass' => $this->person->holds(PermissionKey::EventsEventRegistrationReissuePass, PermissionKey::EventsEventRegistrationMineReissuePass),
             'paymentOf' => $paymentOf,
             'list' => $list instanceof Refusal ? null : $list,
             'refused' => $list instanceof Refusal ? $this->refusals->forPerson($list, 'listEventRegistrations') : null,

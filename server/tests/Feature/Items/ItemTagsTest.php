@@ -38,7 +38,7 @@ final class ItemTagsTest extends IncludedUnitsTestCase
 
     /** What an admin who keeps items and their units, and reads who holds them, holds. */
     private const array KEEPER = [
-        Permission::MembersItemCreate, Permission::MembersItemEdit, Permission::MembersItemUnitView, Permission::MembersItemUnitConfirmEmpty, Permission::MembersItemUnitCreate, Permission::MembersItemUnitDelete, Permission::MembersItemUnitEdit, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView,
+        Permission::MembersItemCreate, Permission::MembersItemEdit, Permission::MembersItemUnitView, Permission::MembersItemUnitCreate, Permission::MembersItemUnitDelete, Permission::MembersItemUnitEdit, Permission::MembersPersonView,
         Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MembersRecurringItemView,
     ];
 
@@ -105,7 +105,7 @@ final class ItemTagsTest extends IncludedUnitsTestCase
         $this->holdings->brought($this->people->person(), $this->yearly($item), $empty, -20);
         $this->assertStaleRefusedAndCurrentTaken(['confirmUnitEmpty' => [
             'record' => fn (): string => '/api/v1/itemUnits/'.$empty->public_id,
-            'write' => fn (string $read, array $headers): TestResponse => $this->callOperation('POST', $read.'/releases', null, $headers),
+            'write' => fn (string $read, array $headers): TestResponse => $this->callOperation('POST', $read.'/confirmEmpty', null, $headers),
             'meanwhile' => function (string $read) use ($other): void {
                 $this->callOperationFromRead('PATCH', $read, ['location' => 'Moved '.bin2hex(random_bytes(3))], $other)->assertStatus(200);
             },

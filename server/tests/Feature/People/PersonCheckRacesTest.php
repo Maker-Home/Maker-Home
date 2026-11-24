@@ -4,8 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\People;
 
-use App\Enums\Catalogue\Level;
-use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\Area;
 use App\Models\People\Person;
 use App\Support\Api\Caller;
 use Database\Fixtures\CallerFixture;
@@ -34,8 +33,8 @@ final class PersonCheckRacesTest extends PeopleOperationsTestCase
     public function test_two_admins_suspending_each_other_at_once_take_turns(): void
     {
         for ($round = 0; $round < self::ROUNDS; $round++) {
-            $lower = $this->staff(Level::Manage, [Permission::MembersPersonSuspend, Permission::MembersPersonReinstate]);
-            $higher = $this->staff(Level::Manage, [Permission::MembersPersonSuspend, Permission::MembersPersonReinstate]);
+            $lower = $this->staff(self::everyPermissionOf([Area::Members]));
+            $higher = $this->staff(self::everyPermissionOf([Area::Members]));
             $this->assertLessThan($higher->id, $lower->id);
 
             [$first, $second] = $this->meet(

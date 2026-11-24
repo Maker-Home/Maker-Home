@@ -8,7 +8,6 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\Metric;
 use App\ApiClient\MetricList;
 use App\ApiClient\OrganizationDetail;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\QueueKey;
 use App\ApiClient\QueueSummary;
 use App\ApiClient\Refusal;
@@ -35,14 +34,14 @@ use Psr\Clock\ClockInterface;
 /**
  * `GET /admin`: the admin's home, in three bands (docs/design.md QUE-1, D262, R582). Under the head,
  * which says the day and how many things need attention, come the shortcuts, every one registered
- * ({@see HomeShortcuts}): a link each, drawn disabled where the person lacks its permission, as the read
- * of who is calling answers (docs/codingStandards.md, Pages). Then, under the heading
+ * ({@see HomeShortcuts}): a link each, drawn disabled where the person may not make the call its page
+ * reads by, as the read of who is calling answers (docs/codingStandards.md, Pages). Then, under the heading
  * Needs Attention, a card for each thing that waits for a person and nothing for what does not: the
  * organization's details nobody has set, for a person who may see the settings, as readOrganization
  * answers them; then each queue given to a role the person holds that has items now (listQueues, read as
  * one page of the largest size), in the list's order, with when its oldest began. With no card the band
  * is not drawn, and the head says nothing needs attention. Last the numbers to watch, a tile for each
- * metric listMetrics gives of the tiles whose permissions the person holds ({@see HomeNumbers}), with
+ * metric listMetrics gives of the tiles whose operations the person may call ({@see HomeNumbers}), with
  * what each number means.
  *
  * So the page makes four calls at most: the frame's reads of who is calling and of the organization, the
@@ -91,17 +90,17 @@ final readonly class ShowHome
      */
     public function __invoke(): Response
     {
-        $holds = fn (PermissionKey $permission): bool => $this->person->holds($permission);
+        $mayCall = fn (string $operationId): bool => $this->person->mayCall($operationId);
         $now = \DateTimeImmutable::createFromInterface($this->clock->now())->setTimezone($this->organization->zone());
         $today = $now->format('Y-m-d');
 
         $setUp = $this->setUpCard();
         [$queueCards, $queuesRefusal] = $this->queueCards($now);
-        [$tiles, $definitions, $numbersRefusal] = $this->tiles($holds);
+        [$tiles, $definitions, $numbersRefusal] = $this->tiles($mayCall);
 
         return new Response($this->views->make('admin.home.index', [
             'weekday' => $now->format('l'),
-            'shortcuts' => array_map(fn (HomeShortcut $shortcut): array => ['label' => $shortcut->label, 'routeName' => $shortcut->routeName, 'href' => $shortcut->href($this->urls, $today), 'icon' => $shortcut->icon, 'modal' => $shortcut->modal, 'mayOpen' => $holds($shortcut->permission)], $this->shortcuts->all()),
+            'shortcuts' => array_map(fn (HomeShortcut $shortcut): array => ['label' => $shortcut->label, 'routeName' => $shortcut->routeName, 'href' => $shortcut->href($this->urls, $today), 'icon' => $shortcut->icon, 'modal' => $shortcut->modal, 'operation' => $shortcut->operation], $this->shortcuts->all()),
             'cards' => $setUp === null ? $queueCards : [$setUp, ...$queueCards],
             'queuesRefusal' => $queuesRefusal,
             'tiles' => $tiles,
@@ -116,7 +115,7 @@ final readonly class ShowHome
     private function setUpCard(): ?HomeCard
     {
         $organization = $this->organization->organization();
-        if ($organization === null || $organization->notSet === [] || ! $this->person->holds(PermissionKey::SystemSettingView)) {
+        if ($organization === null || $organization->notSet === [] || ! $this->person->mayCall('readSetting')) {
             return null;
         }
         $known = [];
@@ -191,20 +190,20 @@ final readonly class ShowHome
     }
 
     /**
-     * The tiles of the numbers to watch: those of the tiles whose permissions the person holds, of the
-     * metrics listMetrics gives, asked once, and only where the person may see metrics and some tile.
+     * The tiles of the numbers to watch: those of the tiles whose operations the person may call, of the
+     * metrics listMetrics gives, asked once, and only where the person may call listMetrics and some tile.
      *
-     * @param  \Closure(PermissionKey): bool  $holds  Whether the person holds a permission.
+     * @param  \Closure(string): bool  $mayCall  Whether the person may call an operation, by its id.
      * @return array{0: list<HomeTile>, 1: list<Metric>, 2: ?ShownRefusal} The tiles, the metrics given
      *                                                                     with what each means, and the
      *                                                                     refusal to show in the band.
      */
-    private function tiles(\Closure $holds): array
+    private function tiles(\Closure $mayCall): array
     {
-        if (! $holds(PermissionKey::ReportsMetricView)) {
+        if (! $mayCall('listMetrics')) {
             return [[], [], null];
         }
-        $numbers = $this->numbers->for($holds);
+        $numbers = $this->numbers->for($mayCall);
         if ($numbers === []) {
             return [[], [], null];
         }

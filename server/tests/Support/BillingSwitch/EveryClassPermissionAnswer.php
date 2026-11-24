@@ -10,13 +10,17 @@ use App\Enums\Catalogue\VisibilityClass;
 use App\Support\Api\Caller;
 use App\Support\PublicId;
 use App\Support\Refusal;
+use Tests\Support\Permissions\AnswersEachKey;
+use Tests\Support\Permissions\AnswersOneKey;
 
 /**
  * A permission function that lets any caller do anything and see every field of everyone, asking the
  * database nothing: for a test that counts the statements a list's own reads take.
  */
-final readonly class EveryClassPermissionAnswer implements PermissionAnswer
+final readonly class EveryClassPermissionAnswer implements AnswersOneKey, PermissionAnswer
 {
+    use AnswersEachKey;
+
     /**
      * Yes.
      *
@@ -24,7 +28,7 @@ final readonly class EveryClassPermissionAnswer implements PermissionAnswer
      * @param  Permission  $permission  The permission.
      */
     #[\Override]
-    public function forOperation(Caller $caller, Permission $permission): true|Refusal
+    public function operationAnswer(Caller $caller, Permission $permission): true|Refusal
     {
         return true;
     }
@@ -37,7 +41,7 @@ final readonly class EveryClassPermissionAnswer implements PermissionAnswer
      * @param  object  $record  The record.
      */
     #[\Override]
-    public function forRecord(Caller $caller, Permission $permission, object $record): true|Refusal
+    public function recordAnswer(Caller $caller, Permission $permission, object $record): true|Refusal
     {
         return true;
     }

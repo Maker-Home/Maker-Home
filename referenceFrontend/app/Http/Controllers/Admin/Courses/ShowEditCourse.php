@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Courses;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Http\Controllers\Admin\Documents\CarriedDocuments;
 use App\Http\Controllers\Admin\Events\EventAccessChoices;
@@ -49,7 +48,7 @@ final readonly class ShowEditCourse
      * @param  OrganizationTime  $organization  The organization's currency.
      * @param  Factory  $views  Blade.
      * @param  EventChoices  $choices  The categories and the certifications to tick, and the roster types to choose among.
-     * @param  CurrentPerson  $access  Whether the person may manage certifications, and so choose what the course grants, and courses, and so choose its roster type.
+     * @param  CurrentPerson  $access  Whether the person may call `changeCertification`, whose permission the server asks of what the course grants, and may change or make the course, and so choose its roster type.
      * @param  EventAccessChoices  $accessChoices  The areas and tools a class's registrations may open.
      * @param  EditableFieldChoices  $editableFields  The fields its instructors can be let edit.
      * @param  AdminFeedback  $feedback  Whether the other changes were saved before a later call was refused.
@@ -80,7 +79,7 @@ final readonly class ShowEditCourse
      */
     public function __invoke(Request $request, string $courseId): Response
     {
-        $unopened = $this->pages->unlessRoleGives(PermissionKey::EventsCourseView, PermissionKey::EventsCourseMineView, 'Edit the course');
+        $unopened = $this->pages->unlessRoleGives('readCourse', 'Edit the course');
         if ($unopened !== null) {
             return $unopened;
         }
@@ -93,10 +92,10 @@ final readonly class ShowEditCourse
             'course' => $course,
             'currency' => $this->organization->organization()->currency ?? '',
             'categories' => $this->choices->categories(),
-            'certifications' => $this->access->holds(PermissionKey::CertificationsCertificationView) ? $this->choices->certifications() : null,
-            'mayGrant' => $this->access->holds(PermissionKey::CertificationsCertificationManage),
+            'certifications' => $this->access->mayCall('listCertifications') ? $this->choices->certifications() : null,
+            'mayGrant' => $this->access->mayCall('changeCertification'),
             'rosterTypes' => $this->choices->rosterTypes(),
-            'mayManage' => $this->access->holds(PermissionKey::EventsCourseManage),
+            'mayManage' => $this->access->mayCall('changeCourse'),
             'editableFields' => $this->editableFields->offered(),
             'accessChoices' => $this->accessChoices->around($course->access, $course->lengthSeconds),
             'othersSaved' => SeveralCallSave::othersSaved($this->feedback),

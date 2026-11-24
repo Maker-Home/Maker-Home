@@ -191,7 +191,7 @@ final class KeyReportScheduleTest extends ReportsTestCase
      */
     private function plainSample(): SampleReport
     {
-        return $this->sample(static fn (ReportQuery $query): array => [new ReportRowValues(null, ['group' => 'a', 'count' => 1])], Permission::MembersPersonList, personal: false);
+        return $this->sample(static fn (ReportQuery $query): array => [new ReportRowValues(null, ['group' => 'a', 'count' => 1])], Permission::MembersPersonListView, personal: false);
     }
 
     /**
@@ -201,7 +201,7 @@ final class KeyReportScheduleTest extends ReportsTestCase
      */
     private function scheduleKey(array $more = []): MadeKey
     {
-        return KeysAlone::make($this->app, $this->people, [Permission::ReportsReportScheduleCreate, Permission::ReportsReportScheduleDelete, Permission::ReportsReportScheduleView, Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, ...$more]);
+        return KeysAlone::make($this->app, $this->people, [Permission::ReportsReportScheduleCreate, Permission::ReportsReportScheduleDelete, Permission::ReportsReportScheduleView, Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView, ...$more]);
     }
 
     /**

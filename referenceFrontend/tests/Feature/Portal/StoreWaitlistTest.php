@@ -107,7 +107,7 @@ final class StoreWaitlistTest extends CheckoutTestCase
     private function scriptBuyPallet(int $freeToThem): void
     {
         $this->api->answer('GET', '/api/v1/items/'.A::id('pallet'), 200, S::item('pallet', 'Pallet bay', ['freeUnits' => 0, 'waitlistLength' => 1]));
-        $this->api->answer('POST', $this->person().'/itemTakePreviews', 200, S::preview(500, $freeToThem));
+        $this->api->answer('POST', $this->person().'/recurringItems/previewTake', 200, S::preview(500, $freeToThem));
         $this->api->answer('GET', $this->person().'/paymentMethods', 200, A::list([$this->method()]));
     }
 
@@ -339,7 +339,7 @@ final class StoreWaitlistTest extends CheckoutTestCase
     {
         $this->signIn();
         $this->api->answer('GET', '/api/v1/items/'.A::id('pallet'), 200, S::item('pallet', 'Pallet bay', ['freeUnits' => 0]));
-        $this->api->answer('GET', $this->person().'/itemWaitlistEntries', 403, A::refusal('permissionMissing', 'You may not see these entries.', [], 'members.itemWaitlistEntry.view', 'members.itemWaitlistEntry.mine.view'));
+        $this->api->answer('GET', $this->person().'/itemWaitlistEntries', 403, A::refusal('permissionMissing', 'You may not see these entries.', [], 'members.itemWaitlistEntry.view'));
 
         $part = self::waitlist((string) $this->get(self::palletPage())->assertOk()->getContent());
 
@@ -430,13 +430,13 @@ final class StoreWaitlistTest extends CheckoutTestCase
         $this->scriptBuyPallet(0);
         $this->get($buying)->assertOk()->assertSee('data-testid="buyNoneFree"', false)->assertDontSee('data-testid="buyForm"', false);
 
-        $this->api->answer('POST', $this->person().'/itemTakes', 409, A::refusal('offerRanOut', 'The unit held for you was offered to the next person. You are still on the waitlist.'));
+        $this->api->answer('POST', $this->person().'/recurringItems/take', 409, A::refusal('offerRanOut', 'The unit held for you was offered to the next person. You are still on the waitlist.'));
         $this->post($buying.'/purchases', ['idempotencyKey' => str_repeat('ab', 16), 'shownTotal' => '0 USD'])->assertStatus(303)->assertRedirect($buying);
         $this->scriptBuyPallet(0);
 
         $this->get($buying)->assertOk()->assertSee('data-testid="refusal" data-code="offerRanOut"', false)
             ->assertSee('The unit held for you was offered to the next person. You are still on the waitlist.')->assertDontSee('data-testid="buyForm"', false);
-        $this->assertCount(1, $this->api->callsTo('POST', $this->person().'/itemTakes'));
+        $this->assertCount(1, $this->api->callsTo('POST', $this->person().'/recurringItems/take'));
         $this->assertSame([], array_values(array_filter($this->api->callsBesideTheOrganization(), static fn (array $call): bool => str_starts_with($call['path'], '/api/v1/charges'))));
     }
 

@@ -30,13 +30,13 @@ final class DevelopmentMachineTest extends IntegrationsTestCase
         $outside = $this->placePlugin(['services' => [ClockInterface::class, OutboundHttp::class]]);
         $inside = $this->placePlugin(['local' => true]);
         $this->onMachine(EnvironmentName::Local);
-        [$adminId, $as] = $this->person([Permission::SystemPluginDisable, Permission::SystemPluginEnable, Permission::SystemPluginTest]);
+        [$adminId, $as] = $this->person([Permission::SystemPluginDisable, Permission::SystemPluginEnable]);
         $this->permissions->reach($adminId, $this->plugin($outside)->id);
         $this->permissions->reach($adminId, $this->plugin($inside)->id);
 
-        $this->callOperationFromRead('PUT', '/api/v1/plugins/'.$this->plugin($outside)->id->value.'/state', ['state' => 'inUse'], $as)
+        $this->callOperationFromRead('POST', '/api/v1/plugins/'.$this->plugin($outside)->id->value.'/enable', null, $as)
             ->assertStatus(422)->assertJsonPath('error.code', 'realSystemInDevelopment');
-        $this->callOperationFromRead('PUT', '/api/v1/plugins/'.$this->plugin($inside)->id->value.'/state', ['state' => 'inUse'], $as)
+        $this->callOperationFromRead('POST', '/api/v1/plugins/'.$this->plugin($inside)->id->value.'/enable', null, $as)
             ->assertStatus(200)->assertJsonPath('sections.0.settings.state', 'inUse');
         $this->assertSame(PluginState::Off, $this->plugin($outside)->state);
     }
@@ -45,12 +45,12 @@ final class DevelopmentMachineTest extends IntegrationsTestCase
     {
         $outside = $this->placePlugin(['services' => [ClockInterface::class, OutboundHttp::class]]);
         $this->onMachine(EnvironmentName::Local);
-        [$adminId, $as] = $this->person([Permission::SystemPluginView, Permission::SystemPluginFaultView, Permission::SystemPluginSettingView, Permission::SystemPluginDisable, Permission::SystemPluginEnable, Permission::SystemPluginTest]);
+        [$adminId, $as] = $this->person([Permission::SystemPluginView, Permission::SystemPluginFaultView, Permission::SystemPluginSettingView, Permission::SystemPluginDisable, Permission::SystemPluginEnable]);
         $this->permissions->reach($adminId, $this->plugin($outside)->id);
         $words = 'No dev mode available. This plugin\'s developer did not give it a mode for development sites, so it is not used on this one. On a real server it is used as its state says.';
 
         $read = $this->callOperation('GET', '/api/v1/plugins/'.$this->plugin($outside)->id->value, null, $as)->assertStatus(200);
-        $refused = $this->callOperationFromRead('PUT', '/api/v1/plugins/'.$this->plugin($outside)->id->value.'/state', ['state' => 'inUse'], $as)->assertStatus(422);
+        $refused = $this->callOperationFromRead('POST', '/api/v1/plugins/'.$this->plugin($outside)->id->value.'/enable', null, $as)->assertStatus(422);
 
         $this->assertSame([false, $words, true], [$read->json('sections.0.settings.fits'), $read->json('sections.0.settings.unfitReason'), $read->json('sections.0.settings.noDevelopmentMode')]);
         $this->assertSame("No dev mode available: the plugin {$outside} is not used on this development site.", $refused->json('error.message'));

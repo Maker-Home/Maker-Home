@@ -27,7 +27,7 @@ final class EventChangeRequestTagsTest extends EventChangeRequestsTestCase
     public function test_each_decision_on_a_request_is_refused_from_a_stale_tag_and_taken_from_the_current_one(): void
     {
         $this->freezeTime();
-        [, $as] = $this->signedIn([Permission::EventsEventChangeRequestApprove, Permission::EventsEventChangeRequestDecline, Permission::EventsEventChangeRequestView, Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $as] = $this->signedIn([Permission::EventsEventChangeRequestApprove, Permission::EventsEventChangeRequestDecline, Permission::EventsEventChangeRequestView, Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $asked = function (string $method, string $suffix, ?array $body, bool $byTeacher = false): \Closure {
             return function () use ($method, $suffix, $body, $byTeacher): array {
                 [$class, $teacher] = $this->taughtClass();
@@ -52,7 +52,7 @@ final class EventChangeRequestTagsTest extends EventChangeRequestsTestCase
         };
 
         $this->assertStaleRefusedAndCurrentTakenAsSent([
-            'approveEventChangeRequest' => $asked('POST', '/approval', []),
+            'approveEventChangeRequest' => $asked('POST', '/approve', []),
             'declineEventChangeRequest' => $asked('POST', '/decline', ['reason' => 'We need the class that week.']),
             'withdrawEventChangeRequest' => $asked('DELETE', '', null, true),
         ], $as);

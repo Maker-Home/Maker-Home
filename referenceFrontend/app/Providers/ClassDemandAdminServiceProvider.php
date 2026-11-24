@@ -19,7 +19,7 @@ use Illuminate\View\View as BladeView;
 /**
  * Class demand on the admin's side (docs/design.md EVT-17, EVT-18, EVT-20), in
  * routes/web/adminClassDemand.php. Its entry stands in the Events group after Courses, offered to a
- * person who may read the demand, the requests or the offers. The Demand tab registers its list's
+ * person who may list the requests, the offers or the applications. The Demand tab registers its list's
  * declaration ({@see ClassDemandList}), so its bar is drawn from it. Each page is given what its last form
  * left ({@see FormFaults}).
  */
@@ -35,7 +35,7 @@ final class ClassDemandAdminServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('Class demand', 'admin.classDemand.index', self::POSITION, PermissionKey::EventsDemandView, PermissionKey::EventsDemandMineView, PermissionKey::EventsClassRequestView, PermissionKey::EventsClassRequestMineView, PermissionKey::EventsTeachingOfferView, PermissionKey::EventsTeachingOfferMineView, PermissionKey::EventsInstructorApplicationView, PermissionKey::EventsInstructorApplicationMineView))
+            $menu->add((new AdminMenuEntry('Class demand', 'admin.classDemand.index', self::POSITION, PermissionKey::EventsDemandView, 'listClassRequests', 'listTeachingOffers', 'listInstructorApplications'))
                 ->in(AdminMenuGroup::Events));
         });
         $this->callAfterResolving(ListRegistry::class, static function (ListRegistry $lists): void {

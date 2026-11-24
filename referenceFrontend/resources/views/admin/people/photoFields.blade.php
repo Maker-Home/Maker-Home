@@ -15,7 +15,7 @@
 @php
     $groups = [
         ['legend' => 'Photo', 'testid' => 'photoGroup', 'field' => PersonPhotoInput::PHOTO_FIELD, 'whyOff' => $mayChangePhoto ? null : NoPermission::WORDS, 'picture' => $photo, 'none' => 'No photo.', 'alt' => $person->displayName."'s photo", 'remove' => $photoRemovable],
-        ['legend' => 'Private photo', 'testid' => 'privatePhotoGroup', 'field' => PersonPhotoInput::PRIVATE_PHOTO_FIELD, 'whyOff' => $maySetPrivatePhoto ? null : NoPermission::WORDS, 'picture' => $privatePhoto, 'none' => 'No private photo.', 'alt' => 'Private photo of '.$person->displayName, 'remove' => false],
+        ['legend' => 'Private photo', 'testid' => 'privatePhotoGroup', 'field' => PersonPhotoInput::PRIVATE_PHOTO_FIELD, 'whyOff' => match (true) { ! $maySetPrivatePhoto => NoPermission::WORDS, $ownRecord ?? false => "You can't set your own private photo. Another admin can.", default => null }, 'picture' => $privatePhoto, 'none' => 'No private photo.', 'alt' => 'Private photo of '.$person->displayName, 'remove' => false],
     ];
 @endphp
 @foreach ($groups as $group)

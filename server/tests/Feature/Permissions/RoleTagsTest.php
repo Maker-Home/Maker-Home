@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Permissions;
 
-use App\Enums\Catalogue\Area;
-use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Http\Requests\People\ChangePersonRequest;
 use App\Http\Requests\Roles\ChangeGivenRoleRequest;
@@ -16,7 +14,6 @@ use App\Services\Permissions\HoldingUses;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
 use App\Support\ActedBy;
-use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\HoldingRef;
 use App\Support\Permissions\RoleDefinition;
 use App\Support\PublicId;
@@ -140,11 +137,6 @@ final class RoleTagsTest extends KeyActsTestCase
      */
     private function role(): Role
     {
-        $levels = [];
-        foreach (Area::cases() as $area) {
-            $levels[$area->value] = Level::None;
-        }
-
-        return $this->app->make(RoleService::class)->create(new RoleDefinition('Role '.bin2hex(random_bytes(6)), new AreaLevels($levels), []));
+        return $this->app->make(RoleService::class)->create(new RoleDefinition('Role '.bin2hex(random_bytes(6)), []));
     }
 }

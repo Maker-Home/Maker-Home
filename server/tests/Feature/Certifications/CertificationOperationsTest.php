@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Certifications;
 
 use App\Enums\Catalogue\HoldingLimitType;
-use App\Enums\Catalogue\Level;
+use App\Enums\Catalogue\Permission;
 use App\Models\Certifications\Certification;
 use Illuminate\Support\Facades\DB;
 
@@ -96,12 +96,12 @@ final class CertificationOperationsTest extends CertificationsTestCase
         $granted = $this->certification($admin['headers'], ['courseId' => $course]);
         $refreshed = $this->certification($admin['headers'], ['refresherCourseId' => $course]);
         $other = $this->certification($admin['headers'], ['courseId' => $this->course()]);
-        $instructor = $this->limited(HoldingLimitType::Course, $course, Level::Edit);
+        $instructor = $this->limited(HoldingLimitType::Course, $course, [Permission::CertificationsCertificationView, Permission::CertificationsCertificationHoldingCreate, Permission::CertificationsCertificationHoldingView]);
 
         $this->assertEqualsCanonicalizing([$granted, $refreshed], $this->ids($this->callOperation('GET', '/api/v1/certifications?limit=200', headers: $instructor['headers'])));
         $this->callOperation('GET', '/api/v1/certifications/'.$refreshed, headers: $instructor['headers'])->assertStatus(200);
         $this->callOperation('GET', '/api/v1/certifications/'.$other, headers: $instructor['headers'])->assertStatus(404);
-        $this->callOperation('POST', '/api/v1/certifications', ['name' => 'Not theirs to define'], $instructor['headers'])->assertStatus(403)->assertJsonPath('error.permission', 'certifications.certification.manage');
+        $this->callOperation('POST', '/api/v1/certifications', ['name' => 'Not theirs to define'], $instructor['headers'])->assertStatus(403)->assertJsonPath('error.permission', 'certifications.certification.create');
     }
 
     public function test_a_caller_without_the_permission_and_a_personal_token_are_refused(): void

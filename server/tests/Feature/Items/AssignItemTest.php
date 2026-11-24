@@ -33,7 +33,7 @@ final class AssignItemTest extends RecurringItemsTestCase
         $member = $this->member();
         $item = $this->items->item(takenBy: ItemTakenBy::AdminsAssign);
         $this->items->unit($item);
-        [$admin, $as] = $this->signedIn([Permission::MembersRecurringItemCreate, Permission::MoneyInvoicePay, Permission::MoneyCheckoutCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MoneyAccountView]);
+        [$admin, $as] = $this->signedIn([Permission::MembersRecurringItemCreate, Permission::MoneyInvoicePay, Permission::MoneyCheckoutCreate, Permission::MembersPersonView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MoneyAccountView]);
         $headers = [...$as, 'Idempotency-Key' => 'assign-'.$this->unknownId()->value];
         $body = ['personId' => $member->public_id, 'itemPriceId' => $this->yearly($item)->public_id];
 
@@ -54,7 +54,7 @@ final class AssignItemTest extends RecurringItemsTestCase
         $member = $this->member();
         $item = $this->items->item(takenBy: ItemTakenBy::AdminsAssign);
         $this->items->unit($item);
-        $made = KeysAlone::make($this->app, $this->people, [Permission::MembersRecurringItemCreate, Permission::MoneyInvoicePay, Permission::MoneyCheckoutCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MoneyAccountView]);
+        $made = KeysAlone::make($this->app, $this->people, [Permission::MembersRecurringItemCreate, Permission::MoneyInvoicePay, Permission::MoneyCheckoutCreate, Permission::MembersPersonView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MoneyAccountView]);
         $headers = KeysAlone::headers($made);
         $body = ['personId' => $member->public_id, 'itemPriceId' => $this->yearly($item)->public_id];
 
@@ -77,7 +77,7 @@ final class AssignItemTest extends RecurringItemsTestCase
         $member = $this->member();
         $item = $this->items->item(takenBy: ItemTakenBy::AdminsAssign);
         $this->items->unit($item);
-        $made = KeysAlone::make($this->app, $this->people, [Permission::MembersRecurringItemCreate, Permission::MoneyInvoicePay, Permission::MoneyCheckoutCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MoneyAccountView]);
+        $made = KeysAlone::make($this->app, $this->people, [Permission::MembersRecurringItemCreate, Permission::MoneyInvoicePay, Permission::MoneyCheckoutCreate, Permission::MembersPersonView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MoneyAccountView]);
         DB::beginTransaction();
         try {
             $this->app->make(MigrationWindow::class)->during(static function (): void {
@@ -98,11 +98,11 @@ final class AssignItemTest extends RecurringItemsTestCase
         $member = $this->member(null);
         $item = $this->items->item(numbered: false);
         $term = $this->yearly($item);
-        [, $charging] = $this->signedIn([Permission::MembersRecurringItemCreate, Permission::MoneyInvoicePay, Permission::MoneyCheckoutCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView]);
-        [, $waiving] = $this->signedIn([Permission::MembersRecurringItemCreate, Permission::MoneyInvoiceAdjust, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView]);
+        [, $charging] = $this->signedIn([Permission::MembersRecurringItemCreate, Permission::MoneyInvoicePay, Permission::MoneyCheckoutCreate, Permission::MembersPersonView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView]);
+        [, $waiving] = $this->signedIn([Permission::MembersRecurringItemCreate, Permission::MoneyInvoiceAdjustmentCreate, Permission::MoneyInvoicePay, Permission::MembersPersonView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView]);
         $free = ['personId' => $member->public_id, 'itemPriceId' => $term->public_id, 'withoutCharge' => true, 'reason' => 'Materials for a class.'];
 
-        $this->callOperation('POST', '/api/v1/recurringItems', $free, $charging)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'money.invoice.adjust');
+        $this->callOperation('POST', '/api/v1/recurringItems', $free, $charging)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'money.invoiceAdjustment.create');
         $this->callOperation('POST', '/api/v1/recurringItems', ['personId' => $member->public_id, 'itemPriceId' => $term->public_id, 'withoutCharge' => true], $waiving)
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['reason']]]);
         $this->callOperation('POST', '/api/v1/recurringItems', ['personId' => $member->public_id, 'itemPriceId' => $term->public_id, 'reason' => 'No.'], $waiving)

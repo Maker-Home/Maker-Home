@@ -6,7 +6,6 @@ namespace App\Http\Controllers\Admin\InstructorPay;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\InstructorEarning;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Support\Admin\IdempotencyKeys;
@@ -56,7 +55,7 @@ final readonly class ShowChangeEarningAmount
      */
     public function __invoke(Request $request, string $eventId, string $instructorEarningId): Response
     {
-        $unopened = $this->pages->unlessRoleGives(PermissionKey::MoneyInstructorPayManage, InstructorPayTabs::TITLE);
+        $unopened = $this->pages->unlessRoleGives('correctInstructorEarning', InstructorPayTabs::TITLE);
         if ($unopened !== null) {
             return $unopened;
         }

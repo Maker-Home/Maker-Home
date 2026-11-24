@@ -22,8 +22,8 @@
     it holds a membership until it is signed and from which day, and how long a signature counts
     (AgreementWords), with Change signing, which opens the same form in a modal, and Stop requiring
     signing, behind a box that asks first, whose refusal stands in the card. Each redraws every card
-    (ShowDocument::SIGNING), and each is drawn disabled for a person who may not manage agreements
-    ($mayManageSigning); a deleted document draws the card's state alone. Signing is a press of its own and
+    (ShowDocument::SIGNING), and each is drawn disabled for a person who may not make its call
+    (setDocumentSigning, clearDocumentSigning); a deleted document draws the card's state alone. Signing is a press of its own and
     not part of Edit, since turning it on makes the document an agreement that people must sign and that
     can hold a membership, and turning it off is refused while a certification requires it. An agreement's
     text is drawn as its version is drawn ($text, <x-version-body>), its Edit reads Publish version and the
@@ -44,7 +44,6 @@
 @use('App\Http\Controllers\Admin\Documents\RetireDocument')
 @php
     $address = static fn (string $fileId): string => route('admin.documents.file', ['documentId' => $document->id, 'fileId' => $fileId]);
-    $mayChange = $document->yours->mayChange;
     $open = $document->retiredAt === null;
     $agreement = $document->signing !== null;
     $link = $document->linkAddress !== null;
@@ -100,11 +99,11 @@
                         @endif
                         @if ($open)
                             <div class="btn-list">
-                                <x-permitted-action :when="$mayManageSigning" :label="$agreement ? 'Change signing' : 'Require signing'" testid="changeSigning" small>
+                                <x-permitted-action operation="setDocumentSigning" :label="$agreement ? 'Change signing' : 'Require signing'" testid="changeSigning" small>
                                     <a class="btn btn-outline-primary btn-sm" href="{{ route('admin.documents.signing', ['documentId' => $document->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Documents\ShowDocument::SIGNING }}" data-testid="changeSigning">{{ $agreement ? 'Change signing' : 'Require signing' }}</a>
                                 </x-permitted-action>
                                 @if ($agreement)
-                                    <x-permitted-action :when="$mayManageSigning" label="Stop requiring signing" testid="clearSigning" small>
+                                    <x-permitted-action operation="clearDocumentSigning" label="Stop requiring signing" testid="clearSigning" small>
                                         <x-confirm-action id="clearSigning" testid="clearSigning" small label="Stop requiring signing" title="Stop requiring signing?" confirm="Stop requiring it" method="delete" :target="\App\Http\Controllers\Admin\Documents\ShowDocument::SIGNING" :etag="RecordTags::forForm(request(), ClearDocumentSigning::FORM, $document->etag)"
                                                           :action="route('admin.documents.signing.clear', ['documentId' => $document->id])">
                                             <p class="mb-0">It is no longer an agreement. Nothing anyone signed is changed.</p>
@@ -125,7 +124,7 @@
                     @if ($open)
                         <div class="card-actions">
                             @php($edit = $agreement ? 'Publish version '.($document->version + 1) : 'Edit')
-                            <x-permitted-action :when="$mayChange" :label="$edit" testid="editPage" small>
+                            <x-permitted-action :when="$document->yours->mayChange" :label="$edit" testid="editPage" small>
                                 <a class="btn btn-primary btn-sm" href="{{ route('admin.documents.edit', ['documentId' => $document->id]) }}" @if ($link) data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Documents\ShowDocument::TEXT }}" @endif data-testid="editPage">{{ $edit }}</a>
                             </x-permitted-action>
                         </div>
@@ -156,7 +155,7 @@
                                 <td>{{ DocumentWords::size($file->sizeBytes) }}</td>
                                 <td><code>{{ DocumentWords::mark($file->id, $file->name, $file->type) }}</code></td>
                                 <td>
-                                    <x-permitted-action :when="$mayChange" label="Remove" testid="removeFile" small>
+                                    <x-permitted-action :when="$document->yours->mayChange" label="Remove" testid="removeFile" small>
                                         <x-confirm-action :id="'removeFile'.$loop->index" testid="removeFile" small :label="'Remove'" :title="'Remove '.$file->name.'?'" confirm="Remove it" method="delete" :target="\App\Http\Controllers\Admin\Documents\ShowDocument::FILES"
                                                           :action="route('admin.documents.files.remove', ['documentId' => $document->id, 'fileId' => $file->id])">
                                             <p class="mb-0">It can no longer be fetched, and its bytes are not kept. The versions that held it still list it. Text that names it shows the mark as typed.</p>

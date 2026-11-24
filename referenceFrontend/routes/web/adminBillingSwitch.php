@@ -14,8 +14,8 @@ use App\Http\Controllers\Admin\BillingSwitch\ListBillerSwitches;
 use App\Http\Controllers\Admin\BillingSwitch\ListShadowCharges;
 use App\Http\Controllers\Admin\BillingSwitch\ListStorageAtTheStore;
 use App\Http\Controllers\Admin\BillingSwitch\RefreshSwitchMember;
-use App\Http\Controllers\Admin\BillingSwitch\SetMembershipBiller;
-use App\Http\Controllers\Admin\BillingSwitch\SetStorageBiller;
+use App\Http\Controllers\Admin\BillingSwitch\SwitchMembershipBiller;
+use App\Http\Controllers\Admin\BillingSwitch\SwitchStorageBiller;
 use App\Http\Middleware\RequireSignIn;
 use Illuminate\Support\Facades\Route;
 
@@ -25,7 +25,7 @@ Route::prefix('admin/billingSwitch')->middleware(RequireSignIn::ALIAS)->name('ad
     Route::get('/', ListBillerSwitches::class)->name('index');
     Route::get('/storage', ListStorageAtTheStore::class)->name('storage');
     Route::post('/people/{personId}/importRefresh', RefreshSwitchMember::class)->where('personId', $id)->name('refresh');
-    Route::put('/memberships/{membershipId}/biller', SetMembershipBiller::class)->where('membershipId', $id)->name('membershipBiller');
-    Route::put('/recurringItems/{recurringItemId}/biller', SetStorageBiller::class)->where('recurringItemId', $id)->name('storageBiller');
+    Route::put('/memberships/{membershipId}/biller', SwitchMembershipBiller::class)->where('membershipId', $id)->name('membershipBiller');
+    Route::put('/recurringItems/{recurringItemId}/biller', SwitchStorageBiller::class)->where('recurringItemId', $id)->name('storageBiller');
     Route::get('/shadowBilling', ListShadowCharges::class)->name('shadowBilling');
 });

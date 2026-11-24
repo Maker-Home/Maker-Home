@@ -236,6 +236,23 @@ final class ContractAnswers
     }
 
     /**
+     * One of the contract's catalogues (`x-catalogues`), whole, as the server generates it: a test that
+     * scripts a catalogue the API answers scripts the real one.
+     *
+     * @param  string  $name  The catalogue's name, as `permissions`.
+     * @return array<array-key, mixed>
+     *
+     * @throws \LogicException When the contract has no such catalogue.
+     */
+    public static function catalogue(string $name): array
+    {
+        $catalogues = self::contract()['x-catalogues'] ?? null;
+        $catalogue = is_array($catalogues) ? ($catalogues[$name] ?? null) : null;
+
+        return is_array($catalogue) ? $catalogue : throw new \LogicException("The contract has no catalogue {$name}.");
+    }
+
+    /**
      * The contract, read once.
      *
      * @return array<string, mixed>

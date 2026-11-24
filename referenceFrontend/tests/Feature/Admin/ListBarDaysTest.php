@@ -21,7 +21,7 @@ final class ListBarDaysTest extends AdminTestCase
     public function test_a_range_through_its_last_day_reads_to_and_one_that_ends_before_it_reads_before(): void
     {
         $this->travelTo(new \DateTimeImmutable('2026-06-15T12:00:00Z'));
-        $this->holding(PermissionKey::MembersPersonList);
+        $this->holding(PermissionKey::MembersPersonIdentify, PermissionKey::MembersPersonListView);
         $list = new ListDeclaration('admin.people.index', 'listPeople', filters: [
             ListFilter::days('meetsFrom', 'meetsUntil', 'Meets')->throughLastDay()->shownFromStart(),
             ListFilter::days('createdFrom', 'createdBefore', 'Created')->shownFromStart(),

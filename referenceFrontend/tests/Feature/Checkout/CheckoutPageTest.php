@@ -253,7 +253,7 @@ final class CheckoutPageTest extends CheckoutTestCase
         $this->api->answer('GET', '/api/v1/checkoutState', 200, ['etag' => '"r30bb3f0fd53ce15e518bc2f5ae563c8f"', 'state' => 'challenged', 'challenge' => ['challengeId' => 'aChallengeId', 'parameters' => [
             'scriptUrl' => 'https://checks.example.net/api.js', 'widgetClass' => 'service-check', 'renderFunction' => 'checks.render', 'siteKey' => 'aSiteKey',
         ]], 'pausedAt' => null, 'pauseCause' => null]);
-        $this->api->answer('POST', $this->api().'/retries', 409, A::refusal('paymentUnderWay', 'The payment for this is still going through. Wait for it to finish.'));
+        $this->api->answer('POST', $this->api().'/retry', 409, A::refusal('paymentUnderWay', 'The payment for this is still going through. Wait for it to finish.'));
 
         $page = $this->get($this->path())->assertOk();
         $this->post($this->path().'/retries', ['challengeAnswer' => 'aChallengeId.aToken'])->assertRedirect($this->path());
@@ -262,7 +262,7 @@ final class CheckoutPageTest extends CheckoutTestCase
         $this->assertStringContainsString('data-mh-challenge="aChallengeId"', $html);
         $this->assertMatchesRegularExpression('#disabled data-mh-challenge-pay\s+data-testid="checkoutRetry"#', $html);
         $this->assertStringContainsString("frame-src 'self' https://checks.example.net", (string) $page->headers->get('Content-Security-Policy'));
-        $this->assertSame('aChallengeId.aToken', $this->api->callsTo('POST', $this->api().'/retries')[0]['body']['challengeAnswer'] ?? null);
+        $this->assertSame('aChallengeId.aToken', $this->api->callsTo('POST', $this->api().'/retry')[0]['body']['challengeAnswer'] ?? null);
     }
 
     public function test_while_a_check_is_asked_with_none_for_this_caller_try_again_is_drawn_as_ever_and_allows_no_host(): void
@@ -319,13 +319,13 @@ final class CheckoutPageTest extends CheckoutTestCase
     public function test_the_completion_passes_the_entry_on_unread_with_the_sessions_secret_and_keeps_none_of_it(): void
     {
         $this->keepCheckout(self::fields());
-        $this->api->answer('POST', $this->api().'/completions', 202, $this->checkout('pending'));
+        $this->api->answer('POST', $this->api().'/complete', 202, $this->checkout('pending'));
         $key = str_repeat('ab', 16);
 
         $sent = $this->post($this->path().'/completions', ['entry' => '{"checkout":"sample-co-1","testOutcome":"succeeded","nested":{"a":"anEntryMarkerNeverKept"}}', 'idempotencyKey' => $key]);
 
         $sent->assertStatus(303)->assertRedirect($this->path());
-        $call = $this->api->callsTo('POST', $this->api().'/completions')[0];
+        $call = $this->api->callsTo('POST', $this->api().'/complete')[0];
         $this->assertSame(['secret' => self::SECRET, 'entry' => ['checkout' => 'sample-co-1', 'testOutcome' => 'succeeded', 'nested' => ['a' => 'anEntryMarkerNeverKept']]], self::asSent($call['body']));
         $this->assertSame($key, $call['headers']['Idempotency-Key']);
         $this->assertStringContainsString(self::SECRET, (string) json_encode($this->app->make(Session::class)->all()), 'The session read is the one that keeps the checkout.');
@@ -338,7 +338,7 @@ final class CheckoutPageTest extends CheckoutTestCase
 
         $this->post($this->path().'/completions', ['entry' => '[1,2]'])->assertStatus(303)->assertRedirect($this->path());
 
-        $this->assertSame([], $this->api->callsTo('POST', $this->api().'/completions'));
+        $this->assertSame([], $this->api->callsTo('POST', $this->api().'/complete'));
         $this->api->answer('GET', $this->api(), 200, $this->checkout('open'));
         $this->api->answer('GET', '/api/v1/paymentPlugins/'.$this->pluginId.'/checkoutScript', 200, self::script());
         $this->get($this->path())->assertSee('The payment fields sent nothing');
@@ -347,7 +347,7 @@ final class CheckoutPageTest extends CheckoutTestCase
     public function test_a_refused_completion_shows_the_servers_words_on_the_checkout_page(): void
     {
         $this->keepCheckout(self::fields());
-        $this->api->answer('POST', $this->api().'/completions', 422, A::refusal('currencyRefused', 'This payment company does not take that currency.'));
+        $this->api->answer('POST', $this->api().'/complete', 422, A::refusal('currencyRefused', 'This payment company does not take that currency.'));
 
         $this->post($this->path().'/completions', ['entry' => '{"testOutcome":"succeeded"}'])->assertRedirect($this->path());
         $this->api->answer('GET', $this->api(), 200, $this->checkout('open'));
@@ -359,7 +359,7 @@ final class CheckoutPageTest extends CheckoutTestCase
     public function test_a_refused_retry_shows_the_servers_sentence_and_keeps_the_page_it_had(): void
     {
         $this->keepCheckout(self::fields());
-        $this->api->answer('POST', $this->api().'/retries', 409, A::refusal('paymentUnderWay', 'The payment for this is still going through. Wait for it to finish.'));
+        $this->api->answer('POST', $this->api().'/retry', 409, A::refusal('paymentUnderWay', 'The payment for this is still going through. Wait for it to finish.'));
 
         $this->post($this->path().'/retries')->assertRedirect($this->path());
         $this->api->answer('GET', $this->api(), 200, $this->checkout('failed', 'tryAgainLater'));
@@ -370,11 +370,11 @@ final class CheckoutPageTest extends CheckoutTestCase
     public function test_a_retry_keeps_the_fresh_presentation_for_the_page(): void
     {
         $this->keepCheckout(self::fields());
-        $this->api->answer('POST', $this->api().'/retries', 200, $this->checkout('open', null, self::fields(['new.pay.example.com'])));
+        $this->api->answer('POST', $this->api().'/retry', 200, $this->checkout('open', null, self::fields(['new.pay.example.com'])));
 
         $this->post($this->path().'/retries')->assertStatus(303)->assertRedirect($this->path());
 
-        $this->assertSame(['secret' => self::SECRET], $this->api->callsTo('POST', $this->api().'/retries')[0]['body']);
+        $this->assertSame(['secret' => self::SECRET], $this->api->callsTo('POST', $this->api().'/retry')[0]['body']);
         $kept = session(CheckoutSessions::SESSION);
         $this->assertIsArray($kept);
         $this->assertSame(['new.pay.example.com'], $kept[$this->checkoutId]['presentation']['hosts']['script'] ?? null);
@@ -383,11 +383,11 @@ final class CheckoutPageTest extends CheckoutTestCase
     public function test_coming_back_from_the_companys_page_completes_the_checkout_its_state_names_with_the_query(): void
     {
         $this->keepCheckout(self::redirect(), 'aReturnStateOfSixteenOrMore');
-        $this->api->answer('POST', $this->api().'/completions', 202, $this->checkout('pending'));
+        $this->api->answer('POST', $this->api().'/complete', 202, $this->checkout('pending'));
 
         $this->get('/checkout/return?state=aReturnStateOfSixteenOrMore&token=companyToken')->assertStatus(303)->assertRedirect($this->path());
 
-        $this->assertSame(['secret' => self::SECRET, 'entry' => ['state' => 'aReturnStateOfSixteenOrMore', 'token' => 'companyToken']], self::asSent($this->api->callsTo('POST', $this->api().'/completions')[0]['body']));
+        $this->assertSame(['secret' => self::SECRET, 'entry' => ['state' => 'aReturnStateOfSixteenOrMore', 'token' => 'companyToken']], self::asSent($this->api->callsTo('POST', $this->api().'/complete')[0]['body']));
     }
 
     public function test_a_state_this_session_did_not_start_is_not_found_on_either_way_back(): void
@@ -398,7 +398,7 @@ final class CheckoutPageTest extends CheckoutTestCase
         $this->get('/checkout/cancel?state=someoneElsesStateValue')->assertNotFound();
         $this->get('/checkout/return')->assertNotFound();
 
-        $this->assertSame([], $this->api->callsTo('POST', $this->api().'/completions'));
+        $this->assertSame([], $this->api->callsTo('POST', $this->api().'/complete'));
     }
 
     public function test_turning_back_on_the_companys_page_completes_nothing_and_says_nothing_was_charged(): void
@@ -409,7 +409,7 @@ final class CheckoutPageTest extends CheckoutTestCase
         $this->get('/checkout/cancel?state=aReturnStateOfSixteenOrMore')->assertRedirect($this->path());
 
         $this->get($this->path())->assertSee('You came back without paying');
-        $this->assertSame([], $this->api->callsTo('POST', $this->api().'/completions'));
+        $this->assertSame([], $this->api->callsTo('POST', $this->api().'/complete'));
     }
 
     public function test_the_plugins_own_script_is_served_from_here_and_one_with_none_is_not_found(): void

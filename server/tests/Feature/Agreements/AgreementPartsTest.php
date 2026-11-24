@@ -34,7 +34,7 @@ final class AgreementPartsTest extends AgreementsTestCase
         $agreement = $this->agreement();
         ['guardian' => $guardian, 'minor' => $minor] = $this->people->guardianAndMinor(15);
         $adult = $this->people->person();
-        [, $as] = $this->signedIn([Permission::MembersAgreementSignatureView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $as] = $this->signedIn([Permission::MembersAgreementSignatureView, Permission::MembersPersonView]);
 
         $this->assertSame([['person'], ['person']], $this->parts($adult, $agreement, $as));
         $this->sign($agreement, $adult);
@@ -49,7 +49,7 @@ final class AgreementPartsTest extends AgreementsTestCase
 
     public function test_a_signature_counts_until_it_is_voided_its_version_no_longer_counts_or_its_person_turns_18(): void
     {
-        [, $as] = $this->signedIn([Permission::MembersAgreementSignatureView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $as] = $this->signedIn([Permission::MembersAgreementSignatureView, Permission::MembersPersonView]);
 
         $agreement = $this->agreement();
         $adult = $this->people->person();
@@ -66,7 +66,7 @@ final class AgreementPartsTest extends AgreementsTestCase
         $this->book->publish($replaced, 'The second text.', $day);
         $this->assertSame([$earlier->public_id => true], $this->counts($adult, $replaced, $as), 'Before the day to sign again.');
         $this->travelTo(CarbonImmutable::now()->addDays(2)->addHour());
-        [, $as] = $this->signedIn([Permission::MembersAgreementSignatureView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $as] = $this->signedIn([Permission::MembersAgreementSignatureView, Permission::MembersPersonView]);
         $this->assertSame([$earlier->public_id => false], $this->counts($adult, $replaced, $as), 'Its version no longer counts.');
 
         $forMinor = $this->agreement();
@@ -75,7 +75,7 @@ final class AgreementPartsTest extends AgreementsTestCase
         $own = $this->sign($forMinor, $minor);
         $this->assertSame([$own->public_id => true, $byGuardian->public_id => true], $this->counts($minor, $forMinor, $as));
         $this->travelTo($this->eighteenthBirthday($minor)['first']);
-        [, $as] = $this->signedIn([Permission::MembersAgreementSignatureView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $as] = $this->signedIn([Permission::MembersAgreementSignatureView, Permission::MembersPersonView]);
         $this->assertSame([$own->public_id => false, $byGuardian->public_id => false], $this->counts($minor, $forMinor, $as), 'At 18 neither part of when they were under 18 counts.');
     }
 
@@ -84,11 +84,11 @@ final class AgreementPartsTest extends AgreementsTestCase
         $agreement = $this->agreement(lifetimeDays: 30);
         $adult = $this->people->person();
         $signed = $this->sign($agreement, $adult);
-        [, $as] = $this->signedIn([Permission::MembersAgreementSignatureView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $as] = $this->signedIn([Permission::MembersAgreementSignatureView, Permission::MembersPersonView]);
         $this->assertSame([$signed->public_id => true], $this->counts($adult, $agreement, $as));
 
         $this->travelTo(CarbonImmutable::now()->addDays(31));
-        [, $as] = $this->signedIn([Permission::MembersAgreementSignatureView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $as] = $this->signedIn([Permission::MembersAgreementSignatureView, Permission::MembersPersonView]);
         $this->assertSame([$signed->public_id => false], $this->counts($adult, $agreement, $as));
     }
 
@@ -100,7 +100,7 @@ final class AgreementPartsTest extends AgreementsTestCase
             ->assertStatus(201)->assertJsonPath('counts', true);
 
         $other = $this->people->person();
-        [, $asAdmin] = $this->signedIn([Permission::MembersAgreementSignatureEdit, Permission::MembersPaperSignatureCreate, Permission::MembersSignatureRequestCreate, Permission::MembersSignatureRequestView]);
+        [, $asAdmin] = $this->signedIn([Permission::MembersPaperSignatureCreate, Permission::MembersPersonView]);
         $days = $this->app->make(MembershipDays::class);
         $paper = fn (string $signedOn): mixed => $this->callOperation('POST', "/api/v1/people/{$other->public_id}/paperSignatures", ['documentId' => $agreement->public_id, 'versionNumber' => 1, 'signedOn' => $signedOn, 'nameAsSigned' => 'Paper Signer'], $asAdmin)->assertStatus(201)->json('items.0.counts');
         $this->assertFalse($paper($days->dayOf($days->now()->modify('-40 days'))), 'A paper signed longer ago than signatures last has run out.');

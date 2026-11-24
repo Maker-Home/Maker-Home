@@ -1,9 +1,9 @@
 {{--
     One course (App\Http\Controllers\Admin\Courses\ShowCourse, EVT-1, EVT-5, AGE-4, R570), as readCourse
-    answers it, retired or not. It leads with its actions, drawn disabled for a person who may not manage
-    courses ($mayManage): Edit, whose form opens in a modal and holds every fact of it and how its
-    instructors are paid, enabled too for a person who may set the pay ($editEnabled), and Delete, behind a
-    box that asks first, which a retired course does not draw.
+    answers it, retired or not. It leads with its actions: Edit, whose form opens in a modal and holds every fact of it and how its
+    instructors are paid, enabled for a person who may call changeCourse or set the pay ($editEnabled), and
+    Delete (retireCourse), behind a box that asks first, which a retired course does not draw; each drawn
+    disabled for a person who may not use it.
     Beside it, its prices and seats, which every class of it takes, a price not set told apart from zero.
     Its picture, which every class of it shows as its own, stands at the head of its description, drawn
     small from the admin's own address; Edit's form sets and removes it. $pictureNotSaved is the notice
@@ -19,7 +19,7 @@
     card gives one, its Status, Active or Not active, and its actions: Mark not active or Mark active,
     one press that asks nothing, and Remove behind a box that asks first. Add an instructor heads the card,
     except on a retired course, which takes none. Each is drawn disabled, with the kit's sentence, where the
-    admin lacks its permission (<x-permitted-action>); "No instructors yet" for none. The header says
+    admin may not make its call (<x-permitted-action>: addCourseInstructor, changeCourseInstructor, removeCourseInstructor); "No instructors yet" for none. The header says
     "Needs more instructors" where the API says the course does, which a retired course never does. Then
     its documents (#courseDocuments, admin/documents/carriedList.blade.php), in their order, each a link to
     the document's page with "Must be signed" beside each that must be, or, with none, a sentence
@@ -32,12 +32,12 @@
     on a course not retired, a button named for the one chat service that syncs channels ("Sync to a
     channel" for several, and drawn disabled, saying why, for none), which opens the Directory sync form in
     a modal with its directory fixed to this course and redraws the card on its save. Both are drawn
-    disabled where the admin may not manage directory syncs, and the card says "You can't see directory
+    disabled where the admin may not make their call (createDirectorySync, removeDirectorySync), and the card says "You can't see directory
     syncs." in place of its rows where they may not see them. Then,
     where $pay is given, how they are paid (admin/instructorPay/card.blade.php), set in Edit. Then its coming classes
     ($classes: the list, a ShownRefusal, or null for a person who may not see every event), each a link to
     its page, and, on a course not retired, Schedule a class, which opens the event form with the course
-    chosen, drawn disabled where the person may not manage events ($maySchedule).
+    chosen, drawn disabled where the person may not call createEvent.
 
     Every press acts in place (public/assets/parts.js). The page's parts: its head (#courseHead) and
     everything under it (#courseBody), which holds the instructors (#instructorsList), its directory syncs
@@ -51,6 +51,7 @@
 --}}
 @use('App\ApiClient\PeopleSetKey')
 @use('App\ApiClient\PeopleSetRecordType')
+@use('App\ApiClient\Relationship')
 @use('App\Http\Controllers\Admin\DirectorySyncs\RemoveDirectorySync')
 @use('App\Http\Controllers\Admin\Courses\ChangeCourseInstructor')
 @use('App\Http\Controllers\Admin\Courses\CourseDirectorySyncCard')
@@ -80,11 +81,13 @@
             What it is, who can attend, its prices, its duration and its seats apply to every class of it, those on the calendar included. A person already registered keeps their seat and what they paid.
         @endif
         <x-slot:actions>
-            <x-permitted-action :when="$editEnabled" label="Edit" testid="editCourse">
+            @if ($editEnabled)
                 <a class="btn btn-primary" href="{{ route('admin.courses.edit', ['courseId' => $course->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Courses\ShowCourse::WHOLE }}" data-testid="editCourse">Edit</a>
-            </x-permitted-action>
+            @else
+                <button type="button" class="btn btn-outline-secondary" disabled title="{{ NoPermission::WORDS }}" data-testid="editCourse">Edit<span class="visually-hidden">, {{ NoPermission::WORDS }}</span></button>
+            @endif
             @if ($course->retiredAt === null)
-                <x-permitted-action :when="$mayManage" label="Delete" testid="retireCourse">
+                <x-permitted-action operation="retireCourse" label="Delete" testid="retireCourse">
                     <x-confirm-action id="retireCourse" testid="retireCourse" label="Delete" title="Delete this course?" confirm="Delete it" method="delete"
                                       :action="route('admin.courses.retire', ['courseId' => $course->id])" :target="\App\Http\Controllers\Admin\Courses\ShowCourse::WHOLE"
                                       :etag="RecordTags::forForm(request(), \App\Http\Controllers\Admin\Courses\RetireCourse::FORM, $course->etag)">
@@ -166,7 +169,7 @@
                     <h2 class="card-title" id="instructorsTitle">Instructors</h2>
                     @if ($course->retiredAt === null)
                         <div class="card-actions">
-                            <x-permitted-action :when="$instructors['mayAdd'] && ($course->instructorCertification !== null || $instructors['mayDefineCertification'])" label="Add an instructor" testid="addInstructor">
+                            <x-permitted-action operation="addCourseInstructor" label="Add an instructor" testid="addInstructor">
                                 <a class="btn btn-outline-primary" href="{{ route('admin.courses.instructors.find', ['courseId' => $course->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Courses\ShowCourse::INSTRUCTORS }}" data-testid="addInstructor">Add an instructor</a>
                             </x-permitted-action>
                         </div>
@@ -201,7 +204,7 @@
                                 <td>
                                     <div class="d-flex flex-wrap gap-2">
                                         @php($mark = $row->active ? ['Mark not active', 'markNotActive', '0'] : ['Mark active', 'markActive', '1'])
-                                        <x-permitted-action :when="$instructors['mayMark']" :label="$mark[0]" :testid="$mark[1]" small>
+                                        <x-permitted-action operation="changeCourseInstructor" :relationships="$instructor->id === $viewerId ? [Relationship::CourseInstructor, Relationship::Own] : []" :label="$mark[0]" :testid="$mark[1]" small>
                                             <form method="post" action="{{ route('admin.courses.instructors.change', ['courseId' => $course->id, 'personId' => $instructor->id]) }}" class="m-0" data-mh-target="{{ \App\Http\Controllers\Admin\Courses\ShowCourse::INSTRUCTORS }}">
                                                 @csrf
                                                 @method('patch')
@@ -210,7 +213,7 @@
                                                 <button type="submit" class="btn btn-sm btn-outline-secondary" data-testid="{{ $mark[1] }}">{{ $mark[0] }}<span class="visually-hidden"> {{ $instructor->name }}</span></button>
                                             </form>
                                         </x-permitted-action>
-                                        <x-permitted-action :when="$instructors['mayRemove']" label="Remove" testid="removeInstructor" small>
+                                        <x-permitted-action operation="removeCourseInstructor" label="Remove" testid="removeInstructor" small>
                                             <x-confirm-action :id="'removeInstructor'.$loop->index" testid="removeInstructor" label="Remove" small :title="'Remove '.$instructor->name.' from the instructors?'" confirm="Remove" method="delete"
                                                               :action="route('admin.courses.instructors.remove', ['courseId' => $course->id, 'personId' => $instructor->id])" :target="\App\Http\Controllers\Admin\Courses\ShowCourse::INSTRUCTORS" />
                                         </x-permitted-action>
@@ -251,7 +254,7 @@
                         @if ($course->retiredAt === null)
                             @php($addLabel = DirectorySyncWords::courseAdd($channel['services']))
                             <x-slot:action>
-                                <x-permitted-action :when="$channel['mayManage'] && $channel['services'] !== []" :label="$addLabel" testid="addCourseDirectorySync" :words="$channel['mayManage'] ? DirectorySyncWords::NO_SERVICE : NoPermission::WORDS">
+                                <x-permitted-action operation="createDirectorySync" :when="$channel['services'] !== []" :label="$addLabel" testid="addCourseDirectorySync" :words="$channel['services'] === [] ? DirectorySyncWords::NO_SERVICE : NoPermission::WORDS">
                                     <a class="btn btn-outline-primary" href="{{ route('admin.directorySyncs.new', [MailingListInput::SET => PeopleSetKey::CompletedCourse->value, MailingListInput::recordField(PeopleSetRecordType::Course) => $course->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Courses\CourseDirectorySyncCard::PART }}" data-testid="addCourseDirectorySync">{{ $addLabel }}</a>
                                 </x-permitted-action>
                             </x-slot:action>
@@ -265,7 +268,7 @@
                                 <td data-testid="courseDirectorySyncSynced">@if ($row->syncedAt !== null)<x-moment :at="$row->syncedAt" />@else {{ DirectorySyncWords::NOT_YET }} @endif</td>
                                 <td data-testid="courseDirectorySyncStatus">{{ DirectorySyncWords::status($row) }}</td>
                                 <td>
-                                    <x-permitted-action :when="$channel['mayManage']" :label="DirectorySyncWords::STOP" testid="stopCourseDirectorySync" small>
+                                    <x-permitted-action operation="removeDirectorySync" :label="DirectorySyncWords::STOP" testid="stopCourseDirectorySync" small>
                                         <x-confirm-action :id="'stopCourseDirectorySync-'.$row->id" testid="stopCourseDirectorySync" :label="DirectorySyncWords::STOP" :title="DirectorySyncWords::stopTitle($row)" :confirm="DirectorySyncWords::STOP"
                                                           :action="route('admin.directorySyncs.remove', ['directorySyncId' => $row->id])" method="delete" small :target="\App\Http\Controllers\Admin\Courses\CourseDirectorySyncCard::PART"
                                                           :etag="old(RemoveDirectorySync::DIRECTORY_SYNC) === $row->id ? RecordTags::forForm(request(), RemoveDirectorySync::FORM, $row->etag) : $row->etag">
@@ -299,7 +302,7 @@
                     @endif
                     @if ($course->retiredAt === null)
                         <p class="mb-0 mt-3">
-                            <x-permitted-action :when="$maySchedule" label="Schedule a class" testid="scheduleClass"><a class="btn btn-primary" href="{{ route('admin.events.new', ['course' => $course->id]) }}" data-mh-modal data-mh-page data-testid="scheduleClass">Schedule a class</a></x-permitted-action>
+                            <x-permitted-action operation="createEvent" label="Schedule a class" testid="scheduleClass"><a class="btn btn-primary" href="{{ route('admin.events.new', ['course' => $course->id]) }}" data-mh-modal data-mh-page data-testid="scheduleClass">Schedule a class</a></x-permitted-action>
                         </p>
                     @endif
                 </x-card>

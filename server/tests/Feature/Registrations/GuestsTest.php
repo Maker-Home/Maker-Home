@@ -65,7 +65,7 @@ final class GuestsTest extends EventPurchasesTestCase
 
     public function test_the_operations_take_and_refuse_a_guest_limit_and_the_event_reads_it(): void
     {
-        [, $as] = $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView]);
+        [, $as] = $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView]);
         $event = $this->guestEvent(0);
 
         $this->callOperationFromRead('PATCH', '/api/v1/events/'.$event->public_id, ['guestLimit' => 3], $as)->assertStatus(200);
@@ -125,7 +125,7 @@ final class GuestsTest extends EventPurchasesTestCase
         $this->assertSame(1, $this->stored(Registration::class)->where('event_id', $event->id)->count());
         $this->assertSame(0, $this->stored(Invoice::class)->where('payer_person_id', $member->id)->count());
         $this->assertSame([$event->id => 3], $this->app->make(SeatsTaken::class)->of([$event->id]));
-        $this->callOperation('GET', '/api/v1/events/'.$event->public_id.'/registrations', headers: $this->signedIn([Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView])[1])->assertJsonPath('items.0.guestCount', 2);
+        $this->callOperation('GET', '/api/v1/events/'.$event->public_id.'/registrations', headers: $this->signedIn([Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::EventsEventRosterView])[1])->assertJsonPath('items.0.guestCount', 2);
         $this->callOperationFromRead('POST', '/api/v1/eventRegistrations/'.$made->json('registrations.0.id').'/cancel', [], $as)->assertStatus(200);
         $this->assertSame([$event->id => 0], $this->app->make(SeatsTaken::class)->of([$event->id]));
     }

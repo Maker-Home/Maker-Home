@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\ApiClient\Metric;
-use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\Events\EventList;
 use App\Support\Admin\AdminMenu;
 use App\Support\Admin\AdminMenuEntry;
@@ -23,8 +22,8 @@ use Illuminate\View\View as BladeView;
 
 /**
  * The admin screens for events (docs/design.md ADM-1, W-39, W-54), in routes/web/adminEvents.php: the
- * menu entry Events, first in the group Events, offered to a person the API says may see every event
- * (`events.event.viewAll`), and the list registers its declaration ({@see EventList}), so its bar is drawn
+ * menu entry Events, first in the group Events, offered to a person who may list the events managed
+ * (`listManagedEvents`), and the list registers its declaration ({@see EventList}), so its bar is drawn
  * from it and an event's page steps through it. The home's numbers to watch show the seats filled this
  * week, leading to the list of that week's events. Each page is given what its last form left
  * ({@see FormFaults}).
@@ -46,20 +45,20 @@ final class EventsAdminServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('Events', 'admin.events.index', 10, PermissionKey::EventsEventViewAll))->in(AdminMenuGroup::Events));
+            $menu->add((new AdminMenuEntry('Events', 'admin.events.index', 10, 'listManagedEvents'))->in(AdminMenuGroup::Events));
         });
         $this->callAfterResolving(ListRegistry::class, static function (ListRegistry $lists): void {
             $lists->add(EventList::declaration());
         });
         $this->callAfterResolving(HomeShortcuts::class, static function (HomeShortcuts $shortcuts): void {
-            $shortcuts->add(new HomeShortcut('Today\'s classes', 'admin.events.index', 30, PermissionKey::EventsEventViewAll, 'calendar-event', static fn (string $today): array => ['from' => $today, 'until' => $today]));
-            $shortcuts->add(new HomeShortcut('Add an event', 'admin.events.new', 40, PermissionKey::EventsEventManage, 'calendar-event', modal: true));
+            $shortcuts->add(new HomeShortcut('Today\'s classes', 'admin.events.index', 30, 'readEventNeighbors', 'calendar-event', static fn (string $today): array => ['from' => $today, 'until' => $today]));
+            $shortcuts->add(new HomeShortcut('Add an event', 'admin.events.new', 40, 'createEvent', 'calendar-event', modal: true));
         });
         $this->callAfterResolving(HomeNumbers::class, static function (HomeNumbers $numbers): void {
             $numbers->add(new HomeNumber(
                 'seatsFilled',
                 self::NUMBER_POSITION,
-                [PermissionKey::EventsEventViewAll],
+                ['readEventNeighbors'],
                 'seatsFilled',
                 static fn (Metric $seats): string => self::seatsLine($seats),
                 'admin.events.index',

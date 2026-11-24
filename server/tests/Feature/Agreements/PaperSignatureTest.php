@@ -56,7 +56,7 @@ final class PaperSignatureTest extends AgreementsTestCase
         $agreement = $this->agreement();
         $this->book->publish($agreement, 'The second text.');
         $person = $this->people->person();
-        [$admin, $as] = $this->signedIn([Permission::MembersAgreementSignatureEdit, Permission::MembersPaperSignatureCreate, Permission::MembersSignatureRequestCreate, Permission::MembersSignatureRequestView]);
+        [$admin, $as] = $this->signedIn([Permission::MembersPaperSignatureCreate, Permission::MembersPersonView]);
         $days = $this->app->make(MembershipDays::class);
         $lastWeek = $days->dayOf($this->now()->modify('-7 days'));
 
@@ -87,7 +87,7 @@ final class PaperSignatureTest extends AgreementsTestCase
     {
         $agreement = $this->agreement();
         $person = $this->people->person();
-        [, $as] = $this->signedIn([Permission::MembersAgreementSignatureEdit, Permission::MembersPaperSignatureCreate, Permission::MembersSignatureRequestCreate, Permission::MembersSignatureRequestView]);
+        [, $as] = $this->signedIn([Permission::MembersPaperSignatureCreate, Permission::MembersPersonView]);
         $days = $this->app->make(MembershipDays::class);
         $body = ['documentId' => $agreement->public_id, 'versionNumber' => 1, 'nameAsSigned' => 'Paper Signer'];
 
@@ -105,7 +105,7 @@ final class PaperSignatureTest extends AgreementsTestCase
     {
         $agreement = $this->agreement();
         [$person, $asThemselves] = $this->signedIn();
-        [, $as] = $this->signedIn([Permission::MembersAgreementSignatureEdit, Permission::MembersPaperSignatureCreate, Permission::MembersSignatureRequestCreate, Permission::MembersSignatureRequestView]);
+        [, $as] = $this->signedIn([Permission::MembersPaperSignatureCreate, Permission::MembersPersonView]);
         [, $asViewer] = $this->signedIn([Permission::MembersAgreementSignatureView]);
         $today = $this->app->make(MembershipDays::class)->today();
         $body = ['documentId' => $agreement->public_id, 'versionNumber' => 1, 'signedOn' => $today, 'nameAsSigned' => 'Paper Signer'];
@@ -114,7 +114,7 @@ final class PaperSignatureTest extends AgreementsTestCase
         $this->callOperation('POST', $this->paperPath($person), [...$body, 'versionNumber' => 7], $as)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
         $this->callOperation('POST', $this->paperPath($person), [...$body, 'place' => 'portal'], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['place']]]);
         $this->callOperation('POST', $this->paperPath($person), [...$body, 'nameAsSigned' => ' '], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['nameAsSigned']]]);
-        $this->callOperation('POST', $this->paperPath($person), $body, $asThemselves)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'members.agreement.recordPaper');
+        $this->callOperation('POST', $this->paperPath($person), $body, $asThemselves)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'members.paperSignature.create');
         $this->callOperation('POST', $this->paperPath($person), $body, $asViewer)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('POST', '/api/v1/people/'.$this->unknownId()->value.'/paperSignatures', $body, $as)->assertStatus(404);
 
@@ -125,7 +125,7 @@ final class PaperSignatureTest extends AgreementsTestCase
     {
         $agreement = $this->agreement();
         $person = $this->people->person();
-        [, $as] = $this->signedIn([Permission::MembersAgreementSignatureEdit, Permission::MembersPaperSignatureCreate, Permission::MembersSignatureRequestCreate, Permission::MembersSignatureRequestView]);
+        [, $as] = $this->signedIn([Permission::MembersPaperSignatureCreate, Permission::MembersPersonView]);
         $headers = [...$as, 'Idempotency-Key' => 'paper-'.$this->unknownId()->value];
         $body = ['documentId' => $agreement->public_id, 'versionNumber' => 1, 'signedOn' => $this->app->make(MembershipDays::class)->today(), 'nameAsSigned' => 'Paper Signer'];
 
@@ -140,7 +140,7 @@ final class PaperSignatureTest extends AgreementsTestCase
     public function test_a_scan_is_set_from_the_tag_its_signature_carries_and_refused_from_one_another_save_moved_past(): void
     {
         $person = $this->signedIn()[0];
-        [, $as] = $this->signedIn([Permission::MembersAgreementSignatureEdit, Permission::MembersPaperSignatureCreate, Permission::MembersSignatureRequestCreate, Permission::MembersSignatureRequestView, Permission::MembersAgreementSignatureView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $as] = $this->signedIn([Permission::MembersPaperSignatureCreate, Permission::MembersAgreementSignatureEdit, Permission::MembersAgreementSignatureView, Permission::MembersPersonView]);
         $signatureId = $this->paperSignature($person, $as);
         $list = '/api/v1/people/'.$person->public_id.'/agreements';
         $stale = $this->withTagFoundIn($list, $signatureId, $as);
@@ -159,7 +159,7 @@ final class PaperSignatureTest extends AgreementsTestCase
     public function test_a_scan_is_kept_encrypted_once_never_replaced_and_read_back_as_an_attachment_never_stored(): void
     {
         [$person, $asThemselves] = $this->signedIn();
-        [, $as] = $this->signedIn([Permission::MembersAgreementSignatureEdit, Permission::MembersPaperSignatureCreate, Permission::MembersSignatureRequestCreate, Permission::MembersSignatureRequestView]);
+        [, $as] = $this->signedIn([Permission::MembersPaperSignatureCreate, Permission::MembersAgreementSignatureEdit, Permission::MembersAgreementSignatureView, Permission::MembersPersonView]);
         $signatureId = $this->paperSignature($person, $as);
         $scan = self::PDF.random_bytes(3000);
 
@@ -189,7 +189,7 @@ final class PaperSignatureTest extends AgreementsTestCase
     public function test_a_signature_says_whether_its_scan_is_kept_in_the_list_and_the_include_in_one_statement(): void
     {
         [$person, $asThemselves] = $this->signedIn();
-        [, $as] = $this->signedIn([Permission::MembersAgreementSignatureEdit, Permission::MembersPaperSignatureCreate, Permission::MembersSignatureRequestCreate, Permission::MembersSignatureRequestView]);
+        [, $as] = $this->signedIn([Permission::MembersPaperSignatureCreate, Permission::MembersAgreementSignatureEdit, Permission::MembersAgreementSignatureView, Permission::MembersPersonView]);
         $scanned = $this->paperSignature($person, $as);
         $notScanned = $this->paperSignature($person, $as);
         $online = $this->sign($this->agreement(), $person)->public_id;
@@ -211,7 +211,7 @@ final class PaperSignatureTest extends AgreementsTestCase
     public function test_a_jpeg_and_a_png_are_taken_and_another_type_an_empty_file_and_a_signature_not_on_paper_are_refused(): void
     {
         $agreement = $this->agreement();
-        [, $as] = $this->signedIn([Permission::MembersAgreementSignatureEdit, Permission::MembersPaperSignatureCreate, Permission::MembersSignatureRequestCreate, Permission::MembersSignatureRequestView]);
+        [, $as] = $this->signedIn([Permission::MembersPaperSignatureCreate, Permission::MembersAgreementSignatureEdit, Permission::MembersAgreementSignatureView, Permission::MembersPersonView]);
         $person = $this->people->person();
 
         $jpeg = $this->paperSignature($person, $as);
@@ -234,7 +234,7 @@ final class PaperSignatureTest extends AgreementsTestCase
     public function test_a_scan_is_not_found_for_a_caller_who_may_not_see_the_person_and_is_set_only_with_the_permission(): void
     {
         [$person, $asThemselves] = $this->signedIn();
-        [, $as] = $this->signedIn([Permission::MembersAgreementSignatureEdit, Permission::MembersPaperSignatureCreate, Permission::MembersSignatureRequestCreate, Permission::MembersSignatureRequestView]);
+        [, $as] = $this->signedIn([Permission::MembersPaperSignatureCreate, Permission::MembersAgreementSignatureEdit, Permission::MembersAgreementSignatureView, Permission::MembersPersonView]);
         [, $asStranger] = $this->signedIn();
         [, $personal] = $this->signedInWithPersonalToken(person: $person);
         $signatureId = $this->paperSignature($person, $as);
@@ -252,11 +252,11 @@ final class PaperSignatureTest extends AgreementsTestCase
     {
         $this->freezeTime();
         $person = $this->people->person();
-        [, $as] = $this->signedIn([Permission::MembersAgreementSignatureEdit, Permission::MembersPaperSignatureCreate, Permission::MembersSignatureRequestCreate, Permission::MembersSignatureRequestView]);
+        [, $as] = $this->signedIn([Permission::MembersPaperSignatureCreate, Permission::MembersAgreementSignatureEdit, Permission::MembersAgreementSignatureView, Permission::MembersPersonView]);
         $refused = $this->paperSignature($person, $as);
         $kept = $this->paperSignature($person, $as);
         $unable = KeysAlone::make($this->app, $this->people, [Permission::MembersAgreementSignatureView]);
-        $able = KeysAlone::make($this->app, $this->people, [Permission::MembersAgreementSignatureEdit, Permission::MembersPaperSignatureCreate, Permission::MembersSignatureRequestCreate, Permission::MembersSignatureRequestView, Permission::MembersAgreementSignatureView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        $able = KeysAlone::make($this->app, $this->people, [Permission::MembersAgreementSignatureEdit, Permission::MembersAgreementSignatureView, Permission::MembersPersonView]);
 
         $this->putScan($refused, self::PDF.random_bytes(500), KeysAlone::headers($unable))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->putScan($kept, self::PDF.random_bytes(500), KeysAlone::headers($able))->assertStatus(200)->assertHeader('Cache-Control', 'no-store')

@@ -24,7 +24,7 @@ final class TextConsentOperationsTest extends NotificationChoicesTestCase
 
     public function test_a_person_reads_the_wording_agrees_at_their_confirmed_number_and_withdraws(): void
     {
-        [$person, $own] = $this->signedIn([Permission::MessagesNotificationPreferenceView, Permission::MessagesTextConsentView, Permission::MessagesTextConsentGive, Permission::MessagesTextConsentDelete]);
+        [$person, $own] = $this->signedIn([Permission::MessagesNotificationPreferenceView, Permission::MessagesTextConsentView, Permission::MessagesTextConsentMineEdit, Permission::MessagesTextConsentDelete]);
         $number = $this->phone($person, '+1 555 010 4490');
         $path = "/api/v1/people/{$person->public_id}/textConsent";
 
@@ -52,7 +52,7 @@ final class TextConsentOperationsTest extends NotificationChoicesTestCase
 
     public function test_a_number_not_confirmed_and_a_wording_changed_since_it_was_shown_are_refused_and_record_nothing(): void
     {
-        [$person, $own] = $this->signedIn([Permission::MessagesTextConsentGive]);
+        [$person, $own] = $this->signedIn([Permission::MessagesTextConsentMineEdit]);
         $path = "/api/v1/people/{$person->public_id}/textConsent";
         $unconfirmed = $this->phone($person, confirmed: false);
         $version = TextSettings::versionOf(TextSettings::DEFAULT_CONSENT_WORDING);
@@ -73,7 +73,7 @@ final class TextConsentOperationsTest extends NotificationChoicesTestCase
 
     public function test_a_new_number_withdraws_the_consent_held(): void
     {
-        [$person, $own] = $this->signedIn([Permission::MessagesTextConsentGive]);
+        [$person, $own] = $this->signedIn([Permission::MessagesTextConsentMineEdit]);
         $path = "/api/v1/people/{$person->public_id}/textConsent";
         $first = $this->phone($person);
         $this->callOperation('PUT', $path, ['phone' => $first, 'wordingVersion' => TextSettings::versionOf(TextSettings::DEFAULT_CONSENT_WORDING)], $this->withTagOf($path, $own))
@@ -89,7 +89,7 @@ final class TextConsentOperationsTest extends NotificationChoicesTestCase
 
     public function test_a_hand_over_gives_no_consent_to_texts_since_it_is_not_one_of_its_forms(): void
     {
-        [$person, $handOver] = $this->signedIn([Permission::MessagesTextConsentGive], TokenScope::HandOver);
+        [$person, $handOver] = $this->signedIn([Permission::MessagesTextConsentMineEdit], TokenScope::HandOver);
         $number = $this->phone($person);
 
         $this->callOperation('PUT', "/api/v1/people/{$person->public_id}/textConsent", ['phone' => $number, 'wordingVersion' => TextSettings::versionOf(TextSettings::DEFAULT_CONSENT_WORDING)], $this->withTagOf("/api/v1/people/{$person->public_id}/textConsent", $handOver))
@@ -103,7 +103,7 @@ final class TextConsentOperationsTest extends NotificationChoicesTestCase
         $subject = $this->people->person();
         $number = $this->phone($subject);
         $this->consent($subject, $number);
-        $all = [Permission::MessagesNotificationPreferenceView, Permission::MessagesTextConsentView, Permission::MessagesTextConsentGive, Permission::MessagesTextConsentDelete];
+        $all = [Permission::MessagesNotificationPreferenceView, Permission::MessagesTextConsentView, Permission::MessagesTextConsentMineEdit, Permission::MessagesTextConsentDelete];
         [, $asStranger] = $this->signedIn($all);
         [$admin, $asAdmin] = $this->signedIn($all);
         $this->permissions->reach($admin->publicId(), $subject->public_id);

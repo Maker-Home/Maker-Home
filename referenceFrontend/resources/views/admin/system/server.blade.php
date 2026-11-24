@@ -3,7 +3,7 @@
     line and a link to the page that shows more. Version, the scheduled jobs and the background tasks come
     from readSystemStatus ($status, null where it was refused, with $statusRefusal in their place), the
     search engine from readSearchState ($search) and the backups from readBackupStatus ($backups), each
-    read only for a person who may see it ($maySearch, $mayBackups), and the plugins from the status's
+    read only for a person who may make that read, and the plugins from the status's
     `plugins`, which the API leaves out for a person who may not see the plugins. Where the person may not
     see a line, its value is left out and its link drawn disabled with the kit's sentence. A refusal of the
     search or the backups is said on its line. $reads marks the card to read itself again, alone.
@@ -79,7 +79,7 @@
                         @endif
                     </p>
                 @endif
-                <x-permitted-action :when="$maySearch" label="Search" testid="searchLink" small>
+                <x-permitted-action operation="readSearchState" label="Search" testid="searchLink" small>
                     <a href="{{ route('admin.searchEngine') }}" data-testid="searchLink">Search</a>
                 </x-permitted-action>
             </dd>
@@ -105,7 +105,7 @@
                         @endif
                     </p>
                 @endif
-                <x-permitted-action :when="$mayBackups" label="Backups" testid="backupsLink" small>
+                <x-permitted-action operation="readBackupStatus" label="Backups" testid="backupsLink" small>
                     <a href="{{ route('admin.backups') }}" data-testid="backupsLink">Backups</a>
                 </x-permitted-action>
             </dd>
@@ -124,7 +124,7 @@
                         @endif
                     </p>
                 @endif
-                <x-permitted-action :when="$status->plugins !== null" label="Plugins" testid="pluginsLink" small>
+                <x-permitted-action operation="listPlugins" :when="$status->plugins !== null" label="Plugins" testid="pluginsLink" small>
                     <a href="{{ route('admin.plugins') }}" data-testid="pluginsLink">Plugins</a>
                 </x-permitted-action>
             </dd>

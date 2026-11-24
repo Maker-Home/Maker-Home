@@ -6,8 +6,7 @@
     taken back. A grant none of whose months is used offers Take back
     (App\Http\Controllers\Admin\Memberships\TakeBackFreeMonths), which carries the grant's version tag and
     acts in place, redrawing this card (ShowMembership::FROM_FREE_MONTHS); its refusal is drawn in its row.
-    Take back is drawn disabled, with the kit's sentence, for a person who may not assign memberships
-    ($mayGive). A list the API refused is drawn in the card's place in its words ($grantsRefused).
+    Take back is drawn disabled, with the kit's sentence, for a person who may not take a grant back. A list the API refused is drawn in the card's place in its words ($grantsRefused).
 --}}
 @use('App\Http\Controllers\Admin\Memberships\TakeBackFreeMonths')
 @use('App\Support\Admin\RecordTags')
@@ -32,7 +31,7 @@
                     <td>
                         @include('admin.shared.formRefusal', ['form' => TakeBackFreeMonths::form($grant->id)])
                         @if ($grant->takenBackAt === null && $grant->monthsUsed === 0)
-                            <x-permitted-action :when="$mayGive" label="Take back" testid="takeBackForm" small>
+                            <x-permitted-action operation="revokeFreeMonthGrant" label="Take back" testid="takeBackForm" small>
                                 <form method="post" action="{{ route('admin.memberships.takeBackFreeMonths', ['membershipId' => $membership->id, 'freeMonthGrantId' => $grant->id]) }}" data-testid="takeBackForm" data-mh-target="{{ \App\Http\Controllers\Admin\Memberships\ShowMembership::FROM_FREE_MONTHS }}">
                                     @csrf
                                     <x-record-tag :etag="RecordTags::forForm(request(), TakeBackFreeMonths::form($grant->id), $grant->etag)" />

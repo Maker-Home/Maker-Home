@@ -12,7 +12,6 @@ use App\Models\Ledger\Payment;
 use App\Models\Payments\Charge;
 use App\Support\Payments\PaymentsSettings;
 use Illuminate\Support\Facades\DB;
-use Tests\Support\Roles\GivesPermissions;
 
 /**
  * settleChargeByHand for a caller who holds its permission and not the sight of the payer's money
@@ -22,8 +21,6 @@ use Tests\Support\Roles\GivesPermissions;
  */
 final class SettleUnseenChargeTest extends PaymentsTestCase
 {
-    use GivesPermissions;
-
     public function test_a_caller_who_may_settle_but_not_see_the_payers_money_is_answered_not_found_and_nothing_is_settled(): void
     {
         $plugin = $this->fakePlugin();

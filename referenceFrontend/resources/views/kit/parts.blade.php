@@ -330,7 +330,7 @@
         <x-menu.entry :href="$here" label="Audit trail" no-permission />
     </x-menu>
     <x-tabs label="Sample pages with one the person may not open" class="my-3" :tabs="['admin.classDemand.index' => 'Demand', 'admin.classDemand.offers' => 'Offers']" current="admin.classDemand.index" :pages="['admin.classDemand.index', 'admin.classDemand.offers']"
-            :disabled="\App\Support\Kit\NoPermission::tabs(['admin.classDemand.index' => \App\ApiClient\PermissionKey::EventsDemandView, PermissionKey::EventsDemandMineView, 'admin.classDemand.offers' => \App\ApiClient\PermissionKey::EventsTeachingOfferView, PermissionKey::EventsTeachingOfferMineView], static fn (\App\ApiClient\PermissionKey $key): bool => $key === \App\ApiClient\PermissionKey::EventsDemandView, PermissionKey::EventsDemandMineView)" />
+            :disabled="\App\Support\Kit\NoPermission::tabs(['admin.classDemand.index' => 'listCourses', 'admin.classDemand.offers' => 'listTeachingOffers'], static fn (string $operation): bool => $operation === 'listCourses')" />
     @include('admin.shared.field', ['form' => 'sampleNoPermissionField', 'faults' => new \App\Support\Admin\FormFaults(), 'field' => 'name', 'name' => 'name', 'label' => 'Name', 'value' => 'Sample Person', 'hint' => 'As it should appear on the badge.', 'noPermission' => true])
     <form method="post" action="{{ $here }}" data-testid="sampleNoPermissionForm" data-mh-page>
         @csrf
@@ -416,6 +416,12 @@
     <h2 class="mh-kit-part__title" id="certificationLinkTitle">The certification card</h2>
     <p class="mh-kit-part__line">A certification's card in each state a person can stand in with one, drawn on a page of its own in the member's layout.</p>
     <a class="btn btn-outline-primary" href="{{ route('kit.certifications') }}">Certification parts</a>
+</section>
+
+<section class="mh-kit-part" aria-labelledby="permissionsLinkTitle" data-testid="permissionPartsLink">
+    <h2 class="mh-kit-part__title" id="permissionsLinkTitle">The permissions</h2>
+    <p class="mh-kit-part__line">The permissions as a role's form, the list of permissions, a person's holding, a key's page and a certification's form draw them, on a page of its own in the admin's layout.</p>
+    <a class="btn btn-outline-primary" href="{{ route('kit.permissions') }}">Permission parts</a>
 </section>
 
 <section class="mh-kit-part" aria-labelledby="inPlaceLinkTitle" data-testid="inPlacePartsLink">

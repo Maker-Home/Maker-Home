@@ -8,7 +8,6 @@ use App\Contracts\People\PersonAges;
 use App\Contracts\ReauthenticationVerifier;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\Area as CatalogueArea;
-use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Http\Requests\Places\SetAgeLinesRequest;
 use App\Models\Areas\AreaAgeLine;
@@ -154,15 +153,15 @@ final class AgeLinesTest extends AreasTestCase
         $admin = $this->manager();
         $area = $this->area($admin['headers']);
         $tool = $this->tool($admin['headers'], $area);
-        $viewer = $this->admin([CatalogueArea::Access->value => Level::View]);
+        $viewer = $this->admin([Permission::AccessAreaView, Permission::AccessToolView]);
 
-        $this->setLines($viewer['headers'], 'tools/'.$tool, [])->assertStatus(403)->assertJsonPath('error.permission', 'access.tool.manage');
-        $this->setLines($viewer['headers'], 'areas/'.$area, [])->assertStatus(403)->assertJsonPath('error.permission', 'access.area.manage');
+        $this->setLines($viewer['headers'], 'tools/'.$tool, [])->assertStatus(403)->assertJsonPath('error.permission', 'access.tool.edit');
+        $this->setLines($viewer['headers'], 'areas/'.$area, [])->assertStatus(403)->assertJsonPath('error.permission', 'access.area.edit');
     }
 
     public function test_a_key_with_the_permission_sets_the_lines_and_one_without_is_refused(): void
     {
-        $admin = $this->admin([CatalogueArea::System->value => Level::Manage, CatalogueArea::Access->value => Level::Manage]);
+        $admin = $this->admin(self::everyPermissionOf([CatalogueArea::System, CatalogueArea::Access]));
         $area = $this->area($admin['headers']);
         $tool = $this->tool($admin['headers'], $area);
         $with = $this->withKey($this->makeKey($admin['headers'], ['access.tool.create', 'access.tool.delete', 'access.tool.edit', 'access.area.create', 'access.area.delete', 'access.area.edit'])['key']);
@@ -179,7 +178,7 @@ final class AgeLinesTest extends AreasTestCase
 
     public function test_a_key_that_may_set_the_lines_and_not_read_the_place_is_asked_no_tag_and_one_that_may_read_it_is(): void
     {
-        $admin = $this->admin([CatalogueArea::System->value => Level::Manage, CatalogueArea::Access->value => Level::Manage]);
+        $admin = $this->admin(self::everyPermissionOf([CatalogueArea::System, CatalogueArea::Access]));
         $area = $this->area($admin['headers']);
         $tool = $this->tool($admin['headers'], $area);
         $blind = $this->withKey($this->makeKey($admin['headers'], ['access.tool.create', 'access.tool.delete', 'access.tool.edit', 'access.area.create', 'access.area.delete', 'access.area.edit'])['key']);
@@ -231,7 +230,7 @@ final class AgeLinesTest extends AreasTestCase
 
     public function test_a_change_of_what_a_caller_is_not_shown_leaves_their_tag_and_their_save_keeps_it(): void
     {
-        $admin = $this->admin([CatalogueArea::System->value => Level::Manage, CatalogueArea::Access->value => Level::Manage]);
+        $admin = $this->admin(self::everyPermissionOf([CatalogueArea::System, CatalogueArea::Access]));
         $tool = $this->tool($admin['headers'], $this->area($admin['headers']));
         $piece = $this->addReader($admin['headers']);
         $this->locate($admin['headers'], $piece['id'], 'tool', $tool)->assertStatus(200);

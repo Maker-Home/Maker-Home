@@ -7,6 +7,7 @@ namespace Tests\Feature\Documents;
 use App\Contracts\Certifications\CertificationGrants;
 use App\Enums\Catalogue\HoldingLimitType;
 use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Certifications\PermissionsWithin;
 use App\Enums\Certifications\RenewalMethod;
 use App\Enums\PeopleSets\PeopleSetKey;
@@ -15,14 +16,19 @@ use App\Models\Certifications\Certification;
 use App\Models\Courses\Course;
 use App\Models\Documents\Document;
 use App\Models\People\Person;
+use App\Models\Permissions\RoleGrant;
 use App\Services\Certifications\Certifications;
 use App\Services\Documents\AttachedDocuments;
 use App\Services\Documents\DocumentBook;
+use App\Services\Permissions\RoleGrantService;
+use App\Services\Permissions\RoleService;
 use App\Support\ActedBy;
 use App\Support\Certifications\CertificationFacts;
 use App\Support\Documents\DocumentWriting;
 use App\Support\PeopleSets\PeopleSetChoice;
 use App\Support\Permissions\HoldingLimit;
+use App\Support\Permissions\RoleDefinition;
+use App\Support\Refusal;
 use Database\Fixtures\AreaFixture;
 use Database\Fixtures\CourseFixture;
 use Illuminate\Support\Facades\DB;
@@ -46,6 +52,9 @@ abstract class AttachedDocumentsTestCase extends SignedDocumentsTestCase
 
     /** How many days after it ends it can still be renewed. */
     protected const int RENEWABLE_DAYS = 60;
+
+    /** What a steward of certifications holds: the permission to manage them, and to write their documents. */
+    protected const array STEWARD = [Permission::CertificationsCertificationCreate, Permission::CertificationsCertificationDelete, Permission::CertificationsCertificationEdit, Permission::CertificationsCertificationDocumentCreate];
 
     /**
      * A new area, at the top.
@@ -92,7 +101,7 @@ abstract class AttachedDocumentsTestCase extends SignedDocumentsTestCase
 
     /**
      * A person with a second factor holding the permission to manage certifications through a role limited to
-     * one record, signed in: an area's steward, or a course's.
+     * one record, signed in: an area's steward.
      *
      * @param  HoldingLimitType  $type  The type of record.
      * @param  string  $recordId  The record's public id.
@@ -101,7 +110,27 @@ abstract class AttachedDocumentsTestCase extends SignedDocumentsTestCase
     protected function stewardOf(HoldingLimitType $type, string $recordId): array
     {
         $person = $this->withFactor();
-        $this->giveWithin($person, [Permission::CertificationsCertificationCreate, Permission::CertificationsCertificationDelete, Permission::CertificationsCertificationEdit, Permission::CertificationsCertificationDocumentCreate], new HoldingLimit($type, $recordId));
+        $this->giveWithin($person, self::STEWARD, new HoldingLimit($type, $recordId));
+
+        return [$person, $this->callers->signedIn($person)['headers']];
+    }
+
+    /**
+     * A person with a second factor who was to be a course's steward, signed in: the role that manages
+     * certifications is refused them limited to a course, since those permissions may be limited to an area
+     * alone (PRM-5), so the person holds nothing.
+     *
+     * @param  string  $courseId  The course's public id.
+     * @return array{0: Person, 1: array<string, string>}
+     */
+    protected function refusedStewardOfCourse(string $courseId): array
+    {
+        $person = $this->withFactor();
+        $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Course steward '.bin2hex(random_bytes(6)), self::STEWARD));
+        $refused = $this->app->make(RoleGrantService::class)->give($person, $role, null, ActedBy::system(), new HoldingLimit(HoldingLimitType::Course, $courseId));
+        $this->assertInstanceOf(Refusal::class, $refused, 'Managing certifications is not limited to a course.');
+        $this->assertSame(RefusalCode::LimitNotAllowed, $refused->code);
+        $this->assertSame(0, $this->stored(RoleGrant::class)->where('person_id', $person->id)->count());
 
         return [$person, $this->callers->signedIn($person)['headers']];
     }

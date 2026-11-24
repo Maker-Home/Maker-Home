@@ -1,7 +1,7 @@
 {{--
     The step before a change of a role is saved (App\Http\Controllers\Admin\Roles\ReviewRoleChange): $role
-    as it is stored, $name and $levels (each area's level now and after) and $apartSent as the form sent
-    them, the extra permissions $added and $takenAway, with their $meanings, and $holders, the
+    as it is stored, $name and $sent, the permissions, as the form sent them, what is $gained and $lost, by
+    area, row and single permission in the catalogue's words from $grid (admin.roles.permissionsChange), and $holders, the
     first page of who holds the role. Where the form drew what the role needs, $needsSent, the ids it sent,
     with $needsNow and $needsAfter, the certifications' names now and after saving, and $stopping, the
     server's preview of who would stop now in words, null where nobody would; otherwise all three null. Its one form sends the change as typed, and is a page of its own: the
@@ -25,13 +25,6 @@
                                 <td>{{ $role->name }}</td>
                                 <td>{{ $name }} @if ($name !== $role->name) <span class="badge bg-warning-lt">Changed</span>@endif</td>
                             </tr>
-                            @foreach ($levels as $area => $level)
-                                <tr @if ($level['now'] !== $level['after']) data-testid="changedLevel" @endif>
-                                    <th scope="row">{{ ucfirst($area) }}</th>
-                                    <td>{{ ucfirst($level['now']) }}</td>
-                                    <td>{{ ucfirst($level['after']) }} @if ($level['now'] !== $level['after']) <span class="badge bg-warning-lt">Changed</span>@endif</td>
-                                </tr>
-                            @endforeach
                             @if ($needsAfter !== null)
                                 @php($needsChanged = array_diff($needsNow, $needsAfter) !== [] || array_diff($needsAfter, $needsNow) !== [])
                                 <tr @if ($needsChanged) data-testid="changedNeeds" @endif>
@@ -44,27 +37,8 @@
                     </table>
                 </div>
                 <div class="card-body">
-                    <h3 class="h4">Extra permissions</h3>
-                    @if ($added === [] && $takenAway === [])
-                        <p class="mb-0" data-testid="apartUnchanged">No change.</p>
-                    @else
-                        @if ($added !== [])
-                            <p class="mb-1">Added:</p>
-                            <ul data-testid="apartAdded">
-                                @foreach ($added as $permission)
-                                    <li>{{ $meanings[$permission] ?? $permission }}</li>
-                                @endforeach
-                            </ul>
-                        @endif
-                        @if ($takenAway !== [])
-                            <p class="mb-1">Taken away:</p>
-                            <ul class="mb-0" data-testid="apartTakenAway">
-                                @foreach ($takenAway as $permission)
-                                    <li>{{ $meanings[$permission] ?? $permission }}</li>
-                                @endforeach
-                            </ul>
-                        @endif
-                    @endif
+                    <h3 class="h4 visually-hidden">Permissions</h3>
+                    @include('admin.roles.permissionsChange', ['grid' => $grid, 'gained' => $gained, 'lost' => $lost])
                 </div>
             </section>
         </div>
@@ -97,11 +71,8 @@
         @method('PATCH')
         <x-record-tag :etag="\App\Support\Admin\RecordTags::forForm(request(), null, $role->etag)" />
         <input type="hidden" name="name" value="{{ $name }}">
-        @foreach ($levels as $area => $level)
-            <input type="hidden" name="levels[{{ $area }}]" value="{{ $level['after'] }}">
-        @endforeach
-        @foreach ($apartSent as $permission)
-            <input type="hidden" name="permissionsApart[]" value="{{ $permission }}">
+        @foreach ($sent as $permission)
+            <input type="hidden" name="{{ \App\Support\Admin\Roles\RoleForm::PERMISSIONS }}[]" value="{{ $permission }}">
         @endforeach
         @if ($needsSent !== null)
             <input type="hidden" name="{{ \App\Support\Admin\Roles\RoleNeeds::DRAWN }}" value="1">

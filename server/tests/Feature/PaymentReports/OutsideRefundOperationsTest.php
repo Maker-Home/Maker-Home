@@ -38,9 +38,9 @@ final class OutsideRefundOperationsTest extends PaymentReportsTestCase
         $invoice = $this->ledgerRows->invoice(amounts: [1000]);
         $payer = $this->stored(Person::class)->whereKey($invoice->payer_person_id)->sole();
         $cash = ['method' => 'cash', 'amount' => ['amount' => 600, 'currency' => self::CURRENCY], 'receivedOn' => $this->ledgerRows->day(0)];
-        [, $recorder] = $this->signedIn([Permission::MoneyInvoiceRecordOutsidePayment, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
-        $this->callOperationFromRead('POST', '/api/v1/invoices/'.$invoice->public_id.'/recordOutsidePayment', $cash, [...$recorder, ...$this->key()])->assertStatus(201);
-        $second = (string) $this->callOperationFromRead('POST', '/api/v1/invoices/'.$invoice->public_id.'/recordOutsidePayment', $cash, [...$recorder, ...$this->key()])->assertStatus(201)->json('id');
+        [, $recorder] = $this->signedIn([Permission::MoneyPaymentCreate, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MembersPersonView, Permission::MoneyAccountView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        $this->callOperationFromRead('POST', '/api/v1/invoices/'.$invoice->public_id.'/payments', $cash, [...$recorder, ...$this->key()])->assertStatus(201);
+        $second = (string) $this->callOperationFromRead('POST', '/api/v1/invoices/'.$invoice->public_id.'/payments', $cash, [...$recorder, ...$this->key()])->assertStatus(201)->json('id');
         $this->assertSame(200, $this->app->make(LedgerReader::class)->balance($payer)->inCredit->amount);
         $headers = [...$as, ...$this->key()];
         $body = ['amount' => ['amount' => 600, 'currency' => self::CURRENCY], 'givenBackOn' => $this->ledgerRows->day(0), 'reason' => 'The same cash was recorded twice.'];
@@ -104,7 +104,7 @@ final class OutsideRefundOperationsTest extends PaymentReportsTestCase
         $body = ['amount' => ['amount' => 100, 'currency' => self::CURRENCY], 'givenBackOn' => $this->ledgerRows->day(0), 'reason' => 'Back.'];
         $path = $this->path($paid['payment']->public_id);
 
-        $this->callOperationFromRead('POST', $path, $body, [...$own, ...$this->key()])->assertStatus(403)->assertJsonPath('error.permission', 'money.payment.refund');
+        $this->callOperationFromRead('POST', $path, $body, [...$own, ...$this->key()])->assertStatus(403)->assertJsonPath('error.permission', 'money.refund.create');
         $this->callOperationFromRead('POST', $this->path($this->unknownId()->value), $body, [...$as, ...$this->key()])->assertStatus(404);
         $this->callOperationFromRead('POST', $path, [...$body, 'amount' => ['amount' => 100, 'currency' => 'EUR']], [...$as, ...$this->key()])->assertJsonPath('error.code', 'currencyRefused');
         $this->callOperationFromRead('POST', $path, [...$body, 'givenBackOn' => $this->ledgerRows->day(1)], [...$as, ...$this->key()])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['givenBackOn']]]);
@@ -142,7 +142,7 @@ final class OutsideRefundOperationsTest extends PaymentReportsTestCase
      */
     private function refunder(): array
     {
-        return $this->signedIn([Permission::MoneyPaymentRefund, Permission::MoneyPaymentEdit, Permission::MoneyPaymentRecordOutsideRefund, Permission::MoneyRefundOrderConfirm, Permission::MoneyRefundOrderSettle, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        return $this->signedIn([Permission::MoneyRefundOrderCreate, Permission::MoneyPaymentEdit, Permission::MoneyRefundCreate, Permission::MoneyRefundOrderConfirm, Permission::MoneyRefundOrderSettle, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MembersPersonView, Permission::MoneyAccountView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
     }
 
     /**
@@ -152,6 +152,6 @@ final class OutsideRefundOperationsTest extends PaymentReportsTestCase
      */
     private function path(string $paymentId): string
     {
-        return '/api/v1/payments/'.$paymentId.'/recordOutsideRefund';
+        return '/api/v1/payments/'.$paymentId.'/refunds';
     }
 }

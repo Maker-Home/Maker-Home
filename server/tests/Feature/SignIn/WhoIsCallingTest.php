@@ -7,18 +7,11 @@ namespace Tests\Feature\SignIn;
 use App\Contracts\CallerIdentifier;
 use App\Contracts\People\SignInAddresses;
 use App\Enums\Catalogue\Area;
-use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\CredentialType;
 use App\Models\People\Person;
-use App\Models\Permissions\RoleGrant;
-use App\Services\Permissions\RoleGrantService;
-use App\Services\Permissions\RoleService;
-use App\Support\ActedBy;
 use App\Support\Api\Caller;
-use App\Support\Permissions\AreaLevels;
-use App\Support\Permissions\RoleDefinition;
 use Database\Fixtures\MembershipFixture;
 use Illuminate\Support\Facades\DB;
 use Tests\Feature\IntegrationKeys\IntegrationKeysTestCase;
@@ -47,7 +40,7 @@ final class WhoIsCallingTest extends IntegrationKeysTestCase
         $read->assertJsonPath('personId', $member['person']->public_id)
             ->assertJsonPath('personName', $member['person']->display_name)
             ->assertJsonPath('signInAddress', $this->signInAddressOf($member['person']))
-            ->assertJsonPath('permissionsHeld', [Permission::MembersWebsiteDirectoryView->value, Permission::AccessToolView->value, Permission::MembersPersonReferralView, Permission::MembersReferralCodeEdit->value]);
+            ->assertJsonPath('permissionsHeld', [Permission::AccessToolView->value, Permission::MembersPersonReferralMineView->value, Permission::MembersReferralCodeMineEdit->value, Permission::MembersWebsiteDirectoryView->value]);
         $this->assertNotNull($read->json('signInAddress'));
         $this->assertSame('no-store', $read->headers->get('Cache-Control'));
     }
@@ -76,24 +69,24 @@ final class WhoIsCallingTest extends IntegrationKeysTestCase
 
     public function test_an_admin_reads_every_key_their_roles_give_a_limited_one_among_them_as_the_list_of_their_permissions_lists_them(): void
     {
-        $admin = $this->admin([Area::Members->value => Level::View]);
+        $admin = $this->admin([Permission::MembersPersonView]);
         $this->giveSystemAdminLimitedTo($admin['person'], $this->limitedToAList());
 
         $held = $this->callOperation('GET', self::PATH, headers: $admin['headers'])->assertStatus(200)->json('permissionsHeld');
         $listed = $this->callOperation('GET', '/api/v1/people/'.$admin['personId'].'/permissions?limit=200', headers: $admin['headers'])->assertStatus(200)->json('items');
 
         $this->assertSame(array_column((array) $listed, 'permission'), $held);
-        $this->assertContains(Permission::MembersPersonList->value, $held);
+        $this->assertContains(Permission::MembersPersonView->value, $held);
         $this->assertContains(Permission::MessagesBroadcastSend->value, $held, 'A key held only within a limit is held.');
         $this->assertNotContains(Permission::SystemGlobalAdmin->value, $held, 'A limited holding gives nothing of its role that may not be limited.');
-        $this->assertNotContains(Permission::MembersSignInOwn->value, $held, 'What a relationship to one record gives is not listed.');
+        $this->assertNotContains(Permission::MembersSignInMineView->value, $held, 'What a relationship to one record gives is not listed.');
         $order = array_map(static fn (Permission $permission): string => $permission->value, Permission::cases());
         $this->assertSame(array_values(array_intersect($order, $held)), $held, 'In the catalogue\'s order, each once.');
     }
 
     public function test_with_the_roles_powers_not_live_the_same_keys_are_read_and_said_not_to_count_now(): void
     {
-        $admin = $this->admin([Area::Members->value => Level::View]);
+        $admin = $this->admin([Permission::MembersPersonView]);
         $idle = $this->callers->signedIn($admin['person'], secondFactor: false);
 
         $live = $this->callOperation('GET', self::PATH, headers: $admin['headers'])->assertStatus(200);
@@ -101,12 +94,12 @@ final class WhoIsCallingTest extends IntegrationKeysTestCase
 
         $live->assertJsonPath('rolePowersLive', true);
         $notLive->assertJsonPath('rolePowersLive', false)->assertJsonPath('permissionsHeld', $live->json('permissionsHeld'));
-        $this->assertContains(Permission::MembersPersonList->value, (array) $notLive->json('permissionsHeld'));
+        $this->assertContains(Permission::MembersPersonView->value, (array) $notLive->json('permissionsHeld'));
     }
 
     public function test_a_personal_token_reads_its_person_and_itself_with_the_keys_its_persons_roles_give(): void
     {
-        $admin = $this->admin([Area::Members->value => Level::View]);
+        $admin = $this->admin([Permission::MembersPersonView]);
         $personal = $this->callers->withPersonalToken($admin['person']);
 
         $read = $this->callOperation('GET', self::PATH, headers: $personal['headers'])->assertStatus(200);
@@ -121,7 +114,7 @@ final class WhoIsCallingTest extends IntegrationKeysTestCase
 
     public function test_a_key_alone_is_refused_and_a_key_beside_a_token_reads_the_person_and_nothing_of_the_key(): void
     {
-        $maker = $this->admin(apart: [Permission::SystemCallerAddressState]);
+        $maker = $this->admin([...self::everyPermissionOf([Area::System]), Permission::SystemCallerAddressState]);
         $key = $this->makeKey($maker['headers'], ['system.callerAddress.state'], ['name' => 'Sample frontend']);
         $member = $this->callers->signedIn();
 
@@ -150,8 +143,8 @@ final class WhoIsCallingTest extends IntegrationKeysTestCase
 
     public function test_the_answer_names_nobody_but_the_caller_and_no_role(): void
     {
-        $admin = $this->admin([Area::Members->value => Level::View]);
-        $other = $this->admin([Area::Members->value => Level::Manage]);
+        $admin = $this->admin([Permission::MembersPersonView]);
+        $other = $this->admin(self::everyPermissionOf([Area::Members]));
 
         $read = (string) $this->callOperation('GET', self::PATH, headers: $admin['headers'])->assertStatus(200)->getContent();
 
@@ -163,13 +156,10 @@ final class WhoIsCallingTest extends IntegrationKeysTestCase
 
     public function test_the_read_makes_as_many_statements_for_twenty_roles_as_for_one(): void
     {
-        $admin = $this->admin([Area::Members->value => Level::View]);
+        $admin = $this->admin([Permission::MembersPersonView]);
         $one = $this->statementsOf($admin['headers']);
         for ($n = 1; $n < 20; $n++) {
-            $levels = AreaLevels::everywhere(Level::None)->all();
-            $levels[Area::cases()[$n % count(Area::cases())]->value] = Level::View;
-            $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Role '.$this->ids->next()->value, new AreaLevels($levels), []));
-            $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($admin['person'], $role, null, ActedBy::system()));
+            $this->grantPermissions($admin['person'], array_slice(self::everyPermissionOf([Area::cases()[$n % count(Area::cases())]]), 0, 1));
         }
 
         $twenty = $this->statementsOf($admin['headers']);

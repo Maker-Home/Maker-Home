@@ -4,7 +4,7 @@
     when it was revoked. $phones is the page of listBadgeEnrollments, ten at a time with the pager in the
     foot, a ShownRefusal where it was refused, or null where the caller may not see the badge's phones,
     which draws no card. A working phone's row has Revoke, behind an "are you sure", drawn disabled for a
-    caller who may not revoke a badge ($mayRevokeBadge), with its refusal beside it. The card is the part
+    caller who may not revoke a badge (revokeBadgeEnrollment), with its refusal beside it. The card is the part
     personBadge, drawn empty where there is no card, which Revoke redraws in place
     (ShowPersonAccess::BADGE); the pager redraws both paged cards (ShowPersonAccess::PAGED).
 --}}
@@ -33,7 +33,7 @@
                         </td>
                         <td>
                             @if ($phone->revokedAt === null)
-                                <x-permitted-action :when="$mayRevokeBadge" label="Revoke" testid="revokeBadge" small>
+                                <x-permitted-action operation="revokeBadgeEnrollment" :relationships="$relationships" label="Revoke" testid="revokeBadge" small>
                                     <x-confirm-action :id="'revokeBadge-'.$phone->id" testid="revokeBadge" label="Revoke" confirm="Revoke" small level="3"
                                                       :title="'Revoke the badge on '.$phone->name.'?'"
                                                       :action="route('admin.people.badgeEnrollments.revoke', ['personId' => $person->id, 'badgeEnrollmentId' => $phone->id])"

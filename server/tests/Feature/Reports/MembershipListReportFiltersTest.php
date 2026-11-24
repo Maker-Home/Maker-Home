@@ -18,7 +18,7 @@ use App\Models\People\Person;
 final class MembershipListReportFiltersTest extends ReportsTestCase
 {
     /** What lets the caller filter and sort the list of memberships. */
-    private const array SEES_THE_LIST = [Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersReferralView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView];
+    private const array SEES_THE_LIST = [Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersMembershipView, Permission::MembersPersonView];
 
     public function test_the_memberships_report_keeps_to_the_plan_and_the_household_as_the_list_does(): void
     {

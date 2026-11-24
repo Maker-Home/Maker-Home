@@ -378,7 +378,7 @@ final class TransactionReconciliationTest extends PaymentReportsTestCase
         $this->imported(2700, null);
         $this->list($this->plugin, PaymentTransactionType::Charge, 'CHARGEAPI01', 2700);
         [, $without] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView]);
-        [, $with] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MoneyReconciliationView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView]);
+        [, $with] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MoneyReconciliationView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MoneyAccountView]);
         $body = ['from' => Carbon::parse($this->today())->subDays(6)->format('Y-m-d'), 'to' => $this->today(), 'parameters' => ['pluginId' => $this->plugin->id->value]];
 
         $this->callOperation('POST', '/api/v1/reports/reconciliationDifferences/runs', $body, $without)->assertStatus(403);

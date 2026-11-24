@@ -59,7 +59,6 @@ final readonly class ListDocumentVersions
             'document' => $document,
             'versions' => $versions,
             'cursor' => $cursor,
-            'managesIt' => $this->screen->managesIt($document),
             'back' => $this->screen->backTo($document),
         ])->render());
     }

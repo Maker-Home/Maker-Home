@@ -9,7 +9,6 @@ use App\ApiClient\LedgerInvoiceList;
 use App\ApiClient\LedgerInvoiceState;
 use App\ApiClient\LedgerInvoiceType;
 use App\ApiClient\ListNeighbors;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Services\Admin\OrganizationTime;
 use App\Support\Admin\Lists\BuiltInView;
@@ -23,8 +22,8 @@ use App\Support\Admin\MoneyWords;
  * The list of invoices as it declares itself (docs/design.md ADM-1, PAY-5, listInvoices,
  * readInvoiceNeighbors): where an invoice stands, its type, whether it is overdue and the days it was
  * created in, shown from the start; and the payer, which a person's account page sets. It has no search
- * and no orders, since the operation takes neither. Each filter is shown with `money.account.view`, as
- * the contract says. The days are each the moment it begins in the organization's time zone, to the API
+ * and no orders, since the operation takes neither. Each filter is shown to a person who may call
+ * `readAccount`, which asks the permission the contract shows it with. The days are each the moment it begins in the organization's time zone, to the API
  * and to the report `invoiceList`. Its built-in views: Unpaid, Partially paid and Overdue. It asks the API
  * for a page of the list, and for an invoice's neighbors in it, with the query as the list's reader kept it.
  */
@@ -61,7 +60,7 @@ final readonly class InvoiceList implements NeighborsRead
         foreach (LedgerInvoiceType::cases() as $type) {
             $types[$type->value] = MoneyWords::invoiceType($type);
         }
-        $account = PermissionKey::MoneyAccountView;
+        $account = 'readAccount';
 
         return new ListDeclaration(
             routeName: self::ROUTE,

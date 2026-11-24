@@ -53,7 +53,7 @@ final class CourseCertificationsTest extends CoursesTestCase
         $this->callOperationFromRead('DELETE', '/api/v1/certifications/'.$deleted, headers: $admin)->assertStatus(200);
 
         $this->callOperationFromRead('PATCH', '/api/v1/courses/'.$course, ['name' => 'Not kept', 'grantedCertificationIds' => [$other]], $as)->assertStatus(403)
-            ->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'certifications.certification.manage')
+            ->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'certifications.certification.edit')
             ->assertJsonStructure(['error' => ['fields' => ['grantedCertificationIds']]]);
         $this->assertNotSame('Not kept', $this->stored(Course::class)->where('public_id', $course)->value('name'), 'Nothing of the change is made.');
         $this->callOperationFromRead('PATCH', '/api/v1/courses/'.$course, ['requiredCertificationIds' => [$grants]], $as)->assertStatus(400)

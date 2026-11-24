@@ -6,7 +6,6 @@ namespace App\Http\Controllers\Admin\Events;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\EventRegistration;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\ApiClient\Registrant;
 use App\ApiClient\RegistrationState;
@@ -21,6 +20,7 @@ use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\Lists\Stepping;
 use App\Support\Admin\Lists\Steps;
+use App\Support\Admin\Relationships;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\RedirectResponse;
@@ -31,8 +31,8 @@ use Illuminate\Http\Response;
  * `GET /admin/events/{eventId}`: one event as readEvent answers it, a draft or a private one
  * among them (docs/design.md W-39, W-54, EVT-8, EVT-15), led by what can be done to it now: publish,
  * cancel, edit it, its times, place and how it repeats among its fields, and start a new event from it,
- * each offered only for a state that takes it ({@see EventActions}) and drawn disabled for a person the
- * API does not say may manage events. Below them, everything the server holds for it: its type, its text, its meetings, who
+ * each offered only for a state that takes it ({@see EventActions}) and drawn disabled for a person who may
+ * not make its call. Below them, everything the server holds for it: its type, its text, its meetings, who
  * teaches it ({@see EventInstructorCard}) and, for a class, how they are paid ({@see InstructorPayCard}), its place with the online link, who it is for, how a person comes, its seats and prices, what it asks, a
  * move or a canceling with its reason, and for an event of a run the day the run ends, as the server
  * answers it, and the card of the check-in tablets, from which one is pointed at the event and released
@@ -65,7 +65,7 @@ use Illuminate\Http\Response;
  *
  * The event has one Edit, which holds every field of its own, its times, location and how it repeats, its
  * access, for a class how its instructors are paid, and its links ({@see ShowChangeEvent}); it is enabled
- * for a person who may manage events, set a class's pay ({@see InstructorPayGroup}) or, as the event's
+ * for a person who may call `changeEvent`, set a class's pay ({@see InstructorPayGroup}) or, as the event's
  * answer says, set its links, and its form draws disabled what the person may not change. An event with no meeting yet offers Give it a time, which opens the same Edit.
  * The forms beside it, and why each is a form of its own:
  * - The instructors' Add and Remove: rows, each saved at once, and an add gives a person the class's roster.
@@ -154,7 +154,7 @@ final readonly class ShowEvent
      */
     public function __invoke(Request $request, string $eventId): Response|RedirectResponse
     {
-        $unopened = $this->answers->unlessRoleGives(PermissionKey::EventsEventViewAll, 'Event');
+        $unopened = $this->answers->unlessRoleGives('listManagedEvents', 'Event');
         if ($unopened !== null) {
             return $unopened;
         }
@@ -164,7 +164,8 @@ final readonly class ShowEvent
         }
 
         $steps = $this->stepping->steps($request, EventList::ROUTE, $eventId, 'admin.events.show', 'eventId') ?? Steps::backAlone($this->urls->route(EventList::ROUTE));
-        $registrants = $this->registrants->of($eventId, FormInput::query($request, EventRegistrants::CURSOR));
+        $relationships = Relationships::toEvent($event, $this->person->id());
+        $registrants = $this->registrants->of($eventId, FormInput::query($request, EventRegistrants::CURSOR), $relationships);
         $accessLog = $event->registration === EventRegistration::Here ? $this->accessLog->of($eventId, $request) : null;
         if ($accessLog instanceof RedirectResponse) {
             return $accessLog;
@@ -174,8 +175,9 @@ final readonly class ShowEvent
             'event' => $event,
             'steps' => $steps,
             'actions' => new EventActions($event),
-            'mayManage' => $this->person->holds(PermissionKey::EventsEventManage),
-            'editEnabled' => $this->person->holds(PermissionKey::EventsEventManage) || InstructorPayGroup::mayChange($this->payGroup->ofEvent($event))
+            'relationships' => $relationships,
+            'viewerId' => $this->person->id(),
+            'editEnabled' => $this->person->mayCall('changeEvent') || InstructorPayGroup::mayChange($this->payGroup->ofEvent($event))
                 || $event->yours?->maySetLinks === true,
             'publishKey' => $this->keys->forForm($request, self::PUBLISH_FORM),
             'cancelKey' => $this->keys->forForm($request, self::CANCEL_FORM),

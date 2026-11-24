@@ -483,18 +483,18 @@ final class PaymentsTest extends CheckoutTestCase
     {
         $this->signInAsMember();
         $this->api->answer('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
-        $this->api->answer('POST', $this->person().'/paymentMethodSaves', 201, $this->started(true, 0));
+        $this->api->answer('POST', $this->person().'/paymentMethods/save', 201, $this->started(true, 0));
 
         $this->post('/portal/payments/methodSaves')->assertRedirect('/checkout/'.$this->checkoutId);
 
-        $this->assertSame(['pluginId' => $this->pluginId], CheckoutWayBack::without($this->api->callsTo('POST', $this->person().'/paymentMethodSaves')[0]['body']));
+        $this->assertSame(['pluginId' => $this->pluginId], CheckoutWayBack::without($this->api->callsTo('POST', $this->person().'/paymentMethods/save')[0]['body']));
     }
 
     public function test_the_checkout_page_saving_a_card_leads_to_allows_the_hosts_its_plugin_names(): void
     {
         $this->signInAsMember();
         $this->api->answer('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
-        $this->api->answer('POST', $this->person().'/paymentMethodSaves', 201, $this->started(true, 0, self::fieldsWithHosts()));
+        $this->api->answer('POST', $this->person().'/paymentMethods/save', 201, $this->started(true, 0, self::fieldsWithHosts()));
 
         $this->post('/portal/payments/methodSaves')->assertRedirect('/checkout/'.$this->checkoutId);
 
@@ -505,7 +505,7 @@ final class PaymentsTest extends CheckoutTestCase
     {
         $this->signInAsMember();
         $this->api->answer('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
-        $this->api->answer('POST', $this->person().'/paymentMethodReplacements', 403, A::refusal('reauthenticationNeeded', 'Prove it is you first.'));
+        $this->api->answer('POST', $this->person().'/paymentMethods/replace', 403, A::refusal('reauthenticationNeeded', 'Prove it is you first.'));
         $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
 
         $this->from('/portal/payments')->post('/portal/payments/methodReplacements', ['idempotencyKey' => str_repeat('ef', 16)])->assertRedirect('/portal/payments');
@@ -598,7 +598,7 @@ final class PaymentsTest extends CheckoutTestCase
     {
         $this->signInAsMember();
         $this->api->answer('POST', '/api/v1/checkouts', 201, $this->started(true));
-        $this->api->answer('POST', $this->person().'/paymentMethodSaves', 201, $this->started(true, 0));
+        $this->api->answer('POST', $this->person().'/paymentMethods/save', 201, $this->started(true, 0));
 
         $this->post('/portal/payments/invoices/'.$this->invoiceId.'/checkouts', ['saveMethod' => '1'])->assertRedirect('/checkout/'.$this->checkoutId);
         $this->post('/portal/payments/methodSaves')->assertRedirect('/checkout/'.$this->checkoutId);

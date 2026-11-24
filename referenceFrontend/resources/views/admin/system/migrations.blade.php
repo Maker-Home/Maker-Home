@@ -11,7 +11,7 @@
     where it applied before that was kept, and a dash while it waits; and how its deferred steps stand. A migration with deferred steps
     is followed by a row across the table that holds them, with the cleanup last. Try again is offered on
     a migration whose deferred steps failed, and on no other: drawn disabled, with the kit's sentence,
-    where $mayRetry says the person may not schedule a job. Its refusal ($rowRefusal, for $refusedFor) is
+    where the person may not schedule a job. Its refusal ($rowRefusal, for $refusedFor) is
     drawn in a row under that migration.
 --}}
 @php
@@ -62,7 +62,7 @@
                         </td>
                         <td>
                             @if ($stepsState === 'failed')
-                                <x-permitted-action :when="$mayRetry" label="Try again" :testid="'retry-'.$migration->name" small>
+                                <x-permitted-action operation="scheduleJob" label="Try again" :testid="'retry-'.$migration->name" small>
                                     <form method="post" action="{{ route('admin.system.retry', ['migration' => $migration->name]) }}" data-mh-target="{{ \App\Http\Controllers\Admin\System\ShowSystemStatus::RETRY_TARGET }}">
                                         @csrf
                                         @foreach ($carried as $field => $value)

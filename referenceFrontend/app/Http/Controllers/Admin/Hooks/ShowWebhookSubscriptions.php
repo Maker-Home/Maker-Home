@@ -5,10 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Hooks;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\WebhookSubscriptionList;
 use App\Services\Admin\AdminFeedback;
-use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\IntegrationScreenAnswers;
 use App\Support\Admin\FormInput;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -30,7 +28,6 @@ final readonly class ShowWebhookSubscriptions
      * @param  Factory  $views  Blade.
      * @param  IntegrationScreenAnswers  $answers  A refused read as a page.
      * @param  AdminFeedback  $feedback  What the last form's call said.
-     * @param  CurrentPerson  $permissions  Whether to offer a new subscription.
      * @param  UrlGenerator  $urls  The pages' addresses.
      */
     public function __construct(
@@ -38,7 +35,6 @@ final readonly class ShowWebhookSubscriptions
         private Factory $views,
         private IntegrationScreenAnswers $answers,
         private AdminFeedback $feedback,
-        private CurrentPerson $permissions,
         private UrlGenerator $urls,
     ) {}
 
@@ -58,7 +54,6 @@ final readonly class ShowWebhookSubscriptions
             'subscriptions' => $answer->items,
             'firstPage' => $this->urls->route('admin.webhooks'),
             'nextPage' => $answer->nextCursor === null ? null : $this->urls->route('admin.webhooks', ['cursor' => $answer->nextCursor]),
-            'mayManage' => $this->permissions->holds(PermissionKey::SystemWebhookSubscriptionManage),
             'refusal' => $this->feedback->refusal(),
             'notice' => $this->feedback->notice(),
         ]);

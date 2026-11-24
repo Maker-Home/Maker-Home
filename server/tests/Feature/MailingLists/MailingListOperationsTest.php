@@ -118,7 +118,7 @@ final class MailingListOperationsTest extends MailingListsTestCase
         $list = $this->lists->computed(new PeopleSetChoice(PeopleSetKey::GoodStanding));
         $subscribedList = $this->lists->subscribed();
         $subscribed = $this->lists->subscribedTo($subscribedList);
-        [, $seesPeople] = $this->signedIn([Permission::MessagesMailingListMemberView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $seesPeople] = $this->signedIn([Permission::MessagesMailingListMemberView, Permission::MembersPersonView]);
         [, $seesNobody] = $this->signedIn([Permission::MessagesMailingListMemberView]);
 
         $all = $this->members($list->public_id, $seesPeople);

@@ -4,7 +4,7 @@
     for each type the server offered, in its order, the one shown marked current, each keeping nothing but
     its type; for each type the server held back until the caller confirms it is them, a sentence that
     says so, and no "Nothing yet." where every type asked is held back. Each line is its moment, its sentence (App\Support\Admin\ActivityWords) and, where the admin's
-    page of its record exists and the caller may open it, a link to it. Under the list, Older, where there
+    page of its record exists, a link to it, drawn disabled where the caller may not open it. Under the list, Older, where there
     is a later page, keeping the type. $activity is the page of listPersonActivity, a ShownRefusal where it
     was refused, or null where the caller may not read the person's activity, which draws the kit's sentence for a
     part the person lacks the permission for in the card's place. The card
@@ -54,7 +54,9 @@
                             <div>
                                 {{ ActivityWords::sentence($line, $moments->zone()) }}
                                 @if ($link !== null)
-                                    <a class="ms-1" href="{{ route($link['route'], $link['parameters']) }}" data-testid="activityLink">{{ $link['label'] }}</a>
+                                    <x-permitted-action :operation="$link['operation']" :relationships="$link['relationships']" :label="$link['label']" testid="activityLink" small class="ms-1">
+                                        <a class="ms-1" href="{{ route($link['route'], $link['parameters']) }}" data-testid="activityLink">{{ $link['label'] }}</a>
+                                    </x-permitted-action>
                                 @endif
                             </div>
                         </li>

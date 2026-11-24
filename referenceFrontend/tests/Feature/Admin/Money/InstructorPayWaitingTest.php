@@ -138,7 +138,7 @@ final class InstructorPayWaitingTest extends AdminScreenTestCase
         $path = '/api/v1/instructorEarnings/'.A::id('pay').'/approve';
 
         $this->get('/admin/instructorPay')->assertSee('action="http://localhost/admin/instructorPay/earnings/'.A::id('pay').'/approval" class="d-inline" data-mh-target="waitingList"', false);
-        $again = $this->sendThroughReauthentication('PUT', $path, 200, self::line('pay', ['status' => 'approved']), '/admin/instructorPay', 'PUT',
+        $again = $this->sendThroughReauthentication('POST', $path, 200, self::line('pay', ['status' => 'approved']), '/admin/instructorPay', 'PUT',
             '/admin/instructorPay/earnings/'.A::id('pay').'/approval', ['etag' => self::TAG], 'approveInstructorEarning', ['instructorEarningId' => A::id('pay')]);
 
         $again->assertRedirect('/admin/instructorPay');
@@ -224,7 +224,7 @@ final class InstructorPayWaitingTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::TREASURER);
         $this->api->fallback('GET', self::LIST, 200, A::list([self::line('pay'), self::line('other')]));
-        $this->api->answer('POST', '/api/v1/instructorEarnings/'.A::id('pay').'/approve', 403, A::refusal('permissionMissing', 'You can\'t approve instructor pay.', [], 'money.instructorPay.manage'));
+        $this->api->answer('POST', '/api/v1/instructorEarnings/'.A::id('pay').'/approve', 403, A::refusal('permissionMissing', 'You can\'t approve instructor pay.', [], 'money.instructorEarning.approve'));
 
         $this->from('/admin/instructorPay')->put('/admin/instructorPay/earnings/'.A::id('pay').'/approval', ['etag' => self::TAG])->assertRedirect('/admin/instructorPay');
 

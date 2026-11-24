@@ -10,8 +10,8 @@ use App\Contracts\People\PersonAges;
 use App\Contracts\People\PersonRecords;
 use App\Contracts\PermissionAnswer;
 use App\Contracts\Permissions\KeyPermissions;
+use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\HookName;
-use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Enums\CredentialType;
 use App\Models\People\Person;
@@ -38,7 +38,7 @@ final class PersonChangesTest extends PeopleOperationsTestCase
 {
     public function test_create_person_makes_a_record_with_no_sign_in_and_warns_of_whom_it_looks_like(): void
     {
-        $as = $this->signedIn($this->staff(Level::Edit));
+        $as = $this->signedIn($this->staff(self::everyPermissionOf([Area::Members])));
         $existing = $this->person();
         $body = ['legalName' => $existing->display_name, 'dateOfBirth' => $existing->date_of_birth, 'email' => null, 'phone' => '+1 555 010 0000',
             'postalAddress' => ['lines' => ['1 Sample Street'], 'city' => 'Sample City', 'region' => 'Sample Region', 'postalCode' => '00000', 'country' => 'US'],
@@ -56,7 +56,7 @@ final class PersonChangesTest extends PeopleOperationsTestCase
 
     public function test_create_person_keeps_a_display_name_given_beside_the_legal_name_and_refuses_a_name_of_two_lines(): void
     {
-        $as = $this->signedIn($this->staff(Level::Edit));
+        $as = $this->signedIn($this->staff(self::everyPermissionOf([Area::Members])));
         $legal = 'Sample Legal '.$this->ids->next()->value;
 
         $born = $this->fixture->bornYearsAgo(31)->format('Y-m-d');
@@ -82,13 +82,13 @@ final class PersonChangesTest extends PeopleOperationsTestCase
         }
         $this->callOperation('PATCH', $path, ['legalName' => '  Trimmed Legal  ', 'displayName' => ' Trimmed Shown '], $this->withTagOf($path, $as))->assertStatus(200)
             ->assertJsonPath('legalName', 'Trimmed Legal')->assertJsonPath('displayName', 'Trimmed Shown');
-        $made = $this->callOperation('POST', '/api/v1/people', ['legalName' => ' Made Trimmed '], $this->signedIn($this->staff(Level::Edit)))->assertStatus(201);
+        $made = $this->callOperation('POST', '/api/v1/people', ['legalName' => ' Made Trimmed '], $this->signedIn($this->staff(self::everyPermissionOf([Area::Members]))))->assertStatus(201);
         $this->assertSame(['Made Trimmed', 'Made Trimmed'], [$made->json('person.legalName'), $made->json('person.displayName')]);
     }
 
     public function test_a_repeat_of_create_person_with_the_same_idempotency_key_makes_one_record_and_answers_the_first(): void
     {
-        $as = $this->signedIn($this->staff(Level::Edit));
+        $as = $this->signedIn($this->staff(self::everyPermissionOf([Area::Members])));
         $headers = [...$as, 'Idempotency-Key' => 'createPerson-'.$this->ids->next()->value];
         $body = ['legalName' => 'Sample '.$this->ids->next()->value];
 
@@ -119,7 +119,7 @@ final class PersonChangesTest extends PeopleOperationsTestCase
 
     public function test_create_person_refuses_an_undeclared_field_a_bad_shape_and_a_member(): void
     {
-        $as = $this->signedIn($this->staff(Level::Edit));
+        $as = $this->signedIn($this->staff(self::everyPermissionOf([Area::Members])));
         $member = $this->signedIn($this->person());
         $before = DB::table('people')->count();
 
@@ -160,7 +160,7 @@ final class PersonChangesTest extends PeopleOperationsTestCase
             $other = $this->callOperation('PATCH', '/api/v1/people/'.$subject->public_id, $body, $this->withTagOf('/api/v1/people/'.$subject->public_id, $this->signedIn($caller)))->assertStatus(404);
             $this->assertSame($missing->json(), $other->json(), "For {$case}, another person's record answers as one that does not exist.");
         }
-        $this->callOperation('PATCH', '/api/v1/people/'.$adult->public_id, $body, $this->withTagOf('/api/v1/people/'.$adult->public_id, $this->signedIn($this->staff(Level::Edit))))->assertStatus(200);
+        $this->callOperation('PATCH', '/api/v1/people/'.$adult->public_id, $body, $this->withTagOf('/api/v1/people/'.$adult->public_id, $this->signedIn($this->staff(self::everyPermissionOf([Area::Members])))))->assertStatus(200);
         $this->assertSame([$payer->display_name, $payer->legal_name], [$this->fresh($payer)->display_name, $this->fresh($payer)->legal_name], 'Nobody refused changed a name.');
     }
 
@@ -171,8 +171,8 @@ final class PersonChangesTest extends PeopleOperationsTestCase
         $updates = $this->ids->next();
         $corrects = $this->ids->next();
         $this->app->instance(KeyPermissions::class, new FixedKeyPermissions([
-            $updates->value => [Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersPersonEdit, Permission::MembersPersonSendEmailConfirmationLink],
-            $corrects->value => [Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersPersonEdit, Permission::MembersPersonSendEmailConfirmationLink, Permission::MembersDateOfBirthEdit, Permission::MembersLegalNameEdit],
+            $updates->value => [Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersPersonEdit],
+            $corrects->value => [Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersPersonEdit, Permission::MembersDateOfBirthEdit, Permission::MembersLegalNameEdit],
         ]));
         $this->app->instance(IntegrationKeyVerifier::class, new RecordingKeyVerifier);
         $this->app->forgetInstance(PermissionFunction::class);
@@ -185,11 +185,11 @@ final class PersonChangesTest extends PeopleOperationsTestCase
         };
 
         $refused = $this->callOperation('PATCH', $path, ['legalName' => 'Not Allowed', 'displayName' => 'Not Either'], $this->withTagOf($path, $as($updates)))->assertStatus(403);
-        $this->assertSame(['permissionMissing', 'members.dateOfBirth.edit', 'members.legalName.edit'], [$refused->json('error.code'), $refused->json('error.permission')]);
+        $this->assertSame(['permissionMissing', 'members.legalName.edit'], [$refused->json('error.code'), $refused->json('error.permission')]);
         $this->assertSame([$subject->display_name, $subject->legal_name], [$this->fresh($subject)->display_name, $this->fresh($subject)->legal_name], 'Nothing sent beside it changed.');
         $this->callOperation('PATCH', $path, ['displayName' => 'Shown By Key'], $this->withTagOf($path, $as($updates)))->assertStatus(200)->assertJsonPath('displayName', 'Shown By Key');
         $this->callOperation('PATCH', $path, ['legalName' => 'Corrected Legal'], $this->withTagOf($path, $as($corrects)))->assertStatus(200)->assertJsonPath('legalName', 'Corrected Legal');
-        $this->callOperation('PATCH', $path, ['legalName' => 'Corrected Again'], $this->withTagOf($path, $this->signedIn($this->staff(Level::Edit))))->assertStatus(200)->assertJsonPath('legalName', 'Corrected Again');
+        $this->callOperation('PATCH', $path, ['legalName' => 'Corrected Again'], $this->withTagOf($path, $this->signedIn($this->staff(self::everyPermissionOf([Area::Members])))))->assertStatus(200)->assertJsonPath('legalName', 'Corrected Again');
     }
 
     public function test_update_person_details_refuses_an_empty_change_an_undeclared_field_and_a_change_while_the_import_is_in_charge(): void
@@ -226,7 +226,7 @@ final class PersonChangesTest extends PeopleOperationsTestCase
     {
         $person = $this->person();
         $own = $this->signedIn($person);
-        $admin = $this->signedIn($this->staff(Level::Edit));
+        $admin = $this->signedIn($this->staff(self::everyPermissionOf([Area::Members])));
         $path = '/api/v1/people/'.$person->public_id;
 
         foreach (['email' => ' ', 'phone' => '', 'emergencyContact' => ['name' => ' ', 'phone' => '+1 555 060 0000']] as $field => $value) {
@@ -240,7 +240,7 @@ final class PersonChangesTest extends PeopleOperationsTestCase
 
     public function test_a_date_of_birth_after_today_is_refused_and_today_is_taken(): void
     {
-        $admin = $this->signedIn($this->staff(Level::Edit));
+        $admin = $this->signedIn($this->staff(self::everyPermissionOf([Area::Members])));
         $person = $this->person();
         $today = $this->app->make(PersonAges::class)->today();
         $tomorrow = CarbonImmutable::instance($today)->addDay()->format('Y-m-d');
@@ -256,7 +256,7 @@ final class PersonChangesTest extends PeopleOperationsTestCase
     public function test_nobody_changes_their_own_date_of_birth_whatever_they_hold(): void
     {
         $admin = $this->admin();
-        $this->give($admin, $this->role(['members' => Level::Manage->value]));
+        $this->give($admin, $this->role(self::everyPermissionOf([Area::Members])));
         $before = $this->fresh($admin)->date_of_birth;
 
         $this->callOperation('PUT', '/api/v1/people/'.$admin->public_id.'/dateOfBirth', ['dateOfBirth' => $this->fixture->bornYearsAgo(20)->format('Y-m-d')], $this->withTagOf('/api/v1/people/'.$admin->public_id, $this->signedIn($admin)))
@@ -271,7 +271,7 @@ final class PersonChangesTest extends PeopleOperationsTestCase
         $charged = $this->person();
         $this->app->instance(ContactDetailsCharge::class, new ChargedPeople([$charged->id]));
         $own = $this->signedIn($person);
-        $admin = $this->signedIn($this->staff(Level::Edit));
+        $admin = $this->signedIn($this->staff(self::everyPermissionOf([Area::Members])));
         $path = '/api/v1/people/'.$person->public_id;
         $day = $this->fixture->bornYearsAgo(25)->format('Y-m-d');
 
@@ -305,7 +305,7 @@ final class PersonChangesTest extends PeopleOperationsTestCase
 
     public function test_list_possible_duplicates_lists_whom_a_person_looks_like_by_page(): void
     {
-        $as = $this->signedIn($this->staff(Level::View));
+        $as = $this->signedIn($this->staff([Permission::MembersPersonListView, Permission::MembersPersonView]));
         $person = $this->person();
         $alike = [];
         foreach ([1, 2, 3] as $count) {

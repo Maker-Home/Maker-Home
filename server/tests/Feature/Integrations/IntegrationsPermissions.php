@@ -13,14 +13,18 @@ use App\Support\IncomingWebhooks\IncomingWebhookRow;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\PublicId;
 use App\Support\Refusal;
+use Tests\Support\Permissions\AnswersEachKey;
+use Tests\Support\Permissions\AnswersOneKey;
 
 /**
  * The permission function for the integrations and incoming webhooks tests: the test says which
  * permissions a person holds, and which plugins and stored calls they reach. Anything not said is
  * refused, and no field of a person is shown.
  */
-final class IntegrationsPermissions implements PermissionAnswer
+final class IntegrationsPermissions implements AnswersOneKey, PermissionAnswer
 {
+    use AnswersEachKey;
+
     /** @var array<string, list<Permission>> A person's public id to what they hold. */
     private array $held = [];
 
@@ -56,7 +60,7 @@ final class IntegrationsPermissions implements PermissionAnswer
      * @param  Permission  $permission  What is required.
      */
     #[\Override]
-    public function forOperation(Caller $caller, Permission $permission): true|Refusal
+    public function operationAnswer(Caller $caller, Permission $permission): true|Refusal
     {
         return in_array($permission, $this->held[$caller->personId->value ?? ''] ?? [], true) ? true : StandardRefusals::permissionMissing($permission);
     }
@@ -69,7 +73,7 @@ final class IntegrationsPermissions implements PermissionAnswer
      * @param  object  $record  The record the path named.
      */
     #[\Override]
-    public function forRecord(Caller $caller, Permission $permission, object $record): true|Refusal
+    public function recordAnswer(Caller $caller, Permission $permission, object $record): true|Refusal
     {
         return $this->reaches($caller, $permission, $record) ? true : StandardRefusals::notFound();
     }

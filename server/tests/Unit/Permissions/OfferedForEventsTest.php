@@ -34,6 +34,6 @@ final class OfferedForEventsTest extends TestCase
         };
 
         $this->expectException(\LogicException::class);
-        $permissions->offered(Caller::nobody(), Permission::EventsAttendanceTake, [$record]);
+        $permissions->offered(Caller::nobody(), Permission::EventsEventAttendanceEdit, [$record]);
     }
 }

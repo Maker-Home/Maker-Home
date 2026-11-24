@@ -4,17 +4,17 @@
     with where the case stands; an open case offers Log a contact and Hold, each a form in a modal, Send a
     reminder (where $reminderKey, so not while held) or Release, each an "are you sure" box, for a
     membership's case Extend grace, a form in a modal, and Close, each drawn disabled for a person who may
-    not work cases ($mayWork); Extend grace is drawn disabled too where the case gives no last day of grace,
+    not make the call it makes; Extend grace is drawn disabled too where the case gives no last day of grace,
     since the membership is then not past its last paid day and the API would refuse it. The summary gives
     the payer, what it is for, what it owes, the days overdue from the day it was due, why the charge
     failed, its hold, for a membership's case the last day of its grace with the extension that stands and
-    Remove extension (an "are you sure" box, drawn disabled without $mayWork, its refusal under it), the
+    Remove extension (an "are you sure" box, drawn disabled for a person who may not remove it, its refusal under it), the
     next step, the next retry and when it was closed.
     $messages and $notes are the includes as given, a later page of one, a ShownRefusal where that page
     was refused, or null where the caller may not see them, which draws no card. The messages say when,
     the channel, the notification and its status, then whether the case's link was opened. The notes say
     who wrote each and when, and Contact where it is one; their words are plain text. Where $noteKey, the
-    notes' card holds the form that adds one, its fields and its submit drawn disabled without $mayWork. Then each line the case is about, with its invoice, and
+    notes' card holds the form that adds one, its fields and its submit drawn disabled without $mayAddNote. Then each line the case is about, with its invoice, and
     each charge that tried to pay them.
 
     Every press acts in place (public/assets/parts.js). The page's parts, each drawn always, empty where it
@@ -44,11 +44,11 @@
             @endif
             @if ($open)
                 <x-slot:actions>
-                    <x-permitted-action :when="$mayWork" label="Log a contact" testid="logContact">
+                    <x-permitted-action operation="addRecoveryCaseNote" label="Log a contact" testid="logContact">
                         <a class="btn btn-outline-primary" href="{{ route('admin.recoveryCases.contact', ['recoveryCaseId' => $case->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Money\Recovery\ShowRecoveryCase::HEAD }}" data-testid="logContact">Log a contact</a>
                     </x-permitted-action>
                     @if ($reminderKey !== null)
-                        <x-permitted-action :when="$mayWork" label="Send a reminder" testid="sendReminder">
+                        <x-permitted-action operation="sendRecoveryCaseReminder" label="Send a reminder" testid="sendReminder">
                             <x-confirm-action id="sendReminder" testid="sendReminder" label="Send a reminder" tone="primary"
                                               :title="'Send '.$case->payer->name.' a reminder?'" confirm="Send the reminder"
                                               :action="route('admin.recoveryCases.remind', ['recoveryCaseId' => $case->id])" :target="\App\Http\Controllers\Admin\Money\Recovery\ShowRecoveryCase::HEAD">
@@ -58,11 +58,11 @@
                         </x-permitted-action>
                     @endif
                     @if ($case->hold === null)
-                        <x-permitted-action :when="$mayWork" label="Hold" testid="holdCase">
+                        <x-permitted-action operation="holdRecoveryCase" label="Hold" testid="holdCase">
                             <a class="btn btn-outline-secondary" href="{{ route('admin.recoveryCases.hold', ['recoveryCaseId' => $case->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Money\Recovery\ShowRecoveryCase::HEAD }}" data-testid="holdCase">Hold</a>
                         </x-permitted-action>
                     @else
-                        <x-permitted-action :when="$mayWork" label="Release" testid="releaseHold">
+                        <x-permitted-action operation="releaseRecoveryCase" label="Release" testid="releaseHold">
                             <x-confirm-action id="releaseHold" testid="releaseHold" label="Release" tone="primary" method="delete"
                                               title="Release the hold?" confirm="Release the hold"
                                               :action="route('admin.recoveryCases.release', ['recoveryCaseId' => $case->id])" :target="\App\Http\Controllers\Admin\Money\Recovery\ShowRecoveryCase::HEAD"
@@ -72,11 +72,11 @@
                         </x-permitted-action>
                     @endif
                     @if ($case->type === InvoiceLineType::MembershipTerm)
-                        <x-permitted-action :when="$mayWork && $case->graceEndsOn !== null" label="Extend grace" testid="extendGrace" :words="$mayWork ? RecoveryWords::NOT_IN_GRACE : \App\Support\Kit\NoPermission::WORDS">
+                        <x-permitted-action operation="extendGrace" :when="$case->graceEndsOn !== null" label="Extend grace" testid="extendGrace" :words="$mayExtendGrace ? RecoveryWords::NOT_IN_GRACE : \App\Support\Kit\NoPermission::WORDS">
                             <a class="btn btn-outline-secondary" href="{{ route('admin.recoveryCases.graceExtension', ['recoveryCaseId' => $case->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Money\Recovery\ShowRecoveryCase::HEAD }}" data-testid="extendGrace">Extend grace</a>
                         </x-permitted-action>
                     @endif
-                    <x-permitted-action :when="$mayWork" label="Close" testid="closeCase">
+                    <x-permitted-action operation="closeRecoveryCase" label="Close" testid="closeCase">
                         <a class="btn btn-outline-danger" href="{{ route('admin.recoveryCases.close', ['recoveryCaseId' => $case->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Money\Recovery\ShowRecoveryCase::HEAD }}" data-testid="closeCase">Close</a>
                     </x-permitted-action>
                 </x-slot:actions>
@@ -125,7 +125,7 @@
                             {{ MembershipWords::day($case->graceEndsOn, 'Not in grace') }}
                             @if ($case->graceExtension !== null)
                                 <div class="text-secondary small" data-testid="graceExtension">{{ RecoveryWords::graceExtended($case->graceExtension) }}</div>
-                                <x-permitted-action :when="$mayWork" label="Remove extension" testid="clearGraceExtension" small>
+                                <x-permitted-action operation="clearGraceExtension" label="Remove extension" testid="clearGraceExtension" small>
                                     <x-confirm-action id="clearGraceExtension" testid="clearGraceExtension" label="Remove extension" tone="secondary" method="delete" small
                                                       title="Remove the extension?" confirm="Remove extension"
                                                       :action="route('admin.recoveryCases.clearGraceExtension', ['recoveryCaseId' => $case->id])" :target="\App\Http\Controllers\Admin\Money\Recovery\ShowRecoveryCase::HEAD"
@@ -206,7 +206,7 @@
                         <div class="card-body">
                             @include('admin.shared.formRefusal', ['form' => $noteForm])
                             <form method="post" action="{{ route('admin.recoveryCases.notes', ['recoveryCaseId' => $case->id]) }}" data-testid="noteForm" data-mh-target="{{ \App\Http\Controllers\Admin\Money\Recovery\ShowRecoveryCase::NOTES }}">
-                                <fieldset {{ $mayWork ? '' : 'disabled' }}>
+                                <fieldset {{ $mayAddNote ? '' : 'disabled' }}>
                                     @csrf
                                     <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $noteKey }}">
                                     <input type="hidden" name="form" value="{{ $noteForm }}">
@@ -217,7 +217,7 @@
                                             <span class="form-check-label">I contacted the payer</span>
                                         </label>
                                     </div>
-                                    <x-permitted-action :when="$mayWork" label="Add note" testid="addNote">
+                                    <x-permitted-action operation="addRecoveryCaseNote" label="Add note" testid="addNote">
                                         <button type="submit" class="btn btn-primary" data-testid="addNote">Add note</button>
                                     </x-permitted-action>
                                 </fieldset>

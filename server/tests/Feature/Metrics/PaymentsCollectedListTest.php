@@ -11,7 +11,7 @@ use App\Services\Reports\Money\PaymentsCollectedMetric;
 
 /**
  * The metric of the money collected through listMetrics (docs/design.md REP-1, QUE-1, API-18, P12): it is
- * given only to a caller who holds `money.payment.list`, which no limit narrows, beside `reports.metric.view`, to
+ * given only to a caller who holds `money.payment.view`, which no limit narrows, beside `reports.metric.view`, to
  * an integration key given both, and to a personal token only where its person left it the money area.
  */
 final class PaymentsCollectedListTest extends MetricsTestCase

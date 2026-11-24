@@ -27,7 +27,7 @@
     <x-tab-panel>
         @inject('access', 'App\Services\Admin\CurrentPerson')
         <x-tabs label="Outgoing webhooks" nested :tabs="['admin.webhooks' => 'Webhooks', 'admin.webhookDeliveries' => 'Deliveries']" class="mb-3"
-                :disabled="\App\Support\Kit\NoPermission::tabs(['admin.webhooks' => \App\ApiClient\PermissionKey::SystemWebhookSubscriptionView, 'admin.webhookDeliveries' => \App\ApiClient\PermissionKey::SystemWebhookDeliveryView], $access->holds(...))" />
+                :disabled="array_map(static fn (string $operation): string => \App\Support\Kit\NoPermission::WORDS, array_filter(['admin.webhooks' => 'listWebhookSubscriptions', 'admin.webhookDeliveries' => 'listWebhookDeliveries'], static fn (string $operation): bool => ! $access->mayCall($operation)))" />
 
         <div id="{{ \App\Support\Admin\Lists\ListBar::ELSEWHERE }}" data-mh-part>
             @foreach ($bar->setElsewhere as $webhook)

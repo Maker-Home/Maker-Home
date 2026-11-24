@@ -50,7 +50,7 @@ final class JoinRecordTagsTest extends JoinTestCase
         $this->keepPurchase();
         $drawn = $this->purchase('open', [], 0);
         $this->api->answer('GET', $this->purchaseApi(), 200, $drawn);
-        $this->api->answer('POST', $this->purchaseApi().'/completion', 412, A::refusal('changedSinceRead', self::CHANGED));
+        $this->api->answer('POST', $this->purchaseApi().'/complete', 412, A::refusal('changedSinceRead', self::CHANGED));
         $this->api->answer('GET', $this->purchaseApi(), 200, [...$this->purchase('open', [], 0), 'etag' => self::WITH_CODE]);
 
         $form = (string) $this->get($this->purchasePath())->assertOk()->getContent();
@@ -58,7 +58,7 @@ final class JoinRecordTagsTest extends JoinTestCase
         $again = (string) $this->get($this->purchasePath())->assertOk()->getContent();
 
         $this->assertStringContainsString('<input type="hidden" name="etag" value="'.e($drawn['etag']).'">', $this->part($form, 'joinPay'));
-        $headers = $this->api->callsTo('POST', $this->purchaseApi().'/completion')[0]['headers'];
+        $headers = $this->api->callsTo('POST', $this->purchaseApi().'/complete')[0]['headers'];
         $this->assertSame([$drawn['etag'], str_repeat('cd', 16)], [$headers['If-Match'] ?? null, $headers['Idempotency-Key'] ?? null]);
         $this->assertStringContainsString(self::CHANGED, $again);
         $this->assertStringContainsString('Finish joining</button>', $again, 'The page is drawn again from the purchase as it stands.');

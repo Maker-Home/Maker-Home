@@ -236,8 +236,8 @@ final class MembershipActivityTest extends MembershipsTestCase
         $person = $this->people->person();
         $this->paid($person, $this->fixture->plan(), -60, -30);
         // A role gives every permission of its level in an area, so the callers are keys given these alone.
-        $without = $this->key([Permission::MembersActivityView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
-        $with = $this->key([Permission::MembersActivityView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView]);
+        $without = $this->key([Permission::MembersActivityView, Permission::MembersPersonView]);
+        $with = $this->key([Permission::MembersActivityView, Permission::MembersPersonView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView]);
 
         $refused = $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/activity?types=membership', headers: $without);
         $shown = $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/activity?types=membership', headers: $with);

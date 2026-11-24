@@ -60,7 +60,7 @@ final class AgreementOperationsTest extends AgreementsTestCase
         $other = $this->app->make(DocumentFixture::class)->document();
         [, $member] = $this->signedIn();
         [, $viewAll] = $this->signedIn([Permission::MessagesDocumentView]);
-        $key = KeysAlone::headers(KeysAlone::make($this->app, $this->people, [Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]));
+        $key = KeysAlone::headers(KeysAlone::make($this->app, $this->people, [Permission::MembersPersonView]));
 
         foreach ([[], $member, $key] as $headers) {
             $list = $this->callOperation('GET', "/api/v1/documents/{$agreement->public_id}/versions", headers: $headers)->assertStatus(200);
@@ -122,7 +122,7 @@ final class AgreementOperationsTest extends AgreementsTestCase
         $this->callOperation('DELETE', "/api/v1/documents/{$plain->public_id}", headers: $this->withTagOf("/api/v1/documents/{$plain->public_id}", $as))->assertStatus(200);
 
         $this->assertNull($this->book->find($plain->public_id), 'A retired agreement is offered to nobody to sign.');
-        [, $viewer] = $this->signedIn([Permission::MembersAgreementSignatureView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $viewer] = $this->signedIn([Permission::MembersAgreementSignatureView, Permission::MembersPersonView]);
         $signed = collect((array) $this->callOperation('GET', "/api/v1/people/{$signer->public_id}/agreements?limit=200", headers: $viewer)->assertStatus(200)->json('items'))->firstWhere('documentId', $plain->public_id);
         $this->assertIsArray($signed, 'What a person signed stays on their record.');
         $this->assertCount(1, $signed['signatures']);

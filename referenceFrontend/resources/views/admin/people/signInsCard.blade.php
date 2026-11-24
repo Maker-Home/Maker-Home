@@ -10,7 +10,7 @@
     "are you sure" box, and Sign out everywhere act in place and redraw the card (ShowPerson::SIGN_INS),
     with a refusal of any of them drawn at the top of the card in the API's words. None signs this browser
     out. Signing out everywhere leaves the person's personal tokens working, which a line of its own says
-    above them. For a caller who may not end a person's sign-ins ($mayRevokeSignIns), or where the API
+    above them. For a caller who may not end a person's sign-ins (endAllSignInSessions), or where the API
     answers that the caller is not shown them, nothing was read ($signIns null) and the card is its title and Sign out
     everywhere drawn disabled, and nothing of the person's sign-ins. On the caller's own record
     ($ownRecord) the card says so and leads to their own sign-ins, so an admin never signs this browser out
@@ -28,7 +28,7 @@
             <h2 class="card-title" id="signInsTitle">Sign-ins and tokens</h2>
             @if (! $ownRecord)
                 <div class="card-actions">
-                    <x-permitted-action :when="$mayRevokeSignIns && $signIns !== null" label="Sign out everywhere" testid="endAllSignIns" small>
+                    <x-permitted-action operation="endAllSignInSessions" :when="$signIns !== null" label="Sign out everywhere" testid="endAllSignIns" small>
                         <x-confirm-action id="endAllSignIns" testid="endAllSignIns" small label="Sign out everywhere" confirm="Sign out everywhere" :level="3"
                                           :title="'Sign '.$person->displayName.' out everywhere?'"
                                           :action="route('admin.sessions.personEndAll', ['personId' => $person->id])" method="delete"

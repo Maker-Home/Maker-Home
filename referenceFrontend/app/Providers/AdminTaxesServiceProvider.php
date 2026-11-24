@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
-use App\ApiClient\PermissionKey;
 use App\Support\Admin\AdminMenu;
 use App\Support\Admin\AdminMenuEntry;
 use App\Support\Admin\AdminMenuGroup;
@@ -32,7 +31,7 @@ final class AdminTaxesServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('Tax rates', 'admin.taxes.index', 40, PermissionKey::MoneyTaxTableView))->in(AdminMenuGroup::SetUp));
+            $menu->add((new AdminMenuEntry('Tax rates', 'admin.taxes.index', 40, 'readTaxTable'))->in(AdminMenuGroup::SetUp));
         });
     }
 

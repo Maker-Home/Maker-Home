@@ -68,7 +68,8 @@ final class TypeWordAllowlist
     }
 
     /**
-     * Whether a line of a file holds the old word where nothing above allows it.
+     * Whether a line of a file holds the old word where nothing above allows it, as a word or a piece of one, and
+     * not as letters that run across a boundary of camel case.
      *
      * @param  string  $line  The line's text.
      */
@@ -78,6 +79,15 @@ final class TypeWordAllowlist
             return false;
         }
 
-        return stripos((string) preg_replace(self::ANYWHERE, '', $line), self::WORD) !== false;
+        $line = (string) preg_replace(self::ANYWHERE, '', $line);
+        preg_match_all('/'.self::WORD.'/i', $line, $found, PREG_OFFSET_CAPTURE);
+        foreach ($found[0] as [$letters]) {
+            // Letters that run across a boundary of camel case are two words, as `CheckInDelete` is.
+            if (preg_match('/[a-z][A-Z]/', $letters) !== 1) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

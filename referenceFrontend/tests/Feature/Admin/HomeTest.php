@@ -59,7 +59,7 @@ final class HomeTest extends AdminTestCase
 
     public function test_a_shortcut_works_with_its_permission_and_is_drawn_disabled_without_it(): void
     {
-        $this->holding(PermissionKey::MembersPersonList);
+        $this->holding(PermissionKey::MembersPersonIdentify, PermissionKey::MembersPersonListView);
         $this->api->answer('GET', '/api/v1/queues', 200, self::page([]));
 
         $document = HTMLDocument::createFromString((string) $this->get('/admin')->assertOk()->getContent(), LIBXML_NOERROR);
@@ -78,7 +78,7 @@ final class HomeTest extends AdminTestCase
 
     public function test_add_a_person_and_add_an_event_open_their_forms_in_a_modal_as_their_lists_do(): void
     {
-        $this->holding(PermissionKey::MembersPersonCreate, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
+        $this->holding(PermissionKey::MembersPersonCreate, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
         $this->api->answer('GET', '/api/v1/queues', 200, self::page([]));
 
         $document = HTMLDocument::createFromString((string) $this->get('/admin')->assertOk()->getContent(), LIBXML_NOERROR);
@@ -97,7 +97,7 @@ final class HomeTest extends AdminTestCase
     {
         // Late in the evening in the organization's zone, when it is already tomorrow in UTC.
         $this->travelTo(CarbonImmutable::parse('today 23:30', self::ZONE));
-        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
+        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
         $this->api->answer('GET', '/api/v1/queues', 200, self::page([]));
         $today = CarbonImmutable::now(self::ZONE)->format('Y-m-d');
 
@@ -368,7 +368,7 @@ final class HomeTest extends AdminTestCase
         $this->holding(
             PermissionKey::MembersPersonIdentify, PermissionKey::MembersPersonListView, PermissionKey::MembersMembershipView, PermissionKey::MembersReferralView, PermissionKey::MembersPlanView,
             PermissionKey::SystemRoleView, PermissionKey::SystemRoleMineView, PermissionKey::SystemQueueEdit, PermissionKey::SystemQueueView, PermissionKey::SystemClientView, PermissionKey::SystemJobView, PermissionKey::SystemScheduledJobView,
-            PermissionKey::SystemLogEntryView, PermissionKey::SystemAuditEntryView, PermissionKey::SystemPluginFaultView, PermissionKey::SystemPluginSettingView,
+            PermissionKey::SystemLogEntryView, PermissionKey::SystemAuditEntryView, PermissionKey::SystemPluginView, PermissionKey::SystemPluginFaultView, PermissionKey::SystemPluginSettingView,
         );
         $this->api->answer('GET', '/api/v1/queues', 200, self::page([]));
         // The home's cards for the plugins and the failed jobs, which two of these permissions draw.
@@ -393,7 +393,7 @@ final class HomeTest extends AdminTestCase
 
     public function test_when_the_api_will_not_say_who_the_person_is_every_entry_that_asks_a_permission_is_disabled(): void
     {
-        $this->holding(PermissionKey::MembersPersonList);
+        $this->holding(PermissionKey::MembersPersonIdentify, PermissionKey::MembersPersonListView);
         $this->api->always('GET', '/api/v1/tokens/current', 403, self::refusal('permissionMissing', 'You may not do that.'));
         $this->api->answer('GET', '/api/v1/queues', 200, self::page([]));
 

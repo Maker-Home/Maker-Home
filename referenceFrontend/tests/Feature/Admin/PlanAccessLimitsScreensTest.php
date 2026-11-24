@@ -427,7 +427,7 @@ final class PlanAccessLimitsScreensTest extends AdminTestCase
 
     public function test_a_new_plans_areas_are_drawn_disabled_for_who_may_not_see_areas_and_never_sent(): void
     {
-        $this->holding(PermissionKey::MoneyPlanManage);
+        $this->holding(PermissionKey::MembersPlanCreate, PermissionKey::MembersPlanEdit);
         $this->api->answer('POST', '/api/v1/plans', 201, self::plan(self::PLAN));
 
         $html = (string) $this->get('/admin/plans/new')->assertOk()->getContent();

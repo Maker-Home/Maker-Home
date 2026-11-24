@@ -19,7 +19,8 @@ final class ListRateLimitHitsTest extends RateLimitsTestCase
     {
         $this->freezeSecond();
         [$adminId, $as] = $this->person();
-        $this->permissions->hold($adminId, Permission::SystemRateLimitView);
+        $this->permissions->hold($adminId, Permission::SystemBlockedAddressView);
+        $this->permissions->hold($adminId, Permission::SystemSecurityEventView);
         $events = $this->app->make(SecurityEvents::class);
         $subject = 'signInAddress:'.$this->ids->next()->value;
         $events->countOverLimit(RateLimitClass::SignIn, CountedBy::Target, $subject, now()->addSeconds(40));
@@ -42,7 +43,8 @@ final class ListRateLimitHitsTest extends RateLimitsTestCase
     public function test_an_undeclared_input_field_is_refused(): void
     {
         [$adminId, $as] = $this->person();
-        $this->permissions->hold($adminId, Permission::SystemRateLimitView);
+        $this->permissions->hold($adminId, Permission::SystemBlockedAddressView);
+        $this->permissions->hold($adminId, Permission::SystemSecurityEventView);
 
         $this->callOperation('GET', '/api/v1/rateLimitHits?subject=x', headers: $as)
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['subject']]]);

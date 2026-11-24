@@ -9,7 +9,6 @@ use App\ApiClient\CalendarEventList;
 use App\ApiClient\EventAudience;
 use App\ApiClient\EventState;
 use App\ApiClient\ListNeighbors;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Support\Admin\Events\EventStates;
 use App\Support\Admin\Events\EventWords;
@@ -84,7 +83,7 @@ final readonly class EventList implements NeighborsRead
                 ListFilter::record('courseId', 'Course', CourseChoices::class),
                 ListFilter::record('areaId', 'Area', AreaChoices::class),
                 ListFilter::yesOrNo('needsTeacher', 'Needs a teacher'),
-                ListFilter::record(self::RUN, 'One run', null, PermissionKey::EventsEventViewAll)->setElsewhere(),
+                ListFilter::record(self::RUN, 'One run', null, 'listManagedEvents')->setElsewhere(),
             ],
             views: [
                 new BuiltInView('Drafts', ['state' => EventState::Draft->value]),

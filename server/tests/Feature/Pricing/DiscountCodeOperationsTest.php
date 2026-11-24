@@ -241,7 +241,7 @@ final class DiscountCodeOperationsTest extends PricingTestCase
         $this->callOperation('GET', "{$path}?counts=false", headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['counts']]]);
         $this->callOperation('GET', "{$path}?cursor=notOneThisListGave", headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['cursor']]]);
         $this->callOperation('GET', $path)->assertStatus(401);
-        $this->callOperation('GET', $path, headers: $other)->assertStatus(403)->assertJsonPath('error.permission', 'money.discountCode.view');
+        $this->callOperation('GET', $path, headers: $other)->assertStatus(403)->assertJsonPath('error.permission', 'money.discountCodeClaim.view');
     }
 
     public function test_an_admin_releases_a_claim_with_a_recent_reauthentication_and_its_use_is_free_again(): void
@@ -255,22 +255,22 @@ final class DiscountCodeOperationsTest extends PricingTestCase
         [, $viewer] = $this->signedIn([Permission::MoneyDiscountCodeView, Permission::MoneyDiscountCodeClaimView]);
         $path = '/api/v1/discountCodeClaims/'.$claim->public_id;
 
-        $this->callOperationFromRead('POST', $path, headers: $viewer)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperationFromRead('DELETE', $path, headers: $viewer)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->reauthentications->given = false;
-        $this->callOperationFromRead('POST', $path, headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
+        $this->callOperationFromRead('DELETE', $path, headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
         $this->reauthentications->given = true;
         $this->callOperationFromRead('DELETE', '/api/v1/discountCodeClaims/'.$this->unknownId()->value, headers: $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        $this->callOperationFromRead('POST', $path, ['reason' => 'Stuck'], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['reason']]]);
+        $this->callOperationFromRead('DELETE', $path, ['reason' => 'Stuck'], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['reason']]]);
         $this->assertNull($this->stored(DiscountRedemption::class)->whereKey($claim->id)->firstOrFail()->released_at);
 
-        $released = $this->callOperationFromRead('POST', $path, headers: $as)->assertStatus(200)->assertHeader('Cache-Control', 'no-store');
+        $released = $this->callOperationFromRead('DELETE', $path, headers: $as)->assertStatus(200)->assertHeader('Cache-Control', 'no-store');
 
         $released->assertJsonPath('id', $claim->public_id)->assertJsonPath('discountCodeId', $code->public_id)->assertJsonPath('payerId', $payer->public_id)->assertJsonPath('counts', false);
         $this->assertIsString($released->json('releasedAt'));
         $entry = DB::table('audit_entries')->where('record_type', 'discountRedemption')->where('record_public_id', $claim->public_id)->where('action', 'updated')->sole();
         $this->assertSame([$admin->public_id, 'releaseDiscountCodeClaim'], [$entry->actor_person_id, $entry->operation_id]);
         $this->callOperation('GET', '/api/v1/discountCodes/'.$code->public_id, headers: $as)->assertJsonPath('uses', 0)->assertJsonPath('claims', []);
-        $this->callOperationFromRead('POST', $path, headers: $as)->assertStatus(200)->assertJsonPath('releasedAt', $released->json('releasedAt'));
+        $this->callOperationFromRead('DELETE', $path, headers: $as)->assertStatus(200)->assertJsonPath('releasedAt', $released->json('releasedAt'));
         $this->assertNotInstanceOf(Refusal::class, DB::transaction(fn (): object => $redemptions->claim($code->code, $this->people->person(), $this->order(), $this->fixture->day(0))));
     }
 

@@ -64,7 +64,7 @@ final class TeachingTimeTest extends PortalTestCase
         $event = C::event(self::CLASS_WORD, 'Woodshop basics', $starts, [
             'etag' => '"r502ef5f692655682e655f5aeb538d443"',
             'priceFor' => 'member',
-            'yours' => ['registration' => null, 'mayRegister' => false, 'missing' => null, 'toSign' => [], 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayTakeAttendance' => true, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'maySetLinks' => false],
+            'yours' => ['registration' => null, 'mayRegister' => false, 'missing' => null, 'toSign' => [], 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayTakeAttendance' => true, 'maySubmitAttendance' => true, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'maySetLinks' => false],
             'instructors' => [['id' => $this->personId, 'etag' => '"r48be27a9c9dc1bc0380033915771ab70"', 'name' => 'Sample Member', 'hasPhoto' => false]],
             'registeredCount' => 0,
         ], $meetings);
@@ -216,11 +216,11 @@ final class TeachingTimeTest extends PortalTestCase
         $meeting = A::id(self::CLASS_WORD.'m0');
         foreach (['start' => ['18:02', null], 'end' => ['18:02', '20:05']] as $press => [$started, $stopped]) {
             $path = '/api/v1/eventMeetings/'.$meeting.'/timeEntries/'.$this->personId.'/'.$press;
-            $this->api->answer('PUT', $path, 200, $this->entry($this->personId, self::CLASS_WORD.'m0', $started, $stopped));
+            $this->api->answer('POST', $path, 200, $this->entry($this->personId, self::CLASS_WORD.'m0', $started, $stopped));
 
             $this->from(self::card())->put(self::card().'/'.$press)->assertRedirect(self::card());
 
-            $this->assertCount(1, $this->api->callsTo('PUT', $path), $press);
+            $this->assertCount(1, $this->api->callsTo('POST', $path), $press);
         }
     }
 

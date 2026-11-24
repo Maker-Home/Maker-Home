@@ -259,7 +259,8 @@ final class RoleLimitsScreensTest extends AdminScreenTestCase
         $this->api->answer('PATCH', '/api/v1/people/'.$personId.'/givenRoles/'.$holdingId, 200, $limited);
         $this->personHolds($personId, [$limited]);
         $this->api->answer('GET', '/api/v1/people/'.$personId.'/permissions', 200, A::list([]));
-        $this->api->answer('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
+        $this->api->fallback('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
+        $this->api->fallback('GET', '/api/v1/roles', 200, A::list([]));
         $this->api->answer('GET', '/api/v1/areas', 200, A::list([PlaceScreensTest::area('loft', 'Quarry loft')]));
 
         $this->call('PATCH', '/admin/roles/people/'.$personId.'/'.$holdingId, ['limit' => 'area:'.A::id('loft'), 'limitShown' => '', 'endsAt' => '', 'endsAtShown' => '', 'etag' => self::TAG], [], [], InPlace::fromModal($page))
@@ -476,7 +477,8 @@ final class RoleLimitsScreensTest extends AdminScreenTestCase
         $personId = A::id('sam');
         $this->personHolds($personId, [self::holding('holding', ['type' => 'area', 'recordId' => A::id('loft')])]);
         $this->api->answer('GET', '/api/v1/people/'.$personId.'/permissions', 200, A::list([]));
-        $this->api->answer('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
+        $this->api->fallback('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
+        $this->api->fallback('GET', '/api/v1/roles', 200, A::list([]));
         $this->api->answer('GET', '/api/v1/areas', 200, A::list([PlaceScreensTest::area('loft', 'Quarry loft')]));
 
         $page = $this->get('/admin/roles/people/'.$personId)->assertOk();
@@ -498,7 +500,8 @@ final class RoleLimitsScreensTest extends AdminScreenTestCase
             self::holding('fourth', null),
         ]);
         $this->api->answer('GET', '/api/v1/people/'.$personId.'/permissions', 200, A::list([]));
-        $this->api->answer('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
+        $this->api->fallback('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
+        $this->api->fallback('GET', '/api/v1/roles', 200, A::list([]));
         $this->api->answer('GET', '/api/v1/areas', 200, A::list([PlaceScreensTest::area('loft', 'Quarry loft')]));
         $this->api->answer('GET', '/api/v1/courses', 200, A::list([CourseAnswers::course('binding', ['name' => 'Bookbinding basics'])]));
 
@@ -519,7 +522,8 @@ final class RoleLimitsScreensTest extends AdminScreenTestCase
         $personId = A::id('sam');
         $this->personHolds($personId, [self::holding('holding', null)]);
         $this->api->answer('GET', '/api/v1/people/'.$personId.'/permissions', 200, A::list([]));
-        $this->api->answer('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
+        $this->api->fallback('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
+        $this->api->fallback('GET', '/api/v1/roles', 200, A::list([]));
 
         $html = (string) $this->get('/admin/roles/people/'.$personId)->assertOk()->getContent();
 

@@ -8,7 +8,7 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Support\Api\FileBodyRequest;
 use App\Support\Refusal;
 use Illuminate\Http\Request;
-use Tests\Support\Api\Operations\SamplePictureRequest;
+use Tests\Support\Api\People\SamplePictureRequest;
 use Tests\TestCase;
 
 /**

@@ -20,7 +20,7 @@ use Tests\Support\InPlace;
 final class ReferralsScreensTest extends AdminScreenTestCase
 {
     /** The permission that lists every referral. */
-    private const string LIST = 'members.membership.list';
+    private const array LIST = ['members.referral.view'];
 
     /**
      * A referral as an admin reads it.
@@ -38,7 +38,7 @@ final class ReferralsScreensTest extends AdminScreenTestCase
 
     public function test_each_row_shows_both_people_the_day_the_status_each_detail_and_each_reward(): void
     {
-        $this->signInHolding([self::LIST]);
+        $this->signInHolding([...self::LIST]);
         $details = ['lapsed' => 'Lapsed', 'ended' => 'Ended', 'refunded' => 'Refunded', 'notCharged' => 'Nothing charged', 'samePlan' => 'Same household or plan',
             'referrerNotRenewing' => 'Referrer not renewing', 'referrerNotMember' => 'Referrer not a member'];
         $rows = [
@@ -67,7 +67,7 @@ final class ReferralsScreensTest extends AdminScreenTestCase
 
     public function test_a_status_chip_and_the_member_filter_are_sent_and_redraw_the_list_in_place_with_its_pages(): void
     {
-        $this->signInHolding([self::LIST]);
+        $this->signInHolding([...self::LIST]);
         $this->api->answer('GET', '/api/v1/referrals', 200, A::list([self::referral('pending', ['status' => 'pending'])], 'moreReferrals'));
 
         $html = (string) $this->get('/admin/referrals?status=pending&referrerId='.A::id('referrer'), InPlace::read(ListReferrals::LIST))->assertOk()->getContent();
@@ -86,7 +86,7 @@ final class ReferralsScreensTest extends AdminScreenTestCase
     public function test_the_entry_is_drawn_disabled_for_a_person_who_may_not_list_every_membership(): void
     {
         $this->signInHolding(['members.person.identify', 'members.personList.view']);
-        $this->api->answer('GET', '/api/v1/referrals', 403, A::refusal('permissionMissing', 'You may not list memberships.', [], self::LIST));
+        $this->api->answer('GET', '/api/v1/referrals', 403, A::refusal('permissionMissing', 'You may not list memberships.', [], 'members.referral.view'));
 
         $page = $this->get('/admin/referrals');
 

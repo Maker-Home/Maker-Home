@@ -1,7 +1,7 @@
 {{--
     The rows of a discount code's claims, for its page and the page of every claim: $claims the claims,
     $discountCodeId the code's id, and a claim that counts offers Release, an "are you sure" box, drawn
-    disabled where the person may not manage codes ($mayManage); releasing asks a reauthentication. The order reads its type beside its reference, and links
+    disabled where the person may not release a claim; releasing asks a reauthentication. The order reads its type beside its reference, and links
     nowhere. A purchase's buyer not yet on record has no payer until the purchase is completed.
 
     Release acts in place (public/assets/parts.js), behind its "are you sure", and redraws the parts of the
@@ -38,7 +38,7 @@
         </td>
         <td>
             @if ($claim->counts)
-                <x-permitted-action :when="$mayManage" label="Release" testid="releaseClaim" small>
+                <x-permitted-action operation="releaseDiscountCodeClaim" label="Release" testid="releaseClaim" small>
                     @if ($everyClaim)
                         <x-confirm-action :id="'release'.$claim->id" testid="releaseClaim" label="Release" small
                                           title="Release this use?" confirm="Release"

@@ -9,8 +9,8 @@ use App\Services\Permissions\PeopleMemo;
 use App\Support\Api\Caller;
 use Illuminate\Contracts\Container\Container;
 use Illuminate\Http\Request;
-use Tests\Support\Api\Operations\ChangeSampleRequest;
-use Tests\Support\Api\Operations\RunAgainAnswer;
+use Tests\Support\Api\People\ChangeSampleRequest;
+use Tests\Support\Api\People\RunAgainAnswer;
 
 /**
  * An operation that exists only in the tests: each try asks the memo of the people the permission function

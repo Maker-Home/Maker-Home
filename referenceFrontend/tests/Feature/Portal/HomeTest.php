@@ -173,20 +173,20 @@ final class HomeTest extends PortalTestCase
     public function test_keeping_from_the_home_sends_it_and_comes_back_to_the_home(): void
     {
         $this->signInAsMember([], [self::membershipAnswer('good')]);
-        $path = '/api/v1/memberships/'.A::id('membershipgood').'/cancellation';
-        $this->api->answer('DELETE', $path, 200, self::membershipAnswer('good'));
+        $path = '/api/v1/memberships/'.A::id('membershipgood').'/reactivate';
+        $this->api->answer('POST', $path, 200, self::membershipAnswer('good'));
 
         $this->delete('/portal/memberships/'.A::id('membershipgood').'/cancellation', ['etag' => '"rTestTag"', 'from' => 'home'])->assertStatus(303)->assertRedirect('/portal');
 
-        $this->assertCount(1, $this->api->callsTo('DELETE', $path));
+        $this->assertCount(1, $this->api->callsTo('POST', $path));
         $this->get('/portal')->assertSeeText('Your membership is kept. It renews as before.');
     }
 
     public function test_keep_membership_acts_in_place_redrawing_the_membership_card_and_saying_so(): void
     {
         $this->signInAsMember([], [['endsOn' => self::day('+20 days'), 'canceledAt' => A::MOMENT] + self::membershipAnswer('good')]);
-        $path = '/api/v1/memberships/'.A::id('membershipgood').'/cancellation';
-        $this->api->answer('DELETE', $path, 200, self::membershipAnswer('good'));
+        $path = '/api/v1/memberships/'.A::id('membershipgood').'/reactivate';
+        $this->api->answer('POST', $path, 200, self::membershipAnswer('good'));
 
         $this->call('DELETE', '/portal/memberships/'.A::id('membershipgood').'/cancellation', ['etag' => '"rTestTag"', 'from' => 'home'], [], [], InPlace::pressed(ShowHome::STANDING, url('/portal')))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url('/portal'));
@@ -230,7 +230,7 @@ final class HomeTest extends PortalTestCase
     {
         $this->signInAsMember([], [self::membershipAnswer('good')]);
         $path = '/api/v1/eventRegistrations/'.A::id('missed').'/acknowledgeNoShow';
-        $this->api->answer('PUT', $path, 200, self::missedRegistration());
+        $this->api->answer('POST', $path, 200, self::missedRegistration());
 
         $this->put('/portal/noShows/'.A::id('missed').'/acknowledgment', ['etag' => '"rTestTag"'])->assertStatus(303)->assertRedirect('/portal');
         $this->get('/portal')->assertOk()->assertSee('data-testid="done">You acknowledged the missed class.</div>', false);
@@ -238,7 +238,7 @@ final class HomeTest extends PortalTestCase
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url('/portal'));
         $html = (string) $this->get('/portal', InPlace::read(ShowHome::TO_FINISH))->assertOk()->getContent();
 
-        $this->assertCount(2, $this->api->callsTo('PUT', $path));
+        $this->assertCount(2, $this->api->callsTo('POST', $path));
         $this->assertStringNotContainsString('data-testid="noShowWarning"', InPlace::part($html, ShowHome::TO_FINISH));
         $this->assertStringContainsString('data-mh-notice data-testid="done">You acknowledged the missed class.</div>', $html);
     }
@@ -390,7 +390,7 @@ final class HomeTest extends PortalTestCase
 
     public function test_a_person_with_a_role_is_shown_the_switch_in_the_header_and_first_in_the_menu(): void
     {
-        $this->signInAsMember([], [], [PermissionKey::MembersPersonIdentify, PermissionKey::MembersPersonListView->value]);
+        $this->signInAsMember([], [], [PermissionKey::MembersPersonIdentify->value, PermissionKey::MembersPersonListView->value]);
         // The home's card of what is waiting, which a person with a role is shown.
         $this->api->answer('GET', '/api/v1/queues', 200, A::list([]));
 

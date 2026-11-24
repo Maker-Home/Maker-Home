@@ -4,8 +4,8 @@
     the rows; $cursor the page's cursor, and $kept the address's filters, for the pager. Over it stands the
     list's bar (<x-list-bar>, $bar), drawn from what the list declares
     (App\Http\Controllers\Admin\BillingSwitch\ShadowChargeList): one form with Day and Difference, sent by
-    its one Apply, then Clear all. $filtered says whether a filter is set. $mayRunReports says whether the
-    header's link to the report works, and it is drawn disabled where not; $invoiceLinks the address of
+    its one Apply, then Clear all. $filtered says whether a filter is set. The header's link to the report is drawn
+    disabled where the person may not read reports; $invoiceLinks the address of
     each invoice the person may open, by its id, where a row's invoice is a link, and plain words
     otherwise. Each row is one term: its day, who pays, what this system would have charged, what the
     source charged, with tax as its own amount, and how the two differ. A row with nothing expected, or
@@ -22,7 +22,7 @@
     <x-page-header :title="ListShadowCharges::TITLE">
         What this system would have charged for each membership the source still bills, beside what the source charged. Nothing is charged here.
         <x-slot:actions>
-            <x-permitted-action :when="$mayRunReports" label="Open report" testid="openReport">
+            <x-permitted-action operation="readReport" label="Open report" testid="openReport">
                 <a class="btn btn-outline-secondary" href="{{ route('admin.reports.show', ['reportKey' => ListShadowCharges::REPORT]) }}" data-testid="openReport">Open report</a>
             </x-permitted-action>
         </x-slot:actions>

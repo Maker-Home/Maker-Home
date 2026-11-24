@@ -36,13 +36,13 @@ final class PaymentOperationsTest extends LedgerTestCase
 {
     public function test_an_admin_records_a_check_against_an_invoice_once_and_what_is_paid_beyond_it_is_credit(): void
     {
-        [$admin, $as] = $this->signedIn([Permission::MoneyInvoiceRecordOutsidePayment, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [$admin, $as] = $this->signedIn([Permission::MoneyPaymentCreate, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MoneyAccountView, Permission::MembersPersonView]);
         $invoice = $this->ledgerRows->invoice(amounts: [1000, 500]);
         $headers = [...$as, 'Idempotency-Key' => 'check-'.$this->unknownId()->value];
         $body = ['method' => 'check', 'amount' => ['amount' => 1600, 'currency' => self::CURRENCY], 'receivedOn' => $this->ledgerRows->day(-1), 'note' => 'Check 1042.'];
 
-        $response = $this->callOperationFromRead('POST', '/api/v1/invoices/'.$invoice->public_id.'/recordOutsidePayment', $body, $headers)->assertStatus(201);
-        $this->callOperationFromRead('POST', '/api/v1/invoices/'.$invoice->public_id.'/recordOutsidePayment', $body, $headers)->assertStatus(201)->assertJsonPath('id', $response->json('id'));
+        $response = $this->callOperationFromRead('POST', '/api/v1/invoices/'.$invoice->public_id.'/payments', $body, $headers)->assertStatus(201);
+        $this->callOperationFromRead('POST', '/api/v1/invoices/'.$invoice->public_id.'/payments', $body, $headers)->assertStatus(201)->assertJsonPath('id', $response->json('id'));
 
         $response->assertJsonPath('method', 'check')->assertJsonPath('amount.amount', 1600)->assertJsonPath('receivedOn', $this->ledgerRows->day(-1))
             ->assertJsonPath('paidLines.0.amount.amount', 1000)->assertJsonPath('paidLines.1.amount.amount', 500)
@@ -55,11 +55,11 @@ final class PaymentOperationsTest extends LedgerTestCase
         $this->assertSame(1, $this->hooksAbout('payment.succeeded', 'paymentId', $payment->public_id));
         $this->assertSame([LedgerNotices::PAYMENT_RECEIVED], $this->noticesQueued($payment->public_id));
 
-        $this->callOperationFromRead('POST', '/api/v1/invoices/'.$invoice->public_id.'/recordOutsidePayment', $body, $as)->assertStatus(409)->assertJsonPath('error.code', 'nothingOwed');
+        $this->callOperationFromRead('POST', '/api/v1/invoices/'.$invoice->public_id.'/payments', $body, $as)->assertStatus(409)->assertJsonPath('error.code', 'nothingOwed');
         $owing = $this->ledgerRows->invoice(amounts: [300]);
-        $this->callOperationFromRead('POST', '/api/v1/invoices/'.$owing->public_id.'/recordOutsidePayment', [...$body, 'receivedOn' => $this->ledgerRows->day(1)], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['receivedOn']]]);
-        $this->callOperationFromRead('POST', '/api/v1/invoices/'.$owing->public_id.'/recordOutsidePayment', [...$body, 'method' => 'plugin'], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['method']]]);
-        $this->callOperationFromRead('POST', '/api/v1/invoices/'.$owing->public_id.'/recordOutsidePayment', [...$body, 'amount' => ['amount' => 300, 'currency' => 'EUR']], $as)->assertStatus(422)->assertJsonPath('error.code', 'currencyRefused');
+        $this->callOperationFromRead('POST', '/api/v1/invoices/'.$owing->public_id.'/payments', [...$body, 'receivedOn' => $this->ledgerRows->day(1)], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['receivedOn']]]);
+        $this->callOperationFromRead('POST', '/api/v1/invoices/'.$owing->public_id.'/payments', [...$body, 'method' => 'plugin'], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['method']]]);
+        $this->callOperationFromRead('POST', '/api/v1/invoices/'.$owing->public_id.'/payments', [...$body, 'amount' => ['amount' => 300, 'currency' => 'EUR']], $as)->assertStatus(422)->assertJsonPath('error.code', 'currencyRefused');
         $this->assertSame(0, $this->stored(Payment::class)->where('payer_person_id', $owing->payer_person_id)->count());
     }
 
@@ -119,7 +119,7 @@ final class PaymentOperationsTest extends LedgerTestCase
 
     public function test_an_admin_lists_payments_and_one_payers_alone(): void
     {
-        [, $as] = $this->signedIn([Permission::MoneyChargeView, Permission::MoneyPaymentView, Permission::MoneyRefundOrderView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $as] = $this->signedIn([Permission::MoneyChargeView, Permission::MoneyPaymentView, Permission::MoneyRefundOrderView, Permission::MoneyAccountView, Permission::MembersPersonView]);
         $payer = $this->people->person();
         $first = $this->ledgerRows->pay($this->ledgerRows->invoice($payer, [100]));
         $second = $this->ledgerRows->pay($this->ledgerRows->invoice($payer, [200]));
@@ -135,16 +135,16 @@ final class PaymentOperationsTest extends LedgerTestCase
 
     public function test_a_payout_of_credit_is_ordered_then_confirmed_once_and_spends_the_credit_then(): void
     {
-        [$admin, $as] = $this->signedIn([Permission::MoneyAccountPayOutCredit, Permission::MoneyCreditPayoutOrderConfirm, Permission::MoneyCreditPayoutOrderView, Permission::MoneyPaymentReleaseCredit, Permission::MoneyInvoiceView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [$admin, $as] = $this->signedIn([Permission::MoneyCreditPayoutOrderCreate, Permission::MoneyCreditPayoutOrderConfirm, Permission::MoneyCreditPayoutOrderView, Permission::MoneyPaymentReleaseCredit, Permission::MoneyInvoiceView, Permission::MoneyAccountView, Permission::MembersPersonView]);
         $payer = $this->people->person();
         $this->ledgerRows->pay($this->ledgerRows->invoice($payer, [1000]), 1400);
         $reader = $this->app->make(LedgerReader::class);
         $body = ['amount' => ['amount' => 300, 'currency' => self::CURRENCY], 'method' => 'transfer', 'note' => 'To the account on file.'];
         $rows = static fn (): array => [DB::table('credits')->count(), DB::table('payment_allocations')->count(), DB::table('credit_payouts')->count()];
 
-        $this->callOperationFromRead('POST', '/api/v1/people/'.$payer->public_id.'/account/payOutCredit', [...$body, 'amount' => ['amount' => 401, 'currency' => self::CURRENCY]], $as)->assertStatus(422)->assertJsonPath('error.code', 'notEnoughCredit');
+        $this->callOperationFromRead('POST', '/api/v1/people/'.$payer->public_id.'/creditPayoutOrders', [...$body, 'amount' => ['amount' => 401, 'currency' => self::CURRENCY]], $as)->assertStatus(422)->assertJsonPath('error.code', 'notEnoughCredit');
         $before = $rows();
-        $ordered = $this->callOperationFromRead('POST', '/api/v1/people/'.$payer->public_id.'/account/payOutCredit', $body, [...$as, 'Idempotency-Key' => 'payout-'.$this->unknownId()->value])->assertStatus(201)
+        $ordered = $this->callOperationFromRead('POST', '/api/v1/people/'.$payer->public_id.'/creditPayoutOrders', $body, [...$as, 'Idempotency-Key' => 'payout-'.$this->unknownId()->value])->assertStatus(201)
             ->assertJsonPath('amount.amount', 300)->assertJsonPath('method', 'transfer')->assertJsonPath('confirmedAt', null);
         $this->assertSame($before, $rows(), 'An order writes nothing to the ledger.');
         $this->assertSame(400, $reader->balance($payer)->inCredit->amount);
@@ -158,7 +158,7 @@ final class PaymentOperationsTest extends LedgerTestCase
         $this->assertSame(1, $this->stored(CreditPayout::class)->where('credit_payout_order_id', $this->stored(CreditPayoutOrder::class)->where('public_id', $orderId)->sole()->id)->count(), 'Confirmed once.');
         $this->assertSame(100, $reader->balance($payer)->inCredit->amount, 'The credit is spent once, by the order\'s amount.');
         $this->assertSame($admin->id, $this->stored(CreditPayout::class)->latest('id')->firstOrFail()->confirmed_by_person_id);
-        $second = $this->callOperationFromRead('POST', '/api/v1/people/'.$payer->public_id.'/account/payOutCredit', [...$body, 'amount' => ['amount' => 100, 'currency' => self::CURRENCY]], $as)->assertStatus(201);
+        $second = $this->callOperationFromRead('POST', '/api/v1/people/'.$payer->public_id.'/creditPayoutOrders', [...$body, 'amount' => ['amount' => 100, 'currency' => self::CURRENCY]], $as)->assertStatus(201);
         $this->ledger()->spendCredit($this->ledgerRows->invoice($payer, [80]));
         $this->callOperationFromRead('POST', '/api/v1/creditPayoutOrders/'.$second->json('id').'/confirm', null, $as)->assertStatus(422)->assertJsonPath('error.code', 'notEnoughCredit');
         [, $member] = $this->signedIn();
@@ -170,7 +170,7 @@ final class PaymentOperationsTest extends LedgerTestCase
         $this->app->forgetInstance(ReauthenticationVerifier::class);
         $made = $this->callers->signedIn();
         $this->app->make(SignInSessions::class)->prove($made['session'], SignInFactor::AuthenticatorCode);
-        $this->give($made['person'], [Permission::MoneyAccountPayOutCredit, Permission::MoneyCreditPayoutOrderConfirm, Permission::MoneyCreditPayoutOrderView, Permission::MoneyPaymentReleaseCredit, Permission::MoneyAccountView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        $this->give($made['person'], [Permission::MoneyCreditPayoutOrderCreate, Permission::MoneyCreditPayoutOrderConfirm, Permission::MoneyCreditPayoutOrderView, Permission::MoneyPaymentReleaseCredit, Permission::MoneyAccountView, Permission::MembersPersonView]);
         $payer = $this->people->person(name: 'Sample Payer');
         $this->ledgerRows->pay($this->ledgerRows->invoice($payer, [1000]), 1500);
         $first = $this->ledger()->orderPayout($payer, $this->ledgerRows->money(200), LedgerOutsideMethod::Check, null, ActedBy::person($made['person']));

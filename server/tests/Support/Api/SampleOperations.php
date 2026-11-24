@@ -22,14 +22,17 @@ use App\Support\Api\OperationDeclarations;
 use App\Support\Api\PathRecords;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\Facades\Route;
-use Tests\Support\Api\Operations\ChangeSample;
-use Tests\Support\Api\Operations\ReadSample;
-use Tests\Support\Api\Operations\ReadSampleStatus;
-use Tests\Support\Api\Operations\RemoveSample;
+use Tests\Support\Api\People\ChangeSample;
+use Tests\Support\Api\People\ReadSample;
+use Tests\Support\Api\People\ReadSampleStatus;
+use Tests\Support\Api\People\RemoveSample;
 
 /**
  * The sample operations, registered as a part registers its own: routes declared as a route file
- * declares them, under `/api/v1` in the `api` group, and the resolver of `sampleId`.
+ * declares them, under `/api/v1` in the `api` group, and the resolver of `sampleId`. Each declares its
+ * permission by the rule, its controllers filed under the tag `people` of the members area, with a resource
+ * named: reading a sample asks `members.person.view`, changing one `members.person.create`, and removing one
+ * `members.personalToken.delete`.
  */
 final class SampleOperations
 {
@@ -46,13 +49,13 @@ final class SampleOperations
 
         Route::prefix('api/v1')->middleware(OperationDeclarations::GROUP)->group(static function (): void {
             Route::get('/samples/{sampleId}', ReadSample::class)->middleware([
-                CheckPermission::using(Permission::MembersPersonView),
+                CheckPermission::byPath(resource: 'person'),
                 RateLimit::using(RateLimitClass::SignedInMember),
                 CheckReauthentication::using(Reauthentication::None),
                 CheckScope::using(TokenScope::Everything, TokenScope::ManageRegistrationLink),
             ]);
             Route::post('/samples/{sampleId}/changes', ChangeSample::class)->middleware([
-                CheckPermission::using(Permission::MembersPersonUpdate),
+                CheckPermission::byPath(resource: 'person'),
                 RateLimit::using(RateLimitClass::Admin),
                 CheckReauthentication::using(Reauthentication::Recent),
                 CheckScope::using(TokenScope::Everything),
@@ -61,7 +64,7 @@ final class SampleOperations
                 AnswerStatus::using(201),
             ]);
             Route::delete('/samples/{sampleId}', RemoveSample::class)->middleware([
-                CheckPermission::using(Permission::MembersPersonUpdate),
+                CheckPermission::byPath(resource: 'personalToken'),
                 RateLimit::using(RateLimitClass::Admin),
                 CheckReauthentication::using(Reauthentication::None),
                 CheckScope::using(TokenScope::Everything),

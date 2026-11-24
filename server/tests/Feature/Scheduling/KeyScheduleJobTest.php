@@ -59,8 +59,8 @@ final class KeyScheduleJobTest extends KeyActsTestCase
     {
         $made = $this->jobKey();
         $id = (string) $this->schedule(KeysAlone::headers($made))->assertStatus(201)->json('id');
-        [, $seeing] = $this->signedIn([Permission::SystemJobView, Permission::SystemScheduledJobView, Permission::SystemIntegrationKeyView]);
-        $unseeing = KeysAlone::headers($this->key([Permission::SystemJobView, Permission::SystemScheduledJobView]));
+        [, $seeing] = $this->signedIn([Permission::SystemScheduledJobView, Permission::SystemIntegrationKeyView]);
+        $unseeing = KeysAlone::headers($this->key([Permission::SystemScheduledJobView]));
 
         $this->assertSame($made->key->public_id, $this->listed($id, $seeing)['scheduledByIntegrationKeyId'] ?? null);
         $this->assertArrayNotHasKey('scheduledByIntegrationKeyId', $this->listed($id, $unseeing));
@@ -68,7 +68,7 @@ final class KeyScheduleJobTest extends KeyActsTestCase
 
     public function test_a_key_without_the_permission_is_refused_and_nothing_is_scheduled(): void
     {
-        $made = $this->key([Permission::SystemJobView, Permission::SystemScheduledJobView]);
+        $made = $this->key([Permission::SystemScheduledJobView]);
 
         $this->schedule(KeysAlone::headers($made))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
 

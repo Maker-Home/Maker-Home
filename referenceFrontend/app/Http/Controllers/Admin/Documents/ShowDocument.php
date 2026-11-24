@@ -5,8 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Documents;
 
 use App\ApiClient\DocumentFile;
-use App\ApiClient\PermissionKey;
-use App\Services\Admin\CurrentPerson;
 use App\Support\Portal\VersionBody;
 use App\Support\Portal\VersionPdf;
 use Illuminate\Contracts\View\Factory;
@@ -80,13 +78,11 @@ final readonly class ShowDocument
     /**
      * @param  DocumentScreen  $screen  Whether the screen opens for the person, the document's read, whether they may delete it and change its menu, and where its head leads back to.
      * @param  DocumentAudiences  $audiences  The name of the plan, role or certification it is for.
-     * @param  CurrentPerson  $access  Whether the person's roles manage agreements, which the Signing card's presses ask.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
         private DocumentScreen $screen,
         private DocumentAudiences $audiences,
-        private CurrentPerson $access,
         private Factory $views,
     ) {}
 
@@ -108,8 +104,6 @@ final readonly class ShowDocument
             'names' => $this->audiences->names([$document->audience]),
             'text' => VersionBody::of($document->body ?? '', $document->bodyFormat, array_map(static fn (DocumentFile $file): string => $file->id, $document->files ?? []), $document->pdf === null ? null : VersionPdf::of($document->id, $document->version, $document->title, $document->pdf, $document->signing !== null)),
             'files' => array_column(array_map(static fn (DocumentFile $file): array => ['id' => $file->id, 'file' => $file], $document->files ?? []), 'file', 'id'),
-            'mayManageSigning' => $this->access->holds(PermissionKey::MembersAgreementManage),
-            'managesIt' => $this->screen->managesIt($document),
             'back' => $this->screen->backTo($document),
         ])->render());
     }

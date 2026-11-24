@@ -20,7 +20,7 @@ use Tests\Feature\Ledger\LedgerTestCase;
 final class ReferralCreditTest extends LedgerTestCase
 {
     /** What an admin who pays credit out holds. */
-    private const array ADMIN = [Permission::MoneyAccountPayOutCredit, Permission::MoneyCreditPayoutOrderConfirm, Permission::MoneyCreditPayoutOrderView, Permission::MoneyPaymentReleaseCredit, Permission::MoneyInvoiceView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView];
+    private const array ADMIN = [Permission::MoneyCreditPayoutOrderCreate, Permission::MoneyAccountView, Permission::MoneyCreditPayoutOrderConfirm, Permission::MoneyCreditPayoutOrderView, Permission::MoneyPaymentReleaseCredit, Permission::MoneyInvoiceView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView];
 
     public function test_the_same_record_gives_once_and_one_that_names_another_payer_or_amount_is_refused(): void
     {
@@ -73,6 +73,6 @@ final class ReferralCreditTest extends LedgerTestCase
      */
     private function order(Person $payer, int $amount, array $as): TestResponse
     {
-        return $this->callOperationFromRead('POST', '/api/v1/people/'.$payer->public_id.'/account/payOutCredit', ['amount' => ['amount' => $amount, 'currency' => self::CURRENCY], 'method' => 'transfer', 'note' => null], $as);
+        return $this->callOperationFromRead('POST', '/api/v1/people/'.$payer->public_id.'/creditPayoutOrders', ['amount' => ['amount' => $amount, 'currency' => self::CURRENCY], 'method' => 'transfer', 'note' => null], $as);
     }
 }

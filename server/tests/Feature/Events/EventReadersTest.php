@@ -5,8 +5,6 @@ declare(strict_types=1);
 namespace Tests\Feature\Events;
 
 use App\Contracts\SignIn\SinglePurposeLinks;
-use App\Enums\Catalogue\Area;
-use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\TokenScope;
@@ -34,7 +32,6 @@ use App\Services\SignIn\SinglePurposeLinkService;
 use App\Support\ActedBy;
 use App\Support\Certifications\CertificationFacts;
 use App\Support\Events\EventPlaceInput;
-use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\RoleDefinition;
 use App\Support\RateLimits\RateLimitSettings;
 use App\Support\Refusal;
@@ -356,10 +353,10 @@ final class EventReadersTest extends EventsTestCase
         $this->travelTo($this->at(0, 16));
         $this->assertFalse($this->readsEveryEvent($ended), 'Ended, it does not.');
 
-        [$holderPerson, $holder] = $this->signedIn([Permission::EventsEventView, Permission::EventsEventPublisherView]);
+        [$holderPerson, $holder] = $this->signedIn([Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::EventsEventRosterView]);
         $lapsed = $this->callers->signedIn(null, null, false);
-        $this->give($lapsed['person'], [Permission::EventsEventView, Permission::EventsEventPublisherView]);
-        [$moneyPerson, $moneyHolder] = $this->signedIn([Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::MoneyInstructorEarningView, Permission::MoneyInstructorPaymentView]);
+        $this->give($lapsed['person'], [Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::EventsEventRosterView]);
+        [$moneyPerson, $moneyHolder] = $this->signedIn([Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::EventsEventRosterView, Permission::MoneyInstructorEarningView, Permission::MoneyInstructorPaymentView, Permission::MoneyTaxTableView]);
         $memberPerson = $this->stored(Person::class)->whereKey($this->fixture->inGoodStanding()->person_id)->firstOrFail();
         $this->app->make(RegistrationFixture::class)->registered($events['everyone'], $memberPerson);
         $otherTeacher = $this->people->withSignIn();
@@ -385,7 +382,7 @@ final class EventReadersTest extends EventsTestCase
             'payLink' => $payLink,
             'keyViewAll' => $this->key([Permission::EventsEventView, Permission::EventsEventPublisherView]),
             'keyWithout' => $this->key([Permission::EventsCourseView]),
-            'payHolder' => $this->signedIn([Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::MoneyPayArrangementDelete, Permission::MoneyPayArrangementEdit])[1],
+            'payHolder' => $this->signedIn([Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::EventsEventRosterView, Permission::MoneyPayArrangementDelete, Permission::MoneyPayArrangementEdit])[1],
             'moneyHolder' => $moneyHolder,
             // Its person sees money too, but it was given the events area alone, so it is shown nothing that only money shows.
             'moneyNarrowed' => $this->callers->withPersonalToken($moneyPerson, [TokenScope::EventsRead, TokenScope::RolePowers])['headers'],
@@ -539,12 +536,7 @@ final class EventReadersTest extends EventsTestCase
      */
     private function role(array $needs): Role
     {
-        $levels = [];
-        foreach (Area::cases() as $area) {
-            $levels[$area->value] = Level::None;
-        }
-        $levels[Area::Events->value] = Level::View;
-        $role = $this->app->make(RoleService::class)->createAs(new RoleDefinition('Role '.$this->ids->next()->value, new AreaLevels($levels), []), ActedBy::system(), $needs);
+        $role = $this->app->make(RoleService::class)->createAs(new RoleDefinition('Role '.$this->ids->next()->value, [Permission::EventsEventView]), ActedBy::system(), $needs);
         $this->assertInstanceOf(Role::class, $role);
 
         return $role;

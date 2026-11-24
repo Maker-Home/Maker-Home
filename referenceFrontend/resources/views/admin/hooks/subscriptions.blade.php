@@ -1,7 +1,7 @@
 {{--
     The outgoing webhook subscriptions (App\Http\Controllers\Admin\Hooks\ShowWebhookSubscriptions), a
     page at a time, with Add a webhook in the page's header, drawn disabled, with the kit's sentence, for a
-    person who lacks the permission to manage them. On a phone the table stacks.
+    person who may not add one. On a phone the table stacks.
 --}}
 <x-layouts.admin title="Outgoing webhooks">
     <x-slot:scripts>
@@ -9,7 +9,7 @@
     </x-slot:scripts>
     <x-page-header part="tabHead" title="Outgoing webhooks">URLs of other systems that are sent a message when something happens here.
         <x-slot:actions>
-            <x-permitted-action :when="$mayManage" label="Add a webhook" testid="newSubscription">
+            <x-permitted-action operation="addWebhookSubscription" label="Add a webhook" testid="newSubscription">
                 <a class="btn btn-primary" href="{{ route('admin.webhooks.new') }}" data-testid="newSubscription">Add a webhook</a>
             </x-permitted-action>
         </x-slot:actions>
@@ -19,7 +19,7 @@
     <x-tab-panel>
         @inject('access', 'App\Services\Admin\CurrentPerson')
         <x-tabs label="Outgoing webhooks" nested :tabs="['admin.webhooks' => 'Webhooks', 'admin.webhookDeliveries' => 'Deliveries']" class="mb-3"
-                :disabled="\App\Support\Kit\NoPermission::tabs(['admin.webhooks' => \App\ApiClient\PermissionKey::SystemWebhookSubscriptionView, 'admin.webhookDeliveries' => \App\ApiClient\PermissionKey::SystemWebhookDeliveryView], $access->holds(...))" />
+                :disabled="array_map(static fn (string $operation): string => \App\Support\Kit\NoPermission::WORDS, array_filter(['admin.webhooks' => 'listWebhookSubscriptions', 'admin.webhookDeliveries' => 'listWebhookDeliveries'], static fn (string $operation): bool => ! $access->mayCall($operation)))" />
 
         <x-admin.feedback :refusal="$refusal" :notice="$notice" />
 

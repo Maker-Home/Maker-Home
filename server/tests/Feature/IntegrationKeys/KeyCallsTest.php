@@ -6,7 +6,6 @@ namespace Tests\Feature\IntegrationKeys;
 
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\Area;
-use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\LogContextKey;
@@ -75,7 +74,7 @@ final class KeyCallsTest extends IntegrationKeysTestCase
 
     public function test_a_revoked_key_and_a_key_past_its_end_are_refused_at_once(): void
     {
-        $admin = $this->admin([Area::System->value => Level::Manage, Area::Members->value => Level::View], [Permission::ReportsReportRunExportPersonalData]);
+        $admin = $this->admin([...self::everyPermissionOf([Area::System, Area::Members]), Permission::ReportsReportRunExportPersonalData]);
         $revoked = $this->makeKey($admin['headers'], ['system.integrationKey.view']);
         $ending = $this->makeKey($admin['headers'], ['system.integrationKey.view', 'members.person.identify', 'members.personList.view'], ['expiresAt' => now()->addHour()->utc()->format('Y-m-d\TH:i:s\Z')]);
         $this->callOperation('GET', '/api/v1/integrationKeys?limit=1', headers: $this->withKey($revoked['key']))->assertStatus(200);
@@ -140,7 +139,7 @@ final class KeyCallsTest extends IntegrationKeysTestCase
 
     public function test_a_stated_address_is_believed_from_a_frontends_key_and_from_no_other(): void
     {
-        $admin = $this->admin(apart: [Permission::SystemCallerAddressState]);
+        $admin = $this->admin([...self::everyPermissionOf([Area::System]), Permission::SystemCallerAddressState]);
         $frontend = $this->makeKey($admin['headers'], ['system.callerAddress.state']);
         $general = $this->makeKey($admin['headers'], ['system.integrationKey.view']);
         $target = $this->makeKey($admin['headers'], ['system.job.view', 'system.scheduledJob.view']);
@@ -165,7 +164,7 @@ final class KeyCallsTest extends IntegrationKeysTestCase
 
     public function test_a_refused_token_beside_a_frontends_key_is_counted_against_the_address_it_states(): void
     {
-        $admin = $this->admin(apart: [Permission::SystemCallerAddressState]);
+        $admin = $this->admin([...self::everyPermissionOf([Area::System]), Permission::SystemCallerAddressState]);
         $frontend = $this->makeKey($admin['headers'], ['system.callerAddress.state']);
         $general = $this->makeKey($admin['headers'], ['system.integrationKey.view']);
         $stated = '198.51.100.'.random_int(1, 254);
@@ -183,7 +182,7 @@ final class KeyCallsTest extends IntegrationKeysTestCase
 
     public function test_a_key_alone_answered_with_peoples_records_is_recorded_as_an_export_and_a_call_without_them_is_not(): void
     {
-        $admin = $this->admin([Area::System->value => Level::Manage, Area::Members->value => Level::Manage], [Permission::ReportsReportRunExportPersonalData]);
+        $admin = $this->admin([...self::everyPermissionOf([Area::System, Area::Members]), Permission::ReportsReportRunExportPersonalData]);
         $reader = $this->makeKey($admin['headers'], ['members.person.identify', 'members.personList.view', 'members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view', 'system.integrationKey.view'], ['expiresAt' => now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z')]);
 
         // Only the test's own person is on the page, so the answer holds one person whatever else the run left.
@@ -208,7 +207,7 @@ final class KeyCallsTest extends IntegrationKeysTestCase
 
     public function test_a_frontends_key_alone_reaches_only_what_the_public_can(): void
     {
-        $admin = $this->admin(apart: [Permission::SystemCallerAddressState]);
+        $admin = $this->admin([...self::everyPermissionOf([Area::System]), Permission::SystemCallerAddressState]);
         $frontend = $this->makeKey($admin['headers'], ['system.callerAddress.state']);
 
         $this->callOperation('GET', '/api/v1/integrationKeys', headers: $this->withKey($frontend['key']))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
@@ -275,7 +274,7 @@ final class KeyCallsTest extends IntegrationKeysTestCase
         $settings = new StaticSettings($values);
         $settings->set(RateLimitSettings::perSource(RateLimitClass::SignedInMember), 2);
         $this->app->instance(SettingsReader::class, $settings);
-        $admin = $this->admin([Area::System->value => Level::Manage, Area::Members->value => Level::View], [Permission::ReportsReportRunExportPersonalData]);
+        $admin = $this->admin([...self::everyPermissionOf([Area::System, Area::Members]), Permission::ReportsReportRunExportPersonalData]);
         $made = $this->makeKey($admin['headers'], ['members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view'], ['expiresAt' => now()->addDays(5)->utc()->format('Y-m-d\TH:i:s\Z')]);
         $path = '/api/v1/people/'.$admin['personId'];
 
@@ -324,7 +323,7 @@ final class KeyCallsTest extends IntegrationKeysTestCase
 
     public function test_the_log_context_names_the_frontends_key_that_vouched(): void
     {
-        $admin = $this->admin(apart: [Permission::SystemCallerAddressState]);
+        $admin = $this->admin([...self::everyPermissionOf([Area::System]), Permission::SystemCallerAddressState]);
         $frontend = $this->makeKey($admin['headers'], ['system.callerAddress.state']);
 
         $this->callOperation('GET', '/api/v1/integrationKeys?limit=1', headers: [...$admin['headers'], ...$this->withKey($frontend['key']), 'MH-Caller-Address' => '198.51.100.24'])->assertStatus(200);

@@ -9,7 +9,8 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\Admin\Plugins\ChangePluginSettings;
-use App\Http\Controllers\Admin\Plugins\ChangePluginState;
+use App\Http\Controllers\Admin\Plugins\DisablePlugin;
+use App\Http\Controllers\Admin\Plugins\EnablePlugin;
 use App\Http\Controllers\Admin\Plugins\ShowPlugin;
 use App\Http\Controllers\Admin\Plugins\ShowPlugins;
 use App\Http\Controllers\Admin\Plugins\TestPlugin;
@@ -20,6 +21,7 @@ Route::prefix('admin/plugins')->middleware(RequireSignIn::ALIAS)->name('admin.pl
     Route::get('/', ShowPlugins::class)->name('');
     Route::get('/{pluginId}', ShowPlugin::class)->name('.show');
     Route::patch('/{pluginId}/settings', ChangePluginSettings::class)->name('.settings');
-    Route::put('/{pluginId}/state', ChangePluginState::class)->name('.state');
+    Route::post('/{pluginId}/enable', EnablePlugin::class)->name('.enable');
+    Route::post('/{pluginId}/disable', DisablePlugin::class)->name('.disable');
     Route::post('/{pluginId}/tests', TestPlugin::class)->name('.test');
 });

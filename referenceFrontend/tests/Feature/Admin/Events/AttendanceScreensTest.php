@@ -9,6 +9,7 @@ use App\Http\Controllers\Portal\Teaching\ShowTeachingCard;
 use App\Http\Middleware\AnswerModal;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Events\RosterActions;
+use App\Support\Kit\NoPermission;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
@@ -26,7 +27,7 @@ final class AttendanceScreensTest extends EventsScreenTestCase
     /**
      * The event as the admins' read of it answers it to an admin who may read its roster.
      *
-     * @param  bool  $mayTake  Whether the server lets the admin take its attendance.
+     * @param  bool  $mayTake  Whether the server lets the admin take its attendance, and submit it.
      * @param  ?string  $submittedAt  When its attendance was submitted; null for not yet.
      * @param  array<string, mixed>  $fields  Fields of its calendar part in place of the defaults.
      * @param  string  $state  The event's state.
@@ -43,7 +44,7 @@ final class AttendanceScreensTest extends EventsScreenTestCase
         }
         $published = $state === 'draft' ? [] : ['publishedAt' => self::at('-1 day')];
 
-        return [...self::managed(['state' => $state, 'mayTakeAttendance' => $mayTake, ...$published]), ...$event, 'etag' => '"r0f3ef050410dfa39c79d6422368712f9"'];
+        return [...self::managed(['state' => $state, 'mayTakeAttendance' => $mayTake, 'maySubmitAttendance' => $mayTake, ...$published]), ...$event, 'etag' => '"r0f3ef050410dfa39c79d6422368712f9"'];
     }
 
     /**
@@ -251,7 +252,7 @@ final class AttendanceScreensTest extends EventsScreenTestCase
 
     public function test_once_submitted_an_admin_who_manages_events_keeps_the_controls_and_no_submit_is_offered(): void
     {
-        $this->holding(PermissionKey::EventsEventRosterView, PermissionKey::EventsEventRosterMineView, PermissionKey::EventsEventSubmitAttendance, PermissionKey::EventsEventAttendanceEdit, PermissionKey::EventsEventCheckInDelete, PermissionKey::EventsEventCheckInEdit, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
+        $this->holding(PermissionKey::EventsEventRosterView, PermissionKey::EventsEventRosterMineView, PermissionKey::EventsEventSubmitAttendance, PermissionKey::EventsEventAttendanceEdit, PermissionKey::EventsEventCheckInDelete, PermissionKey::EventsEventCheckInEdit, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $submitted = self::at('-1 hour');
         $this->scriptRoster(self::readable(true, $submitted), [self::registrant('amy', 'Amy Arrived')]);
 
@@ -264,7 +265,7 @@ final class AttendanceScreensTest extends EventsScreenTestCase
 
     public function test_once_submitted_an_admin_who_does_not_manage_events_sees_the_marks_in_words_alone(): void
     {
-        $this->holding(PermissionKey::EventsEventRosterView, PermissionKey::EventsEventRosterMineView, PermissionKey::EventsEventSubmitAttendance, PermissionKey::EventsEventAttendanceEdit, PermissionKey::EventsEventCheckInDelete, PermissionKey::EventsEventCheckInEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
+        $this->holding(PermissionKey::EventsEventRosterView, PermissionKey::EventsEventRosterMineView, PermissionKey::EventsEventSubmitAttendance, PermissionKey::EventsEventCheckInDelete, PermissionKey::EventsEventCheckInEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->scriptRoster(self::readable(true, self::at('-1 hour')), [self::registrant('amy', 'Amy Arrived')]);
 
         $page = $this->get(self::roster())->assertOk();
@@ -272,6 +273,33 @@ final class AttendanceScreensTest extends EventsScreenTestCase
         $page->assertSeeText('Attendance submitted')->assertSeeText('Amy Arrived');
         $page->assertDontSee('action="'.self::person('amy').'/checkIn"', false)->assertDontSee('data-testid="rosterRowMore"', false);
         $page->assertDontSee('data-testid="submitAttendance"', false);
+    }
+
+    public function test_before_submission_the_classs_instructor_who_does_not_manage_events_is_offered_the_marks(): void
+    {
+        $this->holding(PermissionKey::EventsEventView);
+        $instructor = ['id' => $this->personId, 'etag' => self::SAMPLE_TAG, 'name' => self::ACCOUNT_NAME, 'hasPhoto' => false];
+        $this->scriptRoster(self::readable(true, null, ['instructors' => [$instructor]]), [self::registrant('amy', 'Amy Arrived')]);
+        $this->api->fallback('GET', '/api/v1/events/'.self::EVENT.'/timeEntries', 200, A::list([]));
+
+        $this->get(self::roster())->assertOk()->assertSee('action="'.self::person('amy').'/checkIn"', false)->assertSee('data-testid="rosterRowMore"', false);
+    }
+
+    public function test_once_submitted_the_classs_instructor_who_does_not_manage_events_sees_the_marks_and_the_sheet_in_words_alone(): void
+    {
+        $this->holding(PermissionKey::EventsEventView);
+        $instructor = ['id' => $this->personId, 'etag' => self::SAMPLE_TAG, 'name' => self::ACCOUNT_NAME, 'hasPhoto' => false];
+        $script = fn () => $this->scriptRoster(self::readable(true, self::at('-1 hour'), ['instructors' => [$instructor]]), [self::registrant('amy', 'Amy Arrived', ['attendance' => 'attended'])], [self::checkIn('amy', 'Amy Arrived')]);
+        $script();
+        $script();
+        $this->api->fallback('GET', '/api/v1/events/'.self::EVENT.'/timeEntries', 200, A::list([]));
+
+        $page = $this->get(self::roster())->assertOk();
+        $sheet = $this->get(self::person('amy'))->assertOk();
+
+        $page->assertSeeText('Attendance submitted')->assertSeeText('Amy Arrived');
+        $page->assertDontSee('action="'.self::person('amy').'/', false)->assertDontSee('data-testid="rosterRowMore"', false);
+        $sheet->assertSeeText('Amy Arrived')->assertDontSee('action="'.self::person('amy').'/', false);
     }
 
     public function test_a_refused_mark_is_shown_in_its_row_in_the_servers_words(): void
@@ -371,6 +399,17 @@ final class AttendanceScreensTest extends EventsScreenTestCase
         $page->assertDontSee('/attendance"', false);
     }
 
+    public function test_the_classs_instructor_without_the_permission_is_offered_submit_and_take_attendance_where_the_server_says_they_may(): void
+    {
+        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
+        $this->scriptRoster(self::readable(true, null, self::startedMeeting()), [self::registrant('amy', 'Amy Arrived')]);
+
+        $page = $this->get('/admin/events/'.self::EVENT.'/attendance')->assertOk();
+
+        $page->assertSee('/attendance/meetings/'.self::MEETING.'/attendanceSubmission', false);
+        $this->assertStringNotContainsString('disabled title="'.NoPermission::WORDS.'" data-testid="submitBox"', (string) $page->getContent());
+    }
+
     public function test_an_admin_the_server_does_not_let_take_attendance_is_drawn_submit_disabled_and_nothing_more_is_read(): void
     {
         $this->holding(PermissionKey::EventsEventRosterView, PermissionKey::EventsEventRosterMineView, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
@@ -396,7 +435,7 @@ final class AttendanceScreensTest extends EventsScreenTestCase
 
     public function test_the_list_of_registrations_says_checked_in_with_the_time_completed_and_no_show(): void
     {
-        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventPurchaseView, PermissionKey::EventsEventRegistrationView, PermissionKey::EventsEventWaitlistEntryView);
+        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventPurchaseView, PermissionKey::EventsEventRegistrationView, PermissionKey::EventsEventRosterView, PermissionKey::EventsEventWaitlistEntryView);
         $checkedIn = self::at('-1 hour');
         $this->scriptPage([
             self::registrant('amy', 'Amy Arrived', ['attendance' => 'attended', 'checkedInAt' => $checkedIn, 'completedAt' => A::MOMENT]),
@@ -586,7 +625,7 @@ final class AttendanceScreensTest extends EventsScreenTestCase
 
     public function test_once_submitted_an_admin_who_manages_events_is_offered_no_guest_button(): void
     {
-        $this->holding(PermissionKey::EventsEventRosterView, PermissionKey::EventsEventRosterMineView, PermissionKey::EventsEventSubmitAttendance, PermissionKey::EventsEventAttendanceEdit, PermissionKey::EventsEventCheckInDelete, PermissionKey::EventsEventCheckInEdit, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventMarkPosted, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
+        $this->holding(PermissionKey::EventsEventRosterView, PermissionKey::EventsEventRosterMineView, PermissionKey::EventsEventSubmitAttendance, PermissionKey::EventsEventAttendanceEdit, PermissionKey::EventsEventCheckInDelete, PermissionKey::EventsEventCheckInEdit, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->scriptGuests(self::at('-1 hour'));
         $this->scriptGuests(self::at('-1 hour'));
 

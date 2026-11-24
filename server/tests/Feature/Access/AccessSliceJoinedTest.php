@@ -8,7 +8,7 @@ use App\Contracts\People\PersonMerger;
 use App\Contracts\People\Suspensions;
 use App\Enums\Access\AccessCredentialType;
 use App\Enums\Catalogue\Area;
-use App\Enums\Catalogue\Level;
+use App\Enums\Catalogue\Permission;
 use App\Models\People\Person;
 use App\Models\People\Suspension;
 use App\Services\Access\CredentialResolvers;
@@ -46,7 +46,7 @@ final class AccessSliceJoinedTest extends AccessTestCase
     private const array UNKNOWN = ['allowed' => false, 'reason' => 'credentialUnknown', 'line1' => 'Code not known', 'line2' => 'Ask for a new one', 'sessionId' => '', 'seconds' => 0, 'missingAgreements' => []];
 
     /** The own-state read of a general key named Sample reader, which stands for no hardware, byte for byte. */
-    private const string NO_HARDWARE = '{"name":"Sample reader","permissionsHeld":["access.check.start"],"heartbeatIntervalSeconds":null,"expiresAt":null,"hardware":null}';
+    private const string NO_HARDWARE = '{"name":"Sample reader","permissionsHeld":["access.access.check","access.toolSession.end"],"heartbeatIntervalSeconds":null,"expiresAt":null,"hardware":null}';
 
     /** What the bench reader is told to show, as its own read writes it, byte for byte. */
     private const string BENCH_SCREEN = '"screen":{"layout":"welcome","values":{"heading":"Welcome","place":"Sample place","link":"https://example.org","note":"Scan your code here"}}';
@@ -79,7 +79,7 @@ final class AccessSliceJoinedTest extends AccessTestCase
         }
         $this->assertSame([$nobody[0], $nobody[0]], [$nobody[1], $nobody[2]], 'A text of the shape a printed code had, a code never made and plain text are recorded alike.');
 
-        $admin = $this->admin([Area::System->value => Level::Manage, Area::Access->value => Level::Manage, Area::Members->value => Level::View]);
+        $admin = $this->admin([...self::everyPermissionOf([Area::System, Area::Access]), Permission::MembersPersonView]);
         // The people the test makes are checked at a reader of its own, placed in no area, so that nothing a
         // load of the samples left on the bench's building (the orientation it marks as required) is asked
         // of them.
@@ -142,7 +142,7 @@ final class AccessSliceJoinedTest extends AccessTestCase
     public function test_a_key_reads_its_own_state_and_its_words_and_shows_what_it_last_said_of_itself(): void
     {
         $this->app->make(AccessBenchFixture::class)->bench();
-        $admin = $this->admin([Area::System->value => Level::Manage, Area::Access->value => Level::Manage]);
+        $admin = $this->admin(self::everyPermissionOf([Area::System, Area::Access]));
         $this->travel(2)->minutes();
 
         $read = $this->callOperation('GET', '/api/v1/integrationKeys/current', headers: ['MH-Integration-Key' => AccessBenchFixture::KEY, 'User-Agent' => self::USER_AGENT]);
@@ -167,11 +167,11 @@ final class AccessSliceJoinedTest extends AccessTestCase
 
     public function test_a_role_that_views_access_is_refused_the_check(): void
     {
-        $viewer = $this->admin([Area::Access->value => Level::View, Area::Members->value => Level::View]);
+        $viewer = $this->admin([...self::everyPermissionOf([Area::Access], except: [Permission::AccessAccessCheck]), Permission::MembersPersonView]);
         $maker = $this->admin();
         $member = $this->states->inGoodStanding();
 
-        $this->check($this->codeOf($member), $viewer['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'access.check.start');
+        $this->check($this->codeOf($member), $viewer['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'access.access.check');
         $this->assertTrue($this->check($this->codeOf($member), $maker['headers'])->json('allowed'), 'A role that manages access is answered.');
     }
 }

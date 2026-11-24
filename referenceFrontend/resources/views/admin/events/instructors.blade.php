@@ -8,7 +8,7 @@
     class, a choice among its course's instructors not named on it yet and Add, or, where none is left to
     offer, a link to the course's page; for an event with no course, the page that finds a person, opened
     in a modal whose Add redraws the card. The controls are never drawn on a canceled event, and are drawn disabled, with the kit's
-    sentence, for an admin who may not manage the event. A refusal of a change is drawn at the card in the
+    sentence, for an admin who may not call setEventInstructors. A refusal of a change is drawn at the card in the
     server's words. Every form carries the event's version tag. Every form works with script off. The card is the part #eventInstructors, and Add
     and Remove redraw it with how the instructors are paid (ShowEvent::INSTRUCTORS).
 
@@ -36,7 +36,7 @@
         <h2 class="card-title" id="eventInstructorsTitle">Instructors</h2>
         @if ($instructors['room'] && $event->course === null)
             <div class="card-actions">
-                <x-permitted-action :when="$instructors['mayFind']" label="Add an instructor" testid="findInstructor" small>
+                <x-permitted-action operation="setEventInstructors" label="Add an instructor" testid="findInstructor" small>
                     <a class="btn btn-outline-primary btn-sm" href="{{ route('admin.events.instructors.find', ['eventId' => $event->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Events\ShowEvent::INSTRUCTORS }}" data-testid="findInstructor">Add an instructor</a>
                 </x-permitted-action>
             </div>
@@ -63,7 +63,7 @@
                     </td>
                     @if ($instructors['open'])
                         <td>
-                            <x-permitted-action :when="$instructors['mayManage']" label="Remove" testid="removeInstructor" small>
+                            <x-permitted-action operation="setEventInstructors" label="Remove" testid="removeInstructor" small>
                                 <x-confirm-action :id="'removeInstructor'.$loop->index" testid="removeInstructor" label="Remove" small :title="'Remove '.$instructor->name.' from the instructors?'" confirm="Remove" method="delete"
                                                   :action="route('admin.events.instructors.remove', ['eventId' => $event->id, 'personId' => $instructor->id])" :target="\App\Http\Controllers\Admin\Events\ShowEvent::INSTRUCTORS"
                                                   :etag="RecordTags::forForm(request(), EventInstructorCard::FORM, $event->etag)" :confirmShownWhen="$runRanges !== null ? 'range:'.EventRange::ThisEvent->value : null">
@@ -85,7 +85,7 @@
     @endif
     @if ($instructors['room'] && $event->course !== null)
         <div class="card-footer" data-testid="addInstructor">
-            <x-permitted-action :when="$instructors['mayManage']" label="Add an instructor" testid="addChosenInstructor">
+            <x-permitted-action operation="setEventInstructors" label="Add an instructor" testid="addChosenInstructor">
                 @if ($instructors['offered'] === [])
                     <a href="{{ route('admin.courses.show', ['courseId' => $event->course->id]) }}" data-testid="courseInstructors">Course instructors</a>
                 @else

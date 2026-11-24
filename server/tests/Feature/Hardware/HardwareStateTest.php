@@ -6,7 +6,6 @@ namespace Tests\Feature\Hardware;
 
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\HardwareType;
-use App\Enums\Catalogue\Level;
 use App\Services\IntegrationKeys\KeyHealth;
 use Carbon\CarbonImmutable;
 
@@ -21,7 +20,7 @@ final class HardwareStateTest extends HardwareTestCase
     public function test_each_of_the_five_states_under_a_held_clock(): void
     {
         $this->travelTo(CarbonImmutable::now()->startOfSecond());
-        $admin = $this->admin([Area::System->value => Level::Manage, Area::Access->value => Level::Manage]);
+        $admin = $this->admin(self::everyPermissionOf([Area::System, Area::Access]));
         $notSetUp = $this->addReader($admin['headers']);
         $reader = $this->reader($admin['headers']);
         $revoked = $this->addReader($admin['headers']);
@@ -49,7 +48,7 @@ final class HardwareStateTest extends HardwareTestCase
     public function test_a_piece_is_offline_by_its_keys_own_pace_and_never_where_its_key_has_none(): void
     {
         $this->travelTo(CarbonImmutable::now()->startOfSecond());
-        $admin = $this->admin([Area::System->value => Level::Manage, Area::Access->value => Level::Manage]);
+        $admin = $this->admin(self::everyPermissionOf([Area::System, Area::Access]));
         $quick = $this->addReader($admin['headers']);
         $this->setUpWithKey($admin['headers'], $quick['id'], HardwareType::Reader, ['heartbeatIntervalSeconds' => 60])->assertStatus(201)->assertJsonPath('integrationKey.heartbeatIntervalSeconds', 60);
         $unpaced = $this->addReader($admin['headers']);

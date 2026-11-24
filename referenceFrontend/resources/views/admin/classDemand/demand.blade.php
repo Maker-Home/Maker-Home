@@ -5,15 +5,14 @@
     demand, sent by its one Apply, then Clear all; $filtered says whether one is set. Then a table of the
     courses ($courses, paged by the API's cursor, $cursor and $kept for the pager; null where the API
     refused, with $refusal then, shown above the rows), a row for each: the people interested, which
-    opens them in the tab's panel where $interestedLinks has the course's address and is drawn disabled
-    where not; the days and the times that suit most of them, each with its count (ClassDemandWords); the
+    opens them in the tab's panel, drawn disabled where the person may not call listClassRequests; the days and the times that suit most of them, each with its count (ClassDemandWords); the
     holders whose certification it refreshes are due or expired, as "Certifications expiring" and only
     while the setting that counts them is on ($expiring, ExpiringDemand); the places on the waiting lists;
-    its open offers to teach, which opens the Offers tab narrowed to the course where $offerLinks has its
-    address and is drawn disabled where not; when it was last taught; its next class; its status, Not
+    its open offers to teach, which opens the Offers tab narrowed to the course, drawn disabled where
+    the person may not call listTeachingOffers; when it was last taught; its next class; its status, Not
     meeting demand with how many of its recent classes had a waitlist beside it; and Schedule a class,
     which opens the event form with the course chosen in a modal, drawn disabled where the person may not
-    manage events ($maySchedule). A course's name leads to its page where $courseLinks has its address,
+    call createEvent. A course's name leads to its page where $courseLinks has its address,
     and the next class to its page where $classLinks has its (ClassDemandLinks), and is plain words where
     not.
 --}}
@@ -50,8 +49,8 @@
                                     <td>—</td><td>—</td>@if ($expiring)<td>—</td>@endif<td>—</td><td>—</td><td>—</td>
                                 @else
                                     <td>
-                                        <x-permitted-action :when="isset($interestedLinks[$course->id])" :label="(string) $course->demand->requestCount" testid="interested" small>
-                                            <a href="{{ $interestedLinks[$course->id] ?? '' }}" data-mh-target="tabStrip tabPanel" data-mh-tab data-testid="interested">{{ $course->demand->requestCount }}</a>
+                                        <x-permitted-action operation="listClassRequests" :label="(string) $course->demand->requestCount" testid="interested" small>
+                                            <a href="{{ route('admin.classDemand.requests', ['courseId' => $course->id]) }}" data-mh-target="tabStrip tabPanel" data-mh-tab data-testid="interested">{{ $course->demand->requestCount }}</a>
                                         </x-permitted-action>
                                     </td>
                                     <td data-testid="demandDays">
@@ -63,8 +62,8 @@
                                     @endif
                                     <td>{{ $course->demand->waitlistCount }}</td>
                                     <td>
-                                        <x-permitted-action :when="isset($offerLinks[$course->id])" :label="(string) $course->demand->openOfferCount" testid="offers" small>
-                                            <a href="{{ $offerLinks[$course->id] ?? '' }}" data-mh-target="tabStrip tabPanel" data-mh-tab data-testid="offers">{{ $course->demand->openOfferCount }}</a>
+                                        <x-permitted-action operation="listTeachingOffers" :label="(string) $course->demand->openOfferCount" testid="offers" small>
+                                            <a href="{{ route('admin.classDemand.offers', ['courseId' => $course->id]) }}" data-mh-target="tabStrip tabPanel" data-mh-tab data-testid="offers">{{ $course->demand->openOfferCount }}</a>
                                         </x-permitted-action>
                                     </td>
                                     <td>
@@ -98,7 +97,7 @@
                                     @endif
                                 </td>
                                 <td>
-                                    <x-permitted-action :when="$maySchedule" label="Schedule a class" testid="scheduleClass" small>
+                                    <x-permitted-action operation="createEvent" label="Schedule a class" testid="scheduleClass" small>
                                         <a class="btn btn-outline-primary btn-sm" href="{{ route('admin.events.new', ['course' => $course->id]) }}" data-mh-modal data-mh-page data-testid="scheduleClass">Schedule a class</a>
                                     </x-permitted-action>
                                 </td>

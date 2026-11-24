@@ -18,7 +18,7 @@ use Tests\Support\Admin\MoneyAnswers as M;
 final class CreditPayoutScreensTest extends AdminScreenTestCase
 {
     /** Everything the treasurer does on a person's account. */
-    private const array TREASURER = ['money.account.view', 'money.account.payOutCredit', 'money.creditPayoutOrder.confirm', 'money.creditPayoutOrder.view', 'money.payment.releaseCredit', 'money.invoice.create', 'money.invoice.view', 'money.charge.view', 'money.payment.view', 'money.refundOrder.view'];
+    private const array TREASURER = ['money.account.view', 'money.creditPayoutOrder.create', 'money.creditPayoutOrder.confirm', 'money.creditPayoutOrder.view', 'money.payment.releaseCredit', 'money.invoice.create', 'money.invoice.view', 'money.charge.view', 'money.payment.view', 'money.refundOrder.view'];
 
     public function test_the_account_shows_what_is_owed_and_in_credit_as_money_with_the_orders_and_its_ways_on(): void
     {
@@ -76,11 +76,11 @@ final class CreditPayoutScreensTest extends AdminScreenTestCase
         self::assertAdminPage($form);
         $form->assertSeeInOrder(['Pay out credit to Sample Payer', 'They have $20.00 in credit.', 'Amount, in USD', 'Payment method', 'Cash', 'Check', 'Bank transfer', 'Note', 'Order the payout'])->assertSee('value="20.00"', false);
 
-        $this->api->answer('POST', '/api/v1/people/'.A::id('payer').'/account/payOutCredit', 201, M::payoutOrder('order'));
+        $this->api->answer('POST', '/api/v1/people/'.A::id('payer').'/creditPayoutOrders', 201, M::payoutOrder('order'));
         $this->post('/admin/people/'.A::id('payer').'/creditPayouts', ['amount' => '20', 'method' => 'check', 'note' => 'Mail it.', 'currency' => 'USD', 'idempotencyKey' => str_repeat('a', 32)])
             ->assertRedirect('http://localhost/admin/creditPayouts/'.A::id('order'));
 
-        $sent = $this->api->callsTo('POST', '/api/v1/people/'.A::id('payer').'/account/payOutCredit')[0];
+        $sent = $this->api->callsTo('POST', '/api/v1/people/'.A::id('payer').'/creditPayoutOrders')[0];
         $this->assertSame(['amount' => ['amount' => 2000, 'currency' => 'USD'], 'method' => 'check', 'note' => 'Mail it.'], $sent['body']);
         $this->assertSame(str_repeat('a', 32), $sent['headers']['Idempotency-Key']);
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/creditPayoutOrders/'.A::id('order').'/confirm'), 'Ordering confirms nothing.');
@@ -100,9 +100,9 @@ final class CreditPayoutScreensTest extends AdminScreenTestCase
         $form = '/admin/people/'.A::id('payer').'/creditPayouts/new';
 
         $this->assertBackWithRefusal($this->post('/admin/people/'.A::id('payer').'/creditPayouts', ['amount' => '20', 'currency' => 'USD']), $form, 'Nothing was sent. Correct the fields marked.');
-        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/people/'.A::id('payer').'/account/payOutCredit'));
+        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/people/'.A::id('payer').'/creditPayoutOrders'));
 
-        $this->api->answer('POST', '/api/v1/people/'.A::id('payer').'/account/payOutCredit', 422, A::refusal('notEnoughCredit', 'They have less in credit than that.', ['amount' => 'At most what they have in credit.']));
+        $this->api->answer('POST', '/api/v1/people/'.A::id('payer').'/creditPayoutOrders', 422, A::refusal('notEnoughCredit', 'They have less in credit than that.', ['amount' => 'At most what they have in credit.']));
         $this->assertBackWithRefusal($this->post('/admin/people/'.A::id('payer').'/creditPayouts', ['amount' => '99', 'method' => 'cash', 'currency' => 'USD']), $form, 'They have less in credit than that.', 'payout-amount');
     }
 

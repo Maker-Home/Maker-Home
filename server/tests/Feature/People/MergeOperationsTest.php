@@ -6,8 +6,8 @@ namespace Tests\Feature\People;
 
 use App\Contracts\People\Households;
 use App\Contracts\People\SignInAddresses;
+use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\HookName;
-use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Models\People\Household;
 use App\Models\People\Person;
@@ -25,7 +25,7 @@ final class MergeOperationsTest extends PeopleOperationsTestCase
 {
     public function test_merge_people_merges_two_records_with_no_sign_in(): void
     {
-        $as = $this->signedIn($this->staff(Level::Manage));
+        $as = $this->signedIn($this->staff(self::everyPermissionOf([Area::Members])));
         $kept = $this->person();
         $merged = $this->person();
 
@@ -39,7 +39,7 @@ final class MergeOperationsTest extends PeopleOperationsTestCase
 
     public function test_a_merge_is_refused_when_both_hold_a_sign_in_unless_the_operation_with_sign_in_is_used(): void
     {
-        $manager = $this->signedIn($this->staff(Level::Manage, [Permission::MembersPersonMergeWithSignIn]));
+        $manager = $this->signedIn($this->staff(self::everyPermissionOf([Area::Members])));
         $kept = $this->asSomeone(fn (): Person => $this->fixture->withSignIn());
         $merged = $this->asSomeone(fn (): Person => $this->fixture->withSignIn());
         $mergedAddress = $this->app->make(SignInAddresses::class)->of($merged)?->value;
@@ -58,8 +58,8 @@ final class MergeOperationsTest extends PeopleOperationsTestCase
 
     public function test_a_merge_with_a_sign_in_needs_its_permission_and_a_reauthentication(): void
     {
-        $manager = $this->signedIn($this->staff(Level::Manage));
-        $admin = $this->signedIn($this->staff(Level::Manage, [Permission::MembersPersonMergeWithSignIn]));
+        $manager = $this->signedIn($this->staff(self::everyPermissionOf([Area::Members], [Permission::MembersPersonMergeWithSignIn])));
+        $admin = $this->signedIn($this->staff(self::everyPermissionOf([Area::Members])));
         $kept = $this->asSomeone(fn (): Person => $this->fixture->withSignIn());
         $merged = $this->person();
         $body = ['mergedPersonId' => $merged->public_id, 'keepSignInOfPersonId' => $kept->public_id];
@@ -73,7 +73,7 @@ final class MergeOperationsTest extends PeopleOperationsTestCase
 
     public function test_a_merge_refuses_one_record_an_unknown_one_a_sign_in_of_neither_and_two_households(): void
     {
-        $as = $this->signedIn($this->staff(Level::Manage, [Permission::MembersPersonMergeWithSignIn]));
+        $as = $this->signedIn($this->staff(self::everyPermissionOf([Area::Members])));
         $person = $this->person();
         $other = $this->person();
         ['payer' => $payer] = $this->asSomeone(fn (): array => $this->fixture->household());
@@ -96,7 +96,7 @@ final class MergeOperationsTest extends PeopleOperationsTestCase
 
     public function test_nobody_merges_their_own_record_through_either_operation(): void
     {
-        $manager = $this->staff(Level::Manage, [Permission::MembersPersonMergeWithSignIn]);
+        $manager = $this->staff(self::everyPermissionOf([Area::Members]));
         $as = $this->signedIn($manager);
         $other = $this->person();
         $ownTag = $this->withTagOf('/api/v1/people/'.$manager->public_id, $as);
@@ -115,23 +115,23 @@ final class MergeOperationsTest extends PeopleOperationsTestCase
 
     public function test_a_merge_that_moves_a_role_belongs_to_a_system_admin_through_either_operation(): void
     {
-        $manager = $this->signedIn($this->staff(Level::Manage, [Permission::MembersPersonMergeWithSignIn]));
+        $manager = $this->signedIn($this->staff(self::everyPermissionOf([Area::Members])));
         $holder = $this->asSomeone(fn (): Person => $this->fixture->withSignIn());
-        $this->give($holder, $this->role(['events' => Level::View->value]));
+        $this->give($holder, $this->role(self::everyPermissionOf([Area::Events])));
         $plain = $this->person();
         $signsIn = $this->asSomeone(fn (): Person => $this->fixture->withSignIn());
 
         $this->callOperation('POST', '/api/v1/people/'.$plain->public_id.'/mergeWithSignIn', ['mergedPersonId' => $holder->public_id, 'keepSignInOfPersonId' => $holder->public_id], $this->withTagOf('/api/v1/people/'.$plain->public_id, $manager))
             ->assertStatus(403)->assertJsonPath('error.code', 'roleHolder');
         $roleOnly = $this->person();
-        $this->give($roleOnly, $this->role(['events' => Level::View->value]));
+        $this->give($roleOnly, $this->role(self::everyPermissionOf([Area::Events])));
         $this->callOperation('POST', '/api/v1/people/'.$plain->public_id.'/merge', ['mergedPersonId' => $roleOnly->public_id], $this->withTagOf('/api/v1/people/'.$plain->public_id, $manager))
             ->assertStatus(403)->assertJsonPath('error.code', 'roleHolder');
         $this->assertNull($this->fresh($holder)->merged_into_person_id);
         $this->assertNull($this->fresh($roleOnly)->merged_into_person_id);
 
         $admin = $this->admin();
-        $this->give($admin, $this->role(['members' => Level::Manage->value], [Permission::MembersPersonMergeWithSignIn]));
+        $this->give($admin, $this->role(self::everyPermissionOf([Area::Members])));
         $this->callOperation('POST', '/api/v1/people/'.$signsIn->public_id.'/mergeWithSignIn', ['mergedPersonId' => $holder->public_id, 'keepSignInOfPersonId' => $holder->public_id], $this->withTagOf('/api/v1/people/'.$signsIn->public_id, $this->signedIn($admin)))
             ->assertStatus(200);
         $this->assertSame($signsIn->id, $this->fresh($holder)->merged_into_person_id);
@@ -139,7 +139,7 @@ final class MergeOperationsTest extends PeopleOperationsTestCase
 
     public function test_a_merge_of_two_records_with_different_dates_of_birth_is_refused(): void
     {
-        $as = $this->signedIn($this->staff(Level::Manage));
+        $as = $this->signedIn($this->staff(self::everyPermissionOf([Area::Members])));
         $kept = $this->person(30);
         $merged = $this->person(31);
 

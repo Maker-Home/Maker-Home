@@ -10,7 +10,7 @@ use App\Contracts\People\SignInAddresses;
 use App\Contracts\People\Suspensions;
 use App\Contracts\PermissionAnswer;
 use App\Contracts\Permissions\KeyPermissions;
-use App\Enums\Catalogue\Level;
+use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\Permission;
 use App\Enums\CredentialType;
 use App\Models\Memberships\Plan;
@@ -36,9 +36,12 @@ use Tests\Support\Permissions\FixedKeyPermissions;
  */
 final class ListPeopleTest extends PeopleOperationsTestCase
 {
+    /** What an admin who looks people up holds: the roll and a person's record. */
+    private const array LOOKS_UP = [Permission::MembersPersonListView, Permission::MembersPersonView];
+
     public function test_a_search_finds_people_by_words_of_their_name_or_their_email_address(): void
     {
-        $as = $this->signedIn($this->staff(Level::Edit));
+        $as = $this->signedIn($this->staff(self::everyPermissionOf([Area::Members])));
         $word = 'Zq'.$this->unknownId();
         $named = $this->asSomeone(fn (): Person => $this->fixture->person(30, "Sample {$word} Reader"));
         $mailed = $this->person();
@@ -50,14 +53,14 @@ final class ListPeopleTest extends PeopleOperationsTestCase
         $this->assertSame([$named->public_id], $found->json('items.*.id'));
         $this->assertEqualsCanonicalizing([$named->public_id, $mailed->public_id], $both->json('items.*.id'));
         $this->assertArrayHasKey('email', (array) $found->json('items.0'));
-        $byView = $this->callOperation('GET', '/api/v1/people?search='.urlencode($word), headers: $this->signedIn($this->staff(Level::View)))->assertStatus(200);
+        $byView = $this->callOperation('GET', '/api/v1/people?search='.urlencode($word), headers: $this->signedIn($this->staff(self::LOOKS_UP)))->assertStatus(200);
         $this->assertEqualsCanonicalizing([$named->public_id, $mailed->public_id], $byView->json('items.*.id'), 'Every admin who can look a person up sees their email address, and so finds by it.');
         $this->assertArrayHasKey('email', (array) $byView->json('items.0'));
     }
 
     public function test_a_search_by_email_finds_a_person_by_the_address_they_sign_in_with_beside_a_separate_one(): void
     {
-        $as = $this->signedIn($this->staff(Level::Edit));
+        $as = $this->signedIn($this->staff(self::everyPermissionOf([Area::Members])));
         $person = $this->asSomeone(fn (): Person => $this->fixture->withSignIn());
         $signIn = (string) $this->app->make(SignInAddresses::class)->of($person)?->value;
 
@@ -68,7 +71,7 @@ final class ListPeopleTest extends PeopleOperationsTestCase
 
     public function test_a_search_finds_a_legal_name_and_the_list_sorts_by_either_name_for_an_admin_who_sees_them(): void
     {
-        $as = $this->signedIn($this->staff(Level::View));
+        $as = $this->signedIn($this->staff(self::LOOKS_UP));
         $word = 'Zq'.$this->unknownId();
         $legal = $word.'legal';
         $people = $this->app->make(PersonRecords::class);
@@ -98,7 +101,7 @@ final class ListPeopleTest extends PeopleOperationsTestCase
 
     public function test_a_search_treats_wildcards_as_text(): void
     {
-        $as = $this->signedIn($this->staff(Level::View));
+        $as = $this->signedIn($this->staff(self::LOOKS_UP));
         $word = $this->unknownId();
         $this->asSomeone(fn (): Person => $this->fixture->person(30, "Percent {$word}"));
 
@@ -107,7 +110,7 @@ final class ListPeopleTest extends PeopleOperationsTestCase
 
     public function test_the_filters_keep_whom_they_name(): void
     {
-        $as = $this->signedIn($this->staff(Level::Edit));
+        $as = $this->signedIn($this->staff(self::everyPermissionOf([Area::Members])));
         $word = 'Zq'.$this->unknownId();
         $plain = $this->asSomeone(fn (): Person => $this->fixture->person(30, "Plain {$word}"));
         $signsIn = $this->asSomeone(function () use ($word): Person {
@@ -128,7 +131,7 @@ final class ListPeopleTest extends PeopleOperationsTestCase
 
     public function test_the_list_is_sorted_and_paged_by_cursor(): void
     {
-        $as = $this->signedIn($this->staff(Level::Manage));
+        $as = $this->signedIn($this->staff(self::everyPermissionOf([Area::Members])));
         $word = 'Zq'.$this->unknownId();
         $made = [];
         foreach (['Cy', 'Ab', 'Bo'] as $first) {
@@ -165,7 +168,7 @@ final class ListPeopleTest extends PeopleOperationsTestCase
 
     public function test_the_plan_filter_keeps_those_on_the_plan_and_leaves_out_the_rest(): void
     {
-        $as = $this->signedIn($this->staff(Level::Edit));
+        $as = $this->signedIn($this->staff(self::everyPermissionOf([Area::Members])));
         $word = 'Zq'.$this->unknownId();
         [$onPlan, $onOther] = array_map(fn (string $first): Person => $this->asSomeone(fn (): Person => $this->fixture->person(30, "{$first} {$word}")), ['Ann', 'Ben']);
         $plan = $this->asSomeone(function () use ($onPlan, $onOther): Plan {
@@ -183,7 +186,7 @@ final class ListPeopleTest extends PeopleOperationsTestCase
 
     public function test_a_standing_filter_pages_one_at_a_time_across_more_than_one_chunk(): void
     {
-        $as = $this->signedIn($this->staff(Level::Edit));
+        $as = $this->signedIn($this->staff(self::everyPermissionOf([Area::Members])));
         $word = 'Zq'.$this->unknownId();
         $this->asSomeone(function () use ($word): void {
             for ($index = 0; $index < 101; $index++) {
@@ -207,7 +210,7 @@ final class ListPeopleTest extends PeopleOperationsTestCase
 
     public function test_people_made_within_one_second_are_paged_by_when_they_were_made_without_a_repeat_or_a_gap(): void
     {
-        $as = $this->signedIn($this->staff(Level::Manage));
+        $as = $this->signedIn($this->staff(self::everyPermissionOf([Area::Members])));
         $word = 'Zq'.$this->unknownId();
         $this->travelTo(CarbonImmutable::now()->startOfSecond()->addMilliseconds(500));
         $made = array_map(fn (string $first): string => $this->asSomeone(fn (): Person => $this->fixture->person(30, "{$first} {$word}"))->public_id, ['Cy', 'Ab', 'Bo']);
@@ -227,7 +230,7 @@ final class ListPeopleTest extends PeopleOperationsTestCase
 
     public function test_people_made_within_one_second_are_paged_without_a_repeat_or_a_gap_where_the_list_is_kept_to_one_standing(): void
     {
-        $as = $this->signedIn($this->staff(Level::Manage));
+        $as = $this->signedIn($this->staff(self::everyPermissionOf([Area::Members])));
         $word = 'Zs'.$this->unknownId();
         $this->travelTo(CarbonImmutable::now()->startOfSecond()->addMilliseconds(500));
         $memberships = $this->app->make(MembershipFixture::class);
@@ -254,7 +257,7 @@ final class ListPeopleTest extends PeopleOperationsTestCase
 
     public function test_a_blank_sort_standing_or_filter_is_refused_as_malformed(): void
     {
-        $as = $this->signedIn($this->staff(Level::Manage));
+        $as = $this->signedIn($this->staff(self::everyPermissionOf([Area::Members])));
 
         foreach (['sort=', 'standing=', 'suspended=', 'hasSignIn=%20', 'search=%20%20'] as $query) {
             $this->callOperation('GET', '/api/v1/people?'.$query, headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
@@ -264,7 +267,7 @@ final class ListPeopleTest extends PeopleOperationsTestCase
     public function test_a_member_may_not_list_the_roll_and_an_undeclared_field_is_refused(): void
     {
         $member = $this->signedIn($this->person());
-        $as = $this->signedIn($this->staff(Level::View));
+        $as = $this->signedIn($this->staff(self::LOOKS_UP));
 
         $this->callOperation('GET', '/api/v1/people', headers: $member)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('GET', '/api/v1/people?colour=red', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['colour']]]);

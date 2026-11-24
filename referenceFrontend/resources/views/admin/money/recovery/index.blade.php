@@ -12,7 +12,7 @@
     owed, the days overdue, the status (and "On hold"), the last message, when the link was opened, the
     last contact and the next step. An open row offers Log a contact, a form in a modal, and, where it is
     not held, Send a reminder, an "are you sure" box carrying its key from $reminderKeys, each drawn
-    disabled where the person may not work cases ($mayWork). On a phone the table is a stack of blocks.
+    disabled where the person may not make the call it makes. On a phone the table is a stack of blocks.
 
     Send a reminder, behind its "are you sure", and the save of Log a contact act in place
     (public/assets/parts.js): each comes back to the board as the person had it and redraws its results,
@@ -71,11 +71,11 @@
                                     @include('admin.shared.formRefusal', ['form' => ListRecoveryCases::reminderForm($case->id)])
                                     @if ($open)
                                         <div class="btn-list">
-                                            <x-permitted-action :when="$mayWork" label="Log a contact" testid="logContact" small>
+                                            <x-permitted-action operation="addRecoveryCaseNote" label="Log a contact" testid="logContact" small>
                                                 <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.recoveryCases.contact', ['recoveryCaseId' => $case->id, 'return' => 'board']) }}" data-mh-modal data-mh-target="{{ \App\Support\Admin\Lists\ListBar::RESULTS }}" data-testid="logContact">Log a contact</a>
                                             </x-permitted-action>
                                             @if (isset($reminderKeys[$case->id]))
-                                                <x-permitted-action :when="$mayWork" label="Send a reminder" testid="sendReminder" small>
+                                                <x-permitted-action operation="sendRecoveryCaseReminder" label="Send a reminder" testid="sendReminder" small>
                                                     <x-confirm-action :id="'remind'.$case->id" testid="sendReminder" label="Send a reminder" tone="primary" small
                                                                       :title="'Send '.$case->payer->name.' a reminder?'" confirm="Send the reminder"
                                                                       :action="route('admin.recoveryCases.remind', ['recoveryCaseId' => $case->id])" :target="\App\Support\Admin\Lists\ListBar::RESULTS">

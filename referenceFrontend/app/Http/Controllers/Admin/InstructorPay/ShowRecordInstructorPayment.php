@@ -7,7 +7,6 @@ namespace App\Http\Controllers\Admin\InstructorPay;
 use App\ApiClient\ApiClient;
 use App\ApiClient\InstructorEarning;
 use App\ApiClient\InstructorPaymentDue;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\OrganizationTime;
@@ -77,7 +76,7 @@ final readonly class ShowRecordInstructorPayment
      */
     public function __invoke(Request $request, string $personId): Response
     {
-        $unopened = $this->pages->unlessRoleGives(PermissionKey::MoneyInstructorPayManage, InstructorPayTabs::TITLE);
+        $unopened = $this->pages->unlessRoleGives('recordInstructorPayment', InstructorPayTabs::TITLE);
         if ($unopened !== null) {
             return $unopened;
         }

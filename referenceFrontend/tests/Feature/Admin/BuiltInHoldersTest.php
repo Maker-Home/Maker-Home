@@ -1,0 +1,104 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Admin;
+
+use App\ApiClient\PermissionKey;
+use App\Support\Kit\NoPermission;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\InPlace;
+
+/**
+ * A control of an operation built in for a relationship to the record (docs/design.md PRM-15) is drawn
+ * enabled for whoever the page's read shows stands in it, as the server would answer them, and disabled
+ * for anyone else without the permission: on a person's page, Edit of their details for the person
+ * themselves and for their guardian; the Billing tab, and the links to the household's people, for an
+ * adult of the household, and not for one under 18 or whose date of birth is not on record, whom the
+ * server refuses.
+ */
+final class BuiltInHoldersTest extends AdminTestCase
+{
+    /** The household the viewer and the other person share. */
+    private const string HOUSEHOLD = 'HouseHouseHouseHouse01';
+
+    public function test_edit_is_offered_on_the_viewers_own_record_and_their_childs_and_disabled_on_anothers(): void
+    {
+        $this->holding(PermissionKey::MembersPersonView);
+        $this->api->answer('GET', '/api/v1/people/'.self::ME, 200, self::person(self::ME));
+        $this->api->answer('GET', '/api/v1/people/'.self::ME.'/recurringItems', 200, A::list([]));
+        $this->api->answer('GET', '/api/v1/people/'.self::OTHER, 200, self::person(self::OTHER));
+        $own = InPlace::part((string) $this->get('/admin/people/'.self::ME)->assertOk()->getContent(), 'personDetails');
+        $other = InPlace::part((string) $this->get('/admin/people/'.self::OTHER)->assertOk()->getContent(), 'personDetails');
+
+        $this->assertStringContainsString('href="http://localhost/admin/people/'.self::ME.'/details/edit"', $own, 'The person themselves edits their own details.');
+        $this->assertMatchesRegularExpression('/<button type="button"[^>]*disabled[^>]*data-testid="editDetails"/', $other);
+
+        $guardian = ['id' => self::ME, 'etag' => '"r1"', 'name' => 'Sample Guardian', 'email' => null, 'phone' => null];
+        $this->api->answer('GET', '/api/v1/people/'.self::OTHER, 200, self::person(self::OTHER, ['guardians' => [$guardian]]));
+        $child = InPlace::part((string) $this->get('/admin/people/'.self::OTHER)->assertOk()->getContent(), 'personDetails');
+
+        $this->assertStringContainsString('href="http://localhost/admin/people/'.self::OTHER.'/details/edit"', $child, 'A guardian edits their child\'s details.');
+    }
+
+    public function test_a_household_adult_is_offered_the_billing_tab_and_the_households_people(): void
+    {
+        $page = $this->householdPage(['dateOfBirth' => self::on('-34 years'), 'under18' => false]);
+
+        $this->assertStringContainsString('href="http://localhost/admin/people/'.self::OTHER.'/billing"', $page, 'An adult of the household reads its people\'s billing.');
+        $this->assertStringContainsString('<a href="http://localhost/admin/people/'.self::THIRD.'">The Payer</a>', $page, 'An adult of the household opens its payer\'s page.');
+    }
+
+    /**
+     * The ages of a person of a household whom the server does not count as an adult of it.
+     *
+     * @return array<string, array{array<string, mixed>}>
+     */
+    public static function notKnownAdults(): array
+    {
+        return [
+            'under 18' => [['dateOfBirth' => self::on('-15 years'), 'under18' => true]],
+            'no date of birth on record' => [['dateOfBirth' => null, 'statedAge' => 'adult', 'under18' => false]],
+        ];
+    }
+
+    /** @param array<string, mixed> $age */
+    #[DataProvider('notKnownAdults')]
+    public function test_a_person_of_the_household_not_known_to_be_an_adult_is_not_offered_what_the_server_refuses_them(array $age): void
+    {
+        $page = $this->householdPage($age);
+
+        $this->assertStringContainsString('<a class="opacity-50" aria-disabled="true" title="'.NoPermission::WORDS.'">Billing', $page, 'The server refuses them the billing of the household\'s people.');
+        $this->assertStringNotContainsString('href="http://localhost/admin/people/'.self::THIRD.'"', $page, 'Nor does it open the payer\'s page to them.');
+        $this->assertStringContainsString('The Payer', $page, 'The payer is still named.');
+    }
+
+    /**
+     * The page of another person of the viewer's household, drawn for a viewer of the given age who holds
+     * no permission that reads people.
+     *
+     * @param  array<string, mixed>  $age  The viewer's age fields, as their own record answers them.
+     */
+    private function householdPage(array $age): string
+    {
+        $this->holding(PermissionKey::SystemQueueView);
+        $this->api->always('GET', '/api/v1/people/'.self::OTHER.'/recurringItems', 200, A::list([]));
+        $this->api->answer('GET', '/api/v1/people/'.self::OTHER, 200, self::person(self::OTHER, ['householdId' => self::HOUSEHOLD, 'household' => self::household()]));
+        $this->api->answer('GET', '/api/v1/people/'.self::ME, 200, self::person(self::ME, ['householdId' => self::HOUSEHOLD, 'household' => self::household(), ...$age]));
+
+        return (string) $this->get('/admin/people/'.self::OTHER)->assertOk()->getContent();
+    }
+
+    /**
+     * The household the viewer and the other person share, paid for by a third.
+     *
+     * @return array<string, mixed>
+     */
+    private static function household(): array
+    {
+        $summary = static fn (string $id, string $name): array => ['id' => $id, 'etag' => '"rf79ca34e1874e6846b02670dff991fb9"', 'name' => $name];
+
+        return ['id' => self::HOUSEHOLD, 'etag' => '"ref1ddca45c4cbfc8918b88d485b568e2"', 'payer' => $summary(self::THIRD, 'The Payer'), 'people' => [$summary(self::OTHER, 'Sample Person'), $summary(self::ME, 'Sample Viewer'), $summary(self::THIRD, 'The Payer')], 'plan' => null];
+    }
+}

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Support\Admin\Home;
 
 use App\ApiClient\Metric;
-use App\ApiClient\PermissionKey;
 use Illuminate\Contracts\Routing\UrlGenerator;
 
 /**
@@ -17,14 +16,14 @@ use Illuminate\Contracts\Routing\UrlGenerator;
  * key once. The query of the list it leads to is made from its own metric, so that a tile of a period
  * leads to the list of that period.
  *
- *     new HomeNumber('membersInGoodStanding', 10, [PermissionKey::MembersMembershipList], 'membersInGrace', $words, 'admin.people.index', static fn (Metric $metric): array => ['standing' => 'good'])
+ *     new HomeNumber('membersInGoodStanding', 10, ['listMetrics'], 'membersInGrace', $words, 'admin.people.index', static fn (Metric $metric): array => ['standing' => 'good'])
  */
 final readonly class HomeNumber
 {
     /**
      * @param  string  $metricKey  The metric it shows.
      * @param  int  $position  Where it stands: lower first.
-     * @param  list<PermissionKey>  $permissions  What the person must hold for the metrics to be asked: each.
+     * @param  list<string>  $operations  The operations, by id, the person must be allowed to call for the metrics to be asked: each.
      * @param  ?string  $secondKey  The metric its second line is drawn from; null for none.
      * @param  ?\Closure(Metric): string  $secondLine  The second line's words, from that metric; null for none.
      * @param  ?string  $routeName  The named route the tile leads to; null where it leads nowhere.
@@ -33,7 +32,7 @@ final readonly class HomeNumber
     public function __construct(
         public string $metricKey,
         public int $position,
-        public array $permissions,
+        public array $operations,
         public ?string $secondKey = null,
         public ?\Closure $secondLine = null,
         public ?string $routeName = null,

@@ -6,14 +6,14 @@
     and under it, for an invoice that passed to someone other than the person it was raised for
     ($invoice->reassigned), who it was raised for (the legal name it keeps, or "another person" where the
     answer does not give it) and who owes it now, or paid it, with a link to that person.
-    While it is owed here ($owes), the actions are Record a payment made outside ($mayRecordPayment) in a
-    modal, and Charge the saved card ($mayCharge), an "are you sure" box that names what the card is charged
+    While it is owed here ($owes), the actions are Record a payment made outside in a
+    modal, and Charge the saved card, an "are you sure" box that names what the card is charged
     once the payer's credit comes off, the read's amountDue, with the credit spent first where some is, and the
     payer, and carries $chargeKey and that amount back as the server's expectedTotal; where the credit pays it
-    all, the box is Pay with their credit; each is drawn disabled for a person who lacks its permission. The
+    all, the box is Pay with their credit; each is drawn disabled for a person who may not make the call it makes. The
     summary, with Billed to and the legal name the invoice keeps where the answer gives it (MEM-13), stands beside the lines, each with its price, its taxes, what voids and amounts waived took
     off it, what was paid and given back of it and what is owed, each line's corrections under it, and
-    Adjust ($mayAdjust, drawn disabled where not) opening its form in a modal; then the payments that paid it, each leading to its page.
+    Adjust (drawn disabled where the person may not adjust it) opening its form in a modal; then the payments that paid it, each leading to its page.
 
     Every press acts in place (public/assets/parts.js). The page's parts, each drawn always: the head
     (#invoiceHead), the charge of the saved card with the line that says the invoice was imported
@@ -40,7 +40,7 @@
             @endif
             @if ($owes)
                 <x-slot:actions>
-                    <x-permitted-action :when="$mayRecordPayment" label="Record a payment" testid="recordPayment">
+                    <x-permitted-action operation="recordOutsidePayment" label="Record a payment" testid="recordPayment">
                         <a class="btn btn-outline-primary" href="{{ route('admin.invoices.payment', ['invoiceId' => $invoice->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Money\Invoices\ShowInvoice::HEAD }}" data-testid="recordPayment">Record a payment</a>
                     </x-permitted-action>
                 </x-slot:actions>
@@ -64,7 +64,7 @@
             @endphp
             <div class="mb-3" data-testid="chargeBox">
                 @include('admin.shared.formRefusal', ['form' => ShowInvoice::CHARGE_FORM])
-                <x-permitted-action :when="$mayCharge" :label="$byCredit ? 'Pay with their credit' : 'Charge the saved card'" testid="chargeForm">
+                <x-permitted-action operation="payInvoiceWithSavedMethod" :relationships="$relationships" :label="$byCredit ? 'Pay with their credit' : 'Charge the saved card'" testid="chargeForm">
                     <x-confirm-action id="chargeInvoice" testid="chargeForm" :label="$byCredit ? 'Pay with their credit' : 'Charge the saved card'" tone="primary"
                                       :title="$byCredit ? 'Pay this invoice with '.$invoice->payer->name.'\'s credit?' : 'Charge '.MoneyWords::money($due).' to '.$invoice->payer->name.'\'s saved card?'" :confirm="$byCredit ? 'Pay with their credit' : 'Charge '.MoneyWords::money($due)"
                                       :action="route('admin.invoices.charge', ['invoiceId' => $invoice->id])" :open="$faults->refusalFor(ShowInvoice::CHARGE_FORM) !== null"
@@ -134,7 +134,7 @@
                             <td data-testid="lineOwed">{{ MoneyWords::money($line->owed) }}</td>
                             <td>{{ MoneyWords::lineState($line->state) }}</td>
                             <td>
-                                <x-permitted-action :when="$mayAdjust" label="Adjust" testid="adjustLine" small>
+                                <x-permitted-action operation="createInvoiceAdjustment" label="Adjust" testid="adjustLine" small>
                                     <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.invoices.adjust', ['invoiceId' => $invoice->id, 'lineId' => $line->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Money\Invoices\ShowInvoice::FACTS }}" data-testid="adjustLine">Adjust<span class="visually-hidden"> {{ $line->words }}</span></a>
                                 </x-permitted-action>
                             </td>

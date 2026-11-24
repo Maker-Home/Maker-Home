@@ -55,7 +55,7 @@ final class BuiltInFormsTest extends TestCase
             $failures[] = "{$key}: no form declares it; built in alone it is {$read['alone']}, and built in as well {$read['also']}";
         }
 
-        $this->assertCount(146, BuiltInRows::ROWS);
+        $this->assertCount(143, BuiltInRows::ROWS);
         $this->assertSame([], $failures);
     }
 

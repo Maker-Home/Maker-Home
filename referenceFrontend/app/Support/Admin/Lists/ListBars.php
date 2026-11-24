@@ -448,7 +448,7 @@ final readonly class ListBars
             self::FIND_PERSON,
             $this->urls->route('admin.listViews.people', [ListAddress::FIELD => $here, 'field' => $filter->field]),
             false,
-            ! $this->access->holds(PermissionKey::MembersPersonList),
+            ! $this->access->mayCall('listPeople'),
         );
 
         return new BarPill($filter->field, $filter->label, $name === null ? $filter->label : $filter->label.': '.$name, $value !== null, ! $filter->shown, $radios, [], $remove, find: $find);
@@ -465,7 +465,7 @@ final readonly class ListBars
         if ($personId === $this->access->id()) {
             return $this->access->name() ?? self::UNKNOWN_PERSON;
         }
-        if (! $this->access->holds(PermissionKey::MembersPersonView)) {
+        if (! $this->access->mayOpenPerson($personId)) {
             return self::UNKNOWN_PERSON;
         }
         $person = $this->api->readPerson($personId);
@@ -541,14 +541,16 @@ final readonly class ListBars
     }
 
     /**
-     * Whether the person is shown a field: it asks no permission beyond the list's, or they hold one of those it asks.
+     * Whether the person is shown a field: it asks no permission beyond the list's, or they may make one of
+     * the calls that show it. A permission named in place of an operation is the contract's `x-shownWith`
+     * as data, held where the person's permissions name it.
      *
-     * @param  list<PermissionKey>  $shownWith  The permissions that show it.
+     * @param  list<PermissionKey|string>  $shownWith  What shows it, each an operation's id or a permission.
      */
     private function shown(array $shownWith): bool
     {
-        foreach ($shownWith as $permission) {
-            if ($this->access->holds($permission)) {
+        foreach ($shownWith as $shows) {
+            if ($this->access->allows($shows)) {
                 return true;
             }
         }

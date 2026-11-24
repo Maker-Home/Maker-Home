@@ -55,7 +55,7 @@ final class RegistrationAddressTest extends EventPurchasesTestCase
         $this->callOperation('GET', '/api/v1/eventRegistrations/'.$registration->public_id, headers: $token)->assertStatus(403);
 
         // The link's token draws no version of the registration, so the press is asked no tag.
-        $first = $this->callOperation('PUT', $path, null, $token)->assertStatus(200)->assertHeader('Cache-Control', 'no-store')
+        $first = $this->callOperation('POST', $path, null, $token)->assertStatus(200)->assertHeader('Cache-Control', 'no-store')
             ->assertJsonPath('account', 'created');
         $this->assertSame(['confirmedAt', 'account'], array_keys((array) $first->json()), 'It names nobody.');
 
@@ -65,7 +65,7 @@ final class RegistrationAddressTest extends EventPurchasesTestCase
         $this->assertSame($body['email'], $this->app->make(SignInAddresses::class)->of($buyer)?->value, 'The address is the buyer\'s sign-in address now.');
         $this->assertNotNull($this->app->make(PersonRecords::class)->email($buyer)?->confirmed_at, 'The email is confirmed.');
 
-        $this->callOperation('PUT', $path, null, $token)->assertStatus(200)->assertJsonPath('account', 'created')->assertJsonPath('confirmedAt', $first->json('confirmedAt'));
+        $this->callOperation('POST', $path, null, $token)->assertStatus(200)->assertJsonPath('account', 'created')->assertJsonPath('confirmedAt', $first->json('confirmedAt'));
         $this->assertEquals($proven->address_confirmed_at, $this->stored(Registration::class)->whereKey($registration->id)->sole()->address_confirmed_at, 'A second press changes nothing.');
         $this->assertSame('created', $this->stored(EventPurchase::class)->where('purchase_id', $purchase->id)->sole()->address_outcome?->value, 'What it gave is kept.');
     }
@@ -159,8 +159,8 @@ final class RegistrationAddressTest extends EventPurchasesTestCase
         $token = $this->exchanged($this->secretIn($text, RegistrationLinks::CONFIRM_ADDRESS_PATH));
         $path = '/api/v1/eventRegistrations/'.$registration->public_id.'/confirmAddress';
 
-        $this->callOperationFromRead('PUT', $path, null, $token)->assertStatus(200)->assertJsonPath('account', 'notLinked')->assertJsonPath('confirmedAt', null);
-        $this->callOperationFromRead('PUT', $path, null, $token)->assertStatus(200)->assertJsonPath('account', 'notLinked')->assertJsonPath('confirmedAt', null);
+        $this->callOperationFromRead('POST', $path, null, $token)->assertStatus(200)->assertJsonPath('account', 'notLinked')->assertJsonPath('confirmedAt', null);
+        $this->callOperationFromRead('POST', $path, null, $token)->assertStatus(200)->assertJsonPath('account', 'notLinked')->assertJsonPath('confirmedAt', null);
 
         $this->assertNull($this->stored(Registration::class)->whereKey($registration->id)->sole()->address_confirmed_at, 'Nothing is marked.');
         $this->assertNull($this->app->make(SignInAddresses::class)->of($buyer), 'No sign-in address is given.');

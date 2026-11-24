@@ -134,12 +134,12 @@ final class BreakingChangesTest extends TestCase
                 return $contract;
             }, ['enumValueRemoved  addNote (POST /api/v1/notes)  body.colour.enum  released (none)  generated ["red"]']],
             'a stricter permission' => [static function (array $contract): array {
-                $contract['paths']['/api/v1/notes']['get']['x-permission'] = 'members.person.list';
+                $contract['paths']['/api/v1/notes']['get']['x-permission'] = 'members.personList.view';
                 $contract['paths']['/api/v1/notes/{noteId}']['get']['x-permission'] = 'members.person.update';
 
                 return $contract;
             }, [
-                'stricter  listNotes (GET /api/v1/notes)  x-permission  released "public"  generated "members.person.list"',
+                'stricter  listNotes (GET /api/v1/notes)  x-permission  released "public"  generated "members.personList.view"',
                 'stricter  readNote (GET /api/v1/notes/{noteId})  x-permission  released "members.person.view"  generated "members.person.update"',
             ]],
             'a scope taken away' => [static function (array $contract): array {
@@ -182,7 +182,7 @@ final class BreakingChangesTest extends TestCase
                 return $contract;
             }, ['enumValueRemoved  x-catalogues  x-catalogues.refusalCodes.takenByAnother  released "takenByAnother"  generated (none)']],
             'a permission key gone from its catalogue' => [static function (array $contract): array {
-                unset($contract['x-catalogues']['permissions']['members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view']);
+                unset($contract['x-catalogues']['permissions']['members.person.view']);
                 $contract['x-catalogues']['areas'] = [];
 
                 return $contract;
@@ -266,22 +266,20 @@ final class BreakingChangesTest extends TestCase
                 return $contract;
             }, ['removed  components  components.schemas.noteType  released "noteType"  generated (none)']],
             'a permission asking more of whoever holds it' => [static function (array $contract): array {
-                $contract['x-catalogues']['permissions']['members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view'] = ['area' => 'money', 'level' => 'manage', 'relationships' => ['own'], 'readsPersonalData' => true];
-                $contract['x-catalogues']['permissions']['members.person.create']['level'] = 'apart';
-                $contract['x-catalogues']['permissions']['members.person.identify', 'members.personList.view']['level'] = 'sometimes';
-                unset($contract['x-catalogues']['permissions']['members.person.identify', 'members.personList.view']['heldInGoodStanding']);
-                $contract['x-catalogues']['permissions']['members.person.identify', 'members.personList.view']['mayBeLimitedTo'][] = 'course';
+                $contract['x-catalogues']['permissions']['members.person.view'] = ['area' => 'money', 'readsPersonalData' => true];
+                $contract['x-catalogues']['permissions']['members.person.create']['builtIn'] = true;
+                $contract['x-catalogues']['permissions']['members.person.mine.view']['builtInFor'] = ['own'];
+                unset($contract['x-catalogues']['permissions']['members.personList.view']['heldInGoodStanding']);
+                $contract['x-catalogues']['permissions']['members.personList.view']['mayBeLimitedTo'][] = 'course';
 
                 return $contract;
             }, [
                 'stricter  x-catalogues  x-catalogues.permissions.members.person.view.area  released "members"  generated "money"',
-                'stricter  x-catalogues  x-catalogues.permissions.members.person.view.level  released "view"  generated "manage"',
-                'stricter  x-catalogues  x-catalogues.permissions.members.person.view.relationships  released ["own","payer"]  generated ["own"]',
                 'stricter  x-catalogues  x-catalogues.permissions.members.person.view.readsPersonalData  released false  generated true',
-                'stricter  x-catalogues  x-catalogues.permissions.members.person.create.level  released "manage"  generated "apart"',
-                'typeChanged  x-catalogues  x-catalogues.permissions.members.person.list.level  released "view"  generated "sometimes"',
-                'stricter  x-catalogues  x-catalogues.permissions.members.person.list.heldInGoodStanding  released true  generated false',
-                'stricter  x-catalogues  x-catalogues.permissions.members.person.list.mayBeLimitedTo  released ["mailingList"]  generated ["mailingList","course"]',
+                'stricter  x-catalogues  x-catalogues.permissions.members.person.mine.view.builtInFor  released ["own","payer"]  generated ["own"]',
+                'stricter  x-catalogues  x-catalogues.permissions.members.person.create.builtIn  released false  generated true',
+                'stricter  x-catalogues  x-catalogues.permissions.members.personList.view.heldInGoodStanding  released true  generated false',
+                'stricter  x-catalogues  x-catalogues.permissions.members.personList.view.mayBeLimitedTo  released ["mailingList"]  generated ["mailingList","course"]',
             ]],
             'a visibility class seen by fewer, a scope giving less, a limit counted by more, a refusal under another status' => [static function (array $contract): array {
                 $contract['x-catalogues']['visibilityClasses']['profile']['seenBy'] = ['relationships' => ['own'], 'permission' => 'members.dateOfBirth.view'];
@@ -403,15 +401,15 @@ final class BreakingChangesTest extends TestCase
     public function test_a_filter_or_an_order_made_to_ask_a_permission_is_stricter_and_one_asking_less_is_looser(): void
     {
         $released = self::released();
-        $released['paths']['/api/v1/notes']['get']['parameters'][0]['x-shownWith'] = ['members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view'];
+        $released['paths']['/api/v1/notes']['get']['parameters'][0]['x-shownWith'] = ['members.person.view'];
         $released['paths']['/api/v1/notes']['get']['parameters'][] = ['name' => 'sort', 'in' => 'query', 'required' => false, 'schema' => ['type' => 'string', 'enum' => ['name', '-name']]];
         $more = $released;
         $more['paths']['/api/v1/notes']['get']['parameters'][0]['x-shownWith'] = ['system.role.view'];
-        $more['paths']['/api/v1/notes']['get']['parameters'][2]['x-shownWith'] = ['-name' => ['members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view']];
+        $more['paths']['/api/v1/notes']['get']['parameters'][2]['x-shownWith'] = ['-name' => ['members.person.view']];
         $less = $released;
         unset($less['paths']['/api/v1/notes']['get']['parameters'][0]['x-shownWith']);
         $wider = $released;
-        $wider['paths']['/api/v1/notes']['get']['parameters'][0]['x-shownWith'] = ['members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view', 'system.role.view'];
+        $wider['paths']['/api/v1/notes']['get']['parameters'][0]['x-shownWith'] = ['members.person.view', 'system.role.view'];
 
         $this->assertSame([
             'stricter  listNotes (GET /api/v1/notes)  parameters.query:search.x-shownWith  released ["members.person.view"]  generated ["system.role.view"]',
@@ -443,14 +441,14 @@ final class BreakingChangesTest extends TestCase
         $stricter = $released;
         $includes = &$stricter['paths']['/api/v1/notes/{noteId}']['get']['x-includable'];
         unset($includes['author']);
-        $includes['pages'] = ['type' => 'list', 'permission' => 'members.person.list', 'reauthentication' => 'recent', 'scopes' => ['everything'], 'statements' => 1, 'size' => 5, 'continuedBy' => 'listPages'];
+        $includes['pages'] = ['type' => 'list', 'permission' => 'members.personList.view', 'reauthentication' => 'recent', 'scopes' => ['everything'], 'statements' => 1, 'size' => 5, 'continuedBy' => 'listPages'];
         unset($includes);
 
         $this->assertSame([], $this->find($released, $grown), 'An include added, a size grown, a scope added, its cost changed and the pattern of include changed break nobody.');
         $this->assertSame([
             'removed  readNote (GET /api/v1/notes/{noteId})  x-includable.author  released "author"  generated (none)',
             'typeChanged  readNote (GET /api/v1/notes/{noteId})  x-includable.pages.continuedBy  released "listNotes"  generated "listPages"',
-            'stricter  readNote (GET /api/v1/notes/{noteId})  x-includable.pages.permission  released "members.person.view"  generated "members.person.list"',
+            'stricter  readNote (GET /api/v1/notes/{noteId})  x-includable.pages.permission  released "members.person.view"  generated "members.personList.view"',
             'stricter  readNote (GET /api/v1/notes/{noteId})  x-includable.pages.scopes  released ["everything","payLink"]  generated ["everything"]',
             'stricter  readNote (GET /api/v1/notes/{noteId})  x-includable.pages.reauthentication  released "none"  generated "recent"',
             'stricter  readNote (GET /api/v1/notes/{noteId})  x-includable.pages.size  released 10  generated 5',
@@ -507,9 +505,9 @@ final class BreakingChangesTest extends TestCase
     public function test_a_permission_changed_to_another_fails_the_check_as_a_stricter_change(): void
     {
         $changed = self::released();
-        $changed['paths']['/api/v1/notes/{noteId}']['get']['x-permission'] = 'members.person.list';
+        $changed['paths']['/api/v1/notes/{noteId}']['get']['x-permission'] = 'members.personList.view';
 
-        $this->assertSame(['stricter  readNote (GET /api/v1/notes/{noteId})  x-permission  released "members.person.view"  generated "members.person.list"'], $this->find(self::released(), $changed));
+        $this->assertSame(['stricter  readNote (GET /api/v1/notes/{noteId})  x-permission  released "members.person.view"  generated "members.personList.view"'], $this->find(self::released(), $changed));
     }
 
     public function test_a_protection_made_stricter_still_fails_as_a_break_and_is_no_loosening(): void
@@ -561,12 +559,11 @@ final class BreakingChangesTest extends TestCase
         $grown['components']['schemas']['noteDelivery']['properties']['by'] = ['type' => 'string'];
         $grown['components']['schemas']['noteDelivery']['required'][] = 'by';
         $grown['components']['schemas']['noteCount'] = ['type' => 'integer'];
-        $grown['x-catalogues']['permissions']['members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view']['level'] = 'none';
-        $grown['x-catalogues']['permissions']['members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view']['relationships'][] = 'guardian';
-        $grown['x-catalogues']['permissions']['members.audit.view'] = ['area' => 'members', 'level' => 'view'];
-        $grown['x-catalogues']['permissions']['system.globalAdmin']['level'] = 'manage';
+        $grown['x-catalogues']['permissions']['members.person.mine.view']['builtInFor'][] = 'guardian';
+        $grown['x-catalogues']['permissions']['members.person.view']['builtIn'] = false;
+        $grown['x-catalogues']['permissions']['members.audit.view'] = ['area' => 'members'];
         $grown['x-catalogues']['permissions']['members.person.create']['heldInGoodStanding'] = true;
-        $grown['x-catalogues']['permissions']['members.person.identify', 'members.personList.view']['mayBeLimitedTo'] = [];
+        $grown['x-catalogues']['permissions']['members.personList.view']['mayBeLimitedTo'] = [];
         $grown['x-catalogues']['visibilityClasses']['profile']['seenBy']['relationships'][] = 'child';
         $grown['x-catalogues']['rateLimitClasses']['admin']['countedBy'] = [];
         $grown['x-signInPages']['signIn']['query']['scope'] = 'everything';
@@ -633,10 +630,11 @@ final class BreakingChangesTest extends TestCase
             'x-catalogues' => [
                 'areas' => ['members'],
                 'permissions' => [
-                    'members.person.view' => ['area' => 'members', 'level' => 'view', 'relationships' => ['own', 'payer'], 'readsPersonalData' => false],
-                    'members.person.create' => ['area' => 'members', 'level' => 'manage'],
-                    'members.person.list' => ['area' => 'members', 'level' => 'view', 'heldInGoodStanding' => true, 'mayBeLimitedTo' => ['mailingList']],
-                    'system.globalAdmin' => ['area' => 'system', 'level' => 'apart'],
+                    'members.person.view' => ['area' => 'members', 'readsPersonalData' => false],
+                    'members.person.mine.view' => ['area' => 'members', 'builtIn' => true, 'builtInFor' => ['own', 'payer']],
+                    'members.person.create' => ['area' => 'members'],
+                    'members.personList.view' => ['area' => 'members', 'heldInGoodStanding' => true, 'mayBeLimitedTo' => ['mailingList']],
+                    'system.globalAdmin' => ['area' => 'system'],
                 ],
                 'rateLimitClasses' => ['admin' => ['countedBy' => ['caller']]],
                 'scopes' => ['everything' => ['carriesRoles' => true, 'canReauthenticate' => true]],

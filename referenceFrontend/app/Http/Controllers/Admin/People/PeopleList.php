@@ -6,7 +6,6 @@ namespace App\Http\Controllers\Admin\People;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\ListNeighbors;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\PersonList;
 use App\ApiClient\PersonSort;
 use App\ApiClient\Refusal;
@@ -56,8 +55,8 @@ final readonly class PeopleList implements NeighborsRead
         foreach (Standing::cases() as $standing) {
             $standings[$standing->value] = MembershipWords::standing($standing);
         }
-        $membership = PermissionKey::MembersMembershipView;
-        $person = PermissionKey::MembersPersonView;
+        $membership = 'listMemberships';
+        $person = 'readPerson';
 
         return new ListDeclaration(
             routeName: self::ROUTE,
@@ -74,11 +73,11 @@ final readonly class PeopleList implements NeighborsRead
                     SavedMethodFilter::None->value => 'None that can be charged',
                     SavedMethodFilter::Chargeable->value => 'Can be charged',
                     SavedMethodFilter::NotOfferedAtCheckout->value => 'At a company not offered at checkout',
-                ], PermissionKey::MoneyPaymentMethodView, PermissionKey::MoneyPaymentMethodMineView),
+                ], 'listPersonPaymentMethods'),
                 ListFilter::record('registeredForCourseId', 'Registered for course', CourseChoices::class, $person),
-                ListFilter::record('completedCourseId', 'Completed course', CourseChoices::class, PermissionKey::CertificationsCertificationHoldingView, PermissionKey::CertificationsCertificationHoldingMineView),
-                ListFilter::record('notCompletedCourseId', 'Did not complete course', CourseChoices::class, PermissionKey::CertificationsCertificationHoldingView, PermissionKey::CertificationsCertificationHoldingMineView),
-                ListFilter::yesOrNo('hasComingRegistration', 'Registered for a coming class', PermissionKey::EventsRegistrationViewAll),
+                ListFilter::record('completedCourseId', 'Completed course', CourseChoices::class, 'listCertificationHoldings'),
+                ListFilter::record('notCompletedCourseId', 'Did not complete course', CourseChoices::class, 'listCertificationHoldings'),
+                ListFilter::yesOrNo('hasComingRegistration', 'Registered for a coming class', 'listPersonEventRegistrations'),
             ],
             orders: [
                 new ListOrder(PersonSort::DisplayName->value, 'Display name, A to Z', $person),

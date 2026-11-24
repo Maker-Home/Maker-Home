@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Feature\SearchedRecords;
 
-use App\Enums\Catalogue\Area;
-use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\SearchGroup;
 use App\Models\Permissions\Role;
@@ -16,7 +14,6 @@ use App\Services\Permissions\RoleService;
 use App\Services\SignIn\ClientService;
 use App\Support\ActedBy;
 use App\Support\IntegrationKeys\MadeKey;
-use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\RoleDefinition;
 use App\Support\PublicId;
 use App\Support\Search\SearchDocument;
@@ -114,7 +111,7 @@ final class SystemRecordsSearchTest extends SearchedRecordsTestCase
 
     public function test_a_write_through_the_api_then_a_drained_queue_leaves_each_document_a_rebuild_would(): void
     {
-        [, $admin] = $this->signedIn([...self::VIEW, Permission::SystemGlobalAdmin, Permission::SystemClientCreate, Permission::SystemClientDelete, Permission::SystemClientEdit, Permission::SystemPluginDisable, Permission::SystemPluginEnable, Permission::SystemPluginTest, Permission::MembersPlanCreate, Permission::MembersPlanEdit]);
+        [, $admin] = $this->signedIn([...self::VIEW, Permission::SystemGlobalAdmin, Permission::SystemClientCreate, Permission::SystemClientDelete, Permission::SystemClientEdit, Permission::SystemPluginDisable, Permission::SystemPluginEnable, Permission::MembersPlanCreate, Permission::MembersPlanEdit]);
         $word = $this->word('Purlin');
         $role = $this->role('Role '.$this->word('before'));
         $client = $this->app->make(ClientService::class)->register('Client '.$this->word('before'), ['https://client.example.org/back'])->client;
@@ -126,7 +123,7 @@ final class SystemRecordsSearchTest extends SearchedRecordsTestCase
         $plan = $this->callOperation('POST', '/api/v1/plans', $this->planBody('Plan '.$word), $admin)->assertStatus(201)->json('id');
         $this->callOperation('PATCH', '/api/v1/roles/'.$role->public_id, ['name' => 'Role '.$word], $this->withTagOf('/api/v1/roles/'.$role->public_id, $admin))->assertStatus(200);
         $this->callOperation('PATCH', '/api/v1/clients/'.$client->public_id, ['name' => 'Client '.$word], $this->withTagOf('/api/v1/clients/'.$client->public_id, $admin))->assertStatus(200);
-        $this->callOperationFromRead('PUT', '/api/v1/plugins/'.$second->id->value.'/state', ['state' => 'off'], $admin)->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/plugins/'.$second->id->value.'/disable', null, $admin)->assertStatus(200);
         $this->drain();
 
         foreach ([[SearchGroup::Plans, (string) $plan], [SearchGroup::Roles, $role->public_id], [SearchGroup::Clients, $client->public_id], [SearchGroup::Plugins, $second->id->value]] as [$group, $id]) {
@@ -157,12 +154,8 @@ final class SystemRecordsSearchTest extends SearchedRecordsTestCase
      */
     private function role(string $name): Role
     {
-        $levels = [];
-        foreach (Area::cases() as $area) {
-            $levels[$area->value] = Level::None;
-        }
 
-        return $this->app->make(RoleService::class)->create(new RoleDefinition($name, new AreaLevels($levels), []));
+        return $this->app->make(RoleService::class)->create(new RoleDefinition($name, []));
     }
 
     /**

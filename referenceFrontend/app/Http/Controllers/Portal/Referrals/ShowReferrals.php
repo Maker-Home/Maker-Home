@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Portal\Referrals;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Person;
 use App\ApiClient\ReferralCode;
 use App\ApiClient\ReferralList;
@@ -32,7 +31,8 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * gives no link. Under it, how many are pending and how many rewarded, from the record, and the referrals
  * they made (`listPersonReferrals`), the newest first, a page at a time: the day each joined and its status.
  * The person referred is never drawn. The page says that referrals are for members in good standing. For a
- * person the read of who is calling does not give the permission for their own referrals, "Get my link" is
+ * person the read of who is calling does not give the permission for their own referrals (the built-in
+ * `members.personReferral.mine.view`, which good standing gives), "Get my link" is
  * drawn disabled with the kit's sentence, and nothing else is read, so no referral is drawn. While the organization does not
  * offer referrals the page does not apply, and is the not-found page.
  */
@@ -56,7 +56,7 @@ final readonly class ShowReferrals
     /**
      * @param  ApiClient  $api  The API.
      * @param  PortalPerson  $person  Who is signed in, and their own record.
-     * @param  CurrentPerson  $caller  What the API says they may do.
+     * @param  CurrentPerson  $caller  What the read of who is calling says they may do on their own record.
      * @param  OrganizationTime  $organization  Whether the organization offers referrals.
      * @param  PortalAnswers  $answers  The page when the API refuses the record.
      * @param  RefusalsForPeople  $refusals  A refusal as a person reads it.
@@ -90,13 +90,13 @@ final readonly class ShowReferrals
         if (! $record instanceof Person) {
             return $this->answers->refusedPage($record ?? PortalRefusals::unreadable(), 'readPerson', self::TITLE);
         }
-        $refers = $this->caller->holds(PermissionKey::MembersReferralOwn);
-        $link = $refers && $record->referralCode !== null ? $this->api->setReferralCode($record->id) : null;
+        $refers = $this->caller->mayCallOnOwn('listPersonReferrals');
         $cursor = FormInput::query($request, 'cursor');
         $referrals = $refers ? $this->api->listPersonReferrals($record->id, null, $cursor) : null;
+        $link = $record->referralCode !== null && $this->caller->mayCallOnOwn('setReferralCode') ? $this->api->setReferralCode($record->id) : null;
 
         return new Response($this->views->make('portal.referrals.show', [
-            'mayRefer' => $this->caller->holds(PermissionKey::MembersReferralOwn),
+            'mayGetLink' => $this->caller->mayCallOnOwn('setReferralCode'),
             'link' => $link instanceof ReferralCode ? $link : null,
             'linkRefused' => $link instanceof Refusal ? $this->refusals->forPerson($link, 'setReferralCode') : null,
             'counts' => $record->referrals,

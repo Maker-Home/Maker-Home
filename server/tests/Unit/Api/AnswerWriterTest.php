@@ -25,8 +25,8 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 use PHPUnit\Framework\TestCase;
 use Tests\ApiTestCase;
-use Tests\Support\Api\Operations\SampleAnswer;
-use Tests\Support\Api\Operations\SampleChange;
+use Tests\Support\Api\People\SampleAnswer;
+use Tests\Support\Api\People\SampleChange;
 use Tests\Support\Api\RecordingFieldsShown;
 use Tests\Support\Api\ScriptedPermissionAnswer;
 
@@ -190,12 +190,12 @@ final class AnswerWriterTest extends TestCase
 
     public function test_a_refusal_for_a_missing_permission_names_it_in_its_own_field_and_no_other_refusal_may(): void
     {
-        $refused = (new AnswerWriter($this->permissions))->write(StandardRefusals::permissionMissing(Permission::SystemRoleView, Permission::SystemRoleMineView), Request::create('/'));
+        $refused = (new AnswerWriter($this->permissions))->write(StandardRefusals::permissionMissing(Permission::SystemRoleView), Request::create('/'));
 
         $this->assertSame(403, $refused->getStatusCode());
-        $this->assertSame('system.role.view', 'system.role.mine.view', json_decode((string) $refused->getContent(), true, 8, JSON_THROW_ON_ERROR)['error']['permission']);
+        $this->assertSame('system.role.view', json_decode((string) $refused->getContent(), true, 8, JSON_THROW_ON_ERROR)['error']['permission']);
         $this->expectException(\InvalidArgumentException::class);
-        new Refusal(RefusalCode::NotFound, 'No.', 'Not there.', permission: Permission::SystemRoleView, Permission::SystemRoleMineView);
+        new Refusal(RefusalCode::NotFound, 'No.', 'Not there.', permission: Permission::SystemRoleView);
     }
 
     public function test_a_list_leaves_out_an_item_whose_required_person_the_caller_may_not_name(): void

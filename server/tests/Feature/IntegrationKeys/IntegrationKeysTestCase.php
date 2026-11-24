@@ -11,7 +11,6 @@ use App\Contracts\ReauthenticationVerifier;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\HoldingLimitType;
 use App\Enums\Catalogue\HookName;
-use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Http\Requests\IntegrationKeys\ChangeIntegrationKeyRequest;
 use App\Http\Requests\IntegrationKeys\ListIntegrationKeysRequest;
@@ -27,10 +26,8 @@ use App\Services\Permissions\RoleHoldings;
 use App\Services\Permissions\RoleService;
 use App\Services\SignIn\SigningKeys;
 use App\Support\ActedBy;
-use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\HoldingLimit;
 use App\Support\Permissions\HoldingLimitRecords;
-use App\Support\Permissions\RoleDefinition;
 use App\Support\PublicIdGenerator;
 use Database\Fixtures\CallerFixture;
 use Illuminate\Database\ConnectionInterface;
@@ -42,6 +39,7 @@ use Tests\ApiTestCase;
 use Tests\Support\Api\RecordingHookAnnouncer;
 use Tests\Support\Api\ScriptedReauthentications;
 use Tests\Support\FakeActorContext;
+use Tests\Support\Roles\GivesPermissions;
 
 /**
  * The base of the integration keys part's tests: every step real, end to end. People sign in through the
@@ -54,6 +52,8 @@ use Tests\Support\FakeActorContext;
  */
 abstract class IntegrationKeysTestCase extends ApiTestCase
 {
+    use GivesPermissions;
+
     protected RecordingHookAnnouncer $hooks;
 
     protected ScriptedReauthentications $reauthentications;
@@ -117,23 +117,17 @@ abstract class IntegrationKeysTestCase extends ApiTestCase
     }
 
     /**
-     * A person signed in with a token, holding a role of this test's own: every area at none but those
-     * named, and the permissions apart given.
+     * A person signed in with a token, holding a role of this test's own with exactly the permissions given: by
+     * default every permission of the system area.
      *
-     * @param  array<string, Level>  $levels  Area value to level; the system area at manage when not given.
-     * @param  list<Permission>  $apart  The role's permissions apart.
+     * @param  ?list<Permission>  $permissions  The role's permissions; null for every one of the system area.
      * @return array{personId: string, headers: array<string, string>, session: SignInSession, person: Person, grant: RoleGrant, role: Role}
      */
-    protected function admin(array $levels = [Area::System->value => Level::Manage], array $apart = []): array
+    protected function admin(?array $permissions = null): array
     {
         $signedIn = $this->callers->admin();
-        $all = [];
-        foreach (Area::cases() as $area) {
-            $all[$area->value] = $levels[$area->value] ?? Level::None;
-        }
-        $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Role '.$this->ids->next()->value, new AreaLevels($all), $apart));
-        $grant = $this->app->make(RoleGrantService::class)->give($signedIn['person'], $role, null, ActedBy::system());
-        $this->assertInstanceOf(RoleGrant::class, $grant);
+        $grant = $this->grantPermissions($signedIn['person'], $permissions ?? self::everyPermissionOf([Area::System]));
+        $role = (new Role)->newQuery()->whereKey($grant->role_id)->sole();
 
         return ['personId' => $signedIn['person']->public_id, 'headers' => $signedIn['headers'], 'session' => $signedIn['session'], 'person' => $signedIn['person'], 'grant' => $grant, 'role' => $role];
     }

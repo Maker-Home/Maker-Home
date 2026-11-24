@@ -3,18 +3,17 @@
     line: $place as read, whose age lines are a line for every band, each with the line in force there and
     the area above that sets it, as the API answered them. One row for each band, named as a course's rows
     name it, with its line in force in words; where an area above sets it, the row names that area, with a
-    link to its page where the person may see areas. Where the API answered every line in force as alone,
+    link to its page where the person may read the area. Where the API answered every line in force as alone,
     the card says so above the rows. It has no press of its own: the age rules are a group of the place's
     one Edit (admin.places.form). The card is inside the place's page's body (placeAgeRules), which Edit's
     save redraws in place. It is drawn empty where the read left the lines out.
 --}}
 @inject('access', 'App\Services\Admin\CurrentPerson')
-@use('App\ApiClient\PermissionKey')
 @use('App\Http\Controllers\Admin\Courses\CourseWords')
 @use('App\Support\Admin\PlaceAgeWords')
 @if ($place->ageLines !== null)
     @php
-        $areaLinks = $access->holds(PermissionKey::AccessAreaView);
+        $areaLinks = $access->mayCall('readArea');
     @endphp
     <section id="placeAgeRules" data-mh-part class="card" aria-labelledby="placeAgeRulesTitle" data-testid="placeAgeRules">
         <div class="card-header">

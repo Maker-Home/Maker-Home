@@ -4,12 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Permissions;
 
-use App\Enums\Catalogue\Area;
-use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Models\Permissions\Role;
 use App\Models\Permissions\RoleGrant;
-use App\Support\Permissions\LevelPermissions;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
@@ -31,7 +28,7 @@ final class GivenRolesOperationsTest extends PermissionsTestCase
         $as = $this->signedIn($admin);
         $person = $this->person();
         $personAs = $this->signedIn($person);
-        $role = $this->role(['members' => 'view']);
+        $role = $this->role([Permission::MembersPersonListView]);
         $endsAt = CarbonImmutable::now()->addWeek()->startOfSecond();
         $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/permissions', headers: $personAs)->assertStatus(200)->assertJsonPath('items', []);
 
@@ -52,7 +49,7 @@ final class GivenRolesOperationsTest extends PermissionsTestCase
         $this->assertSame($admin->public_id, $entry->actor_person_id);
         $this->assertSame('giveRole', $entry->operation_id);
         $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/permissions', headers: $personAs)->assertStatus(200)
-            ->assertJsonPath('items.0', ['permission' => Permission::MembersPersonList->value, 'roles' => [['id' => $role->public_id, 'name' => $role->name]], 'certifications' => [], 'limitedTo' => [], 'heldInGoodStanding' => false]);
+            ->assertJsonPath('items.0', ['permission' => Permission::MembersPersonListView->value, 'roles' => [['id' => $role->public_id, 'name' => $role->name]], 'certifications' => [], 'limitedTo' => [], 'heldInGoodStanding' => false]);
     }
 
     public function test_give_role_refuses_one_s_own_roles_an_unknown_role_and_an_end_already_past(): void
@@ -107,7 +104,7 @@ final class GivenRolesOperationsTest extends PermissionsTestCase
     {
         $admin = $this->admin();
         $person = $this->person();
-        $role = $this->role(['events' => 'edit']);
+        $role = $this->role([Permission::EventsEventView]);
         $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/givenRoles', ['roleId' => $role->public_id], $this->signedIn($admin))->assertStatus(201);
 
         $own = $this->callOperation('GET', '/api/v1/people/'.$person->public_id, headers: $this->signedIn($person))->assertStatus(200);
@@ -120,8 +117,7 @@ final class GivenRolesOperationsTest extends PermissionsTestCase
     public function test_a_person_reads_their_own_roles_and_permissions_and_another_person_s_are_not_found(): void
     {
         $person = $this->person();
-        // An area whose keys at this level the role gives, so the person reads what it gives them.
-        $role = $this->role(['certifications' => 'edit']);
+        $role = $this->role([Permission::CertificationsCertificationView, Permission::CertificationsCertificationHoldingView, Permission::CertificationsCertificationHoldingCreate]);
         $grant = $this->give($person, $role);
         $other = $this->person();
         $this->give($other, $this->role());
@@ -130,7 +126,7 @@ final class GivenRolesOperationsTest extends PermissionsTestCase
         $this->callOperation('GET', '/api/v1/people/'.$person->public_id, headers: $as)->assertStatus(200)
             ->assertJsonPath('roles.0.id', $grant->public_id)->assertJsonPath('roles.0.givenByPersonId', null)->assertJsonCount(1, 'roles');
         $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/permissions', headers: $as)->assertStatus(200)
-            ->assertJsonPath('items.*.permission', ['certifications.certification.view', 'certifications.certificationHolding.view', 'certifications.certificationHolding.create'])->assertJsonPath('items.0.roles.0.id', $role->public_id);
+            ->assertJsonPath('items.*.permission', ['certifications.certification.view', 'certifications.certificationHolding.create', 'certifications.certificationHolding.view'])->assertJsonPath('items.0.roles.0.id', $role->public_id);
         $notTheirs = $this->callOperation('GET', '/api/v1/people/'.$other->public_id, headers: $as)->assertStatus(404);
         $this->assertSame($this->callOperation('GET', '/api/v1/people/'.$this->ids->next()->value, headers: $as)->assertStatus(404)->getContent(), $notTheirs->getContent());
 
@@ -180,7 +176,7 @@ final class GivenRolesOperationsTest extends PermissionsTestCase
     {
         $as = $this->signedIn($this->admin());
         $person = $this->person();
-        $grant = $this->give($person, $this->role(['system' => 'view']));
+        $grant = $this->give($person, $this->role([Permission::SystemRoleView]));
         $personAs = $this->signedIn($person);
         $path = '/api/v1/people/'.$person->public_id.'/givenRoles/'.$grant->public_id;
         $this->callOperation('GET', '/api/v1/roles', headers: $personAs)->assertStatus(200);
@@ -213,7 +209,7 @@ final class GivenRolesOperationsTest extends PermissionsTestCase
         $limited = $this->person();
         $limitedAs = $this->signedIn($limited);
         $this->withOnlyAdmin($admin, function () use ($admin, $limited, $limitedAs): void {
-            $roleKeys = DB::table('role_permissions_apart')->where('permission', Permission::SystemGlobalAdmin->value)->pluck('role_id')->all();
+            $roleKeys = DB::table('role_permissions')->where('permission', Permission::SystemGlobalAdmin->value)->pluck('role_id')->all();
             $grant = $this->stored(RoleGrant::class)->where('person_id', $admin->id)->whereIn('role_id', $roleKeys)->whereNull('ends_at')->firstOrFail();
             $path = '/api/v1/people/'.$admin->public_id.'/givenRoles/'.$grant->public_id;
             $this->give($limited, $this->stored(Role::class)->findOrFail($grant->role_id), CarbonImmutable::now()->addDay());
@@ -246,7 +242,7 @@ final class GivenRolesOperationsTest extends PermissionsTestCase
         ['payer' => $payer, 'adult' => $adult, 'minor' => $minor] = $this->asSomeone(fn (): array => $this->fixture->household());
         ['guardian' => $guardian, 'minor' => $child] = $this->asSomeone(fn (): array => $this->fixture->guardianAndMinor(12));
         foreach ([$adult, $minor, $child] as $subject) {
-            $this->give($subject, $this->role(['events' => 'view']));
+            $this->give($subject, $this->role([Permission::EventsEventView]));
         }
         $cases = ['payer' => [$payer, $adult], 'householdAdult' => [$adult, $payer], 'guardian' => [$guardian, $child], 'payer of a young person' => [$payer, $minor]];
 
@@ -264,7 +260,7 @@ final class GivenRolesOperationsTest extends PermissionsTestCase
 
     public function test_a_caller_who_may_read_holdings_and_not_names_is_told_only_of_their_own(): void
     {
-        $role = $this->role(['system' => 'view']);
+        $role = $this->role([Permission::SystemRoleView]);
         $viewer = $this->person();
         $own = $this->give($viewer, $role);
         $other = $this->person();
@@ -272,7 +268,7 @@ final class GivenRolesOperationsTest extends PermissionsTestCase
         $as = $this->signedIn($viewer);
 
         $listed = array_column((array) $this->callOperation('GET', '/api/v1/givenRoles?roleId='.$role->public_id, headers: $as)->assertStatus(200)->json('items'), 'id');
-        $holders = (array) $this->callOperation('GET', '/api/v1/permissions/'.Permission::SystemRoleView, Permission::SystemRoleMineView->value.'/holders?limit=200', headers: $as)->assertStatus(200)->json('items');
+        $holders = (array) $this->callOperation('GET', '/api/v1/permissions/'.Permission::SystemRoleView->value.'/holders?limit=200', headers: $as)->assertStatus(200)->json('items');
 
         $this->assertSame([$own->public_id], $listed);
         $this->assertNotContains($theirs->public_id, $listed);
@@ -281,7 +277,7 @@ final class GivenRolesOperationsTest extends PermissionsTestCase
             $this->assertSame(['id', 'etag', 'name'], array_keys((array) $holder['person']), 'A person is named whole or not at all.');
         }
         $this->callOperation('GET', '/api/v1/people/'.$viewer->public_id, headers: $as)->assertStatus(200)->assertJsonPath('roles.0.id', $own->public_id);
-        $this->callOperation('GET', '/api/v1/people/'.$viewer->public_id.'/permissions', headers: $as)->assertStatus(200)->assertJsonPath('items.0.permission', LevelPermissions::includedBy(Area::System, Level::View)[0]->value);
+        $this->callOperation('GET', '/api/v1/people/'.$viewer->public_id.'/permissions', headers: $as)->assertStatus(200)->assertJsonPath('items.0.permission', Permission::SystemRoleView->value);
         $notShown = $this->callOperation('GET', '/api/v1/people/'.$other->public_id, headers: $as)->assertStatus(404);
         $this->assertSame($this->callOperation('GET', '/api/v1/people/'.$this->ids->next()->value, headers: $as)->assertStatus(404)->getContent(), $notShown->getContent());
         foreach (['permissions'] as $list) {
@@ -293,7 +289,7 @@ final class GivenRolesOperationsTest extends PermissionsTestCase
 
     public function test_a_caller_who_may_read_holdings_and_not_names_has_lists_that_end_on_their_first_page(): void
     {
-        $role = $this->role(['system' => 'view']);
+        $role = $this->role([Permission::SystemRoleView]);
         $viewer = $this->person();
         $own = $this->give($viewer, $role);
         for ($others = 0; $others < 3; $others++) {
@@ -302,7 +298,7 @@ final class GivenRolesOperationsTest extends PermissionsTestCase
         $as = $this->signedIn($viewer);
 
         $given = $this->callOperation('GET', '/api/v1/givenRoles?limit=1&roleId='.$role->public_id, headers: $as)->assertStatus(200);
-        $holders = $this->callOperation('GET', '/api/v1/permissions/'.Permission::SystemRoleView, Permission::SystemRoleMineView->value.'/holders?limit=1', headers: $as)->assertStatus(200);
+        $holders = $this->callOperation('GET', '/api/v1/permissions/'.Permission::SystemRoleView->value.'/holders?limit=1', headers: $as)->assertStatus(200);
         $everyone = $this->callOperation('GET', '/api/v1/givenRoles?limit=1&roleId='.$role->public_id, headers: $this->signedIn($this->admin()))->assertStatus(200);
 
         $this->assertSame([$own->public_id], array_column((array) $given->json('items'), 'id'));

@@ -1,7 +1,7 @@
 {{--
     The Discount codes page (App\Http\Controllers\Admin\Money\DiscountCodes\ListDiscountCodes, PAY-17):
     $codes a page of the API's list, the newest first, $cursor its cursor, $today the organization's day,
-    and $mayManage whether Create a discount code works; it is drawn disabled where not. Each row is a code leading to its page, what
+    and Create a discount code is drawn disabled where the person may not make one. Each row is a code leading to its page, what
     it is, what it takes off and of which type of line, its uses against its limit, its days and its status
     today. On a phone the table is a stack of blocks. Create a discount code opens its form in a modal over
     the list (#codesList), and its save leads on to the new code's page.
@@ -13,7 +13,7 @@
     <x-page-header title="Discount codes">
         Codes a payer types to take an amount or a share off a price.
         <x-slot:actions>
-            <x-permitted-action :when="$mayManage" label="Create a discount code" testid="createCode">
+            <x-permitted-action operation="createDiscountCode" label="Create a discount code" testid="createCode">
                 <a class="btn btn-primary" href="{{ route('admin.discountCodes.create') }}" data-mh-modal data-mh-target="codesList" data-testid="createCode">Create a discount code</a>
             </x-permitted-action>
         </x-slot:actions>

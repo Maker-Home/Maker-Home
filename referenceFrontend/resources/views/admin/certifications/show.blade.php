@@ -45,6 +45,7 @@
 @endphp
 <x-layouts.admin :title="$certification->name">
     <x-slot:scripts>
+        <script src="/assets/permissions.js?v={{ (int) filemtime(public_path('assets/permissions.js')) }}" defer></script>
         <script src="/assets/orderRows.js?v={{ (int) filemtime(public_path('assets/orderRows.js')) }}" defer></script>
         <script src="/assets/formFits.js?v={{ (int) filemtime(public_path('assets/formFits.js')) }}" defer></script>
     </x-slot:scripts>
@@ -53,10 +54,10 @@
             Certification{{ $deleted ? ', deleted' : '' }}.
             @if (! $deleted)
                 <x-slot:actions>
-                    <x-permitted-action :when="$mayManage" label="Edit" testid="editCertification">
+                    <x-permitted-action operation="changeCertification" label="Edit" testid="editCertification">
                         <a class="btn btn-outline-primary" href="{{ route('admin.certifications.edit', ['certificationId' => $certification->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Certifications\ShowCertification::EDITED }}" data-testid="editCertification">Edit</a>
                     </x-permitted-action>
-                    <x-permitted-action :when="$mayManage" label="Delete" testid="deleteCertification">
+                    <x-permitted-action operation="deleteCertification" label="Delete" testid="deleteCertification">
                         <x-confirm-action id="deleteCertification" testid="deleteCertification" label="Delete" :title="'Delete '.$certification->name.'?'" confirm="Delete it" method="delete" :target="\App\Http\Controllers\Admin\Certifications\ShowCertification::HEAD"
                                           :action="route('admin.certifications.delete', ['certificationId' => $certification->id])"
                                           :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Admin\Certifications\DeleteCertification::FORM, $certification->etag)">
@@ -121,7 +122,7 @@
             <h2 class="card-title" id="certificationDocumentsTitle">Documents</h2>
             @if (! $deleted)
                 <div class="card-actions btn-list">
-                    <x-permitted-action :when="$mayManage" label="New document" testid="newCertificationDocument">
+                    <x-permitted-action operation="createCertificationDocument" label="New document" testid="newCertificationDocument">
                         <a class="btn btn-outline-primary" href="{{ route('admin.certifications.documents.create', ['certificationId' => $certification->id]) }}" data-mh-page data-testid="newCertificationDocument">New document</a>
                     </x-permitted-action>
                 </div>
@@ -165,7 +166,7 @@
                 <h2 class="card-title" id="certificationHoldersTitle">Holders</h2>
                 <div class="card-actions d-flex gap-2">
                     @if ($certification->grantedByHand && ! $deleted)
-                        <x-permitted-action :when="$mayGrant" label="Grant" testid="grantCertification">
+                        <x-permitted-action operation="grantCertification" label="Grant" testid="grantCertification">
                             <a class="btn btn-outline-primary" href="{{ route('admin.certifications.holders.find', ['certificationId' => $certification->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Certifications\ShowCertification::HOLDERS }}" data-testid="grantCertification">Grant</a>
                         </x-permitted-action>
                     @endif
@@ -206,7 +207,7 @@
                             <td data-testid="holderNote">{{ $holding->lastGrant->note ?? '—' }}</td>
                             <td>
                                 @if (CertificationWords::revocable($holding))
-                                    <x-permitted-action :when="$mayRevoke" label="Revoke" testid="revokeHolding" small>
+                                    <x-permitted-action operation="revokeCertificationHolding" label="Revoke" testid="revokeHolding" small>
                                         <a class="btn btn-sm btn-outline-danger" href="{{ route('admin.certificationHoldings.revoke', ['certificationHoldingId' => $holding->id] + ShowRevokeCertification::FROM) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Certifications\ShowCertification::HOLDERS }}" data-testid="revokeHolding">Revoke<span class="visually-hidden"> from {{ $holding->person->name }}</span></a>
                                     </x-permitted-action>
                                 @endif

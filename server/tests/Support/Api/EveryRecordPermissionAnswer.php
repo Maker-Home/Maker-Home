@@ -11,14 +11,18 @@ use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
 use App\Support\PublicId;
 use App\Support\Refusal;
+use Tests\Support\Permissions\AnswersEachKey;
+use Tests\Support\Permissions\AnswersOneKey;
 
 /**
  * A permission function for the API layer's question for every record: it lets any caller use any
  * operation and reach any record, as a relationship might, answers the question for every record as it
  * was told, and keeps each time it was asked.
  */
-final class EveryRecordPermissionAnswer implements PermissionAnswer
+final class EveryRecordPermissionAnswer implements AnswersOneKey, PermissionAnswer
 {
+    use AnswersEachKey;
+
     /** @var list<Permission> What it was asked for every record, in order. */
     public array $askedForEveryRecord = [];
 
@@ -34,7 +38,7 @@ final class EveryRecordPermissionAnswer implements PermissionAnswer
      * @param  Permission  $permission  The permission.
      */
     #[\Override]
-    public function forOperation(Caller $caller, Permission $permission): true|Refusal
+    public function operationAnswer(Caller $caller, Permission $permission): true|Refusal
     {
         return true;
     }
@@ -47,7 +51,7 @@ final class EveryRecordPermissionAnswer implements PermissionAnswer
      * @param  object  $record  The record the path named.
      */
     #[\Override]
-    public function forRecord(Caller $caller, Permission $permission, object $record): true|Refusal
+    public function recordAnswer(Caller $caller, Permission $permission, object $record): true|Refusal
     {
         return $this->reaches($caller, $permission, $record) ? true : StandardRefusals::notFound();
     }

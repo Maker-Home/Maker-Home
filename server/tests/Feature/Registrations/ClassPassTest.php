@@ -137,14 +137,14 @@ final class ClassPassTest extends EventPurchasesTestCase
         $reader = $this->app->make(AccessRegistrations::class);
         $this->assertFalse($reader->confirmedAround($person, $this->at(10))[0]->addressProven ?? true, 'Not before the press.');
 
-        $first = $this->callOperationFromRead('PUT', $path, null, $token)->assertStatus(200)->assertHeader('Cache-Control', 'no-store')->assertJsonPath('account', 'notLinked');
+        $first = $this->callOperationFromRead('POST', $path, null, $token)->assertStatus(200)->assertHeader('Cache-Control', 'no-store')->assertJsonPath('account', 'notLinked');
 
         $proven = $this->stored(Registration::class)->whereKey($registration->id)->sole();
         $this->assertInstanceOf(Registration::class, $proven);
         $this->assertNotNull($proven->address_confirmed_at, 'The press proves it, with no purchase.');
         $this->assertSame($proven->address_confirmed_at->format('Y-m-d\\TH:i:s'), substr((string) $first->json('confirmedAt'), 0, 19));
         $this->assertTrue($reader->confirmedAround($person, $this->at(10))[0]->addressProven ?? false);
-        $this->callOperationFromRead('PUT', $path, null, $token)->assertStatus(200)->assertJsonPath('confirmedAt', $first->json('confirmedAt'));
+        $this->callOperationFromRead('POST', $path, null, $token)->assertStatus(200)->assertJsonPath('confirmedAt', $first->json('confirmedAt'));
         $this->callOperationFromRead('POST', '/api/v1/eventRegistrations/'.$this->registrations->byAdmin($this->twoPriceClass(), $this->people->person(), $this->people->person())->public_id.'/confirmAddress', null, $token)->assertStatus(404);
         $this->assertTrue($this->app->make(RegistrationNotices::class)->send(RegistrationNotices::REGISTERED, $registration->public_id, 'again'));
         $this->assertSame('', $this->sentOf(RegistrationNotices::REGISTERED, $registration->public_id)->secrets[RegistrationNotices::CONFIRM] ?? null, 'Once proven, a confirmation sent again carries no button.');
@@ -213,7 +213,7 @@ final class ClassPassTest extends EventPurchasesTestCase
         $unknown = $this->callOperationFromRead('POST', '/api/v1/eventRegistrations/'.$this->unknownId()->value.'/reissuePass', [], [...$as, ...$key()])->assertStatus(404);
         $this->callOperationFromRead('POST', $this->passesPath($theirs), [], [...$as, ...$key()])->assertStatus(404)->assertJsonPath('error', $unknown->json('error'));
         $this->callOperationFromRead('POST', $this->passesPath($mine), ['address' => 'other@example.org'], [...$as, ...$key()])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['address']]]);
-        [, $noRole] = $this->signedIn([Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView]);
+        [, $noRole] = $this->signedIn([Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView, Permission::EventsEventRosterView]);
         $this->callOperationFromRead('POST', $this->passesPath($mine), [], [...$noRole, ...$key()])->assertStatus(404);
         $this->assertSame(0, $this->jobsOf(SendNewClassPass::class, $mine->public_id) + $this->jobsOf(SendNewClassPass::class, $theirs->public_id));
 
@@ -240,7 +240,7 @@ final class ClassPassTest extends EventPurchasesTestCase
 
     public function test_a_wording_that_leaves_the_pass_the_button_and_what_is_still_to_sign_out_still_carries_them(): void
     {
-        [, $as] = $this->signedIn([Permission::MessagesNotificationEdit, Permission::MessagesNotificationPreview, Permission::MessagesNotificationSendTest]);
+        [, $as] = $this->signedIn([Permission::MessagesNotificationEdit]);
 
         $previewed = $this->callOperationFromRead('POST', '/api/v1/notifications/'.RegistrationNotices::REGISTERED.'/preview', ['version' => 'long', 'longVersion' => ['subject' => 'Registered', 'body' => 'Hello {name}. See you at {event}.']], $as);
 

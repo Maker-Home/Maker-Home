@@ -17,7 +17,7 @@ use Tests\Feature\Memberships\MembershipsTestCase;
  * listPersonReferrals, listReferrals and readReferral, and what a person's record and the organization's
  * read say of referrals (docs/design.md REF-1, REF-4, SEC-10): a member lists the referrals they made, the
  * newest first, and is never told who joined, why one earned nothing, the day one qualifies or the reward,
- * nor when one was settled, which an admin who lists every membership is shown; every referral is listed and read with that
+ * nor when one was settled, which an admin who views every referral is shown; every referral is listed and read with that
  * permission, kept to a member, a new member or some statuses; a person's record carries their code, the
  * counts of their referrals and, to that admin, the referral they joined by; and the list of people reads
  * no more however many referrals its people made.
@@ -59,7 +59,7 @@ final class ReferralListsTest extends MembershipsTestCase
         $this->callOperation('GET', $this->personPath($member).'?status=kept', null, $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
     }
 
-    public function test_every_referral_is_listed_and_read_with_the_permission_to_list_memberships_kept_to_a_referrer_or_a_person_referred(): void
+    public function test_every_referral_is_listed_and_read_with_the_permission_to_view_referrals_kept_to_a_referrer_or_a_person_referred(): void
     {
         $member = $this->member();
         $other = $this->member();
@@ -76,7 +76,7 @@ final class ReferralListsTest extends MembershipsTestCase
             ->assertJsonPath('id', $elsewhere->public_id)->assertJsonPath('referrer.id', $other->public_id)->assertJsonPath('referred.id', $referred->public_id)
             ->assertJsonPath('status', 'pending')->assertJsonPath('reward', null);
         $this->callOperation('GET', '/api/v1/referrals/'.$this->unknownId()->value, null, $admin)->assertStatus(404);
-        $this->callOperation('GET', '/api/v1/referrals', null, $asMember)->assertStatus(403)->assertJsonPath('error.permission', 'members.membership.list');
+        $this->callOperation('GET', '/api/v1/referrals', null, $asMember)->assertStatus(403)->assertJsonPath('error.permission', 'members.referral.view');
         $this->callOperation('GET', '/api/v1/referrals/'.$first->public_id, null, $asMember)->assertStatus(403);
     }
 

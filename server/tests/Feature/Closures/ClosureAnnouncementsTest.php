@@ -152,7 +152,7 @@ final class ClosureAnnouncementsTest extends ClosuresTestCase
     {
         $event = $this->aClass(3);
         $id = (string) $this->declareClosure($this->closureBody(), $this->boardAdmin())->assertStatus(201)->json('id');
-        [, $closing] = $this->signedIn([Permission::EventsClosureCreate, Permission::EventsClosureLift, Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit]);
+        [, $closing] = $this->signedIn([Permission::EventsClosureCreate, Permission::EventsClosureLift, Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit]);
         [, $sending] = $this->signedIn([Permission::MessagesBroadcastSend, Permission::MessagesAnnouncementCreate, Permission::MessagesAnnouncementDelete, Permission::MessagesAnnouncementEdit, Permission::MessagesBroadcastCancelSend]);
         $before = [$this->stored(Closure::class)->count(), $this->stored(Announcement::class)->count()];
 
@@ -177,7 +177,7 @@ final class ClosureAnnouncementsTest extends ClosuresTestCase
         $this->placeTransport(['carriesEmail']);
         $event = $this->aClass(3);
         $as = $this->boardAdmin();
-        $permissions = new LapsingPermissionAnswer($this->app->make(PermissionAnswer::class));
+        $permissions = new LapsingPermissionAnswer($this->app->make(PermissionAnswer::class), Permission::MessagesBroadcastSend);
         $this->app->instance(PermissionAnswer::class, $permissions);
         // A declaration that sends nowhere is asked the permission before anything else alone: count how often.
         $this->declareClosure($this->closureBody(), $as)->assertStatus(201);
@@ -292,7 +292,7 @@ final class ClosureAnnouncementsTest extends ClosuresTestCase
         $as = $this->boardAdmin();
         $counted = $this->declareClosure($this->closureBody(), $as)->assertStatus(201);
         $declared = $this->declareClosure($this->closureBody(), $as)->assertStatus(201);
-        $permissions = new LapsingPermissionAnswer($this->app->make(PermissionAnswer::class));
+        $permissions = new LapsingPermissionAnswer($this->app->make(PermissionAnswer::class), Permission::MessagesBroadcastSend);
         $this->app->instance(PermissionAnswer::class, $permissions);
         // A lift that sends nowhere is asked the permission by the operation alone: count how often.
         $this->lift((string) $counted->json('id'), $as)->assertStatus(200);

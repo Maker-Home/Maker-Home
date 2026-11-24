@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Feature\IdentityChecks;
 
-use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Enums\IdentityChecks\IdentityDocumentType;
 use App\Models\IdentityChecks\IdentityCheck;
@@ -23,7 +22,7 @@ final class IdentityCheckOperationsTest extends IdentityChecksTestCase
     public function test_an_admin_records_a_check_as_the_one_who_looked_now_and_the_trail_says_who(): void
     {
         $person = $this->person();
-        $admin = $this->staff(Level::Edit);
+        $admin = $this->staff(self::CHECKER);
 
         $response = $this->callOperation('POST', $this->checksOf($person), ['documentType' => 'passport'], $this->signedIn($admin));
 
@@ -40,7 +39,7 @@ final class IdentityCheckOperationsTest extends IdentityChecksTestCase
 
     public function test_nobody_records_a_check_of_their_own(): void
     {
-        $admin = $this->staff(Level::Edit);
+        $admin = $this->staff(self::CHECKER);
 
         $this->callOperation('POST', $this->checksOf($admin), ['documentType' => 'passport'], $this->signedIn($admin))->assertStatus(422)->assertJsonPath('error.code', 'ownRecord');
 
@@ -50,7 +49,7 @@ final class IdentityCheckOperationsTest extends IdentityChecksTestCase
     public function test_a_repeat_with_the_same_idempotency_key_answers_the_first_and_records_once(): void
     {
         $person = $this->person();
-        $headers = [...$this->signedIn($this->staff(Level::Edit)), 'Idempotency-Key' => 'sample-check-'.$this->ids->next()->value];
+        $headers = [...$this->signedIn($this->staff(self::CHECKER)), 'Idempotency-Key' => 'sample-check-'.$this->ids->next()->value];
 
         $first = $this->callOperation('POST', $this->checksOf($person), ['documentType' => 'idCard'], $headers);
         $second = $this->callOperation('POST', $this->checksOf($person), ['documentType' => 'idCard'], $headers);
@@ -66,7 +65,7 @@ final class IdentityCheckOperationsTest extends IdentityChecksTestCase
         $body = ['documentType' => 'drivingLicense'];
 
         // On a person's page only a role gives the permission, so a caller without it is told so, ahead of the path.
-        $this->callOperation('POST', $this->checksOf($person), $body, $this->signedIn($this->staff(Level::View)))
+        $this->callOperation('POST', $this->checksOf($person), $body, $this->signedIn($this->staff(self::READER)))
             ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'members.identityCheck.create');
         $this->callOperation('POST', $this->checksOf($person), $body, $this->signedIn($person))
             ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
@@ -86,7 +85,7 @@ final class IdentityCheckOperationsTest extends IdentityChecksTestCase
         // A member holds the permission for nobody, so the operation is refused before any person is looked up.
         $toNobody = $this->callOperation('POST', $this->checksOf($this->unknownId()), $body, $stranger)->assertStatus(403);
         $toHidden = $this->callOperation('POST', $this->checksOf($person), $body, $stranger)->assertStatus(403);
-        $this->callOperation('POST', $this->checksOf($this->unknownId()), $body, $this->signedIn($this->staff(Level::Edit)))->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->callOperation('POST', $this->checksOf($this->unknownId()), $body, $this->signedIn($this->staff(self::CHECKER)))->assertStatus(404)->assertJsonPath('error.code', 'notFound');
 
         $this->assertSame($toNobody->json(), $toHidden->json());
         $this->assertSame(0, $this->stored(IdentityCheck::class)->where('person_id', $person->id)->count());
@@ -95,7 +94,7 @@ final class IdentityCheckOperationsTest extends IdentityChecksTestCase
     public function test_an_undeclared_field_and_a_type_that_is_missing_blank_or_unknown_are_refused(): void
     {
         $person = $this->person();
-        $admin = $this->signedIn($this->staff(Level::Edit));
+        $admin = $this->signedIn($this->staff(self::CHECKER));
 
         $this->callOperation('POST', $this->checksOf($person), ['documentType' => 'passport', 'documentNumber' => 'X1234567'], $admin)
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['documentNumber']]]);
@@ -110,7 +109,7 @@ final class IdentityCheckOperationsTest extends IdentityChecksTestCase
     public function test_a_person_lists_their_own_checks_newest_first_without_the_name_of_an_admin_they_may_not_see(): void
     {
         $person = $this->person();
-        $admin = $this->staff(Level::Edit);
+        $admin = $this->staff(self::CHECKER);
         $older = $this->checkOf($person, $admin, IdentityDocumentType::DrivingLicense);
         $newer = $this->checkOf($person, $admin, IdentityDocumentType::ProofOfAddress);
         $this->checkOf($this->person(), $admin);
@@ -129,10 +128,10 @@ final class IdentityCheckOperationsTest extends IdentityChecksTestCase
     public function test_an_admin_who_views_members_lists_anyones_checks_with_who_checked(): void
     {
         $person = $this->person();
-        $checker = $this->staff(Level::Edit);
+        $checker = $this->staff(self::CHECKER);
         $check = $this->checkOf($person, $checker, IdentityDocumentType::IdCard);
 
-        $this->callOperation('GET', $this->checksOf($person), headers: $this->signedIn($this->staff(Level::View)))
+        $this->callOperation('GET', $this->checksOf($person), headers: $this->signedIn($this->staff(self::READER)))
             ->assertStatus(200)->assertJsonPath('items.0.id', $check->public_id)->assertJsonPath('items.0.personId', $person->public_id)
             ->assertJsonPath('items.0.checkedBy.id', $checker->public_id)->assertJsonPath('items.0.checkedBy.name', $checker->display_name)
             ->assertJsonPath('nextCursor', null);
@@ -143,7 +142,7 @@ final class IdentityCheckOperationsTest extends IdentityChecksTestCase
         ['payer' => $payer, 'adult' => $adult, 'minor' => $minor] = $this->asSomeone(fn (): array => $this->fixture->household());
         ['guardian' => $guardian, 'minor' => $ward] = $this->asSomeone(fn (): array => $this->fixture->guardianAndMinor());
         $stranger = $this->person();
-        $checker = $this->staff(Level::Edit);
+        $checker = $this->staff(self::CHECKER);
         foreach ([$payer, $adult, $minor, $ward] as $subject) {
             $this->checkOf($subject, $checker);
         }
@@ -154,6 +153,6 @@ final class IdentityCheckOperationsTest extends IdentityChecksTestCase
             $this->assertSame($missing->json(), $hidden->json(), $case);
         }
         $this->callOperation('GET', $this->checksOf($payer), headers: $this->key([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]))
-            ->assertStatus(403)->assertJsonPath('error.permission', 'members.identityCheck.view', 'members.identityCheck.mine.view');
+            ->assertStatus(403)->assertJsonPath('error.permission', 'members.identityCheck.view');
     }
 }

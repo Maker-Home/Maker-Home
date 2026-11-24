@@ -6,11 +6,9 @@ namespace App\Http\Controllers\Admin\Reports;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\Area;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\ApiClient\Report;
 use App\Services\Admin\AdminAnswers;
-use App\Services\Admin\CurrentPerson;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
 
@@ -27,13 +25,11 @@ final readonly class ListReports
 
     /**
      * @param  ApiClient  $api  The API.
-     * @param  CurrentPerson  $access  What the person may do.
      * @param  AdminAnswers  $answers  The refused page.
      * @param  Factory  $pages  Blade.
      */
     public function __construct(
         private ApiClient $api,
-        private CurrentPerson $access,
         private AdminAnswers $answers,
         private Factory $pages,
     ) {}
@@ -50,7 +46,6 @@ final readonly class ListReports
 
         return new Response($this->pages->make('admin.reports.index', [
             'areas' => self::byArea($reports->items),
-            'maySchedule' => $this->access->holds(PermissionKey::ReportsScheduleManage),
         ])->render());
     }
 

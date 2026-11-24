@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Api;
 
-use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Events\EventPlaceType;
 use App\Services\Certifications\Certifications;
@@ -67,8 +66,8 @@ final class ListFilterRefusalsTest extends ReportsTestCase
             }
             $uri = $this->uri((string) $path);
             // A public list has no permission of its own: its key holds only what its other filters ask.
-            $own = (string) $operation['x-permission'] === 'public' ? [] : [(string) $operation['x-permission']];
-            if ($own !== [] && Permission::from($own[0])->level() === Level::None) {
+            $own = (string) ($operation['x-permission'] ?? 'public') === 'public' ? [] : [(string) $operation['x-permission']];
+            if (($own === [] && isset($operation['x-builtIn'])) || ($own !== [] && ! Permission::from($own[0])->roleMayHold())) {
                 // Only a relationship gives the list's permission, never a role, so no key holds it and no key calls the list.
                 $unreached[] = (string) $operation['operationId'];
 
@@ -82,7 +81,8 @@ final class ListFilterRefusalsTest extends ReportsTestCase
 
                     continue;
                 }
-                $held = array_values(array_diff([...$own, ...$everyOther], $one['permissions']));
+                // A key holds no mine key, which a relationship alone gives.
+                $held = array_values(array_filter(array_diff([...$own, ...$everyOther], $one['permissions']), static fn (string $permission): bool => Permission::from($permission)->roleMayHold()));
                 if ($held === []) {
                     // A key holds at least one permission: one that shows nothing of the list.
                     $held = [Permission::SystemSettingView->value];

@@ -7,7 +7,6 @@ namespace App\Http\Controllers\Admin\Presences;
 use App\ApiClient\AccessArea;
 use App\ApiClient\AccessAreaList;
 use App\ApiClient\ApiClient;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
@@ -97,7 +96,7 @@ final readonly class ListPresences
     }
 
     /**
-     * The links that filter by an area at the top, All first: none where the person may not see areas,
+     * The links that filter by an area at the top, All first: none where the person may not call listAreas,
      * the areas cannot be read, or fewer than two are at the top and not retired.
      *
      * @param  ?string  $areaId  The area filtered by now; null for all.
@@ -105,7 +104,7 @@ final readonly class ListPresences
      */
     private function chips(?string $areaId): array
     {
-        if (! $this->access->holds(PermissionKey::AccessAreaView)) {
+        if (! $this->access->mayCall('listAreas')) {
             return [];
         }
         $areas = $this->api->listAreas(limit: self::AREAS);

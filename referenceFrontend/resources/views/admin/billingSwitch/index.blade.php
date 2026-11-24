@@ -15,10 +15,10 @@
     payments where the source charged after the switch, and its first charge here. Its actions:
     - Refresh starts a refresh of the member from the source; the row then says so and offers Reload
       ($refreshing names the membership whose row it is), which reads the list again. Drawn disabled
-      without $mayRefresh.
+      where the person may not refresh a person from the source.
     - Switch, on a row the source bills, and Hand back, on a row billed here, each behind the kit's "are
       you sure" (<x-confirm-action>), which says in the row's own figures what follows and takes a reason.
-      Each is drawn disabled without $mayManage, with its own words, and carries the row's version tag
+      Each is drawn disabled where the person may not switch the biller, with its own words, and carries the row's version tag
       (App\Support\Admin\RecordTags). After a refusal of that row's form the box is drawn open, with the
       server's words and the reason typed.
     Every form carries its own idempotency key where its operation takes one, and acts in place: each
@@ -28,7 +28,7 @@
 @use('App\Http\Controllers\Admin\BillingSwitch\BillerSwitchWords')
 @use('App\Http\Controllers\Admin\BillingSwitch\ListBillerSwitches')
 @use('App\Http\Controllers\Admin\BillingSwitch\RefreshSwitchMember')
-@use('App\Http\Controllers\Admin\BillingSwitch\SetMembershipBiller')
+@use('App\Http\Controllers\Admin\BillingSwitch\SwitchMembershipBiller')
 @use('App\Support\Admin\IdempotencyKeys')
 @use('App\Support\Admin\MembershipWords')
 @use('App\Support\Admin\MoneyWords')
@@ -60,7 +60,7 @@
                             @php
                                 $membershipId = $row->membership->id;
                                 $name = $row->membership->person->name;
-                                $billerForm = SetMembershipBiller::form($membershipId, $row->billedBy === MembershipBiller::Here ? MembershipBiller::ImportSource : MembershipBiller::Here);
+                                $billerForm = SwitchMembershipBiller::form($membershipId, $row->billedBy === MembershipBiller::Here ? MembershipBiller::ImportSource : MembershipBiller::Here);
                                 $refreshForm = RefreshSwitchMember::form($membershipId);
                                 $here = $row->billedBy === MembershipBiller::Here;
                             @endphp
@@ -121,7 +121,7 @@
                                         @if ($refreshing === $membershipId)
                                             <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.billingSwitch.index', $address) }}" data-mh-target="{{ \App\Http\Controllers\Admin\BillingSwitch\ListBillerSwitches::ROWS }}" data-testid="switchReload">Reload</a>
                                         @endif
-                                        <x-permitted-action :when="$mayRefresh" label="Refresh" testid="switchRefresh" small>
+                                        <x-permitted-action operation="refreshPersonFromImport" label="Refresh" testid="switchRefresh" small>
                                             <form method="post" action="{{ route('admin.billingSwitch.refresh', ['personId' => $row->membership->person->id]) }}" data-mh-target="{{ \App\Http\Controllers\Admin\BillingSwitch\ListBillerSwitches::ROWS }}" data-testid="switchRefresh">
                                                 @csrf
                                                 <input type="hidden" name="membershipId" value="{{ $membershipId }}">
@@ -129,7 +129,7 @@
                                             </form>
                                         </x-permitted-action>
                                         @if ($here)
-                                            <x-permitted-action :when="$mayManage" label="Hand back" testid="handBack" small :words="ListBillerSwitches::NO_PERMISSION">
+                                            <x-permitted-action operation="switchMembershipBiller" label="Hand back" testid="handBack" small :words="ListBillerSwitches::NO_PERMISSION">
                                                 <x-confirm-action :id="'handBack-'.$membershipId" testid="handBack" small tone="primary" label="Hand back" :title="'Hand '.$name.'\'s membership back to the source'" confirm="Hand back"
                                                                   :action="route('admin.billingSwitch.membershipBiller', ['membershipId' => $membershipId])" method="put" :level="3" :opens="$faults->form === $billerForm" :target="\App\Http\Controllers\Admin\BillingSwitch\ListBillerSwitches::ROWS" :etag="\App\Support\Admin\RecordTags::forForm(request(), $billerForm, $row->etag)">
                                                     <x-slot:fields>
@@ -144,7 +144,7 @@
                                                 </x-confirm-action>
                                             </x-permitted-action>
                                         @else
-                                            <x-permitted-action :when="$mayManage" label="Switch" testid="switchHere" small :words="ListBillerSwitches::NO_PERMISSION">
+                                            <x-permitted-action operation="switchMembershipBiller" label="Switch" testid="switchHere" small :words="ListBillerSwitches::NO_PERMISSION">
                                                 <x-confirm-action :id="'switchHere-'.$membershipId" testid="switchHere" small tone="primary" label="Switch" :title="'Switch '.$name.'\'s membership to billing here'" confirm="Switch"
                                                                   :action="route('admin.billingSwitch.membershipBiller', ['membershipId' => $membershipId])" method="put" :level="3" :opens="$faults->form === $billerForm" :target="\App\Http\Controllers\Admin\BillingSwitch\ListBillerSwitches::ROWS" :etag="\App\Support\Admin\RecordTags::forForm(request(), $billerForm, $row->etag)">
                                                     <x-slot:fields>

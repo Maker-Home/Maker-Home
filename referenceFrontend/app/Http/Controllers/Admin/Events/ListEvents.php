@@ -4,10 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Events;
 
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
-use App\Services\Admin\CurrentPerson;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\Lists\ListBars;
 use App\Support\Admin\Lists\ListDeclaration;
@@ -29,7 +27,7 @@ use Illuminate\Http\Response;
  * redirect to the address as mended before anything is read for the bar. Each row's link carries the
  * list's address, so the event's page steps through it. Each event shows its state as the API answers it,
  * when it first meets, where, who it is for, how a person comes and, for an event of a run, the day its
- * run ends. New event and Book an area are offered where the API says the person may manage events; Book
+ * run ends. New event and Book an area are offered where the person may call `createEvent`; Book
  * an area is the same form opened with private chosen. A refusal of the list is the refused page.
  */
 final readonly class ListEvents
@@ -39,7 +37,6 @@ final readonly class ListEvents
      * @param  ListRegistry  $lists  The registered lists, this one among them.
      * @param  ListBars  $bars  The list's bar.
      * @param  AdminAnswers  $answers  The page when the API refuses.
-     * @param  CurrentPerson  $person  What the person may do.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
@@ -47,7 +44,6 @@ final readonly class ListEvents
         private ListRegistry $lists,
         private ListBars $bars,
         private AdminAnswers $answers,
-        private CurrentPerson $person,
         private Factory $views,
     ) {}
 
@@ -58,7 +54,7 @@ final readonly class ListEvents
      */
     public function __invoke(Request $request): Response|RedirectResponse
     {
-        $unopened = $this->answers->unlessRoleGives(PermissionKey::EventsEventViewAll, 'Events');
+        $unopened = $this->answers->unlessRoleGives('listManagedEvents', 'Events');
         if ($unopened !== null) {
             return $unopened;
         }
@@ -86,7 +82,6 @@ final readonly class ListEvents
             'filtered' => $filters !== [],
             'cursor' => $query->get(ListDeclaration::CURSOR),
             'kept' => $filters,
-            'mayManage' => $this->person->holds(PermissionKey::EventsEventManage),
         ])->render());
     }
 }

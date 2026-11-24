@@ -5,7 +5,7 @@
     read. With no check on record it says "Not checked."; with one, the newest check's document type, its
     day and who checked where the answer names them, and each earlier check on a line of its own under it.
     Where the legal name is locked, it says so. Check ID opens its form in a modal, drawn disabled without
-    $mayCheck, and on the caller's own record ($own) with the words that nobody checks their own ID. $zone
+    recordIdentityCheck, and on the caller's own record ($own) with the words that nobody checks their own ID. $zone
     is the organization's time zone, which the days are in. The card is the part identityChecks, drawn
     empty and hidden where there is no card, and a save of Check ID redraws it with the head
     (ShowPerson::IDENTITY).
@@ -24,7 +24,7 @@
                 @if ($own)
                     <button type="button" class="btn btn-outline-secondary" disabled title="{{ $ownWords }}" data-testid="checkIdentity">Check ID<span class="visually-hidden">, {{ $ownWords }}</span></button>
                 @else
-                    <x-permitted-action :when="$mayCheck" label="Check ID" testid="checkIdentity"><a class="btn btn-outline-primary" href="{{ route('admin.people.identityChecks.create', ['personId' => $person->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\People\ShowPerson::IDENTITY }}" data-testid="checkIdentity" id="checkIdentityOpen">Check ID</a></x-permitted-action>
+                    <x-permitted-action operation="recordIdentityCheck" label="Check ID" testid="checkIdentity"><a class="btn btn-outline-primary" href="{{ route('admin.people.identityChecks.create', ['personId' => $person->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\People\ShowPerson::IDENTITY }}" data-testid="checkIdentity" id="checkIdentityOpen">Check ID</a></x-permitted-action>
                 @endif
             </div>
         </div>

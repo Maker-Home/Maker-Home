@@ -39,6 +39,9 @@ use Illuminate\Support\Facades\DB;
  */
 final class EventChangeRequestDecisionsTest extends EventChangeRequestsTestCase
 {
+    /** What an admin who runs events and decides change requests holds. */
+    private const array EVENTS_ADMIN = [Permission::EventsEventChangeRequestApprove, Permission::EventsEventChangeRequestDecline, Permission::EventsEventChangeRequestView, Permission::EventsEventChangeRequestListView, Permission::EventsEventView, Permission::EventsEventEdit, Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventPublish, Permission::EventsEventPublisherView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView];
+
     public function test_an_approved_move_changes_the_meetings_and_the_area_as_asked_and_tells_who_is_registered(): void
     {
         [$event, $teacher] = $this->taughtClass(10);
@@ -104,7 +107,7 @@ final class EventChangeRequestDecisionsTest extends EventChangeRequestsTestCase
         $registration = $this->registrations->registered($event, $member)->registrations[0];
         $this->work();
         $id = (string) $this->ask($event, ['type' => 'cancel', 'reason' => 'I broke my wrist.'], $this->signedIn(person: $teacher)[1])->assertStatus(201)->json('id');
-        [$admin, $as] = $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView]);
+        [$admin, $as] = $this->signedIn(self::EVENTS_ADMIN);
 
         $this->approve($id, $as)->assertStatus(200)->assertJsonPath('decidedBy.id', $admin->public_id);
 
@@ -166,7 +169,7 @@ final class EventChangeRequestDecisionsTest extends EventChangeRequestsTestCase
         $this->registrations->registered($event, $this->member());
         $this->work();
         $id = (string) $this->ask($event, ['type' => 'cancel', 'reason' => 'I broke my wrist.'], $this->signedIn(person: $teacher)[1])->assertStatus(201)->json('id');
-        [$admin, $as] = $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView]);
+        [$admin, $as] = $this->signedIn(self::EVENTS_ADMIN);
 
         $this->approve($id, $as)->assertStatus(200);
         $this->app->make(CancelRegistrationsOfCanceledEvent::class)->handle(new HookAnnouncement($this->unknownId(), HookName::EventCanceled, HookAnnouncement::VERSION, CarbonImmutable::now()->toDateTimeImmutable(), ['eventId' => $event->public_id], [], [], null, $admin->public_id, null));

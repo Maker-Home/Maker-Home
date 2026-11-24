@@ -5,9 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Broadcasts;
 
 use App\Contracts\People\PersonRecords;
-use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\HoldingLimitType;
-use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Integrations\PluginState;
 use App\Enums\Notifications\NotificationTextConsentPlace;
@@ -32,17 +30,12 @@ use App\Services\Integrations\PluginFolders;
 use App\Services\Integrations\PluginRegistry;
 use App\Services\Notifications\QueuedJobTries;
 use App\Services\Notifications\TextConsentBook;
-use App\Services\Permissions\RoleGrantService;
-use App\Services\Permissions\RoleService;
-use App\Support\ActedBy;
 use App\Support\Broadcasts\BroadcastSendRun;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Notifications\MessageNotYetSent;
 use App\Support\Notifications\SharedPlace;
 use App\Support\People\DetailsChange;
-use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\HoldingLimit;
-use App\Support\Permissions\RoleDefinition;
 use App\Support\System\SystemSettings;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\BroadcastFixture;
@@ -69,7 +62,7 @@ abstract class BroadcastsTestCase extends MailingListsTestCase
     protected const string POSTAL = "12 Sample Street\nSample Town";
 
     /** The permissions of an admin who writes, sends and reads broadcasts. */
-    protected const array ADMIN = [Permission::MessagesBroadcastView, Permission::MessagesBroadcastCreate, Permission::MessagesBroadcastDelete, Permission::MessagesBroadcastEdit, Permission::MessagesBroadcastPreview, Permission::MessagesBroadcastSendTest, Permission::MessagesMessageTransportView, Permission::MessagesBroadcastSend, Permission::MessagesAnnouncementCreate, Permission::MessagesAnnouncementDelete, Permission::MessagesAnnouncementEdit, Permission::MessagesBroadcastCancelSend];
+    protected const array ADMIN = [Permission::MessagesBroadcastView, Permission::MessagesBroadcastCreate, Permission::MessagesBroadcastDelete, Permission::MessagesBroadcastEdit, Permission::MessagesMessageTransportView, Permission::MessagesBroadcastSend, Permission::MessagesAnnouncementCreate, Permission::MessagesAnnouncementDelete, Permission::MessagesAnnouncementEdit, Permission::MessagesBroadcastCancelSend];
 
     /** The form requests an operation of the tag binds, forgotten after each call. */
     private const array FORM_REQUESTS = [CreateBroadcastRequest::class, ChangeBroadcastRequest::class, ListBroadcastsRequest::class, PreviewBroadcastRequest::class, SendBroadcastRequest::class, SendBroadcastTestRequest::class, PagedListRequest::class];
@@ -255,13 +248,7 @@ abstract class BroadcastsTestCase extends MailingListsTestCase
     protected function limitedSender(MailingList $list): array
     {
         [$sender, $as] = $this->signedIn([Permission::MessagesBroadcastView]);
-        $levels = [];
-        foreach (Area::cases() as $area) {
-            $levels[$area->value] = $area === Area::Messages ? Level::Edit : Level::None;
-        }
-        $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Sender '.$this->unknownId()->value, new AreaLevels($levels), []));
-        $this->assertInstanceOf(Role::class, $role);
-        $this->app->make(RoleGrantService::class)->give($sender, $role, null, ActedBy::system(), new HoldingLimit(HoldingLimitType::MailingList, $list->public_id));
+        $this->grantPermissions($sender, [Permission::MessagesAnnouncementCreate, Permission::MessagesAnnouncementEdit, Permission::MessagesAnnouncementDelete, Permission::MessagesBroadcastSend, Permission::MessagesBroadcastCancelSend], new HoldingLimit(HoldingLimitType::MailingList, $list->public_id));
 
         return [$sender, $as];
     }

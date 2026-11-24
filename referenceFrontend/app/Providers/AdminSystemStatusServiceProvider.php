@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
-use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\System\MigrationList;
 use App\Support\Admin\AdminMenu;
 use App\Support\Admin\AdminMenuEntry;
@@ -29,7 +28,7 @@ final class AdminSystemStatusServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('System status', MigrationList::ROUTE, self::POSITION, PermissionKey::SystemJobView))->in(AdminMenuGroup::System));
+            $menu->add((new AdminMenuEntry('System status', MigrationList::ROUTE, self::POSITION, 'readSystemStatus'))->in(AdminMenuGroup::System));
         });
         $this->callAfterResolving(ListRegistry::class, static function (ListRegistry $lists): void {
             $lists->add(MigrationList::declaration());

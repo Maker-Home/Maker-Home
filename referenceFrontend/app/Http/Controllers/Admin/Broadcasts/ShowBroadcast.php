@@ -5,12 +5,10 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Broadcasts;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\ApiClient\WordingVersion;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\AdminFeedback;
-use App\Services\Admin\CurrentPerson;
 use App\Support\Admin\IdempotencyKeys;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
@@ -64,7 +62,6 @@ final readonly class ShowBroadcast
 
     /**
      * @param  ApiClient  $api  The API.
-     * @param  CurrentPerson  $access  What the person may do.
      * @param  AdminAnswers  $pages  The page when the API refuses.
      * @param  AdminFeedback  $feedback  The last preview.
      * @param  IdempotencyKeys  $keys  The tests' idempotency keys.
@@ -72,7 +69,6 @@ final readonly class ShowBroadcast
      */
     public function __construct(
         private ApiClient $api,
-        private CurrentPerson $access,
         private AdminAnswers $pages,
         private AdminFeedback $feedback,
         private IdempotencyKeys $keys,
@@ -98,8 +94,6 @@ final readonly class ShowBroadcast
 
         return new Response($this->views->make('admin.broadcasts.show', [
             'broadcast' => $broadcast,
-            'mayWrite' => $this->access->holds(PermissionKey::MessagesBroadcastWrite),
-            'maySend' => $this->access->holds(PermissionKey::MessagesBroadcastSend),
             'testKeys' => $testKeys,
             'preview' => PreviewBroadcast::shown($this->feedback->kept(self::PREVIEW_KEPT)),
         ])->render());

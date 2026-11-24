@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
-use App\ApiClient\PermissionKey;
 use App\Support\Admin\AdminMenu;
 use App\Support\Admin\AdminMenuEntry;
 use App\Support\Admin\AdminMenuGroup;
@@ -27,7 +26,7 @@ final class AdminNotificationsServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('Notifications', 'admin.notifications', 80, PermissionKey::MessagesNotificationView))->in(AdminMenuGroup::Communications));
+            $menu->add((new AdminMenuEntry('Notifications', 'admin.notifications', 80, 'listNotifications'))->in(AdminMenuGroup::Communications));
         });
     }
 }

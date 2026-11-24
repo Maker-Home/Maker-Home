@@ -9,10 +9,8 @@ use App\ApiClient\CalendarEvent;
 use App\ApiClient\CalendarMeeting;
 use App\ApiClient\EventChangeRequest;
 use App\ApiClient\EventChangeRequestMeeting;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
-use App\Services\Admin\CurrentPerson;
 use App\Support\Admin\Events\EventWords;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Events\MeetingChoice;
@@ -28,7 +26,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * linked to its page; who asked; what is asked, a move as its meetings and its area as they stand and as
  * asked, side by side, a cancel in words; the reason; and the day. While it waits, Approve
  * ({@see ApproveChangeRequest}), with Approve anyway after a double booking, and Decline, which opens its
- * form ({@see ShowDeclineChangeRequest}), each drawn disabled for an admin who may not decide requests.
+ * form ({@see ShowDeclineChangeRequest}), each drawn disabled for an admin who may not make its call.
  * A request decided or withdrawn says how it stands, by whom and when, with the admin's words where it
  * was declined, and offers nothing.
  */
@@ -45,14 +43,12 @@ final readonly class ShowChangeRequest
      * @param  AdminAnswers  $answers  The page when the API refuses.
      * @param  IdempotencyKeys  $keys  The key Approve carries.
      * @param  Factory  $views  Blade.
-     * @param  CurrentPerson  $person  What the admin may do.
      */
     public function __construct(
         private ApiClient $api,
         private AdminAnswers $answers,
         private IdempotencyKeys $keys,
         private Factory $views,
-        private CurrentPerson $person,
     ) {}
 
     /**
@@ -66,7 +62,7 @@ final readonly class ShowChangeRequest
      */
     public function __invoke(Request $request, string $eventId, string $eventChangeRequestId): Response
     {
-        $unopened = $this->answers->unlessRoleGives(PermissionKey::EventsEventViewAll, self::TITLE);
+        $unopened = $this->answers->unlessRoleGives('listManagedEvents', self::TITLE);
         if ($unopened !== null) {
             return $unopened;
         }
@@ -87,7 +83,6 @@ final readonly class ShowChangeRequest
             'asked' => $asked,
             'rows' => self::rows($managed, $asked),
             'approveKey' => $this->keys->forForm($request, ApproveChangeRequest::FORM),
-            'mayDecide' => $this->person->holds(PermissionKey::EventsChangeRequestDecide),
         ])->render());
     }
 

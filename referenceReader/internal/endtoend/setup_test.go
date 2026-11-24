@@ -586,7 +586,7 @@ func untrusted(t *testing.T) (*httptest.Server, *atomic.Int32) {
 	server := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		reached.Add(1)
 		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write([]byte(`{"name":"untrusted","permissionsHeld":["access.check.start"]}`))
+		_, _ = w.Write([]byte(`{"name":"untrusted","permissionsHeld":["access.access.check"]}`))
 	}))
 	server.TLS = &tls.Config{Certificates: []tls.Certificate{{Certificate: [][]byte{der}, PrivateKey: key}}}
 	server.StartTLS()

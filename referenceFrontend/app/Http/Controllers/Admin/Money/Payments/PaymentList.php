@@ -6,7 +6,6 @@ namespace App\Http\Controllers\Admin\Money\Payments;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\LedgerPaymentList;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Support\Admin\Lists\ListDeclaration;
 use App\Support\Admin\Lists\ListFilter;
@@ -14,7 +13,7 @@ use App\Support\Admin\Lists\ListQuery;
 
 /**
  * The list of payments as it declares itself (docs/design.md ADM-1, PAY-5, listPayments): its one filter,
- * the payer, which a person's account page sets, shown with `money.account.view` as the contract says. It
+ * the payer, which a person's account page sets, shown to a person who may call `readAccount`, which asks the permission the contract shows it with. It
  * has no search, no orders and no built-in views, since the operation takes no more; and no stepping,
  * since the API has no read of a payment's neighbors. Its report is `paymentList`, which takes the payer
  * by the same name. It asks the API for a page of the list with the query as the list's reader kept it.
@@ -47,7 +46,7 @@ final readonly class PaymentList
             operation: 'listPayments',
             report: self::REPORT,
             filters: [
-                ListFilter::record(self::PAYER, 'Payer', null, PermissionKey::MoneyAccountView, PermissionKey::MoneyAccountMineView)->setElsewhere(),
+                ListFilter::record(self::PAYER, 'Payer', null, 'readAccount')->setElsewhere(),
             ],
         );
     }

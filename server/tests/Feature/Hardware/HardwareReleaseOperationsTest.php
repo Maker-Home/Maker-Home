@@ -8,13 +8,12 @@ use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\HardwareType;
 use App\Enums\Catalogue\HoldingLimitType;
-use App\Enums\Catalogue\Level;
+use App\Enums\Catalogue\Permission;
 use App\Enums\WorkingTable;
 use App\Models\Files\StoredFile;
 use App\Models\Hardware\Hardware;
 use App\Models\HardwareReleases\HardwareRelease;
 use App\Models\IntegrationKeys\IntegrationKey;
-use App\Models\Permissions\RoleGrant;
 use App\Services\Audit\WorkingStore;
 use App\Services\Files\StoredFiles;
 use App\Services\Hardware\HardwareAnswers;
@@ -23,14 +22,9 @@ use App\Services\HardwareReleases\HardwareReleaseKeys;
 use App\Services\HardwareReleases\HardwareReleases;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\Integrations\PluginSettingValues;
-use App\Services\Permissions\RoleGrantService;
-use App\Services\Permissions\RoleService;
-use App\Support\ActedBy;
 use App\Support\Files\StoredFileDamaged;
 use App\Support\Integrations\InstalledPlugin;
-use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\HoldingLimit;
-use App\Support\Permissions\RoleDefinition;
 use App\Support\SettingDeclarations;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
@@ -179,14 +173,14 @@ final class HardwareReleaseOperationsTest extends HardwareTestCase
         $admin = $this->manager();
         $release = $this->released($admin['headers']);
         $reader = $this->reader($admin['headers']);
-        $viewer = $this->admin([Area::Access->value => Level::View]);
+        $viewer = $this->admin([Permission::AccessHardwareReleaseView]);
 
         $listed = $this->callOperation('GET', '/api/v1/hardwareReleases?limit=200', headers: $viewer['headers'])->assertStatus(200);
         $this->assertContains($release['id'], array_column((array) $listed->json('items'), 'id'));
-        $this->upload($viewer['headers'], $this->version(), $this->program())->assertStatus(403)->assertJsonPath('error.permission', 'access.hardware.manage');
-        $this->order($viewer['headers'], $reader['id'], $release['id'], null)->assertStatus(403)->assertJsonPath('error.permission', 'access.hardware.manage');
-        $this->callOperation('DELETE', '/api/v1/hardwareReleases/'.$release['id'], headers: $viewer['headers'])->assertStatus(403)->assertJsonPath('error.permission', 'access.hardware.manage');
-        $this->callOperation('GET', '/api/v1/hardwareReleases', headers: $this->admin([Area::Members->value => Level::Manage])['headers'])->assertStatus(403)->assertJsonPath('error.permission', 'access.hardware.view');
+        $this->upload($viewer['headers'], $this->version(), $this->program())->assertStatus(403)->assertJsonPath('error.permission', 'access.hardwareRelease.edit');
+        $this->order($viewer['headers'], $reader['id'], $release['id'], null)->assertStatus(403)->assertJsonPath('error.permission', 'access.hardware.installRelease');
+        $this->callOperation('DELETE', '/api/v1/hardwareReleases/'.$release['id'], headers: $viewer['headers'])->assertStatus(403)->assertJsonPath('error.permission', 'access.hardwareRelease.delete');
+        $this->callOperation('GET', '/api/v1/hardwareReleases', headers: $this->admin(self::everyPermissionOf([Area::Members]))['headers'])->assertStatus(403)->assertJsonPath('error.permission', 'access.hardwareRelease.view');
     }
 
     public function test_an_area_steward_orders_a_piece_in_their_area_lists_releases_and_may_neither_upload_nor_delete_nor_order_outside_it(): void
@@ -203,16 +197,16 @@ final class HardwareReleaseOperationsTest extends HardwareTestCase
         $this->assertContains($release['id'], array_column((array) $listed->json('items'), 'id'), 'A steward lists every release.');
         $this->order($steward, $inside, $release['id'], null)->assertStatus(200)->assertJsonPath('release.version', $release['version']);
         $this->order($steward, $outside, $release['id'], null)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        $this->upload($steward, $this->version(), $this->program())->assertStatus(403)->assertJsonPath('error.permission', 'access.hardware.manage');
-        $this->callOperation('DELETE', '/api/v1/hardwareReleases/'.$release['id'], headers: $steward)->assertStatus(403)->assertJsonPath('error.permission', 'access.hardware.manage');
+        $this->upload($steward, $this->version(), $this->program())->assertStatus(403)->assertJsonPath('error.permission', 'access.hardwareRelease.edit');
+        $this->callOperation('DELETE', '/api/v1/hardwareReleases/'.$release['id'], headers: $steward)->assertStatus(403)->assertJsonPath('error.permission', 'access.hardwareRelease.delete');
 
         $this->assertNull($this->stored(Hardware::class)->where('public_id', $outside)->value('release_id'));
     }
 
     public function test_an_integration_key_and_a_personal_token_given_the_permission_upload_and_order_and_the_key_is_recorded(): void
     {
-        $admin = $this->admin([Area::Access->value => Level::Manage, Area::System->value => Level::Manage]);
-        $key = $this->makeKey($admin['headers'], ['access.hardware.create', 'access.hardware.delete', 'access.hardware.edit', 'access.hardware.endDemonstration', 'access.hardware.installRelease', 'access.hardware.startDemonstration', 'access.hardwareRelease.create', 'access.hardwareRelease.delete']);
+        $admin = $this->admin(self::everyPermissionOf([Area::System, Area::Access]));
+        $key = $this->makeKey($admin['headers'], ['access.hardwareRelease.edit', 'access.hardware.installRelease']);
         $reader = $this->reader($admin['headers']);
         $token = $this->callers->withPersonalToken($admin['person']);
 
@@ -391,7 +385,7 @@ final class HardwareReleaseOperationsTest extends HardwareTestCase
 
     public function test_a_key_reads_only_its_own_pieces_standing_order_and_everything_else_is_not_found_alike(): void
     {
-        $admin = $this->admin([Area::Access->value => Level::Manage, Area::System->value => Level::Manage]);
+        $admin = $this->admin(self::everyPermissionOf([Area::System, Area::Access]));
         $ordered = $this->reader($admin['headers']);
         $another = $this->reader($admin['headers']);
         $release = $this->released($admin['headers']);
@@ -729,12 +723,7 @@ final class HardwareReleaseOperationsTest extends HardwareTestCase
     private function steward(string $areaId): array
     {
         $signedIn = $this->callers->admin();
-        $levels = [];
-        foreach (Area::cases() as $area) {
-            $levels[$area->value] = $area === Area::Access ? Level::Manage : Level::None;
-        }
-        $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Steward '.$this->ids->next()->value, new AreaLevels($levels), []));
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($signedIn['person'], $role, null, ActedBy::system(), new HoldingLimit(HoldingLimitType::Area, $areaId)));
+        $this->grantPermissions($signedIn['person'], self::everyPermissionOf([Area::Access]), new HoldingLimit(HoldingLimitType::Area, $areaId));
 
         return $signedIn['headers'];
     }

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Feature\Access;
 
 use App\Enums\Catalogue\Area;
-use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Events\EventPlaceType;
 use App\Enums\RateLimits\SecurityEventType;
@@ -83,7 +82,7 @@ final class AccessFailureLimitTest extends AccessTestCase
     {
         $this->freezeTime();
         $this->settings->set(RateLimitSettings::failuresPerMinute(RateLimitClass::AccessCheck), 1);
-        $admin = $this->admin([Area::System->value => Level::Manage, Area::Access->value => Level::Manage, Area::Certifications->value => Level::Manage]);
+        $admin = $this->admin(self::everyPermissionOf([Area::System, Area::Access, Area::Certifications]));
         $reader = $this->setUpReader($admin['headers']);
         $member = $this->codeOf($this->states->inGoodStanding());
 

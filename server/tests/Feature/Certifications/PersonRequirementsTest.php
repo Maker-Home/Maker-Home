@@ -8,7 +8,6 @@ use App\Contracts\SignIn\SignInSessions;
 use App\Enums\Agreements\AgreementSigningPlace;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\HoldingLimitType;
-use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\IdentityChecks\IdentityDocumentType;
@@ -27,12 +26,9 @@ use App\Services\Documents\DocumentBook;
 use App\Services\IdentityChecks\IdentityChecks;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleHoldings;
-use App\Services\Permissions\RoleService;
 use App\Support\ActedBy;
 use App\Support\Agreements\SignatureToRecord;
 use App\Support\Api\PeopleAnswered;
-use App\Support\Permissions\AreaLevels;
-use App\Support\Permissions\RoleDefinition;
 use App\Support\Permissions\StartingRoles;
 use App\Support\Refusal;
 use Database\Fixtures\AccessCardFixture;
@@ -231,7 +227,7 @@ final class PersonRequirementsTest extends CertificationsTestCase
         $admin = $this->keeper();
         $id = $this->certification($admin['headers']);
         $member = $this->callers->signedIn();
-        $viewer = KeysAlone::make($this->app, $this->people, [Permission::CertificationsCertificationHoldingView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        $viewer = KeysAlone::make($this->app, $this->people, [Permission::CertificationsCertificationHoldingView, Permission::MembersPersonView]);
 
         $this->read($member['headers'], $member['person'], [$id])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'certifications.certificationHolding.create');
         $this->read(KeysAlone::headers($viewer), $this->people->person(), [$id])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
@@ -242,7 +238,7 @@ final class PersonRequirementsTest extends CertificationsTestCase
         $keeper = $this->keeper($this->personWithFactor());
         $id = $this->certification($keeper['headers'], ['requirements' => [['type' => 'identityCheck']]]);
         $person = $this->people->person();
-        $key = KeysAlone::make($this->app, $this->people, [Permission::CertificationsCertificationHoldingCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        $key = KeysAlone::make($this->app, $this->people, [Permission::CertificationsCertificationHoldingCreate, Permission::MembersPersonView]);
         $token = $this->callers->withPersonalToken($keeper['person'])['headers'];
 
         foreach (['a key' => KeysAlone::headers($key), 'a personal token' => $token] as $who => $headers) {
@@ -261,7 +257,7 @@ final class PersonRequirementsTest extends CertificationsTestCase
         $other = $this->certification($admin['headers'], ['requirements' => [['type' => 'credential', 'accepts' => 'accessCard']]]);
         $this->callOperationFromRead('PUT', '/api/v1/areas/'.$top.'/requirements', ['certifications' => [['certificationId' => $entering, 'required' => true]]], $admin['headers'])->assertStatus(200);
         $person = $this->people->person();
-        $onboards = KeysAlone::make($this->app, $this->people, [Permission::AccessAccessCardCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        $onboards = KeysAlone::make($this->app, $this->people, [Permission::AccessAccessCardCreate, Permission::MembersPersonView]);
         $exports = fn (): int => DB::table('audit_entries')->where('type', 'sensitiveRead')->where('action', 'exported')->where('record_type', 'integrationKey')->where('record_public_id', $onboards->key->public_id)->count();
         $before = $exports();
 
@@ -283,7 +279,9 @@ final class PersonRequirementsTest extends CertificationsTestCase
 
     public function test_a_token_narrowed_to_the_certifications_reads_what_it_may_grant_and_not_the_tools_read(): void
     {
-        $keeper = $this->keeper($this->personWithFactor());
+        // A keeper who may act in no step of the tool: assigning an access card is one.
+        $keeper = $this->callers->admin($this->personWithFactor());
+        $this->grantPermissions($keeper['person'], [...self::everyPermissionOf([Area::Access, Area::Certifications], [Permission::AccessAccessCardCreate]), Permission::MembersPersonView]);
         $id = $this->certification($keeper['headers'], ['requirements' => [['type' => 'identityCheck']]]);
         $person = $this->people->person();
         $certifications = $this->callers->withPersonalToken($keeper['person'], [TokenScope::CertificationsChange, TokenScope::RolePowers])['headers'];
@@ -321,12 +319,7 @@ final class PersonRequirementsTest extends CertificationsTestCase
     public function test_a_narrowed_token_opens_the_tools_read_only_by_a_step_its_choice_gives(): void
     {
         $assigner = $this->callers->admin($this->personWithFactor());
-        $levels = [];
-        foreach (Area::cases() as $area) {
-            $levels[$area->value] = $area === Area::Members ? Level::View : Level::None;
-        }
-        $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Card desk '.$this->ids->next()->value, new AreaLevels($levels), [Permission::AccessAccessCardCreate]));
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($assigner['person'], $role, null, ActedBy::system()));
+        $this->grantPermissions($assigner['person'], [Permission::MembersPersonView, Permission::AccessAccessCardCreate]);
         $person = $this->people->person();
         $membersOnly = $this->callers->withPersonalToken($assigner['person'], [TokenScope::MembersRead, TokenScope::RolePowers])['headers'];
         $withAccess = $this->callers->withPersonalToken($assigner['person'], [TokenScope::MembersRead, TokenScope::AccessRead, TokenScope::RolePowers])['headers'];

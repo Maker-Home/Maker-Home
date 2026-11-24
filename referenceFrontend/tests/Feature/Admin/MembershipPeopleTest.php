@@ -24,7 +24,7 @@ final class MembershipPeopleTest extends AdminTestCase
 
     public function test_the_people_are_drawn_where_the_api_gives_them_with_the_payer_s_presses(): void
     {
-        $this->holding(PermissionKey::MembersMembershipView, PermissionKey::MembersFreeMonthGrantView, PermissionKey::MembersMembershipInvitationDelete, PermissionKey::MembersMembershipPersonCreate, PermissionKey::MembersMembershipPersonDelete, PermissionKey::MembersMembershipPersonSendSetUpLink);
+        $this->holding(PermissionKey::MembersMembershipView, PermissionKey::MembersFreeMonthGrantView, PermissionKey::MembersMembershipInvitationDelete, PermissionKey::MembersMembershipPersonCreate, PermissionKey::MembersMembershipPersonDelete, PermissionKey::MembersMembershipPersonCreate);
         $this->api->answer('GET', '/api/v1/memberships/'.self::MEMBERSHIP, 200, self::membership(self::MEMBERSHIP, [
             'people' => [['person' => ['id' => self::CHILD, 'etag' => '"r6dbd266d69cb9e65a2ada799345b08b0"', 'name' => 'Robin Example'], 'ageBand' => 0, 'state' => 'added']],
             'invitations' => [],
@@ -42,7 +42,7 @@ final class MembershipPeopleTest extends AdminTestCase
 
     public function test_a_press_of_the_card_acts_in_place_on_the_membership_s_page(): void
     {
-        $this->holding(PermissionKey::MembersMembershipView, PermissionKey::MembersFreeMonthGrantView, PermissionKey::MembersMembershipInvitationDelete, PermissionKey::MembersMembershipPersonCreate, PermissionKey::MembersMembershipPersonDelete, PermissionKey::MembersMembershipPersonSendSetUpLink);
+        $this->holding(PermissionKey::MembersMembershipView, PermissionKey::MembersFreeMonthGrantView, PermissionKey::MembersMembershipInvitationDelete, PermissionKey::MembersMembershipPersonCreate, PermissionKey::MembersMembershipPersonDelete, PermissionKey::MembersMembershipPersonCreate);
         $family = self::membership(self::MEMBERSHIP, [
             'people' => [['person' => ['id' => self::CHILD, 'etag' => '"r6dbd266d69cb9e65a2ada799345b08b0"', 'name' => 'Robin Example'], 'ageBand' => 0, 'state' => 'linkSent']],
             'invitations' => [],
@@ -70,7 +70,7 @@ final class MembershipPeopleTest extends AdminTestCase
 
     public function test_adding_asks_for_a_recent_reauthentication_then_sends_what_was_entered_under_one_key(): void
     {
-        $this->holding(PermissionKey::MembersMembershipView, PermissionKey::MembersFreeMonthGrantView, PermissionKey::MembersMembershipInvitationDelete, PermissionKey::MembersMembershipPersonCreate, PermissionKey::MembersMembershipPersonDelete, PermissionKey::MembersMembershipPersonSendSetUpLink);
+        $this->holding(PermissionKey::MembersMembershipView, PermissionKey::MembersFreeMonthGrantView, PermissionKey::MembersMembershipInvitationDelete, PermissionKey::MembersMembershipPersonCreate, PermissionKey::MembersMembershipPersonDelete, PermissionKey::MembersMembershipPersonCreate);
         $path = '/api/v1/memberships/'.self::MEMBERSHIP.'/people';
         $this->api->answer('POST', $path, 403, self::refusal('reauthenticationNeeded', 'Prove it is you first.'));
         $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, ['id' => 'ProofProofProofProof01', 'etag' => '"r628285a68f5a08fb325ef568b864d460"', 'action' => 'Add a person.', 'records' => [], 'ways' => ['authenticatorCode'], 'passwordInUse' => false, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => self::at('+10 minutes')]);

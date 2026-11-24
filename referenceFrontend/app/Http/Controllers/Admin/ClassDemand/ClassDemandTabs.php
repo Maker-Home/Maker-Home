@@ -12,8 +12,8 @@ use Illuminate\Http\Request;
 
 /**
  * The four tabs of Class demand (docs/design.md EVT-17, EVT-18, EVT-20, EVT-41, REP-10): Demand,
- * Suggestions, Offers and Applications, each a page of its own, and the permission each one's list asks
- * for. A tab whose permission the person does not hold is drawn disabled and says so
+ * Suggestions, Offers and Applications, each a page of its own, and whether the person may make the call
+ * each one's list makes. A tab the person may not open is drawn disabled and says so
  * (docs/codingStandards.md, Pages). The people interested in one course are no tab: they are opened from
  * the course's row of the Demand tab, which the strip keeps marked ({@see ShowClassRequests}).
  */
@@ -56,17 +56,19 @@ final readonly class ClassDemandTabs
     }
 
     /**
-     * The permission a tab's list asks for.
+     * Whether the person may open a tab: whether they may make the call its list makes. The Demand tab reads
+     * the demand that listCourses gives only to a holder of `events.demand.view`, a permission that
+     * operation also asks and no operation asks alone, so it is asked by its key.
      *
      * @param  string  $route  The tab's route.
      */
-    public static function permission(string $route): PermissionKey
+    public function mayOpen(string $route): bool
     {
         return match ($route) {
-            'admin.classDemand.suggestions' => PermissionKey::EventsClassRequestView,
-            'admin.classDemand.offers' => PermissionKey::EventsTeachingOfferView,
-            'admin.classDemand.applications' => PermissionKey::EventsInstructorApplicationView,
-            default => PermissionKey::EventsDemandView,
+            'admin.classDemand.suggestions' => $this->access->mayCall('listClassRequests'),
+            'admin.classDemand.offers' => $this->access->mayCall('listTeachingOffers'),
+            'admin.classDemand.applications' => $this->access->mayCall('listInstructorApplications'),
+            default => $this->access->allows(PermissionKey::EventsDemandView),
         };
     }
 
@@ -77,12 +79,14 @@ final readonly class ClassDemandTabs
      */
     public function disabled(): array
     {
-        $permissions = [];
+        $disabled = [];
         foreach (array_keys(self::TABS) as $route) {
-            $permissions[$route] = self::permission($route);
+            if (! $this->mayOpen($route)) {
+                $disabled[$route] = NoPermission::WORDS;
+            }
         }
 
-        return NoPermission::tabs($permissions, $this->access->holds(...));
+        return $disabled;
     }
 
     /**
@@ -91,7 +95,7 @@ final readonly class ClassDemandTabs
     public function firstOpen(): ?string
     {
         foreach (array_keys(self::TABS) as $route) {
-            if ($this->access->holds(self::permission($route))) {
+            if ($this->mayOpen($route)) {
                 return $route;
             }
         }

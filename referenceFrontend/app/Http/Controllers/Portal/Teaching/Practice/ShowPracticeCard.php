@@ -81,6 +81,7 @@ final readonly class ShowPracticeCard
                 'key' => '',
                 'words' => RosterActions::counts($lines),
                 'paying' => RosterActions::stillPaying($walkIn['paying']),
+                'permitted' => true,
             ],
             'scan' => $submitted ? null : [
                 'action' => $this->route('scan'),

@@ -20,7 +20,7 @@ use App\Support\Refusal;
  * function and the permission it gives, taking attendance: an instructor reaches their own class and
  * nothing of another, another class of the same course included; it holds only while their second factor
  * is live, and never for a personal token; a person taken off a class loses it at once; a merge carries it
- * to the person kept; and a role at the edit level in events reaches every event without it. Beside
+ * to the person kept; and a role that may submit attendance reaches every event without it. Beside
  * taking attendance it gives reading the class's roster, and nothing else.
  */
 final class InstructorRelationshipTest extends EventsTestCase
@@ -45,11 +45,11 @@ final class InstructorRelationshipTest extends EventsTestCase
         $this->teach($sibling, [$this->people->person()]);
         $caller = $this->callers->caller($teacher);
 
-        $this->assertTrue($this->answers->forOperation($caller, Permission::EventsAttendanceTake), 'The operation is passed, and the record decides.');
-        $this->assertTrue($this->answers->forRecord($caller, Permission::EventsAttendanceTake, $own));
-        $this->assertSame([Relationship::Instructor], $this->app->make(PermissionFunction::class)->reachedThrough($caller, Permission::EventsAttendanceTake, $own));
-        $this->assertRefused('notFound', $this->answers->forRecord($caller, Permission::EventsAttendanceTake, $sibling));
-        $this->assertRefused('notFound', $this->answers->forRecord($this->callers->caller($this->people->withSignIn()), Permission::EventsAttendanceTake, $own), 'A person who teaches nothing reaches no class.');
+        $this->assertTrue($this->answers->forOperation($caller, Permission::EventsEventMineSubmitAttendance), 'The operation is passed, and the record decides.');
+        $this->assertTrue($this->answers->forRecord($caller, Permission::EventsEventMineSubmitAttendance, $own));
+        $this->assertSame([Relationship::Instructor], $this->app->make(PermissionFunction::class)->reachedThrough($caller, Permission::EventsEventMineSubmitAttendance, $own));
+        $this->assertRefused('notFound', $this->answers->forRecord($caller, Permission::EventsEventMineSubmitAttendance, $sibling));
+        $this->assertRefused('notFound', $this->answers->forRecord($this->callers->caller($this->people->withSignIn()), Permission::EventsEventMineSubmitAttendance, $own), 'A person who teaches nothing reaches no class.');
     }
 
     public function test_teaching_a_class_gives_no_other_permission_on_it_than_the_roster(): void
@@ -59,7 +59,7 @@ final class InstructorRelationshipTest extends EventsTestCase
         $this->teach($own, [$teacher]);
         $caller = $this->callers->caller($teacher);
 
-        foreach ([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView, Permission::EventsEventPurchaseDelete, Permission::EventsEventRegistrationCreate] as $permission) {
+        foreach ([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView, Permission::EventsEventPurchaseDelete, Permission::EventsEventRegistrationCreate] as $permission) {
             $this->assertNotTrue($this->answers->forRecord($caller, $permission, $own), $permission->value);
         }
     }
@@ -70,9 +70,9 @@ final class InstructorRelationshipTest extends EventsTestCase
         $teacher = $this->people->withSignIn();
         $this->teach($own, [$teacher]);
 
-        $this->assertRefused('secondFactorNeeded', $this->answers->forRecord($this->callers->caller($teacher, secondFactor: false), Permission::EventsAttendanceTake, $own));
-        $this->assertRefused('secondFactorNeeded', $this->answers->forRecord($this->callers->personalTokenCaller($teacher), Permission::EventsAttendanceTake, $own));
-        $this->assertTrue($this->answers->forRecord($this->callers->caller($teacher), Permission::EventsAttendanceTake, $own));
+        $this->assertRefused('secondFactorNeeded', $this->answers->forRecord($this->callers->caller($teacher, secondFactor: false), Permission::EventsEventMineSubmitAttendance, $own));
+        $this->assertRefused('secondFactorNeeded', $this->answers->forRecord($this->callers->personalTokenCaller($teacher), Permission::EventsEventMineSubmitAttendance, $own));
+        $this->assertTrue($this->answers->forRecord($this->callers->caller($teacher), Permission::EventsEventMineSubmitAttendance, $own));
     }
 
     public function test_a_person_taken_off_a_class_loses_it_at_once_and_one_added_has_it_at_once(): void
@@ -83,13 +83,13 @@ final class InstructorRelationshipTest extends EventsTestCase
         $this->teach($own, [$first]);
         $firstCaller = $this->callers->caller($first);
         $secondCaller = $this->callers->caller($second);
-        $this->assertTrue($this->answers->forRecord($firstCaller, Permission::EventsAttendanceTake, $own));
-        $this->assertRefused('notFound', $this->answers->forRecord($secondCaller, Permission::EventsAttendanceTake, $own));
+        $this->assertTrue($this->answers->forRecord($firstCaller, Permission::EventsEventMineSubmitAttendance, $own));
+        $this->assertRefused('notFound', $this->answers->forRecord($secondCaller, Permission::EventsEventMineSubmitAttendance, $own));
 
         $this->teach($own, [$second]);
 
-        $this->assertRefused('notFound', $this->answers->forRecord($firstCaller, Permission::EventsAttendanceTake, $own), 'Within the same caller\'s life, the next question reads who teaches again.');
-        $this->assertTrue($this->answers->forRecord($secondCaller, Permission::EventsAttendanceTake, $own));
+        $this->assertRefused('notFound', $this->answers->forRecord($firstCaller, Permission::EventsEventMineSubmitAttendance, $own), 'Within the same caller\'s life, the next question reads who teaches again.');
+        $this->assertTrue($this->answers->forRecord($secondCaller, Permission::EventsEventMineSubmitAttendance, $own));
     }
 
     public function test_a_merge_carries_teaching_to_the_person_kept(): void
@@ -104,21 +104,21 @@ final class InstructorRelationshipTest extends EventsTestCase
         $this->assertInstanceOf(Person::class, $result, $result instanceof Refusal ? $result->devMessage : '');
 
         $caller = $this->callers->caller($kept);
-        $this->assertTrue($this->answers->forRecord($caller, Permission::EventsAttendanceTake, $own));
-        $this->assertTrue($this->answers->forRecord($caller, Permission::EventsAttendanceTake, $sibling));
+        $this->assertTrue($this->answers->forRecord($caller, Permission::EventsEventMineSubmitAttendance, $own));
+        $this->assertTrue($this->answers->forRecord($caller, Permission::EventsEventMineSubmitAttendance, $sibling));
         $this->assertSame(0, $this->stored(EventInstructor::class)->where('person_id', $merged->id)->count());
         $this->assertSame(1, $this->stored(EventInstructor::class)->where('event_id', $sibling->id)->count(), 'A class both taught is taught once.');
     }
 
-    public function test_a_role_at_the_edit_level_in_events_takes_every_events_attendance_without_teaching(): void
+    public function test_a_role_that_may_submit_attendance_takes_every_events_attendance_without_teaching(): void
     {
         [$own, $sibling] = $this->twoClassesOfOneCourse();
-        [$admin] = $this->signedIn([Permission::EventsEventSubmitAttendance, Permission::EventsEventAttendanceEdit, Permission::EventsEventCheckInDelete, Permission::EventsEventCheckInEdit]);
+        [$admin] = $this->signedIn([Permission::EventsEventSubmitAttendance]);
         $caller = $this->callers->caller($admin);
 
-        $this->assertTrue($this->answers->holdsForEveryRecord($caller, Permission::EventsAttendanceTake));
-        $this->assertTrue($this->answers->forRecord($caller, Permission::EventsAttendanceTake, $own));
-        $this->assertTrue($this->answers->forRecord($caller, Permission::EventsAttendanceTake, $sibling));
+        $this->assertTrue($this->answers->holdsForEveryRecord($caller, Permission::EventsEventSubmitAttendance));
+        $this->assertTrue($this->answers->forRecord($caller, Permission::EventsEventSubmitAttendance, $own));
+        $this->assertTrue($this->answers->forRecord($caller, Permission::EventsEventSubmitAttendance, $sibling));
     }
 
     /**

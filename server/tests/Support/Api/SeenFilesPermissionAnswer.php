@@ -10,13 +10,17 @@ use App\Enums\Catalogue\VisibilityClass;
 use App\Support\Api\Caller;
 use App\Support\PublicId;
 use App\Support\Refusal;
+use Tests\Support\Permissions\AnswersEachKey;
+use Tests\Support\Permissions\AnswersOneKey;
 
 /**
  * A permission function for tests of a person's files: any caller may use any operation and reaches
  * every record, and sees of every person the classes the test gives.
  */
-final class SeenFilesPermissionAnswer implements PermissionAnswer
+final class SeenFilesPermissionAnswer implements AnswersOneKey, PermissionAnswer
 {
+    use AnswersEachKey;
+
     /**
      * @param  list<VisibilityClass>  $seen  The classes every caller sees of every person.
      */
@@ -29,7 +33,7 @@ final class SeenFilesPermissionAnswer implements PermissionAnswer
      * @param  Permission  $permission  The operation's permission.
      */
     #[\Override]
-    public function forOperation(Caller $caller, Permission $permission): true|Refusal
+    public function operationAnswer(Caller $caller, Permission $permission): true|Refusal
     {
         return true;
     }
@@ -42,7 +46,7 @@ final class SeenFilesPermissionAnswer implements PermissionAnswer
      * @param  object  $record  The record.
      */
     #[\Override]
-    public function forRecord(Caller $caller, Permission $permission, object $record): true|Refusal
+    public function recordAnswer(Caller $caller, Permission $permission, object $record): true|Refusal
     {
         return true;
     }

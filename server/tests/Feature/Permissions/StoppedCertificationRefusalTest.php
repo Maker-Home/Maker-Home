@@ -39,11 +39,11 @@ final class StoppedCertificationRefusalTest extends CertificationSourcesTestCase
         [, $revokedHeaders] = $this->signedIn(person: $revoked);
         $this->callOperation('GET', '/api/v1/people?limit=1', headers: $expiredHeaders)->assertStatus(403)
             ->assertJsonPath('error.code', 'permissionMissing')
-            ->assertJsonPath('error.permission', Permission::MembersPersonList->value)
+            ->assertJsonPath('error.permission', Permission::MembersPersonListView->value)
             ->assertJsonPath('error.message', "You can't do this while {$runsOut->name} has run out. Renew it to carry on.");
         $this->callOperation('GET', '/api/v1/people?limit=1', headers: $revokedHeaders)->assertStatus(403)
             ->assertJsonPath('error.code', 'permissionMissing')
-            ->assertJsonPath('error.permission', Permission::MembersPersonList->value)
+            ->assertJsonPath('error.permission', Permission::MembersPersonListView->value)
             ->assertJsonPath('error.message', "You can't do this since {$forever->name} was revoked.");
 
         $this->travelTo($start->addDays(self::VALIDITY_DAYS + self::RENEWABLE_DAYS + 1));
@@ -74,7 +74,7 @@ final class StoppedCertificationRefusalTest extends CertificationSourcesTestCase
         $start = now()->toImmutable();
         $never = $this->people->person();
         $other = $this->people->person();
-        $this->grantTo($other, $this->carrying([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit], validityDays: self::VALIDITY_DAYS));
+        $this->grantTo($other, $this->carrying([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit], validityDays: self::VALIDITY_DAYS));
         $this->travelTo($start->addDays(self::VALIDITY_DAYS + 1));
 
         $this->assertWords(self::STANDARD, $never);
@@ -109,10 +109,10 @@ final class StoppedCertificationRefusalTest extends CertificationSourcesTestCase
      */
     private function assertWords(string $words, Person $person, string $message = ''): void
     {
-        $refused = $this->answers()->forOperation($this->callerNow($person), Permission::MembersPersonList);
+        $refused = $this->answers()->forOperation($this->callerNow($person), Permission::MembersPersonListView);
         $this->assertInstanceOf(Refusal::class, $refused, $message);
         $this->assertSame('permissionMissing', $refused->code->value, $message);
-        $this->assertSame(Permission::MembersPersonList, $refused->permission, $message);
+        $this->assertSame(Permission::MembersPersonListView, $refused->permission, $message);
         $this->assertSame($words, $refused->message, $message);
     }
 
@@ -134,7 +134,7 @@ final class StoppedCertificationRefusalTest extends CertificationSourcesTestCase
         foreach ($callers as $caller) {
             $answers = $this->answers();
             $statements = 0;
-            $answers->forOperation($caller, Permission::MembersPersonList);
+            $answers->forOperation($caller, Permission::MembersPersonListView);
             $counts[] = $statements;
         }
 

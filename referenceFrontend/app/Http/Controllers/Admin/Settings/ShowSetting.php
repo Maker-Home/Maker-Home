@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Settings;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\ApiClient\Setting;
 use App\ApiClient\SettingType;
@@ -74,7 +73,8 @@ final readonly class ShowSetting
             'zone' => $this->time->zone(),
             'done' => $this->feedback->notice(),
             'refusal' => $this->feedback->refusal(),
-            'mayManage' => $this->access->holds(PermissionKey::SystemSettingManage),
+            'maySet' => $this->access->mayCall('setSetting'),
+            'mayChange' => $this->access->mayCall('changeSetting'),
         ])->render(), $refused === null ? 200 : AdminAnswers::statusOf($refused));
     }
 

@@ -73,13 +73,15 @@ final class PeopleTestSource implements SearchSource
     }
 
     /**
-     * The permission its group asks, whose area a personal token its person narrowed must be given for the
-     * group to be asked at all (API-18).
+     * The permissions its group asks, by whose area a personal token its person narrowed is asked the group at
+     * all (API-18).
+     *
+     * @return list<Permission>
      */
     #[\Override]
-    public function permission(): Permission
+    public function permissions(): array
     {
-        return Permission::MembersPersonList;
+        return [Permission::MembersPersonListView];
     }
 
     /**
@@ -178,7 +180,7 @@ final class PeopleTestSource implements SearchSource
     #[\Override]
     public function ask(Caller $caller, string $words, int $limit, int $offset): ?SearchAsk
     {
-        if ($this->permissions->holdsForEveryRecord($caller, Permission::MembersPersonList) !== true) {
+        if ($this->permissions->holdsForEveryRecord($caller, Permission::MembersPersonListView) !== true) {
             return null;
         }
         $weights = [new SearchWeight('name', 2)];
@@ -202,7 +204,7 @@ final class PeopleTestSource implements SearchSource
         $lines = [];
         foreach ($hits as $hit) {
             $person = $this->people->find($hit->id);
-            if ($person === null || $this->permissions->forRecord($caller, Permission::MembersPersonList, $person) !== true) {
+            if ($person === null || $this->permissions->forRecord($caller, Permission::MembersPersonListView, $person) !== true) {
                 continue;
             }
             $detail = $this->suspensions->isSuspended($person) ? new MarkedText('Suspended') : null;

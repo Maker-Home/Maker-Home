@@ -5,10 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\NoShows;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
-use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
@@ -21,7 +19,7 @@ use Illuminate\Http\Response;
  * (docs/design.md EVT-21, readRegistrationBlock), with the person's history beside it ({@see NoShowHistory}):
  * a page of their no-shows, its cursor in the query, and their blocks. A block that waits offers Approve
  * and Decline, each sending its own idempotency key; one that holds offers End block; a no-show offers
- * Excuse or Clear excuse. Each is drawn disabled for a person who may not decide blocks. A refusal of the
+ * Excuse or Clear excuse. Each is drawn disabled for a person who may not make its call. A refusal of the
  * block is the refused page; one of the history's reads is shown in place of its table.
  */
 final readonly class ShowBlock
@@ -37,7 +35,6 @@ final readonly class ShowBlock
 
     /**
      * @param  ApiClient  $api  The API.
-     * @param  CurrentPerson  $access  What the person may do.
      * @param  AdminAnswers  $pages  The page when the API refuses.
      * @param  NoShowHistory  $history  The person's no-shows and blocks.
      * @param  IdempotencyKeys  $keys  The keys Approve and Decline send.
@@ -46,7 +43,6 @@ final readonly class ShowBlock
      */
     public function __construct(
         private ApiClient $api,
-        private CurrentPerson $access,
         private AdminAnswers $pages,
         private NoShowHistory $history,
         private IdempotencyKeys $keys,
@@ -70,7 +66,6 @@ final readonly class ShowBlock
         return new Response($this->views->make('admin.noShows.show', [
             'block' => $block,
             ...$this->history->of($block->person->id, FormInput::query($request, NoShowHistory::CURSOR)),
-            'mayDecide' => $this->access->holds(PermissionKey::EventsRegistrationBlockDecide),
             'approveKey' => $this->keys->forForm($request, NoShowForms::APPROVE),
             'declineKey' => $this->keys->forForm($request, NoShowForms::DECLINE),
             'zone' => $this->time->zone(),

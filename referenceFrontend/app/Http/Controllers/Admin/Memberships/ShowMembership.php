@@ -8,9 +8,9 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\FreeMonthGrantList;
 use App\ApiClient\Membership;
 use App\ApiClient\MembershipPerson;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\PlanChangeState;
 use App\ApiClient\Refusal;
+use App\ApiClient\Relationship;
 use App\ApiClient\RenewalHoldReason;
 use App\ApiClient\Standing;
 use App\Services\Admin\AdminAnswers;
@@ -18,6 +18,7 @@ use App\Services\Admin\CurrentPerson;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\Portal\PlanPeopleSection;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Admin\Relationships;
 use App\Support\Portal\MembershipChoices;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
@@ -105,11 +106,8 @@ final readonly class ShowMembership
 
         return new Response($this->views->make('admin.memberships.show', [
             'membership' => $membership,
-            'mayEnd' => $this->access->holds(PermissionKey::MembersMembershipAssign),
             'endable' => $membership->standing !== Standing::Ended && $membership->inChargeElsewhere !== true,
             'heldFor' => self::heldFor($membership),
-            'mayResume' => $this->access->holds(PermissionKey::MoneyBillingRun),
-            'mayChange' => $this->access->holds(PermissionKey::MembersMembershipChange),
             'cancelable' => MembershipChoices::mayCancel($membership),
             'keepable' => MembershipChoices::isCanceled($membership) && $membership->inChargeElsewhere !== true,
             'planChangeable' => MembershipChoices::mayChangePlan($membership),
@@ -117,9 +115,10 @@ final readonly class ShowMembership
             'planPeople' => $this->planPeople->values($request, $membership, false),
             'grants' => $grants instanceof FreeMonthGrantList ? $grants : null,
             'grantsRefused' => $grants instanceof Refusal ? $this->refusals->forPerson($grants, 'listFreeMonthGrants') : null,
-            'mayGive' => $this->access->holds(PermissionKey::MembersMembershipAssign),
+            'mayGive' => $this->access->mayCall('giveFreeMonths'),
             'notGivable' => $this->notGivable($membership),
             'giveKey' => $this->keys->forForm($request, GiveFreeMonths::FORM),
+            'relationships' => Relationships::named($this->access->id(), [Relationship::Own->value => [$membership->person->id]]),
         ])->render());
     }
 

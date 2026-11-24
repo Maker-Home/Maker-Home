@@ -8,7 +8,7 @@
     $classLinks has its address (ClassDemandLinks), and is plain words where not. Accept: for a class's offer behind the confirm box, for a course's
     a link to its form (admin.classDemand.offers.accept), opened in a modal. Decline asks the reason
     behind the confirm box. Each form sends its row's key ($keys). Both are drawn disabled for a person
-    who may not decide offers ($mayDecide). The list is the part #offersList: Decline, and the save of a
+    who may not make its call (acceptTeachingOffer, declineTeachingOffer). The list is the part #offersList: Decline, and the save of a
     course's Accept, redraw it in place, with a refusal at its top; a class's Accept leads to the class's
     page, so it is a page of its own.
 --}}
@@ -63,7 +63,7 @@
                             <td><x-moment :at="$offer->createdAt" /></td>
                             <td>
                                 <div class="btn-list flex-nowrap">
-                                    <x-permitted-action :when="$mayDecide" label="Accept" testid="accept" small>
+                                    <x-permitted-action operation="acceptTeachingOffer" label="Accept" testid="accept" small>
                                         @if ($forClass)
                                             <x-confirm-action :id="'accept-'.$offer->id" testid="accept" label="Accept" small tone="primary" title="Accept this offer?" confirm="Accept"
                                                               :action="route('admin.classDemand.offers.acceptance', ['teachingOfferId' => $offer->id])" page :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Admin\ClassDemand\AcceptOffer::form($offer->id), $offer->etag)">
@@ -74,7 +74,7 @@
                                             <a class="btn btn-outline-primary btn-sm" href="{{ route('admin.classDemand.offers.accept', ['teachingOfferId' => $offer->id]) }}" data-mh-modal data-mh-target="offersList" data-testid="accept">Accept</a>
                                         @endif
                                     </x-permitted-action>
-                                    <x-permitted-action :when="$mayDecide" label="Decline" testid="decline" small>
+                                    <x-permitted-action operation="declineTeachingOffer" label="Decline" testid="decline" small>
                                         <x-confirm-action :id="'decline-'.$offer->id" testid="decline" label="Decline" small title="Decline this offer?" confirm="Decline"
                                                           :action="route('admin.classDemand.offers.decline', ['teachingOfferId' => $offer->id])" target="offersList" :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Admin\ClassDemand\DeclineOffer::form($offer->id), $offer->etag)">
                                             <x-slot:fields><input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $keys[$offer->id]['decline'] }}"></x-slot:fields>

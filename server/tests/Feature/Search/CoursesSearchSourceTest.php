@@ -17,7 +17,7 @@ final class CoursesSearchSourceTest extends RealSourcesTestCase
     public function test_only_an_admin_who_may_see_the_courses_finds_them_whatever_the_engine_holds(): void
     {
         [, $member] = $this->signedIn();
-        [, $narrowAdmin] = $this->signedIn([Permission::MembersPersonIdentify, Permission::MembersPersonListView]);
+        [, $narrowAdmin] = $this->signedIn([Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView]);
         [, $admin] = $this->signedIn([Permission::EventsCourseView]);
         $word = $this->word();
         $course = $this->ground->membersCourse($this->eventFixture->money(0));

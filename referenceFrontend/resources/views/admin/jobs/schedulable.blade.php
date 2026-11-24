@@ -1,8 +1,8 @@
 {{--
     The tasks that may be put on a schedule (App\Http\Controllers\Admin\Jobs\ListSchedulableJobs), each
     by its name in words and what it does, with Schedule or run, which opens the form in a modal over this
-    page (a page of its own with script off), drawn disabled, with the kit's sentence, where $maySchedule
-    says the person lacks the permission. What a task asks for is asked on the form. Its save schedules or
+    page (a page of its own with script off), drawn disabled, with the kit's sentence, where the person
+    may not schedule a task. What a task asks for is asked on the form. Its save schedules or
     runs a task and goes to the schedule, another page, so the link is marked a page of its own
     (data-mh-page) and names no part of this one.
 --}}
@@ -27,7 +27,7 @@
                             <td>{{ $jobName }}</td>
                             <td>{{ $job->description }}</td>
                             <td>
-                                <x-permitted-action :when="$maySchedule" label="Schedule or run" :testid="'schedule-'.$job->job" small>
+                                <x-permitted-action operation="scheduleJob" label="Schedule or run" :testid="'schedule-'.$job->job" small>
                                     <a class="btn btn-primary btn-sm" href="{{ route('admin.jobs.schedule', ['job' => $job->job]) }}" data-mh-modal data-mh-page data-testid="schedule-{{ $job->job }}">Schedule or run<span class="visually-hidden"> {{ $jobName }}</span></a>
                                 </x-permitted-action>
                             </td>

@@ -40,14 +40,15 @@ abstract class PhoneConfirmationTestCase extends NotificationChoicesTestCase
     }
 
     /**
-     * A person signed in who may ask for a code to their own number.
+     * A person signed in who may ask for a code to their own number and answer it: the two permissions a
+     * person holds for their own record, which the test's permission function is told outright.
      *
      * @param  ?Person  $person  Who; a new adult when null.
      * @return array{0: Person, 1: array<string, string>} The person, and the header that names them.
      */
     protected function asker(?Person $person = null): array
     {
-        return $this->signedIn([Permission::MessagesTextConsentGive], TokenScope::Everything, $person);
+        return $this->signedIn([Permission::MessagesPhoneConfirmationMineCreate, Permission::MessagesPhoneConfirmationMineAnswer], TokenScope::Everything, $person);
     }
 
     /**

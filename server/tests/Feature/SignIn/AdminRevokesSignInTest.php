@@ -7,21 +7,14 @@ namespace Tests\Feature\SignIn;
 use App\Contracts\Permissions\SystemAdmins;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\HookName;
-use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\SignIn\SignInSessionEnd;
 use App\Models\Badges\BadgeEnrollment;
 use App\Models\People\Person;
-use App\Models\Permissions\RoleGrant;
 use App\Models\SignIn\SignInSession;
 use App\Services\Badges\BadgeEnrollments;
-use App\Services\Permissions\RoleGrantService;
-use App\Services\Permissions\RoleService;
 use App\Services\SignIn\PersonalTokenService;
-use App\Support\ActedBy;
-use App\Support\Permissions\AreaLevels;
-use App\Support\Permissions\RoleDefinition;
 use Database\Fixtures\PersonFixture;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
@@ -33,7 +26,7 @@ use Tests\Support\Badges\PhoneKey;
 /**
  * An admin lists and ends a person's sign-in sessions and lists and revokes their personal tokens
  * (docs/design.md API-18, SEC-21, PRM-14, PRM-15, AUD-1), through the person's own five operations and the
- * permission `members.signIn.revoke`, which a person holds for their own and a role carries apart from the
+ * permission `members.personalToken.delete`, which a person holds for their own and a role carries apart from the
  * levels for anyone. The lists answer no secret; an end by another is recorded as ended by an admin, and a
  * token revoked by another tells its person; each act is in the person's history under the caller, naming
  * the token. The global admin, a key given the permission and an admin's personal token may do the same.
@@ -155,8 +148,8 @@ final class AdminRevokesSignInTest extends IntegrationKeysTestCase
     {
         $systemAdmin = $this->callers->signedIn()['person'];
         $this->app->make(SystemAdmins::class)->make($systemAdmin);
-        $global = $this->admin(apart: [Permission::SystemGlobalAdmin]);
-        $key = $this->makeKey($global['headers'], [Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView->value, Permission::MembersPersonalTokenDelete, Permission::MembersPersonalTokenView, Permission::MembersSignInSessionDelete, Permission::MembersSignInSessionView->value], ['expiresAt' => now()->addDay()->utc()->format('Y-m-d\TH:i:s\Z')]);
+        $global = $this->admin([Permission::SystemGlobalAdmin]);
+        $key = $this->makeKey($global['headers'], [Permission::MembersPersonView->value, Permission::MembersPersonPhotoView->value, Permission::MembersPrivatePhotoView->value, Permission::MembersPersonalTokenDelete->value, Permission::MembersPersonalTokenView->value, Permission::MembersSignInSessionDelete->value, Permission::MembersSignInSessionView->value], ['expiresAt' => now()->addDay()->utc()->format('Y-m-d\TH:i:s\Z')]);
         $revoker = $this->revoker();
         $callers = [
             'the System admin' => $this->callers->admin($systemAdmin)['headers'],
@@ -193,7 +186,7 @@ final class AdminRevokesSignInTest extends IntegrationKeysTestCase
             'another adult of the household' => [$adult, $payer],
         ];
         foreach ([$payer, $adult] as $holder) {
-            $this->giveRole($holder, [Permission::MembersPersonalTokenDelete, Permission::MembersPersonalTokenView, Permission::MembersSignInSessionDelete, Permission::MembersSignInSessionView]);
+            $this->grantPermissions($holder, [Permission::MembersPersonalTokenDelete, Permission::MembersPersonalTokenView, Permission::MembersSignInSessionDelete, Permission::MembersSignInSessionView]);
         }
 
         foreach ($callers as $relationship => [$caller, $subject]) {
@@ -227,7 +220,7 @@ final class AdminRevokesSignInTest extends IntegrationKeysTestCase
 
     public function test_an_admin_without_the_permission_reaches_none_of_it_and_another_person_is_not_found(): void
     {
-        $manager = $this->admin([Area::Members->value => Level::Manage, Area::System->value => Level::Manage]);
+        $manager = $this->admin(self::everyPermissionOf([Area::Members, Area::System], except: [Permission::MembersPersonalTokenDelete, Permission::MembersPersonalTokenView, Permission::MembersSignInSessionDelete, Permission::MembersSignInSessionView]));
         $person = $this->callers->signedIn();
         $personal = $this->callers->withPersonalToken($person['person']);
 
@@ -282,7 +275,7 @@ final class AdminRevokesSignInTest extends IntegrationKeysTestCase
         $person = $this->callers->signedIn();
         $before = $this->tokensOf($person['person']);
 
-        foreach ([$this->revoker(), $this->admin(apart: [Permission::SystemGlobalAdmin])] as $admin) {
+        foreach ([$this->revoker(), $this->admin([Permission::SystemGlobalAdmin])] as $admin) {
             $this->callOperation('POST', $this->base($person['person']).'/personalTokens', ['name' => 'Not theirs to make'], $admin['headers'])
                 ->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         }
@@ -296,23 +289,7 @@ final class AdminRevokesSignInTest extends IntegrationKeysTestCase
      */
     private function revoker(): array
     {
-        return $this->admin([Area::Members->value => Level::View, Area::System->value => Level::View], [Permission::MembersPersonalTokenDelete, Permission::MembersPersonalTokenView, Permission::MembersSignInSessionDelete, Permission::MembersSignInSessionView]);
-    }
-
-    /**
-     * Give a person a role of this test's own, every area at none, carrying the permissions apart given.
-     *
-     * @param  Person  $person  Who holds it.
-     * @param  list<Permission>  $apart  The role's permissions apart.
-     */
-    private function giveRole(Person $person, array $apart): void
-    {
-        $levels = [];
-        foreach (Area::cases() as $area) {
-            $levels[$area->value] = Level::None;
-        }
-        $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Role '.$this->ids->next()->value, new AreaLevels($levels), $apart));
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($person, $role, null, ActedBy::system()));
+        return $this->admin([Permission::MembersPersonView, Permission::MembersPersonalTokenDelete, Permission::MembersPersonalTokenView, Permission::MembersSignInSessionDelete, Permission::MembersSignInSessionView]);
     }
 
     /**
@@ -385,7 +362,7 @@ final class AdminRevokesSignInTest extends IntegrationKeysTestCase
      */
     private function assertTrailNames(Person $admin, Person $person, SignInSession $session, string $operationId, ?string $name): void
     {
-        $reader = $this->admin([Area::Members->value => Level::View, Area::System->value => Level::View]);
+        $reader = $this->admin([Permission::MembersPersonView, Permission::SystemAuditEntryView]);
         $items = (array) $this->callOperation('GET', '/api/v1/auditEntries?aboutPersonId='.$person->public_id, headers: $reader['headers'])->assertStatus(200)->json('items');
         $found = array_values(array_filter($items, static fn (mixed $item): bool => is_array($item) && ($item['record']['id'] ?? null) === $session->public_id && ($item['operationId'] ?? null) === $operationId));
 

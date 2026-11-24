@@ -25,14 +25,17 @@ final class GrantWhileSettingTest extends CertificationSourcesTestCase
     public function test_a_grant_sent_while_a_set_is_open_waits_for_it_and_is_judged_by_it(): void
     {
         $certification = $this->carrying([]);
-        [$granter] = $this->signedIn([Permission::CertificationsCertificationHoldingCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [$granter] = $this->signedIn([Permission::CertificationsCertificationHoldingCreate, Permission::MembersPersonView]);
         $person = $this->people->person();
         $gate = 'test.gate:grantWhileSetting-'.bin2hex(random_bytes(4));
         $gatekeeper = self::connection();
         $gatekeeper->prepare('SELECT pg_advisory_lock(hashtextextended(?, 0))')->execute([$gate]);
         $setter = self::connection();
         $setter->beginTransaction();
-        $setter->prepare("UPDATE certifications SET access_level = 'view' WHERE id = ?")->execute([$certification->id]);
+        // The set takes the certification's row, as setting what it carries does, and gives it a permission the granter does not hold.
+        $setter->prepare('UPDATE certifications SET updated_at = now() WHERE id = ?')->execute([$certification->id]);
+        $setter->prepare('INSERT INTO certification_permissions (public_id, certification_id, permission, created_at, updated_at) VALUES (?, ?, ?, now(), now())')
+            ->execute(['grant-while-setting-'.bin2hex(random_bytes(6)), $certification->id, Permission::EventsEventView->value]);
         $process = proc_open([PHP_BINARY, '-r', GrantWhileSetting::command($person->public_id, $granter->public_id, $certification->public_id, $gate)], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, dirname(__DIR__, 3));
         $this->assertIsResource($process);
         $this->assertSame("ready\n", fgets($pipes[1]), 'The grant did not get ready.');

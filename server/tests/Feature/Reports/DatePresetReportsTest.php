@@ -34,7 +34,7 @@ final class DatePresetReportsTest extends ReportsTestCase
     private const string ZONE = 'America/New_York';
 
     /** What running and saving the invoices' report asks. */
-    private const array RUNS = [Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::ReportsSavedViewOwn, Permission::MoneyInvoiceView, Permission::MoneyAccountView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView];
+    private const array RUNS = [Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MoneyInvoiceView, Permission::MoneyAccountView, Permission::MembersPersonView];
 
     private LedgerFixture $ledgerRows;
 

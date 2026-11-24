@@ -8,7 +8,6 @@ use App\ApiClient\AnnouncementStatus;
 use App\ApiClient\ApiClient;
 use App\ApiClient\Broadcast;
 use App\ApiClient\BroadcastStatus;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\ApiClient\SharedPlaceState;
 use App\Services\Admin\AdminAnswers;
@@ -22,7 +21,8 @@ use Illuminate\Http\Response;
  * `GET /admin/announcements/{announcementId}`: one announcement (docs/design.md MSG-12, readAnnouncement):
  * its title with its status, its text drawn with its marks as a document's text is drawn, when and by whom
  * it was posted, and Where it went: its start, its end and who sees it on the website; where it was sent,
- * the broadcast that sent it (`readBroadcast`), with each channel's figures and each shared place's state as the
+ * the broadcast that sent it (`readBroadcast`), read only for a person who may read it and left out for any
+ * other, with each channel's figures and each shared place's state as the
  * server works them out; and each persistent place with where it stands there. While the broadcast is not done,
  * or a persistent place waits for the next run, Where it went reads itself again every
  * {@see self::READ_AGAIN_SECONDS} seconds. A scheduled or current one offers Edit, which opens its form in a
@@ -42,17 +42,17 @@ final readonly class ShowAnnouncement
 
     /**
      * @param  ApiClient  $api  The API.
-     * @param  CurrentPerson  $access  What the person may do.
      * @param  AdminAnswers  $pages  The page when the API refuses.
      * @param  RefusalsForPeople  $refusals  The broadcast's refusal, as the card shows it.
      * @param  Factory  $views  Blade.
+     * @param  CurrentPerson  $person  Whether the person may read the broadcast.
      */
     public function __construct(
         private ApiClient $api,
-        private CurrentPerson $access,
         private AdminAnswers $pages,
         private RefusalsForPeople $refusals,
         private Factory $views,
+        private CurrentPerson $person,
     ) {}
 
     /**
@@ -66,7 +66,7 @@ final readonly class ShowAnnouncement
         if ($announcement instanceof Refusal) {
             return $this->pages->refusedPage($announcement, 'readAnnouncement', self::TITLE);
         }
-        $broadcast = $announcement->broadcastId === null ? null : $this->api->readBroadcast($announcement->broadcastId);
+        $broadcast = $announcement->broadcastId === null || ! $this->person->mayCall('readBroadcast') ? null : $this->api->readBroadcast($announcement->broadcastId);
         $persistentWaits = array_filter($announcement->persistentPlaces ?? [], AnnouncementWords::waitsForNextRun(...)) !== [];
 
         return new Response($this->views->make('admin.announcements.show', [
@@ -76,7 +76,6 @@ final readonly class ShowAnnouncement
             'broadcast' => $broadcast instanceof Broadcast ? $broadcast : null,
             'broadcastRefused' => $broadcast instanceof Refusal ? $this->refusals->forPerson($broadcast, 'readBroadcast') : null,
             'readAgain' => ($broadcast instanceof Broadcast && self::notDone($broadcast)) || $persistentWaits,
-            'mayPost' => $this->access->holds(PermissionKey::MessagesBroadcastSend),
         ])->render());
     }
 

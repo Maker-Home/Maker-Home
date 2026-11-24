@@ -6,7 +6,6 @@ namespace Tests\Feature\IdentityChecks;
 
 use App\Contracts\People\PersonMerger;
 use App\Contracts\People\PersonRecords;
-use App\Enums\Catalogue\Level;
 use App\Enums\IdentityChecks\IdentityDocumentType;
 use App\Models\IdentityChecks\IdentityCheck;
 use App\Models\People\Person;
@@ -26,7 +25,7 @@ final class IdentityChecksKeptTest extends IdentityChecksTestCase
 {
     public function test_a_check_is_neither_changed_nor_removed(): void
     {
-        $check = $this->checkOf($this->person(), $this->staff(Level::Edit));
+        $check = $this->checkOf($this->person(), $this->staff(self::CHECKER));
 
         $this->asSomeone(function () use ($check): void {
             DB::transaction(function () use ($check): void {
@@ -49,8 +48,8 @@ final class IdentityChecksKeptTest extends IdentityChecksTestCase
 
     public function test_a_merge_moves_the_checks_of_the_person_merged_and_those_they_made_to_the_person_kept(): void
     {
-        $kept = $this->staff(Level::Edit);
-        $merged = $this->staff(Level::Edit);
+        $kept = $this->staff(self::CHECKER);
+        $merged = $this->staff(self::CHECKER);
         $other = $this->person();
         $ofMerged = $this->checkOf($merged, $other);
         $byMerged = $this->checkOf($other, $merged);
@@ -68,7 +67,7 @@ final class IdentityChecksKeptTest extends IdentityChecksTestCase
 
     public function test_a_check_a_merge_leaves_as_the_persons_own_is_no_id_check(): void
     {
-        $kept = $this->staff(Level::Edit);
+        $kept = $this->staff(self::CHECKER);
         $merged = $this->person();
         $this->checkOf($merged, $kept);
         $checks = $this->app->make(IdentityChecks::class);
@@ -80,18 +79,18 @@ final class IdentityChecksKeptTest extends IdentityChecksTestCase
 
         $this->assertSame($kept->id, $this->stored(IdentityCheck::class)->where('person_id', $kept->id)->sole()->checked_by_person_id, 'The check is now the person\'s own.');
         $this->assertSame([], $checks->latestOf([$kept->id]), 'Nobody checks their own ID.');
-        $this->checkOf($kept, $this->staff(Level::Edit));
+        $this->checkOf($kept, $this->staff(self::CHECKER));
         $this->assertArrayHasKey($kept->id, $checks->latestOf([$kept->id]));
     }
 
     public function test_the_persons_read_gives_the_first_page_of_their_checks_which_the_list_goes_on_from(): void
     {
         $person = $this->person();
-        $checker = $this->staff(Level::Edit);
+        $checker = $this->staff(self::CHECKER);
         for ($made = 0; $made < 52; $made++) {
             $this->checkOf($person, $checker);
         }
-        $admin = $this->signedIn($this->staff(Level::View));
+        $admin = $this->signedIn($this->staff(self::READER));
 
         $read = $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'?include=identityChecks', headers: $admin)->assertStatus(200);
         $list = $this->callOperation('GET', $this->checksOf($person), headers: $admin)->assertStatus(200);

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\NoShows;
 
+use App\Enums\Catalogue\Permission;
 use App\Models\Events\Event;
 use App\Models\Registrations\Registration;
 use Carbon\CarbonImmutable;

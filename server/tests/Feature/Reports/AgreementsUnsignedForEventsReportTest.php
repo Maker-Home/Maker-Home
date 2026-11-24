@@ -113,7 +113,7 @@ final class AgreementsUnsignedForEventsReportTest extends AttendanceTestCase
         $ofCanceled = $this->unsignedPerson('Canceled Event Example');
         $this->registered($canceledEvent, $ofCanceled);
         $this->assertInstanceOf(Event::class, $this->app->make(EventBook::class)->cancel($canceledEvent, 'The room is closed.'));
-        [$admin] = $this->signedIn([Permission::EventsEventPurchaseDelete, Permission::EventsEventRegistrationCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [$admin] = $this->signedIn([Permission::EventsEventPurchaseDelete, Permission::EventsEventRegistrationCreate, Permission::MembersPersonView]);
         $unpaid = $this->unsignedPerson('Unpaid Example');
         $this->assertNull($this->registrations->byAdmin($this->roomyEvent(2500), $unpaid, $admin, false)->confirmed_at);
 
@@ -127,13 +127,13 @@ final class AgreementsUnsignedForEventsReportTest extends AttendanceTestCase
         $this->registered($event, $minor);
         $instructor = $this->people->withSignIn();
         $this->teach($event, [$instructor]);
-        [, $asInstructor] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView], person: $instructor);
+        [, $asInstructor] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonView], person: $instructor);
         [, $asGuardian] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView], person: $guardian);
 
         $this->callOperation('GET', '/api/v1/events/'.$event->public_id.'/registrations', headers: $asInstructor)->assertStatus(200);
         foreach (['instructor' => $asInstructor, 'guardian' => $asGuardian] as $who => $caller) {
             $refused = $this->callOperation('POST', '/api/v1/reports/agreementsUnsignedForEvents/runs', [], $caller)
-                ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'events.registration.viewAll');
+                ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'events.eventRegistration.view');
             $this->assertStringNotContainsString($minor->public_id, (string) $refused->getContent(), "The {$who} is told nothing of the registrants.");
         }
         $this->assertSame([$minor->public_id], array_column($this->rowsOf($this->runReport([], $this->viewer()), [$minor]), 'personId'));
@@ -235,7 +235,7 @@ final class AgreementsUnsignedForEventsReportTest extends AttendanceTestCase
      */
     private function viewer(): array
     {
-        [, $headers] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $headers] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView, Permission::MembersPersonView]);
 
         return $headers;
     }

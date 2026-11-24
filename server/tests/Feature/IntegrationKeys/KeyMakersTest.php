@@ -10,7 +10,6 @@ use App\Contracts\People\Suspensions;
 use App\Contracts\Permissions\KeyPermissions;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\HookName;
-use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\People\Person;
@@ -116,10 +115,10 @@ final class KeyMakersTest extends IntegrationKeysTestCase
 
     public function test_a_replacement_is_refused_to_an_admin_who_could_not_have_made_the_key(): void
     {
-        $maker = $this->admin([Area::System->value => Level::Manage, Area::Members->value => Level::View], [Permission::ReportsReportRunExportPersonalData]);
+        $maker = $this->admin([...self::everyPermissionOf([Area::System, Area::Members]), Permission::ReportsReportRunExportPersonalData]);
         $made = $this->makeKey($maker['headers'], ['members.person.identify', 'members.personList.view'], ['expiresAt' => now()->addDays(10)->utc()->format('Y-m-d\TH:i:s\Z')]);
         $systemOnly = $this->admin();
-        $withoutExport = $this->admin([Area::System->value => Level::Manage, Area::Members->value => Level::View]);
+        $withoutExport = $this->admin(self::everyPermissionOf([Area::System, Area::Members]));
         $path = '/api/v1/integrationKeys/'.$made['id'].'/replace';
 
         $this->callOperation('POST', $path, headers: $systemOnly['headers'])->assertStatus(422)->assertJsonPath('error.code', 'permissionNotHeld');
@@ -153,7 +152,7 @@ final class KeyMakersTest extends IntegrationKeysTestCase
     {
         $maker = $this->admin();
         $made = $this->makeKey($maker['headers'], ['system.job.view', 'system.scheduledJob.view']);
-        $other = $this->admin([Area::System->value => Level::Manage, Area::Members->value => Level::View]);
+        $other = $this->admin(self::everyPermissionOf([Area::System, Area::Members]));
 
         $replaced = $this->callOperation('POST', '/api/v1/integrationKeys/'.$made['id'].'/replace', headers: $other['headers']);
 
@@ -208,7 +207,7 @@ final class KeyMakersTest extends IntegrationKeysTestCase
     #[Group('slow')]
     public function test_a_frontends_key_keeps_its_shape_whatever_its_maker_holds_and_is_listed_while_they_do_not_hold_it(): void
     {
-        $maker = $this->admin(apart: [Permission::SystemCallerAddressState]);
+        $maker = $this->admin([...self::everyPermissionOf([Area::System]), Permission::SystemCallerAddressState]);
         $made = $this->makeKey($maker['headers'], ['system.callerAddress.state']);
         $id = $this->app->make(IntegrationKeyService::class)->find($made['id'])?->publicId();
         $this->assertInstanceOf(PublicId::class, $id);
@@ -241,7 +240,7 @@ final class KeyMakersTest extends IntegrationKeysTestCase
         $this->assertKeyReaches($made['key'], true);
         $this->callOperation('GET', '/api/v1/integrationKeys/'.$made['id'], headers: $this->withKey($made['key']))
             ->assertStatus(200)->assertJsonPath('madeBy', null);
-        $viewer = $this->admin([Area::System->value => Level::Manage, Area::Members->value => Level::View]);
+        $viewer = $this->admin(self::everyPermissionOf([Area::System, Area::Members]));
         $this->callOperation('GET', '/api/v1/integrationKeys/'.$made['id'], headers: $viewer['headers'])
             ->assertStatus(200)->assertJsonPath('madeBy', ['id' => $kept->public_id, 'name' => $kept->display_name]);
         $this->assertNotContains($made['id'], $this->outliving());

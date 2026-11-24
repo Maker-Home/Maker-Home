@@ -11,14 +11,18 @@ use App\Support\Api\Caller;
 use App\Support\Documents\DocumentForAudience;
 use App\Support\PublicId;
 use App\Support\Refusal;
+use Tests\Support\Permissions\AnswersEachKey;
+use Tests\Support\Permissions\AnswersOneKey;
 
 /**
  * The real permission function, noting each time it is asked about a document for a set of people:
  * for a test that a list of documents asks once for each audience among them and not once for each document.
  * Every answer is the real function's.
  */
-final class CountingPermissionAnswer implements PermissionAnswer
+final class CountingPermissionAnswer implements AnswersOneKey, PermissionAnswer
 {
+    use AnswersEachKey;
+
     /** @var list<string> The audience of each document for a set of people it was asked about, as `set/record`, in turn. */
     public array $audiencesAsked = [];
 
@@ -34,7 +38,7 @@ final class CountingPermissionAnswer implements PermissionAnswer
      * @param  Permission  $permission  What the operation requires.
      */
     #[\Override]
-    public function forOperation(Caller $caller, Permission $permission): true|Refusal
+    public function operationAnswer(Caller $caller, Permission $permission): true|Refusal
     {
         return $this->inner->forOperation($caller, $permission);
     }
@@ -47,7 +51,7 @@ final class CountingPermissionAnswer implements PermissionAnswer
      * @param  object  $record  The record.
      */
     #[\Override]
-    public function forRecord(Caller $caller, Permission $permission, object $record): true|Refusal
+    public function recordAnswer(Caller $caller, Permission $permission, object $record): true|Refusal
     {
         if ($record instanceof DocumentForAudience) {
             $this->audiencesAsked[] = $record->audience->key->value.'/'.$record->audience->recordId;

@@ -6,12 +6,12 @@
     its header as the part tabHead, since the two differ, and marks what is under the strip with
     <x-tab-panel>.
 --}}
-@use('App\ApiClient\PermissionKey')
 @use('App\Http\Controllers\Admin\Money\Recovery\RecoveryCaseList')
 @use('App\Support\Kit\NoPermission')
 @inject('person', 'App\Services\Admin\CurrentPerson')
+@php($disabled = \App\Support\Kit\NoPermission::tabs(['admin.payments.index' => 'listPayments', 'admin.recoveryCases.index' => 'listRecoveryCases'], $person->mayCall(...)))
 <x-tabs label="Show" :tabs="['admin.payments.index' => 'All payments', 'admin.recoveryCases.index' => 'To recover']"
         :queries="['admin.recoveryCases.index' => RecoveryCaseList::openQuery()]"
         :current="$at === 'toRecover' ? 'admin.recoveryCases.index' : 'admin.payments.index'"
-        :disabled="NoPermission::tabs(['admin.payments.index' => PermissionKey::MoneyPaymentList, 'admin.recoveryCases.index' => PermissionKey::MoneyRecoveryCaseView], $person->holds(...))"
+        :disabled="$disabled"
         class="mb-3" data-testid="paymentsFilter" />

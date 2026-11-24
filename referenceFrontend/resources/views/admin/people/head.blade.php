@@ -9,8 +9,9 @@
     person's personal access tokens keep working and, for a caller who may revoke them ($signInsRevocable,
     false where not given), that they are revoked on the Sign-ins and tokens card. Merge opens Merge
     records, the search for the record to merge into this one, in a modal, whose Review leads on to the
-    page that compares the two, a page of its own. Each is drawn disabled for a caller without
-    its permission: $maySuspend, $mayReset and $mayMerge. Under it, the tabs ($tabs, an App\Support\Admin\PersonTabs), drawn where there is
+    page that compares the two, a page of its own. Each is drawn disabled for a caller who may not
+    make its call: reinstatePerson, suspendPerson and resetSecondFactor; Merge where they may make neither
+    mergePeople nor mergePeopleWithSignIn. Under it, the tabs ($tabs, an App\Support\Admin\PersonTabs), drawn where there is
     more than one; a tab switches in place (<x-tabs>), and each tab's page marks what is under the strip
     with <x-tab-panel> and loads the same scripts, so the head stays as it stands. The way back is the stepping part (<x-stepping>), the page's one way back: opened from
     the list of people, $steps (an App\Support\Admin\Lists\Steps) draws Back with the way to step
@@ -48,7 +49,7 @@
     @endif
     <x-slot:actions>
         @if ($person->suspended === true)
-            <x-permitted-action :when="$maySuspend" label="Reinstate" testid="reinstate">
+            <x-permitted-action operation="reinstatePerson" label="Reinstate" testid="reinstate">
                 <x-confirm-action id="reinstate" testid="reinstate" label="Reinstate" tone="primary" confirm="Reinstate"
                                   :title="'Reinstate '.$person->displayName.'?'"
                                   :action="route('admin.people.reinstate', ['personId' => $person->id])"
@@ -58,7 +59,7 @@
                 </x-confirm-action>
             </x-permitted-action>
         @elseif ($person->suspended === false)
-            <x-permitted-action :when="$maySuspend" label="Suspend" testid="suspend">
+            <x-permitted-action operation="suspendPerson" label="Suspend" testid="suspend">
                 <x-confirm-action id="suspend" testid="suspend" label="Suspend" confirm="Suspend"
                                   :title="'Suspend '.$person->displayName.'?'"
                                   :action="route('admin.people.suspend', ['personId' => $person->id])"
@@ -70,11 +71,11 @@
                 </x-confirm-action>
             </x-permitted-action>
         @endif
-        <x-permitted-action :when="$mayMerge" label="Merge" testid="merge">
+        <x-permitted-action operation="mergePeople|mergePeopleWithSignIn" also="listPeople" label="Merge" testid="merge">
             <a class="btn btn-outline-secondary" href="{{ route('admin.people.merges.find', ['personId' => $person->id]) }}" data-mh-modal data-mh-page data-testid="merge">Merge</a>
         </x-permitted-action>
         @if ($person->secondFactorSetUp === true)
-            <x-permitted-action :when="$mayReset" label="Reset second factor" testid="resetSecondFactor">
+            <x-permitted-action operation="resetSecondFactor" label="Reset second factor" testid="resetSecondFactor">
                 <x-confirm-action id="resetSecondFactor" testid="resetSecondFactor" label="Reset second factor" confirm="Reset"
                                   :title="'Reset '.$person->displayName.'\'s second factor?'"
                                   :action="route('admin.sessions.reset', ['personId' => $person->id])"

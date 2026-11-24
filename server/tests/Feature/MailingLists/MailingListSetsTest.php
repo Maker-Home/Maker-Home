@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Feature\MailingLists;
 
-use App\Enums\Catalogue\Area;
-use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Enums\PeopleSets\PeopleSetKey;
 use App\Models\MailingLists\MailingList;
@@ -16,7 +14,6 @@ use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
 use App\Support\ActedBy;
 use App\Support\PeopleSets\PeopleSetChoice;
-use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\RoleDefinition;
 use Illuminate\Support\Facades\DB;
 use Tests\ApiTestCase;
@@ -73,7 +70,7 @@ final class MailingListSetsTest extends MailingListsTestCase
 
     public function test_a_page_of_members_names_every_person_in_a_fixed_number_of_statements(): void
     {
-        [, $as] = $this->signedIn([Permission::MessagesMailingListMemberView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $as] = $this->signedIn([Permission::MessagesMailingListMemberView, Permission::MembersPersonView]);
         $holders = [$this->holder(), $this->holder()];
         $role = $this->role($holders);
         $list = $this->lists->computed(new PeopleSetChoice(PeopleSetKey::RoleHolders, $role->public_id));
@@ -93,11 +90,7 @@ final class MailingListSetsTest extends MailingListsTestCase
      */
     private function role(array $holders): Role
     {
-        $levels = [];
-        foreach (Area::cases() as $area) {
-            $levels[$area->value] = Level::None;
-        }
-        $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Sample role '.$this->ids->next()->value, new AreaLevels($levels), []));
+        $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Sample role '.$this->ids->next()->value, []));
         foreach ($holders as $holder) {
             $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($holder, $role, null, ActedBy::system()));
         }

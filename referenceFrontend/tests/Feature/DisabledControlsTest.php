@@ -72,7 +72,7 @@ final class DisabledControlsTest extends TestCase
         $hiding = self::hidingConditions($blade->compileString(<<<'BLADE'
             @if ($mayManage) <a href="/new">New course</a> @endif
             @if ($event->canceled) <p>Canceled.</p> @elseif ($instructors['mayAdd']) <a href="/add">Add</a> @endif
-            @unless ($access->holds(\App\ApiClient\PermissionKey::SystemJobQueueItemRetry)) <p>No.</p> @endunless
+            @unless ($access->mayCall('retryJob')) <p>No.</p> @endunless
             BLADE));
         $passing = self::hidingConditions($blade->compileString(<<<'BLADE'
             {{-- @if ($mayManage) --}}
@@ -88,14 +88,14 @@ final class DisabledControlsTest extends TestCase
     {
         $joined = self::keysBesidePermissions(<<<'PHP'
             <?php
-            $view = ['mayEnd' => $this->access->holds(PermissionKey::MembersMembershipEnd) && ! $ended, 'mayRemove' => $mayRemove, 'items' => $items];
+            $view = ['mayEnd' => $this->access->mayCall('endMembership') && ! $ended, 'mayRemove' => $mayRemove, 'items' => $items];
             PHP);
         $alone = self::keysBesidePermissions(<<<'PHP'
             <?php
             // 'mayEnd' => $ended,
             $view = [
-                'mayEnd' => $this->access->holds(PermissionKey::MembersMembershipEnd),
-                'mayChange' => ($access->holds(PermissionKey::MembersPersonUpdate) || $access->holds(PermissionKey::MembersPersonCorrect)) && $holds(PermissionKey::MembersPersonList),
+                'mayEnd' => $this->access->mayCall('endMembership'),
+                'mayChange' => ($access->mayCall('changePerson') || $access->mayCall('setPersonLegalName')) && $holds(PermissionKey::MembersPersonListView),
                 'items' => $ended,
             ];
             PHP);
@@ -106,13 +106,13 @@ final class DisabledControlsTest extends TestCase
 
     public function test_the_check_of_permissions_finds_one_never_listed_and_passes_one_a_role_gives(): void
     {
-        $this->assertSame(['members.recurringItem.take'], self::neverListedNamed('<?php $mayEnd = $access->holds(PermissionKey::MembersRecurringItemTake);'));
-        $this->assertSame([], self::neverListedNamed("<?php /** PermissionKey::MembersRecurringItemTake */\n\$mayEnd = \$access->holds(PermissionKey::MembersRecurringItemEnd);"));
+        $this->assertSame(['members.recurringItem.mine.take'], self::neverListedNamed('<?php $mayEnd = $access->holds(PermissionKey::MembersRecurringItemMineTake);'));
+        $this->assertSame([], self::neverListedNamed("<?php /** PermissionKey::MembersRecurringItemMineTake */\n\$mayEnd = \$access->holds(PermissionKey::MembersRecurringItemView);"));
     }
 
     /**
      * The conditions of `if` and `elseif` in compiled PHP that ask a permission: a name that begins
-     * `$may`, a key that begins `may`, or a call of `holds(`.
+     * `$may`, a key that begins `may`, or a call of `holds(`, `mayCall(`, `mayCallAs(` or `mayCallOnOwn(`.
      *
      * @param  string  $php  A compiled template.
      * @return list<string> Each such condition, as written.
@@ -129,7 +129,7 @@ final class DisabledControlsTest extends TestCase
             foreach ($condition as $index => $part) {
                 $asks = ($part->is(T_VARIABLE) && str_starts_with($part->text, '$may'))
                     || ($part->is(T_CONSTANT_ENCAPSED_STRING) && preg_match(self::MAY_KEY, $part->text) === 1)
-                    || (($part->is(T_STRING) && $part->text === 'holds') || ($part->is(T_VARIABLE) && $part->text === '$holds')) && ($condition[$index + 1]->text ?? '') === '(';
+                    || (($part->is(T_STRING) && in_array($part->text, ['holds', 'mayCall', 'mayCallAs', 'mayCallOnOwn'], true)) || ($part->is(T_VARIABLE) && $part->text === '$holds')) && ($condition[$index + 1]->text ?? '') === '(';
                 if ($asks) {
                     $found[] = self::written($condition);
                     break;
@@ -186,13 +186,13 @@ final class DisabledControlsTest extends TestCase
 
     /**
      * Whether a value written without spaces is whether permissions are held and nothing else: calls of
-     * `holds(…)`, of a person's or of the question a page is given, joined by `&&` or `||`, grouped or not.
+     * `mayCall(…)`, `mayCallAs(…)`, `mayCallOnOwn(…)` or `holds(…)`, of a person's or of the question a page is given, joined by `&&` or `||`, grouped or not.
      *
      * @param  string  $value  The value, written without spaces.
      */
     private static function onlyPermissions(string $value): bool
     {
-        $call = '(?:\$\w+(?:\??->\w+)*->holds|\$holds)\((?:[^()&|]|\([^()&|]*\))*\)';
+        $call = '(?:\$\w+(?:\??->\w+)*->(?:holds|mayCall|mayCallAs|mayCallOnOwn)|\$holds)\((?:[^()&|]|\([^()&|]*\))*\)';
         $previous = null;
         while ($previous !== $value) {
             $previous = $value;
@@ -204,7 +204,7 @@ final class DisabledControlsTest extends TestCase
 
     /**
      * The permissions of the contract's catalogue that the read of who is calling never lists, by their
-     * case's name: of no level, and not held in good standing, so that no role and no standing gives them.
+     * case's name: built in, and not held in good standing, so that no role and no standing gives them.
      *
      * @return array<string, string> Each case's name, with its permission's key.
      */
@@ -217,11 +217,11 @@ final class DisabledControlsTest extends TestCase
         self::assertIsArray($contract);
         $names = [];
         foreach ($contract['x-catalogues']['permissions'] as $key => $permission) {
-            if ($permission['level'] === 'none' && ($permission['heldInGoodStanding'] ?? false) !== true) {
+            if (($permission['builtIn'] ?? false) === true && ($permission['heldInGoodStanding'] ?? false) !== true) {
                 $names[PermissionKey::from((string) $key)->name] = (string) $key;
             }
         }
-        self::assertArrayHasKey('MembersRecurringItemTake', $names, 'The catalogue is read.');
+        self::assertArrayHasKey('MembersRecurringItemMineTake', $names, 'The catalogue is read.');
 
         return self::$neverListed = $names;
     }

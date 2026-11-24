@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Money\Recovery;
 
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
@@ -100,7 +99,7 @@ final readonly class ListRecoveryCases
         $refusal = $cases instanceof Refusal ? $this->refusals->forPerson($cases, 'listRecoveryCases') : null;
         $keys = [];
         $caseLinks = [];
-        $mayView = $this->access->holds(PermissionKey::MoneyRecoveryCaseView, PermissionKey::MoneyRecoveryCaseMineView);
+        $mayView = $this->access->mayCall('readRecoveryCase');
         foreach ($cases instanceof Refusal ? [] : $cases->items as $case) {
             if (BillingWords::caseIsOpen($case->standing) && $case->hold === null) {
                 $keys[$case->id] = $this->keys->forForm($request, self::reminderForm($case->id));
@@ -119,7 +118,6 @@ final readonly class ListRecoveryCases
             'cursor' => $query->get(ListDeclaration::CURSOR),
             'kept' => $filters,
             'today' => $this->days->today(),
-            'mayWork' => $this->access->holds(PermissionKey::MoneyRecoveryWork),
             'caseLinks' => $caseLinks,
             'reminderKeys' => $keys,
         ])->render(), $refusal === null ? 200 : AdminAnswers::statusOf($refusal));

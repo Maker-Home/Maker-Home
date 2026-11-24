@@ -71,11 +71,11 @@ final class ReportWordsTest extends TestCase
 
     public function test_reports_stand_under_the_area_of_their_permission_in_the_order_of_the_areas(): void
     {
-        $areas = ListReports::byArea([self::report('income', 'money.payment.list'), self::report('other', 'notAnArea.thing.view'), self::report('people', 'members.person.list'), self::report('tax', 'money.taxTable.view')]);
+        $areas = ListReports::byArea([self::report('income', 'money.payment.view'), self::report('other', 'notAnArea.thing.view'), self::report('people', 'members.personList.view'), self::report('tax', 'money.taxTable.view')]);
 
         $this->assertSame(['Members', 'Money', 'Other'], array_column($areas, 'heading'));
         $this->assertSame(['income', 'tax'], array_map(static fn (Report $report): string => $report->key, $areas[1]['reports']));
-        $this->assertSame(Area::Money, ReportWords::area('money.payment.list'));
+        $this->assertSame(Area::Money, ReportWords::area('money.payment.view'));
         $this->assertNull(ReportWords::area('nothing'));
     }
 
@@ -84,9 +84,9 @@ final class ReportWordsTest extends TestCase
         $this->assertSame('Daily', ReportWords::frequency(ReportScheduleFrequency::Daily));
         $this->assertSame('Monthly', ReportWords::frequency(ReportScheduleFrequency::Monthly));
         $this->assertSame('Every other day', ReportWords::frequency('everyOtherDay'));
-        $this->assertSame('On one day', ReportWords::runFor(self::report('people', 'members.person.list'), self::reportRun('one day', 'one day')));
-        $this->assertSame('From first to last', ReportWords::runFor(self::report('income', 'money.payment.list', ReportPeriodType::Period), self::reportRun('first', 'last')));
-        $this->assertSame('As of when it was run', ReportWords::runFor(self::report('toolCertifiedMembers', 'certifications.certificationHolding.view', 'certifications.certificationHolding.mine.view', ReportPeriodType::Now), self::reportRun('today', 'today')));
+        $this->assertSame('On one day', ReportWords::runFor(self::report('people', 'members.personList.view'), self::reportRun('one day', 'one day')));
+        $this->assertSame('From first to last', ReportWords::runFor(self::report('income', 'money.payment.view', ReportPeriodType::Period), self::reportRun('first', 'last')));
+        $this->assertSame('As of when it was run', ReportWords::runFor(self::report('toolCertifiedMembers', 'certifications.certificationHolding.view', ReportPeriodType::Now), self::reportRun('today', 'today')));
     }
 
     public function test_the_run_form_sends_only_what_was_given(): void
@@ -106,7 +106,7 @@ final class ReportWordsTest extends TestCase
         $this->assertSame(['', 'first', 'last', true, 'standing'], [$ofPeriod->on, $ofPeriod->from, $ofPeriod->to, $ofPeriod->comparePrevious, $ofPeriod->groupBy]);
         $this->assertSame(['groupBy' => 'standing', 'parameters' => ['standing' => 'lapsed']], $ofPeriod->query());
 
-        $view = new SavedView('view', '"r7dba091d765de58a3bac1a3d55bc5e64"', 'report', 'Mine', null, ['plan' => 'basic'], null, true, null, new SavedViewYours(true), new \DateTimeImmutable, new \DateTimeImmutable);
+        $view = new SavedView('view', '"r7dba091d765de58a3bac1a3d55bc5e64"', 'report', 'Mine', null, ['plan' => 'basic'], null, true, null, new SavedViewYours(true, true), new \DateTimeImmutable, new \DateTimeImmutable);
         $this->assertSame(['parameters' => ['plan' => 'basic']], ReportChoices::ofView($view)->query());
 
         $ofQuery = ReportChoices::ofQuery(Request::create('/', 'GET', ['groupBy' => 'plan', 'parameters' => ['standing' => 'lapsed', 'blank' => '']]));
@@ -116,7 +116,7 @@ final class ReportWordsTest extends TestCase
 
     public function test_a_view_is_found_by_its_id_among_the_views_of_its_report(): void
     {
-        $view = new SavedView('mine', '"rf9ed25456fcc673d6076a61dd0902ca7"', 'report', 'Mine', null, [], null, true, null, new SavedViewYours(true), new \DateTimeImmutable, new \DateTimeImmutable);
+        $view = new SavedView('mine', '"rf9ed25456fcc673d6076a61dd0902ca7"', 'report', 'Mine', null, [], null, true, null, new SavedViewYours(true, true), new \DateTimeImmutable, new \DateTimeImmutable);
 
         $this->assertSame($view, ReportViews::find([$view], 'mine'));
         $this->assertNull(ReportViews::find([$view], 'another'));

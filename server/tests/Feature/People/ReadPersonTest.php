@@ -6,7 +6,8 @@ namespace Tests\Feature\People;
 
 use App\Contracts\People\Guardianships;
 use App\Contracts\People\PersonRecords;
-use App\Enums\Catalogue\Level;
+use App\Enums\Catalogue\Area;
+use App\Enums\Catalogue\Permission;
 use App\Enums\People\NotWorkingReason;
 use App\Models\People\Person;
 use App\Services\Audit\AuditChainVerifier;
@@ -83,10 +84,10 @@ final class ReadPersonTest extends PeopleOperationsTestCase
     public function test_an_admin_who_can_look_a_person_up_sees_the_whole_record_but_the_date_of_birth(): void
     {
         $person = $this->person();
-        $read = fn (Level $level): array => (array) $this->callOperation('GET', '/api/v1/people/'.$person->public_id, headers: $this->signedIn($this->staff($level)))->assertStatus(200)->json();
+        $read = fn (Permission ...$permissions): array => (array) $this->callOperation('GET', '/api/v1/people/'.$person->public_id, headers: $this->signedIn($this->staff(array_values($permissions))))->assertStatus(200)->json();
 
-        $seen = $read(Level::View);
-        $atEdit = $read(Level::Edit);
+        $seen = $read(Permission::MembersPersonView, Permission::MembersMembershipView);
+        $atEdit = $read(Permission::MembersPersonView, Permission::MembersMembershipView, Permission::MembersDateOfBirthView);
 
         foreach (['displayName', 'legalName', 'email', 'phone', 'postalAddress', 'emergencyContact', 'contactPoints', 'guardians', 'signInAddress', 'secondFactorSetUp', 'suspension', 'createdAt', 'householdId', 'standing'] as $field) {
             $this->assertArrayHasKey($field, $seen, "{$field} is seen by every admin who can look the person up.");
@@ -95,7 +96,7 @@ final class ReadPersonTest extends PeopleOperationsTestCase
         $this->assertArrayNotHasKey('statedAge', $seen, 'So does the age stated in its place.');
         $this->assertArrayNotHasKey('under18', $seen, 'And whether they are under 18.');
         $this->assertSame($person->date_of_birth, $atEdit['dateOfBirth']);
-        $this->assertSame(array_keys($seen), array_values(array_diff(array_keys($atEdit), ['dateOfBirth', 'statedAge', 'under18'])), 'The edit level sees no more than the view level but the age.');
+        $this->assertSame(array_keys($seen), array_values(array_diff(array_keys($atEdit), ['dateOfBirth', 'statedAge', 'under18'])), 'The date of birth\'s permission shows no more than the record but the age.');
     }
 
     public function test_a_payer_and_another_adult_of_the_household_see_the_account_and_no_more(): void
@@ -146,7 +147,7 @@ final class ReadPersonTest extends PeopleOperationsTestCase
         ['guardian' => $guardian, 'minor' => $minor] = $this->asSomeone(fn (): array => $this->fixture->guardianAndMinor(17));
         $birthday = CarbonImmutable::createFromFormat('!Y-m-d', (string) $minor->date_of_birth, 'UTC')?->addYears(18)->setTime(12, 0);
         $this->assertInstanceOf(CarbonImmutable::class, $birthday);
-        $staff = $this->staff(Level::Edit);
+        $staff = $this->staff(self::everyPermissionOf([Area::Members]));
 
         $this->travelTo($birthday);
         $admin = $this->signedIn($staff);
@@ -176,10 +177,10 @@ final class ReadPersonTest extends PeopleOperationsTestCase
     public function test_an_admin_opening_another_person_s_record_is_recorded_as_a_sensitive_read_and_no_other_reading_is(): void
     {
         $person = $this->person();
-        $viewer = $this->staff(Level::View);
+        $viewer = $this->staff([Permission::MembersPersonListView, Permission::MembersPersonView]);
         ['payer' => $payer, 'adult' => $adult, 'minor' => $minor] = $this->asSomeone(fn (): array => $this->fixture->household());
         $guardianAdmin = $payer;
-        $this->give($guardianAdmin, $this->role(['events' => Level::View->value]));
+        $this->give($guardianAdmin, $this->role(self::everyPermissionOf([Area::Events])));
 
         $this->callOperation('GET', '/api/v1/people/'.$person->public_id, headers: $this->signedIn($viewer))->assertStatus(200);
         $this->callOperation('GET', '/api/v1/people/'.$viewer->public_id, headers: $this->signedIn($viewer))->assertStatus(200);
@@ -201,7 +202,7 @@ final class ReadPersonTest extends PeopleOperationsTestCase
     public function test_a_payer_who_sees_more_of_a_household_adult_by_a_role_than_the_household_shows_is_recorded(): void
     {
         ['payer' => $payer, 'adult' => $adult] = $this->asSomeone(fn (): array => $this->fixture->household());
-        $this->give($payer, $this->role(['members' => Level::Edit->value]));
+        $this->give($payer, $this->role(self::everyPermissionOf([Area::Members])));
 
         $answer = $this->callOperation('GET', '/api/v1/people/'.$adult->public_id, headers: $this->signedIn($payer))->assertStatus(200);
 

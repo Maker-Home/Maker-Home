@@ -5,8 +5,7 @@
     (App\Http\Controllers\Admin\Announcements\AnnouncementList): the Status filter and Clear all. Each row
     names the announcement, a link to its page; when it starts and when it ends, in the organization's time;
     and its status. New announcement opens its form in a modal, whose confirm goes on to
-    the new announcement's page, and is drawn disabled where the person may not post announcements
-    ($mayPost). On a phone the table is a stack of blocks.
+    the new announcement's page, and is drawn disabled where the person may not post one (postAnnouncement). On a phone the table is a stack of blocks.
 --}}
 @use('App\Http\Controllers\Admin\Announcements\AnnouncementWords')
 <x-layouts.admin title="Announcements">
@@ -16,7 +15,7 @@
     <x-page-header title="Announcements">
         Shown on the homepage, and sent where you tick when you post one.
         <x-slot:actions>
-            <x-permitted-action :when="$mayPost" label="New announcement" testid="newAnnouncement">
+            <x-permitted-action operation="postAnnouncement" label="New announcement" testid="newAnnouncement">
                 <a class="btn btn-primary" href="{{ route('admin.announcements.create') }}" data-mh-modal data-mh-target="{{ \App\Support\Admin\Lists\ListBar::TARGET }}" data-testid="newAnnouncement">New announcement</a>
             </x-permitted-action>
         </x-slot:actions>

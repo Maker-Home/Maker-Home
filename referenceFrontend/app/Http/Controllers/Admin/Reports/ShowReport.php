@@ -5,13 +5,11 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Reports;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\ApiClient\ReportRun;
 use App\ApiClient\ReportRunState;
 use App\ApiClient\SavedView;
 use App\Services\Admin\AdminAnswers;
-use App\Services\Admin\CurrentPerson;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
@@ -46,7 +44,6 @@ final readonly class ShowReport
     /**
      * @param  ApiClient  $api  The API.
      * @param  ReportViews  $views  The caller's saved views.
-     * @param  CurrentPerson  $access  What the person may do.
      * @param  AdminAnswers  $answers  The refused page.
      * @param  UrlGenerator  $urls  The pages' addresses.
      * @param  Factory  $pages  Blade.
@@ -54,7 +51,6 @@ final readonly class ShowReport
     public function __construct(
         private ApiClient $api,
         private ReportViews $views,
-        private CurrentPerson $access,
         private AdminAnswers $answers,
         private UrlGenerator $urls,
         private Factory $pages,
@@ -107,7 +103,6 @@ final readonly class ShowReport
             'run' => $run,
             'done' => $done,
             'choices' => $choices,
-            'mayExportPersonalData' => $this->access->holds(PermissionKey::ReportsReportRunExportPersonalData),
             'checkAgainSeconds' => self::CHECK_AGAIN_SECONDS,
             'here' => $this->here($reportKey, $view, $run),
             'viewQuery' => $choices->query(),

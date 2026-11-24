@@ -2,9 +2,9 @@
     The organization's own profile fields (App\Http\Controllers\Admin\ProfileFields\ListProfileFields,
     MEM-13): each field's name, key, type, who sees a value, the website directory and how many people
     have a value (valueCount, which the API counts for a person who manages the fields alone). $fields is a
-    page of the API's list, $cursor the page's cursor, and $mayManage whether the API
-    says the person may make, change and delete a field: those buttons are drawn disabled where it is
-    false, and the list itself is public. New field and Edit open their form's own page in a modal; Delete
+    page of the API's list and $cursor the page's cursor. New field, Edit and Delete are each drawn
+    disabled where the person may not make its call (createProfileField, changeProfileField,
+    retireProfileField), and the list itself is public. New field and Edit open their form's own page in a modal; Delete
     is an "are you sure" box that opens in place with script off, saying how many values it removes and
     carrying the field's name for the sentence that says it was deleted. On a phone the table is a stack of blocks. The list is the part
     #profileFieldsList: New field's and Edit's saves and Delete redraw it in place, Delete's refusal drawn
@@ -17,7 +17,7 @@
     <x-page-header title="Profile fields">
         {{ ProfileFieldWords::LINE }}
         <x-slot:actions>
-            <x-permitted-action :when="$mayManage" label="New field" testid="newProfileField">
+            <x-permitted-action operation="createProfileField" label="New field" testid="newProfileField">
                 <a class="btn btn-primary" href="{{ route('admin.profileFields.create') }}" data-mh-modal data-mh-target="profileFieldsList" data-testid="newProfileField">New field</a>
             </x-permitted-action>
         </x-slot:actions>
@@ -33,7 +33,7 @@
                 <x-empty testid="noProfileFields">
                     {{ ProfileFieldWords::EMPTY }}
                     <x-slot:action>
-                        <x-permitted-action :when="$mayManage" label="New field" testid="newProfileFieldEmpty">
+                        <x-permitted-action operation="createProfileField" label="New field" testid="newProfileFieldEmpty">
                             <a class="btn btn-primary" href="{{ route('admin.profileFields.create') }}" data-mh-modal data-mh-target="profileFieldsList" data-testid="newProfileFieldEmpty">New field</a>
                         </x-permitted-action>
                     </x-slot:action>
@@ -51,10 +51,10 @@
                         <td>{{ ProfileFieldWords::values($field) }}</td>
                         <td>
                             <div class="btn-list">
-                                <x-permitted-action :when="$mayManage" label="Edit" testid="editProfileField" small>
+                                <x-permitted-action operation="changeProfileField" label="Edit" testid="editProfileField" small>
                                     <a class="btn btn-sm btn-outline-secondary" href="{{ route('admin.profileFields.edit', ['profileFieldKey' => $field->key]) }}" data-mh-modal data-mh-target="profileFieldsList" data-testid="editProfileField">Edit</a>
                                 </x-permitted-action>
-                                <x-permitted-action :when="$mayManage" label="Delete" testid="retireProfileField" small>
+                                <x-permitted-action operation="retireProfileField" label="Delete" testid="retireProfileField" small>
                                     <x-confirm-action :id="'retire-'.$field->key" testid="retireProfileField" label="Delete" :title="'Delete '.$field->name.'?'" confirm="Delete the field"
                                                       :action="route('admin.profileFields.retire', ['profileFieldKey' => $field->key])" method="delete" small target="profileFieldsList"
                                                       :etag="RecordTags::forForm(request(), RetireProfileField::FORM, $field->etag)">

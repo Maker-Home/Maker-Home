@@ -5,21 +5,14 @@ declare(strict_types=1);
 namespace Tests\Feature\Metrics;
 
 use App\Contracts\Metrics\MetricSource;
-use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\HoldingLimitType;
-use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Http\Requests\Metrics\ListMetricsRequest;
 use App\Models\People\Person;
-use App\Models\Permissions\RoleGrant;
 use App\Services\Metrics\MetricSources;
 use App\Services\Permissions\RoleGrantService;
-use App\Services\Permissions\RoleService;
-use App\Support\ActedBy;
-use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\HoldingLimit;
 use App\Support\Permissions\HoldingLimitRecords;
-use App\Support\Permissions\RoleDefinition;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Reports\ReportsTestCase;
@@ -54,19 +47,7 @@ abstract class MetricsTestCase extends ReportsTestCase
         $records->add(HoldingLimitType::MailingList, static fn (string $recordId): bool => $recordId === $listId);
         $this->app->instance(HoldingLimitRecords::class, $records);
         $this->app->forgetInstance(RoleGrantService::class);
-        $levels = [];
-        foreach (Area::cases() as $area) {
-            $levels[$area->value] = Level::None;
-        }
-        foreach ($permissions as $permission) {
-            $level = $permission->level();
-            if ($level !== null && ! $levels[$permission->area()->value]->includes($level)) {
-                $levels[$permission->area()->value] = $level;
-            }
-        }
-        $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Role '.$this->ids->next()->value, new AreaLevels($levels), []));
-        $grant = $this->app->make(RoleGrantService::class)->give($person, $role, null, ActedBy::system(), new HoldingLimit(HoldingLimitType::MailingList, $listId));
-        $this->assertInstanceOf(RoleGrant::class, $grant);
+        $this->grantPermissions($person, $permissions, new HoldingLimit(HoldingLimitType::MailingList, $listId));
     }
 
     /**

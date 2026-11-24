@@ -2,7 +2,7 @@
     One closure (App\Http\Controllers\Admin\Closures\ShowClosure, EVT-27): $closure's facts, From, Until,
     Status, Reason, Declared by where the answer gives a name, Announcement, and, once lifted, Lifted,
     Lifted by and Reopening announcement, each announcement a link to its page drawn disabled where the
-    person may not read announcements ($mayReadAnnouncements); while it is $liftable, Lift the closure,
+    person may not call readBroadcast; while it is $liftable, Lift the closure,
     which opens its form in a modal over the page and redraws everything under the head (#closureBody),
     drawn disabled with $liftRefused where the person may not lift it; and $events, the events of its
     period as they now stand, each a link to its page with its state, or $eventsRefusal where they could
@@ -33,7 +33,7 @@
                         @endif
                         <dt>Announcement</dt>
                         <dd>
-                            <x-permitted-action :when="$mayReadAnnouncements" label="Open the announcement" testid="openAnnouncement" small><a href="{{ route('admin.announcements.show', ['announcementId' => $closure->announcementId]) }}" data-testid="openAnnouncement">Open the announcement</a></x-permitted-action>
+                            <x-permitted-action operation="readAnnouncement" label="Open the announcement" testid="openAnnouncement" small><a href="{{ route('admin.announcements.show', ['announcementId' => $closure->announcementId]) }}" data-testid="openAnnouncement">Open the announcement</a></x-permitted-action>
                         </dd>
                         @if ($closure->liftedAt !== null)
                             <dt>Lifted</dt>
@@ -46,13 +46,13 @@
                         @if ($closure->reopeningAnnouncementId !== null)
                             <dt>Reopening announcement</dt>
                             <dd>
-                                <x-permitted-action :when="$mayReadAnnouncements" label="Open the announcement" testid="openReopeningAnnouncement" small><a href="{{ route('admin.announcements.show', ['announcementId' => $closure->reopeningAnnouncementId]) }}" data-testid="openReopeningAnnouncement">Open the announcement</a></x-permitted-action>
+                                <x-permitted-action operation="readAnnouncement" label="Open the announcement" testid="openReopeningAnnouncement" small><a href="{{ route('admin.announcements.show', ['announcementId' => $closure->reopeningAnnouncementId]) }}" data-testid="openReopeningAnnouncement">Open the announcement</a></x-permitted-action>
                             </dd>
                         @endif
                     </dl>
                     @if ($liftable)
                         <div class="mt-3">
-                            <x-permitted-action :when="$liftRefused === null" label="Lift the closure" testid="liftClosure" :words="$liftRefused ?? ''"><a class="btn btn-primary" href="{{ route('admin.closures.reopening', ['closureId' => $closure->id]) }}" data-mh-modal data-mh-target="closureBody" data-testid="liftClosure">Lift the closure</a></x-permitted-action>
+                            <x-permitted-action operation="liftClosure" :when="$liftRefused === null" label="Lift the closure" testid="liftClosure" :words="$liftRefused ?? ''"><a class="btn btn-primary" href="{{ route('admin.closures.reopening', ['closureId' => $closure->id]) }}" data-mh-modal data-mh-target="closureBody" data-testid="liftClosure">Lift the closure</a></x-permitted-action>
                         </div>
                     @endif
                 </x-card>

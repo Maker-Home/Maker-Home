@@ -41,7 +41,7 @@ final class SecondTakeWaitsTest extends RecurringItemsTestCase
     private const string BUY_AGAIN = "You can't buy this again until your first payment for it has gone through.";
 
     /** The permissions of an admin who assigns an item that is charged, or given without charge. */
-    private const array ASSIGNER = [Permission::MembersRecurringItemCreate, Permission::MoneyInvoicePay, Permission::MoneyCheckoutCreate, Permission::MoneyInvoiceAdjust, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MoneyAccountView];
+    private const array ASSIGNER = [Permission::MembersRecurringItemCreate, Permission::MoneyInvoicePay, Permission::MoneyCheckoutCreate, Permission::MoneyInvoiceAdjustmentCreate, Permission::MembersPersonView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MoneyAccountView];
 
     public function test_each_pair_of_a_take_and_an_assignment_is_refused_while_the_first_charge_is_under_way(): void
     {
@@ -266,7 +266,7 @@ final class SecondTakeWaitsTest extends RecurringItemsTestCase
     {
         $member = $this->member();
         [, $as] = $this->signedIn(person: $member);
-        [, $without] = $this->signedIn([Permission::MoneyInvoicePay, Permission::MoneyCheckoutCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MoneyAccountView]);
+        [, $without] = $this->signedIn([Permission::MoneyInvoicePay, Permission::MoneyCheckoutCreate, Permission::MembersPersonView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MoneyAccountView]);
         $term = $this->yearly($this->items->item(numbered: false));
         $this->take($member, $term, $as)->assertStatus(202);
 

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Access;
 
 use App\Enums\Catalogue\Area;
-use App\Enums\Catalogue\Level;
+use App\Enums\Catalogue\Permission;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Tests\Support\TableText;
@@ -57,7 +57,7 @@ final class AccessSecretsTest extends AccessTestCase
     public function test_what_was_scanned_at_a_tool_is_in_no_session_no_log_line_and_no_answer_of_the_check_the_list_or_the_end(): void
     {
         $this->freezeTime();
-        $admin = $this->admin([Area::System->value => Level::Manage, Area::Access->value => Level::Manage, Area::Members->value => Level::View]);
+        $admin = $this->admin([...self::everyPermissionOf([Area::System, Area::Access]), Permission::MembersPersonView]);
         $tool = (string) $this->callOperation('POST', '/api/v1/tools', ['name' => 'Tool '.$this->ids->next()->value], $admin['headers'])->assertStatus(201)->json('id');
         $reader = $this->setUpReader($admin['headers']);
         $this->callOperationFromRead('PUT', '/api/v1/hardware/'.$reader['id'].'/location', ['type' => 'tool', 'id' => $tool], $admin['headers'])->assertStatus(200);

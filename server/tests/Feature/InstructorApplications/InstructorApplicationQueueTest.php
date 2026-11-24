@@ -6,7 +6,7 @@ namespace Tests\Feature\InstructorApplications;
 
 use App\Contracts\SignIn\SignInSessions;
 use App\Enums\Catalogue\Area;
-use App\Enums\Catalogue\Level;
+use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\QueueKey;
 use App\Enums\SignIn\SignInFactor;
 use App\Models\Permissions\RoleGrant;
@@ -14,7 +14,6 @@ use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
 use App\Services\Queues\QueueSettings;
 use App\Support\ActedBy;
-use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\RoleDefinition;
 use App\Support\Queues\QueueDeclaration;
 use App\Support\Queues\QueueDeclarations;
@@ -37,8 +36,8 @@ final class InstructorApplicationQueueTest extends InstructorApplicationsTestCas
         [$declined] = $this->opened();
         [$withdrawn, , $asWithdrawing] = $this->opened();
         [, $admin] = $this->eventsAdmin();
-        $holder = $this->holder([Area::Events->value => Level::Manage, Area::Members->value => Level::View]);
-        $notNaming = $this->holder([Area::Events->value => Level::Manage]);
+        $holder = $this->holder([...self::everyPermissionOf([Area::Events]), Permission::MembersPersonView]);
+        $notNaming = $this->holder(self::everyPermissionOf([Area::Events]));
 
         $items = $this->items($holder);
         $this->assertSame(['type' => 'instructorApplication', 'id' => $accepted], ApiTestCase::withoutTags($items[$accepted]['record']));
@@ -79,18 +78,14 @@ final class InstructorApplicationQueueTest extends InstructorApplicationsTestCas
 
     /**
      * The headers of a person signed in with a second factor just proven, holding a role of this test's own
-     * at these levels, the queue given to that role.
+     * of exactly these permissions, the queue given to that role.
      *
-     * @param  array<string, Level>  $levels  Area value to level; every other area at none.
+     * @param  list<Permission>  $permissions  The role's permissions.
      * @return array<string, string>
      */
-    private function holder(array $levels): array
+    private function holder(array $permissions): array
     {
-        $all = [];
-        foreach (Area::cases() as $area) {
-            $all[$area->value] = $levels[$area->value] ?? Level::None;
-        }
-        $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Role '.$this->unknownId()->value, new AreaLevels($all), []));
+        $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Role '.$this->unknownId()->value, $permissions));
         $person = $this->people->withSignIn();
         $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($person, $role, null, ActedBy::system()));
         $made = $this->callers->signedIn($person);

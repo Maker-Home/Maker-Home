@@ -7,7 +7,6 @@ namespace App\Http\Controllers\Admin\Plugins;
 use App\ApiClient\ApiClient;
 use App\ApiClient\ImportRunList;
 use App\ApiClient\ImportRunState;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Plugin;
 use App\ApiClient\PluginFaultList;
 use App\ApiClient\Refusal;
@@ -35,8 +34,8 @@ use Illuminate\Http\Response;
  * `listImportRuns` for this source, filtered by state and a page at a time, and the form that starts a dry
  * run where the section says the person may.
  *
- * The forms for its settings, its state and its self-test are offered to a person the API says holds
- * their permissions. The self-test's form carries an idempotency key ({@see IdempotencyKeys}): a new one
+ * The forms for its settings, its state and its self-test are drawn enabled where the person may make
+ * their calls. The self-test's form carries an idempotency key ({@see IdempotencyKeys}): a new one
  * each time the page is drawn, but after a test whose outcome is not known, where it is the one that was
  * sent, so a test sent twice is run once (API-4).
  *
@@ -110,8 +109,7 @@ final readonly class ShowPlugin
             'faultsRefusal' => $faults instanceof Refusal ? $this->refusals->forPerson($faults, 'listPluginFaults') : null,
             'firstFaults' => $page,
             'nextFaults' => $faults instanceof PluginFaultList && $faults->nextCursor !== null ? $page.'?'.http_build_query(['cursor' => $faults->nextCursor]) : null,
-            'mayChangeSettings' => $this->permissions->holds(PermissionKey::SystemPluginSettingEdit),
-            'mayManage' => $this->permissions->holds(PermissionKey::SystemPluginManage),
+            'mayChangeSettings' => $this->permissions->mayCall('changePluginSettings'),
             'testKey' => $this->keys->forForm($request, TestPlugin::FORM),
             'refusal' => $this->feedback->refusal(),
             'notice' => $this->feedback->notice(),

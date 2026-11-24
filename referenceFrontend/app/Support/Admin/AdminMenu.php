@@ -11,11 +11,11 @@ use App\ApiClient\PermissionKey;
  * its group, in its own service provider, and nobody edits the layout or a list (docs/design.md section 13).
  *
  *     $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
- *         $menu->add((new AdminMenuEntry('People', 'admin.people.index', 20, PermissionKey::MembersPersonList))->in(AdminMenuGroup::People));
+ *         $menu->add((new AdminMenuEntry('People', 'admin.people.index', 20, 'listPeople'))->in(AdminMenuGroup::People));
  *     });
  *
  * One instance lives for the application; the admin layout reads {@see sectionsFor()}, which gives every
- * entry, in its group, and draws disabled an entry whose permissions the person holds none of, as the API
+ * entry, in its group, and draws disabled an entry whose operations the person may call none of, as the API
  * answers (App\Services\Admin\CurrentPerson), so they learn the page exists and can ask for it
  * (docs/codingStandards.md, Pages). The search's Go to lines read {@see entriesFor()}, the entries the
  * person is offered. Two entries may not open the same route.
@@ -55,9 +55,9 @@ final class AdminMenu
 
     /**
      * The entries a person is offered, in the order the menu shows them: an entry that names
-     * permissions only when the person holds one of them. The question is asked only for an entry that names one.
+     * operations only when the person may call one of them. The question is asked only for an entry that names one.
      *
-     * @param  \Closure(PermissionKey): bool  $holds  Whether the person holds a permission, as the API answers.
+     * @param  \Closure(PermissionKey|string): bool  $holds  Whether the person may call an operation, by its id, or holds a permission.
      * @return list<AdminMenuEntry>
      */
     public function entriesFor(\Closure $holds): array
@@ -69,13 +69,13 @@ final class AdminMenu
     }
 
     /**
-     * The menu as a person is shown it: every entry, an entry whose permissions the person holds none of
+     * The menu as a person is shown it: every entry, an entry whose operations the person may call none of
      * drawn disabled ({@see AdminMenuEntry::disabledFor()}) and an entry that names none never; the ones
      * that stand alone first, then each group in its order with its entries by position. A group of one
      * entry is drawn as that entry alone, with no heading. The group that holds the page shown is open;
      * when none does, the group that opens by default is, and the rest are closed.
      *
-     * @param  \Closure(PermissionKey): bool  $holds  Whether the person holds a permission, as the API answers.
+     * @param  \Closure(PermissionKey|string): bool  $holds  Whether the person may call an operation, by its id, or holds a permission.
      * @param  ?string  $routeName  The route of the page shown; null for a page with no named route.
      * @return list<AdminMenuSection>
      */

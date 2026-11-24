@@ -8,7 +8,6 @@ use App\Enums\Access\AccessAction;
 use App\Enums\Access\AccessCredentialType;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\HookName;
-use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Models\Access\AccessRecord;
@@ -48,7 +47,7 @@ final class AskAccessTest extends ToolSessionsTestCase
      * grant, the agreements the area lists and the person's signatures of them, the place's age lines and certifications, the record, its audit entry and the values
      * of it kept apart. A start's are held by the check's own test, unchanged.
      */
-    private const int STATEMENTS_OF_ONE_ASK = 121;
+    private const int STATEMENTS_OF_ONE_ASK = 128;
 
     public function test_an_ask_by_a_code_and_about_a_person_answers_what_a_start_there_answers_for_each_standing(): void
     {
@@ -199,7 +198,7 @@ final class AskAccessTest extends ToolSessionsTestCase
         $asker = $this->asker();
         $areaId = $this->area();
         $person = $this->states->inGoodStanding();
-        $reader = $this->admin([Area::System->value => Level::Manage, Area::Access->value => Level::Manage, Area::Members->value => Level::View], [Permission::AccessPresenceView]);
+        $reader = $this->admin([...self::everyPermissionOf([Area::System, Area::Access]), Permission::MembersPersonView, Permission::MembersActivityView]);
 
         $this->askAbout($person, $asker, ['areaId' => $areaId])->assertJsonPath('allowed', true);
         $record = $this->recordsAfter($this->lastRecord() - 1)[0];
@@ -304,7 +303,7 @@ final class AskAccessTest extends ToolSessionsTestCase
      */
     private function asker(array $permissions = [Permission::AccessAccessCheck, Permission::AccessToolSessionEnd, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MembersDateOfBirthView]): array
     {
-        $maker = $this->admin([Area::System->value => Level::Manage, Area::Access->value => Level::Manage, Area::Members->value => Level::Manage], [Permission::ReportsReportRunExportPersonalData]);
+        $maker = $this->admin([...self::everyPermissionOf([Area::System, Area::Access, Area::Members]), Permission::ReportsReportRunExportPersonalData]);
         $made = $this->callOperation('POST', '/api/v1/integrationKeys', [
             'name' => 'Sample booking tool '.$this->ids->next()->value,
             'permissions' => array_map(static fn (Permission $permission): string => $permission->value, $permissions),

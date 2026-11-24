@@ -12,14 +12,18 @@ use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
 use App\Support\PublicId;
 use App\Support\Refusal;
+use Tests\Support\Permissions\AnswersEachKey;
+use Tests\Support\Permissions\AnswersOneKey;
 
 /**
  * A permission function for tests whose records are people: any caller may use any operation, and reaches
  * a person's record only where it is their own, so another person is not found. It shows every class of
  * the caller's own person and none of anyone else's.
  */
-final class OwnPersonPermissionAnswer implements PermissionAnswer
+final class OwnPersonPermissionAnswer implements AnswersOneKey, PermissionAnswer
 {
+    use AnswersEachKey;
+
     /**
      * Yes, for every operation.
      *
@@ -27,7 +31,7 @@ final class OwnPersonPermissionAnswer implements PermissionAnswer
      * @param  Permission  $permission  What is required.
      */
     #[\Override]
-    public function forOperation(Caller $caller, Permission $permission): true|Refusal
+    public function operationAnswer(Caller $caller, Permission $permission): true|Refusal
     {
         return true;
     }
@@ -40,7 +44,7 @@ final class OwnPersonPermissionAnswer implements PermissionAnswer
      * @param  object  $record  The record the path named.
      */
     #[\Override]
-    public function forRecord(Caller $caller, Permission $permission, object $record): true|Refusal
+    public function recordAnswer(Caller $caller, Permission $permission, object $record): true|Refusal
     {
         return $record instanceof Person && $caller->personId !== null && $record->public_id === $caller->personId->value ? true : StandardRefusals::notFound();
     }

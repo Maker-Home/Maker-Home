@@ -12,7 +12,6 @@ use App\Enums\Access\AccessAction;
 use App\Enums\Access\AccessCredentialType;
 use App\Enums\Access\AccessReason;
 use App\Enums\Catalogue\Area;
-use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Events\EventPlaceType;
 use App\Enums\Hardware\HardwareLocationType;
@@ -150,7 +149,7 @@ final class AccessRuleCheckTest extends ToolSessionsTestCase
         $strict = $this->rule();
         $this->script->answerAccess($strict, static fn (): AccessRuleVerdict => AccessRuleVerdict::deny('tooManyToday', 'Three entries today already.'));
         $person = $this->states->inGoodStanding();
-        $maker = $this->admin([Area::System->value => Level::Manage, Area::Access->value => Level::Manage, Area::Members->value => Level::Manage], [Permission::ReportsReportRunExportPersonalData]);
+        $maker = $this->admin([...self::everyPermissionOf([Area::System, Area::Access, Area::Members]), Permission::ReportsReportRunExportPersonalData]);
         $asker = ['MH-Integration-Key' => (string) $this->callOperation('POST', '/api/v1/integrationKeys', [
             'name' => 'Sample booking tool '.$this->ids->next()->value,
             'permissions' => [Permission::AccessAccessCheck, Permission::AccessToolSessionEnd->value, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView->value, Permission::MembersDateOfBirthView->value],

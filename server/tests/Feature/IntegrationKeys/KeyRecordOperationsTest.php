@@ -141,7 +141,7 @@ final class KeyRecordOperationsTest extends IntegrationKeysTestCase
         $personal = $this->callers->withPersonalToken();
         $path = '/api/v1/integrationKeys/'.$made['id'];
 
-        foreach ([['GET', '/api/v1/integrationKeys', null], ['GET', $path, null], ['PATCH', $path, ['name' => 'No']], ['DELETE', $path, null], ['POST', $path.'/replacements', null]] as [$method, $uri, $body]) {
+        foreach ([['GET', '/api/v1/integrationKeys', null], ['GET', $path, null], ['PATCH', $path, ['name' => 'No']], ['DELETE', $path, null], ['POST', $path.'/replace', null]] as [$method, $uri, $body]) {
             $this->callOperation($method, $uri, $body)->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
             $this->callOperation($method, $uri, $body, $member['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
             // A personal token is shut out of replacing a key, which makes one, and is its person elsewhere.

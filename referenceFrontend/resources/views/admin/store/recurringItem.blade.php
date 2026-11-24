@@ -8,7 +8,7 @@
     offers End, or Stop for a donation, working where the item says the person may end it
     ($holding->yours->mayEnd) and drawn disabled where not; one that has ended or expired with its unit not yet
     emptied offers "Unit is empty", which sends $emptyKey once, drawn disabled, with the kit's sentence, where
-    the person may not manage units ($mayEmpty). Each "are you sure" is
+    the person may not confirm a unit empty. Each "are you sure" is
     <x-confirm-action>, carrying the version tag of what it changes (App\Support\Admin\RecordTags): End the
     holding's, and "Unit is empty" the unit's as its own read gives it ($unitTag; null where that read was
     not made or refused). Each acts in place (public/assets/parts.js): Confirm redraws the card
@@ -81,7 +81,7 @@
                 </x-permitted-action>
             @endif
             @if (ItemWords::waitsToBeEmptied($holding))
-                <x-permitted-action :when="$mayEmpty" label="Unit is empty" testid="confirmEmpty">
+                <x-permitted-action operation="confirmUnitEmpty" label="Unit is empty" testid="confirmEmpty">
                     <x-confirm-action id="confirmEmpty" testid="confirmEmpty" label="Unit is empty" title="Is unit {{ $holding->unit->number }} empty?" tone="primary" confirm="It is empty"
                                       :action="route('admin.store.unit.empty', ['itemUnitId' => $holding->unit->id])" target="recurringFacts"
                                       :etag="\App\Support\Admin\RecordTags::forForm(request(), ConfirmUnitEmpty::FORM, $unitTag)">

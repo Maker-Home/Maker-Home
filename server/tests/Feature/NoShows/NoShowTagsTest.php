@@ -28,8 +28,10 @@ final class NoShowTagsTest extends NoShowAppealsTestCase
 
     /** What the admin who makes each write holds. */
     private const array ADMIN = [
-        Permission::EventsEventRegistrationClearNoShowExcuse, Permission::EventsEventRegistrationExcuseNoShow, Permission::EventsNoShowAppealDecline, Permission::EventsRegistrationBlockApprove, Permission::EventsRegistrationBlockDecline, Permission::EventsRegistrationBlockEnd, Permission::EventsRegistrationBlockView, Permission::EventsNoShowAppealView, Permission::EventsEventRegistrationView,
-        Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView,
+        Permission::EventsEventRegistrationClearNoShowExcuse, Permission::EventsEventRegistrationExcuseNoShow, Permission::EventsNoShowAppealDecline, Permission::EventsRegistrationBlockApprove,
+        Permission::EventsRegistrationBlockDecline, Permission::EventsRegistrationBlockEnd, Permission::EventsRegistrationBlockView, Permission::EventsNoShowAppealView,
+        Permission::EventsEventRegistrationView, Permission::EventsEventPurchaseView, Permission::EventsEventWaitlistEntryView, Permission::MembersPersonView, Permission::MembersPersonPhotoView,
+        Permission::MembersPrivatePhotoView,
     ];
 
     public function test_each_write_of_a_block_an_appeal_and_a_no_show_is_refused_from_a_stale_tag_and_taken_from_the_current_one(): void
@@ -72,7 +74,7 @@ final class NoShowTagsTest extends NoShowAppealsTestCase
                 }
 
                 return [
-                    'method' => $suffix === '/end' ? 'PUT' : 'POST',
+                    'method' => 'POST',
                     'uri' => '/api/v1/registrationBlocks/'.$block->public_id.$suffix,
                     'body' => $body,
                     'meanwhile' => function () use ($person): void {
@@ -103,7 +105,7 @@ final class NoShowTagsTest extends NoShowAppealsTestCase
         };
 
         return [
-            'approveRegistrationBlock' => $ofBlock('/approval', null),
+            'approveRegistrationBlock' => $ofBlock('/approve', null),
             'declineRegistrationBlock' => $ofBlock('/decline', ['reason' => 'The classes were moved.']),
             'endRegistrationBlock' => $ofBlock('/end', ['reason' => 'They wrote to us.'], true),
             'excuseNoShow' => $ofNoShow('POST', '/excuseNoShow', ['reason' => 'The class moved.']),

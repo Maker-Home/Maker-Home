@@ -84,7 +84,7 @@ final class TeachingTest extends PortalTestCase
     {
         $event = C::event($word, $title, $starts, [
             'priceFor' => 'member',
-            'yours' => ['registration' => null, 'mayRegister' => false, 'missing' => null, 'toSign' => [], 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'maySetLinks' => false, 'mayTakeAttendance' => $mayTake],
+            'yours' => ['registration' => null, 'mayRegister' => false, 'missing' => null, 'toSign' => [], 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'maySetLinks' => false, 'mayTakeAttendance' => $mayTake, 'maySubmitAttendance' => $mayTake],
             'instructors' => [['id' => A::id('signedIn'), 'etag' => '"r0ad600f284e24ff14fdd05e69b2a7859"', 'name' => 'Sample Member', 'hasPhoto' => false]],
         ], $meetings);
         if ($mayTake) {
@@ -768,6 +768,7 @@ final class TeachingTest extends PortalTestCase
         $script = function (bool $mayTake) use ($meeting): void {
             $event = $this->tonightWithGuests(['grantedCertifications' => [['id' => A::id('router'), 'etag' => '"r1c8c46f3f6c11cec9de62690e0f5857b"', 'name' => 'Router table']]]);
             $event['yours']['mayTakeAttendance'] = $mayTake;
+            $event['yours']['maySubmitAttendance'] = $mayTake;
             $this->scriptRoster($event, [
                 self::registrant('amy', 'Amy Arrived', ['attendance' => 'attended', 'guestCount' => 3]),
                 self::registrant('bob', 'Bob Coming', ['guestCount' => 1]),
@@ -809,6 +810,20 @@ final class TeachingTest extends PortalTestCase
             self::assertControlDisabled($sheet, $testid);
         }
         $sheet->assertDontSee('name="fromSheet"', false);
+    }
+
+    public function test_where_the_class_says_the_person_may_take_its_attendance_and_not_submit_it_submit_attendance_is_drawn_disabled(): void
+    {
+        $this->travelTo($this->now->setTime(18, 30));
+        $this->signInTeaching();
+        $event = $this->tonightWithGuests();
+        $event['yours']['maySubmitAttendance'] = false;
+        $this->scriptRoster($event, [self::registrant('amy', 'Amy Arrived', ['attendance' => 'attended'])], [self::checkIn('amy', 'Amy Arrived', A::id(self::CLASS_WORD.'m0'))]);
+
+        $card = $this->get(self::card())->assertOk();
+
+        self::assertControlDisabled($card, 'submitBox');
+        $this->assertDoesNotMatchRegularExpression('#<button type="button"[^>]*\sdisabled[^>]*data-testid="scanPanelButton"#', (string) $card->getContent(), 'Taking the attendance is still offered.');
     }
 
     public function test_a_check_in_in_place_redraws_the_roster_with_its_summary_and_says_so_with_the_name(): void

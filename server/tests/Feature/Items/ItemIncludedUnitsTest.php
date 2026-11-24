@@ -68,7 +68,7 @@ final class ItemIncludedUnitsTest extends IncludedUnitsTestCase
         $holding = $this->take($member, $item)->holding;
         $this->assertInstanceOf(RecurringItem::class, $holding);
         $row = $this->stored(ItemIncludedUnit::class)->where('item_id', $item->id)->sole();
-        [, $as] = $this->signedIn([Permission::MembersItemCreate, Permission::MembersItemEdit, Permission::MembersItemWaitlistEntryView, Permission::MembersRecurringItemView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MoneyAccountView]);
+        [, $as] = $this->signedIn([Permission::MembersItemCreate, Permission::MembersItemEdit, Permission::MembersItemWaitlistEntryView, Permission::MembersRecurringItemView, Permission::MembersPersonView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MoneyAccountView]);
 
         $this->callOperationFromRead('PATCH', '/api/v1/items/'.$item->public_id, ['includedUnits' => []], $as)->assertStatus(200)->assertJsonPath('includedUnits', []);
 
@@ -110,7 +110,7 @@ final class ItemIncludedUnitsTest extends IncludedUnitsTestCase
         $charged = $this->take($member, $item)->holding;
         $this->assertInstanceOf(RecurringItem::class, $included);
         $this->assertInstanceOf(RecurringItem::class, $charged);
-        [, $as] = $this->signedIn([Permission::MembersItemWaitlistEntryView, Permission::MembersRecurringItemView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MoneyAccountView]);
+        [, $as] = $this->signedIn([Permission::MembersItemWaitlistEntryView, Permission::MembersRecurringItemView, Permission::MembersPersonView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MoneyAccountView]);
 
         $ids = static fn (array $page): array => array_map(static fn (array $row): string => (string) $row['id'], (array) $page['items']);
         $yes = $ids((array) $this->callOperation('GET', '/api/v1/recurringItems?itemId='.$item->public_id.'&included=true', headers: $as)->assertStatus(200)->json());

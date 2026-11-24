@@ -42,7 +42,7 @@ final class EventPriceChangeTest extends RegistrationsTestCase
         $people = [$member->id, $nonmember->id];
         $before = $this->ledgerOf($people);
         $notices = array_map(fn (Registration $registration): array => $this->noticesFor($registration->public_id), $registrations);
-        [, $as] = $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView]);
+        [, $as] = $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView]);
 
         $this->callOperationFromRead('PATCH', '/api/v1/events/'.$event->public_id, ['prices' => ['member' => ['amount' => 4000, 'currency' => $this->money(0)->currency], 'nonmember' => ['amount' => 500, 'currency' => $this->money(0)->currency]]], $as)
             ->assertStatus(200)->assertJsonPath('prices.member.amount', 4000)->assertJsonPath('prices.nonmember.amount', 500);
@@ -63,7 +63,7 @@ final class EventPriceChangeTest extends RegistrationsTestCase
             'prices.member' => $this->money(2000),
             'prices.nonmember' => $this->money(3500),
         ]);
-        [, $as] = $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView]);
+        [, $as] = $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView]);
         $this->callOperation('POST', '/api/v1/events/'.$first->public_id.'/repeat', ['recurrence' => ['frequency' => 'weekly', 'count' => 2]], [...$as, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])->assertStatus(201);
         $run = [$first, $this->stored(Event::class)->where('first_of_run_event_id', $first->id)->sole()];
         $member = $this->member();

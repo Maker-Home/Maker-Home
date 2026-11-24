@@ -139,7 +139,7 @@ final class ReadEventNeighborsTest extends EventsTestCase
 
         foreach ([[], $nonmember, $member] as $caller) {
             $this->callOperation('GET', '/api/v1/events?firstOfRunId='.$forMembers->public_id, headers: $caller)
-                ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'events.event.viewAll');
+                ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'events.event.view');
         }
         $this->assertCount(2, $this->listedIds('/api/v1/events?firstOfRunId='.$forMembers->public_id, $as));
         foreach ([$draft, $private] as $event) {

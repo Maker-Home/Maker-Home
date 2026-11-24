@@ -8,7 +8,6 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\DirectorySyncList;
 use App\ApiClient\DirectorySyncTransport;
 use App\ApiClient\PeopleSetKey;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Http\Controllers\Admin\DirectorySyncs\DirectorySyncTransports;
 use App\Services\Admin\CurrentPerson;
@@ -19,10 +18,10 @@ use App\Support\Api\ShownRefusal;
  * What the Synced course directory card of a course's page draws (docs/design.md SLK-4, SLK-12,
  * listDirectorySyncs): the directory syncs that follow the people who completed the course, read with the
  * set `completedCourse` and the course's id, or the list's refusal as the page shows it; null for a person
- * who may not see directory syncs, for whom nothing is read. Where the course has none, the chat services
+ * who may not call `listDirectorySyncs`, for whom nothing is read. Where the course has none, the chat services
  * that sync channels ({@see DirectorySyncTransports}), which name the card's button, drawn disabled where
- * there is none; empty otherwise. The button and Stop syncing need managing directory syncs, and are drawn disabled where the
- * person does not hold it.
+ * there is none; empty otherwise. The page draws the button and Stop syncing disabled where the person may not
+ * make their call (`createDirectorySync`, `removeDirectorySync`).
  */
 final readonly class CourseDirectorySyncCard
 {
@@ -49,13 +48,13 @@ final readonly class CourseDirectorySyncCard
      * The card's facts.
      *
      * @param  string  $courseId  The course's id.
-     * @return array{list: DirectorySyncList|ShownRefusal|null, services: list<DirectorySyncTransport>, mayManage: bool}
+     * @return array{list: DirectorySyncList|ShownRefusal|null, services: list<DirectorySyncTransport>}
      */
     public function of(string $courseId): array
     {
         $list = null;
         $services = [];
-        if ($this->access->holds(PermissionKey::MessagesDirectorySyncView)) {
+        if ($this->access->mayCall('listDirectorySyncs')) {
             $listed = $this->api->listDirectorySyncs(PeopleSetKey::CompletedCourse, $courseId, limit: self::MOST);
             $list = $listed instanceof Refusal ? $this->refusals->forPerson($listed, 'listDirectorySyncs') : $listed;
             $services = $list instanceof DirectorySyncList && $list->items === [] ? $this->services->orNone() : [];
@@ -64,7 +63,6 @@ final readonly class CourseDirectorySyncCard
         return [
             'list' => $list,
             'services' => $services,
-            'mayManage' => $this->access->holds(PermissionKey::MessagesDirectorySyncManage),
         ];
     }
 }

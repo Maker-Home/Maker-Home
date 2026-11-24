@@ -6,7 +6,6 @@ namespace App\Http\Controllers\Admin\Documents;
 
 use App\ApiClient\Document;
 use App\ApiClient\DocumentAudience;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
@@ -92,8 +91,7 @@ final readonly class ListDocuments
             'cursor' => $query->get(ListDeclaration::CURSOR),
             'kept' => $query->withoutPage(),
             'names' => $this->audiences->names(array_map(static fn (Document $heading): ?DocumentAudience => $heading->audience, $page->items)),
-            'mayManage' => $this->access->holds(PermissionKey::MessagesDocumentManage),
-            'createWords' => ! $this->access->holds(PermissionKey::MessagesDocumentManage) && $this->access->holds(PermissionKey::MembersAgreementManage) ? self::AGREEMENTS_ONLY : NoPermission::WORDS,
+            'createWords' => ! $this->access->mayCall('createDocument') && $this->access->mayCall('setDocumentSigning') ? self::AGREEMENTS_ONLY : NoPermission::WORDS,
         ])->render());
     }
 }

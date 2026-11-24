@@ -67,7 +67,7 @@ final class KeyImportRunTest extends ImportsTestCase
         $reference = 'k'.bin2hex(random_bytes(4));
         $this->held->hold($source->name(), self::personRecord($reference, 'Kelp Sample'));
 
-        $runId = (string) $this->callOperation('POST', '/api/v1/importRuns', ['pluginId' => $source->id->value, 'dryRun' => false], $this->asKey($made, Permission::SystemImportRun))->assertStatus(202)->json('id');
+        $runId = (string) $this->callOperation('POST', '/api/v1/importRuns', ['pluginId' => $source->id->value, 'dryRun' => false], $this->asKey($made, Permission::SystemImportRunCreate))->assertStatus(202)->json('id');
         $this->app->make(ImportEngine::class)->run($runId);
 
         $link = $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('source_reference', $reference)->sole();
@@ -82,7 +82,7 @@ final class KeyImportRunTest extends ImportsTestCase
         $source = $this->source();
         $nova = $this->linked($source);
         $made = KeysAlone::make($this->app, $this->people, [Permission::MembersImportRefreshCreate, Permission::MembersImportRefreshView]);
-        $headers = $this->asKey($made, Permission::MembersPersonRefresh);
+        $headers = $this->asKey($made, Permission::MembersImportRefreshCreate);
         $this->permissions->reach($made->key->publicId(), $nova->public_id);
 
         $started = $this->callOperation('POST', '/api/v1/people/'.$nova->public_id.'/importRefreshes', null, $headers)->assertStatus(202)->assertJsonPath('personId', $nova->public_id);
@@ -118,7 +118,7 @@ final class KeyImportRunTest extends ImportsTestCase
             $source = $this->source();
             $person = $this->people->person();
             $this->callers->accept($person->public_id, $caller($person->publicId()));
-            $this->permissions->hold($person->publicId(), Permission::SystemImportRun);
+            $this->permissions->hold($person->publicId(), Permission::SystemImportRunCreate);
 
             $started = $this->callOperation('POST', '/api/v1/importRuns', ['pluginId' => $source->id->value], ['Authorization' => 'Bearer '.$person->public_id])->assertStatus(202)
                 ->assertJsonPath('startedByPersonId', $person->public_id);
@@ -133,7 +133,7 @@ final class KeyImportRunTest extends ImportsTestCase
         $source = $this->source();
         $other = $this->source();
         $made = KeysAlone::make($this->app, $this->people, [Permission::SystemImportLinkCreate, Permission::SystemImportLinkDelete, Permission::SystemImportRunCreate, Permission::SystemImportRunSettleGoneRecord]);
-        $headers = $this->asKey($made, Permission::SystemImportRun);
+        $headers = $this->asKey($made, Permission::SystemImportRunCreate);
         [$adminId, $as] = $this->signedIn([Permission::SystemImportLinkCreate, Permission::SystemImportLinkDelete, Permission::SystemImportRunCreate, Permission::SystemImportRunSettleGoneRecord]);
         DB::beginTransaction();
         try {
@@ -160,7 +160,7 @@ final class KeyImportRunTest extends ImportsTestCase
     {
         $source = $this->source();
         $made = KeysAlone::make($this->app, $this->people, [Permission::SystemImportLinkCreate, Permission::SystemImportLinkDelete, Permission::SystemImportRunCreate, Permission::SystemImportRunSettleGoneRecord]);
-        $started = $this->callOperation('POST', '/api/v1/importRuns', ['pluginId' => $source->id->value], $this->asKey($made, Permission::SystemImportRun))->assertStatus(202);
+        $started = $this->callOperation('POST', '/api/v1/importRuns', ['pluginId' => $source->id->value], $this->asKey($made, Permission::SystemImportRunCreate))->assertStatus(202);
 
         $someone = $this->people->person()->public_id;
         DB::beginTransaction();

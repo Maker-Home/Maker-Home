@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Areas;
 
 use App\Enums\Catalogue\Area as CatalogueArea;
-use App\Enums\Catalogue\Level;
+use App\Enums\Catalogue\Permission;
 use App\Models\Areas\Area;
 use App\Models\Requirements\Requirement;
 use Illuminate\Testing\TestResponse;
@@ -38,7 +38,7 @@ final class AreaRequirementPermissionsTest extends AreasTestCase
         [$building, $own, $inside] = $this->chain($admin['headers'], 3);
         $sibling = $this->area($admin['headers'], $building);
         $this->set($admin['headers'], $building, self::LIST)->assertStatus(200);
-        $viewer = $this->admin([CatalogueArea::Access->value => Level::View]);
+        $viewer = $this->admin([Permission::AccessAreaView]);
         $steward = $this->steward($own);
         $nobody = $this->callers->signedIn();
 
@@ -91,7 +91,7 @@ final class AreaRequirementPermissionsTest extends AreasTestCase
 
     public function test_an_integration_key_holding_the_permission_and_a_personal_token_as_its_person_write_it(): void
     {
-        $maker = $this->admin([CatalogueArea::System->value => Level::Manage, CatalogueArea::Access->value => Level::Manage]);
+        $maker = $this->admin(self::everyPermissionOf([CatalogueArea::System, CatalogueArea::Access]));
         $id = $this->area($maker['headers']);
         $key = $this->withKey($this->makeKey($maker['headers'], ['access.area.view', 'access.area.create', 'access.area.delete', 'access.area.edit'])['key']);
         $token = $this->callers->withPersonalToken($maker['person'])['headers'];

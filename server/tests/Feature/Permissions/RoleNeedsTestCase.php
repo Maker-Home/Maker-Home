@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Permissions;
 
-use App\Enums\Catalogue\Area;
-use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Models\Certifications\Certification;
 use App\Models\People\Person;
@@ -14,7 +12,6 @@ use App\Models\Permissions\RoleGrant;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
 use App\Support\ActedBy;
-use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\RoleDefinition;
 use App\Support\Refusal;
 
@@ -28,30 +25,13 @@ abstract class RoleNeedsTestCase extends CertificationSourcesTestCase
     /**
      * A role of the test's own that gives some permissions and needs some certifications, made by nobody.
      *
-     * @param  list<Permission>  $permissions  What it gives: each at its level, or apart where it stands apart.
+     * @param  list<Permission>  $permissions  What it gives.
      * @param  list<Certification>  $needs  What it needs.
      */
     protected function roleNeeding(array $permissions, array $needs): Role
     {
-        $levels = [];
-        foreach (Area::cases() as $area) {
-            $levels[$area->value] = Level::None;
-        }
-        $apart = [];
-        foreach ($permissions as $permission) {
-            $level = $permission->level();
-            if ($level === null) {
-                $apart[] = $permission;
-
-                continue;
-            }
-            $part = $permission->area()->value;
-            if (! $levels[$part]->includes($level)) {
-                $levels[$part] = $level;
-            }
-        }
         $roles = $this->app->make(RoleService::class);
-        $role = $roles->createAs(new RoleDefinition('Role '.bin2hex(random_bytes(6)), new AreaLevels($levels), $apart), ActedBy::system(), array_map(static fn (Certification $certification): string => $certification->public_id, $needs));
+        $role = $roles->createAs(new RoleDefinition('Role '.bin2hex(random_bytes(6)), $permissions), ActedBy::system(), array_map(static fn (Certification $certification): string => $certification->public_id, $needs));
         $this->assertInstanceOf(Role::class, $role);
 
         return $role;
@@ -79,7 +59,7 @@ abstract class RoleNeedsTestCase extends CertificationSourcesTestCase
      */
     protected function setNeeds(Role $role, array $needs): void
     {
-        $changed = $this->app->make(RoleService::class)->change($role, null, null, null, ActedBy::system(), array_map(static fn (Certification $certification): string => $certification->public_id, $needs));
+        $changed = $this->app->make(RoleService::class)->change($role, null, null, ActedBy::system(), array_map(static fn (Certification $certification): string => $certification->public_id, $needs));
         $this->assertNotInstanceOf(Refusal::class, $changed);
     }
 

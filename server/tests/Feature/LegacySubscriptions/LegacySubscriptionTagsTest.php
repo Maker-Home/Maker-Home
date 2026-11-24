@@ -35,7 +35,7 @@ final class LegacySubscriptionTagsTest extends LegacySubscriptionsTestCase
     use GuardedWrites;
 
     /** What the admin who makes each write holds. */
-    private const array ADMIN = [Permission::MoneyLegacySubscriptionCreate, Permission::MoneyLegacySubscriptionEdit, Permission::MoneyLegacySubscriptionEnd, Permission::MoneyLegacySubscriptionView, Permission::MoneyHeldPaymentView, Permission::MoneyHeldPaymentAssign, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView];
+    private const array ADMIN = [Permission::MoneyLegacySubscriptionCreate, Permission::MoneyLegacySubscriptionEdit, Permission::MoneyLegacySubscriptionEnd, Permission::MoneyLegacySubscriptionView, Permission::MoneyHeldPaymentView, Permission::MoneyHeldPaymentAssign, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MoneyAccountView];
 
     /** @var array<string, list<array{read: string, membershipId: string}>> The records made ahead, by write, each taken once. */
     private array $made = [];
@@ -97,7 +97,7 @@ final class LegacySubscriptionTagsTest extends LegacySubscriptionsTestCase
             ],
             'endLegacySubscription' => [
                 'record' => fn (): string => $take('endLegacySubscription'),
-                'write' => fn (string $read, array $headers): TestResponse => $this->callOperation('PUT', $read.'/end', ['endedOn' => $yesterday, 'note' => 'Seen canceled at the company.'], $headers),
+                'write' => fn (string $read, array $headers): TestResponse => $this->callOperation('POST', $read.'/end', ['endedOn' => $yesterday, 'note' => 'Seen canceled at the company.'], $headers),
                 'meanwhile' => $relinked,
                 'stored' => $subscriptionRow,
             ],

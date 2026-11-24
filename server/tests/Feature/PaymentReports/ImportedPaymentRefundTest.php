@@ -136,7 +136,7 @@ final class ImportedPaymentRefundTest extends PaymentReportsTestCase
         $body = ['amount' => ['amount' => 100, 'currency' => self::CURRENCY], 'reason' => 'Back.'];
 
         $orderIt = $this->callOperationFromRead('POST', $this->orderPath($imported['payment']), $body, [...$as, ...$this->key()]);
-        $unknown = $this->callOperationFromRead('POST', '/api/v1/payments/'.$this->unknownId()->value.'/refund', $body, [...$as, ...$this->key()]);
+        $unknown = $this->callOperationFromRead('POST', '/api/v1/payments/'.$this->unknownId()->value.'/refundOrders', $body, [...$as, ...$this->key()]);
 
         $this->assertSame($unknown->assertStatus(404)->getContent(), $orderIt->getContent());
         $this->assertSame(0, $this->stored(RefundOrder::class)->where('payment_id', $imported['payment']->id)->count());
@@ -229,7 +229,7 @@ final class ImportedPaymentRefundTest extends PaymentReportsTestCase
      */
     private function orderPath(Payment $payment): string
     {
-        return '/api/v1/payments/'.$payment->public_id.'/refund';
+        return '/api/v1/payments/'.$payment->public_id.'/refundOrders';
     }
 
     /**

@@ -28,7 +28,7 @@ final class AttachedDocumentsTest extends AttachedDocumentsTestCase
     public function test_a_course_carries_documents_in_order_replaced_whole_and_emptied(): void
     {
         $course = $this->course();
-        [, $admin] = $this->signedIn([Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete]);
+        [, $admin] = $this->signedIn([Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete, Permission::EventsCourseView]);
         $path = '/api/v1/courses/'.$course->public_id;
         [$one, $two, $three] = [$this->procedure(), $this->procedure(), $this->procedure()];
 
@@ -46,7 +46,7 @@ final class AttachedDocumentsTest extends AttachedDocumentsTestCase
     public function test_a_certification_carries_documents_in_order_replaced_whole_and_emptied_and_each_change_is_audited(): void
     {
         $certification = $this->certificationIn(null);
-        [, $admin] = $this->signedIn([Permission::CertificationsCertificationCreate, Permission::CertificationsCertificationDelete, Permission::CertificationsCertificationEdit, Permission::CertificationsCertificationDocumentCreate, Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate]);
+        [, $admin] = $this->signedIn([Permission::CertificationsCertificationCreate, Permission::CertificationsCertificationDelete, Permission::CertificationsCertificationEdit, Permission::CertificationsCertificationDocumentCreate, Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate, Permission::CertificationsCertificationView]);
         $path = '/api/v1/certifications/'.$certification->public_id;
         [$one, $two] = [$this->procedure(), $this->procedure()];
 
@@ -64,7 +64,7 @@ final class AttachedDocumentsTest extends AttachedDocumentsTestCase
     public function test_a_list_of_twenty_one_a_repeat_an_unknown_and_a_retired_document_are_refused_and_nothing_is_changed(): void
     {
         $course = $this->course();
-        [, $admin] = $this->signedIn([Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete]);
+        [, $admin] = $this->signedIn([Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete, Permission::EventsCourseView]);
         $path = '/api/v1/courses/'.$course->public_id;
         $kept = $this->procedure();
         $this->carriedByCourse($course, [$kept]);
@@ -97,8 +97,8 @@ final class AttachedDocumentsTest extends AttachedDocumentsTestCase
         [$holder, $asHolder] = $this->memberSignedIn(fn (): mixed => $this->fixture->inGoodStanding());
         $this->grantNow($holder, $certification);
         [, $viewer] = $this->signedIn([Permission::CertificationsCertificationView]);
-        [, $courses] = $this->signedIn([Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete]);
-        [, $certifications] = $this->signedIn([Permission::CertificationsCertificationCreate, Permission::CertificationsCertificationDelete, Permission::CertificationsCertificationEdit, Permission::CertificationsCertificationDocumentCreate]);
+        [, $courses] = $this->signedIn([Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete, Permission::EventsCourseView]);
+        [, $certifications] = $this->signedIn([Permission::CertificationsCertificationCreate, Permission::CertificationsCertificationDelete, Permission::CertificationsCertificationEdit, Permission::CertificationsCertificationDocumentCreate, Permission::CertificationsCertificationView]);
         $coursePath = '/api/v1/courses/'.$course->public_id;
         $certificationPath = '/api/v1/certifications/'.$certification->public_id;
 
@@ -121,8 +121,8 @@ final class AttachedDocumentsTest extends AttachedDocumentsTestCase
         $this->carriedByCourse($course, [$kept]);
         $this->carriedBy($certification, [$kept]);
         $hidden = $this->procedure(new PeopleSetChoice(PeopleSetKey::RoleHolders, $this->role()->public_id));
-        [, $courses] = $this->signedIn([Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete]);
-        [, $certifications] = $this->signedIn([Permission::CertificationsCertificationCreate, Permission::CertificationsCertificationDelete, Permission::CertificationsCertificationEdit, Permission::CertificationsCertificationDocumentCreate]);
+        [, $courses] = $this->signedIn([Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete, Permission::EventsCourseView]);
+        [, $certifications] = $this->signedIn([Permission::CertificationsCertificationCreate, Permission::CertificationsCertificationDelete, Permission::CertificationsCertificationEdit, Permission::CertificationsCertificationDocumentCreate, Permission::CertificationsCertificationView]);
         $coursePath = '/api/v1/courses/'.$course->public_id;
         $certificationPath = '/api/v1/certifications/'.$certification->public_id;
 
@@ -188,7 +188,7 @@ final class AttachedDocumentsTest extends AttachedDocumentsTestCase
             $carried[] = $this->procedure();
         }
         $this->carriedBy($certification, $carried);
-        [, $admin] = $this->signedIn([Permission::CertificationsCertificationCreate, Permission::CertificationsCertificationDelete, Permission::CertificationsCertificationEdit, Permission::CertificationsCertificationDocumentCreate]);
+        [, $admin] = $this->signedIn([Permission::CertificationsCertificationCreate, Permission::CertificationsCertificationDelete, Permission::CertificationsCertificationEdit, Permission::CertificationsCertificationDocumentCreate, Permission::CertificationsCertificationView]);
         $path = '/api/v1/certifications/'.$certification->public_id.'/documents';
         $headers = [...$admin, 'Idempotency-Key' => 'document-'.$this->ids->next()->value];
 
@@ -207,7 +207,7 @@ final class AttachedDocumentsTest extends AttachedDocumentsTestCase
     public function test_a_key_makes_a_document_from_a_certification_and_its_version_names_the_key(): void
     {
         $certification = $this->certificationIn(null);
-        $key = KeysAlone::make($this->app, $this->people, [Permission::CertificationsCertificationCreate, Permission::CertificationsCertificationDelete, Permission::CertificationsCertificationEdit, Permission::CertificationsCertificationDocumentCreate]);
+        $key = KeysAlone::make($this->app, $this->people, [Permission::CertificationsCertificationCreate, Permission::CertificationsCertificationDelete, Permission::CertificationsCertificationEdit, Permission::CertificationsCertificationDocumentCreate, Permission::CertificationsCertificationView]);
 
         $made = $this->callOperationFromRead('POST', '/api/v1/certifications/'.$certification->public_id.'/documents', ['title' => 'By a key', 'body' => ''], KeysAlone::headers($key))->assertStatus(201);
 

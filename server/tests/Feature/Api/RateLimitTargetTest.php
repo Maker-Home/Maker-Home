@@ -37,8 +37,8 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\ApiTestCase;
-use Tests\Support\Api\Operations\AimSample;
-use Tests\Support\Api\Operations\AimSampleRequest;
+use Tests\Support\Api\People\AimSample;
+use Tests\Support\Api\People\AimSampleRequest;
 use Tests\Support\Api\SampleOperations;
 use Tests\Support\Api\SampleRecord;
 use Tests\Support\Api\ScriptedCallerIdentifier;
@@ -92,11 +92,11 @@ final class RateLimitTargetTest extends ApiTestCase
         $this->callers->accept('member', new Caller(CredentialType::Token, $this->memberId, $this->ids->next(), [TokenScope::Everything]));
         $this->app->instance(CallerIdentifier::class, $this->callers);
         $this->permissions = new ScriptedPermissionAnswer;
-        $this->permissions->hold($this->memberId, Permission::MembersPersonUpdate);
+        $this->permissions->hold($this->memberId, Permission::SystemGlobalAdmin);
         $this->permissions->reach($this->memberId, $this->sample->id);
         $this->app->instance(PermissionAnswer::class, $this->permissions);
 
-        $declared = [CheckPermission::using(Permission::MembersPersonUpdate), RateLimit::using(RateLimitClass::SignedInMember), CheckReauthentication::using(Reauthentication::None), CheckScope::using(TokenScope::Everything)];
+        $declared = [CheckPermission::allPermissions(), RateLimit::using(RateLimitClass::SignedInMember), CheckReauthentication::using(Reauthentication::None), CheckScope::using(TokenScope::Everything)];
         $public = [CheckPermission::public(), RateLimit::using(RateLimitClass::PublicWriting), CheckReauthentication::using(Reauthentication::None), CheckScope::none()];
         Route::prefix('api/v1')->middleware(OperationDeclarations::GROUP)->group(static function () use ($declared, $public): void {
             Route::post('/samples/{sampleId}/codedAims', AimSample::class)->middleware([...$declared, CountTarget::field('code')]);
@@ -147,7 +147,7 @@ final class RateLimitTargetTest extends ApiTestCase
 
         $otherId = $this->ids->next();
         $this->callers->accept('other', new Caller(CredentialType::Token, $otherId, $this->ids->next(), [TokenScope::Everything]));
-        $this->permissions->hold($otherId, Permission::MembersPersonUpdate);
+        $this->permissions->hold($otherId, Permission::SystemGlobalAdmin);
         $this->permissions->reach($otherId, $this->sample->id);
         $this->aim('callerAims', 'Four4', 'other')->assertStatus(204);
     }
@@ -189,7 +189,7 @@ final class RateLimitTargetTest extends ApiTestCase
     {
         $outsiderId = $this->ids->next();
         $this->callers->accept('outsider', new Caller(CredentialType::Token, $outsiderId, $this->ids->next(), [TokenScope::Everything]));
-        $this->permissions->hold($outsiderId, Permission::MembersPersonUpdate);
+        $this->permissions->hold($outsiderId, Permission::SystemGlobalAdmin);
         $this->aim('countedAims', 'One1')->assertStatus(204);
         $this->aim('countedAims', 'Two2')->assertStatus(204);
         $this->aim('countedAims', 'Three3')->assertStatus(429);

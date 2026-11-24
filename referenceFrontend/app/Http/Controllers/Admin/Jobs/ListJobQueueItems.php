@@ -5,11 +5,9 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Jobs;
 
 use App\ApiClient\JobQueueItem;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\AdminFeedback;
-use App\Services\Admin\CurrentPerson;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\Lists\ListBars;
@@ -46,7 +44,6 @@ final readonly class ListJobQueueItems
      * @param  AdminFeedback  $feedback  What the page before left.
      * @param  RefusalsForPeople  $refusals  Turns a refusal into what the page shows.
      * @param  Factory  $views  Blade.
-     * @param  CurrentPerson  $access  Whether the person may try a failed task again.
      */
     public function __construct(
         private JobQueueList $items,
@@ -55,7 +52,6 @@ final readonly class ListJobQueueItems
         private AdminFeedback $feedback,
         private RefusalsForPeople $refusals,
         private Factory $views,
-        private CurrentPerson $access,
     ) {}
 
     /**
@@ -85,7 +81,6 @@ final readonly class ListJobQueueItems
         $besideRow = $refusal !== null && is_string($refusedFor) && in_array($refusedFor, $onPage, true) ? $refusedFor : null;
 
         return new Response($this->views->make('admin.jobs.queue', [
-            'mayRetry' => $this->access->holds(PermissionKey::SystemJobQueueItemRetry),
             'items' => $items instanceof Refusal ? null : $items,
             'listRefusal' => $refused,
             'bar' => $bar,

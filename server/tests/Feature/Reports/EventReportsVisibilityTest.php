@@ -33,7 +33,7 @@ final class EventReportsVisibilityTest extends AttendanceTestCase
         [, $as] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::EventsEventView, Permission::EventsEventPublisherView]);
 
         $this->callOperation('POST', '/api/v1/reports/nonmembersWhoJoined/runs', $this->today(), $as)
-            ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'members.person.list');
+            ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'members.personList.view');
     }
 
     #[Group('slow')]
@@ -41,7 +41,7 @@ final class EventReportsVisibilityTest extends AttendanceTestCase
     {
         $joined = $this->joinedAfterAClass(2);
         $blind = $this->key([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::ReportsReportRunExportPersonalData]);
-        $seeing = $this->key([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::ReportsReportRunExportPersonalData]);
+        $seeing = $this->key([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::ReportsReportRunExportPersonalData]);
 
         $none = $this->runReport($this->today(), $blind);
         foreach ($joined as $person) {
@@ -62,7 +62,7 @@ final class EventReportsVisibilityTest extends AttendanceTestCase
     public function test_a_key_that_sees_names_but_not_memberships_is_given_no_row(): void
     {
         $joined = $this->joinedAfterAClass(1);
-        $key = $this->key([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::ReportsReportRunExportPersonalData]);
+        $key = $this->key([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView, Permission::ReportsReportRunExportPersonalData]);
 
         $response = $this->runReport($this->today(), $key);
 
@@ -75,7 +75,7 @@ final class EventReportsVisibilityTest extends AttendanceTestCase
     {
         $days = $this->app->make(MembershipDays::class);
         $blind = $this->key([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::ReportsReportRunExportPersonalData]);
-        $seeing = $this->key([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::ReportsReportRunExportPersonalData]);
+        $seeing = $this->key([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView, Permission::ReportsReportRunExportPersonalData]);
         $before = ['from' => $days->dayOf($this->today->subDays(5)->setTime(12, 0)), 'to' => $days->dayOf($this->today->subDay()->setTime(12, 0))];
 
         $this->callOperation('POST', '/api/v1/reports/nonmembersWhoJoined/runs', $before, $blind)

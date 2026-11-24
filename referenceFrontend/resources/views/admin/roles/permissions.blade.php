@@ -1,45 +1,18 @@
 {{--
-    The catalogue of permissions (App\Http\Controllers\Admin\Roles\ListPermissions), a page at a time:
-    each by what it lets a person do, with its key small under it, its area and level, and a link to who
-    holds it. On a phone each permission is a block.
+    The catalogue of permissions (App\Http\Controllers\Admin\Roles\ListPermissions): every permission in
+    the permissions component, read only ($grid), with a neutral mark where a permission is, Advanced shown,
+    and "Who has it" at the right of each opened permission ($aside).
 --}}
 <x-layouts.admin title="Permissions">
+    <x-slot:scripts>
+        <script src="/assets/permissions.js?v={{ (int) filemtime(public_path('assets/permissions.js')) }}" defer></script>
+    </x-slot:scripts>
     <x-page-header part="tabHead" title="Permissions">
-        Each level includes the permissions of the levels below it. Extra permissions are added to a role one by one.
+        A role, a certification and a key are given permissions one by one. Open a row to see each one and who has it.
     </x-page-header>
     @include('admin.roles.tabs')
 
     <x-tab-panel>
-        <x-card title="Every permission" id="catalogueTitle" part="catalogueList" testid="permissions" flush>
-            @if ($permissions->items === [])
-                <x-empty>There are no permissions to show.</x-empty>
-            @else
-                <x-table label="The permissions" :headings="['Permission', 'Area', 'Level', 'Who has it']" actions>
-                    @foreach ($permissions->items as $permission)
-                        @php($level = $permission->level instanceof \BackedEnum ? $permission->level->value : $permission->level)
-                        @php($area = $permission->area instanceof \BackedEnum ? $permission->area->value : $permission->area)
-                        <tr>
-                            <td>
-                                {{ $permission->meaning }}
-                                <code class="d-block text-secondary small">{{ $permission->key }}</code>
-                            </td>
-                            <td>{{ ucfirst($area) }}</td>
-                            <td>
-                                @if ($level === 'apart')
-                                    <span class="badge bg-info-lt">Extra</span>
-                                @else
-                                    {{ ucfirst($level) }}
-                                @endif
-                                @if ($permission->readsPersonalData)
-                                    <span class="badge bg-warning-lt">Can see personal data</span>
-                                @endif
-                            </td>
-                            <td><a class="btn btn-sm btn-outline-secondary" href="{{ route('admin.roles.holders', ['permissionKey' => $permission->key]) }}">Who has it</a></td>
-                        </tr>
-                    @endforeach
-                </x-table>
-            @endif
-            <x-admin.pager target="catalogueList" :cursor="$permissions->nextCursor" label="Pages of the permissions" :footer="true" />
-        </x-card>
+        <x-permissions :grid="$grid" id="catalogue" :mode="\App\Support\Admin\Permissions\PermissionsMode::Catalogue" :aside="$aside" :advanced="true" testid="permissions" />
     </x-tab-panel>
 </x-layouts.admin>

@@ -12,14 +12,18 @@ use App\Support\Api\Caller;
 use App\Support\PublicId;
 use App\Support\Refusal;
 use Tests\Feature\Notifications\NotificationsPermissions;
+use Tests\Support\Permissions\AnswersEachKey;
+use Tests\Support\Permissions\AnswersOneKey;
 
 /**
  * The permission function for the channels part's tests: the notifications part's, under which an
  * directory sync is anyone's who passed the operation's permission, as the real function has a record
  * that is no person's.
  */
-final readonly class DirectorySyncsPermissions implements PermissionAnswer
+final readonly class DirectorySyncsPermissions implements AnswersOneKey, PermissionAnswer
 {
+    use AnswersEachKey;
+
     /**
      * @param  NotificationsPermissions  $permissions  What each person holds, as the test says.
      */
@@ -32,7 +36,7 @@ final readonly class DirectorySyncsPermissions implements PermissionAnswer
      * @param  Permission  $permission  What is required.
      */
     #[\Override]
-    public function forOperation(Caller $caller, Permission $permission): true|Refusal
+    public function operationAnswer(Caller $caller, Permission $permission): true|Refusal
     {
         return $this->permissions->forOperation($caller, $permission);
     }
@@ -45,7 +49,7 @@ final readonly class DirectorySyncsPermissions implements PermissionAnswer
      * @param  object  $record  The record the path named.
      */
     #[\Override]
-    public function forRecord(Caller $caller, Permission $permission, object $record): true|Refusal
+    public function recordAnswer(Caller $caller, Permission $permission, object $record): true|Refusal
     {
         return $record instanceof DirectorySync ? $this->permissions->forOperation($caller, $permission) : $this->permissions->forRecord($caller, $permission, $record);
     }

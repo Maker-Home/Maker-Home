@@ -45,7 +45,7 @@ final class ImportSourcePageTest extends ImportsTestCase
             ['Next run', 'Not on a schedule', null],
         ], array_map(static fn (array $line): array => [$line['label'], $line['value'], $line['tone']], $lines));
         $this->assertSame($run->finishedAt?->getTimestamp(), CarbonImmutable::parse((string) $lines[0]['at'])->getTimestamp());
-        $page->assertJsonPath('sections.1.importRuns', ['pluginId' => $source->id->value, 'mayStartRuns' => false, 'mayPlaceRecords' => false, 'mayRefreshPeople' => false, 'waitingForAPerson' => 1]);
+        $page->assertJsonPath('sections.1.importRuns', ['pluginId' => $source->id->value, 'mayStartRuns' => false, 'mayLinkRecords' => false, 'mayUnlinkRecords' => false, 'maySettleGoneRecords' => false, 'mayRefreshPeople' => false, 'waitingForAPerson' => 1]);
         $this->assertSame('no-store', $page->headers->get('Cache-Control'));
     }
 
@@ -64,7 +64,7 @@ final class ImportSourcePageTest extends ImportsTestCase
         $after = $this->callOperation('GET', '/api/v1/plugins/'.$source->id->value, headers: $as)->assertStatus(200);
 
         $before->assertJsonPath('sections.0.facts.lines.2.value', '1 record')
-            ->assertJsonPath('sections.1.importRuns.mayStartRuns', true)->assertJsonPath('sections.1.importRuns.mayPlaceRecords', true)->assertJsonPath('sections.1.importRuns.mayRefreshPeople', true);
+            ->assertJsonPath('sections.1.importRuns.mayStartRuns', true)->assertJsonPath('sections.1.importRuns.mayLinkRecords', true)->assertJsonPath('sections.1.importRuns.mayUnlinkRecords', true)->assertJsonPath('sections.1.importRuns.maySettleGoneRecords', true)->assertJsonPath('sections.1.importRuns.mayRefreshPeople', true);
         $after->assertJsonPath('sections.0.facts.lines.2', ['label' => 'Waiting for a person', 'value' => 'None', 'at' => null, 'tone' => null])
             ->assertJsonPath('sections.1.importRuns.waitingForAPerson', 0);
         $this->assertSame($before->json('etag'), $after->json('etag'), 'The count is worked out as it is read, so the page keeps its tag.');

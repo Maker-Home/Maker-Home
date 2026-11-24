@@ -127,7 +127,7 @@ final class ListBarRouteParametersTest extends AdminScreenTestCase
             'etag' => '"r84fe720a95b01122194fced796bbc777"', 'reportKey' => 'recurringItemList', 'name' => $name, 'groupBy' => null,
             'parameters' => $parameters, 'sort' => null, 'shared' => false,
             'madeBy' => ['id' => A::id('signedIn'), 'etag' => '"r0d033ce70c1d04f3704a4cd5c94a6cf8"', 'name' => self::ACCOUNT_NAME],
-            'yours' => ['mayChange' => true], 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT,
+            'yours' => ['mayChange' => true, 'mayRemove' => true], 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT,
         ];
     }
 }

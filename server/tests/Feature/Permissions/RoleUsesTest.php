@@ -35,18 +35,18 @@ final class RoleUsesTest extends PermissionsTestCase
     public function test_a_yes_a_role_gives_stamps_its_holding_once_an_hour_and_the_list_of_given_roles_reads_it(): void
     {
         $holder = $this->person();
-        $viewing = $this->give($holder, $this->role(['members' => 'view']));
-        $unused = $this->give($holder, $this->role(['events' => 'view']));
+        $viewing = $this->give($holder, $this->role([Permission::MembersPersonView, Permission::MembersPersonListView]));
+        $unused = $this->give($holder, $this->role([Permission::EventsEventView]));
         $start = now()->utc()->startOfSecond();
         $this->travelTo($start);
         $answers = $this->app->make(PermissionAnswer::class);
 
-        $this->assertTrue($answers->forOperation($this->callerOf($holder), Permission::MembersPersonList));
+        $this->assertTrue($answers->forOperation($this->callerOf($holder), Permission::MembersPersonListView));
         $this->travelTo($start->copy()->addMinutes(59));
-        $this->assertTrue($answers->forOperation($this->callerOf($holder), Permission::MembersPersonList));
+        $this->assertTrue($answers->forOperation($this->callerOf($holder), Permission::MembersPersonListView));
         $this->assertSame($start->format('Y-m-d\TH:i:s\Z'), $this->lastUsed($viewing), 'Within the hour the stamp stands.');
         $this->travelTo($start->copy()->addMinutes(61));
-        $this->assertTrue($answers->holdsForEveryRecord($this->callerOf($holder), Permission::MembersPersonList));
+        $this->assertTrue($answers->holdsForEveryRecord($this->callerOf($holder), Permission::MembersPersonListView));
 
         $this->assertSame($start->copy()->addMinutes(61)->format('Y-m-d\TH:i:s\Z'), $this->lastUsed($viewing));
         $this->assertNull($this->lastUsed($unused), 'A role that allowed nothing has no stamp.');
@@ -56,7 +56,7 @@ final class RoleUsesTest extends PermissionsTestCase
     public function test_a_new_process_within_the_hour_leaves_the_stamp_and_one_past_the_hour_moves_it(): void
     {
         $holder = $this->person();
-        $role = $this->role(['members' => 'view']);
+        $role = $this->role([Permission::MembersPersonView, Permission::MembersPersonListView]);
         $grant = $this->give($holder, $role);
         $start = now()->utc()->startOfSecond();
         $this->travelTo($start);
@@ -75,7 +75,7 @@ final class RoleUsesTest extends PermissionsTestCase
     {
         AuditTestTables::ensure();
         $holder = $this->person();
-        $role = $this->role(['members' => 'view']);
+        $role = $this->role([Permission::MembersPersonView, Permission::MembersPersonListView]);
         $grant = $this->give($holder, $role);
         $tag = $this->app->make(PublicIdGenerator::class)->next()->value;
         $aside = 'role_grant_uses_aside_'.strtolower($tag);
@@ -102,10 +102,10 @@ final class RoleUsesTest extends PermissionsTestCase
     public function test_a_yes_a_relationship_gives_and_a_refusal_stamp_nothing(): void
     {
         $holder = $this->person();
-        $grant = $this->give($holder, $this->role(['members' => 'view']));
+        $grant = $this->give($holder, $this->role([Permission::MembersPersonView, Permission::MembersPersonListView]));
         $answers = $this->app->make(PermissionAnswer::class);
 
-        $this->assertTrue($answers->forOperation($this->callerOf($holder), Permission::MembersSignInOwn));
+        $this->assertTrue($answers->forOperation($this->callerOf($holder), Permission::MembersSignInMineView));
         $this->assertNotTrue($answers->forOperation($this->callerOf($holder), Permission::SystemGlobalAdmin));
 
         $this->assertNull($this->lastUsed($grant));
@@ -114,8 +114,8 @@ final class RoleUsesTest extends PermissionsTestCase
     public function test_asking_what_a_caller_may_see_and_reading_one_s_own_permissions_stamp_nothing_and_a_field_shown_of_another_stamps_its_role(): void
     {
         $holder = $this->person();
-        $members = $this->give($holder, $this->role(['members' => 'view']));
-        $system = $this->give($holder, $this->role(['system' => 'view']));
+        $members = $this->give($holder, $this->role([Permission::MembersPersonView, Permission::MembersPersonListView]));
+        $system = $this->give($holder, $this->role([Permission::SystemRoleView]));
         $other = $this->person();
         $this->give($other, $this->role());
         $answers = $this->app->make(PermissionAnswer::class);
@@ -141,19 +141,19 @@ final class RoleUsesTest extends PermissionsTestCase
             /**
              * @param  string  $note  Shown to a caller who lists people.
              */
-            public function __construct(#[ShownWith(Permission::MembersPersonList)] public string $note) {}
+            public function __construct(#[ShownWith(Permission::MembersPersonListView)] public string $note) {}
         };
         $notCounted = new readonly class('Not counted')
         {
             /**
              * @param  string  $note  Shown to a caller who lists people, whose use is stamped elsewhere.
              */
-            public function __construct(#[ShownWith(Permission::MembersPersonList, countsAsUse: false)] public string $note) {}
+            public function __construct(#[ShownWith(Permission::MembersPersonListView, countsAsUse: false)] public string $note) {}
         };
         $stamped = $this->person();
-        $stampedGrant = $this->give($stamped, $this->role(['members' => 'view']));
+        $stampedGrant = $this->give($stamped, $this->role([Permission::MembersPersonView, Permission::MembersPersonListView]));
         $unstamped = $this->person();
-        $unstampedGrant = $this->give($unstamped, $this->role(['members' => 'view']));
+        $unstampedGrant = $this->give($unstamped, $this->role([Permission::MembersPersonView, Permission::MembersPersonListView]));
 
         $this->assertSame(['note' => 'Counted'], (new AnswerWriter($answers))->fields($counted, $this->callerOf($stamped)));
         $this->assertSame(['note' => 'Not counted'], (new AnswerWriter($answers))->fields($notCounted, $this->callerOf($unstamped)));
@@ -172,12 +172,12 @@ final class RoleUsesTest extends PermissionsTestCase
              * @param  string  $second  Shown to a caller who lists people, a use of the role.
              */
             public function __construct(
-                #[ShownWith(Permission::MembersPersonList, countsAsUse: false)] public string $first,
-                #[ShownWith(Permission::MembersPersonList)] public string $second,
+                #[ShownWith(Permission::MembersPersonListView, countsAsUse: false)] public string $first,
+                #[ShownWith(Permission::MembersPersonListView)] public string $second,
             ) {}
         };
         $holder = $this->person();
-        $grant = $this->give($holder, $this->role(['members' => 'view']));
+        $grant = $this->give($holder, $this->role([Permission::MembersPersonView, Permission::MembersPersonListView]));
         $caller = $this->callerOf($holder);
         $seen = $this->app->make(SeenClasses::class);
 

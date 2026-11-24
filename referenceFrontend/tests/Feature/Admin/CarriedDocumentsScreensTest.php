@@ -277,7 +277,7 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
         $this->assertSame(self::TAG, $this->api->callsTo('POST', '/api/v1/documents/'.A::id('page').'/versions')[0]['headers']['If-Match']);
         $html = (string) $page->getContent();
         $this->assertStringContainsString('data-testid="editPage">Edit</a>', $html);
-        InPlace::assertDisabledIn(InPlace::part($html, 'documentHead'), 'retirePage');
+        $this->assertStringContainsString('Delete this document?', InPlace::part($html, 'documentHead'), 'A steward of its certification may delete it, as the server says.');
         $this->assertMatchesRegularExpression('#<fieldset class="mb-3" disabled data-testid="menuGroup">\s*<legend class="form-label">Where it is shown</legend>\s*<div class="form-hint mb-2" data-testid="menuNoPermission">'.preg_quote(NoPermission::WORDS, '#').'</div>#',
             (string) $edit->getContent(), 'Edit draws the menu\'s tick disabled for a person whose roles do not manage documents.');
         $this->assertSame([], $this->api->callsTo('PATCH', '/api/v1/documents/'.A::id('page')), 'The menu\'s tick posted anyway is not read.');
@@ -286,7 +286,7 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
     public function test_a_steward_is_refused_a_document_the_server_says_they_may_not_change(): void
     {
         $this->signInHolding(self::STEWARD);
-        $this->api->fallback('GET', '/api/v1/documents/'.A::id('page'), 200, self::document(['yours' => ['mayChange' => false]]));
+        $this->api->fallback('GET', '/api/v1/documents/'.A::id('page'), 200, self::document(['yours' => ['mayChange' => false, 'mayPublish' => false, 'mayRetire' => false]]));
 
         foreach (['', '/edit', '/versions', '/files/new'] as $path) {
             $refused = $this->get('/admin/documents/'.A::id('page').$path);
@@ -304,7 +304,7 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
         $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::document());
         $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::document());
         $this->api->answerFile('GET', '/api/v1/documents/'.A::id('page').'/files/'.A::id('rulesFile'), '%PDF-1.4 rules', 'application/pdf', 'rules.pdf');
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::document(['yours' => ['mayChange' => false]]));
+        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::document(['yours' => ['mayChange' => false, 'mayPublish' => false, 'mayRetire' => false]]));
 
         $form = $this->get('/admin/documents/'.A::id('page').'/files/new');
         $file = $this->get('/admin/documents/'.A::id('page').'/files/'.A::id('rulesFile'));
@@ -322,7 +322,7 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
     {
         $this->withSession([SessionSignInStore::GRANT => (new TokenGrant('access', 'refresh', time() + 600))->toArray()]);
         $this->api->fallback('GET', '/api/v1/tokens/current', 200, ['rolePowersLive' => false] + A::currentToken($this->personId, $this->sessionId, self::STEWARD));
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::document(['yours' => ['mayChange' => false]]));
+        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::document(['yours' => ['mayChange' => false, 'mayPublish' => false, 'mayRetire' => false]]));
         $this->api->answer('POST', '/api/v1/frontendReauthentications/secondFactorAgainSteps', 200, A::secondFactorAgain());
 
         $refused = $this->get('/admin/documents/'.A::id('page'));
@@ -476,7 +476,7 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
     private static function heading(string $word, string $title, array $fields = []): array
     {
         return ['id' => A::id($word), 'etag' => '"r1d190318e149f56aeb7c0ee36f745618"', 'title' => $title, 'audience' => null, 'audienceInUse' => true, 'inMenu' => true, 'signing' => null, 'version' => 1,
-            'changedAt' => A::MOMENT, 'retiredAt' => null, 'linkAddress' => null, 'yours' => ['mayChange' => true], ...$fields];
+            'changedAt' => A::MOMENT, 'retiredAt' => null, 'linkAddress' => null, 'yours' => ['mayChange' => true, 'mayPublish' => true, 'mayRetire' => true], ...$fields];
     }
 
     /**
@@ -489,7 +489,7 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
     {
         return ['id' => A::id('page'), 'etag' => self::TAG, 'title' => 'Sample shop rules', 'body' => "Read it.\n",
             'audience' => ['set' => 'goodStanding', 'recordId' => null], 'inMenu' => true, 'signing' => null, 'version' => 3, 'changedAt' => A::MOMENT, 'retiredAt' => null,
-            'linkAddress' => null, 'yours' => ['mayChange' => true], 'audienceInUse' => true, 'files' => [['id' => A::id('rulesFile'), 'name' => 'rules.pdf', 'type' => 'pdf', 'sizeBytes' => 1500, 'putAt' => A::MOMENT]], 'courses' => [], 'certifications' => [], ...$fields];
+            'linkAddress' => null, 'yours' => ['mayChange' => true, 'mayPublish' => true, 'mayRetire' => true], 'audienceInUse' => true, 'files' => [['id' => A::id('rulesFile'), 'name' => 'rules.pdf', 'type' => 'pdf', 'sizeBytes' => 1500, 'putAt' => A::MOMENT]], 'courses' => [], 'certifications' => [], ...$fields];
     }
 
     /**
@@ -505,8 +505,7 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
             'etag' => '"r5f753309a82514f533539bfaa73dbe5f"', 'name' => 'Table saw', 'description' => '', 'area' => null, 'validityDays' => null, 'validityAppliesFrom' => null,
             'renewalOpensDays' => 60, 'renewableDaysAfterExpiry' => 90, 'renewalMethods' => [], 'course' => null, 'refresherCourse' => null,
             'grantedByHand' => false, 'removesFromCourseChannel' => false,
-            'levels' => ['members' => 'none', 'money' => 'none', 'events' => 'none', 'certifications' => 'none', 'access' => 'none', 'messages' => 'none', 'reports' => 'none', 'system' => 'none'],
-            'permissionsApart' => [], 'permissionsWithin' => 'everywhere', 'documents' => [], 'requirements' => [], 'retiredAt' => null, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT, ...$fields,
+            'permissions' => [], 'permissionsWithin' => 'everywhere', 'documents' => [], 'requirements' => [], 'retiredAt' => null, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT, ...$fields,
         ];
     }
 }

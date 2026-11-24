@@ -196,7 +196,7 @@ final class RefundNotMadeTest extends OnItsWayTestCase
         $this->work();
         $this->travel(PaymentsSettings::DEFAULT_STUCK_AFTER_SECONDS + 1)->seconds();
         $order = $this->stored(RefundOrder::class)->where('payment_id', $this->paymentOf($registration)->id)->sole();
-        [, $as] = $this->signedIn([Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $as] = $this->signedIn([Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MoneyPaymentView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MoneyAccountView]);
 
         $stuck = array_map(static fn (mixed $listed): mixed => is_array($listed) ? ($listed['id'] ?? null) : null, (array) $this->callOperation('GET', '/api/v1/refundOrders?stuck=true&limit=200', headers: $as)->assertStatus(200)->json('items'));
         $this->assertContains($order->public_id, $stuck);
@@ -359,8 +359,8 @@ final class RefundNotMadeTest extends OnItsWayTestCase
 
     public function test_the_item_is_given_with_its_facts_to_a_treasurer_and_neither_given_nor_counted_without_money(): void
     {
-        $treasurer = $this->signedIn([Permission::SystemQueueWork, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MoneyAccountView]);
-        $noMoney = $this->signedIn([Permission::SystemQueueWork, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        $treasurer = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MoneyAccountView]);
+        $noMoney = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         [, $manager] = $this->signedIn([Permission::SystemQueueEdit, Permission::SystemQueueView, Permission::SystemRoleView]);
         $this->callOperationFromRead('PATCH', '/api/v1/queues/'.QueueKey::PaymentsWithNoMember->value, ['roleIds' => [$this->roleOf($treasurer[0])->public_id, $this->roleOf($noMoney[0])->public_id]], $manager)->assertStatus(200);
         $counts = [$this->countFor($treasurer[1]), $this->countFor($noMoney[1])];
@@ -437,8 +437,8 @@ final class RefundNotMadeTest extends OnItsWayTestCase
         $this->cancelEvent($canceled);
         $lineIds = array_map(static fn (array $line): string => $line['lineId']->value, $this->unmade($cash)?->refundNotMade->lines ?? []);
         $this->assertCount(1, $lineIds);
-        [, $as] = $this->signedIn([Permission::MoneyPaymentRefund, Permission::MoneyPaymentEdit, Permission::MoneyPaymentRecordOutsideRefund, Permission::MoneyRefundOrderConfirm, Permission::MoneyRefundOrderSettle, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
-        $record = fn (int $amount): mixed => $this->callOperationFromRead('POST', '/api/v1/payments/'.$cash->public_id.'/recordOutsideRefund', ['amount' => ['amount' => $amount, 'currency' => self::CURRENCY], 'givenBackOn' => $this->ledgerRows->day(0), 'reason' => 'Given back in cash.', 'lines' => [['lineId' => $lineIds[0], 'amount' => $amount]]], [...$as, 'Idempotency-Key' => 'outside-'.$this->unknownId()->value])->assertStatus(201);
+        [, $as] = $this->signedIn([Permission::MoneyRefundOrderCreate, Permission::MoneyPaymentEdit, Permission::MoneyRefundCreate, Permission::MoneyRefundOrderConfirm, Permission::MoneyRefundOrderSettle, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MoneyAccountView]);
+        $record = fn (int $amount): mixed => $this->callOperationFromRead('POST', '/api/v1/payments/'.$cash->public_id.'/refunds', ['amount' => ['amount' => $amount, 'currency' => self::CURRENCY], 'givenBackOn' => $this->ledgerRows->day(0), 'reason' => 'Given back in cash.', 'lines' => [['lineId' => $lineIds[0], 'amount' => $amount]]], [...$as, 'Idempotency-Key' => 'outside-'.$this->unknownId()->value])->assertStatus(201);
 
         $record(1000);
 
@@ -462,8 +462,8 @@ final class RefundNotMadeTest extends OnItsWayTestCase
         $cash = $this->cashFor($person, 2 * self::PRICE, [$oneLine, $twoLine]);
         $this->cancelEvent($first);
         $this->cancelEvent($second);
-        [, $as] = $this->signedIn([Permission::MoneyPaymentRefund, Permission::MoneyPaymentEdit, Permission::MoneyPaymentRecordOutsideRefund, Permission::MoneyRefundOrderConfirm, Permission::MoneyRefundOrderSettle, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
-        $record = fn (array $lines): mixed => $this->callOperationFromRead('POST', '/api/v1/payments/'.$cash->public_id.'/recordOutsideRefund', ['amount' => ['amount' => array_sum(array_column($lines, 'amount')), 'currency' => self::CURRENCY], 'givenBackOn' => $this->ledgerRows->day(0), 'reason' => 'Given back in cash.', 'lines' => $lines], [...$as, 'Idempotency-Key' => 'outside-'.$this->unknownId()->value]);
+        [, $as] = $this->signedIn([Permission::MoneyRefundOrderCreate, Permission::MoneyPaymentEdit, Permission::MoneyRefundCreate, Permission::MoneyRefundOrderConfirm, Permission::MoneyRefundOrderSettle, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MoneyAccountView]);
+        $record = fn (array $lines): mixed => $this->callOperationFromRead('POST', '/api/v1/payments/'.$cash->public_id.'/refunds', ['amount' => ['amount' => array_sum(array_column($lines, 'amount')), 'currency' => self::CURRENCY], 'givenBackOn' => $this->ledgerRows->day(0), 'reason' => 'Given back in cash.', 'lines' => $lines], [...$as, 'Idempotency-Key' => 'outside-'.$this->unknownId()->value]);
         $record([['lineId' => $oneLine->public_id, 'amount' => 1000], ['lineId' => $twoLine->public_id, 'amount' => 500]])->assertStatus(201);
 
         $facts = $this->unmade($cash)?->refundNotMade;
@@ -515,8 +515,8 @@ final class RefundNotMadeTest extends OnItsWayTestCase
         $this->assertNotSame([], $taught);
         $this->assertSame([], array_filter($taught, static fn (mixed $row): bool => is_array($row) && array_key_exists('money', $row)), 'An instructor is given none of it.');
         $this->cancelEvent($event);
-        [, $money] = $this->signedIn([Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MoneyAccountView]);
-        [, $noMoney] = $this->signedIn([Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $money] = $this->signedIn([Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MoneyAccountView, Permission::EventsEventRosterView]);
+        [, $noMoney] = $this->signedIn([Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::EventsEventRosterView]);
         $rows = fn (array $as): array => array_column((array) $this->callOperation('GET', '/api/v1/events/'.$event->public_id.'/registrations', headers: $as)->assertStatus(200)->json('items'), null, 'id');
 
         $read = $rows($money);
@@ -580,7 +580,7 @@ final class RefundNotMadeTest extends OnItsWayTestCase
     #[Group('slow')]
     public function test_a_page_of_the_queue_and_the_homes_count_cost_the_same_however_many_refunds_were_not_made(): void
     {
-        $treasurer = $this->signedIn([Permission::SystemQueueWork, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MoneyAccountView]);
+        $treasurer = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MoneyAccountView]);
         [, $manager] = $this->signedIn([Permission::SystemQueueEdit, Permission::SystemQueueView, Permission::SystemRoleView]);
         $this->callOperationFromRead('PATCH', '/api/v1/queues/'.QueueKey::PaymentsWithNoMember->value, ['roleIds' => [$this->roleOf($treasurer[0])->public_id]], $manager)->assertStatus(200);
         $first = $this->membersClass(seats: 10, price: self::PRICE);
@@ -649,7 +649,7 @@ final class RefundNotMadeTest extends OnItsWayTestCase
     private function owingRegistration(Event $event, ?Person $person = null): Registration
     {
         $person ??= $this->member(null);
-        [, $admin] = $this->signedIn([Permission::EventsEventPurchaseDelete, Permission::EventsEventRegistrationCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        [, $admin] = $this->signedIn([Permission::EventsEventPurchaseDelete, Permission::EventsEventRegistrationCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::EventsEventRegistrationCancel]);
         $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/registrations', ['personId' => $person->public_id, 'reason' => 'A sample reason.', 'withoutCharge' => false], [...$admin, 'Idempotency-Key' => 'admin-'.$this->unknownId()->value])
             ->assertStatus(201)->assertJsonPath('registrations.0.state', 'awaitingPayment');
 

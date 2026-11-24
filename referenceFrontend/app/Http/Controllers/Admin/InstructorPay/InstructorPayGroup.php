@@ -8,7 +8,6 @@ use App\ApiClient\CalendarEvent;
 use App\ApiClient\Course;
 use App\ApiClient\EventType;
 use App\ApiClient\PayShare;
-use App\ApiClient\PermissionKey;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
 use App\Support\Kit\NoPermission;
@@ -25,7 +24,7 @@ use App\Support\Kit\NoPermission;
  * ticked while the class follows its course, and a class taught by more than one has a percent for each
  * instructor, filled with the shares in force. It is drawn
  * disabled, with the kit's sentence, for a person who may not set the arrangement
- * (`money.payArrangement.set`), so none of it is sent.
+ * (`setCoursePayArrangement`, `setEventPayArrangement`), so none of it is sent.
  */
 final readonly class InstructorPayGroup
 {
@@ -50,7 +49,7 @@ final readonly class InstructorPayGroup
             return null;
         }
 
-        return $this->group(PayArrangementInput::drawn($course->payArrangement), [], null, false);
+        return $this->group(PayArrangementInput::drawn($course->payArrangement), [], null, false, 'setCoursePayArrangement');
     }
 
     /**
@@ -68,7 +67,7 @@ final readonly class InstructorPayGroup
         }
         $shares = array_map(static fn (PayShare $share): array => ['personId' => $share->personId, 'name' => $share->name, 'percent' => (string) $share->percent], $arrangement->shares);
 
-        return $this->group(PayArrangementInput::drawn($arrangement), count($shares) > 1 ? $shares : [], $submitted ? null : $arrangement->fromCourse, $submitted);
+        return $this->group(PayArrangementInput::drawn($arrangement), count($shares) > 1 ? $shares : [], $submitted ? null : $arrangement->fromCourse, $submitted, 'setEventPayArrangement');
     }
 
     /**
@@ -89,9 +88,10 @@ final readonly class InstructorPayGroup
      * @param  list<array{personId: string, name: string, percent: string}>  $shares  Each instructor's percent; empty where one teaches it, or for a course.
      * @param  ?bool  $fromCourse  Whether a class follows its course; null for a course, and for a class submitted with none set.
      * @param  bool  $once  Whether it is the one set of a class submitted with none set.
+     * @param  string  $operation  The operation that sets it, by its id, which enables it.
      * @return array{drawn: array{type: string, flatAmount: string, hourlyAmount: string, perAttendeeAmount: string, per: string, hours: string, percent: string, materialsFeeCounts: bool}, shares: list<array{personId: string, name: string, percent: string}>, fromCourse: ?bool, signature: string, currency: string, whyOff: ?string, once: bool}
      */
-    private function group(array $drawn, array $shares, ?bool $fromCourse, bool $once): array
+    private function group(array $drawn, array $shares, ?bool $fromCourse, bool $once, string $operation): array
     {
         return [
             'drawn' => $drawn,
@@ -99,7 +99,7 @@ final readonly class InstructorPayGroup
             'fromCourse' => $fromCourse,
             'signature' => PayArrangementInput::drawnSignature($drawn, $shares, $fromCourse === true),
             'currency' => $this->organization->organization()->currency ?? 'USD',
-            'whyOff' => $this->access->holds(PermissionKey::MoneyPayArrangementSet) ? null : NoPermission::WORDS,
+            'whyOff' => $this->access->mayCall($operation) ? null : NoPermission::WORDS,
             'once' => $once,
         ];
     }

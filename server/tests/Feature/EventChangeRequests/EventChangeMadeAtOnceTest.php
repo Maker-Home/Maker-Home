@@ -107,7 +107,7 @@ final class EventChangeMadeAtOnceTest extends EventChangeRequestsTestCase
 
         $this->answered($this->ask($event, $body, $this->signedIn(person: $siblingTeacher)[1]), 404, 'another class of the course')->assertJsonPath('error.code', 'notFound');
         $this->answered($this->ask($event, $body, $this->callers->signedIn($teacher, secondFactor: false)['headers']), 403, 'no live second factor')->assertJsonPath('error.code', 'secondFactorNeeded');
-        $this->assertInstanceOf(Refusal::class, $this->app->make(PermissionAnswer::class)->forRecord(new Caller(CredentialType::IntegrationKey, integrationKeyId: $this->unknownId()), Permission::EventsChangeRequestMake, $event));
+        $this->assertInstanceOf(Refusal::class, $this->app->make(PermissionAnswer::class)->forRecord(new Caller(CredentialType::IntegrationKey, integrationKeyId: $this->unknownId()), Permission::EventsEventChangeRequestMineCreate, $event));
 
         $this->assertNull($this->stored(Event::class)->whereKey($event->id)->sole()->canceled_at, 'Nothing was canceled.');
         $this->assertSame(0, $this->stored(EventChangeRequest::class)->where('event_id', $event->id)->count());

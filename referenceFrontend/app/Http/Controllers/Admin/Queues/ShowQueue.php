@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Queues;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\QueueKey;
 use App\ApiClient\Refusal;
 use App\Http\Controllers\Admin\Money\Payments\RefundOfItem;
@@ -109,8 +108,6 @@ final readonly class ShowQueue
             'personId' => $this->access->id(),
             'links' => $links,
             'notEarned' => $notEarned,
-            'mayManage' => $this->access->holds(PermissionKey::SystemQueueManage),
-            'mayRefund' => $this->access->holds(PermissionKey::MoneyPaymentRefund),
         ])->render());
     }
 }

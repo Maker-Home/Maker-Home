@@ -33,7 +33,7 @@ use Tests\ApiTestCase;
 final class EndMembershipTest extends MembershipsTestCase
 {
     /** What an admin who ends memberships holds: the assignment, and the classes that read the answer whole. */
-    private const array ADMIN = [Permission::MembersFreeMonthGrantCreate, Permission::MembersFreeMonthGrantDelete, Permission::MembersMembershipCreate, Permission::MembersMembershipEnd, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView];
+    private const array ADMIN = [Permission::MembersMembershipCreate, Permission::MembersMembershipEnd, Permission::MembersMembershipView, Permission::MembersPersonView];
 
     /** The tables of the ledger, which ending a membership never writes. */
     private const array LEDGER_TABLES = ['invoices', 'invoice_lines', 'invoice_adjustments', 'payments', 'payment_allocations', 'credits', 'refunds', 'refund_lines', 'invoice_line_taxes', 'invoice_line_price_changes'];
@@ -45,7 +45,7 @@ final class EndMembershipTest extends MembershipsTestCase
         $holder = $this->holderOf($membership);
         [, $asHolder] = $this->signedIn(person: $holder);
 
-        $response = $this->callOperationFromRead('PUT', $this->path($membership), ['reason' => 'Assigned to the wrong person.'], $as);
+        $response = $this->callOperationFromRead('POST', $this->path($membership), ['reason' => 'Assigned to the wrong person.'], $as);
 
         $response->assertStatus(200);
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
@@ -75,7 +75,7 @@ final class EndMembershipTest extends MembershipsTestCase
         $wrong = $this->assigned($admin, null);
         $holder = $this->holderOf($wrong);
 
-        $this->callOperationFromRead('PUT', $this->path($wrong), ['reason' => 'The wrong plan.', 'endsOn' => null], $as)->assertStatus(200)->assertJsonPath('standing', 'ended');
+        $this->callOperationFromRead('POST', $this->path($wrong), ['reason' => 'The wrong plan.', 'endsOn' => null], $as)->assertStatus(200)->assertJsonPath('standing', 'ended');
         $again = $this->app->make(Memberships::class)->assign($holder, $this->fixture->plan(), 'The right plan.', null, ActedBy::person($admin));
 
         $this->assertCount(1, $this->announced(HookName::MembershipEnded, $wrong->public_id), 'A membership that was pending the day before still announces its end.');
@@ -88,7 +88,7 @@ final class EndMembershipTest extends MembershipsTestCase
         [$admin, $as] = $this->signedIn(self::ADMIN);
         $membership = $this->assigned($admin, null);
 
-        $this->callOperationFromRead('PUT', $this->path($membership), ['reason' => 'Leaves at the end of the month.', 'endsOn' => $this->fixture->day(10)], $as)
+        $this->callOperationFromRead('POST', $this->path($membership), ['reason' => 'Leaves at the end of the month.', 'endsOn' => $this->fixture->day(10)], $as)
             ->assertStatus(200)->assertJsonPath('standing', 'good')->assertJsonPath('endsOn', $this->fixture->day(10));
         $this->assertSame([], $this->announced(HookName::MembershipEnded, $membership->public_id));
 
@@ -108,21 +108,21 @@ final class EndMembershipTest extends MembershipsTestCase
         $path = $this->path($membership);
 
         foreach (['before yesterday' => $this->fixture->day(-2), 'not a day' => 'soon'] as $case => $day) {
-            $this->callOperationFromRead('PUT', $path, ['reason' => 'No.', 'endsOn' => $day], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['endsOn']]]);
+            $this->callOperationFromRead('POST', $path, ['reason' => 'No.', 'endsOn' => $day], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['endsOn']]]);
             $this->assertSame($this->fixture->day(30), $this->endsOn($membership), $case);
         }
-        $this->callOperationFromRead('PUT', $path, ['reason' => 'No.', 'endsOn' => $this->fixture->day(31)], $as)->assertStatus(422)->assertJsonPath('error.code', 'endOnlyEarlier');
-        $this->callOperationFromRead('PUT', $path, ['reason' => 'Ends sooner.', 'endsOn' => $this->fixture->day(5)], $as)->assertStatus(200)
+        $this->callOperationFromRead('POST', $path, ['reason' => 'No.', 'endsOn' => $this->fixture->day(31)], $as)->assertStatus(422)->assertJsonPath('error.code', 'endOnlyEarlier');
+        $this->callOperationFromRead('POST', $path, ['reason' => 'Ends sooner.', 'endsOn' => $this->fixture->day(5)], $as)->assertStatus(200)
             ->assertJsonPath('endsOn', $this->fixture->day(5))->assertJsonPath('paidThrough', $this->fixture->day(5));
-        $this->callOperationFromRead('PUT', $path, ['reason' => 'Later again.', 'endsOn' => $this->fixture->day(6)], $as)->assertStatus(422)->assertJsonPath('error.code', 'endOnlyEarlier');
+        $this->callOperationFromRead('POST', $path, ['reason' => 'Later again.', 'endsOn' => $this->fixture->day(6)], $as)->assertStatus(422)->assertJsonPath('error.code', 'endOnlyEarlier');
         $this->assertSame($this->fixture->day(5), $this->endsOn($membership));
 
         $this->travel(10)->days();
         [, $later] = $this->signedIn(self::ADMIN);
         $entries = DB::table('audit_entries')->where('record_type', 'membership')->where('record_public_id', $membership->public_id)->count();
-        $this->callOperationFromRead('PUT', $path, ['reason' => 'Ended already.'], $later)->assertStatus(200)->assertJsonPath('endsOn', $this->fixture->day(-5))
+        $this->callOperationFromRead('POST', $path, ['reason' => 'Ended already.'], $later)->assertStatus(200)->assertJsonPath('endsOn', $this->fixture->day(-5))
             ->assertJsonPath('endReason', 'Ends sooner.');
-        $this->callOperationFromRead('PUT', $path, ['reason' => 'Ended already.', 'endsOn' => $this->fixture->day(0)], $later)->assertStatus(422)->assertJsonPath('error.code', 'endOnlyEarlier');
+        $this->callOperationFromRead('POST', $path, ['reason' => 'Ended already.', 'endsOn' => $this->fixture->day(0)], $later)->assertStatus(422)->assertJsonPath('error.code', 'endOnlyEarlier');
         $this->assertSame($this->fixture->day(-5), $this->endsOn($membership));
         $this->assertSame($entries, DB::table('audit_entries')->where('record_type', 'membership')->where('record_public_id', $membership->public_id)->count(), 'A repeat of an end that has come writes nothing.');
     }
@@ -135,7 +135,7 @@ final class EndMembershipTest extends MembershipsTestCase
         [, $asHolder] = $this->signedIn(person: $holder);
         $ledger = $this->ledgerRows();
 
-        $this->callOperationFromRead('PUT', $this->path($paid), ['reason' => 'Ended for cause.'], $as)->assertStatus(200)
+        $this->callOperationFromRead('POST', $this->path($paid), ['reason' => 'Ended for cause.'], $as)->assertStatus(200)
             ->assertJsonPath('standing', 'ended')->assertJsonPath('endsOn', $this->fixture->day(-1))->assertJsonPath('assignment', null)->assertJsonPath('endReason', 'Ended for cause.');
 
         $this->assertSame($this->fixture->day(-1), $this->endsOn($paid));
@@ -143,7 +143,7 @@ final class EndMembershipTest extends MembershipsTestCase
         $this->assertSame([['membershipId' => $paid->public_id, 'personId' => $holder->public_id, 'onDay' => $this->fixture->day(0), 'memberThroughAnother' => false]], $this->announced(HookName::MembershipEnded, $paid->public_id));
         $own = $this->callOperation('GET', '/api/v1/memberships/'.$paid->public_id, headers: $asHolder)->assertStatus(200)->assertJsonPath('standing', 'ended');
         $this->assertArrayNotHasKey('endReason', (array) $own->json(), 'The holder does not read the reason.');
-        $this->callOperationFromRead('PUT', $this->path($paid), ['reason' => 'Later.', 'endsOn' => $this->fixture->day(5)], $as)->assertStatus(422)->assertJsonPath('error.code', 'endOnlyEarlier');
+        $this->callOperationFromRead('POST', $this->path($paid), ['reason' => 'Later.', 'endsOn' => $this->fixture->day(5)], $as)->assertStatus(422)->assertJsonPath('error.code', 'endOnlyEarlier');
     }
 
     public function test_a_paid_membership_ended_on_a_later_day_keeps_its_standing_until_then(): void
@@ -151,9 +151,9 @@ final class EndMembershipTest extends MembershipsTestCase
         [, $as] = $this->signedIn(self::ADMIN);
         $paid = $this->fixture->inGoodStanding();
 
-        $this->callOperationFromRead('PUT', $this->path($paid), ['reason' => 'Moving away.', 'endsOn' => $this->fixture->day(5)], $as)->assertStatus(200)
+        $this->callOperationFromRead('POST', $this->path($paid), ['reason' => 'Moving away.', 'endsOn' => $this->fixture->day(5)], $as)->assertStatus(200)
             ->assertJsonPath('standing', 'good')->assertJsonPath('endsOn', $this->fixture->day(5));
-        $this->callOperationFromRead('PUT', $this->path($paid), ['reason' => 'Later.', 'endsOn' => $this->fixture->day(6)], $as)->assertStatus(422)->assertJsonPath('error.code', 'endOnlyEarlier');
+        $this->callOperationFromRead('POST', $this->path($paid), ['reason' => 'Later.', 'endsOn' => $this->fixture->day(6)], $as)->assertStatus(422)->assertJsonPath('error.code', 'endOnlyEarlier');
         $this->assertSame([], $this->announced(HookName::MembershipEnded, $paid->public_id));
     }
 
@@ -162,7 +162,7 @@ final class EndMembershipTest extends MembershipsTestCase
         [, $as] = $this->signedIn(self::ADMIN);
         $imported = $this->actors->actingAs(self::importActor(), fn (): Membership => $this->accepted($this->app->make(Memberships::class)->open(new NewMembership($this->people->person(), $this->fixture->plan(), billedBy: MembershipBiller::ImportSource))));
 
-        $this->callOperationFromRead('PUT', $this->path($imported), ['reason' => 'No.'], $as)->assertStatus(422)->assertJsonPath('error.code', 'inChargeElsewhere');
+        $this->callOperationFromRead('POST', $this->path($imported), ['reason' => 'No.'], $as)->assertStatus(422)->assertJsonPath('error.code', 'inChargeElsewhere');
 
         $this->assertNull($this->endsOn($imported));
     }
@@ -176,13 +176,13 @@ final class EndMembershipTest extends MembershipsTestCase
         $path = $this->path($membership);
         $unknown = '/api/v1/memberships/'.$this->unknownId()->value.'/end';
 
-        $own = $this->callOperationFromRead('PUT', $path, ['reason' => 'My own.'], $asHolder)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->assertSame($this->callOperationFromRead('PUT', $unknown, ['reason' => 'My own.'], $asHolder)->getContent(), $own->getContent(), 'A holder learns nothing of which ids exist.');
-        $this->callOperationFromRead('PUT', $unknown, ['reason' => 'Nothing.'], $as)->assertStatus(404);
-        $this->callOperationFromRead('PUT', $path, [], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['reason']]]);
-        $this->callOperationFromRead('PUT', $path, ['reason' => 'Extra.', 'refund' => true], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['refund']]]);
+        $own = $this->callOperationFromRead('POST', $path, ['reason' => 'My own.'], $asHolder)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->assertSame($this->callOperationFromRead('POST', $unknown, ['reason' => 'My own.'], $asHolder)->getContent(), $own->getContent(), 'A holder learns nothing of which ids exist.');
+        $this->callOperationFromRead('POST', $unknown, ['reason' => 'Nothing.'], $as)->assertStatus(404);
+        $this->callOperationFromRead('POST', $path, [], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['reason']]]);
+        $this->callOperationFromRead('POST', $path, ['reason' => 'Extra.', 'refund' => true], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['refund']]]);
         $this->reauthentications->given = false;
-        $this->callOperationFromRead('PUT', $path, ['reason' => 'No reauthentication.'], $as)->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
+        $this->callOperationFromRead('POST', $path, ['reason' => 'No reauthentication.'], $as)->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
 
         $this->assertNull($this->endsOn($membership));
         $this->assertSame([], $this->announced(HookName::MembershipEnded, $membership->public_id));
@@ -190,14 +190,14 @@ final class EndMembershipTest extends MembershipsTestCase
 
     public function test_a_membership_ended_early_is_paid_through_its_end_and_ordered_by_it(): void
     {
-        [$admin, $as] = $this->signedIn([...self::ADMIN, Permission::MembersMembershipView, Permission::MembersReferralView]);
+        [$admin, $as] = $this->signedIn([...self::ADMIN, Permission::MembersReferralView]);
         $plan = $this->fixture->plan();
         $endedEarly = $this->accepted($this->app->make(Memberships::class)->assign($this->people->person(), $plan, 'Long.', $this->fixture->day(60), ActedBy::person($admin)));
         $short = $this->accepted($this->app->make(Memberships::class)->assign($this->people->person(), $plan, 'Short.', $this->fixture->day(10), ActedBy::person($admin)));
         $open = $this->assigned($admin, null);
 
-        $this->callOperationFromRead('PUT', $this->path($endedEarly), ['reason' => 'Left early.', 'endsOn' => $this->fixture->day(3)], $as)->assertStatus(200);
-        $this->callOperationFromRead('PUT', $this->path($open), ['reason' => 'Left.', 'endsOn' => $this->fixture->day(20)], $as)->assertStatus(200)->assertJsonPath('paidThrough', $this->fixture->day(20));
+        $this->callOperationFromRead('POST', $this->path($endedEarly), ['reason' => 'Left early.', 'endsOn' => $this->fixture->day(3)], $as)->assertStatus(200);
+        $this->callOperationFromRead('POST', $this->path($open), ['reason' => 'Left.', 'endsOn' => $this->fixture->day(20)], $as)->assertStatus(200)->assertJsonPath('paidThrough', $this->fixture->day(20));
 
         $listed = $this->callOperation('GET', '/api/v1/memberships?planId='.$plan->public_id.'&sort=paidThrough', headers: $as)->assertStatus(200);
         $this->assertSame([$endedEarly->public_id => $this->fixture->day(3), $short->public_id => $this->fixture->day(10)], array_column((array) $listed->json('items'), 'paidThrough', 'id'));
@@ -210,7 +210,7 @@ final class EndMembershipTest extends MembershipsTestCase
         [, $asPayer] = $this->signedIn(person: $payer);
         $this->callOperation('GET', '/api/v1/households/'.$household->public_id, headers: $asPayer)->assertStatus(200)->assertJsonPath('plan.id', $this->planOf($membership)->public_id);
 
-        $this->callOperationFromRead('PUT', $this->path($membership), ['reason' => 'The household left.'], $as)->assertStatus(200)->assertJsonPath('standing', 'ended');
+        $this->callOperationFromRead('POST', $this->path($membership), ['reason' => 'The household left.'], $as)->assertStatus(200)->assertJsonPath('standing', 'ended');
 
         [, $asPayerAgain] = $this->signedIn(person: $payer);
         $this->callOperation('GET', '/api/v1/households/'.$household->public_id, headers: $asPayerAgain)->assertStatus(200)->assertJsonPath('plan', null);
@@ -223,8 +223,8 @@ final class EndMembershipTest extends MembershipsTestCase
         $membership = $this->assigned($admin, null);
         $body = ['reason' => 'Sent twice.'];
 
-        $first = $this->callOperationFromRead('PUT', $this->path($membership), $body, $as)->assertStatus(200);
-        $second = $this->callOperationFromRead('PUT', $this->path($membership), $body, $as)->assertStatus(200);
+        $first = $this->callOperationFromRead('POST', $this->path($membership), $body, $as)->assertStatus(200);
+        $second = $this->callOperationFromRead('POST', $this->path($membership), $body, $as)->assertStatus(200);
 
         $this->assertSame($first->json('endsOn'), $second->json('endsOn'));
         $this->assertSame(1, DB::table('audit_entries')->where('record_type', 'membership')->where('record_public_id', $membership->public_id)->where('action', 'updated')->count());
@@ -240,10 +240,10 @@ final class EndMembershipTest extends MembershipsTestCase
         $this->assertNotInstanceOf(Refusal::class, $this->app->make(Suspensions::class)->suspend($payer, 'For the test.', ActedBy::person($admin)));
         $this->assertSame($this->planOf($assigned)->id, $this->householdPlanId($household), 'Suspended, the newest still covers the household.');
 
-        $this->callOperationFromRead('PUT', $this->path($assigned), ['reason' => 'Ended while suspended.'], $as)->assertStatus(200);
+        $this->callOperationFromRead('POST', $this->path($assigned), ['reason' => 'Ended while suspended.'], $as)->assertStatus(200);
 
         $this->assertSame($this->planOf($paid)->id, $this->householdPlanId($household), 'The ended one covers it no longer, suspended or not.');
-        $this->callOperationFromRead('PUT', $this->path($this->paidFor($household, $payer)), ['reason' => 'And this one.'], $as)->assertStatus(200);
+        $this->callOperationFromRead('POST', $this->path($this->paidFor($household, $payer)), ['reason' => 'And this one.'], $as)->assertStatus(200);
         $this->assertSame($this->planOf($paid)->id, $this->householdPlanId($household));
     }
 
@@ -255,8 +255,8 @@ final class EndMembershipTest extends MembershipsTestCase
 
         foreach (['the holder, who pays' => $payer, 'an adult of the household' => $adult, 'a person under 18 of the household' => $minor] as $who => $person) {
             [, $asThem] = $this->signedIn(person: $person);
-            $refused = $this->callOperationFromRead('PUT', $this->path($membership), ['reason' => 'Not mine to end.'], $asThem)->assertStatus(403);
-            $this->assertSame($this->callOperationFromRead('PUT', $unknown, ['reason' => 'Not mine to end.'], $asThem)->getContent(), $refused->getContent(), $who);
+            $refused = $this->callOperationFromRead('POST', $this->path($membership), ['reason' => 'Not mine to end.'], $asThem)->assertStatus(403);
+            $this->assertSame($this->callOperationFromRead('POST', $unknown, ['reason' => 'Not mine to end.'], $asThem)->getContent(), $refused->getContent(), $who);
         }
         $this->assertNull($this->endsOn($membership));
     }

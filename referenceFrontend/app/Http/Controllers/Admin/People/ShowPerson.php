@@ -6,7 +6,6 @@ namespace App\Http\Controllers\Admin\People;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\ImportRun;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Person;
 use App\ApiClient\PersonInclude;
 use App\ApiClient\PersonSummary;
@@ -21,6 +20,7 @@ use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\IncludeStatus;
 use App\Support\Admin\Lists\Stepping;
 use App\Support\Admin\PersonTabs;
+use App\Support\Admin\Relationships;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
@@ -43,7 +43,7 @@ use Illuminate\Http\Response;
  * (`hasPhoto`), and drawn into the Details card alike. Where the record says there is no photo, none is
  * asked for, and a refusal of a photo asked for is drawn as any refused part is. Where the Sign-in card
  * is drawn, the record is not the caller's own, the caller may end a person's sign-ins and revoke their
- * tokens (`members.signIn.revoke`, with the reach to see the person), and the record shows their sign-in
+ * tokens ({@see PersonSignIns::revocableBy()}, with the reach to see the person), and the record shows their sign-in
  * (`secondFactorSetUp`), the first page of where the person is signed in and of their personal tokens
  * is read ({@see PersonSignIns}); the card is drawn disabled where the record does not show the
  * person's sign-in, or the API answers that the caller is not shown it. The page reads nothing else when it opens (R582): the certifications are the Access tab's, the registrations and the no-shows the Registrations tab's, the messages and the channels the Messages tab's, the activity and the ways to the history the Activity tab's, the chat
@@ -180,34 +180,35 @@ final readonly class ShowPerson
         }
         $agreements = self::included($person, PersonInclude::Agreements, $person->included?->agreements);
         $allMemberships = $request->query(array_key_first(self::ALL_MEMBERSHIPS)) === self::ALL_MEMBERSHIPS['memberships'] || $cursors['memberships'] !== null;
-        $may = $this->may();
-        $signInShown = $person->secondFactorSetUp !== null || $this->access->holds(PermissionKey::MembersPersonChangeSignInAddress);
+        $signInShown = $person->secondFactorSetUp !== null || $this->access->mayCall('changeSignInAddressForPerson');
         $ownRecord = $this->access->id() === $person->id;
-        $signIns = $person->secondFactorSetUp !== null && $may['mayRevokeSignIns'] && ! $ownRecord
+        $relationships = Relationships::toPerson($person, $this->access);
+        $signInsRevocable = PersonSignIns::revocableBy($this->access, $person->id);
+        $signIns = $person->secondFactorSetUp !== null && $signInsRevocable
             ? $this->signIns->of($personId, $this->access->id(), FormInput::query($request, PersonSignIns::SESSIONS_CURSOR), FormInput::query($request, PersonSignIns::TOKENS_CURSOR))
             : null;
 
         return new Response($this->views->make('admin.people.show', [
             'person' => $person,
-            ...$may,
-            'signInsRevocable' => PersonSignIns::revocableBy($this->access, $person->id),
+            'signInsRevocable' => $signInsRevocable,
             'currentPerson' => $this->access,
-            'birthShown' => $person->dateOfBirth !== null || $this->access->holds(PermissionKey::MembersDateOfBirthView),
+            'birthShown' => $person->dateOfBirth !== null || $this->access->mayCall('changePersonDateOfBirth'),
             'signInShown' => $signInShown,
             'signIns' => $signIns,
-            'agreementsShown' => $agreements !== null || $this->access->holds(PermissionKey::MembersAgreementRecordPaper),
+            'agreementsShown' => $agreements !== null || $this->access->mayCall('recordPaperSignature'),
             'cursors' => $cursors,
             'looksLike' => self::looksLike($request),
             'allMemberships' => $allMemberships,
-            'memberships' => $allMemberships && $this->access->holds(PermissionKey::MembersMembershipView)
+            'memberships' => $allMemberships && $this->access->mayCallAs('listPersonMemberships', $relationships)
                 ? $this->part($this->api->listPersonMemberships($personId, $cursors['memberships']), 'listPersonMemberships') : null,
-            'recurringItems' => $this->access->holds(PermissionKey::MembersRecurringItemView, PermissionKey::MembersRecurringItemMineView)
+            'recurringItems' => $this->access->mayCallAs('listPersonRecurringItems', $relationships)
                 ? $this->part($this->api->listPersonRecurringItems($personId), 'listPersonRecurringItems') : null,
             'agreements' => $agreements,
             'identityChecks' => self::included($person, PersonInclude::IdentityChecks, $person->included?->identityChecks),
             'ownRecord' => $ownRecord,
+            'relationships' => $relationships,
             'personPhoto' => $person->contactPoints !== null ? $this->pictures->photo($person) : null,
-            'privatePhoto' => $this->access->holds(PermissionKey::MembersPersonView) ? $this->pictures->privatePhoto($person) : null,
+            'privatePhoto' => $this->access->mayCallAs('readPersonPrivatePhoto', $relationships) ? $this->pictures->privatePhoto($person) : null,
             'refreshRun' => $this->refreshRun($request, $personId),
             'powers' => $person->roles === null ? null : $this->powers->of($person->roles, $person->included?->certificationHoldings),
             'emailLinkKey' => $this->keys->forForm($request, 'emailLink'),
@@ -257,35 +258,6 @@ final readonly class ShowPerson
     }
 
     /**
-     * Whether the caller holds the permission of each act the page draws, under the name the page's
-     * partials read it by.
-     *
-     * @return array<string, bool>
-     */
-    private function may(): array
-    {
-        return [
-            'maySuspend' => $this->access->holds(PermissionKey::MembersPersonSuspend),
-            'mayReset' => $this->access->holds(PermissionKey::MembersSecondFactorReset),
-            'mayMerge' => $this->access->holds(PermissionKey::MembersPersonList) && ($this->access->holds(PermissionKey::MembersPersonMerge) || $this->access->holds(PermissionKey::MembersPersonMergeWithSignIn)),
-            'mayReviewMerge' => $this->access->holds(PermissionKey::MembersPersonMerge) || $this->access->holds(PermissionKey::MembersPersonMergeWithSignIn),
-            'mayEdit' => $this->access->holds(PermissionKey::MembersPersonUpdate) || $this->access->holds(PermissionKey::MembersPersonCorrect) || $this->access->holds(PermissionKey::MembersPrivatePhotoEdit),
-            'mayUpdate' => $this->access->holds(PermissionKey::MembersPersonUpdate),
-            'mayAssignMembership' => $this->access->holds(PermissionKey::MembersMembershipAssign),
-            'mayViewMemberships' => $this->access->holds(PermissionKey::MembersMembershipView),
-            'mayListReferrals' => $this->access->holds(PermissionKey::MembersMembershipList),
-            'mayGive' => $this->access->holds(PermissionKey::MembersRecurringItemCreate),
-            'mayRecord' => $this->access->holds(PermissionKey::MembersAgreementRecordPaper),
-            'mayCheckIdentity' => $this->access->holds(PermissionKey::MembersIdentityCheckCreate),
-            'mayChangeSignIn' => $this->access->holds(PermissionKey::MembersPersonChangeSignInAddress),
-            'mayRevokeSignIns' => $this->access->holds(PermissionKey::MembersSignInRevoke) && $this->access->holds(PermissionKey::MembersPersonView),
-            'mayAddGuardian' => $this->access->holds(PermissionKey::MembersGuardianManage) && $this->access->holds(PermissionKey::MembersPersonList),
-            'mayRemoveGuardian' => $this->access->holds(PermissionKey::MembersGuardianManage),
-            'mayRefresh' => $this->access->holds(PermissionKey::MembersPersonRefresh),
-        ];
-    }
-
-    /**
      * The run a refresh from the import source started, as the API answers it now: null where no run is
      * named, or the person may not refresh people.
      *
@@ -295,7 +267,7 @@ final readonly class ShowPerson
     private function refreshRun(Request $request, string $personId): ImportRun|ShownRefusal|null
     {
         $runId = $request->query(self::REFRESH_RUN);
-        if (! is_string($runId) || $runId === '' || ! $this->access->holds(PermissionKey::MembersPersonRefresh)) {
+        if (! is_string($runId) || $runId === '' || ! $this->access->mayCall('readPersonImportRefresh')) {
             return null;
         }
 

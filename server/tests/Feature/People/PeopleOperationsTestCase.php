@@ -17,7 +17,6 @@ use App\Contracts\Permissions\SystemAdmins;
 use App\Contracts\ReauthenticationVerifier;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\HookName;
-use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
 use App\Http\Requests\PagedListRequest;
@@ -39,7 +38,6 @@ use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
 use App\Support\ActedBy;
 use App\Support\Api\Caller;
-use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\RoleDefinition;
 use App\Support\PublicIdGenerator;
 use App\Support\Refusal;
@@ -57,6 +55,7 @@ use Tests\Support\Api\RecordingHookAnnouncer;
 use Tests\Support\Api\ScriptedCallerIdentifier;
 use Tests\Support\Api\ScriptedReauthentications;
 use Tests\Support\FakeActorContext;
+use Tests\Support\Roles\GivesPermissions;
 use Tests\Support\StaticSettings;
 
 /**
@@ -70,6 +69,8 @@ use Tests\Support\StaticSettings;
  */
 abstract class PeopleOperationsTestCase extends ApiTestCase
 {
+    use GivesPermissions;
+
     /** The form requests an operation of the tag binds, forgotten after each call. */
     private const array FORM_REQUESTS = [
         PagedListRequest::class, ListPeopleRequest::class, CreatePersonRequest::class, ChangePersonRequest::class,
@@ -159,15 +160,14 @@ abstract class PeopleOperationsTestCase extends ApiTestCase
     }
 
     /**
-     * A person who holds a role with a level in the members area and the permissions given apart.
+     * A person who holds a role of exactly the permissions given.
      *
-     * @param  Level  $members  The level in the members area.
-     * @param  list<Permission>  $apart  The permissions apart.
+     * @param  list<Permission>  $permissions  The permissions.
      */
-    protected function staff(Level $members, array $apart = []): Person
+    protected function staff(array $permissions): Person
     {
         $person = $this->person();
-        $this->give($person, $this->role(['members' => $members->value], $apart));
+        $this->give($person, $this->role($permissions));
 
         return $person;
     }
@@ -184,20 +184,14 @@ abstract class PeopleOperationsTestCase extends ApiTestCase
     }
 
     /**
-     * A role of this test's own.
+     * A role of this test's own, holding exactly the permissions given.
      *
-     * @param  array<string, string>  $levels  Area value to level, every area not named at none.
-     * @param  list<Permission>  $apart  Its permissions apart.
+     * @param  list<Permission>  $permissions  Its permissions.
      */
-    protected function role(array $levels = [], array $apart = []): Role
+    protected function role(array $permissions = []): Role
     {
-        $all = [];
-        foreach (AreaLevels::everywhere(Level::None)->all() as $area => $none) {
-            $all[$area] = Level::from($levels[$area] ?? $none->value);
-        }
-
         return $this->asSomeone(fn (): Role => $this->app->make(RoleService::class)->create(
-            new RoleDefinition('Role '.$this->ids->next()->value, new AreaLevels($all), $apart),
+            new RoleDefinition('Role '.$this->ids->next()->value, $permissions),
         ));
     }
 

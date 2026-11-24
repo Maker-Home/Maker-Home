@@ -57,6 +57,31 @@ func TestTheStateReadIsTheRealServersByDefault(t *testing.T) {
 	}
 }
 
+func TestTheStandInEndsASessionByPostAndHoldsTheReadersPermissions(t *testing.T) {
+	s := New(Options{})
+	if err := s.Play("frontDoor"); err != nil {
+		t.Fatal(err)
+	}
+	held, _ := stateRead(t, s)["permissionsHeld"].([]any)
+	if len(held) != 2 || held[0] != "access.access.check" || held[1] != "access.toolSession.end" {
+		t.Fatalf("permissionsHeld is %v", held)
+	}
+	for method, want := range map[string]string{http.MethodPost: "malformed", http.MethodPut: "notFound"} {
+		request := httptest.NewRequest(method, paths.ToolSessions+"ts_1"+paths.ToolSessionEndSuffix, nil)
+		request.Header.Set("MH-Integration-Key", "benchKey")
+		answered := httptest.NewRecorder()
+		s.Handler().ServeHTTP(answered, request)
+		var refusal struct {
+			Error struct {
+				Code string `json:"code"`
+			} `json:"error"`
+		}
+		if err := json.Unmarshal(answered.Body.Bytes(), &refusal); err != nil || refusal.Error.Code != want {
+			t.Errorf("%s to a session's end was %d %s, not %s", method, answered.Code, answered.Body, want)
+		}
+	}
+}
+
 func TestTheOutOfServiceAnswerIsWordedAsTheServerWordsIt(t *testing.T) {
 	for why, want := range map[string]string{
 		"":                            "Ask an admin",

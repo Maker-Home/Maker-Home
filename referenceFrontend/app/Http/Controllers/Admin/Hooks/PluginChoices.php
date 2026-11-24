@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Hooks;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\PluginList;
 use App\Services\Admin\CurrentPerson;
 use App\Support\Admin\Lists\RecordChoices;
@@ -82,7 +81,7 @@ final class PluginChoices implements RecordChoices
     {
         if (! $this->asked) {
             $this->asked = true;
-            $read = $this->access->holds(PermissionKey::SystemPluginView) ? $this->api->listPlugins(limit: self::PLUGINS) : null;
+            $read = $this->access->mayCall('listPlugins') ? $this->api->listPlugins(limit: self::PLUGINS) : null;
             $this->plugins = $read instanceof PluginList ? $read : null;
         }
 

@@ -57,6 +57,8 @@ final class ClientGeneratorTest extends TestCase
         $files = $this->app->make(ContractFiles::class);
         $contract = ContractFiles::read($files->contractPath());
         $contract['x-catalogues']['permissions'] = ['sample.one.read' => ['heldInGoodStanding' => true], 'sample.two.read' => [], 'sample.three.read' => ['heldInGoodStanding' => false]];
+        // The paths name catalogue values this test replaces, and the table of each operation's permissions is written from them.
+        $contract['paths'] = [];
 
         $enum = $this->app->make(ClientGenerator::class)->files($contract)['PermissionKey.php'];
 
@@ -88,6 +90,8 @@ final class ClientGeneratorTest extends TestCase
         $contract = ContractFiles::read($files->contractPath());
         $contract['x-catalogues']['verbs'] = [['name' => 'publish', 'label' => 'Publish'], ['name' => 'markPosted', 'label' => 'Mark posted']];
         $contract['x-catalogues']['builtInHolders'] = ['signedIn' => ['title' => 'Any signed-in person', 'meaning' => 'Anyone.']];
+        // The paths name catalogue values this test replaces, and the table of each operation's permissions is written from them.
+        $contract['paths'] = [];
 
         $client = $this->app->make(ClientGenerator::class)->files($contract);
 
@@ -117,7 +121,8 @@ final class ClientGeneratorTest extends TestCase
 
     public function test_a_client_is_written_from_a_contract_the_code_generates(): void
     {
-        $contract = ContractFiles::decode(ContractFiles::encode($this->app->make(ContractGenerator::class)->generate(SampleSketches::register($this->app), SampleSketches::frame())));
+        $routes = SampleSketches::register($this->app);
+        $contract = ContractFiles::decode(ContractFiles::encode($this->app->make(ContractGenerator::class)->generate($routes, SampleSketches::frame())));
 
         $client = $this->app->make(ClientGenerator::class)->files($contract);
 

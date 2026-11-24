@@ -40,7 +40,7 @@ final class NoKeyYetTest extends IntegrationKeysTestCase
         }
         $this->assertSame([...$notYetServed, ...$byHand], array_values(array_filter([...$notYetServed, ...$byHand], static fn (string $operationId): bool => isset($routes[$operationId]))), 'Every row names an operation the server serves.');
         $permissions = array_values(array_unique(array_map(static fn (Route $route): string => (string) $operations->read($route)->permission?->value, $routes)));
-        $maker = $this->admin(apart: [Permission::SystemGlobalAdmin]);
+        $maker = $this->admin([Permission::SystemGlobalAdmin]);
         $key = $this->withKey($this->makeKey($maker['headers'], $permissions, ['expiresAt' => now()->addDay()->utc()->format('Y-m-d\TH:i:s\Z')])['key']);
         $written = DB::table('audit_entries')->count();
 

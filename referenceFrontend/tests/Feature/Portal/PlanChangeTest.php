@@ -190,14 +190,14 @@ final class PlanChangeTest extends PortalTestCase
     public function test_the_review_of_a_move_up_says_what_is_paid_today_with_its_two_lines_and_writes_nothing(): void
     {
         $this->signInAsMember([], [self::membershipAnswer('good')]);
-        $this->api->answer('POST', self::api().'/planChangePreviews', 200, self::preview(true));
+        $this->api->answer('POST', self::api().'/planChanges/preview', 200, self::preview(true));
 
         $page = $this->get('/portal/membership/plan/'.A::id('family'));
 
         self::assertPortalPage($page);
         $page->assertSeeInOrder(['Review', 'Sample plan to Family', 'You pay $8.00 today.', 'Unused days of Sample plan, 20 of 30 days', '-$16.67', 'Family, 20 of 30 days', '$24.67',
             'Total, tax included', '$8.00', 'The next renewal is on '.MembershipWords::day(self::day('+21 days')).', at $40.00 before tax.', 'Confirm', 'Cancel']);
-        $this->assertSame(['planId' => A::id('family')], $this->api->callsTo('POST', self::api().'/planChangePreviews')[0]['body']);
+        $this->assertSame(['planId' => A::id('family')], $this->api->callsTo('POST', self::api().'/planChanges/preview')[0]['body']);
         $this->assertSame([], $this->api->callsTo('POST', self::api().'/planChanges'), 'Opening the review changes nothing.');
         $this->assertMatchesRegularExpression('#name="effectiveOn" value="'.self::day('+0 days').'"#', (string) $page->getContent());
         $page->assertSee('name="shownTotal" value="800 USD"', false);
@@ -207,7 +207,7 @@ final class PlanChangeTest extends PortalTestCase
     public function test_the_review_with_credit_shows_it_below_the_total_and_confirm_carries_what_is_due(): void
     {
         $this->signInAsMember([], [self::membershipAnswer('good')]);
-        $this->api->answer('POST', self::api().'/planChangePreviews', 200, ['creditApplied' => self::money(300), 'amountDue' => self::money(500)] + self::preview(true));
+        $this->api->answer('POST', self::api().'/planChanges/preview', 200, ['creditApplied' => self::money(300), 'amountDue' => self::money(500)] + self::preview(true));
 
         $this->get('/portal/membership/plan/'.A::id('family'))->assertSeeInOrder(['You pay $5.00 today.', 'Total, tax included', '$8.00', 'Credit', '−$3.00', 'You pay', '$5.00', 'name="shownTotal" value="500 USD"'], false);
     }
@@ -215,7 +215,7 @@ final class PlanChangeTest extends PortalTestCase
     public function test_the_review_of_a_plan_of_the_same_price_says_nothing_is_charged(): void
     {
         $this->signInAsMember([], [self::membershipAnswer('good')]);
-        $this->api->answer('POST', self::api().'/planChangePreviews', 200, self::preview(false));
+        $this->api->answer('POST', self::api().'/planChanges/preview', 200, self::preview(false));
 
         $this->get('/portal/membership/plan/'.A::id('family'))->assertOk()
             ->assertSeeText('Your plan changes today. Nothing is charged.')->assertDontSee('Charged to your saved card');
@@ -224,7 +224,7 @@ final class PlanChangeTest extends PortalTestCase
     public function test_the_review_of_a_change_the_api_holds_for_the_end_of_a_free_term_says_its_day_and_nothing_due_with_no_line(): void
     {
         $this->signInAsMember([], [self::membershipAnswer('good')]);
-        $this->api->answer('POST', self::api().'/planChangePreviews', 200, ['takesEffect' => 'termEnd', 'effectiveOn' => self::day('+21 days'), 'atTermEnd' => self::day('+21 days'),
+        $this->api->answer('POST', self::api().'/planChanges/preview', 200, ['takesEffect' => 'termEnd', 'effectiveOn' => self::day('+21 days'), 'atTermEnd' => self::day('+21 days'),
             'price' => ['lines' => [], 'beforeTax' => self::money(0), 'tax' => self::money(0), 'total' => self::money(0)], 'amountDue' => self::money(0)] + self::preview(true));
 
         $page = $this->get('/portal/membership/plan/'.A::id('family'))->assertOk();
@@ -237,8 +237,8 @@ final class PlanChangeTest extends PortalTestCase
     public function test_a_review_the_api_refuses_shows_its_words_and_no_confirm(): void
     {
         $this->signInAsMember([], [self::membershipAnswer('good')]);
-        $this->api->answer('POST', self::api().'/planChangePreviews', 409, A::refusal('stillDependedOn', 'That plan covers 1 and this membership covers 3 people.'));
-        $this->api->answer('POST', self::api().'/planChangePreviews', 403, A::refusal('permissionMissing', 'You do not have permission to do that.'));
+        $this->api->answer('POST', self::api().'/planChanges/preview', 409, A::refusal('stillDependedOn', 'That plan covers 1 and this membership covers 3 people.'));
+        $this->api->answer('POST', self::api().'/planChanges/preview', 403, A::refusal('permissionMissing', 'You do not have permission to do that.'));
 
         $this->get('/portal/membership/plan/'.A::id('family'))->assertOk()->assertSeeText('That plan covers 1 and this membership covers 3 people.')->assertDontSee('data-testid="confirmPlanForm"', false);
         $this->signInAsMember([], [self::membershipAnswer('good')]);
@@ -291,7 +291,7 @@ final class PlanChangeTest extends PortalTestCase
     {
         $this->signInAsMember([], [self::membershipAnswer('good')]);
         $this->api->answer('POST', self::api().'/planChanges', 409, A::refusal('priceChanged', 'This costs $9.00. Check the amount and try again.'));
-        $this->api->answer('POST', self::api().'/planChangePreviews', 200, self::preview(true));
+        $this->api->answer('POST', self::api().'/planChanges/preview', 200, self::preview(true));
         $send = ['idempotencyKey' => str_repeat('ef', 16), 'planId' => A::id('family'), 'effectiveOn' => self::day('+0 days')];
         $review = 'http://localhost/portal/membership/plan/'.A::id('family');
 
@@ -300,6 +300,6 @@ final class PlanChangeTest extends PortalTestCase
 
         $this->post('/portal/memberships/'.A::id(self::MEMBERSHIP).'/planChanges', ['etag' => '"rTestTag"', ...$send, 'shownTotal' => '800 USD'])->assertRedirect($review);
         $this->get($review)->assertOk()->assertSeeInOrder(['data-code="priceChanged"', 'This costs $9.00. Check the amount and try again.', 'name="shownTotal" value="800 USD"', 'Confirm'], false);
-        $this->assertCount(1, $this->api->callsTo('POST', self::api().'/planChangePreviews'), 'The review is drawn again from a fresh preview.');
+        $this->assertCount(1, $this->api->callsTo('POST', self::api().'/planChanges/preview'), 'The review is drawn again from a fresh preview.');
     }
 }

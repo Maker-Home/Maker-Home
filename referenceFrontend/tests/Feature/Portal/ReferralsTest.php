@@ -20,8 +20,8 @@ use Tests\Support\InPlace;
  */
 final class ReferralsTest extends PortalTestCase
 {
-    /** The permission a member in good standing is given for their own referrals. */
-    private const string OWN = 'members.referral.own';
+    /** The permissions good standing gives a member for their own referrals and their own link, as the read of who is calling lists them. */
+    private const array OWN = ['members.personReferral.mine.view', 'members.referralCode.mine.edit'];
 
     /** A sample code, as the server writes one. */
     private const string CODE = 'K7M2Q9XR';
@@ -35,12 +35,13 @@ final class ReferralsTest extends PortalTestCase
      * @param  bool  $on  Whether the organization offers referrals.
      * @param  array<string, mixed>  $fields  Fields of their record in place of the defaults.
      * @param  list<string>  $permissions  What the read of who is calling says they hold.
+     * @param  bool  $member  Whether the read of who is calling says they are a member in good standing.
      */
-    private function signIn(bool $on, array $fields = [], array $permissions = [self::OWN]): void
+    private function signIn(bool $on, array $fields = [], array $permissions = self::OWN, bool $member = true): void
     {
         // Answered first, before the one the sign-in scripts, so that the page's one read of it is this.
         $this->api->answer('GET', '/api/v1/organization', 200, ['referralsOn' => $on] + A::organization());
-        $this->signInAsMember(['referralCode' => null, 'referrals' => ['pending' => 0, 'rewarded' => 0, 'noReward' => 0], 'referredBy' => null, ...$fields], permissions: $permissions);
+        $this->signInAsMember(['referralCode' => null, 'referrals' => ['pending' => 0, 'rewarded' => 0, 'noReward' => 0], 'referredBy' => null, ...$fields], permissions: $permissions, token: ['member' => $member]);
     }
 
     /**
@@ -99,7 +100,7 @@ final class ReferralsTest extends PortalTestCase
 
     public function test_without_the_permission_the_entry_and_get_my_link_are_drawn_disabled_and_nothing_is_read(): void
     {
-        $this->signIn(true, permissions: []);
+        $this->signIn(true, permissions: [], member: false);
 
         $page = $this->get('/portal/referrals');
 

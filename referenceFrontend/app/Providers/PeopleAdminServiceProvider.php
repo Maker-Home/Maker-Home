@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\ApiClient\Metric;
-use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\People\PeopleList;
 use App\Support\Admin\AdminMenu;
 use App\Support\Admin\AdminMenuEntry;
@@ -42,20 +41,20 @@ final class PeopleAdminServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('People', 'admin.people.index', 5, PermissionKey::MembersPersonList))->in(AdminMenuGroup::Alone));
+            $menu->add((new AdminMenuEntry('People', 'admin.people.index', 5, 'listPeople'))->in(AdminMenuGroup::Alone));
         });
         $this->callAfterResolving(ListRegistry::class, static function (ListRegistry $lists): void {
             $lists->add(PeopleList::declaration());
         });
         $this->callAfterResolving(HomeShortcuts::class, static function (HomeShortcuts $shortcuts): void {
-            $shortcuts->add(new HomeShortcut('Find a person', 'admin.people.index', 10, PermissionKey::MembersPersonList, 'search'));
-            $shortcuts->add(new HomeShortcut('Add a person', 'admin.people.create', 20, PermissionKey::MembersPersonCreate, 'user', modal: true));
+            $shortcuts->add(new HomeShortcut('Find a person', 'admin.people.index', 10, 'listPeople', 'search'));
+            $shortcuts->add(new HomeShortcut('Add a person', 'admin.people.create', 20, 'createPerson', 'user', modal: true));
         });
         $this->callAfterResolving(HomeNumbers::class, static function (HomeNumbers $numbers): void {
             $numbers->add(new HomeNumber(
                 'membersInGoodStanding',
                 10,
-                [PermissionKey::MembersMembershipList],
+                ['listMemberships'],
                 'membersInGrace',
                 static fn (Metric $grace): string => self::inGrace($grace),
                 'admin.people.index',

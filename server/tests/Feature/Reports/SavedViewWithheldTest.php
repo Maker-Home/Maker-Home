@@ -25,7 +25,7 @@ final class SavedViewWithheldTest extends ReportsTestCase
 {
     public function test_a_filter_its_maker_is_no_longer_given_keeps_its_value_and_one_sent_on_it_is_refused(): void
     {
-        $sample = new SampleReport('withheld'.substr($this->ids->next()->value, 0, 12), ReportPeriodType::Day, false, Permission::MembersPersonList, static fn (ReportQuery $query): array => [], colourFilters: VisibilityClass::Age);
+        $sample = new SampleReport('withheld'.substr($this->ids->next()->value, 0, 12), ReportPeriodType::Day, false, Permission::MembersPersonListView, static fn (ReportQuery $query): array => [], colourFilters: VisibilityClass::Age);
         $this->app->make(ReportDefinitions::class)->add(static fn (): SampleReport => $sample);
         [$maker, $as] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView]);
         $this->give($maker, [Permission::MembersDateOfBirthView]);

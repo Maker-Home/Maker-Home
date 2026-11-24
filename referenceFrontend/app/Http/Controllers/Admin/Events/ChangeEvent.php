@@ -12,7 +12,6 @@ use App\ApiClient\EventRange;
 use App\ApiClient\EventRegistration;
 use App\ApiClient\EventState;
 use App\ApiClient\Omitted;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\ApiClient\RefusalError;
@@ -113,7 +112,7 @@ final readonly class ChangeEvent
      * @param  RefusalsForPeople  $refusals  A refusal of a later call as a person reads it.
      * @param  FileUploads  $uploads  The one reader of the picture chosen.
      * @param  EventTaxClasses  $taxClasses  The tax class of the event's own lines.
-     * @param  CurrentPerson  $person  Whether the person may manage events, and set the pay.
+     * @param  CurrentPerson  $person  Whether the person may call `changeEvent`, and `setEventPayArrangement`.
      */
     public function __construct(
         private ApiClient $api,
@@ -138,7 +137,7 @@ final readonly class ChangeEvent
         $page = $this->urls->route('admin.events.show', ['eventId' => $eventId]);
         $form = $this->urls->route('admin.events.edit', ['eventId' => $eventId]);
         $input = new EventInput($request, $this->time);
-        $manages = $this->person->holds(PermissionKey::EventsEventManage);
+        $manages = $this->person->mayCall('changeEvent');
         // The picture is read first, which takes its file out of the request, so nothing flashed carries it.
         $picture = EventPictureInput::of($request, true, $this->uploads);
         $rows = $this->outcome->rowsChanged($request, self::FORM, $form);
@@ -408,7 +407,7 @@ final readonly class ChangeEvent
     private function payToSet(Request $request, EventInput $input, bool $general): PayArrangementInput|Refusal|null
     {
         $range = $input->range();
-        if (! PayArrangementInput::sent($request) || ! $this->person->holds(PermissionKey::MoneyPayArrangementSet)
+        if (! PayArrangementInput::sent($request) || ! $this->person->mayCall('setEventPayArrangement')
             || ! $input->drawnForAClass() || $general
             || ($range instanceof EventRange && $range !== EventRange::ThisEvent)) {
             return null;

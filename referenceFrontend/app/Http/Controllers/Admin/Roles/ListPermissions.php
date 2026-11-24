@@ -4,44 +4,48 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Roles;
 
-use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
-use App\Support\Admin\FormInput;
+use App\Services\Admin\PermissionCatalogue;
+use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
-use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\HtmlString;
 
 /**
- * `GET /admin/roles/permissions`: the catalogue of permissions, a page at a time (docs/design.md PRM-1,
- * PRM-2, PRM-8): each with its area, its level or that it stands apart, what it means, and a link to who
- * holds it.
+ * `GET /admin/roles/permissions`: the catalogue of permissions (docs/design.md PRM-1, PRM-8), whole, in the
+ * permissions component read only: a neutral mark where a permission is, Advanced shown, and at the right
+ * of each opened permission a link, "Who has it", to who holds it.
  */
 final readonly class ListPermissions
 {
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  PermissionCatalogue  $catalogue  The grid.
      * @param  AdminAnswers  $answers  The page when the API refuses.
      * @param  Factory  $views  Blade.
+     * @param  UrlGenerator  $urls  The page of who holds each permission.
      */
     public function __construct(
-        private ApiClient $api,
+        private PermissionCatalogue $catalogue,
         private AdminAnswers $answers,
         private Factory $views,
+        private UrlGenerator $urls,
     ) {}
 
     /**
      * The page.
-     *
-     * @param  Request  $request  The request, with the list's cursor in its query.
      */
-    public function __invoke(Request $request): Response
+    public function __invoke(): Response
     {
-        $permissions = $this->api->listPermissions(FormInput::query($request, 'cursor'));
-        if ($permissions instanceof Refusal) {
-            return $this->answers->refusedPage($permissions, 'listPermissions', 'Permissions');
+        $grid = $this->catalogue->grid();
+        if ($grid instanceof Refusal) {
+            return $this->answers->refusedPage($grid, 'listPermissions', 'Permissions');
+        }
+        $aside = [];
+        foreach ($grid->keys() as $key) {
+            $aside[$key] = new HtmlString('<a href="'.e($this->urls->route('admin.roles.holders', ['permissionKey' => $key])).'" data-testid="whoHasIt">Who has it</a>');
         }
 
-        return new Response($this->views->make('admin.roles.permissions', ['permissions' => $permissions])->render());
+        return new Response($this->views->make('admin.roles.permissions', ['grid' => $grid, 'aside' => $aside])->render());
     }
 }

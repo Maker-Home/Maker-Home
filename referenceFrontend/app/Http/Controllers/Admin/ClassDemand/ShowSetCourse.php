@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\ClassDemand;
 
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\Events\EventChoices;
@@ -46,7 +45,7 @@ final readonly class ShowSetCourse
      */
     public function __invoke(string $classRequestId): Response
     {
-        $unopened = $this->pages->unlessRoleGives(PermissionKey::EventsClassRequestManage, self::TITLE);
+        $unopened = $this->pages->unlessRoleGives('changeClassRequest', self::TITLE);
         if ($unopened !== null) {
             return $unopened;
         }

@@ -88,7 +88,7 @@ final class VotingRollReportTest extends ReportsTestCase
         $long = $this->member([[-400, 20]]);
         $short = $this->member([[-100, 20]]);
         $lapsedSince = $this->member([[-400, -40]]);
-        [, $admin] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersMembershipView, Permission::MembersReferralView]);
+        [, $admin] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersMembershipView, Permission::MembersReferralView, Permission::MembersPersonView]);
         $on = $this->fixture->day(-10);
 
         $sixMonths = $this->rowsOf($this->callOperation('POST', '/api/v1/reports/votingRoll/runs', ['on' => $on], $admin));

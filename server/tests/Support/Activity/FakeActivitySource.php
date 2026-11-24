@@ -26,13 +26,13 @@ final class FakeActivitySource implements ActivitySource
 
     /**
      * @param  ActivityType  $type  The type it gives.
-     * @param  Permission  $permission  The permission that shows it.
+     * @param  list<Permission>  $permissions  The permissions that show it, as a real source names them: the every-record key first, and its mine twin where it has one.
      * @param  bool  $asksReauthentication  Whether it asks a recent reauthentication.
      * @param  array<int, list<ActivityLine>>  $lines  The lines of each person, by the person's row key, newest first.
      */
     public function __construct(
         private ActivityType $type,
-        private Permission $permission,
+        private array $permissions,
         private bool $asksReauthentication = false,
         private array $lines = [],
     ) {}
@@ -60,12 +60,14 @@ final class FakeActivitySource implements ActivitySource
     }
 
     /**
-     * The permission it was made with.
+     * The permissions it was made with.
+     *
+     * @return list<Permission>
      */
     #[\Override]
-    public function permission(): Permission
+    public function permissions(): array
     {
-        return $this->permission;
+        return $this->permissions;
     }
 
     /**

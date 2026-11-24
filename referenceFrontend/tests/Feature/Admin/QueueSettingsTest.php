@@ -37,7 +37,7 @@ final class QueueSettingsTest extends AdminTestCase
 
     public function test_a_manager_is_offered_every_queues_settings_from_the_menu_and_no_queue_the_server_does_not_declare(): void
     {
-        $this->holding(PermissionKey::SystemQueueManage);
+        $this->holding(PermissionKey::SystemQueueEdit, PermissionKey::SystemQueueView);
         foreach (self::queueKeys() as $key) {
             if ($key === self::UNDECLARED) {
                 $this->api->answer('GET', '/api/v1/queues/'.$key, 404, self::refusal('notFound', 'There is no such queue.'));
@@ -61,7 +61,7 @@ final class QueueSettingsTest extends AdminTestCase
 
     public function test_a_posting_the_frontend_does_not_know_is_listed_as_its_text(): void
     {
-        $this->holding(PermissionKey::SystemQueueManage);
+        $this->holding(PermissionKey::SystemQueueEdit, PermissionKey::SystemQueueView);
         foreach (self::queueKeys() as $key) {
             if ('/api/v1/queues/'.$key !== self::QUEUE) {
                 $this->api->answer('GET', '/api/v1/queues/'.$key, 200, self::queue([], 'none', [], $key));
@@ -91,7 +91,7 @@ final class QueueSettingsTest extends AdminTestCase
 
     public function test_a_person_who_may_not_manage_queues_is_not_offered_them(): void
     {
-        $this->holding(PermissionKey::SystemQueueWork);
+        $this->holding(PermissionKey::SystemQueueItemMineEdit, PermissionKey::SystemQueueItemMineRelease, PermissionKey::SystemQueueItemMineTake, PermissionKey::SystemQueueItemMineView);
         $this->api->answer('GET', '/api/v1/queues/securityEvents/items', 200, self::page([]));
 
         $this->get('/admin/queues/securityEvents')->assertOk()->assertDontSee('href="http://localhost/admin/queues/securityEvents/settings"', false)
@@ -100,7 +100,7 @@ final class QueueSettingsTest extends AdminTestCase
 
     public function test_a_queues_settings_show_its_roles_ticked_and_where_it_posts_and_are_linked_from_the_queue(): void
     {
-        $this->holding(PermissionKey::SystemQueueEdit, PermissionKey::SystemQueueView, PermissionKey::SystemQueueWork, PermissionKey::SystemRoleView, PermissionKey::SystemRoleMineView);
+        $this->holding(PermissionKey::SystemQueueEdit, PermissionKey::SystemQueueView, PermissionKey::SystemQueueItemMineEdit, PermissionKey::SystemQueueItemMineRelease, PermissionKey::SystemQueueItemMineTake, PermissionKey::SystemQueueItemMineView, PermissionKey::SystemRoleView, PermissionKey::SystemRoleMineView);
         $this->api->answer('GET', '/api/v1/queues/securityEvents/items', 200, self::page([]));
         $this->api->answer('GET', self::QUEUE, 200, self::queue([self::BOARD], 'dailySummary', [['pluginId' => self::PLUGIN, 'place' => 'adminAlerts']]));
         $this->api->answer('GET', '/api/v1/roles', 200, self::page([self::role(self::HELPERS, 'Helpers'), self::role(self::BOARD, 'Board')]));
@@ -121,7 +121,7 @@ final class QueueSettingsTest extends AdminTestCase
 
     public function test_saving_sends_the_roles_ticked_and_the_posting_whole_and_says_so(): void
     {
-        $this->holding(PermissionKey::SystemQueueManage);
+        $this->holding(PermissionKey::SystemQueueEdit, PermissionKey::SystemQueueView);
         $this->api->answer('PATCH', self::QUEUE, 200, self::queue([self::HELPERS, self::BOARD], 'eachItem', []));
 
         $this->post('/admin/queues/securityEvents/settings', ['etag' => self::TAG,
@@ -145,7 +145,7 @@ final class QueueSettingsTest extends AdminTestCase
 
     public function test_with_script_off_remove_saves_nothing_and_draws_the_channels_left_with_add_under_them(): void
     {
-        $this->holding(PermissionKey::SystemQueueManage);
+        $this->holding(PermissionKey::SystemQueueEdit, PermissionKey::SystemQueueView);
         $this->api->always('GET', self::QUEUE, 200, self::queue([self::BOARD], 'eachItem', [['pluginId' => self::PLUGIN, 'place' => 'adminAlerts'], ['pluginId' => self::PLUGIN, 'place' => 'second place']]));
 
         $this->post('/admin/queues/securityEvents/settings', ['etag' => self::TAG, 'roleIds' => [self::BOARD], 'mode' => 'eachItem',
@@ -162,7 +162,7 @@ final class QueueSettingsTest extends AdminTestCase
 
     public function test_no_role_ticked_is_first_confirmed_naming_the_queue_and_then_takes_it_from_every_role(): void
     {
-        $this->holding(PermissionKey::SystemQueueManage);
+        $this->holding(PermissionKey::SystemQueueEdit, PermissionKey::SystemQueueView);
         $this->api->answer('PATCH', self::QUEUE, 200, self::queue([], 'none', []));
         $drawn = ['roleIds' => [self::BOARD], 'mode' => 'none'];
 
@@ -188,7 +188,7 @@ final class QueueSettingsTest extends AdminTestCase
 
     public function test_a_queues_settings_open_in_the_modal_and_giving_it_to_no_role_is_asked_in_the_same_modal(): void
     {
-        $this->holding(PermissionKey::SystemQueueManage);
+        $this->holding(PermissionKey::SystemQueueEdit, PermissionKey::SystemQueueView);
         $this->api->always('GET', self::QUEUE, 200, self::queue([self::BOARD], 'none', []));
         $this->api->answer('PATCH', self::QUEUE, 200, self::queue([], 'none', []));
         $fromModal = [AnswerModal::HEADER => '1'];
@@ -209,7 +209,7 @@ final class QueueSettingsTest extends AdminTestCase
 
     public function test_a_save_in_the_modal_closes_into_the_page_it_was_opened_from_redrawn(): void
     {
-        $this->holding(PermissionKey::SystemQueueEdit, PermissionKey::SystemQueueView, PermissionKey::SystemQueueWork);
+        $this->holding(PermissionKey::SystemQueueEdit, PermissionKey::SystemQueueView, PermissionKey::SystemQueueItemMineEdit, PermissionKey::SystemQueueItemMineRelease, PermissionKey::SystemQueueItemMineTake, PermissionKey::SystemQueueItemMineView);
         foreach (self::queueKeys() as $key) {
             $this->api->answer('GET', '/api/v1/queues/'.$key, 200, self::queue([self::BOARD], 'none', [], $key));
         }
@@ -233,7 +233,7 @@ final class QueueSettingsTest extends AdminTestCase
 
     public function test_a_queue_given_to_no_role_says_nobody_sees_its_items_on_its_settings_and_in_the_list(): void
     {
-        $this->holding(PermissionKey::SystemQueueManage);
+        $this->holding(PermissionKey::SystemQueueEdit, PermissionKey::SystemQueueView);
         foreach (self::queueKeys() as $key) {
             $this->api->answer('GET', '/api/v1/queues/'.$key, 200, self::queue('/api/v1/queues/'.$key === self::QUEUE ? [] : [self::BOARD], 'none', [], $key));
         }
@@ -249,7 +249,7 @@ final class QueueSettingsTest extends AdminTestCase
 
     public function test_only_a_transport_that_carries_chat_to_a_shared_place_is_offered(): void
     {
-        $this->holding(PermissionKey::SystemQueueEdit, PermissionKey::SystemQueueView, PermissionKey::SystemPluginFaultView, PermissionKey::SystemPluginSettingView);
+        $this->holding(PermissionKey::SystemQueueEdit, PermissionKey::SystemQueueView, PermissionKey::SystemPluginView, PermissionKey::SystemPluginFaultView, PermissionKey::SystemPluginSettingView);
         $this->api->answer('GET', self::QUEUE, 200, self::queue([self::BOARD], 'none', []));
         $this->api->answer('GET', '/api/v1/plugins', 200, self::page([
             self::transport(self::PLUGIN, 'Sample chat', ['carriesChat', 'toSharedPlace']),
@@ -283,7 +283,7 @@ final class QueueSettingsTest extends AdminTestCase
 
     public function test_a_refused_place_below_an_emptied_row_is_marked_on_the_row_it_was_typed_in(): void
     {
-        $this->holding(PermissionKey::SystemQueueManage);
+        $this->holding(PermissionKey::SystemQueueEdit, PermissionKey::SystemQueueView);
         $this->api->answer('PATCH', self::QUEUE, 422, self::refusal('unknownReference', 'A shared place must be at a transport that posts to one.', ['posting.sharedPlaces.0.pluginId' => 'This transport does not post to a shared place.']));
         $this->api->answer('GET', self::QUEUE, 200, self::queue([self::BOARD], 'eachItem', [['pluginId' => self::PLUGIN, 'place' => 'adminAlerts']]));
 
@@ -361,8 +361,6 @@ final class QueueSettingsTest extends AdminTestCase
      */
     private static function role(string $id, string $name): array
     {
-        $levels = array_fill_keys(['members', 'money', 'events', 'certifications', 'access', 'messages', 'reports', 'system'], 'none');
-
-        return ['id' => $id, 'etag' => '"rda1baf52d936d2cac1c87fb912d61cdc"', 'name' => $name, 'levels' => $levels, 'permissionsApart' => [], 'needsCertifications' => [], 'createdAt' => self::at('-10 days'), 'updatedAt' => self::at('-9 days')];
+        return ['id' => $id, 'etag' => '"rda1baf52d936d2cac1c87fb912d61cdc"', 'name' => $name, 'permissions' => [], 'needsCertifications' => [], 'createdAt' => self::at('-10 days'), 'updatedAt' => self::at('-9 days')];
     }
 }

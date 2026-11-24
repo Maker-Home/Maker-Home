@@ -6,7 +6,6 @@ namespace Tests\Feature\Permissions;
 
 use App\Contracts\People\PersonMerger;
 use App\Contracts\Permissions\SystemAdmins;
-use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Models\People\Person;
 use App\Models\Permissions\Role;
@@ -16,7 +15,6 @@ use App\Services\Permissions\RoleHoldings;
 use App\Services\Permissions\RoleService;
 use App\Support\ActedBy;
 use App\Support\Audit\RecordGone;
-use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\RoleDefinition;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
@@ -38,7 +36,7 @@ final class RolesLockTest extends PermissionsTestCase
     {
         $admin = $this->admin();
         $person = $this->person();
-        $role = $this->role(['events' => 'view']);
+        $role = $this->role([Permission::EventsEventView]);
         $grant = $this->give($person, $this->role());
         $merged = $this->person();
         $this->crossing();
@@ -46,12 +44,12 @@ final class RolesLockTest extends PermissionsTestCase
         $grants = $this->app->make(RoleGrantService::class);
         $other = $this->otherConnection();
         $other->prepare('SELECT pg_advisory_lock(hashtextextended(?, 0))')->execute([RoleService::LOCK]);
-        $before = [DB::table('roles')->count(), DB::table('role_grants')->count(), DB::table('role_permissions_apart')->count()];
+        $before = [DB::table('roles')->count(), DB::table('role_grants')->count(), DB::table('role_permissions')->count()];
 
         try {
             $changes = [
-                'create' => fn (): Role|Refusal => $roles->createAs(new RoleDefinition('Waiting '.$this->ids->next()->value, AreaLevels::everywhere(Level::None), []), ActedBy::person($admin)),
-                'change' => fn (): Role|Refusal => $roles->change($role, 'Waiting', null, null, ActedBy::person($admin)),
+                'create' => fn (): Role|Refusal => $roles->createAs(new RoleDefinition('Waiting '.$this->ids->next()->value, []), ActedBy::person($admin)),
+                'change' => fn (): Role|Refusal => $roles->change($role, 'Waiting', null, ActedBy::person($admin)),
                 'retire' => fn (): true|Refusal => $roles->retire($role, ActedBy::person($admin)),
                 'give' => fn (): RoleGrant|Refusal => $grants->give($this->person(), $role, null, ActedBy::person($admin)),
                 'changeEnd' => fn (): RoleGrant|Refusal => $grants->changeEnd($grant, CarbonImmutable::now()->addDay(), ActedBy::person($admin)),
@@ -71,7 +69,7 @@ final class RolesLockTest extends PermissionsTestCase
             $other->exec('SELECT pg_advisory_unlock_all()');
         }
 
-        $this->assertSame($before, [DB::table('roles')->count(), DB::table('role_grants')->count(), DB::table('role_permissions_apart')->count()]);
+        $this->assertSame($before, [DB::table('roles')->count(), DB::table('role_grants')->count(), DB::table('role_permissions')->count()]);
         $this->assertNull($grant->fresh()?->ends_at);
         $this->assertNull($merged->fresh()?->merged_into_person_id);
     }
@@ -106,7 +104,7 @@ final class RolesLockTest extends PermissionsTestCase
         $first = $this->admin();
         $this->withOnlyAdmin($first, function () use ($first): void {
             $second = $this->person();
-            $own = $this->role([], [Permission::SystemGlobalAdmin]);
+            $own = $this->role([Permission::SystemGlobalAdmin]);
             $this->give($second, $own);
             $actor = $this->limitedAdmin();
             $firstGrant = $this->lastingGrantOf($first);
@@ -120,7 +118,7 @@ final class RolesLockTest extends PermissionsTestCase
             $this->assertSame('lastSystemAdmin', $changed->code->value);
 
             $this->crossing();
-            $retitled = $this->asSomeone(fn (): Role|Refusal => $this->app->make(RoleService::class)->change($own, null, null, [], ActedBy::person($actor)));
+            $retitled = $this->asSomeone(fn (): Role|Refusal => $this->app->make(RoleService::class)->change($own, null, [], ActedBy::person($actor)));
             $this->assertInstanceOf(Refusal::class, $retitled);
             $this->assertSame('lastSystemAdmin', $retitled->code->value);
             $this->assertSame([$second->id], $this->app->make(RoleHoldings::class)->lastingSystemAdmins());
@@ -131,7 +129,7 @@ final class RolesLockTest extends PermissionsTestCase
     {
         $actor = $this->limitedAdmin();
         $person = $this->person();
-        $grant = $this->give($person, $this->role(['events' => 'view']), CarbonImmutable::now()->addDays(3));
+        $grant = $this->give($person, $this->role([Permission::EventsEventView]), CarbonImmutable::now()->addDays(3));
         $this->crossing(function () use ($grant, $actor): void {
             $this->assertTrue($this->app->make(RoleGrantService::class)->end($grant, ActedBy::person($actor)));
         });
@@ -148,7 +146,7 @@ final class RolesLockTest extends PermissionsTestCase
     {
         $actor = $this->limitedAdmin();
         $person = $this->person();
-        $role = $this->role(['members' => 'view']);
+        $role = $this->role([Permission::MembersPersonView, Permission::MembersPersonListView]);
         $found = $this->app->make(RoleService::class)->find($role->public_id);
         $this->assertInstanceOf(Role::class, $found);
         $this->crossing(function () use ($role, $actor): void {
@@ -165,19 +163,17 @@ final class RolesLockTest extends PermissionsTestCase
     public function test_a_role_changed_while_a_change_waited_is_changed_as_stored(): void
     {
         $actor = $this->limitedAdmin();
-        $role = $this->role(['events' => 'view']);
+        $role = $this->role([Permission::EventsEventView]);
         $this->crossing(function () use ($role, $actor): void {
-            $this->assertInstanceOf(Role::class, $this->app->make(RoleService::class)->change($role, null, $this->levels(['events' => 'edit']), null, ActedBy::person($actor)));
+            $this->assertInstanceOf(Role::class, $this->app->make(RoleService::class)->change($role, null, [Permission::EventsEventView, Permission::EventsEventEdit], ActedBy::person($actor)));
         });
 
-        $changed = $this->asSomeone(fn (): Role|Refusal => $this->app->make(RoleService::class)->change($role, null, $this->levels(['events' => 'manage']), null, ActedBy::person($actor)));
+        $changed = $this->asSomeone(fn (): Role|Refusal => $this->app->make(RoleService::class)->change($role, null, [Permission::EventsEventView, Permission::EventsEventEdit, Permission::EventsEventCancel], ActedBy::person($actor)));
 
         $this->assertInstanceOf(Role::class, $changed);
-        $this->assertSame('manage', $role->fresh()?->events_level);
-        $changes = json_decode((string) DB::table('audit_entries')->where('record_type', 'role')->where('record_public_id', $role->public_id)->orderByDesc('sequence')->value('changes'), true);
-        $this->assertIsArray($changes);
-        $events = array_values(array_filter($changes, static fn (array $change): bool => $change['field'] === 'eventsLevel'));
-        $this->assertSame([['edit', 'manage']], array_map(static fn (array $change): array => [$change['before'], $change['after']], $events), 'The trail\'s before is what was stored.');
+        $this->assertSame(['events.event.view', 'events.event.edit', 'events.event.cancel'], DB::table('role_permissions')->where('role_id', $role->id)->orderBy('id')->pluck('permission')->all(), 'The waiting change adds only what the stored list lacks.');
+        $made = DB::table('role_permissions')->where('role_id', $role->id)->pluck('public_id')->all();
+        $this->assertSame(3, DB::table('audit_entries')->where('record_type', 'rolePermission')->whereIn('record_public_id', $made)->where('action', 'created')->count(), 'Each permission is written once.');
     }
 
     public function test_a_give_to_a_person_merged_meanwhile_writes_nothing(): void
@@ -202,8 +198,8 @@ final class RolesLockTest extends PermissionsTestCase
         $removed = $this->limitedAdmin();
         $remover = $this->limitedAdmin();
         $person = $this->person();
-        $role = $this->role(['events' => 'view']);
-        $grant = $this->give($person, $this->role(['events' => 'edit']));
+        $role = $this->role([Permission::EventsEventView]);
+        $grant = $this->give($person, $this->role([Permission::EventsEventView, Permission::EventsEventEdit]));
         $removedGrant = $this->stored(RoleGrant::class)->where('person_id', $removed->id)->firstOrFail();
         $this->crossing(function () use ($removedGrant, $remover): void {
             $this->assertTrue($this->app->make(RoleGrantService::class)->end($removedGrant, ActedBy::person($remover)));
@@ -216,8 +212,8 @@ final class RolesLockTest extends PermissionsTestCase
             'give' => $this->asSomeone(fn (): RoleGrant|Refusal => $grants->give($this->person(), $role, null, ActedBy::person($removed))),
             'changeEnd' => $this->asSomeone(fn (): RoleGrant|Refusal => $grants->changeEnd($grant, CarbonImmutable::now()->addDay(), ActedBy::person($removed))),
             'end' => $this->asSomeone(fn (): true|Refusal => $grants->end($grant, ActedBy::person($removed))),
-            'create' => $this->asSomeone(fn (): Role|Refusal => $roles->createAs(new RoleDefinition('Late '.$this->ids->next()->value, AreaLevels::everywhere(Level::None), []), ActedBy::person($removed))),
-            'change' => $this->asSomeone(fn (): Role|Refusal => $roles->change($role, 'Late', null, null, ActedBy::person($removed))),
+            'create' => $this->asSomeone(fn (): Role|Refusal => $roles->createAs(new RoleDefinition('Late '.$this->ids->next()->value, []), ActedBy::person($removed))),
+            'change' => $this->asSomeone(fn (): Role|Refusal => $roles->change($role, 'Late', null, ActedBy::person($removed))),
             'retire' => $this->asSomeone(fn (): true|Refusal => $roles->retire($role, ActedBy::person($removed))),
         ];
 
@@ -237,26 +233,11 @@ final class RolesLockTest extends PermissionsTestCase
      */
     private function lastingGrantOf(Person $person): RoleGrant
     {
-        $roleKeys = DB::table('role_permissions_apart')->where('permission', Permission::SystemGlobalAdmin->value)->pluck('role_id')->all();
+        $roleKeys = DB::table('role_permissions')->where('permission', Permission::SystemGlobalAdmin->value)->pluck('role_id')->all();
         $grant = $this->app->make(RoleHoldings::class)->current()->where('person_id', $person->id)->whereIn('role_id', $roleKeys)->whereNull('ends_at')->first();
         $this->assertInstanceOf(RoleGrant::class, $grant);
 
         return $grant;
-    }
-
-    /**
-     * Levels for a role, every area not named at none.
-     *
-     * @param  array<string, string>  $named  Area value to level.
-     */
-    private function levels(array $named): AreaLevels
-    {
-        $all = [];
-        foreach (AreaLevels::everywhere(Level::None)->all() as $area => $none) {
-            $all[$area] = Level::from($named[$area] ?? $none->value);
-        }
-
-        return new AreaLevels($all);
     }
 
     /**

@@ -56,9 +56,9 @@ final class CalendarYoursTest extends RegistrationsTestCase
         $registration = $this->registrations->registered($registered, $member)->registrations[0];
 
         $this->callOperation('GET', '/api/v1/events/'.$open->public_id, headers: $as)->assertStatus(200)
-            ->assertJsonPath('yours', ['registration' => null, 'mayRegister' => true, 'missing' => null, 'toSign' => [], 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayTakeAttendance' => false, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'maySetLinks' => false]);
+            ->assertJsonPath('yours', ['registration' => null, 'mayRegister' => true, 'missing' => null, 'toSign' => [], 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayTakeAttendance' => false, 'maySubmitAttendance' => false, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'maySetLinks' => false]);
         $yours = $this->callOperation('GET', '/api/v1/events/'.$registered->public_id, headers: $as)->assertStatus(200);
-        $this->assertSame(['mayRegister' => false, 'missing' => null, 'toSign' => [], 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayTakeAttendance' => false, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'maySetLinks' => false], ApiTestCase::withoutTags(array_diff_key((array) $yours->json('yours'), ['registration' => true])));
+        $this->assertSame(['mayRegister' => false, 'missing' => null, 'toSign' => [], 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayTakeAttendance' => false, 'maySubmitAttendance' => false, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'maySetLinks' => false], ApiTestCase::withoutTags(array_diff_key((array) $yours->json('yours'), ['registration' => true])));
         $this->assertSame([$registration->public_id, 'awaitingPayment', true, CarbonImmutable::instance($this->at(10))->subHours(24)->format('Y-m-d\TH:i:s\Z'), [], [], null], [
             $yours->json('yours.registration.id'), $yours->json('yours.registration.state'), $yours->json('yours.registration.mayCancel'), $yours->json('yours.registration.fullRefundUntil'),
             $yours->json('yours.registration.restsOn'), $yours->json('yours.registration.heldUp'), $yours->json('yours.registration.noShow'),
@@ -249,7 +249,7 @@ final class CalendarYoursTest extends RegistrationsTestCase
 
     public function test_an_event_takes_its_terms_and_closing_moment_and_registering_keeps_to_them(): void
     {
-        [, $admin] = $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView]);
+        [, $admin] = $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView]);
         $this->settings->set(EventTermsSettings::CANCEL_HOURS_BEFORE, 48);
         $closes = CarbonImmutable::instance($this->at(6))->subDay();
         $course = $this->ground->membersCourse($this->money(0), 4);

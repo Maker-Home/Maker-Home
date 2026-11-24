@@ -32,10 +32,10 @@ final class RefuseIncomingWebhookTest extends IncomingWebhooksTestCase
         $this->workCalls($plugin->id);
         $this->assertSame(['failed', 'waiting'], array_map(static fn (\stdClass $row): string => $row->state, $this->rows($plugin)));
         $failed = $this->idOf($this->rows($plugin)[0]);
-        [$adminId, $as] = $this->person([Permission::SystemIncomingWebhookReplay, Permission::SystemIncomingWebhookRefuse, Permission::SystemPluginDisable, Permission::SystemPluginEnable, Permission::SystemPluginTest]);
+        [$adminId, $as] = $this->person([Permission::SystemIncomingWebhookReplay, Permission::SystemPluginDisable]);
         $this->permissions->reach($adminId, $failed);
         $this->permissions->reach($adminId, $plugin->id);
-        $this->callOperationFromRead('PUT', '/api/v1/plugins/'.$plugin->id->value.'/state', ['state' => 'off'], $as)
+        $this->callOperationFromRead('POST', '/api/v1/plugins/'.$plugin->id->value.'/disable', null, $as)
             ->assertStatus(409)->assertJsonPath('error.code', 'stillDependedOn');
 
         $response = $this->callOperation('POST', '/api/v1/incomingWebhooks/'.$failed->value.'/refuse', headers: $as);
@@ -47,7 +47,7 @@ final class RefuseIncomingWebhookTest extends IncomingWebhooksTestCase
         $this->assertSame(1, $this->workCalls($plugin->id), 'The job for its record is pushed.');
         $this->assertSame(['refused', 'processed'], array_map(static fn (\stdClass $row): string => $row->state, $this->rows($plugin)));
         $this->assertSame(['held'], $this->script->processed[$plugin->name()] ?? []);
-        $this->callOperationFromRead('PUT', '/api/v1/plugins/'.$plugin->id->value.'/state', ['state' => 'off'], $as)->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/plugins/'.$plugin->id->value.'/disable', null, $as)->assertStatus(200);
     }
 
     public function test_a_proven_call_given_up_keeps_a_body_larger_than_a_refused_call_keeps_and_is_replayed_and_processed(): void
@@ -58,7 +58,7 @@ final class RefuseIncomingWebhookTest extends IncomingWebhooksTestCase
         $this->signed($plugin, $data)->assertStatus(204);
         $this->workCalls($plugin->id);
         $id = $this->idOf($this->rows($plugin)[0]);
-        [$adminId, $as] = $this->person([Permission::SystemIncomingWebhookReplay, Permission::SystemIncomingWebhookRefuse, Permission::SystemIncomingWebhookView]);
+        [$adminId, $as] = $this->person([Permission::SystemIncomingWebhookReplay, Permission::SystemIncomingWebhookView]);
         $this->permissions->reach($adminId, $id);
 
         $this->callOperation('POST', '/api/v1/incomingWebhooks/'.$id->value.'/refuse', headers: $as)->assertStatus(200)->assertJsonPath('state', 'refused');
@@ -82,7 +82,7 @@ final class RefuseIncomingWebhookTest extends IncomingWebhooksTestCase
         $this->workCalls($plugin->id);
         $this->travelBack();
         $id = $this->idOf($this->rows($plugin)[0]);
-        [$adminId, $as] = $this->person([Permission::SystemIncomingWebhookReplay, Permission::SystemIncomingWebhookRefuse]);
+        [$adminId, $as] = $this->person([Permission::SystemIncomingWebhookReplay]);
         $this->permissions->reach($adminId, $id);
         $this->callOperation('POST', '/api/v1/incomingWebhooks/'.$id->value.'/refuse', headers: $as)->assertStatus(200);
         $rows = $this->app->make(IncomingWebhookRows::class);
@@ -109,7 +109,7 @@ final class RefuseIncomingWebhookTest extends IncomingWebhooksTestCase
         $this->placePlugin();
         $this->enable($plugin->name(), PluginState::Off);
         $id = $this->idOf($this->rows($plugin)[0]);
-        [$adminId, $as] = $this->person([Permission::SystemIncomingWebhookReplay, Permission::SystemIncomingWebhookRefuse]);
+        [$adminId, $as] = $this->person([Permission::SystemIncomingWebhookReplay]);
         $this->permissions->reach($adminId, $id);
 
         $response = $this->callOperation('POST', '/api/v1/incomingWebhooks/'.$id->value.'/refuse', headers: $as);
@@ -123,7 +123,7 @@ final class RefuseIncomingWebhookTest extends IncomingWebhooksTestCase
         $plugin = $this->receiver();
         $this->signed($plugin, ['record' => 'r2', 'id' => 'waiting'])->assertStatus(204);
         $waiting = $this->idOf($this->rows($plugin)[0]);
-        [$adminId, $as] = $this->person([Permission::SystemIncomingWebhookReplay, Permission::SystemIncomingWebhookRefuse]);
+        [$adminId, $as] = $this->person([Permission::SystemIncomingWebhookReplay]);
         $this->permissions->reach($adminId, $waiting);
 
         $this->callOperation('POST', '/api/v1/incomingWebhooks/'.$waiting->value.'/refuse', headers: $as)
@@ -142,8 +142,8 @@ final class RefuseIncomingWebhookTest extends IncomingWebhooksTestCase
         $this->signed($plugin, ['record' => 'r3', 'id' => 'mine'])->assertStatus(204);
         $this->workCalls($plugin->id);
         $id = $this->idOf($this->rows($plugin)[0]);
-        [$adminId, $as] = $this->person([Permission::SystemIncomingWebhookReplay, Permission::SystemIncomingWebhookRefuse]);
-        [, $other] = $this->person([Permission::SystemIncomingWebhookReplay, Permission::SystemIncomingWebhookRefuse]);
+        [$adminId, $as] = $this->person([Permission::SystemIncomingWebhookReplay]);
+        [, $other] = $this->person([Permission::SystemIncomingWebhookReplay]);
         [, $viewer] = $this->person([Permission::SystemIncomingWebhookView]);
         $this->permissions->reach($adminId, $id);
 

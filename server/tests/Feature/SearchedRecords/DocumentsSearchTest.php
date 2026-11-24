@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Feature\SearchedRecords;
 
-use App\Enums\Catalogue\Area;
-use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\SearchGroup;
 use App\Enums\PeopleSets\PeopleSetKey;
@@ -20,7 +18,6 @@ use App\Services\Permissions\RoleService;
 use App\Support\ActedBy;
 use App\Support\Documents\DocumentWriting;
 use App\Support\PeopleSets\PeopleSetChoice;
-use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\RoleDefinition;
 use App\Support\Search\SearchDocument;
 use Tests\ApiTestCase;
@@ -135,12 +132,8 @@ final class DocumentsSearchTest extends SearchedRecordsTestCase
      */
     private function role(): Role
     {
-        $levels = [];
-        foreach (Area::cases() as $area) {
-            $levels[$area->value] = Level::None;
-        }
 
-        return $this->app->make(RoleService::class)->create(new RoleDefinition('Keyholders '.$this->ids->next()->value, new AreaLevels($levels), []));
+        return $this->app->make(RoleService::class)->create(new RoleDefinition('Keyholders '.$this->ids->next()->value, []));
     }
 
     /**

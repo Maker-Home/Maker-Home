@@ -110,12 +110,14 @@ final readonly class SortedSampleReport implements SortedReport
     }
 
     /**
-     * The permission it needs.
+     * The permission it was made with, alone.
+     *
+     * @return list<Permission>
      */
     #[\Override]
-    public function permission(): Permission
+    public function permissions(): array
     {
-        return $this->sample->permission();
+        return $this->sample->permissions();
     }
 
     /**

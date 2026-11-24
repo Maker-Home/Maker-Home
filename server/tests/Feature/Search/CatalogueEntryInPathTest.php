@@ -7,9 +7,9 @@ namespace Tests\Feature\Search;
 use App\Contracts\ActorContext;
 use App\Contracts\CallerIdentifier;
 use App\Contracts\PermissionAnswer;
-use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
+use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\CredentialType;
 use App\Http\Middleware\CheckPermission;
@@ -23,7 +23,7 @@ use App\Support\PublicIdGenerator;
 use Database\Fixtures\PersonFixture;
 use Illuminate\Support\Facades\Route as Routes;
 use Tests\ApiTestCase;
-use Tests\Support\Api\Operations\ReadSampleStatus;
+use Tests\Support\Api\People\ReadSampleStatus;
 use Tests\Support\Api\ScriptedCallerIdentifier;
 use Tests\Support\FakeActorContext;
 use Tests\Support\Search\RecordsAskedAbout;
@@ -46,7 +46,7 @@ final class CatalogueEntryInPathTest extends ApiTestCase
         $person = $this->app->make(ActorContext::class)->actingAs(FakeActorContext::person(), fn (): Person => $this->app->make(PersonFixture::class)->person());
         Routes::prefix('api/v1')->middleware(OperationDeclarations::GROUP)->group(static function (): void {
             Routes::get('/people/{personId}/sampleSearch/{searchGroupKey}', ReadSampleStatus::class)->middleware([
-                CheckPermission::using(Permission::MembersPersonView),
+                CheckPermission::byPath(resource: 'person'),
                 RateLimit::using(RateLimitClass::SignedInMember),
                 CheckReauthentication::using(Reauthentication::None),
                 CheckScope::using(TokenScope::Everything),
@@ -75,7 +75,7 @@ final class CatalogueEntryInPathTest extends ApiTestCase
         $person = $this->app->make(ActorContext::class)->actingAs(FakeActorContext::person(), fn (): Person => $this->app->make(PersonFixture::class)->person());
         Routes::prefix('api/v1')->middleware(OperationDeclarations::GROUP)->group(static function (): void {
             Routes::get('/people/{personId}/sampleOwnSearch/{searchGroupKey}/{resultId}', ReadSampleStatus::class)->middleware([
-                CheckPermission::ownRecords(Permission::SystemSearchView, Permission::SystemSearchMineView),
+                CheckPermission::byPath(resource: 'person', alsoFor: [Relationship::Own], ownRecords: true),
                 RateLimit::using(RateLimitClass::SignedInMember),
                 CheckReauthentication::using(Reauthentication::None),
                 CheckScope::using(TokenScope::Everything),
@@ -90,7 +90,7 @@ final class CatalogueEntryInPathTest extends ApiTestCase
         $this->app->instance(PermissionAnswer::class, $reaching);
         $this->callOperation('GET', $path, headers: ['Authorization' => 'Bearer member'])->assertStatus(200);
 
-        $this->assertSame([Person::class], $refusing->asked, 'The person is asked about, and the result is not.');
-        $this->assertSame([Person::class], $reaching->asked);
+        $this->assertSame([Person::class], array_values(array_unique($refusing->asked)), 'The person is asked about, and the result is not.');
+        $this->assertSame([Person::class], array_values(array_unique($reaching->asked)));
     }
 }

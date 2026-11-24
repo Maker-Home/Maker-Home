@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
-use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\Courses\CourseList;
 use App\Support\Admin\AdminMenu;
 use App\Support\Admin\AdminMenuEntry;
@@ -36,7 +35,7 @@ final class CoursesAdminServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('Courses', 'admin.courses.index', 20, PermissionKey::EventsCourseView, PermissionKey::EventsCourseMineView))->in(AdminMenuGroup::Events));
+            $menu->add((new AdminMenuEntry('Courses', 'admin.courses.index', 20, 'listCourses'))->in(AdminMenuGroup::Events));
         });
         $this->callAfterResolving(ListRegistry::class, static function (ListRegistry $lists): void {
             $lists->add(CourseList::declaration());

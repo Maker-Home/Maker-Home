@@ -312,7 +312,7 @@
                 @endif
                 @if ($canceled)
                     <span class="form-label d-block">Picture</span>
-                    <x-permitted-action :when="false" label="Choose a picture" testid="eventPictureField" :words="EventWords::CANCELED_PICTURE" />
+                    <x-permitted-action operation="setEventPicture" :when="false" label="Choose a picture" testid="eventPictureField" :words="EventWords::CANCELED_PICTURE" />
                 @else
                     <x-photo-field id="eventFacts-picture" :name="EventPictureInput::FILE_FIELD" label="Picture" testid="eventPictureCamera" camera="environment" :picture="\App\Enums\PictureField::EventPicture"
                                    :error="$faults->fieldFor($form, EventPictureInput::FILE_FIELD)" />

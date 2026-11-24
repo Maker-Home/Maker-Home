@@ -1,9 +1,10 @@
 {{--
     The Payment settings page (App\Http\Controllers\Admin\Money\PaymentSettings\ShowPaymentSettings, ADM-18):
     $settings as readPaymentSettings answered it, $uses the matrix read from it
-    (App\Http\Controllers\Admin\Money\PaymentSettings\PluginUses), $mayManage whether the person may change
-    settings, and $mayListPeople and $mayViewPlugins whether the links to the People list and the Plugins
-    page lead anywhere for them.
+    (App\Http\Controllers\Admin\Money\PaymentSettings\PluginUses), $maySetUses whether the person may change
+    the matrix and its priorities (setSetting), and $mayChangeRefunds the refunds of imported payments
+    (changeSetting). Each control, and the links to the People list and the Plugins page, is drawn disabled
+    for a person who may not make the call it makes.
 
     The first card is the matrix: a row for each payment plugin that is on, in the server's order, with its
     status and a Yes or No switch in each column. A yes the server says cannot be given is drawn disabled with
@@ -65,7 +66,7 @@
             <x-empty testid="noPaymentPlugin">
                 No payment plugin is on. Enable one on the Plugins page first.
                 <x-slot:action>
-                    <x-permitted-action :when="$mayViewPlugins" label="Plugins" testid="pluginsLink" small>
+                    <x-permitted-action operation="listPlugins" label="Plugins" testid="pluginsLink" small>
                         <a class="btn btn-outline-primary btn-sm" href="{{ route('admin.plugins') }}" data-testid="pluginsLink">Plugins</a>
                     </x-permitted-action>
                 </x-slot:action>
@@ -89,7 +90,7 @@
                                     @if (! $column->allowed && $column->reason !== null)
                                         <button type="button" class="btn btn-sm btn-outline-secondary" disabled title="{{ $column->reason }}" data-testid="useSwitch">No<span class="visually-hidden">, {{ $about }}. {{ $column->reason }}</span></button>
                                     @else
-                                        <x-permitted-action :when="$mayManage" :label="$column->allowed ? 'Yes' : 'No'" testid="useSwitch" small :words="$denied">
+                                        <x-permitted-action operation="setSetting" :label="$column->allowed ? 'Yes' : 'No'" testid="useSwitch" small :words="$denied">
                                             <form method="post" action="{{ route('admin.paymentSettings.uses') }}" data-mh-target="{{ \App\Http\Controllers\Admin\Money\PaymentSettings\ShowPaymentSettings::USES }}">
                                                 @csrf
                                                 <x-record-tag :etag="$tag" />
@@ -105,12 +106,12 @@
                                         @php
                                             $priorityId = 'priority-'.$value.'-'.$plugin->id;
                                             $priorityFault = $faults->fieldFor(SetPluginUse::FORM, $value);
-                                            $priorityFor = $mayManage ? $priorityId : null;
+                                            $priorityFor = $maySetUses ? $priorityId : null;
                                         @endphp
                                         <div class="d-flex gap-1 align-items-center" data-testid="usePriority">
                                             {{-- As for a source's select below: where no select is drawn, the disabled button keeps its own words as its name, and the label describes it. --}}
                                             <label class="small text-secondary" id="{{ $priorityId }}-label"@if ($priorityFor !== null) for="{{ $priorityFor }}"@endif>Priority<span class="visually-hidden">, {{ $about }}</span></label>
-                                            <x-permitted-action :when="$mayManage" :label="(string) $place" testid="priority" small :words="$denied" :aria-describedby="$priorityId.'-label'">
+                                            <x-permitted-action operation="setSetting" :label="(string) $place" testid="priority" small :words="$denied" :aria-describedby="$priorityId.'-label'">
                                                 <select autocomplete="off" @class(['form-select', 'form-select-sm', 'w-auto', 'is-invalid' => $priorityFault !== null]) id="{{ $priorityId }}" name="{{ SetPluginPriorities::FIELD }}[{{ $value }}][{{ $plugin->id }}]" form="{{ SetPluginPriorities::FORM_ID }}"@if ($priorityFault !== null) aria-invalid="true" aria-describedby="{{ $priorityId }}-fault"@endif data-mh-send-on-change data-testid="priority">
                                                     @for ($number = 1; $number <= $count; $number++)
                                                         <option value="{{ $number }}" @selected($number === $place)>{{ $number }}</option>
@@ -140,7 +141,7 @@
                         <input type="hidden" name="matrix" value="{{ $matrix }}">
                         <noscript>
                             <div class="mt-3">
-                                <x-permitted-action :when="$mayManage" label="Save" testid="savePriorities" :words="$denied">
+                                <x-permitted-action operation="setSetting" label="Save" testid="savePriorities" :words="$denied">
                                     <button type="submit" class="btn btn-primary" data-testid="savePriorities">Save<span class="visually-hidden">, priorities</span></button>
                                 </x-permitted-action>
                             </div>
@@ -159,7 +160,7 @@
             </div>
         @endforeach
         <div class="card-footer">
-            <x-permitted-action :when="$mayListPeople" label="People with a saved payment method at a company not offered here" testid="notOfferedPeople" small>
+            <x-permitted-action operation="listPeople" label="People with a saved payment method at a company not offered here" testid="notOfferedPeople" small>
                 <a href="{{ route('admin.people.index', ['savedMethod' => SavedMethodFilter::NotOfferedAtCheckout->value]) }}" data-testid="notOfferedPeople">People with a saved payment method at a company not offered here</a>
             </x-permitted-action>
         </div>
@@ -189,10 +190,10 @@
                             // The label names the select where it is drawn. Where it is not, the disabled
                             // button in its place keeps its own words (the current choice and why it cannot be
                             // changed) as its name, and the label, which names the source, describes it.
-                            $labelFor = $mayManage ? 'refunds'.$row : null;
+                            $labelFor = $mayChangeRefunds ? 'refunds'.$row : null;
                         @endphp
                         <label class="form-label" id="refundsLabel{{ $row }}"@if ($labelFor !== null) for="{{ $labelFor }}"@endif>{{ $source->name }}'s payments are refunded through</label>
-                        <x-permitted-action :when="$mayManage" :label="$current" testid="refundsPlugin" :words="$denied" :aria-describedby="'refundsLabel'.$row">
+                        <x-permitted-action operation="changeSetting" :label="$current" testid="refundsPlugin" :words="$denied" :aria-describedby="'refundsLabel'.$row">
                             <select class="form-select" id="refunds{{ $row }}" name="pluginId" data-testid="refundsPlugin">
                                 <option value="" @selected($source->pluginId === null)>Not refunded here</option>
                                 @foreach ($source->choices as $choice)
@@ -201,7 +202,7 @@
                             </select>
                         </x-permitted-action>
                     </div>
-                    <x-permitted-action :when="$mayManage" label="Save" testid="saveRefunds" :words="$denied">
+                    <x-permitted-action operation="changeSetting" label="Save" testid="saveRefunds" :words="$denied">
                         <button type="submit" class="btn btn-primary" data-testid="saveRefunds">Save<span class="visually-hidden">, {{ $source->name }}</span></button>
                     </x-permitted-action>
                 </form>

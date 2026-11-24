@@ -40,7 +40,7 @@ final class AnswerOriginsTest extends TestCase
 
     public function test_a_first_party_operation_beside_the_persons_token_is_readable_by_no_origin(): void
     {
-        $signedIn = [CheckPermission::using(Permission::MembersSignInOwn), RateLimit::using(RateLimitClass::SignIn), CheckReauthentication::using(Reauthentication::None), CheckScope::using(TokenScope::Everything), OperationDeclarations::FIRST_PARTY_ONLY];
+        $signedIn = [CheckPermission::allPermissions(), RateLimit::using(RateLimitClass::SignIn), CheckReauthentication::using(Reauthentication::None), CheckScope::using(TokenScope::Everything), OperationDeclarations::FIRST_PARTY_ONLY];
 
         $this->assertNull($this->answer($signedIn, alreadySaid: '*')->headers->get(AnswerOrigins::HEADER));
     }

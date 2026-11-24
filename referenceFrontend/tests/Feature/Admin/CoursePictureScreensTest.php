@@ -21,9 +21,9 @@ use Tests\Support\CourseAnswers as C;
  */
 final class CoursePictureScreensTest extends AdminScreenTestCase
 {
-    private const string VIEW = 'events.course.view', 'events.course.mine.view';
+    private const string VIEW = 'events.course.view';
 
-    private const string MANAGE = 'events.course.manage';
+    private const array MANAGE = ['events.course.create', 'events.course.delete', 'events.course.edit', 'events.courseInstructor.create', 'events.courseInstructor.delete'];
 
     /** A picture's bytes, as a browser sends them. */
     private const string BYTES = "\x89PNG\r\n\x1a\nsample";
@@ -77,7 +77,7 @@ final class CoursePictureScreensTest extends AdminScreenTestCase
 
     public function test_the_forms_draw_the_picture_field_and_the_edit_form_the_picture_it_has_with_remove_the_picture(): void
     {
-        $this->signInHolding([self::VIEW, self::MANAGE]);
+        $this->signInHolding([self::VIEW, ...self::MANAGE]);
         $this->api->answer('GET', self::AT_THE_API, 200, C::course('course', ['picture' => C::picture('picture')]));
 
         $new = (string) $this->get('/admin/courses/new')->assertOk()->getContent();
@@ -97,7 +97,7 @@ final class CoursePictureScreensTest extends AdminScreenTestCase
 
     public function test_a_new_course_is_made_first_and_its_picture_set_after(): void
     {
-        $this->signInHolding([self::VIEW, self::MANAGE]);
+        $this->signInHolding([self::VIEW, ...self::MANAGE]);
         $this->api->answer('POST', '/api/v1/courses', 201, C::course('course'));
         $this->api->answer('PUT', self::AT_THE_API.'/picture', 200, C::course('course', ['picture' => C::picture('picture')]));
 
@@ -110,7 +110,7 @@ final class CoursePictureScreensTest extends AdminScreenTestCase
 
     public function test_an_edit_sends_the_fields_first_and_then_replaces_the_picture_with_the_tag_the_fields_save_answered(): void
     {
-        $this->signInHolding([self::VIEW, self::MANAGE]);
+        $this->signInHolding([self::VIEW, ...self::MANAGE]);
         $this->api->answer('PATCH', self::AT_THE_API, 200, [...C::course('course', ['name' => 'Safety class two']), 'etag' => '"r5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a"']);
         $this->api->answer('PUT', self::AT_THE_API.'/picture', 200, C::course('course', ['name' => 'Safety class two', 'picture' => C::picture('newPicture')]));
 
@@ -124,7 +124,7 @@ final class CoursePictureScreensTest extends AdminScreenTestCase
 
     public function test_the_tick_removes_the_picture_and_nothing_else_is_sent_where_nothing_else_changed(): void
     {
-        $this->signInHolding([self::VIEW, self::MANAGE]);
+        $this->signInHolding([self::VIEW, ...self::MANAGE]);
         $this->api->answer('DELETE', self::AT_THE_API.'/picture', 200, C::course('course'));
 
         $this->patch(self::PAGE, self::edited(['removePicture' => '1']))
@@ -135,7 +135,7 @@ final class CoursePictureScreensTest extends AdminScreenTestCase
 
     public function test_a_picture_refused_is_said_beside_its_field_with_the_line_that_the_other_changes_were_saved(): void
     {
-        $this->signInHolding([self::VIEW, self::MANAGE]);
+        $this->signInHolding([self::VIEW, ...self::MANAGE]);
         $this->api->answer('PATCH', self::AT_THE_API, 200, C::course('course', ['name' => 'Safety class two']));
         $this->api->answer('PUT', self::AT_THE_API.'/picture', 422, A::refusal('fileRefused', 'This file is not a picture that can be used.'));
         $this->api->fallback('GET', self::AT_THE_API, 200, C::course('course', ['name' => 'Safety class two']));
@@ -149,7 +149,7 @@ final class CoursePictureScreensTest extends AdminScreenTestCase
 
     public function test_a_picture_chosen_before_the_second_factor_dialog_is_asked_for_again_beside_its_field_once_the_rest_saved(): void
     {
-        $this->signInHolding([self::VIEW, self::MANAGE]);
+        $this->signInHolding([self::VIEW, ...self::MANAGE]);
         $this->api->answer('PATCH', self::AT_THE_API, 403, A::refusal('secondFactorNeeded', 'Give your second factor again.'));
         $this->api->answer('PATCH', self::AT_THE_API, 200, C::course('course', ['name' => 'Safety class two']));
         $this->api->answer('POST', '/api/v1/frontendReauthentications/secondFactorAgainSteps', 200, A::secondFactorAgain());

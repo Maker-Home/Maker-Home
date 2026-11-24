@@ -6,6 +6,7 @@ namespace Tests\Unit\Services\Admin;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\PermissionKey;
+use App\ApiClient\Relationship;
 use App\Services\Admin\CurrentPerson;
 use App\Services\SignIn\SignedInSession;
 use App\Support\SignIn\TokenGrant;
@@ -42,20 +43,65 @@ final class CurrentPersonTest extends TestCase
         $this->assertSame('Sample Admin', $person->name());
         $this->assertSame('sample.admin@example.org', $person->signInAddress());
         $this->assertSame(['system.role.view', 'members.person.identify', 'members.personList.view'], $person->permissions());
-        $this->assertTrue($person->holds(PermissionKey::SystemRoleView, PermissionKey::SystemRoleMineView));
-        $this->assertFalse($person->holds(PermissionKey::SystemGlobalAdmin));
+        $this->assertTrue($person->mayCall('listRoles'));
+        $this->assertFalse($person->mayCall('createRole'));
+        $this->assertTrue($person->allows('listRoles'), 'An operation is allowed as mayCall() answers it.');
+        $this->assertTrue($person->allows(PermissionKey::MembersPersonIdentify), 'A permission named as data is allowed where it is held.');
+        $this->assertFalse($person->allows(PermissionKey::MessagesDocumentView));
         $this->assertSame(['/api/v1/tokens/current'], array_column($transport->calls, 'path'));
     }
 
     public function test_only_a_permission_beyond_what_standing_gives_counts_as_one_a_role_gives(): void
     {
         $member = $this->holding([PermissionKey::MembersWebsiteDirectoryView->value]);
-        $admin = $this->holding([PermissionKey::MembersWebsiteDirectoryView->value, PermissionKey::SystemQueueWork->value]);
+        $admin = $this->holding([PermissionKey::MembersWebsiteDirectoryView->value, PermissionKey::SystemQueueView->value]);
         $nobody = $this->holding([]);
 
         $this->assertFalse($member->holdsRolePermission(), 'Searching the website directory is held by standing alone.');
         $this->assertTrue($admin->holdsRolePermission());
         $this->assertFalse($nobody->holdsRolePermission());
+    }
+
+    public function test_an_operation_the_client_does_not_have_is_refused_and_told_in_the_log(): void
+    {
+        $log = new MemoryLogger;
+        $person = $this->holding([PermissionKey::SystemGlobalAdmin->value], log: $log);
+
+        $this->assertFalse($person->mayCall('callNobodyMakes'), 'Its control is drawn disabled, whatever the person holds.');
+        $this->assertFalse($person->mayCallOnOwn('callNobodyMakes'));
+        $this->assertTrue($log->has('warning', 'A page asked about an operation the API does not have, so its control is drawn disabled'));
+    }
+
+    public function test_an_operation_built_in_alone_for_members_in_good_standing_answers_a_member_and_no_one_else(): void
+    {
+        $this->assertTrue($this->holding([], member: true)->mayCall('searchWebsiteDirectory'));
+        $this->assertFalse($this->holding([], member: false)->mayCall('searchWebsiteDirectory'));
+        $this->assertTrue($this->holding([], member: true)->mayCallOnOwn('listPersonReferrals'), 'Built in for a member in good standing on their own record.');
+        $this->assertFalse($this->holding([], member: true)->mayCall('listPersonReferrals'), 'On another\'s record the key is asked.');
+        $this->assertFalse($this->holding([], member: false)->mayCallOnOwn('listPersonReferrals'));
+    }
+
+    public function test_an_operation_built_in_for_a_relationship_answers_whoever_stands_in_it_to_the_record(): void
+    {
+        $nobody = $this->holding([]);
+        $editor = $this->holding([PermissionKey::MembersPersonEdit->value]);
+
+        $this->assertFalse($nobody->mayCall('changePerson'), 'A relationship is not known without the record.');
+        $this->assertTrue($nobody->mayCallOnOwn('changePerson'));
+        $this->assertTrue($nobody->mayCallAs('changePerson', [Relationship::Guardian]));
+        $this->assertFalse($nobody->mayCallAs('changePerson', [Relationship::Payer]), 'Payer is not among those it is built in for.');
+        $this->assertTrue($editor->mayCallAs('changePerson', []), 'The key answers for every record.');
+        $this->assertFalse($nobody->mayCallAs('startClass', [Relationship::Instructor]), 'Built in by record: every relationship it names is needed.');
+        $this->assertTrue($nobody->mayCallAs('startClass', [Relationship::Instructor, Relationship::Own]));
+        $this->assertFalse($nobody->mayCall('registerForEvent'), 'Built in alone for relationships: no for anyone without the record.');
+    }
+
+    public function test_nobody_signed_in_stands_in_no_relationship(): void
+    {
+        $person = new CurrentPerson(new ApiClient(new FakeApiTransport), $this->session(signedIn: false), new MemoryLogger);
+
+        $this->assertFalse($person->mayCallOnOwn('changePerson'));
+        $this->assertTrue($person->mayCall('listProfileFields'), 'A public operation answers anyone.');
     }
 
     public function test_the_picture_is_told_by_a_version_that_changes_with_it_and_with_the_person_and_none_where_there_is_none(): void
@@ -92,12 +138,14 @@ final class CurrentPersonTest extends TestCase
      * A person signed in who holds these permissions, as the read of who is calling answers them.
      *
      * @param  list<string>  $permissions  The permission keys.
+     * @param  bool  $member  Whether they are a member in good standing.
+     * @param  ?MemoryLogger  $log  The log; one of its own when null.
      */
-    private function holding(array $permissions): CurrentPerson
+    private function holding(array $permissions, bool $member = false, ?MemoryLogger $log = null): CurrentPerson
     {
-        $answer = A::currentToken(A::id('signedIn'), A::id('session'), $permissions, 'Sample Member', 'sample.member@example.org');
+        $answer = ['member' => $member] + A::currentToken(A::id('signedIn'), A::id('session'), $permissions, 'Sample Member', 'sample.member@example.org');
 
-        return new CurrentPerson(new ApiClient(new FakeApiTransport([[200, (string) json_encode($answer)]])), $this->session(signedIn: true), new MemoryLogger);
+        return new CurrentPerson(new ApiClient(new FakeApiTransport([[200, (string) json_encode($answer)]])), $this->session(signedIn: true), $log ?? new MemoryLogger);
     }
 
     /**

@@ -13,7 +13,6 @@ use App\Models\Courses\Course;
 use App\Models\People\Person;
 use Illuminate\Support\Facades\DB;
 use Tests\Feature\Registrations\RegistrationsTestCase;
-use Tests\Support\Roles\GivesPermissions;
 
 /**
  * Two of the four adds that name what they add in the body: a guardian put on a person's record and an instructor put
@@ -24,8 +23,6 @@ use Tests\Support\Roles\GivesPermissions;
  */
 final class AddByBodyTest extends RegistrationsTestCase
 {
-    use GivesPermissions;
-
     public function test_a_guardian_added_twice_with_one_key_is_added_once_and_added_again_changes_nothing(): void
     {
         [, $as] = $this->holding([Permission::MembersPersonView, Permission::MembersGuardianCreate]);

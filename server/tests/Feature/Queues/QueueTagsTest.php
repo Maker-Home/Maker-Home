@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Feature\Queues;
 
 use App\Enums\Catalogue\Area;
-use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\QueueKey;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
@@ -77,7 +76,7 @@ final class QueueTagsTest extends QueuesTestCase
 
     public function test_a_new_item_changes_the_count_of_a_queue_and_leaves_its_tag(): void
     {
-        $manager = $this->signedIn([Area::System->value => Level::Manage, Area::Members->value => Level::Edit]);
+        $manager = $this->signedIn(self::everyPermissionOf([Area::System, Area::Members]));
         $this->giveQueue(QueueKey::GuardianMissing, [$manager['role']], $manager['headers']);
         $read = '/api/v1/queues/'.QueueKey::GuardianMissing->value;
         $before = $this->callOperation('GET', $read, headers: $manager['headers'])->assertStatus(200);

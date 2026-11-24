@@ -48,7 +48,7 @@ final class WallDisplayTypeTest extends TestCase
         $this->assertSame([], HardwareType::WallDisplay->shapeShowing('WhosHere'), 'A name in another case is not the layout.');
         $this->assertSame([], HardwareType::WallDisplay->shapeShowing('welcome'));
         $this->assertSame([Permission::AccessAccessCheck, Permission::AccessToolSessionEnd], HardwareType::Reader->shapeShowing('whosHere'), 'A reader states no layout, so a screen named as one gives it nothing.');
-        $this->assertSame([Permission::EventsCheckInSignatureRequestCreate, Permission::EventsCheckInTabletCreate, Permission::EventsCheckInTabletDelete, Permission::EventsCheckInTabletView, Permission::EventsEventCheckInCreate, Permission::EventsEventRegistrationSearchView, Permission::EventsSignatureRequestCreate], HardwareType::CheckInTablet->shapeShowing('whosHere'));
+        $this->assertSame([Permission::EventsEventCheckInCreate, Permission::EventsEventRegistrationSearchView, Permission::EventsCheckInSignatureRequestCreate, Permission::EventsSignatureRequestCreate], HardwareType::CheckInTablet->shapeShowing('whosHere'));
     }
 
     public function test_its_key_is_given_every_layouts_permissions_and_holds_its_screens_alone(): void

@@ -34,15 +34,16 @@ final class PermissionCatalogueTest extends TestCase
         $permissions = $catalogues['permissions'];
 
         $this->assertSame(['events.event.mine.view', 'events.event.publish', 'events.event.sendTest', 'events.timeEntry.mine.start', 'members.dateOfBirth.view', 'members.person.create',
-            'members.person.merge', 'members.person.mine.view', 'members.person.reinstate', 'members.person.sendSetUpLink', 'members.person.suspend', 'members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view',
+            'members.person.merge', 'members.person.mine.view', 'members.person.reinstate', 'members.person.sendSetUpLink', 'members.person.suspend', 'members.person.view',
             'members.secondFactor.reset', 'system.globalAdmin'], array_keys($permissions), 'One row for each key some operation declares, by its route or by AlsoAsks.');
         $this->assertSame(['area' => 'members', 'group' => 'people', 'resource' => 'person', 'action' => 'view', 'words' => 'View people', 'sentence' => 'Everyone on record.',
-            'meaning' => 'Read people\'s records.', 'readsPersonalData' => true, 'mayBeLimitedTo' => ['area'], 'row' => 'people', 'column' => 'view'], $permissions['members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view']);
+            'meaning' => 'Read people\'s records.', 'readsPersonalData' => true, 'mayBeLimitedTo' => ['area'], 'row' => 'people', 'column' => 'view'], $permissions['members.person.view']);
         $this->assertSame(['area' => 'members', 'group' => 'people', 'resource' => 'person', 'action' => 'view', 'words' => 'View people', 'meaning' => 'View people',
             'builtIn' => true, 'builtInFor' => ['own', 'payer']], $permissions['members.person.mine.view'], 'A mine key takes its twin\'s words and names its operations\' people.');
-        $this->assertSame(['forEach' => ['eventId' => 'instructor', 'personId' => 'own']], $permissions['events.timeEntry.mine.start']['builtInFor'][0], 'A pair that must hold at once is one holder.');
+        $this->assertSame(['forEach' => ['eventId' => 'instructor', 'personId' => 'own'], 'title' => 'An instructor of the class, for their own entry'], $permissions['events.timeEntry.mine.start']['builtInFor'][0], 'A pair that must hold at once is one holder.');
         $this->assertSame('events', $permissions['events.timeEntry.mine.start']['group'], 'A resource no route names takes its group from the facts.');
-        $this->assertSame(['memberships', 'sendSetUpLink', 'edit'], [$permissions['members.person.sendSetUpLink']['group'], $permissions['members.person.sendSetUpLink']['verb'], $permissions['members.person.sendSetUpLink']['column']], 'A verb is drawn in the group of its own operation; a minor verb in its cell.');
+        $this->assertSame(['memberships', 'sendSetUpLink', 'sendSetUpLink'], [$permissions['members.person.sendSetUpLink']['group'], $permissions['members.person.sendSetUpLink']['verb'], $permissions['members.person.sendSetUpLink']['tick']], 'A verb is drawn in the group of its own operation, on a tick of its row.');
+        $this->assertArrayNotHasKey('column', $permissions['members.person.sendSetUpLink'], 'A verb is in no cell.');
         $this->assertSame(['row' => 'people', 'tick' => 'suspend'], array_intersect_key($permissions['members.person.reinstate'], ['row' => 1, 'tick' => 1]));
         $this->assertSame(['signIn', 'resetSecondFactor'], [$permissions['members.secondFactor.reset']['row'], $permissions['members.secondFactor.reset']['tick']], 'A permission of a second row is drawn there.');
         $this->assertTrue($permissions['events.event.mine.view']['builtIn']);
@@ -73,8 +74,8 @@ final class PermissionCatalogueTest extends TestCase
             'ticks' => [['name' => 'merge', 'label' => 'Merge', 'permissions' => ['members.person.merge']], ['name' => 'suspend', 'label' => 'Suspend', 'permissions' => ['members.person.suspend', 'members.person.reinstate'], 'sentence' => 'Suspend a person and reinstate them.']]],
             $catalogues['permissionRows'][0]);
         $this->assertSame(['name' => 'signIn', 'title' => 'Sign-in', 'area' => 'members', 'group' => 'people'], array_intersect_key($catalogues['permissionRows'][1], ['name' => 1, 'title' => 1, 'area' => 1, 'group' => 1]));
-        $this->assertCount(82, $catalogues['verbs']);
-        $this->assertSame(['name' => 'payOutCredit', 'label' => 'Pay out credit'], $catalogues['verbs'][34]);
+        $this->assertCount(77, $catalogues['verbs']);
+        $this->assertSame(['name' => 'recordHandedOverMethods', 'label' => 'Record handed over methods'], $catalogues['verbs'][33]);
     }
 
     public function test_the_two_enums_are_written_from_the_declared_keys_and_a_second_run_writes_the_same(): void
@@ -110,8 +111,8 @@ final class PermissionCatalogueTest extends TestCase
         $forwards = $this->catalogue()->catalogues(self::operations())['permissions'];
         $backwards = $this->catalogue()->catalogues(array_reverse(self::operations()))['permissions'];
 
-        $this->assertSame('people', $forwards['members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view']['group']);
-        $this->assertSame('people', $backwards['members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view']['group'], 'A custom method filed under another tag does not place its record\'s resource.');
+        $this->assertSame('people', $forwards['members.person.view']['group']);
+        $this->assertSame('people', $backwards['members.person.view']['group'], 'A custom method filed under another tag does not place its record\'s resource.');
         $this->assertSame('memberships', $backwards['members.person.sendSetUpLink']['group'], 'A verb is still drawn in the group of its own operation.');
         $this->assertSame($forwards, $backwards);
     }
@@ -150,15 +151,14 @@ final class PermissionCatalogueTest extends TestCase
             'the tick Publish names permissions of two rows: events, people' => new PermissionFacts(...[...self::factArguments(), 'ticks' => [...$facts->ticks, ['tag' => 'events', 'label' => 'Publish', 'permissions' => ['events.event.publish', 'members.person.create'], 'sentence' => '']]]),
             'the tick Mine names members.person.mine.view, which is built in' => new PermissionFacts(...[...self::factArguments(), 'ticks' => [...$facts->ticks, ['tag' => 'people', 'label' => 'Mine', 'permissions' => ['members.person.mine.view'], 'sentence' => '']]]),
             'the second row of people names events.event.mine.view, which is built in' => new PermissionFacts(...[...self::factArguments(), 'secondRows' => ['people' => ['title' => 'Sign-in', 'resources' => ['members.secondFactor'], 'permissions' => ['members.secondFactor.reset', 'events.event.mine.view']]]]),
-            'events.event.publish is a verb a role can be given, with neither a tick nor a line among the minor verbs' => new PermissionFacts(...[...self::factArguments(), 'ticks' => array_values(array_filter($facts->ticks, static fn (array $tick): bool => $tick['label'] !== 'Publish'))]),
-            'events.event.sendTest is a verb a role can be given, with both a tick and a line among the minor verbs' => new PermissionFacts(...[...self::factArguments(), 'ticks' => [...$facts->ticks, ['tag' => 'events', 'label' => 'Send test', 'permissions' => ['events.event.sendTest'], 'sentence' => '']]]),
+            'events.event.publish is a verb a role can be given, on no tick of its row' => new PermissionFacts(...[...self::factArguments(), 'ticks' => array_values(array_filter($facts->ticks, static fn (array $tick): bool => $tick['label'] !== 'Publish'))]),
             'members.person.create is in no cell and on no tick: its column approve is none of view, create, edit, delete' => new PermissionFacts(...[...self::factArguments(), 'columns' => ['members.person.create' => 'approve']]),
             'members.person.merge is on two ticks, merge and mergeAgain' => new PermissionFacts(...[...self::factArguments(), 'ticks' => [...$facts->ticks, ['tag' => 'people', 'label' => 'Merge again', 'permissions' => ['members.person.merge'], 'sentence' => '']]]),
             'the second row of people names the resource events.event, which is of the group events' => new PermissionFacts(...[...self::factArguments(), 'secondRows' => ['people' => ['title' => 'Sign-in', 'resources' => ['members.secondFactor', 'events.event'], 'permissions' => ['members.secondFactor.reset']]]]),
             'the tick Nothing has nothing under it' => new PermissionFacts(...[...self::factArguments(), 'ticks' => [...$facts->ticks, ['tag' => 'people', 'label' => 'Nothing', 'permissions' => [], 'sentence' => '']]]),
             'the second row profileFields of events has nothing under it' => new PermissionFacts(...[...self::factArguments(), 'secondRows' => [...$facts->secondRows, 'events' => ['title' => 'Profile fields', 'resources' => [], 'permissions' => []]]]),
             'the cell people.delete has a sentence and is not drawn' => new PermissionFacts(...[...self::factArguments(), 'cellSentences' => ['people.delete' => 'Delete people.']]),
-            'the resource events.timeEntry of events.timeEntry.mine.start has no group: no route names it by its path, and the facts give it none' => new PermissionFacts(...[...self::factArguments(), 'groups' => ['members.dateOfBirth' => 'people']]),
+            'the resource members.dateOfBirth of members.dateOfBirth.view has no group: no route names it by its path, and the facts give it none' => new PermissionFacts(...[...self::factArguments(), 'groups' => ['events.timeEntry' => 'events']]),
             'two ticks of the row people are named merge' => new PermissionFacts(...[...self::factArguments(), 'ticks' => [...$facts->ticks, ['tag' => 'people', 'label' => 'Merge', 'permissions' => ['members.person.create'], 'sentence' => '']]]),
             'members.person.create is drawn in two places: on the tick create and in a cell' => new PermissionFacts(...[...self::factArguments(), 'ticks' => [...$facts->ticks, ['tag' => 'people', 'label' => 'Create', 'permissions' => ['members.person.create'], 'sentence' => '']], 'columns' => ['members.person.create' => 'create']]),
             'the facts give the resource members.person a group, which its routes place in people' => new PermissionFacts(...[...self::factArguments(), 'groups' => [...$facts->groups, 'members.person' => 'people']]),
@@ -176,7 +176,7 @@ final class PermissionCatalogueTest extends TestCase
         $differing = [...self::operations(), ...self::read([['GET', '/people/{personId}/x', 'People\\ReadPersonX', [CheckPermission::byPath(resource: 'person', alsoFor: [Relationship::Guardian])]]])];
         $this->assertContains('readPersonX: names other people for members.person.mine.view than readPerson does', $this->problems(self::facts(), $differing));
         $twoTags = [...self::operations(), ...self::read([['GET', '/people/{personId}', 'Memberships\\ReadMembershipPerson', [CheckPermission::byPath(alsoFor: [Relationship::Own, Relationship::Payer])]]])];
-        $this->assertContains('the resource members.person is named at its collection or record by routes of two tags: people, memberships', $this->problems(self::facts(), $twoTags));
+        $this->assertContains('the resource members.person is named at its collection or record by routes of several tags, people, memberships, and only a resource whose every key is built in, and whose Advanced block the facts place under one of those tags, may be: members.person.view, members.person.create, members.person.merge, members.person.suspend, members.person.reinstate, members.person.sendSetUpLink is not built in', $this->problems(self::facts(), $twoTags));
         $unknownAction = [...self::operations(), ...self::read([['GET', '/people', 'People\\ListPeopleAgain', [CheckPermission::byPath(), AlsoAsks::using('members.person.archive')]]])];
         $this->assertContains('members.person.archive is declared, and its action archive is neither a standard one nor a verb of the catalogue', $this->problems(self::facts(), $unknownAction), 'A key also asked whose action is no action is named, never thrown.');
     }
@@ -278,20 +278,21 @@ final class PermissionCatalogueTest extends TestCase
             'marks' => ['members.person.view' => ['mayBeLimitedTo' => ['area'], 'readsPersonalData' => true]],
             'meanings' => ['members.person.view' => 'Read people\'s records.'],
             'words' => ['members.person.merge' => 'Merge people', 'system.globalAdmin' => 'All permissions'],
-            'groups' => ['events.timeEntry' => 'events', 'members.dateOfBirth' => 'people'],
+            'groups' => ['events.timeEntry' => 'events', 'members.dateOfBirth' => 'people', 'system.globalAdmin' => 'roles'],
             'secondRows' => ['people' => ['title' => 'Sign-in', 'resources' => ['members.secondFactor'], 'permissions' => ['members.secondFactor.reset']]],
             'ticks' => [
                 ['tag' => 'people', 'label' => 'Merge', 'permissions' => ['members.person.merge'], 'sentence' => ''],
                 ['tag' => 'people', 'label' => 'Suspend', 'permissions' => ['members.person.suspend', 'members.person.reinstate'], 'sentence' => 'Suspend a person and reinstate them.'],
                 ['tag' => 'people', 'label' => 'Reset second factor', 'permissions' => ['members.secondFactor.reset'], 'sentence' => ''],
                 ['tag' => 'events', 'label' => 'Publish', 'permissions' => ['events.event.publish'], 'sentence' => ''],
-            ],
-            'minorVerbs' => [
-                'events.event.sendTest' => ['column' => 'edit', 'reason' => 'A test goes to the caller alone.'],
-                'members.person.sendSetUpLink' => ['column' => 'edit', 'reason' => 'It goes to the one person the record is about.'],
+                ['tag' => 'events', 'label' => 'Send test', 'permissions' => ['events.event.sendTest'], 'sentence' => ''],
+                ['tag' => 'memberships', 'label' => 'Send set up link', 'permissions' => ['members.person.sendSetUpLink'], 'sentence' => ''],
             ],
             'cellSentences' => ['people.view' => 'See people and their records.'],
             'permissionSentences' => ['members.person.view' => 'Everyone on record.'],
+            'nouns' => [],
+            'columns' => [],
+            'tickHeadings' => [],
         ];
     }
 }

@@ -18,7 +18,7 @@ use Tests\Support\Admin\MoneyAnswers as M;
 final class DisputesScreensTest extends AdminScreenTestCase
 {
     /** Everything the treasurer does with disputes. */
-    private const array TREASURER = ['money.dispute.view', 'money.dispute.edit', 'money.payment.view', 'money.charge.view', 'money.refundOrder.view', 'money.payment.refund', 'money.payment.edit', 'money.payment.recordOutsideRefund', 'money.refundOrder.confirm', 'money.refundOrder.settle'];
+    private const array TREASURER = ['money.dispute.view', 'money.dispute.edit', 'money.payment.view', 'money.charge.view', 'money.refundOrder.view', 'money.refundOrder.create', 'money.payment.edit', 'money.refund.create', 'money.refundOrder.confirm', 'money.refundOrder.settle'];
 
     public function test_the_list_shows_the_open_disputes_first_and_every_one_on_its_chip(): void
     {

@@ -115,7 +115,7 @@ final class RouteWalkTest extends TestCase
     {
         $walk = new RouteWalk($this->app);
 
-        $this->assertSame([], $walk->findings($walk->load(base_path('routes/api'))));
+        $this->assertSame([], $walk->findings($walk->load(base_path('routes/api')), true));
     }
 
     public function test_only_the_actions_that_change_how_a_person_signs_in_ask_a_reauthentication_each_time(): void
@@ -140,14 +140,14 @@ final class RouteWalkTest extends TestCase
         $walk = new RouteWalk($this->app);
         $includes = new RecordIncludes;
         $give = static fn (object $record, Caller $caller): object => new \stdClass;
-        $includes->add(SampleInclude::First, static fn (): RecordInclude => new SampleRecordInclude(SampleInclude::First, Permission::MembersPersonList, $give, continuedBy: 'listPersonMessages'));
-        $includes->add(PersonInclude::Messages, static fn (): RecordInclude => new SampleRecordInclude(PersonInclude::Messages, Permission::MessagesMessageView, Permission::MessagesMessageMineView, $give, continuedBy: 'listPersonMemberships'));
-        $includes->add(PersonInclude::Agreements, static fn (): RecordInclude => new SampleRecordInclude(PersonInclude::Agreements, Permission::MembersAgreementSignatureView, Permission::MembersAgreementSignatureMineView, $give, continuedBy: 'readHousehold'));
+        $includes->add(SampleInclude::First, static fn (): RecordInclude => new SampleRecordInclude(SampleInclude::First, Permission::MembersPersonListView, $give, continuedBy: 'listPersonMessages'));
+        $includes->add(PersonInclude::Messages, static fn (): RecordInclude => new SampleRecordInclude(PersonInclude::Messages, Permission::MessagesMessageView, $give, continuedBy: 'listPersonMemberships'));
+        $includes->add(PersonInclude::Agreements, static fn (): RecordInclude => new SampleRecordInclude(PersonInclude::Agreements, Permission::MembersAgreementSignatureView, $give, continuedBy: 'readHousehold'));
         $includes->add(RecoveryCaseInclude::Messages, fn (): RecordInclude => $this->app->make(RecoveryCaseMessagesInclude::class));
         $includes->add(RecoveryCaseInclude::Notes, fn (): RecordInclude => $this->app->make(RecoveryCaseNotesInclude::class));
         $this->app->instance(RecordIncludes::class, $includes);
 
-        $findings = $walk->findings($walk->load(base_path('routes/api')));
+        $findings = $walk->findings($walk->load(base_path('routes/api')), true);
 
         $this->assertContains('listPeople: takes include, and only a GET of one record does', $findings);
         $this->assertContains('listPeople: its include first asks another permission, reauthentication or scopes than listPersonMessages, which continues it', $findings);
@@ -184,7 +184,7 @@ final class RouteWalkTest extends TestCase
         $this->assertContains('GET|HEAD api/v1/health: is declared twice', $findings);
         $this->assertContains('GET|HEAD api/v1/health: declares no reauthentication', $findings);
         $this->assertContains('GET|HEAD api/v1/unplanned/{unplannedId}: nothing resolves the path parameter unplannedId', $findings);
-        $this->assertContains('GET|HEAD api/v1/health: names the controller Tests\\Support\\Api\\Operations\\ReadSampleStatus, which is not App\\Http\\Controllers\\Api\\<Tag>\\<OperationId>', $findings);
+        $this->assertContains('GET|HEAD api/v1/health: names the controller Tests\\Support\\Api\\People\\ReadSampleStatus, which is not App\\Http\\Controllers\\Api\\<Tag>\\<OperationId>', $findings);
     }
 
     public function test_the_walk_finds_an_operation_that_takes_a_step_off_its_route(): void
@@ -275,8 +275,8 @@ final class RouteWalkTest extends TestCase
         $walk = new RouteWalk($this->app);
         $operations = $this->app->make(OperationDeclarations::class);
         $routes = $walk->load(base_path('routes/api'));
-        $none = static fn (OperationDeclaration $declared): array => $declared->operationId === 'listPersonalTokens' ? [] : [TokenChoice::entryFor($declared->permission ?? Permission::MembersSignInOwn, $declared->method !== 'GET')];
-        $wrong = static fn (OperationDeclaration $declared): array => $declared->operationId === 'listPersonalTokens' ? [TokenScope::MoneyRead] : [TokenChoice::entryFor($declared->permission ?? Permission::MembersSignInOwn, $declared->method !== 'GET')];
+        $none = static fn (OperationDeclaration $declared): array => $declared->operationId === 'listPersonalTokens' ? [] : [TokenChoice::entryFor($declared->permission ?? Permission::MembersSignInMineView, $declared->method !== 'GET')];
+        $wrong = static fn (OperationDeclaration $declared): array => $declared->operationId === 'listPersonalTokens' ? [TokenScope::MoneyRead] : [TokenChoice::entryFor($declared->permission ?? Permission::MembersSignInMineView, $declared->method !== 'GET')];
 
         $this->assertSame(["listPersonalTokens: is open to a personal token and does not fall into exactly the one entry of a personal token's choice its permission's area and its method give"], RouteWalk::choiceFindings($operations, $routes, true, $none));
         $this->assertSame(["listPersonalTokens: is open to a personal token and does not fall into exactly the one entry of a personal token's choice its permission's area and its method give"], RouteWalk::choiceFindings($operations, $routes, true, $wrong));
@@ -308,14 +308,14 @@ final class RouteWalkTest extends TestCase
                 '/api/v1/sketchTypes' => ['get' => ['operationId' => 'listSketchTypes', 'security' => [[], $alone]]],
             ],
             'x-catalogues' => ['permissions' => [
-                'sketch.view' => ['area' => 'system', 'level' => 'view', 'readsPersonalData' => true],
-                'sketch.manage' => ['area' => 'system', 'level' => 'manage', 'keyRefused' => true],
+                'sketch.view' => ['area' => 'system', 'action' => 'view', 'readsPersonalData' => true],
+                'sketch.edit' => ['area' => 'system', 'action' => 'edit', 'keyRefused' => true],
             ]],
         ];
 
         $this->assertSame([
             'listSketches: asks a permission and is neither first-party nor closed to delegated credentials, and its security does not list a key alone',
-            'the permission sketch.manage carries the mark keyRefused, which is no mark the catalogue may carry: no mark keeps a permission from a key',
+            'the permission sketch.edit carries the mark keyRefused, which is no mark the catalogue may carry: no mark keeps a permission from a key',
         ], RouteWalk::keyFindings($contract));
     }
 
@@ -347,7 +347,7 @@ final class RouteWalkTest extends TestCase
 
         $this->assertContains('approveInstructorEarning: declares NoKeyYet and is not in the census, which only shrinks', $findings);
         $this->assertContains('listRoles: no longer declares NoKeyYet, so its census row goes', $findings);
-        $this->assertContains('approveInstructorEarning: its census row is a fact, and a role gives money.instructorPay.manage, so a key may hold it', $findings);
+        $this->assertContains('approveInstructorEarning: its census row is a fact, and a role gives money.instructorEarning.approve, so a key may hold it', $findings);
         $this->assertContains('approveInstructorEarning: its census row is a fact, and it declares NoKeyYet, which no key reaches', $findings);
         $this->assertContains('the census row of scheduleClass names app/Http/Controllers/Api/Events/NoSuchFile.php, which is not there', $findings);
         $held = count(array_filter($rows, static fn (array $row): bool => $row[2] === 'D'));

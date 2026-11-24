@@ -7,6 +7,7 @@ namespace Tests\Feature\IntegrationKeys;
 use App\Contracts\OperatorFacts;
 use App\Contracts\People\Suspensions;
 use App\Contracts\Permissions\SystemAdmins;
+use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
 use App\Models\IntegrationKeys\IntegrationKey;
@@ -121,7 +122,7 @@ final class ClientAddKeyTest extends IntegrationKeysTestCase
 
     public function test_a_global_admin_whose_role_carries_nothing_else_makes_the_key_with_the_mark(): void
     {
-        $admin = $this->admin(apart: [Permission::SystemGlobalAdmin]);
+        $admin = $this->admin([Permission::SystemGlobalAdmin]);
         $client = $this->client();
 
         [$exit, $output] = $this->runCommand('mh:client:add-key', ['--client' => $client->public_id, '--for' => $admin['personId']]);
@@ -136,7 +137,7 @@ final class ClientAddKeyTest extends IntegrationKeysTestCase
     public function test_a_holding_limited_to_one_record_never_gives_the_mark(): void
     {
         $listId = $this->limitedToAList();
-        $admin = $this->admin(apart: [Permission::SystemCallerAddressState]);
+        $admin = $this->admin([...self::everyPermissionOf([Area::System]), Permission::SystemCallerAddressState]);
         $this->giveSystemAdminLimitedTo($admin['person'], $listId);
 
         [$exit, $output] = $this->runCommand('mh:client:add-key', ['--client' => $this->client()->public_id, '--for' => $admin['personId']]);
@@ -195,7 +196,7 @@ final class ClientAddKeyTest extends IntegrationKeysTestCase
         $client = $this->client();
         $removed = $this->client();
         $this->app->make(ClientService::class)->remove($removed);
-        $unmarked = $this->admin(apart: [Permission::SystemCallerAddressState]);
+        $unmarked = $this->admin([...self::everyPermissionOf([Area::System]), Permission::SystemCallerAddressState]);
         $suspended = $this->systemAdmin();
         $this->assertNotInstanceOf(Refusal::class, $this->app->make(Suspensions::class)->suspend($suspended, 'A test of suspension', ActedBy::person($this->callers->admin()['person'])));
         $before = DB::table('integration_keys')->count();

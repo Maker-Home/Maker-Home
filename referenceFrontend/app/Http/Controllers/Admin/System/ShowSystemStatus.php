@@ -6,7 +6,6 @@ namespace App\Http\Controllers\Admin\System;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\Migration;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\AdminFeedback;
@@ -74,7 +73,7 @@ final readonly class ShowSystemStatus
      * @param  AdminFeedback  $feedback  What the page before left.
      * @param  RefusalsForPeople  $refusals  Turns a refusal into what the page shows.
      * @param  Factory  $views  Blade.
-     * @param  CurrentPerson  $access  Which lines the person may see and whether they may press Try again.
+     * @param  CurrentPerson  $access  Which lines the person may read.
      */
     public function __construct(
         private ApiClient $api,
@@ -110,8 +109,8 @@ final readonly class ShowSystemStatus
         $statusRefused = $status instanceof Refusal ? $this->refusals->forPerson($status, 'readSystemStatus') : null;
         $migrations = $this->migrations->page($query);
         $listRefused = $migrations instanceof Refusal ? $this->refusals->forPerson($migrations, MigrationList::OPERATION) : null;
-        $search = $this->access->holds(PermissionKey::SystemSearchStateView) ? $this->api->readSearchState() : null;
-        $backups = $this->access->holds(PermissionKey::SystemBackupView) ? $this->api->readBackupStatus() : null;
+        $search = $this->access->mayCall('readSearchState') ? $this->api->readSearchState() : null;
+        $backups = $this->access->mayCall('readBackupStatus') ? $this->api->readBackupStatus() : null;
         $rows = $migrations instanceof Refusal ? [] : $migrations->items;
         $refusal = $this->feedback->refusal();
         $refusedFor = $request->old(self::MIGRATION);
@@ -121,10 +120,8 @@ final readonly class ShowSystemStatus
         return new Response($this->views->make('admin.system.index', [
             'status' => $status instanceof Refusal ? null : $status,
             'statusRefusal' => $statusRefused,
-            'maySearch' => $this->access->holds(PermissionKey::SystemSearchStateView),
             'search' => $search instanceof Refusal ? null : $search,
             'searchRefusal' => $search instanceof Refusal ? $this->refusals->forPerson($search, 'readSearchState') : null,
-            'mayBackups' => $this->access->holds(PermissionKey::SystemBackupView),
             'backups' => $backups instanceof Refusal ? null : $backups,
             'backupsRefusal' => $backups instanceof Refusal ? $this->refusals->forPerson($backups, 'readBackupStatus') : null,
             'migrations' => $migrations instanceof Refusal ? null : $migrations,
@@ -133,7 +130,6 @@ final readonly class ShowSystemStatus
             'cursor' => $query->get(ListDeclaration::CURSOR),
             'kept' => $query->withoutPage(),
             'view' => $view,
-            'mayRetry' => $this->access->holds(PermissionKey::SystemJobSchedule),
             'done' => $this->feedback->notice(),
             'refusal' => $besideRow === null ? $refusal : null,
             'rowRefusal' => $besideRow === null ? null : $refusal,

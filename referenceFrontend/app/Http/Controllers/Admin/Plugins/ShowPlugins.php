@@ -6,7 +6,6 @@ namespace App\Http\Controllers\Admin\Plugins;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\Capability;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\PluginList;
 use App\ApiClient\PluginState;
 use App\Services\Admin\CurrentPerson;
@@ -63,7 +62,7 @@ final readonly class ShowPlugins
             'plugins' => $answer->items,
             'capability' => $capability,
             'state' => $state,
-            'states' => $this->permissions->holds(PermissionKey::SystemPluginView) ? PluginState::cases() : [],
+            'states' => $this->permissions->mayCall('listPlugins') ? PluginState::cases() : [],
             'firstPage' => $this->urls->route('admin.plugins', $filters),
             'nextPage' => $answer->nextCursor === null ? null : $this->urls->route('admin.plugins', [...$filters, 'cursor' => $answer->nextCursor]),
         ]);

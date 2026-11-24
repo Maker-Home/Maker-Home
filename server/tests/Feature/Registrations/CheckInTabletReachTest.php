@@ -74,7 +74,7 @@ final class CheckInTabletReachTest extends CheckInTabletTestCase
         }
         $this->assertSame(1, $this->stored(EventCheckIn::class)->where('public_id', $checkInId)->count(), 'The check-in stands.');
         $caller = new Caller(CredentialType::IntegrationKey, integrationKeyId: $this->keyOf($tablet)->publicId());
-        $this->assertNotTrue($this->app->make(PermissionAnswer::class)->holdsForEveryRecord($caller, Permission::EventsCheckInMake), 'A path that names no class gives it nothing.');
+        $this->assertNotTrue($this->app->make(PermissionAnswer::class)->holdsForEveryRecord($caller, Permission::EventsEventCheckInCreate), 'A path that names no class gives it nothing.');
     }
 
     public function test_it_reaches_nothing_at_another_class_before_pointing_after_release_and_at_a_canceled_class(): void

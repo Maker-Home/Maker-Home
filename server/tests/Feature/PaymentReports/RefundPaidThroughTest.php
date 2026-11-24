@@ -165,6 +165,6 @@ final class RefundPaidThroughTest extends PaymentReportsTestCase
      */
     private function orderPath(Payment $payment): string
     {
-        return '/api/v1/payments/'.$payment->public_id.'/refund';
+        return '/api/v1/payments/'.$payment->public_id.'/refundOrders';
     }
 }

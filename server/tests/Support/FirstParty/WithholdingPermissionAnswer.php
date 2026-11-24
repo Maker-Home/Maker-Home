@@ -11,14 +11,18 @@ use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
 use App\Support\PublicId;
 use App\Support\Refusal;
+use Tests\Support\Permissions\AnswersEachKey;
+use Tests\Support\Permissions\AnswersOneKey;
 
 /**
  * The real permission function, but that it answers that no key holds one permission: for a test that
  * the first-party step asks the permission function whether the key holds the mark, and takes its word,
  * which no key on file can be made to lose today. Every other question is the real function's answer.
  */
-final readonly class WithholdingPermissionAnswer implements PermissionAnswer
+final readonly class WithholdingPermissionAnswer implements AnswersOneKey, PermissionAnswer
 {
+    use AnswersEachKey;
+
     /**
      * @param  PermissionAnswer  $inner  The real permission function.
      * @param  Permission  $withheld  The permission no key holds.
@@ -35,7 +39,7 @@ final readonly class WithholdingPermissionAnswer implements PermissionAnswer
      * @param  Permission  $permission  What the operation requires.
      */
     #[\Override]
-    public function forOperation(Caller $caller, Permission $permission): true|Refusal
+    public function operationAnswer(Caller $caller, Permission $permission): true|Refusal
     {
         if ($permission === $this->withheld && ! $caller->hasToken() && $caller->integrationKeyId !== null) {
             return StandardRefusals::permissionMissing($permission);
@@ -52,7 +56,7 @@ final readonly class WithholdingPermissionAnswer implements PermissionAnswer
      * @param  object  $record  The record.
      */
     #[\Override]
-    public function forRecord(Caller $caller, Permission $permission, object $record): true|Refusal
+    public function recordAnswer(Caller $caller, Permission $permission, object $record): true|Refusal
     {
         return $this->inner->forRecord($caller, $permission, $record);
     }

@@ -79,7 +79,7 @@ final class AdminMenuSectionsTest extends TestCase
 
     public function test_a_person_with_one_narrow_permission_is_drawn_every_entry_in_its_group_and_those_not_theirs_disabled(): void
     {
-        $holding = static fn (PermissionKey $permission): bool => $permission === PermissionKey::SystemLogEntryView;
+        $holding = static fn (PermissionKey|string $permission): bool => $permission === 'listLogEntries';
 
         $sections = self::longMenu()->sectionsFor($holding, 'admin.log');
 
@@ -90,7 +90,7 @@ final class AdminMenuSectionsTest extends TestCase
 
     public function test_an_entry_that_names_no_permission_is_never_disabled(): void
     {
-        $sections = self::longMenu()->sectionsFor(static fn (PermissionKey $permission): bool => false, null);
+        $sections = self::longMenu()->sectionsFor(static fn (PermissionKey|string $permission): bool => false, null);
 
         $this->assertSame(self::shape(self::longMenu()->sectionsFor(self::everything(), null)), self::shape($sections), 'Every entry is drawn.');
         $this->assertSame(['People', 'Memberships', 'Notifications', 'Plans', 'Roles', 'Settings', 'Jobs', 'Log', 'Later screen', 'Other later screen'], self::disabled($sections), 'All but Home, which names no permission.');
@@ -98,13 +98,13 @@ final class AdminMenuSectionsTest extends TestCase
 
     public function test_an_entry_names_its_group_and_one_that_names_none_falls_under_more(): void
     {
-        $entry = new AdminMenuEntry('Jobs', 'admin.jobs', 1, PermissionKey::SystemJobView);
+        $entry = new AdminMenuEntry('Jobs', 'admin.jobs', 1, 'listJobQueueItems');
         $grouped = $entry->in(AdminMenuGroup::System);
 
         $this->assertNull($entry->group);
         $this->assertSame(AdminMenuGroup::More, $entry->shownIn());
         $this->assertSame(AdminMenuGroup::System, $grouped->shownIn());
-        $this->assertSame([PermissionKey::SystemJobView, PermissionKey::SystemScheduledJobView], $grouped->permissions);
+        $this->assertSame(['listJobQueueItems'], $grouped->operations);
         $this->assertSame(['Jobs', 'admin.jobs', 1], [$grouped->label, $grouped->routeName, $grouped->position]);
     }
 
@@ -139,16 +139,16 @@ final class AdminMenuSectionsTest extends TestCase
     {
         $menu = new AdminMenu;
         $menu->add((new AdminMenuEntry('Home', 'admin.home', 0))->in(AdminMenuGroup::Alone));
-        $menu->add((new AdminMenuEntry('Log', 'admin.log', 81, PermissionKey::SystemLogEntryView))->in(AdminMenuGroup::System));
-        $menu->add((new AdminMenuEntry('Jobs', 'admin.jobs', 80, PermissionKey::SystemJobView))->in(AdminMenuGroup::System));
-        $menu->add((new AdminMenuEntry('Memberships', 'admin.memberships.index', 30, PermissionKey::MembersMembershipList))->in(AdminMenuGroup::People));
-        $menu->add((new AdminMenuEntry('People', 'admin.people.index', 20, PermissionKey::MembersPersonList))->in(AdminMenuGroup::People));
-        $menu->add((new AdminMenuEntry('Notifications', 'admin.notifications', 50, PermissionKey::MessagesNotificationView))->in(AdminMenuGroup::ReportsAndRecords));
-        $menu->add((new AdminMenuEntry('Plans', 'admin.plans.index', 31, PermissionKey::MembersPlanView))->in(AdminMenuGroup::SetUp));
-        $menu->add((new AdminMenuEntry('Roles', 'admin.roles.index', 60, PermissionKey::SystemRoleView, PermissionKey::SystemRoleMineView))->in(AdminMenuGroup::SetUp));
-        $menu->add((new AdminMenuEntry('Settings', 'admin.settings', 70, PermissionKey::SystemSettingView))->in(AdminMenuGroup::SetUp));
-        $menu->add(new AdminMenuEntry('Later screen', 'admin.later', 1, PermissionKey::SystemPluginView));
-        $menu->add(new AdminMenuEntry('Other later screen', 'admin.otherLater', 2, PermissionKey::SystemPluginView));
+        $menu->add((new AdminMenuEntry('Log', 'admin.log', 81, 'listLogEntries'))->in(AdminMenuGroup::System));
+        $menu->add((new AdminMenuEntry('Jobs', 'admin.jobs', 80, 'listJobQueueItems'))->in(AdminMenuGroup::System));
+        $menu->add((new AdminMenuEntry('Memberships', 'admin.memberships.index', 30, 'listMemberships'))->in(AdminMenuGroup::People));
+        $menu->add((new AdminMenuEntry('People', 'admin.people.index', 20, 'listPeople'))->in(AdminMenuGroup::People));
+        $menu->add((new AdminMenuEntry('Notifications', 'admin.notifications', 50, 'listNotifications'))->in(AdminMenuGroup::ReportsAndRecords));
+        $menu->add((new AdminMenuEntry('Plans', 'admin.plans.index', 31, 'createPlan'))->in(AdminMenuGroup::SetUp));
+        $menu->add((new AdminMenuEntry('Roles', 'admin.roles.index', 60, 'listGivenRoles', 'readCurrentToken'))->in(AdminMenuGroup::SetUp));
+        $menu->add((new AdminMenuEntry('Settings', 'admin.settings', 70, 'readPaymentSettings'))->in(AdminMenuGroup::SetUp));
+        $menu->add(new AdminMenuEntry('Later screen', 'admin.later', 1, 'listPlugins'));
+        $menu->add(new AdminMenuEntry('Other later screen', 'admin.otherLater', 2, 'listPlugins'));
 
         return $menu;
     }
@@ -156,11 +156,11 @@ final class AdminMenuSectionsTest extends TestCase
     /**
      * A person who holds every permission.
      *
-     * @return \Closure(PermissionKey): bool
+     * @return \Closure(PermissionKey|string): bool
      */
     private static function everything(): \Closure
     {
-        return static fn (PermissionKey $permission): bool => true;
+        return static fn (PermissionKey|string $permission): bool => true;
     }
 
     /**

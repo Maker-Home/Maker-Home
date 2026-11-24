@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Unit\Services\Admin;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\PermissionKey;
 use App\Services\Admin\CurrentPerson;
 use App\Services\SignIn\SignedInSession;
 use App\Support\SignIn\TokenGrant;
@@ -26,9 +25,9 @@ final class CurrentPersonPermissionsTest extends TestCase
         $transport = new FakeApiTransport([[200, self::token(['system.job.view', 'system.scheduledJob.view', 'system.logEntry.view'])]]);
         $permissions = $this->permissions($transport, signedIn: true);
 
-        $this->assertTrue($permissions->holds(PermissionKey::SystemJobView));
-        $this->assertTrue($permissions->holds(PermissionKey::SystemLogEntryView));
-        $this->assertFalse($permissions->holds(PermissionKey::SystemSettingView));
+        $this->assertTrue($permissions->mayCall('listJobQueueItems'));
+        $this->assertTrue($permissions->mayCall('listLogEntries'));
+        $this->assertFalse($permissions->mayCall('listSettings'));
         $this->assertSame('Sample Person', $permissions->name());
         $this->assertSame('sample.person@example.org', $permissions->signInAddress());
         $this->assertSame(self::PERSON_ID, $permissions->id());
@@ -39,7 +38,7 @@ final class CurrentPersonPermissionsTest extends TestCase
     {
         $transport = new FakeApiTransport;
 
-        $this->assertFalse($this->permissions($transport, signedIn: false)->holds(PermissionKey::SystemJobView));
+        $this->assertFalse($this->permissions($transport, signedIn: false)->mayCall('listJobQueueItems'));
         $this->assertSame([], $transport->calls);
     }
 
@@ -49,8 +48,8 @@ final class CurrentPersonPermissionsTest extends TestCase
         $transport = new FakeApiTransport([[403, self::refusal('scopeExcludes')]]);
         $permissions = $this->permissions($transport, signedIn: true, log: $log);
 
-        $this->assertFalse($permissions->holds(PermissionKey::SystemJobView));
-        $this->assertFalse($permissions->holds(PermissionKey::SystemLogEntryView));
+        $this->assertFalse($permissions->mayCall('listJobQueueItems'));
+        $this->assertFalse($permissions->mayCall('listLogEntries'));
         $this->assertNull($permissions->name());
         $this->assertStringContainsString('scopeExcludes', (string) json_encode($log->entries()));
         $this->assertCount(1, $transport->calls);
@@ -60,7 +59,7 @@ final class CurrentPersonPermissionsTest extends TestCase
     {
         $transport = new FakeApiTransport([[200, '{"personId": 7}']]);
 
-        $this->assertFalse($this->permissions($transport, signedIn: true)->holds(PermissionKey::SystemJobView));
+        $this->assertFalse($this->permissions($transport, signedIn: true)->mayCall('listJobQueueItems'));
     }
 
     /**

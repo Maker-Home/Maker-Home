@@ -6,7 +6,6 @@ namespace Tests\Feature\Reports;
 
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\HoldingLimitType;
-use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Certifications\RenewalMethod;
 use App\Enums\EventGround\AgeLine;
@@ -17,24 +16,19 @@ use App\Http\Requests\Certifications\ListCertificationsRequest;
 use App\Http\Requests\ClassRequests\RequestClassRequest;
 use App\Http\Requests\Courses\ListCoursesRequest;
 use App\Models\Certifications\Certification;
+use App\Models\Certifications\CertificationPermission;
 use App\Models\Courses\Course;
 use App\Models\People\Person;
-use App\Models\Permissions\RoleGrant;
 use App\Services\Certifications\Certifications;
 use App\Services\Courses\CourseInstructors;
 use App\Services\Courses\Courses;
 use App\Services\Memberships\MembershipDays;
-use App\Services\Permissions\RoleGrantService;
-use App\Services\Permissions\RoleService;
 use App\Services\Reports\ReportDefinitions;
-use App\Support\ActedBy;
 use App\Support\Certifications\CertificationFacts;
 use App\Support\ClassDemand\ClassDemandSettings;
 use App\Support\Courses\NewCourse;
 use App\Support\Memberships\Money;
-use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\HoldingLimit;
-use App\Support\Permissions\RoleDefinition;
 use App\Support\Reports\ReportQuery;
 use App\Support\System\SystemSettings;
 use Database\Fixtures\CourseFixture;
@@ -75,8 +69,7 @@ final class CertificationAndCourseListReportsTest extends ReportsTestCase
         $this->callOperationFromRead('PUT', '/api/v1/areas/'.$area.'/requirements', ['certifications' => [['certificationId' => $required, 'required' => true]]], $keeper)->assertStatus(200);
         DB::transaction(function () use ($carrying): void {
             $record = $this->stored(Certification::class)->where('public_id', $carrying)->firstOrFail();
-            $record->setAttribute('events_level', Level::View->value);
-            $record->save();
+            (new CertificationPermission(['certification_id' => $record->id, 'permission' => Permission::EventsEventView->value]))->save();
         });
         $this->callOperationFromRead('DELETE', '/api/v1/certifications/'.$deleted, null, $keeper)->assertStatus(200);
         [, $admin] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::CertificationsCertificationView]);
@@ -155,7 +148,7 @@ final class CertificationAndCourseListReportsTest extends ReportsTestCase
 
         foreach (['needsTeacher' => 'true', 'notMeetingDemand' => 'false'] as $name => $value) {
             $this->callOperation('POST', '/api/v1/reports/courseList/runs', ['parameters' => [$name => $value]], $headers)
-                ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'events.demand.view', 'events.demand.mine.view');
+                ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'events.demand.view');
         }
         $this->callOperation('POST', '/api/v1/reports/courseList/runs', ['parameters' => ['instructorId' => $teacher->public_id]], $headers)
             ->assertStatus(403)->assertJsonPath('error.permission', 'events.courseInstructor.view');
@@ -176,7 +169,7 @@ final class CertificationAndCourseListReportsTest extends ReportsTestCase
             ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'certifications.certification.view');
         $this->callOperation('GET', '/api/v1/courses', null, $member)->assertStatus(200);
         $this->callOperation('POST', '/api/v1/reports/courseList/runs', [], $member)
-            ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'events.course.view', 'events.course.mine.view');
+            ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'events.course.view');
     }
 
     public function test_a_run_costs_the_same_statements_for_one_row_as_for_fifty_one(): void
@@ -283,12 +276,7 @@ final class CertificationAndCourseListReportsTest extends ReportsTestCase
     private function steward(string $areaId): array
     {
         [$person, $headers] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView]);
-        $levels = [];
-        foreach (Area::cases() as $area) {
-            $levels[$area->value] = $area === Area::Certifications ? Level::View : Level::None;
-        }
-        $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Steward '.$this->ids->next()->value, new AreaLevels($levels), []));
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($person, $role, null, ActedBy::system(), new HoldingLimit(HoldingLimitType::Area, $areaId)));
+        $this->grantPermissions($person, self::viewing([Area::Certifications]), new HoldingLimit(HoldingLimitType::Area, $areaId));
 
         return $headers;
     }
@@ -335,5 +323,16 @@ final class CertificationAndCourseListReportsTest extends ReportsTestCase
         DB::disableQueryLog();
 
         return $count;
+    }
+
+    /**
+     * The permissions to view every record of the areas named, what a holder who only looks there holds.
+     *
+     * @param  list<Area>  $areas  The areas.
+     * @return list<Permission> Their view permissions.
+     */
+    private static function viewing(array $areas): array
+    {
+        return array_values(array_filter(self::everyPermissionOf($areas), static fn (Permission $permission): bool => $permission->action() === 'view'));
     }
 }

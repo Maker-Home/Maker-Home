@@ -100,8 +100,8 @@ final class AnnouncementOperationsTest extends AnnouncementsTestCase
         $path = '/api/v1/announcements/'.$this->announce($admin)->assertStatus(201)->json('id');
 
         $this->announce([])->assertStatus(401);
-        $this->announce($viewer)->assertStatus(403)->assertJsonPath('error.permission', 'messages.broadcast.send');
-        $this->announce($limited)->assertStatus(403)->assertJsonPath('error.permission', 'messages.broadcast.send');
+        $this->announce($viewer)->assertStatus(403)->assertJsonPath('error.permission', 'messages.announcement.create');
+        $this->announce($limited)->assertStatus(403)->assertJsonPath('error.permission', 'messages.announcement.create');
         $this->callOperationFromRead('PATCH', $path, ['title' => 'Notice changed'], $viewer)->assertStatus(403);
         $this->callOperationFromRead('DELETE', $path, headers: $limited)->assertStatus(404);
         $this->reauthentications->given = false;
@@ -139,7 +139,7 @@ final class AnnouncementOperationsTest extends AnnouncementsTestCase
         $tag = fn (): string => (string) $this->callOperation('GET', $path, headers: $as)->assertStatus(200)->json('etag');
         $before = [$broadcast->send_at?->format('Uu'), $broadcast->name];
 
-        foreach ([['PATCH', $path, ['name' => 'Renamed']], ['PUT', $path.'/send', ['sendAt' => null]], ['DELETE', $path.'/send', null], ['DELETE', $path, null]] as [$method, $uri, $body]) {
+        foreach ([['PATCH', $path, ['name' => 'Renamed']], ['POST', $path.'/send', ['sendAt' => null]], ['POST', $path.'/cancelSend', null], ['DELETE', $path, null]] as [$method, $uri, $body]) {
             $this->callOperation($method, $uri, $body, [...$as, 'If-Match' => $tag()])->assertStatus(409)->assertJsonPath('error.code', 'broadcastOfAnnouncement');
         }
         $broadcast->refresh();

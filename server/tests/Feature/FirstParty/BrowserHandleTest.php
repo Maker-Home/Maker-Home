@@ -17,10 +17,10 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\FirstParty\FirstPartySampleOperations;
+use Tests\Support\FirstParty\FrontendSignIn\KeepAndRefuseSample;
+use Tests\Support\FirstParty\FrontendSignIn\PassOnSample;
 use Tests\Support\FirstParty\LockProbe;
 use Tests\Support\FirstParty\LockProbingSessions;
-use Tests\Support\FirstParty\Operations\KeepAndRefuseSample;
-use Tests\Support\FirstParty\Operations\PassOnSample;
 use Tests\Support\MemoryLogger;
 
 /**

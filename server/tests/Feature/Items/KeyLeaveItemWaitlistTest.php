@@ -29,7 +29,7 @@ use Tests\Support\IntegrationKeys\KeysAlone;
 final class KeyLeaveItemWaitlistTest extends ItemWaitlistsTestCase
 {
     /** What an admin, or a key, holds to remove another person's entry and read it. */
-    private const array REMOVES = [Permission::MembersItemWaitlistEntryDelete, Permission::MembersItemWaitlistEntryView, Permission::MembersRecurringItemView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView];
+    private const array REMOVES = [Permission::MembersItemWaitlistEntryDelete, Permission::MembersItemWaitlistEntryView, Permission::MembersRecurringItemView, Permission::MembersPersonView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView];
 
     public function test_a_key_removes_an_entry_and_the_entry_names_the_key_once(): void
     {
@@ -53,7 +53,7 @@ final class KeyLeaveItemWaitlistTest extends ItemWaitlistsTestCase
         $this->freezeTime();
         $member = $this->member();
         $entry = $this->joined($this->fullItem(), $member);
-        $unable = KeysAlone::make($this->app, $this->people, [Permission::MembersItemWaitlistEntryView, Permission::MembersRecurringItemView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        $unable = KeysAlone::make($this->app, $this->people, [Permission::MembersItemWaitlistEntryView, Permission::MembersRecurringItemView, Permission::MembersPersonView]);
 
         $this->leave($entry, KeysAlone::headers($unable))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->assertNull($this->fresh($entry)->ended_at, 'The entry is left waiting.');

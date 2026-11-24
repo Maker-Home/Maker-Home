@@ -24,7 +24,7 @@ final class KeyResetSecondFactorTest extends KeyActsTestCase
 {
     public function test_a_key_resets_another_persons_second_factor(): void
     {
-        $made = $this->key([Permission::MembersSecondFactorReset, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        $made = $this->key([Permission::MembersSecondFactorReset, Permission::MembersPersonView]);
         $person = $this->withFactor();
 
         $this->reset($person, $made)->assertStatus(204)->assertHeader('Cache-Control', 'no-store');
@@ -35,7 +35,7 @@ final class KeyResetSecondFactorTest extends KeyActsTestCase
 
     public function test_a_key_never_resets_its_makers_own_second_factor(): void
     {
-        $made = $this->key([Permission::MembersSecondFactorReset, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        $made = $this->key([Permission::MembersSecondFactorReset, Permission::MembersPersonView]);
         $maker = $this->makerOf($made);
         $this->callers->signedIn($maker);
 
@@ -47,8 +47,8 @@ final class KeyResetSecondFactorTest extends KeyActsTestCase
 
     public function test_a_key_without_the_permission_is_refused_and_a_persons_reset_is_taken(): void
     {
-        $made = $this->key([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
-        [, $as] = $this->signedIn([Permission::MembersSecondFactorReset, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+        $made = $this->key([Permission::MembersPersonView]);
+        [, $as] = $this->signedIn([Permission::MembersSecondFactorReset, Permission::MembersPersonView]);
         $person = $this->withFactor();
 
         $this->reset($person, $made)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');

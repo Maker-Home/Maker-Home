@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Events;
 
+use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\HookArea;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
@@ -85,13 +86,13 @@ abstract class EventsTestCase extends MembershipsTestCase
     }
 
     /**
-     * An admin who runs events, and the header that names them.
+     * An admin who runs events, holding every permission of Events, and the header that names them.
      *
      * @return array{0: Person, 1: array<string, string>}
      */
     protected function admin(): array
     {
-        return $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventMarkPosted, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView]);
+        return $this->signedIn(self::everyPermissionOf([Area::Events]));
     }
 
     /**

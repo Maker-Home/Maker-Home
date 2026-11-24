@@ -8,7 +8,7 @@ use App\Http\Middleware\FirstPartyOnly;
 use App\Support\Api\ApiRouteFiles;
 use Illuminate\Routing\Route;
 use Illuminate\Support\Str;
-use Tests\Support\FirstParty\Operations\PassOnSample;
+use Tests\Support\FirstParty\FrontendSignIn\PassOnSample;
 
 /**
  * A route file named `frontend…` is loaded under the first-party step (docs/design.md API-10, API-13),

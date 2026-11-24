@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
-use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\NoShows\BlockList;
 use App\Support\Admin\AdminMenu;
 use App\Support\Admin\AdminMenuEntry;
@@ -34,7 +33,7 @@ final class NoShowsAdminServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('No-shows', BlockList::ROUTE, self::POSITION, PermissionKey::EventsRegistrationBlockView))->in(AdminMenuGroup::Events));
+            $menu->add((new AdminMenuEntry('No-shows', BlockList::ROUTE, self::POSITION, 'listRegistrationBlocks'))->in(AdminMenuGroup::Events));
         });
         $this->callAfterResolving(ListRegistry::class, static function (ListRegistry $lists): void {
             $lists->add(BlockList::declaration());

@@ -10,9 +10,8 @@ use App\Contracts\SignIn\SignInSessions;
 use App\Enums\Catalogue\Permission;
 use App\Enums\SignIn\SignInFactor;
 use App\Http\Requests\PermissionListFields;
-use App\Models\IntegrationKeys\IntegrationKey;
-use App\Models\Permissions\Role;
 use Database\Fixtures\CallerFixture;
+use Illuminate\Support\Facades\DB;
 use Tests\ApiTestCase;
 use Tests\Support\Api\ScriptedReauthentications;
 use Tests\Support\FakeActorContext;
@@ -37,14 +36,14 @@ final class PermissionListTwiceTest extends ApiTestCase
         $this->app->make(SignInSessions::class)->prove($made['session'], SignInFactor::AuthenticatorCode);
         $this->givePermissions($made['person'], [Permission::SystemGlobalAdmin]);
         $twice = ['members.person.view', 'members.person.edit', 'members.person.view'];
-        $roles = Role::query()->count();
-        $keys = IntegrationKey::query()->count();
+        $roles = DB::table('roles')->count();
+        $keys = DB::table('integration_keys')->count();
 
         $this->callOperation('POST', '/api/v1/roles', ['name' => 'Twice', 'permissions' => $twice], $made['headers'])
             ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['permissions.2']]]);
         $this->callOperation('POST', '/api/v1/integrationKeys', ['name' => 'Twice', 'permissions' => $twice], $made['headers'])
             ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['permissions.2']]]);
 
-        $this->assertSame([$roles, $keys], [Role::query()->count(), IntegrationKey::query()->count()]);
+        $this->assertSame([$roles, $keys], [DB::table('roles')->count(), DB::table('integration_keys')->count()]);
     }
 }

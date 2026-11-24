@@ -26,7 +26,7 @@ final class PeopleSearchSourceTest extends RealSourcesTestCase
     public function test_a_member_finds_no_person_neither_one_under_18_nor_one_not_listed_nor_one_suspended(): void
     {
         [, $member] = $this->signedIn();
-        [, $admin] = $this->signedIn([Permission::MembersPersonIdentify, Permission::MembersPersonListView]);
+        [, $admin] = $this->signedIn([Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView]);
         $word = $this->word();
         $people = [$this->people->person(15, "Wren {$word} Young"), $this->people->person(40, "Wren {$word} Unlisted"), $this->people->suspended()];
         $people[2] = $this->renamed($people[2], "Wren {$word} Suspended");
@@ -42,7 +42,7 @@ final class PeopleSearchSourceTest extends RealSourcesTestCase
 
     public function test_an_admin_finds_a_suspended_person_with_the_mark_and_one_in_good_standing_with_the_plan(): void
     {
-        [, $admin] = $this->signedIn([Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView]);
+        [, $admin] = $this->signedIn([Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MembersPersonView]);
         $word = $this->word();
         $suspended = $this->renamed($this->people->suspended(), "Hollis {$word}");
         $holder = $this->people->person(name: "Marlow {$word}");
@@ -60,7 +60,7 @@ final class PeopleSearchSourceTest extends RealSourcesTestCase
 
     public function test_an_admin_finds_a_person_by_either_name_and_the_line_gives_the_legal_name_in_brackets_where_it_differs(): void
     {
-        [, $admin] = $this->signedIn([Permission::MembersPersonIdentify, Permission::MembersPersonListView]);
+        [, $admin] = $this->signedIn([Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView]);
         $word = $this->word();
         $differs = $this->renamed($this->shown($this->people->person(), "Ash {$word}"), "Ashley {$word}legal");
         $same = $this->renamed($this->people->person(), "Birch {$word}");
@@ -74,8 +74,8 @@ final class PeopleSearchSourceTest extends RealSourcesTestCase
 
     public function test_the_legal_name_is_searched_and_bracketed_only_for_an_admin_who_sees_everyone_s(): void
     {
-        [$namesPerson, $names] = $this->signedIn([Permission::MembersPersonIdentify, Permission::MembersPersonListView]);
-        [, $profiles] = $this->signedIn([Permission::MembersPersonIdentify, Permission::MembersPersonListView]);
+        [$namesPerson, $names] = $this->signedIn([Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView]);
+        [, $profiles] = $this->signedIn([Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView]);
         $namesId = PublicId::fromText($namesPerson->public_id);
         $this->assertInstanceOf(PublicId::class, $namesId);
         $sight = $this->app->make(PersonListSight::class, ['permissions' => new ContactDetailsHidden($this->app->make(PermissionAnswer::class), $namesId)]);
@@ -93,8 +93,8 @@ final class PeopleSearchSourceTest extends RealSourcesTestCase
 
     public function test_email_addresses_and_phone_numbers_are_searched_only_for_an_admin_who_sees_everyone_s(): void
     {
-        [$namesPerson, $names] = $this->signedIn([Permission::MembersPersonIdentify, Permission::MembersPersonListView]);
-        [, $contacts] = $this->signedIn([Permission::MembersPersonIdentify, Permission::MembersPersonListView]);
+        [$namesPerson, $names] = $this->signedIn([Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView]);
+        [, $contacts] = $this->signedIn([Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView]);
         $namesId = PublicId::fromText($namesPerson->public_id);
         $this->assertInstanceOf(PublicId::class, $namesId);
         $sight = $this->app->make(PersonListSight::class, ['permissions' => new ContactDetailsHidden($this->app->make(PermissionAnswer::class), $namesId)]);
@@ -116,7 +116,7 @@ final class PeopleSearchSourceTest extends RealSourcesTestCase
 
     public function test_a_merged_person_has_no_document_once_the_queue_is_drained_and_gives_no_line_whatever_the_engine_holds(): void
     {
-        [, $admin] = $this->signedIn([Permission::MembersPersonIdentify, Permission::MembersPersonListView]);
+        [, $admin] = $this->signedIn([Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView]);
         $word = $this->word();
         $kept = $this->people->person(name: "Juniper {$word} Kept");
         $merged = $this->people->person(name: "Juniper {$word} Merged");
@@ -167,7 +167,7 @@ final class PeopleSearchSourceTest extends RealSourcesTestCase
 
     public function test_a_page_of_lines_costs_the_same_statements_however_many_lines_it_holds(): void
     {
-        [, $admin] = $this->signedIn([Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView]);
+        [, $admin] = $this->signedIn([Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MembersPersonView]);
         $few = $this->word();
         $many = $this->word();
         foreach (range(1, 2) as $n) {

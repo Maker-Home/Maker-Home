@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
-use App\ApiClient\PermissionKey;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
 use App\Support\Admin\AdminMenu;
@@ -68,7 +67,7 @@ final class AdminServiceProvider extends ServiceProvider
             $person = app(CurrentPerson::class);
             $view->with([
                 'adminMenu' => app(AdminMenu::class)->sectionsFor(
-                    static fn (PermissionKey $permission): bool => $person->holds($permission),
+                    $person->allows(...),
                     app(Router::class)->currentRouteName(),
                 ),
                 'showsSwitch' => $person->holdsRolePermission(),

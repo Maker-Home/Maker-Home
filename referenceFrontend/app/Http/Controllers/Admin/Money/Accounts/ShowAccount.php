@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Money\Accounts;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Http\Controllers\Admin\Money\Billing\ShowPayerBilling;
 use App\Http\Controllers\Admin\Money\Recovery\ShowRecoveryCase;
@@ -13,6 +12,7 @@ use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\Relationships;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -66,16 +66,16 @@ final readonly class ShowAccount
         if ($account instanceof Refusal) {
             return $this->pages->refusedPage($account, 'readAccount', 'Account');
         }
-        $mayPayOut = $this->access->holds(PermissionKey::MoneyCreditPayOut);
+        $relationships = Relationships::toPerson($person, $this->access);
         $cursor = FormInput::query($request, 'cursor');
         $orders = null;
-        if ($mayPayOut) {
+        if ($this->access->mayCallAs('listPersonCreditPayoutOrders', $relationships)) {
             $read = $this->api->listPersonCreditPayoutOrders($personId, $cursor);
             $orders = $read instanceof Refusal ? $this->refusals->forPerson($read, 'listPersonCreditPayoutOrders') : $read;
         }
         $casesCursor = FormInput::query($request, 'casesCursor');
         $cases = null;
-        if ($this->access->holds(PermissionKey::MoneyRecoveryCaseView, PermissionKey::MoneyRecoveryCaseMineView)) {
+        if ($this->access->mayCallAs('listPersonRecoveryCases', $relationships)) {
             $read = $this->api->listPersonRecoveryCases($personId, $casesCursor);
             $cases = $read instanceof Refusal ? $this->refusals->forPerson($read, 'listPersonRecoveryCases') : $read;
         }
@@ -88,11 +88,7 @@ final readonly class ShowAccount
             'cases' => $cases,
             'casesCursor' => $casesCursor,
             'inCredit' => $account->inCredit->amount > 0,
-            'mayViewBilling' => $this->access->holds(PermissionKey::MoneyBillingRunView),
-            'mayPayOut' => $this->access->holds(PermissionKey::MoneyCreditPayOut),
-            'mayRaise' => $this->access->holds(PermissionKey::MoneyInvoiceCreate),
-            'mayListInvoices' => $this->access->holds(PermissionKey::MoneyInvoiceView),
-            'mayListPayments' => $this->access->holds(PermissionKey::MoneyPaymentList),
+            'relationships' => $relationships,
         ])->render());
     }
 }

@@ -7,12 +7,10 @@ namespace App\Http\Controllers\Admin\Roles;
 use App\ApiClient\ApiClient;
 use App\ApiClient\CreateRoleRequest;
 use App\ApiClient\Refusal;
-use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\Roles\RoleForm;
 use App\Support\Admin\Roles\RoleNeeds;
-use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -30,13 +28,11 @@ final readonly class CreateRole
     /**
      * @param  ApiClient  $api  The API.
      * @param  FormOutcome  $outcome  On to the role, or back to the form.
-     * @param  AdminFeedback  $feedback  Keeps a fault found before the API is asked.
      * @param  UrlGenerator  $urls  The role's page and the form's.
      */
     public function __construct(
         private ApiClient $api,
         private FormOutcome $outcome,
-        private AdminFeedback $feedback,
         private UrlGenerator $urls,
     ) {}
 
@@ -48,17 +44,9 @@ final readonly class CreateRole
     public function __invoke(Request $request): RedirectResponse
     {
         $backTo = $this->urls->route('admin.roles.new');
-        $levels = RoleForm::levels($request);
-        if ($levels instanceof ShownRefusal) {
-            $this->feedback->refused($levels, self::FORM);
-            $request->flashExcept(['_token']);
-
-            return new RedirectResponse($backTo, 303);
-        }
         $made = $this->api->createRole(new CreateRoleRequest(
             FormInput::text($request, 'name'),
-            $levels,
-            FormInput::values($request, RoleForm::APART),
+            RoleForm::permissions($request),
             RoleNeeds::sent($request),
         ));
         if ($made instanceof Refusal) {

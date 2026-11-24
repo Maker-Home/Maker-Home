@@ -41,7 +41,7 @@ final class GuardianTieByAgeTest extends AgreementsTestCase
     public function test_a_child_under_18_by_each_of_the_three_ways_is_tied_reached_and_signed_for_by_their_guardian(): void
     {
         $agreement = $this->agreement();
-        [, $as] = $this->signedIn([Permission::MembersAgreementSignatureEdit, Permission::MembersPaperSignatureCreate, Permission::MembersSignatureRequestCreate, Permission::MembersSignatureRequestView]);
+        [, $as] = $this->signedIn([Permission::MembersPaperSignatureCreate, Permission::MembersPersonView]);
         $cases = [
             'by the date of birth' => $this->people->person(12),
             'by the age they stated' => $this->stated($this->noAge(), 'under18'),
@@ -71,7 +71,7 @@ final class GuardianTieByAgeTest extends AgreementsTestCase
     public function test_a_guardian_on_record_is_taken_on_paper_for_a_child_under_18_by_a_saved_age(): void
     {
         $agreement = $this->agreement();
-        [, $as] = $this->signedIn([Permission::MembersAgreementSignatureEdit, Permission::MembersPaperSignatureCreate, Permission::MembersSignatureRequestCreate, Permission::MembersSignatureRequestView]);
+        [, $as] = $this->signedIn([Permission::MembersPaperSignatureCreate, Permission::MembersPersonView]);
 
         foreach ([$this->stated($this->noAge(), 'under18'), $this->onPlan($this->noAge(), 0)] as $child) {
             $guardian = $this->tie($child);

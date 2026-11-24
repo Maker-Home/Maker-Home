@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace App\Support\Admin\Home;
 
-use App\ApiClient\PermissionKey;
-
 /**
  * The tiles of the numbers to watch on the admin's home (docs/design.md QUE-1, REP-1, D262), fed
  * by service providers as the menu is: each area's service provider adds the tiles of its own metrics,
@@ -33,14 +31,14 @@ final class HomeNumbers
     }
 
     /**
-     * The tiles whose permissions a person holds, in their order.
+     * The tiles whose operations a person may call, in their order.
      *
-     * @param  \Closure(PermissionKey): bool  $holds  Whether the person holds a permission, as the API answers.
+     * @param  \Closure(string): bool  $holds  Whether the person may call an operation, by its id.
      * @return list<HomeNumber>
      */
     public function for(\Closure $holds): array
     {
-        $shown = array_values(array_filter($this->numbers, static fn (HomeNumber $number): bool => array_all($number->permissions, $holds)));
+        $shown = array_values(array_filter($this->numbers, static fn (HomeNumber $number): bool => array_all($number->operations, $holds)));
         usort($shown, static fn (HomeNumber $first, HomeNumber $second): int => [$first->position, $first->metricKey] <=> [$second->position, $second->metricKey]);
 
         return $shown;

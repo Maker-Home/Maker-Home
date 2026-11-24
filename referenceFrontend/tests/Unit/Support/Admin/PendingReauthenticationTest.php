@@ -14,8 +14,7 @@ final class PendingReauthenticationTest extends TestCase
     {
         $input = [
             'name' => 'Helpers',
-            'levels' => ['members' => 'view', 'money' => 'none'],
-            'permissionsApart' => ['a.b.c', 'd.e.f'],
+            'permissions' => ['a.b.c', 'd.e.f'],
         ];
         $pending = new PendingReauthentication('createRole', 'POST', '/admin/roles', $input, 'ProofProofProofProof01');
 

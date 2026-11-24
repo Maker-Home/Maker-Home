@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
-use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\Places\ToolList;
 use App\Support\Admin\AdminMenu;
 use App\Support\Admin\AdminMenuEntry;
@@ -33,8 +32,8 @@ final class AdminPlacesServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('Tools', 'admin.tools.index', 20, PermissionKey::AccessToolView))->in(AdminMenuGroup::Access));
-            $menu->add((new AdminMenuEntry('Areas', 'admin.areas.index', 30, PermissionKey::AccessAreaView))->in(AdminMenuGroup::Access));
+            $menu->add((new AdminMenuEntry('Tools', 'admin.tools.index', 20, 'listTools'))->in(AdminMenuGroup::Access));
+            $menu->add((new AdminMenuEntry('Areas', 'admin.areas.index', 30, 'listAreas'))->in(AdminMenuGroup::Access));
         });
         $this->callAfterResolving(ListRegistry::class, static function (ListRegistry $lists): void {
             $lists->add(ToolList::declaration());

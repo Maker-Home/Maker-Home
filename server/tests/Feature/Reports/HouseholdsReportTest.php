@@ -70,7 +70,7 @@ final class HouseholdsReportTest extends ReportsTestCase
      */
     private function reader(bool $seesAges): array
     {
-        [, $headers] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersMembershipView, Permission::MembersReferralView, ...($seesAges ? [Permission::MembersDateOfBirthView] : [])]);
+        [, $headers] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersMembershipView, Permission::MembersReferralView, Permission::MembersPersonView, ...($seesAges ? [Permission::MembersDateOfBirthView] : [])]);
 
         return $headers;
     }

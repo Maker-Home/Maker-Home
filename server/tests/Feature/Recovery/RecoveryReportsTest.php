@@ -67,13 +67,13 @@ final class RecoveryReportsTest extends RecoveryTestCase
         foreach (['recoveryCaseList', 'recoveryResults', 'recoveryByStep'] as $key) {
             $definition = $definitions->find($key);
             $this->assertInstanceOf(ReportDefinition::class, $definition, $key);
-            $found[$key] = [$definition->permission(), $definition->holdsPersonalData(), $definition->isHeavy(), $definition->comparesPeriods()];
+            $found[$key] = [$definition->permissions(), $definition->holdsPersonalData(), $definition->isHeavy(), $definition->comparesPeriods()];
         }
 
         $this->assertSame([
-            'recoveryCaseList' => [Permission::MoneyRecoveryCaseView, true, false, false],
-            'recoveryResults' => [Permission::MoneyRecoveryCaseView, false, false, true],
-            'recoveryByStep' => [Permission::MoneyRecoveryCaseView, false, false, false],
+            'recoveryCaseList' => [[Permission::MoneyRecoveryCaseView], true, false, false],
+            'recoveryResults' => [[Permission::MoneyRecoveryCaseView], false, false, true],
+            'recoveryByStep' => [[Permission::MoneyRecoveryCaseView], false, false, false],
         ], ApiTestCase::withoutTags($found));
     }
 

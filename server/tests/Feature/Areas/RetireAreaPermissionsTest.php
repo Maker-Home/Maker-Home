@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Feature\Areas;
 
 use App\Enums\Catalogue\Area;
-use App\Enums\Catalogue\Level;
 use Carbon\CarbonImmutable;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -44,7 +43,7 @@ final class RetireAreaPermissionsTest extends AreasTestCase
         $room = $this->area($admin['headers'], $shop);
         $tool = $this->tool($admin['headers'], $shop);
 
-        $refused = $this->retire($key, $shop, $target)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'access.tool.manage');
+        $refused = $this->retire($key, $shop, $target)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'access.tool.edit');
         $this->assertAnswersAsDeclared($refused);
         $this->assertNothingMoved($admin['headers'], $shop, $room, $tool);
     }
@@ -60,7 +59,7 @@ final class RetireAreaPermissionsTest extends AreasTestCase
         $reader = $this->addReader($admin['headers']);
         $this->locate($admin['headers'], $reader['id'], 'area', $shop)->assertStatus(200);
 
-        $this->retire($key, $shop, $target)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'access.hardware.manage');
+        $this->retire($key, $shop, $target)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'access.hardware.edit');
         $this->assertNothingMoved($admin['headers'], $shop, $room, $tool);
         $this->assertSame($shop, $this->callOperation('GET', '/api/v1/hardware/'.$reader['id'], headers: $admin['headers'])->json('location.id'));
     }
@@ -68,7 +67,7 @@ final class RetireAreaPermissionsTest extends AreasTestCase
     public function test_with_every_permission_moving_asks_everything_inside_moves(): void
     {
         $admin = $this->manager();
-        $key = $this->key(['access.area.view', 'access.area.create', 'access.area.delete', 'access.area.edit', 'access.tool.create', 'access.tool.delete', 'access.tool.edit', 'access.hardware.create', 'access.hardware.delete', 'access.hardware.edit', 'access.hardware.endDemonstration', 'access.hardware.installRelease', 'access.hardware.startDemonstration', 'access.hardwareRelease.create', 'access.hardwareRelease.delete']);
+        $key = $this->key(['access.area.view', 'access.area.create', 'access.area.delete', 'access.area.edit', 'access.tool.edit', 'access.hardware.edit']);
         $target = $this->area($admin['headers']);
         $shop = $this->area($admin['headers']);
         $room = $this->area($admin['headers'], $shop);
@@ -112,7 +111,7 @@ final class RetireAreaPermissionsTest extends AreasTestCase
      */
     private function key(array $permissions): array
     {
-        $maker = $this->admin([Area::System->value => Level::Manage, Area::Access->value => Level::Manage]);
+        $maker = $this->admin(self::everyPermissionOf([Area::System, Area::Access]));
         $made = $this->callOperation('POST', '/api/v1/integrationKeys', [
             'name' => 'Key '.$this->ids->next()->value,
             'permissions' => $permissions,

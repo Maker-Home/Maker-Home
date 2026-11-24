@@ -92,7 +92,7 @@ final class NoShowAnswersTest extends NoShowsTestCase
         $this->approved($person, $missed, CarbonImmutable::now()->subMinute(), $ends);
 
         $this->callOperation('GET', '/api/v1/people/'.$person->public_id, headers: $own)->assertStatus(200)->assertJsonPath('registrationBlockedUntil', $ends->utc()->format('Y-m-d\TH:i:s\Z'));
-        [, $admin] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView]);
+        [, $admin] = $this->signedIn([Permission::MembersPersonListView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView]);
         $row = $this->callOperation('GET', '/api/v1/people?search='.rawurlencode($person->display_name), headers: $admin)->assertStatus(200)->json('items.0');
         $this->assertIsArray($row);
         $this->assertSame($person->public_id, $row['id']);
@@ -107,13 +107,13 @@ final class NoShowAnswersTest extends NoShowsTestCase
         [, $own] = $this->signedIn(person: $person);
         $path = '/api/v1/eventRegistrations/'.$missed->public_id.'/acknowledgeNoShow';
 
-        $this->callOperationFromRead('PUT', $path, headers: $this->signedIn(person: $this->member())[1])->assertStatus(404);
-        $this->callOperationFromRead('PUT', $path, ['acknowledged' => true], $own)->assertStatus(400);
-        $first = $this->callOperationFromRead('PUT', $path, headers: $own)->assertStatus(200)->assertHeader('Cache-Control', 'no-store');
+        $this->callOperationFromRead('POST', $path, headers: $this->signedIn(person: $this->member())[1])->assertStatus(404);
+        $this->callOperationFromRead('POST', $path, ['acknowledged' => true], $own)->assertStatus(400);
+        $first = $this->callOperationFromRead('POST', $path, headers: $own)->assertStatus(200)->assertHeader('Cache-Control', 'no-store');
         $acknowledgedAt = $first->json('noShow.acknowledgedAt');
         $this->assertIsString($acknowledgedAt);
         $this->travel(5)->minutes();
-        $this->callOperationFromRead('PUT', $path, headers: $own)->assertStatus(200)->assertJsonPath('noShow.acknowledgedAt', $acknowledgedAt);
+        $this->callOperationFromRead('POST', $path, headers: $own)->assertStatus(200)->assertJsonPath('noShow.acknowledgedAt', $acknowledgedAt);
         $this->assertSame($person->id, $this->stored(Registration::class)->whereKey($missed->id)->sole()->no_show_acknowledged_by_person_id);
         $this->callOperation('GET', '/api/v1/people/'.$person->public_id, headers: $own)->assertStatus(200)->assertJsonPath('noShowWarning', null);
 
