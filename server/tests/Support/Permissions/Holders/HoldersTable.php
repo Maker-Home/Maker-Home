@@ -16,6 +16,7 @@ use App\Enums\CredentialType;
 use App\Enums\SignIn\SinglePurposeLinkType;
 use App\Http\Middleware\KeepsOwnTransactions;
 use App\Providers\IntegrationsServiceProvider;
+use App\Services\Audit\MigrationWindow;
 use App\Services\Integrations\PluginFolders;
 use App\Services\Integrations\PluginRegistry;
 use App\Services\Payments\Charger;
@@ -30,7 +31,10 @@ use Carbon\CarbonImmutable;
 use Database\Fixtures\Samples\SampleSetLoader;
 use Database\Fixtures\Samples\SampleSize;
 use Illuminate\Container\Container;
+use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Database\ConnectionInterface;
+use Illuminate\Foundation\Application;
+use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -42,6 +46,7 @@ use Tests\Support\Api\ScriptedReauthentications;
 use Tests\Support\FakeActorContext;
 use Tests\Support\HardwareReleases\ReleaseFixture;
 use Tests\Support\Hooks\FixedHostResolver;
+use Tests\TestRun;
 
 /**
  * The table of holders (the permissions overhaul's check that no caller gains or loses): every asker of a
@@ -91,6 +96,9 @@ abstract class HoldersTable extends ApiTestCase
 
     private ScriptedCallerIdentifier $identifier;
 
+    /** The database of the test's own, where its world is made; null outside a test. */
+    private ?string $ownDatabase = null;
+
     private HolderWorld $world;
 
     private HolderCallers $callers;
@@ -136,10 +144,30 @@ abstract class HoldersTable extends ApiTestCase
         return true;
     }
 
+    /**
+     * Make the world in an empty database of the test's own. The table was measured on the sample set alone,
+     * and the run's database keeps what every earlier test of the run left (a plugin, a directory sync, a
+     * legacy subscription), which the world would choose; so the test's application is made on a database
+     * beside the run's, migrated here, and dropped when the test is done.
+     */
     #[\Override]
     protected function setUp(): void
     {
-        parent::setUp();
+        $run = TestRun::current();
+        $run->prepareDatabase();
+        if ($run->claimMigration()) {
+            // The run's own database, which the first test to use it migrates: this test uses another.
+            self::migrate($run->name);
+        }
+        $this->ownDatabase = $run->besideDatabase();
+        self::migrate($this->ownDatabase);
+        $run->useDatabase($this->ownDatabase);
+        try {
+            parent::setUp();
+        } finally {
+            // The application has read it; the next test's reads the run's own.
+            $run->useDatabase($run->name);
+        }
         $this->identifier = new ScriptedCallerIdentifier;
         $reauthentications = new ScriptedReauthentications;
         $reauthentications->given = true;
@@ -147,6 +175,51 @@ abstract class HoldersTable extends ApiTestCase
         $this->app->instance(ReauthenticationVerifier::class, $reauthentications);
         $this->app->instance(HookAnnouncer::class, new RecordingHookAnnouncer($this->app->make(ConnectionInterface::class)));
         $this->app->instance(HostResolver::class, new FixedHostResolver(HolderMakings::LISTENER));
+    }
+
+    /**
+     * Drop the test's own database once its application is gone.
+     */
+    #[\Override]
+    protected function tearDown(): void
+    {
+        parent::tearDown();
+        if ($this->ownDatabase !== null) {
+            TestRun::current()->dropBesideDatabase($this->ownDatabase);
+            $this->ownDatabase = null;
+        }
+    }
+
+    /**
+     * Migrate a database of the run, on an application of its own that is gone when it is done.
+     *
+     * @param  string  $database  The run's database, or one made beside it.
+     *
+     * @throws \RuntimeException When the migrations fail.
+     */
+    private static function migrate(string $database): void
+    {
+        $run = TestRun::current();
+        $run->useDatabase($database);
+        try {
+            /** @var Application $app */
+            $app = require dirname(__DIR__, 4).'/bootstrap/app.php';
+            /** @var ConsoleKernel $console The application's own kernel, which the contract names. */
+            $console = $app->make(Kernel::class);
+            $console->bootstrap();
+            $console->rerouteSymfonyCommandEvents();
+            $migrated = $app->make(MigrationWindow::class)->during(static fn (): int => $console->call('migrate', ['--force' => true]));
+            $output = $console->output();
+            // Its connections close now, as the run's first migration's do, since nothing destroys it.
+            foreach ($app->make('db')->getConnections() as $connection) {
+                $connection->disconnect();
+            }
+            if ($migrated !== 0) {
+                throw new \RuntimeException('The database '.$database.' did not migrate: '.$output);
+            }
+        } finally {
+            $run->useDatabase($run->name);
+        }
     }
 
     /**

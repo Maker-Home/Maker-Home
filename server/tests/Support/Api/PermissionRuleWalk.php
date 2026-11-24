@@ -107,7 +107,7 @@ final readonly class PermissionRuleWalk
                 $findings[] = "{$where}: {$finding}";
             }
         }
-        $findings = [...$findings, ...$this->previewFindings($declared), ...$this->namedActionFindings($declared), ...$this->partOfFindings($declared), ...$this->holderFindings($declared)];
+        $findings = [...$findings, ...$this->previewFindings($declared), ...$this->namedActionFindings($declared), ...$this->partOfFindings($declared, $everyRoute), ...$this->holderFindings($declared)];
         foreach (StandardsChecker::verbFindings(array_map(static fn (Verb $verb): string => $verb->value, Verb::cases())) as $finding) {
             $findings[] = "the verb {$finding->function}: {$finding->detail}";
         }
@@ -250,12 +250,13 @@ final readonly class PermissionRuleWalk
 
     /**
      * The census of routes declared a part of their record: each so declared is a line, each line's route is so
-     * declared, and none ends in a verb or declares a credential change.
+     * declared, where the routes are every operation's, and none ends in a verb or declares a credential change.
      *
      * @param  list<array{0: Route, 1: OperationDeclaration, 2: ?PermissionRoute}>  $declared  The routes.
+     * @param  bool  $everyRoute  Whether the routes are every operation's, so every line's route is among them.
      * @return list<string>
      */
-    private function partOfFindings(array $declared): array
+    private function partOfFindings(array $declared, bool $everyRoute): array
     {
         $findings = [];
         $declaring = [];
@@ -275,7 +276,7 @@ final readonly class PermissionRuleWalk
                 $findings[] = "{$where}: declares itself a part of its record, and declares a credential change";
             }
         }
-        foreach (array_keys($this->partOf) as $operationId) {
+        foreach ($everyRoute ? array_keys($this->partOf) : [] as $operationId) {
             if (! isset($declaring[$operationId])) {
                 $findings[] = "the census of parts declared so names {$operationId}, which no longer declares itself a part of its record";
             }

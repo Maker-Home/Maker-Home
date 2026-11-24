@@ -17,7 +17,9 @@ namespace Tests;
  * - a log file there too, which the run's environment names (`MH_LOG_WRITE=file`, `MH_LOG_FILE`);
  * - a master key of its own, made for the run, so no test leans on a key from the environment;
  * - for the Feature suite, a database of the run's name, made and migrated once, when the first test
- *   that needs it starts ({@see TestCase}).
+ *   that needs it starts ({@see TestCase});
+ * - for a test whose world must hold nothing another test left, a database beside it, `<run's name><hex>`,
+ *   made empty on asking and dropped when the test is done or the run ends ({@see self::besideDatabase()}).
  *
  * Nothing a run makes outlives it. The run holds a lock for its whole life: an exclusive file lock on
  * `run.lock` in its temp directory, taken before the directory has the run's name and let go only once
@@ -57,6 +59,12 @@ final class TestRun
 
     /** The connection that holds the database lock and drops databases; null until the run has one. */
     private ?\PDO $databaseLock = null;
+
+    /** @var list<string> The databases made beside the run's and not dropped yet. */
+    private array $besideDatabases = [];
+
+    /** How many databases have been made beside the run's, which names the next. */
+    private int $besideMade = 0;
 
     /**
      * @param  string  $name  The run's name, which is also its database's name.
@@ -240,6 +248,60 @@ final class TestRun
     }
 
     /**
+     * Make an empty database beside the run's, for a test whose world must hold nothing another test left,
+     * under the lock of its name on the run's lock connection. Its name is the run's with hex after it, so a
+     * dead run's is dropped by the next run's reaper as the run's own is.
+     *
+     * @return string The database's name.
+     *
+     * @throws \RuntimeException When the server cannot be reached or the database cannot be made.
+     */
+    public function besideDatabase(): string
+    {
+        $this->prepareDatabase();
+        $connection = $this->databaseLock ?? throw new \RuntimeException('The test run has no lock connection.');
+        $name = $this->name.dechex(++$this->besideMade);
+        if (! $this->tryLock($connection, $name)) {
+            throw new \RuntimeException('The test run could not take the lock of the database beside it, '.$name.'.');
+        }
+        $connection->exec('CREATE DATABASE '.$this->quoted($name));
+        $this->besideDatabases[] = $name;
+
+        return $name;
+    }
+
+    /**
+     * Drop a database made beside the run's, and let go of its lock.
+     *
+     * @param  string  $name  A name {@see self::besideDatabase()} gave.
+     */
+    public function dropBesideDatabase(string $name): void
+    {
+        if ($this->databaseLock === null || ! in_array($name, $this->besideDatabases, true)) {
+            return;
+        }
+        $this->databaseLock->exec('DROP DATABASE IF EXISTS '.$this->quoted($name).' WITH (FORCE)');
+        $this->unlock($this->databaseLock, $name);
+        $this->besideDatabases = array_values(array_diff($this->besideDatabases, [$name]));
+    }
+
+    /**
+     * Point the environment's database at the run's own, or at one made beside it: an application made after
+     * this reads it.
+     *
+     * @param  string  $name  The run's name, or a name {@see self::besideDatabase()} gave.
+     *
+     * @throws \LogicException When the name is neither.
+     */
+    public function useDatabase(string $name): void
+    {
+        if ($name !== $this->name && ! in_array($name, $this->besideDatabases, true)) {
+            throw new \LogicException('The test run has no database '.$name.'.');
+        }
+        $this->exportEnvironment(['MH_DB' => $name]);
+    }
+
+    /**
      * End the run: publish the log, then drop the database and remove the temp directory unless the run
      * is kept.
      *
@@ -265,6 +327,9 @@ final class TestRun
         }
         if ($this->databaseLock !== null) {
             try {
+                foreach ($this->besideDatabases as $beside) {
+                    $this->databaseLock->exec('DROP DATABASE IF EXISTS '.$this->quoted($beside).' WITH (FORCE)');
+                }
                 $this->databaseLock->exec('DROP DATABASE IF EXISTS '.$this->quoted($this->name).' WITH (FORCE)');
             } catch (\PDOException $failure) {
                 // The lock goes with this process, so the next run's reaper drops it.

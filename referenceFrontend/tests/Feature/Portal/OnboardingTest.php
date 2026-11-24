@@ -85,8 +85,8 @@ final class OnboardingTest extends PortalTestCase
         $page->assertSee('data-testid="onboardingNoPermission">'.NoPermission::WORDS.'</p>', false);
         $page->assertSee('data-testid="onboardingName" disabled>', false);
         self::assertControlDisabled($page, 'onboardingSearch');
-        self::assertControlDisabled($page, 'scanPanelButton');
-        $page->assertDontSee('id="scanForm"', false)->assertDontSee('data-testid="onboardingWaitingCard"', false);
+        $this->assertStringContainsString('id="scanForm"', (string) $page->getContent(), 'Scan a code is offered: identifying a person by a code is a permission of its own, and this person holds it.');
+        $page->assertDontSee('data-testid="onboardingWaitingCard"', false);
         $this->assertSame([], $this->api->callsTo('GET', self::PEOPLE), 'The page calls nothing.');
     }
 

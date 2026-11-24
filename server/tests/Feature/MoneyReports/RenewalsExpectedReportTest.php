@@ -74,7 +74,8 @@ final class RenewalsExpectedReportTest extends BillingTestCase
             $item['dueOn'],
             $item['payer']['id'],
             $item['payer']['name'],
-            implode(', ', array_column($item['things'], 'words')),
+            // The report marks a thing a free month covers, which the run's database may hold from what other tests left.
+            implode(', ', array_map(static fn (array $thing): string => $thing['freeMonth'] === true ? $thing['words'].' (free month)' : $thing['words'], $item['things'])),
             in_array(true, array_column($item['things'], 'renewsByInvoice'), true),
             $item['listTotal']['amount'],
         ], $listed);
