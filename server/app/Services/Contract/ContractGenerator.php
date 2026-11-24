@@ -76,6 +76,8 @@ final readonly class ContractGenerator
      *
      * @param  iterable<Route>  $routes  The routes; those that are not operations are passed over.
      * @return list<OperationDeclaration>
+     *
+     * @throws \LogicException When a route does not declare itself whole.
      */
     public function operationsOf(iterable $routes): array
     {
@@ -90,15 +92,21 @@ final readonly class ContractGenerator
     }
 
     /**
-     * Whether some operations are every operation the application's routes declare.
+     * Whether some operations are every operation the application's routes declare. Where a route of the
+     * application does not declare itself whole they cannot be, and its problem is reported where it is described.
      *
      * @param  list<OperationDeclaration>  $operations  The operations.
      */
     private function isEveryOperation(array $operations): bool
     {
         $given = array_map(static fn (OperationDeclaration $operation): string => $operation->operationId, $operations);
+        try {
+            $every = $this->operationsOf($this->router->getRoutes()->getRoutes());
+        } catch (\LogicException) {
+            return false;
+        }
 
-        return array_diff(array_map(static fn (OperationDeclaration $operation): string => $operation->operationId, $this->operationsOf($this->router->getRoutes()->getRoutes())), $given) === [];
+        return array_diff(array_map(static fn (OperationDeclaration $operation): string => $operation->operationId, $every), $given) === [];
     }
 
     /**
@@ -123,6 +131,7 @@ final readonly class ContractGenerator
         $ids = [];
         $shapes = [];
         $requests = [];
+        $wholeRoutes = [];
         foreach ($routes as $route) {
             if (! $this->declarations->isOperation($route)) {
                 continue;
@@ -152,6 +161,7 @@ final readonly class ContractGenerator
                 $problems[] = "{$label}: the path parameter {$shared} has the name of the shared parameter {$shared}, which every list refers to";
             }
             $described[] = $operation;
+            $wholeRoutes[] = $route;
             $requests[$operation['operationId']] = $this->describer->request($route);
         }
         [$described, $includeProblems] = $this->withIncludes($described);
@@ -197,9 +207,15 @@ final readonly class ContractGenerator
             // The catalogues of the permissions are gathered from every operation, so a contract of some
             // routes on purpose carries none of them. A contract of a part of the routes with every webhook is
             // held to every rule of the catalogue but those that the whole's routes answer: a key, a resource or
-            // a cell the facts name that the part's routes do not declare is no fault of the part.
-            $operations = $this->operationsOf($routes);
-            $permissions = $everyWebhook ? $this->permissions->catalogues($operations, $this->isEveryOperation($operations)) : [];
+            // a cell the facts name that the part's routes do not declare is no fault of the part. Only the
+            // routes described whole are read: each other's problem is already gathered, and every problem is
+            // reported at once.
+            $permissions = [];
+            if ($everyWebhook) {
+                $operations = $this->operationsOf($wholeRoutes);
+                $whole = count($wholeRoutes) === count(array_filter($routes, $this->declarations->isOperation(...))) && $this->isEveryOperation($operations);
+                $permissions = $this->permissions->catalogues($operations, $whole);
+            }
             $catalogues = $this->catalogues->block($permissions);
         } catch (ContractError $error) {
             $problems = [...$problems, ...$error->problems];

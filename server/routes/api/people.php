@@ -117,7 +117,7 @@ Route::patch('/people/{personId}/courseFields', [SetPersonCourseFields::class, '
 // A person whose name the caller may not see is answered not found, as an id that names nobody (R129).
 // Only a caller who lists every person compares records, which the operation asks: an instructor's students are no list to compare.
 Route::get('/people/{personId}/possibleDuplicates', [ListPossibleDuplicates::class, '__invoke'])->middleware([
-    CheckPermission::byPath(resource: 'personList', namingPerson: []),
+    CheckPermission::byPath(resource: 'personList', namingPerson: [], notFoundTo: [Relationship::Student]),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -125,7 +125,7 @@ Route::get('/people/{personId}/possibleDuplicates', [ListPossibleDuplicates::cla
 // A person's place in a list of people, read as the list is; a person whose name the caller may not see is
 // answered not found, as an id that names nobody (R129).
 Route::get('/people/{personId}/neighbors', [ReadPersonNeighbors::class, '__invoke'])->middleware([
-    CheckPermission::byPath(resource: 'personList', namingPerson: []),
+    CheckPermission::byPath(resource: 'personList', namingPerson: [], notFoundTo: [Relationship::Student]),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),    DeclareRefusals::using(RefusalCode::UnknownReference),

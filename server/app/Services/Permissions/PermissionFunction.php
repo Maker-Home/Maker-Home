@@ -88,15 +88,15 @@ use Psr\Clock\ClockInterface;
  * count now, their relationship to the record, and the credential they came with. Laravel's gate hands every question to it (see the permissions
  * part's service provider); nothing else answers one.
  *
- * - A person's roles and certifications give what {@see RoleHoldings} says: a level in each area and the
- *   permissions apart, the most of all their sources, a role or a certification (PRM-1, PRM-4). A source is
+ * - A person's roles and certifications give what {@see RoleHoldings} says: the permissions each holds,
+ *   one by one, all their sources together, a role or a certification (PRM-1, PRM-4). A source is
  *   read through one path, and every rule below holds for a certification's permissions as for a role's.
  *   They count only for a token whose scope carries roles, a personal token among them, since it carries
  *   everything (API-18, API-24). They count only while the role's powers are live ({@see RolePowers},
  *   SEC-2, SEC-21); where only a role or a certification would have given a permission and its powers are
  *   not live, the answer is `secondFactorNeeded`.
  * - A person who holds the global admin permission holds every permission a role can give, at every
- *   record, since a role that carries it gives them all ({@see LevelPermissions::givenBy()}, D295). That
+ *   record, since a role that carries it gives them all (D295). That
  *   is the one place the rule is written: it reaches this function through {@see RoleHoldings}, as any
  *   role's grants do, so the second factor, a token's scope, a holding's limit and every refusal that is
  *   not a missing permission apply to it as to any other role.

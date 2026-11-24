@@ -145,7 +145,14 @@ final readonly class PermissionCatalogue
             $mine = RoutePermission::isMineKey($key);
             $holders = $found['held']['builtIn'] ?? [];
             $resourceGroup = $resource === null ? null : ($resources[$parts[0].'.'.$resource] ?? null);
-            $group = $action !== null && Verb::tryFrom($action) !== null && $found['verbTag'] !== null ? $found['verbTag'] : ($resourceGroup ?? $found['tag']);
+            // A key that is not a resource and an action is placed by the facts, by its key, and never by the
+            // order of the routes that ask it.
+            if ($plain && ! isset($this->facts->groups[$key])) {
+                $problems[] = "{$key} is not a resource and an action, and the facts give it no group";
+
+                continue;
+            }
+            $group = $plain ? $this->facts->groups[$key] : ($action !== null && Verb::tryFrom($action) !== null && $found['verbTag'] !== null ? $found['verbTag'] : ($resourceGroup ?? $found['tag']));
             $keys[$key] = ['area' => $parts[0], 'resource' => $resource, 'action' => $action, 'mine' => $mine, 'group' => $group,
                 // Every mine key is built in, and so is an every-record key that nothing a role is given answers.
                 'builtIn' => $mine || ($found['held'] !== null && ! $found['held']['roles']), 'holders' => $holders,
@@ -345,7 +352,7 @@ final readonly class PermissionCatalogue
             }
         }
         foreach ($whole ? array_keys($factGroups) : [] as $resource) {
-            if (! isset($asked[$resource])) {
+            if (! isset($asked[$resource]) && ! in_array($resource, self::NOT_RESOURCE_AND_ACTION, true)) {
                 $problems[] = "the facts' groups name the resource {$resource}, which no operation declares a key of";
             }
         }
@@ -619,8 +626,7 @@ final readonly class PermissionCatalogue
                 'meaning' => $this->facts->meanings[$key] ?? $entry['words'],
                 ...($marks['readsPersonalData'] ? ['readsPersonalData' => true] : []),
                 ...($marks['mayBeLimitedTo'] !== [] ? ['mayBeLimitedTo' => $marks['mayBeLimitedTo']] : []),
-                // Good standing gives an every-record key beside a role, and a mine key built in for it alone.
-                ...($entry['goodStanding'] || ($entry['mine'] && in_array(BuiltInHolder::GoodStanding->value, $entry['holders'], true)) ? ['heldInGoodStanding' => true] : []),
+                ...(self::heldInGoodStanding($entry) ? ['heldInGoodStanding' => true] : []),
                 ...($entry['row'] !== null ? ['row' => $entry['row']] : []),
                 ...($entry['column'] !== null ? ['column' => $entry['column']] : []),
                 ...($entry['tick'] !== null ? ['tick' => $entry['tick']] : []),
@@ -672,6 +678,17 @@ final readonly class PermissionCatalogue
     }
 
     /**
+     * Whether good standing gives a key: an every-record key beside a role, and a mine key built in for it
+     * alone, for one's own record. The contract's catalogue and the enum both read it, so they never disagree.
+     *
+     * @param  array{mine: bool, holders: list<string|array{forEach: array<string, string>}>, goodStanding: bool}  $entry  The key, as it is worked out.
+     */
+    private static function heldInGoodStanding(array $entry): bool
+    {
+        return $entry['goodStanding'] || ($entry['mine'] && in_array(BuiltInHolder::GoodStanding->value, $entry['holders'], true));
+    }
+
+    /**
      * The text of the generated enum of permissions.
      *
      * @param  array<string, array{area: string, resource: ?string, action: ?string, mine: bool, group: string, builtIn: bool, holders: list<string|array{forEach: array<string, string>}>, goodStanding: bool, words: string, row: ?string, column: ?string, tick: ?string}>  $keys  Every key, in order.
@@ -683,7 +700,7 @@ final readonly class PermissionCatalogue
         $standing = [];
         foreach ($keys as $key => $entry) {
             $cases[] = "    /** {$entry['words']}. */\n    case ".self::caseName($key)." = '{$key}';";
-            if ($entry['goodStanding']) {
+            if (self::heldInGoodStanding($entry)) {
                 $standing[] = "'{$key}'";
             }
             if ($entry['builtIn']) {
@@ -730,7 +747,7 @@ final readonly class PermissionCatalogue
                 /** The keys that are not a resource and an action. */
                 public const array NOT_RESOURCE_AND_ACTION = [{$plain}];
 
-                /** The every-record keys good standing gives, beside a role or alone (DIR-2, CERT-10). */
+                /** The keys good standing gives: an every-record key beside a role, a mine key for one's own record alone (DIR-2, CERT-10, REF-1). */
                 public const array HELD_IN_GOOD_STANDING = [{GOOD_STANDING}];
 
                 /** The key given only within a limit, which held for every record gives nothing (PRM-5, EVT-1). */
@@ -772,7 +789,8 @@ final readonly class PermissionCatalogue
                 }
 
                 /**
-                 * Whether good standing gives this every-record key, beside a role or alone (DIR-2).
+                 * Whether good standing gives this key: an every-record key beside a role, a mine key for one's own
+                 * record alone (DIR-2, REF-1).
                  */
                 public function heldInGoodStanding(): bool
                 {

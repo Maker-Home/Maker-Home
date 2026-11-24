@@ -941,7 +941,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Accept an invitation to take a place on a plan, `POST /membershipInvitations/{membershipInvitationId}/accept`.
+     * Accept an invitation to take a place on a plan.
      *
      * `POST /api/v1/membershipInvitations/{membershipInvitationId}/accept`, public.
      *
@@ -964,7 +964,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Decline an invitation to take a place on a plan, `POST /membershipInvitations/{membershipInvitationId}/decline`.
+     * Decline an invitation to take a place on a plan.
      *
      * `POST /api/v1/membershipInvitations/{membershipInvitationId}/decline`, public.
      *
@@ -14070,7 +14070,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Disable a plugin, `POST /plugins/{pluginId}/disable`.
+     * Disable a plugin.
      *
      * `POST /api/v1/plugins/{pluginId}/disable`, permission system.plugin.disable.
      *
@@ -14092,7 +14092,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Enable a plugin, `POST /plugins/{pluginId}/enable`.
+     * Enable a plugin.
      *
      * `POST /api/v1/plugins/{pluginId}/enable`, permission system.plugin.enable.
      *

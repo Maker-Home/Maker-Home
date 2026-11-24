@@ -770,12 +770,42 @@ final readonly class OperationDeclarations
             return [false, null, false, false, false, [], null, null, [], [], false, false];
         }
         $permission = Permission::tryFrom($key);
+        $problems = [...$problems, ...self::notFoundProblems($route, $permission, $form)];
         $eachRecord = $form->has(PermissionRoute::EACH_RECORD);
         if ($eachRecord && $permission !== null && $permission->mayBeLimitedTo() === []) {
             $problems[] = "declares that its own code asks each record of {$permission->value}, which no holding may be limited for";
         }
 
         return [true, $permission, $form->has(PermissionRoute::OWN_RECORDS), $form->has(PermissionRoute::NAMING_PERSON), $eachRecord, $classes, $key, $form->form, $form->builtInFor(), $form->builtInForEach(), $form->isBuiltInAlone(), $form->heldInGoodStanding()];
+    }
+
+    /**
+     * What is wrong with the relationships a form answers not found to (`notFoundTo`): each must be a
+     * relationship that the key's mine twin is built in for, so the operation answers its caller as every
+     * operation of the key's resource answers a record not theirs, and the path must name a record to be found.
+     *
+     * @param  Route  $route  The operation's route.
+     * @param  ?Permission  $permission  The key it asks; null where it is no case of the catalogue.
+     * @param  PermissionRoute  $form  Its form.
+     * @return list<string>
+     */
+    private static function notFoundProblems(Route $route, ?Permission $permission, PermissionRoute $form): array
+    {
+        if ($form->notFoundTo() === []) {
+            return [];
+        }
+        if ($route->parameterNames() === []) {
+            return ['answers not found to a relationship, and its path names no record'];
+        }
+        $twin = $permission === null || $permission->isMine() ? null : Permission::tryFrom(RoutePermission::mineKeyOf($permission->value));
+        $problems = [];
+        foreach ($form->notFoundTo() as $relationship) {
+            if (Relationship::tryFrom($relationship) === null || $twin === null || ! in_array($relationship, $twin->builtInFor(), true)) {
+                $problems[] = "answers not found to '{$relationship}', which is no relationship the mine twin of its permission is built in for";
+            }
+        }
+
+        return $problems;
     }
 
     /**

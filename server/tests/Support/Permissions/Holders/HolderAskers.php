@@ -100,7 +100,7 @@ final readonly class HolderAskers
                 $found[(string) $operation['operationId']] = [
                     'method' => strtoupper($method),
                     'path' => (string) $path,
-                    'permission' => (string) ($operation['x-permission'] ?? 'public'),
+                    'permission' => (string) ($operation['x-permission'] ?? (isset($operation['x-builtIn']) ? 'builtIn' : 'public')),
                     'ifMatch' => isset($operation['x-ifMatch']),
                     'includes' => (array) ($operation['x-includable'] ?? []),
                     'responses' => (array) ($operation['responses'] ?? []),

@@ -14,7 +14,7 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * Disable a plugin, `POST /plugins/{pluginId}/disable` (docs/design.md INT-12, INT-15, SEC-25, R213). A
+ * Disable a plugin (docs/design.md INT-12, INT-15, SEC-25, R213). A
  * plugin is on or off, and nothing else is its state. Disabling is refused with `stillDependedOn` while
  * anything still depends on the plugin: a setting or a record that sends it work, something under way or not
  * settled, or something it keeps that would be lost; the message names each and what to change first. A

@@ -4,8 +4,8 @@
  * The operations of the closures tag (docs/design.md EVT-27): the board declaring the organization closed
  * for a period, with the events of it canceled or their instructors asked and its announcement posted,
  * lifting a closure, with its announcement ended and a reopening one posted, and reading them. No member is
- * told by a closure itself: its announcements tell them. Declaring and lifting are for a caller at the
- * highest level of events who may also post an announcement, which the operation asks, a person or a key,
+ * told by a closure itself: its announcements tell them. Declaring and lifting are for a caller who
+ * holds the closure's permission and may also post an announcement, which the operation asks, a person or a key,
  * with a fresh reauthentication, as posting asks. Loaded under /api/v1 in the api group.
  */
 

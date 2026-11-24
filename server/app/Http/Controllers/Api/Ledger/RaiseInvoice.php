@@ -33,7 +33,7 @@ use App\Support\Refusal;
  * second invoice (API-4).
  *
  * Every line raised by hand carries an amount the admin types, so raising one is the treasurer's: its
- * permission sits at the money part's manage level, which the treasurer's role holds and the Membership and
+ * permission, `money.invoice.create`, is one the treasurer's role holds and the Membership and
  * Events roles do not (PAY-19). A caller without it is refused before the payer is looked up.
  *
  * A person not on file, one merged into another, and one whose name or money the caller may not be given

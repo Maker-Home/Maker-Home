@@ -26,7 +26,7 @@ final readonly class ChangeRole
 {
     /**
      * @param  RoleService  $roles  The roles.
-     * @param  RoleHoldings  $holdings  The permissions apart it carries afterwards.
+     * @param  RoleHoldings  $holdings  The permissions it holds afterwards.
      * @param  ActedByCaller  $actors  Who is changing it: the caller's person, or an integration key.
      * @param  RoleNeeds  $needs  The certifications it needs afterwards.
      */

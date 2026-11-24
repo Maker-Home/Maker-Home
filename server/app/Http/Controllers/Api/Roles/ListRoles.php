@@ -21,7 +21,7 @@ final readonly class ListRoles
 {
     /**
      * @param  RoleService  $roles  The roles.
-     * @param  RoleHoldings  $holdings  The permissions apart each carries.
+     * @param  RoleHoldings  $holdings  The permissions each holds.
      * @param  RoleNeeds  $needs  The certifications each needs.
      */
     public function __construct(

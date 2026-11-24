@@ -11,8 +11,7 @@ use App\Services\Memberships\MembershipInvitations;
 use App\Support\Refusal;
 
 /**
- * Accept an invitation to take a place on a plan, `POST /membershipInvitations/{membershipInvitationId}/accept`
- * (docs/design.md MEM-2, D271, AGE-1, PRM-10): the page the invitation's link opens calls it, with the link's
+ * Accept an invitation to take a place on a plan (docs/design.md MEM-2, D271, AGE-1, PRM-10): the page the invitation's link opens calls it, with the link's
  * token, when the person invited presses Accept. They give their date of birth, which is held to the age group they were invited in on the
  * day they were invited, and to the date on their record. Accepting gives the place to the person who signs in
  * with the address invited, or else to a new person made from the names given, whose address is then confirmed

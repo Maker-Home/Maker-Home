@@ -18,7 +18,7 @@ use App\Services\Permissions\RoleNeeds;
 final readonly class ReadRole
 {
     /**
-     * @param  RoleHoldings  $holdings  The permissions apart it carries.
+     * @param  RoleHoldings  $holdings  The permissions it holds.
      * @param  RoleNeeds  $needs  The certifications it needs.
      */
     public function __construct(

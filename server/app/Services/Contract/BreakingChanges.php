@@ -27,7 +27,7 @@ use App\Support\Contract\BreakingChange;
  * Beyond the operations: a webhook the server sends removed, a header of it removed, or its body judged
  * as an answer is (a field removed, a type changed, a field made optional); a named schema removed, or
  * renamed, which is the old name removed, since a client generated from the file has a type of that
- * name; a catalogue entry asking more of a caller (a permission's level raised or taken away, a
+ * name; a catalogue entry asking more of a caller (a permission taken from a holder, a
  * relationship taken from a permission or from a visibility class, a permission made one that reads
  * personal data, no longer held in good standing or one whose holding may be limited
  * to another type of record, a visibility class seen with another permission, a scope that no

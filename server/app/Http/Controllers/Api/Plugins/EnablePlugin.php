@@ -14,8 +14,8 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * Enable a plugin, `POST /plugins/{pluginId}/enable` (docs/design.md INT-12, INT-15, SEC-25, R213). A plugin
- * is on or off, and nothing else is its state. Enabling asks that the plugin fits: one built for another
+ * Enable a plugin (docs/design.md INT-12, INT-15, SEC-25, R213). A
+ * plugin is on or off, and nothing else is its state. Enabling asks that the plugin fits: one built for another
  * version of its interface is refused with `interfaceVersionMismatch`, and one a developer's machine holds
  * back with `realSystemInDevelopment`. It is refused with `settingsNeeded` while a setting its manifest marks
  * as needed is unset, the refusal naming each. Two changes of state go one after the other, and one that

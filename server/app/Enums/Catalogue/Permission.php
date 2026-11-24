@@ -1499,8 +1499,8 @@ enum Permission: string
     /** The keys that are not a resource and an action. */
     public const array NOT_RESOURCE_AND_ACTION = ['system.globalAdmin', 'system.callerAddress.state', 'system.signIn.pass'];
 
-    /** The every-record keys good standing gives, beside a role or alone (DIR-2, CERT-10). */
-    public const array HELD_IN_GOOD_STANDING = ['access.tool.view', 'members.websiteDirectory.view'];
+    /** The keys good standing gives: an every-record key beside a role, a mine key for one's own record alone (DIR-2, CERT-10, REF-1). */
+    public const array HELD_IN_GOOD_STANDING = ['access.tool.view', 'members.personReferral.mine.view', 'members.referralCode.mine.edit', 'members.websiteDirectory.view'];
 
     /** The key given only within a limit, which held for every record gives nothing (PRM-5, EVT-1). */
     public const string GIVEN_ONLY_WITHIN_LIMIT = 'members.courseField.edit';
@@ -1541,7 +1541,8 @@ enum Permission: string
     }
 
     /**
-     * Whether good standing gives this every-record key, beside a role or alone (DIR-2).
+     * Whether good standing gives this key: an every-record key beside a role, a mine key for one's own
+     * record alone (DIR-2, REF-1).
      */
     public function heldInGoodStanding(): bool
     {

@@ -63,10 +63,10 @@ final readonly class ClassDemandTabs
     public static function permission(string $route): PermissionKey
     {
         return match ($route) {
-            'admin.classDemand.suggestions' => PermissionKey::EventsClassRequestView, PermissionKey::EventsClassRequestMineView,
-            'admin.classDemand.offers' => PermissionKey::EventsTeachingOfferView, PermissionKey::EventsTeachingOfferMineView,
-            'admin.classDemand.applications' => PermissionKey::EventsInstructorApplicationView, PermissionKey::EventsInstructorApplicationMineView,
-            default => PermissionKey::EventsDemandView, PermissionKey::EventsDemandMineView,
+            'admin.classDemand.suggestions' => PermissionKey::EventsClassRequestView,
+            'admin.classDemand.offers' => PermissionKey::EventsTeachingOfferView,
+            'admin.classDemand.applications' => PermissionKey::EventsInstructorApplicationView,
+            default => PermissionKey::EventsDemandView,
         };
     }
 

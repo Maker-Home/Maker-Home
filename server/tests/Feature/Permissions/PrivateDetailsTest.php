@@ -190,6 +190,38 @@ final class PrivateDetailsTest extends RegistrationsTestCase
         }
     }
 
+    public function test_a_guardian_a_payer_and_another_adult_of_the_household_neither_see_nor_set_a_private_photo_by_their_relationship(): void
+    {
+        ['payer' => $payer, 'adult' => $adult, 'minor' => $minor] = $this->people->household();
+        ['guardian' => $guardian, 'minor' => $ward] = $this->people->guardianAndMinor();
+        $this->privatePhoto($minor);
+        $this->privatePhoto($ward);
+
+        foreach ([[$payer, $minor], [$adult, $minor], [$guardian, $ward]] as [$related, $whose]) {
+            [, $as] = $this->holding([], $related);
+            $before = $this->stored(PersonPrivatePhoto::class)->where('person_id', $whose->id)->count();
+            $this->readPrivatePhoto($whose, $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+            $this->callOperation('GET', '/api/v1/people/'.$whose->public_id, headers: $as)->assertStatus(200)->assertJsonMissingPath('privatePhoto');
+            $this->assertContains($this->setPrivatePhoto($whose, $as)->status(), [403, 404]);
+            $this->assertSame($before, $this->stored(PersonPrivatePhoto::class)->where('person_id', $whose->id)->count());
+        }
+    }
+
+    public function test_a_locked_legal_name_is_not_changed_by_the_person_or_their_guardian(): void
+    {
+        ['guardian' => $guardian, 'minor' => $ward] = $this->people->guardianAndMinor();
+        $this->checked($ward);
+        [, $asGuardian] = $this->holding([], $guardian);
+        $this->generalChange($ward, ['legalName' => 'Not By A Guardian'], $asGuardian)->assertStatus(422)->assertJsonPath('error.code', 'legalNameLocked');
+
+        $self = $this->people->withSignIn();
+        $this->checked($self);
+        [, $asSelf] = $this->holding([], $self);
+        $this->generalChange($self, ['legalName' => 'Not By Themselves'], $asSelf)->assertStatus(422)->assertJsonPath('error.code', 'legalNameLocked');
+        $this->assertNotSame('Not By A Guardian', $this->fresh($ward)->legal_name);
+        $this->assertNotSame('Not By Themselves', $this->fresh($self)->legal_name);
+    }
+
     public function test_a_private_photo_is_set_while_the_import_source_is_in_charge(): void
     {
         $charged = $this->people->person();
@@ -325,7 +357,9 @@ final class PrivateDetailsTest extends RegistrationsTestCase
         $course = $this->ground->twoPriceCourse($this->money(3000), $this->money(4500), $this->money(0));
         $event = $this->events->twoPriceClass($this->ground->area(), $this->category, $course, $this->at(10));
         $stored = $this->stored(Course::class)->whereKey($event->course_id)->sole();
-        DB::transaction(fn (): mixed => $this->app->make(CourseEditableFields::class)->set($stored, array_map(static fn (InstructorEditableField $field): array => [new EditableFieldItem($field), null], $fields)));
+        DB::transaction(function () use ($stored, $fields): void {
+            $this->app->make(CourseEditableFields::class)->set($stored, array_map(static fn (InstructorEditableField $field): array => [new EditableFieldItem($field), null], $fields));
+        });
 
         return [$stored, $event];
     }

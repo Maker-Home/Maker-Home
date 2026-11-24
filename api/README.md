@@ -21,14 +21,15 @@ The contract's own description says how each credential travels, and `dev/README
 
 The file says what OpenAPI has no word for in fields that begin `x-`. Tools that read the file can rely on them.
 
-Every operation carries four:
+Every operation carries three, and one or both of the two after them:
 
 | Extension | Value |
 |---|---|
-| `x-permission` | A permission key, or `public` |
 | `x-rateLimitClass` | A rate limit class |
 | `x-reauthentication` | `none`, `each` or `recent` |
 | `x-scopes` | The scopes of token that include the operation. Empty for a public operation |
+| `x-permission` | The permission for every record the operation asks, or `public`. Absent where the operation is built in alone |
+| `x-builtIn` | Who the operation is built in for, by the permission's mine twin: `for`, a list of relationships or `goodStanding` or `signedIn`, any one of them answered; or `forEach`, a relationship to the record of each path parameter, all at once. Absent where nobody is |
 
 The others:
 
@@ -39,6 +40,8 @@ The others:
 | `x-personRecord` | A schema | The record belongs to a person. Every one of its properties carries `x-visibility` |
 | `x-visibility` | A property | Its visibility class. An answer carries only the properties whose class the caller may see |
 | `x-refusalCodes` | A response | The refusal codes the response can carry |
+| `x-alsoAsks` | An operation | The permissions its own code asks beside its own, for some of what it does |
+| `x-area`, `x-displayName` | A tag | The area of the permissions its operations ask, and its title on the permission screens |
 | `x-freeForm` | A property of a request body or of an answer | Its shape belongs to what it holds, such as one setting's value, and not to this file. In a request body the server checks it against that |
 | `x-ownRecords` | An operation | Present, and true, where the permission is one a caller may hold through a relationship on record and the operation acts on the caller's own records alone. Such a caller is then not refused where the path names no record: the operation answers only what is theirs. Where it is absent, a caller who holds the permission only through a relationship is refused where the path names no record |
 | `x-firstParty` | An operation | Present, and true, where only a first-party frontend may call the operation: one whose key holds the mark `system.signIn.pass` (`docs/design.md` API-13) |

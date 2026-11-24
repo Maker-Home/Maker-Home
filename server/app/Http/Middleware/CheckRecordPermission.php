@@ -9,12 +9,14 @@ use App\Contracts\PermissionAnswer;
 use App\Contracts\Permissions\PathPersons;
 use App\Contracts\RateLimits\RefusedPermissions;
 use App\Contracts\ReadByOperationInPath;
+use App\Enums\Catalogue\RefusalCode;
 use App\Services\Permissions\RecordPermissions;
 use App\Support\Api\Caller;
 use App\Support\Api\OperationDeclaration;
 use App\Support\Api\OperationDeclarations;
 use App\Support\Api\RefusalResponse;
 use App\Support\Api\ResolvedPath;
+use App\Support\Api\StandardRefusals;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Route;
@@ -98,7 +100,9 @@ final readonly class CheckRecordPermission
                 if ($everyRecord !== true) {
                     $this->refusals->refusedPermission($caller->logName());
 
-                    return new RefusalResponse($everyRecord);
+                    // A caller the operation answers not found to, let on by the step for the operation, is
+                    // answered as for a record that does not exist (R129).
+                    return new RefusalResponse($everyRecord->code === RefusalCode::PermissionMissing && self::answersNotFound($route) ? StandardRefusals::notFound() : $everyRecord);
                 }
             }
             foreach ($records as $parameter => $record) {
@@ -110,5 +114,21 @@ final readonly class CheckRecordPermission
         }
 
         return $next($request);
+    }
+
+    /**
+     * Whether a route's declaration of its permission answers not found to some relationships (`notFoundTo`).
+     *
+     * @param  Route  $route  The route.
+     */
+    private static function answersNotFound(Route $route): bool
+    {
+        foreach ($route->middleware() as $middleware) {
+            if (str_starts_with($middleware, CheckPermission::class.':')) {
+                return PermissionRoute::of($middleware)->notFoundTo() !== [];
+            }
+        }
+
+        return false;
     }
 }

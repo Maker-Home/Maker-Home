@@ -57,7 +57,7 @@ Route::post('/plugins/{pluginId}/enable', [EnablePlugin::class, '__invoke'])->mi
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::StillDependedOn, RefusalCode::InterfaceVersionMismatch, RefusalCode::RealSystemInDevelopment, RefusalCode::SettingsNeeded),
+    DeclareRefusals::using(RefusalCode::InterfaceVersionMismatch, RefusalCode::RealSystemInDevelopment, RefusalCode::SettingsNeeded),
     RequireIfMatch::of('pluginId'),
 ]);
 Route::post('/plugins/{pluginId}/disable', [DisablePlugin::class, '__invoke'])->middleware([
@@ -65,7 +65,7 @@ Route::post('/plugins/{pluginId}/disable', [DisablePlugin::class, '__invoke'])->
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::StillDependedOn, RefusalCode::InterfaceVersionMismatch, RefusalCode::RealSystemInDevelopment, RefusalCode::SettingsNeeded),
+    DeclareRefusals::using(RefusalCode::StillDependedOn),
     RequireIfMatch::of('pluginId'),
 ]);
 Route::post('/plugins/{pluginId}/test', [TestPlugin::class, '__invoke'])->middleware([

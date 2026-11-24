@@ -14,8 +14,8 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * Create a role (docs/design.md PRM-3, PRM-7): a name, a level in each area, the permissions that stand
- * apart which it carries, and the certifications it needs. Only a holder of the global admin permission does, as the permission
+ * Create a role (docs/design.md PRM-3, PRM-7): a name, the permissions it holds, one by one, and the
+ * certifications it needs. Only a holder of the global admin permission does, as the permission
  * function answers.
  */
 final readonly class CreateRole

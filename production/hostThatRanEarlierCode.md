@@ -11,7 +11,7 @@ Some changes came with no conversion of rows in the earlier form. A host install
 ## The change of names to the word plugin (`docs/design.md` section 4)
 
 - The address an outside system sends its calls to changed, and the earlier one answers not found. Register each plugin's address again at its outside system, as the plugin's page shows it, and set the Square plugin's `notificationUrl` to match.
-- A database that applies, in one update, both this change and the earlier migration that gave the starting system admin role the mark of a first-party frontend leaves that role without `system.plugin.changeKeys`. Give it back on the Roles screen.
+- Nothing of the starting system admin role is given back by hand: the change that holds permissions one by one gives each starting role its list again, and the system admin All permissions.
 - The change wrote no audit entry, and an entry keeps the names it was written with (R368). A record's history is under two names, and is asked for under both.
 - The change emptied every kept idempotency answer (OPS-11). A write of money whose answer was lost as the door stopped must not be sent again until someone has read whether it went through: sent again, it would be carried out a second time.
 - After the update, open each plugin's page, its settings and its webhook deliveries, and read what `mh plugins waiting` lists, before relying on them.

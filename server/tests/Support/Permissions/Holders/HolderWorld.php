@@ -75,8 +75,7 @@ final class HolderWorld
      */
     public const string NO_ROLE = 'not exists (select 1 from role_grants rg where rg.person_id = p.id and (rg.ends_at is null or rg.ends_at > now()))'
         .' and not exists (select 1 from certification_holdings ch join certifications c on c.id = ch.certification_id where ch.person_id = p.id and ch.revoked_at is null'
-        ." and (concat(c.members_level, c.money_level, c.events_level, c.certifications_level, c.access_level, c.messages_level, c.reports_level, c.system_level) <> 'nonenonenonenonenonenonenonenone'"
-        .' or exists (select 1 from certification_permissions_apart a where a.certification_id = c.id)))';
+        .' and exists (select 1 from certification_permissions a where a.certification_id = c.id))';
 
     /** The relationships of a person, which reach a person and a record of one. */
     public const array OF_PERSON = ['own', 'payer', 'householdAdult', 'householdUnder18', 'guardian', 'child', 'student'];

@@ -1,6 +1,8 @@
 # The frontend's key
 
-The frontend signs people in on its own pages only with a key that passes on sign-ins and names its client (API-13, API-17). A key's permissions never change.
+The frontend signs people in on its own pages only with a key that passes on sign-ins and names its client (API-13, API-17). A key's permissions are not edited: a new key is made in its place.
+
+The upgrade that holds permissions one by one empties every key's permissions, the frontend's among them. Once it is installed, the frontend serves nothing until it is given a new key by the command line tool, as below.
 
 ## Giving the frontend a new key
 

@@ -438,14 +438,14 @@ Route::post('/hardware/current/signatureRequests', [CreateHardwareSignatureReque
 // The check-in tablets a class's page points (HW-11): asked of the class, by whoever checks people in to it,
 // and the tablet in the path is resolved under the class, so seeing hardware is not asked.
 Route::get('/events/{eventId}/checkInTablets', [ListEventCheckInTablets::class, '__invoke'])->middleware([
-    CheckPermission::byPath(alsoFor: [Relationship::Instructor]), AlsoAsks::using('events.checkInTablet.mine.view'),
+    CheckPermission::byPath(alsoFor: [Relationship::Instructor], notFoundTo: [Relationship::Instructor]), AlsoAsks::using('events.checkInTablet.mine.view'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything, TokenScope::EventsRead),
 ]);
 // Pointing a tablet already pointed here changes nothing, so a repeat is answered as it stands.
 Route::post('/events/{eventId}/checkInTablets', [PointCheckInTablet::class, '__invoke'])->middleware([
-    CheckPermission::byPath(alsoFor: [Relationship::Instructor]),
+    CheckPermission::byPath(alsoFor: [Relationship::Instructor], notFoundTo: [Relationship::Instructor]),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything, TokenScope::EventsChange),
@@ -455,7 +455,7 @@ Route::post('/events/{eventId}/checkInTablets', [PointCheckInTablet::class, '__i
 ]);
 // A tablet that does not reach this class is answered the same, and nothing is written.
 Route::delete('/events/{eventId}/checkInTablets/{hardwareId}', [ReleaseCheckInTablet::class, '__invoke'])->middleware([
-    CheckPermission::byPath(alsoFor: [Relationship::Instructor]),
+    CheckPermission::byPath(alsoFor: [Relationship::Instructor], notFoundTo: [Relationship::Instructor]),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything, TokenScope::EventsChange),

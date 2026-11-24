@@ -7,7 +7,6 @@ namespace Tests\Support\Permissions\Holders;
 use App\Contracts\ActorContext;
 use App\Enums\Catalogue\HardwareType;
 use App\Enums\Catalogue\HoldingLimitType;
-use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\CredentialType;
@@ -19,7 +18,6 @@ use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
 use App\Support\ActedBy;
 use App\Support\Api\Caller;
-use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\HoldingLimit;
 use App\Support\Permissions\RoleDefinition;
 use App\Support\PublicId;
@@ -38,8 +36,8 @@ use Tests\Support\FakeActorContext;
  * a hardware preset, a token narrowed to an area), never by a permission of the code before the overhaul
  * but where a permission is read from the contract.
  *
- * Today a role and a certification hold levels and permissions apart, as the code stores them: this class
- * alone changes when levels are removed.
+ * A role and a certification hold a list of permissions, as the code stores them. A caller that was defined by
+ * an area at a level is given the permissions that level of that area gave, each named here.
  *
  * Every caller is named to the run's caller identifier by a token of its own, which stands for a person's
  * session, a personal token or a key, so a call is identified as a real one is.
@@ -57,6 +55,44 @@ final class HolderCallers
 
     /** The limited holdings, by the type of record each is limited to. */
     public const array LIMITS = ['area', 'course', 'mailingList'];
+
+    /**
+     * What a holding at view of the area access gives, each permission named: the certification's column.
+     *
+     * @var list<string>
+     */
+    public const array ACCESS_VIEW = ['access.accessCard.view', 'access.accessRecord.view', 'access.area.view', 'access.badgeEnrollment.view', 'access.hardware.view', 'access.hardwareRelease.view', 'access.tool.view', 'access.toolSession.view'];
+
+    /**
+     * What a holding at edit of the area access gives, each permission named: the role held within an area.
+     *
+     * @var list<string>
+     */
+    public const array ACCESS_EDIT = [...self::ACCESS_VIEW, 'access.area.returnToService', 'access.area.takeOutOfService', 'access.tool.returnToService', 'access.tool.takeOutOfService'];
+
+    /**
+     * What the holding of an agreement's manager gave, each permission named: a role at manage of the area members,
+     * by which a manager of agreements was made before (the relationship gives what the role does not).
+     *
+     * @var list<string>
+     */
+    public const array MEMBERS_MANAGE = ['members.activity.view', 'members.agreementSignature.edit', 'members.agreementSignature.view', 'members.dateOfBirth.edit', 'members.dateOfBirth.view', 'members.freeMonthGrant.create', 'members.freeMonthGrant.delete', 'members.freeMonthGrant.view', 'members.guardian.create', 'members.guardian.delete', 'members.importRefresh.create', 'members.importRefresh.view', 'members.itemUnit.confirmEmpty', 'members.itemUnit.create', 'members.itemUnit.delete', 'members.itemUnit.edit', 'members.itemUnit.view', 'members.itemWaitlistEntry.delete', 'members.itemWaitlistEntry.view', 'members.legalName.edit', 'members.membership.cancel', 'members.membership.create', 'members.membership.end', 'members.membership.reactivate', 'members.membership.view', 'members.membershipInvitation.delete', 'members.membershipPerson.create', 'members.membershipPerson.delete', 'members.membershipPerson.sendSetUpLink', 'members.membershipPlanChange.create', 'members.membershipPlanChange.delete', 'members.membershipPlanChange.preview', 'members.paperSignature.create', 'members.person.create', 'members.person.edit', 'members.person.identify', 'members.person.merge', 'members.person.sendEmailConfirmationLink', 'members.person.view', 'members.personList.view', 'members.personPhoto.view', 'members.plan.view', 'members.privatePhoto.view', 'members.profileField.create', 'members.profileField.delete', 'members.profileField.edit', 'members.recurringItem.create', 'members.recurringItem.view', 'members.referral.view', 'members.signatureRequest.create', 'members.signatureRequest.view', 'messages.documentSigning.delete', 'messages.documentSigning.edit'];
+
+    /**
+     * What the holding of a certification's steward gave, each permission named: a role at manage of the area
+     * certifications.
+     *
+     * @var list<string>
+     */
+    public const array CERTIFICATIONS_MANAGE = ['certifications.certification.create', 'certifications.certification.delete', 'certifications.certification.edit', 'certifications.certification.view', 'certifications.certificationDocument.create', 'certifications.certificationHolding.create', 'certifications.certificationHolding.revoke', 'certifications.certificationHolding.view'];
+
+    /**
+     * What the holding limited to a mailing list gave, each permission named: a role at edit of the area
+     * messages, the level of the permission that posts an announcement.
+     *
+     * @var list<string>
+     */
+    public const array MESSAGES_EDIT = ['messages.announcement.create', 'messages.announcement.delete', 'messages.announcement.edit', 'messages.broadcast.cancelSend', 'messages.broadcast.create', 'messages.broadcast.delete', 'messages.broadcast.edit', 'messages.broadcast.preview', 'messages.broadcast.send', 'messages.broadcast.sendTest', 'messages.broadcast.view', 'messages.chatAccount.create', 'messages.chatAccount.delete', 'messages.chatTransport.view', 'messages.directorySync.view', 'messages.document.view', 'messages.mailingList.view', 'messages.mailingListMember.view', 'messages.message.view', 'messages.messageTransport.view', 'messages.notification.view', 'messages.notificationPreference.view', 'messages.textConsent.delete', 'messages.textConsent.view'];
 
     /** @var array<string, string> The token of each column made once, by column. */
     private array $tokens = [];
@@ -137,13 +173,13 @@ final class HolderCallers
         $this->tokens['key:listTools'] = $this->acceptKey((string) $key['integrationKey']['id'], (string) $key['key']);
 
         $certification = $admin('createCertification', [], ['name' => 'Holders access view']);
-        $admin('setCertificationPermissions', ['certificationId' => (string) $certification['id']], ['levels' => $this->levels(['access' => 'view']), 'permissionsApart' => [], 'within' => 'everywhere']);
+        $admin('setCertificationPermissions', ['certificationId' => (string) $certification['id']], ['permissions' => self::ACCESS_VIEW, 'within' => 'everywhere']);
         $holder = $this->freshPerson();
         $admin('grantCertification', ['personId' => (string) $holder->public_id], ['certificationId' => (string) $certification['id'], 'note' => 'Holders']);
         $this->tokens['certification:accessView'] = $this->signIn($holder);
 
-        $this->limited('area', $this->role(['access' => 'edit'], []), HoldingLimitType::Area, (string) $this->db->table('areas')->orderBy('name')->value('public_id'));
-        $this->limited('mailingList', $this->holding($contract, [$this->permissionOf($contract, 'postAnnouncement')]), HoldingLimitType::MailingList, (string) $this->db->table('mailing_lists')->orderBy('name')->value('public_id'));
+        $this->limited('area', $this->role(self::ACCESS_EDIT), HoldingLimitType::Area, (string) $this->db->table('areas')->orderBy('name')->value('public_id'));
+        $this->limited('mailingList', $this->role(self::MESSAGES_EDIT), HoldingLimitType::MailingList, (string) $this->db->table('mailing_lists')->orderBy('name')->value('public_id'));
         $carrying = $admin('createCertification', [], ['name' => 'Holders within a course']);
         $this->holdings['course'] = (int) $this->db->table('certifications')->where('public_id', (string) $carrying['id'])->value('id');
         $course = (new Course)->newQuery()->orderBy('name')->firstOrFail();
@@ -151,7 +187,7 @@ final class HolderCallers
         // Only a course's instructor certification carries permissions within its course: the first course
         // names this one while its permissions are set, and each call names it on the course it is under.
         $this->name($course, $this->holdings['course']);
-        $admin('setCertificationPermissions', ['certificationId' => (string) $carrying['id']], [...$this->held($contract, [$this->permissionOf($contract, 'listIdentityChecks'), $this->permissionOf($contract, 'recordIdentityCheck')]), 'within' => 'course']);
+        $admin('setCertificationPermissions', ['certificationId' => (string) $carrying['id']], ['permissions' => [$this->permissionOf($contract, 'listIdentityChecks'), $this->permissionOf($contract, 'recordIdentityCheck')], 'within' => 'course']);
         $within = $this->freshPerson();
         $admin('grantCertification', ['personId' => (string) $within->public_id], ['certificationId' => (string) $carrying['id'], 'note' => 'Holders']);
         $this->name($course, $named);
@@ -162,12 +198,12 @@ final class HolderCallers
             $this->tokens['token:'.$scope] = $this->narrowedToken([TokenScope::from($scope)]);
         }
 
-        $queueRole = $this->role([], []);
+        $queueRole = $this->role([]);
         $queue = (string) $this->db->table('queues')->orderBy('queue_key')->value('queue_key');
         $admin('changeQueue', ['queueKey' => $queue], ['roleIds' => [...array_map(static fn (object $row): string => (string) $row->public_id, $this->db->table('roles')->join('queue_roles', 'queue_roles.role_id', '=', 'roles.id')->join('queues', 'queues.id', '=', 'queue_roles.queue_id')->where('queues.queue_key', $queue)->get(['roles.public_id'])->all()), (string) $queueRole->public_id]]);
         $world->standIn('queueRole', [$this->holderOf($queueRole)]);
-        $world->standIn('agreementManager', [$this->holderOf($this->holding($contract, [$this->permissionOf($contract, 'createAgreementDocument', 'members.agreement.manage')]))]);
-        $world->standIn('certificationSteward', [$this->holderOf($this->holding($contract, ['certifications.certification.manage']))]);
+        $world->standIn('agreementManager', [$this->holderOf($this->role(self::MEMBERS_MANAGE))]);
+        $world->standIn('certificationSteward', [$this->holderOf($this->role(self::CERTIFICATIONS_MANAGE))]);
         $world->standIn('audience', [$goodStanding]);
     }
 
@@ -308,76 +344,15 @@ final class HolderCallers
     }
 
     /**
-     * A role of the run's own.
+     * A role of the run's own, holding exactly these permissions.
      *
-     * @param  array<string, string>  $levels  Area to level; every other area at none.
-     * @param  list<string>  $apart  Its permissions apart, by key.
+     * @param  list<string>  $keys  Its permissions, by key.
      */
-    private function role(array $levels, array $apart): Role
+    private function role(array $keys): Role
     {
-        $all = [];
-        foreach (AreaLevels::everywhere(Level::None)->all() as $area => $none) {
-            $all[$area] = Level::from($levels[$area] ?? $none->value);
-        }
         $name = 'Holders '.$this->app->make(PublicIdGenerator::class)->next()->value;
 
-        return $this->acting(fn (): Role => $this->app->make(RoleService::class)->create(new RoleDefinition($name, new AreaLevels($all), array_map(static fn (string $key): Permission => Permission::from($key), $apart))));
-    }
-
-    /**
-     * A role that holds permissions, as the code stores them today: a permission that sits at a level by
-     * its area at that level, any other apart.
-     *
-     * @param  array<string, mixed>  $contract  The contract, whose catalogue says where each sits.
-     * @param  list<string>  $keys  The permissions.
-     */
-    private function holding(array $contract, array $keys): Role
-    {
-        $held = $this->held($contract, $keys);
-
-        return $this->role(array_filter($held['levels'], static fn (string $level): bool => $level !== 'none'), $held['permissionsApart']);
-    }
-
-    /**
-     * The levels and the permissions apart that hold permissions, for a request's body.
-     *
-     * @param  array<string, mixed>  $contract  The contract, whose catalogue says where each sits.
-     * @param  list<string>  $keys  The permissions.
-     * @return array{levels: array<string, string>, permissionsApart: list<string>}
-     */
-    private function held(array $contract, array $keys): array
-    {
-        $order = ['none', 'view', 'edit', 'manage'];
-        $levels = $this->levels([]);
-        $apart = [];
-        foreach ($keys as $key) {
-            $row = (array) ($contract['x-catalogues']['permissions'][$key] ?? []);
-            $level = (string) ($row['level'] ?? 'apart');
-            if (in_array($level, $order, true) && isset($levels[(string) ($row['area'] ?? '')])) {
-                $area = (string) $row['area'];
-                $levels[$area] = $order[max(array_search($levels[$area], $order, true), array_search($level, $order, true))];
-            } else {
-                $apart[] = $key;
-            }
-        }
-
-        return ['levels' => $levels, 'permissionsApart' => $apart];
-    }
-
-    /**
-     * Every area's level for a request's body, at none where not given.
-     *
-     * @param  array<string, string>  $levels  Area to level.
-     * @return array<string, string>
-     */
-    private function levels(array $levels): array
-    {
-        $all = [];
-        foreach (array_keys(AreaLevels::everywhere(Level::None)->all()) as $area) {
-            $all[$area] = $levels[$area] ?? 'none';
-        }
-
-        return $all;
+        return $this->acting(fn (): Role => $this->app->make(RoleService::class)->create(new RoleDefinition($name, array_map(static fn (string $key): Permission => Permission::from($key), $keys))));
     }
 
     /**

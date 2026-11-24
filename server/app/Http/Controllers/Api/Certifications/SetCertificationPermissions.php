@@ -16,8 +16,8 @@ use App\Support\Refusal;
 
 /**
  * Set what a certification carries (docs/design.md PRM-3, PRM-5, PRM-7, CERT-1): a system admin presses
- * Save in the permissions of a certification's page, after its preview. Its level in each area, the
- * permissions apart and where they reach are sent whole, and take effect on the next request of everyone
+ * Save in the permissions of a certification's page, after its preview. The permissions it holds,
+ * one by one, and where they reach are sent whole, and take effect on the next request of everyone
  * who holds it. A certification never carries the global admin permission, and nobody raises what a
  * certification they hold carries; lowering is allowed. Every system admin is told. A deleted
  * certification takes no set.
@@ -41,7 +41,7 @@ final readonly class SetCertificationPermissions
      * @param  SetCertificationPermissionsRequest  $request  What it carries.
      * @param  CertificationRecord  $certificationId  The certification the path named.
      * @return Certification|Refusal A refusal with code `globalAdminOnCertification` for the global admin
-     *                               permission among the permissions apart, `limitNotAllowed` for a reach
+     *                               permission among its permissions, `limitNotAllowed` for a reach
      *                               the certification has no area or course for, `ownRoles` for a raise of
      *                               one the caller holds, `permissionMissing` for a caller who no longer
      *                               holds the global admin permission, or `notFound` for one deleted.

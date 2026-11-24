@@ -139,7 +139,7 @@ final readonly class ShowAddRegistration
                 return false;
             }
             foreach ($read->items as $held) {
-                if ($held->permission === PermissionKey::CertificationsCertificationHoldingView, PermissionKey::CertificationsCertificationHoldingMineView->value) {
+                if ($held->permission === PermissionKey::CertificationsCertificationHoldingView->value) {
                     return $held->limitedTo === [];
                 }
             }

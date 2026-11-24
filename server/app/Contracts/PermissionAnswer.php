@@ -17,7 +17,7 @@ use App\Support\Refusal;
  * (PRM-15) and the scope of the credential they came with (API-24). The API layer asks it twice for an
  * operation: once for the operation, before any record is looked at, and once for each record named in
  * the path, or, where the path names none and a relationship could give the permission, once for every
- * record. Laravel's gate hands every `can` to it. Nothing else checks a role, an age, a level, a
+ * record. Laravel's gate hands every `can` to it. Nothing else checks a role, an age, a
  * relationship or a scope by itself.
  */
 interface PermissionAnswer
