@@ -49,8 +49,9 @@ final readonly class ReadPermission
 
     /**
      * Whether the caller holds the permission the read declares for the one record it reads, as the read's
-     * step for the operation and then its step for records ask it; true where the read is public. A
-     * permission a relationship gives, such as a person's own record, is reached through that record.
+     * step for the operation and then its step for records ask it, over its every-record key and the mine
+     * key it is open to beside it; true where the read is public. A mine key, which a relationship gives, such
+     * as a person's own record or a household's payer, is reached through that record.
      *
      * @param  Caller  $caller  Who is calling.
      * @param  class-string  $readController  The read's controller, invoked whole.
@@ -60,10 +61,10 @@ final readonly class ReadPermission
      */
     public function holdsFor(Caller $caller, string $readController, object $record): bool
     {
-        $permission = $this->permissionOf($readController);
+        $permissions = $this->operations->read($this->routeOf($readController))->permissions();
 
-        return $permission === null
-            || ($this->reachedByToken($caller, $readController) && $this->permissions->forOperation($caller, $permission) === true && $this->permissions->forRecord($caller, $permission, $record) === true);
+        return $permissions === []
+            || ($this->reachedByToken($caller, $readController) && $this->permissions->forOperation($caller, ...$permissions) === true && $this->permissions->forRecord($caller, $permissions, $record) === true);
     }
 
     /**

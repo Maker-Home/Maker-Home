@@ -18,7 +18,7 @@ use Illuminate\Http\Request;
 /**
  * Read a person's private photo, as the file (docs/design.md MEM-13, MEM-18, SEC-17, SEC-62): an
  * attachment that nothing along the way may keep. It is given to the person themselves, and to a caller
- * who sees what admins record of the person, the roles that look people up. A household's payer, another
+ * who sees the person's class `privatePhoto`, by the permission to see a private photo. A household's payer, another
  * adult on the account and a guardian are not given it: each is
  * answered not found, exactly as a person the caller may not see and a photo that is not there; the API
  * layer decides it from what the photo's purpose declares. An instructor whose student the person is
@@ -46,8 +46,9 @@ final readonly class ReadPersonPrivatePhoto
      * @param  Request  $request  The request, which carries the caller.
      * @param  Person  $personId  The person the path names.
      * @return StoredFileDownload|Refusal A refusal with code `notFound` where the person has no private
-     *                                    photo, or the caller is neither the person nor an admin who sees
-     *                                    their record; `unavailable` when it cannot be given now.
+     *                                    photo, or the caller is neither the person, nor one who sees their
+     *                                    private photo, nor their instructor; `unavailable` when it cannot be
+     *                                    given now.
      */
     public function __invoke(Request $request, Person $personId): StoredFileDownload|Refusal
     {
@@ -55,14 +56,14 @@ final readonly class ReadPersonPrivatePhoto
         if ($caller->signedInPersonId()?->equals($personId->publicId()) === true) {
             return $this->photos->shownDownload($personId);
         }
-        $seesAdmin = in_array(VisibilityClass::Admin, $this->permissions->visibleClasses($caller, $personId->publicId()), true);
-        $asInstructor = ! $seesAdmin && $this->students->studentsAmong($caller, [$personId]) !== [];
+        $seesPhoto = in_array(VisibilityClass::PrivatePhoto, $this->permissions->visibleClasses($caller, $personId->publicId()), true);
+        $asInstructor = ! $seesPhoto && $this->students->studentsAmong($caller, [$personId]) !== [];
         $download = $asInstructor ? $this->photos->shownDownload($personId) : $this->photos->download($personId);
         if ($download instanceof StoredFileDownload) {
             if ($asInstructor) {
                 $this->students->noteCoursesThrough($caller, $personId);
             }
-            $this->readings->record($caller, $personId, $seesAdmin || $asInstructor ? [VisibilityClass::Admin] : []);
+            $this->readings->record($caller, $personId, $seesPhoto || $asInstructor ? [VisibilityClass::PrivatePhoto] : []);
         }
 
         return $download;

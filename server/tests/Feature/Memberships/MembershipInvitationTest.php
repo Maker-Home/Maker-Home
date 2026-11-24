@@ -43,8 +43,8 @@ final class MembershipInvitationTest extends PlanPeopleTestCase
         $this->callOperation('GET', '/api/v1/memberships/'.$membership->public_id, headers: $link)->assertStatus(403);
         $this->callOperation('GET', $this->invitationPath($this->unknownId()->value), headers: $link)->assertStatus(404);
         $this->callOperation('GET', $this->invitationPath($id), headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
-        $this->callOperationFromRead('PUT', $this->invitationPath($id).'/response', ['response' => 'accepted', 'dateOfBirth' => '1990-01-01', 'unusedPart' => 'refund'], $link)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
-        $this->callOperationFromRead('PUT', $this->invitationPath($id).'/response', ['response' => 'accepted'], $link)->assertStatus(400)->assertJsonPath('error.fields.dateOfBirth', 'Give your date of birth to accept.');
+        $this->accept($id, ['dateOfBirth' => '1990-01-01', 'unusedPart' => 'refund'], $link)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->accept($id, [], $link)->assertStatus(400)->assertJsonPath('error.fields.dateOfBirth', 'Give your date of birth to accept.');
     }
 
     public function test_the_invitation_goes_to_the_address_with_its_link_and_carries_nothing_the_payer_typed(): void
@@ -81,7 +81,7 @@ final class MembershipInvitationTest extends PlanPeopleTestCase
         $link = $this->linkToken($id);
         $born = $this->people->bornYearsAgo(30)->format('Y-m-d');
 
-        $this->respond($id, ['response' => 'accepted', 'dateOfBirth' => $born], $link)->assertStatus(200)->assertJsonPath('state', 'accepted');
+        $this->accept($id, ['dateOfBirth' => $born], $link)->assertStatus(200)->assertJsonPath('state', 'accepted');
 
         $invitation = $this->invitation($id);
         $person = $this->stored(Person::class)->whereKey($invitation->person_id)->sole();
@@ -97,7 +97,7 @@ final class MembershipInvitationTest extends PlanPeopleTestCase
         $this->callOperation('GET', '/api/v1/memberships/'.$membership->public_id, headers: $as)->assertStatus(200)
             ->assertJsonPath('people.0.person.id', $person->public_id)->assertJsonPath('people.0.state', 'linkSent')->assertJsonPath('invitations', []);
 
-        $this->respond($id, ['response' => 'declined'], $link)->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
+        $this->decline($id, $link)->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
     }
 
     public function test_accepting_gives_the_place_to_the_person_who_signs_in_with_the_address_and_writes_a_date_of_birth_they_lacked(): void
@@ -113,7 +113,7 @@ final class MembershipInvitationTest extends PlanPeopleTestCase
         $born = $this->people->bornYearsAgo(40)->format('Y-m-d');
         $people = $this->stored(Person::class)->count();
 
-        $this->respond($id, ['response' => 'accepted', 'dateOfBirth' => $born], $this->linkToken($id))->assertStatus(200)->assertJsonPath('state', 'accepted');
+        $this->accept($id, ['dateOfBirth' => $born], $this->linkToken($id))->assertStatus(200)->assertJsonPath('state', 'accepted');
 
         $this->assertSame($onFile->id, $this->invitation($id)->person_id);
         $this->assertSame($people, $this->stored(Person::class)->count(), 'Nobody new is made.');
@@ -132,7 +132,7 @@ final class MembershipInvitationTest extends PlanPeopleTestCase
         $this->assertNull($this->app->make(SignInAddresses::class)->of($onFile)?->confirmed_at, 'Nobody has confirmed the address yet.');
         $id = $this->invite($membership, $as, $email);
 
-        $this->respond($id, ['response' => 'accepted', 'dateOfBirth' => (string) $onFile->date_of_birth], $this->linkToken($id))->assertStatus(200)->assertJsonPath('state', 'accepted');
+        $this->accept($id, ['dateOfBirth' => (string) $onFile->date_of_birth], $this->linkToken($id))->assertStatus(200)->assertJsonPath('state', 'accepted');
 
         $this->assertSame($onFile->id, $this->invitation($id)->person_id);
         $this->assertNotNull($this->app->make(SignInAddresses::class)->of($onFile)?->confirmed_at, 'The invitation\'s link proved the address, as it does for a new person.');
@@ -145,7 +145,7 @@ final class MembershipInvitationTest extends PlanPeopleTestCase
         $link = $this->linkToken($id);
         $this->add($membership, $this->person(0), $as)->assertStatus(409)->assertJsonPath('error.code', 'householdFull');
 
-        $this->respond($id, ['response' => 'declined'], $link)->assertStatus(200)->assertJsonPath('state', 'declined');
+        $this->decline($id, $link)->assertStatus(200)->assertJsonPath('state', 'declined');
 
         $this->assertContains([PlanPeopleNotices::DECLINED, $id], $this->noticesQueued());
         $this->callOperation('GET', '/api/v1/memberships/'.$membership->public_id, headers: $as)->assertStatus(200)->assertJsonPath('invitations.0.state', 'declined');
@@ -159,17 +159,17 @@ final class MembershipInvitationTest extends PlanPeopleTestCase
         $id = $this->invite($membership, $as, $this->address());
         $link = $this->linkToken($id);
 
-        $this->respond($id, ['response' => 'accepted', 'dateOfBirth' => $this->people->bornYearsAgo(16)->format('Y-m-d')], $link)
+        $this->accept($id, ['dateOfBirth' => $this->people->bornYearsAgo(16)->format('Y-m-d')], $link)
             ->assertStatus(422)->assertJsonPath('error.code', 'ageBandMismatch')->assertJsonPath('error.fields.dateOfBirth', 'Not in the age group you were invited in.');
         $this->assertNull($this->invitation($id)->accepted_at);
 
         $onFile = $this->people->withSignIn(50);
         $email = (string) $this->app->make(SignInAddresses::class)->of($onFile)?->value;
         $other = $this->invite($membership, $as, $email);
-        $this->respond($other, ['response' => 'accepted', 'dateOfBirth' => $this->people->bornYearsAgo(30)->format('Y-m-d')], $this->linkToken($other))
+        $this->accept($other, ['dateOfBirth' => $this->people->bornYearsAgo(30)->format('Y-m-d')], $this->linkToken($other))
             ->assertStatus(409)->assertJsonPath('error.code', 'dateOfBirthConflict');
         $this->assertNull($this->app->make(Households::class)->placeOf($onFile));
-        $this->respond($other, ['response' => 'accepted', 'dateOfBirth' => (string) $onFile->date_of_birth], $this->linkToken($other))->assertStatus(200);
+        $this->accept($other, ['dateOfBirth' => (string) $onFile->date_of_birth], $this->linkToken($other))->assertStatus(200);
     }
 
     public function test_a_person_on_a_plan_already_or_who_holds_a_membership_an_admin_gave_is_refused(): void
@@ -179,13 +179,13 @@ final class MembershipInvitationTest extends PlanPeopleTestCase
         $onPlan = $family['adult'];
         $this->app->make(SignInAddresses::class)->giveFirst($onPlan, $onPlanAddress = $this->address());
         $id = $this->invite($membership, $as, $onPlanAddress);
-        $this->respond($id, ['response' => 'accepted', 'dateOfBirth' => (string) $onPlan->date_of_birth], $this->linkToken($id))->assertStatus(409)->assertJsonPath('error.code', 'householdConflict');
+        $this->accept($id, ['dateOfBirth' => (string) $onPlan->date_of_birth], $this->linkToken($id))->assertStatus(409)->assertJsonPath('error.code', 'householdConflict');
 
         $own = $this->fixture->assigned($this->people->person());
         $holder = $this->stored(Person::class)->whereKey($own->person_id)->sole();
         $this->app->make(SignInAddresses::class)->giveFirst($holder, $ownAddress = $this->address());
         $paying = $this->invite($membership, $as, $ownAddress);
-        $this->respond($paying, ['response' => 'accepted', 'dateOfBirth' => (string) $holder->date_of_birth, 'refundAmount' => ['amount' => 0, 'currency' => 'USD']], $this->linkToken($paying))
+        $this->accept($paying, ['dateOfBirth' => (string) $holder->date_of_birth, 'refundAmount' => ['amount' => 0, 'currency' => 'USD']], $this->linkToken($paying))
             ->assertStatus(409)->assertJsonPath('error.code', 'alreadyMember')
             ->assertJsonPath('error.message', 'You can\'t take this place while you hold a membership an admin gave you. Ask an admin to end it, then accept.');
         $this->assertNull($this->invitation($paying)->accepted_at);
@@ -229,15 +229,27 @@ final class MembershipInvitationTest extends PlanPeopleTestCase
     }
 
     /**
-     * Answer an invitation.
+     * Accept an invitation.
      *
      * @param  string  $id  The invitation's id.
-     * @param  array<string, mixed>  $body  The answer.
+     * @param  array<string, mixed>  $body  What accepting sends.
      * @param  array<string, string>  $link  The link's headers.
      * @return TestResponse<Response>
      */
-    private function respond(string $id, array $body, array $link): TestResponse
+    private function accept(string $id, array $body, array $link): TestResponse
     {
-        return $this->callOperationFromRead('PUT', $this->invitationPath($id).'/response', $body, $link);
+        return $this->callOperationFromRead('POST', $this->invitationPath($id).'/accept', $body, $link);
+    }
+
+    /**
+     * Decline an invitation.
+     *
+     * @param  string  $id  The invitation's id.
+     * @param  array<string, string>  $link  The link's headers.
+     * @return TestResponse<Response>
+     */
+    private function decline(string $id, array $link): TestResponse
+    {
+        return $this->callOperationFromRead('POST', $this->invitationPath($id).'/decline', null, $link);
     }
 }

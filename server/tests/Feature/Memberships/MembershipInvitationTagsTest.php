@@ -53,19 +53,19 @@ final class MembershipInvitationTagsTest extends PlanPeopleTestCase
         $email = $this->address();
         $id = $this->invite($membership, $as, $email);
         $link = $this->linkToken($id);
-        $path = $this->invitationPath($id).'/response';
+        $path = $this->invitationPath($id).'/decline';
         $this->assertSame($this->withTagOf($this->invitationPath($id), $link)[RequireIfMatch::HEADER] ?? null, $this->withTagFoundIn('/api/v1/memberships/'.$membership->public_id, $id, $as)[RequireIfMatch::HEADER] ?? null, 'Both reads give the invitation one tag.');
 
-        $this->assertRefusal([428, 'ifMatchNeeded'], $this->callOperation('PUT', $path, ['response' => 'declined'], $link));
+        $this->assertRefusal([428, 'ifMatchNeeded'], $this->callOperation('POST', $path, null, $link));
         $stale = $this->withTagOf($this->invitationPath($id), $link);
         $this->sendAgain($membership, $as, $email);
         $stored = $this->storedRow($id);
         $entries = $this->auditEntries();
 
-        $this->assertRefusal([412, 'changedSinceRead'], $this->callOperation('PUT', $path, ['response' => 'declined'], $stale));
+        $this->assertRefusal([412, 'changedSinceRead'], $this->callOperation('POST', $path, null, $stale));
         $this->assertSame([$stored, $entries], [$this->storedRow($id), $this->auditEntries()], 'Nothing is written.');
 
-        $answered = $this->callOperation('PUT', $path, ['response' => 'declined'], $this->withTagOf($this->invitationPath($id), $link))->assertStatus(200)->assertJsonPath('state', 'declined');
+        $answered = $this->callOperation('POST', $path, null, $this->withTagOf($this->invitationPath($id), $link))->assertStatus(200)->assertJsonPath('state', 'declined');
         $this->assertSame($answered->headers->get('ETag'), $answered->json('etag'), 'It answers the invitation with its new tag.');
         $this->assertNotSame($stale[RequireIfMatch::HEADER] ?? null, $answered->json('etag'));
     }

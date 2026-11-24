@@ -78,6 +78,7 @@ final readonly class RegistrationAnswers
      * @param  RefundsNotMade  $refundsNotMade  What is owed back of each registration canceled with its event.
      * @param  CourseStudents  $courseStudents  Who has completed a class's course.
      * @param  PermissionAnswer  $permissions  Whether the caller may view the holdings of what the course grants.
+     * @param  RosterReach  $rosterReach  Whose private photo the roster gives the caller.
      * @param  RegistrationReader  $reader  The lines of each registration canceled, for what is held of them as credit.
      * @param  AttachedDocumentAnswers  $documents  The documents each class's course carries.
      * @param  EventLinks  $links  The links each event lists of its own, and who is given them.
@@ -101,6 +102,7 @@ final readonly class RegistrationAnswers
         private RefundsNotMade $refundsNotMade,
         private CourseStudents $courseStudents,
         private PermissionAnswer $permissions,
+        private RosterReach $rosterReach,
         private RegistrationReader $reader,
         private AttachedDocumentAnswers $documents,
         private EventLinks $links,
@@ -383,7 +385,7 @@ final readonly class RegistrationAnswers
     /**
      * The roster of an event, in the order given: who is registered, with what is left for them to sign of
      * what it asks, whether the roster's photo of them is given (only for a registration confirmed, of a person
-     * with a private photo or one they gave), whether they attended and when they were last checked
+     * with a photo they gave or a private photo the caller is given, {@see RosterReach::privatePhotosGiven()}), whether they attended and when they were last checked
      * in, when the class pass that works was last issued (EVT-33), their no-show marks, and their mark of
      * completion; and, to an admin who reads it whole, what each
      * registration rests on and what rests on it (CERT-5), and who let its person in with an event walk-in code (EVT-40); and where the
@@ -406,7 +408,9 @@ final readonly class RegistrationAnswers
         $toSign = $this->checks->toSignOfPeople($event, array_values(array_intersect_key($people, array_flip(array_map(static fn (Registration $registration): int => $registration->person_id, $registrations)))));
         $notCurrent = array_keys($toSign);
         $confirmed = array_values(array_filter($registrations, static fn (Registration $registration): bool => $registration->state() === RegistrationState::Confirmed));
-        $withPhoto = $this->photos->rosterHolders(array_values(array_unique(array_map(static fn (Registration $registration): int => $registration->person_id, $confirmed))));
+        $confirmedPeople = array_values(array_unique(array_map(static fn (Registration $registration): int => $registration->person_id, $confirmed)));
+        $privatePhotos = $caller === null ? [] : $this->rosterReach->privatePhotosGiven($caller, $event, array_values(array_intersect_key($people, $this->photos->privatePhotoHolders($confirmedPeople))));
+        $withPhoto = $this->photos->givenHolders($confirmedPeople) + $privatePhotos;
 
         $attended = $this->attendance->of($registrations);
         $earned = $this->completions->earnedOf(array_map(static fn (Registration $registration): int => $registration->id, $registrations));

@@ -14,7 +14,6 @@ use App\Enums\Ledger\LedgerAdjustmentType;
 use App\Enums\Ledger\LedgerInvoiceType;
 use App\Enums\Ledger\LedgerOutsideMethod;
 use App\Enums\Ledger\LedgerPaymentMethod;
-use App\Enums\Memberships\MembershipInvitationResponse;
 use App\Enums\Memberships\PlanTerm;
 use App\Enums\Memberships\Standing;
 use App\Enums\PaymentReports\PaymentReportsRefundState;
@@ -352,7 +351,7 @@ final class AcceptWithOwnMembershipTest extends BillingTestCase
         $this->callOperation('GET', '/api/v1/memberships/'.$invited['family']->public_id, headers: $invited['as'])->assertStatus(200)
             ->assertJsonPath('invitations.0.id', $invited['id'])->assertJsonPath('invitations.0.ownMembership', null);
 
-        $this->respond($invited, ['response' => 'declined', 'refundAmount' => ['amount' => 0, 'currency' => self::CURRENCY]])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->decline($invited, ['refundAmount' => ['amount' => 0, 'currency' => self::CURRENCY]])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['refundAmount']]]);
         $this->accept($invited, 0)->assertStatus(400)->assertJsonPath('error.fields.refundAmount', 'Nothing of yours ends as you answer, so no refund is sent.');
         $this->accept($invited, null)->assertStatus(200)->assertJsonPath('ownMembership', null);
     }
@@ -463,7 +462,7 @@ final class AcceptWithOwnMembershipTest extends BillingTestCase
         $invitation = $this->stored(MembershipInvitation::class)->where('public_id', $invited['id'])->sole();
         $writes = $this->auditEntries();
 
-        $again = $this->app->make(MembershipInvitations::class)->respond($invitation, MembershipInvitationResponse::Accepted, (string) $own['person']->date_of_birth, new Money(1, self::CURRENCY));
+        $again = $this->app->make(MembershipInvitations::class)->acceptInvitation($invitation, (string) $own['person']->date_of_birth, new Money(1, self::CURRENCY));
 
         $this->assertInstanceOf(InvitationView::class, $again);
         $this->assertSame([$own['membership']->id, $unused, $unused, 0], [$again->ownMembership?->membership->id, $again->ownMembership?->unusedPart->amount, $again->ownMembership?->refundAmount->amount, $again->ownMembership?->creditAmount->amount], 'It answers what the accept ended, refunded and kept as credit, from what it recorded.');

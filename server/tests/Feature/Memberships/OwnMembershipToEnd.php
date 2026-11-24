@@ -190,21 +190,21 @@ trait OwnMembershipToEnd
      */
     protected function accept(array $invited, ?int $refund): TestResponse
     {
-        $body = ['response' => 'accepted', 'dateOfBirth' => (string) $invited['person']->date_of_birth];
+        $body = ['dateOfBirth' => (string) $invited['person']->date_of_birth];
 
-        return $this->respond($invited, $refund === null ? $body : [...$body, 'refundAmount' => ['amount' => $refund, 'currency' => self::CURRENCY]]);
+        return $this->callOperationFromRead('POST', '/api/v1/membershipInvitations/'.$invited['id'].'/accept', $refund === null ? $body : [...$body, 'refundAmount' => ['amount' => $refund, 'currency' => self::CURRENCY]], $invited['link']);
     }
 
     /**
-     * Answer the invitation by its link.
+     * Decline the invitation by its link, sending a body.
      *
      * @param  array{id: string, link: array<string, string>}  $invited  The invitation.
-     * @param  array<string, mixed>  $body  The answer.
+     * @param  ?array<string, mixed>  $body  The body sent; null for none.
      * @return TestResponse<Response>
      */
-    protected function respond(array $invited, array $body): TestResponse
+    protected function decline(array $invited, ?array $body = null): TestResponse
     {
-        return $this->callOperationFromRead('PUT', '/api/v1/membershipInvitations/'.$invited['id'].'/response', $body, $invited['link']);
+        return $this->callOperationFromRead('POST', '/api/v1/membershipInvitations/'.$invited['id'].'/decline', $body, $invited['link']);
     }
 
     /**

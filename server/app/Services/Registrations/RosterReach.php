@@ -98,6 +98,36 @@ final readonly class RosterReach implements PersonReach
     }
 
     /**
+     * Of some people on an event's roster, those whose private photo the roster gives the caller (MEM-13, EVT-1):
+     * every one for a caller who reaches the event through the relationship `instructor`, and for anyone else
+     * those whose class `privatePhoto` they see. Any other reader of the roster is given the photo the person
+     * gave in its place, and is not told there is a private photo.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  Event  $event  The event whose roster it is.
+     * @param  list<Person>  $people  People on its roster.
+     * @return array<int, true> The row keys of those whose private photo is given.
+     */
+    public function privatePhotosGiven(Caller $caller, Event $event, array $people): array
+    {
+        if ($people === []) {
+            return [];
+        }
+        if (in_array(Relationship::Instructor, $this->reach->reachedThrough($caller, Permission::EventsEventRosterMineView, $event), true)) {
+            return array_fill_keys(array_map(static fn (Person $person): int => $person->id, $people), true);
+        }
+        $seen = $this->many->visibleClassesOfMany($caller, $people);
+        $given = [];
+        foreach ($people as $person) {
+            if (in_array(VisibilityClass::PrivatePhoto, $seen[$person->public_id] ?? [], true)) {
+                $given[$person->id] = true;
+            }
+        }
+
+        return $given;
+    }
+
+    /**
      * Whether the caller is given a person who is not on the roster, as the roster would give them: a
      * person on the class's waiting list is named only where they would be named once registered.
      *

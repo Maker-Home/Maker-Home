@@ -19,5 +19,6 @@ enum VisibilityClass: string
     case Roles = 'roles';
     case Messages = 'messages';
     case Admin = 'admin';
+    case PrivatePhoto = 'privatePhoto';
     case Money = 'money';
 }

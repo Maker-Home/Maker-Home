@@ -145,10 +145,10 @@ final readonly class Person implements PersonRecordSight, RowAnswer
     #[Visibility(VisibilityClass::SignIn)] #[Derived]
     public bool $secondFactorSetUp;
 
-    // Of the class the person sees of themselves and an admin who looks people up sees of anyone, so it
-    // is given to exactly those whom readPersonPrivatePhoto gives the picture.
+    // Of the private photo's own class, which the person sees of themselves and a caller who may see a private
+    // photo sees of anyone, so it is given to exactly those whom readPersonPrivatePhoto gives the picture.
     /** @var ?PrivatePhoto The private photo on record: when it was taken and by whom; null where there is none. */
-    #[Visibility(VisibilityClass::SignIn)] #[SeenBeyondClass('Also given, on the read of the person alone, to an instructor whose student the person is (the relationship student), as a roster shows it, and to a caller who may set it (members.privatePhoto.set for the person).')]
+    #[Visibility(VisibilityClass::PrivatePhoto)] #[SeenBeyondClass('Also given, on the read of the person alone, to an instructor whose student the person is (the relationship student), as a roster shows it, and to a caller who may set it (members.privatePhoto.edit for the person).')]
     public ?PrivatePhoto $privatePhoto;
 
     /** @var ?PublicId The household the person is in. */

@@ -36,6 +36,12 @@ enum VisibilityClass: string
     /** What admins record about a person for their own work. */
     case Admin = 'admin';
 
+    /**
+     * The private photo the organization took in person, and whether one is on record (MEM-13): the person sees
+     * their own, and only a caller who holds the permission to see a private photo sees anyone's.
+     */
+    case PrivatePhoto = 'privatePhoto';
+
     // The ledger part.
 
     /**
@@ -60,6 +66,7 @@ enum VisibilityClass: string
             self::Roles => [Relationship::Own],
             self::Messages => [Relationship::Own],
             self::Admin => [],
+            self::PrivatePhoto => [Relationship::Own],
             // The ledger part.
             self::Money => [Relationship::Own, Relationship::Payer, Relationship::HouseholdAdult],
         };
@@ -69,7 +76,8 @@ enum VisibilityClass: string
      * The permission by which a caller sees the class for any person. Every admin who can look a person
      * up sees the whole of that person's record (D219): the name, the profile, how the person signs in
      * and what admins record for their own work are all seen with the one permission to read a person.
-     * The date of birth, the account, the roles, the messages and the money keep permissions of their own.
+     * The date of birth, the private photo, the account, the roles, the messages and the money keep permissions of
+     * their own.
      */
     public function seenWith(): Permission
     {
@@ -82,6 +90,7 @@ enum VisibilityClass: string
             self::Roles => Permission::SystemRoleView,
             self::Messages => Permission::MessagesMessageView,
             self::Admin => Permission::MembersPersonView,
+            self::PrivatePhoto => Permission::MembersPrivatePhotoView,
             // The ledger part.
             self::Money => Permission::MoneyAccountView,
         };

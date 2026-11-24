@@ -26,8 +26,10 @@ use Illuminate\Http\Request;
  * confirmed: one awaiting payment or canceled is not found. An instructor is given every person on the
  * roster; anyone else only a person whose name they may see, as the roster gives them
  * ({@see RosterReach::shown()}). An instructor is given a student's photos by the person's own reads too
- * (EVT-1). A person with
- * no photo is not found too, the same in every case. Where it gives the private photo, the reading is
+ * (EVT-1). The private photo is given to an instructor of the event and to a caller who sees the
+ * person's class `privatePhoto` ({@see RosterReach::privatePhotosGiven()}); any other reader is given the
+ * photo the person gave. A person with
+ * no photo given to the caller is not found too, the same in every case. Where it gives the private photo, the reading is
  * recorded as the private photo's own read records it (AUD-2).
  */
 final readonly class ReadEventRegistrationPhoto
@@ -61,15 +63,18 @@ final readonly class ReadEventRegistrationPhoto
 
             return StandardRefusals::notFound();
         }
-        $withheld = $this->reach->withheld($request, $this->checkIns->eventOfRegistration($eventRegistrationId), $eventRegistrationId);
+        $event = $this->checkIns->eventOfRegistration($eventRegistrationId);
+        $withheld = $this->reach->withheld($request, $event, $eventRegistrationId);
         if ($withheld !== null) {
             return $withheld;
         }
+        $caller = Caller::of($request);
         $key = $eventRegistrationId->person_id;
-        $privatePhoto = isset($this->photos->privatePhotoHolders([$key])[$key]);
-        $download = $this->photos->rosterDownload($key);
+        $person = $this->reach->personOf($eventRegistrationId);
+        $privatePhoto = isset($this->photos->privatePhotoHolders([$key])[$key]) && $this->reach->privatePhotosGiven($caller, $event, [$person]) !== [];
+        $download = $privatePhoto ? $this->photos->rosterDownload($key) : $this->photos->givenDownload($person);
         if ($privatePhoto && $download instanceof StoredFileDownload) {
-            $this->readings->record(Caller::of($request), $this->reach->personOf($eventRegistrationId), [VisibilityClass::Admin]);
+            $this->readings->record($caller, $person, [VisibilityClass::PrivatePhoto]);
         }
 
         return $download;

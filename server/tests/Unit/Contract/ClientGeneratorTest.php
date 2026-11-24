@@ -64,6 +64,57 @@ final class ClientGeneratorTest extends TestCase
         $this->assertNotFalse(token_get_all($enum, TOKEN_PARSE));
     }
 
+    public function test_a_text_field_of_a_catalogues_rows_is_a_method_of_its_enum_answering_a_string(): void
+    {
+        $files = $this->app->make(ContractFiles::class);
+        $contract = ContractFiles::read($files->contractPath());
+        foreach (array_keys($contract['x-catalogues']['areas']) as $area) {
+            $contract['x-catalogues']['areas'][$area] = ['title' => 'The area '.$area];
+        }
+        foreach (array_keys($contract['x-catalogues']['relationships']) as $relationship) {
+            $contract['x-catalogues']['relationships'][$relationship] = $relationship === 'own' ? ['title' => 'Near', 'meaning' => 'Close by.'] : ['meaning' => 'Far off.'];
+        }
+
+        $client = $this->app->make(ClientGenerator::class)->files($contract);
+
+        $this->assertStringContainsString("    public function title(): string\n    {\n        return match (\$this) {\n            self::Members => 'The area members',\n            self::Money => 'The area money',\n", $client['Area.php']);
+        $this->assertStringContainsString("    public function title(): ?string\n    {\n        return match (\$this) {\n            self::Own => 'Near',\n            default => null,\n        };\n    }\n", $client['Relationship.php'], 'A row without the field answers null.');
+        $this->assertNotFalse(token_get_all($client['Relationship.php'], TOKEN_PARSE));
+    }
+
+    public function test_a_catalogue_that_is_a_list_of_named_rows_is_an_enum_of_their_names_with_their_fields(): void
+    {
+        $files = $this->app->make(ContractFiles::class);
+        $contract = ContractFiles::read($files->contractPath());
+        $contract['x-catalogues']['verbs'] = [['name' => 'publish', 'label' => 'Publish'], ['name' => 'markPosted', 'label' => 'Mark posted']];
+        $contract['x-catalogues']['builtInHolders'] = ['signedIn' => ['title' => 'Any signed-in person', 'meaning' => 'Anyone.']];
+
+        $client = $this->app->make(ClientGenerator::class)->files($contract);
+
+        $this->assertStringContainsString("enum Verb: string\n{\n    case Publish = 'publish';\n    case MarkPosted = 'markPosted';\n", $client['Verb.php']);
+        $this->assertStringContainsString("            self::MarkPosted => 'Mark posted',\n", $client['Verb.php']);
+        $this->assertStringContainsString("            self::SignedIn => 'Any signed-in person',\n", $client['BuiltInHolder.php']);
+    }
+
+    public function test_a_table_a_client_reads_is_a_class_answering_its_rows_typed_with_the_fields_kept(): void
+    {
+        $files = $this->app->make(ContractFiles::class);
+        $contract = ContractFiles::read($files->contractPath());
+        $contract['x-catalogues']['permissionRows'] = [
+            ['name' => 'one', 'cells' => ['view' => 'Sees it.'], 'ticks' => [['name' => 'a', 'permissions' => ['x.y.z'], 'heading' => 'Some']]],
+            ['name' => 'two', 'cells' => [], 'ticks' => []],
+        ];
+        $contract['tags'] = [['name' => 'first', 'description' => 'Not kept.', 'x-area' => 'members', 'x-displayName' => 'First']];
+
+        $client = $this->app->make(ClientGenerator::class)->files($contract);
+
+        $this->assertStringContainsString('@return list<array{name: string, cells: array{view?: string}, ticks: list<array{name: string, permissions: list<string>, heading: string}>}>', $client['PermissionRows.php'], 'An empty object or list takes the type of the others, and a field some rows lack is optional.');
+        $this->assertStringContainsString("    public static function rows(): array\n", $client['PermissionRows.php']);
+        $this->assertStringContainsString("            ['name' => 'first', 'area' => 'members', 'title' => 'First'],\n", $client['ApiTags.php'], 'Each field kept is renamed, and the rest are left out.');
+        $this->assertStringContainsString('@return list<array{name: string, area: string, title: string}>', $client['ApiTags.php']);
+        $this->assertNotFalse(token_get_all($client['PermissionRows.php'], TOKEN_PARSE));
+    }
+
     public function test_a_client_is_written_from_a_contract_the_code_generates(): void
     {
         $contract = ContractFiles::decode(ContractFiles::encode($this->app->make(ContractGenerator::class)->generate(SampleSketches::register($this->app), SampleSketches::frame())));

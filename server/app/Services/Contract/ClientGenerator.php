@@ -44,6 +44,8 @@ final class ClientGenerator
     private const array CATALOGUES = [
         'areas' => 'Area',
         'relationships' => 'Relationship',
+        'builtInHolders' => 'BuiltInHolder',
+        'verbs' => 'Verb',
         'permissions' => 'PermissionKey',
         'rateLimitClasses' => 'RateLimitClass',
         'reauthentication' => 'Reauthentication',
@@ -78,15 +80,33 @@ final class ClientGenerator
 
     /**
      * The fields of a catalogue's rows that a client reads whole, each a method of the catalogue's enum
-     * that answers a value's field as the catalogue gives it, an object as an array: Set up then sends a
-     * type of hardware's preset with no read of the contract (HW-4).
+     * that answers a value's field as the catalogue gives it, a text as a string and an object as an array:
+     * Set up then sends a type of hardware's preset with no read of the contract (HW-4), and the permission
+     * screens name an area, a relationship, a built-in holder and a verb by their words (PRM-1).
      */
     private const array FIELDS = [
+        'areas' => ['title'],
+        'relationships' => ['title'],
+        'builtInHolders' => ['title'],
+        'verbs' => ['label'],
         'hardwareTypes' => ['preset'],
     ];
 
+    /**
+     * The tables a client reads whole, each a generated class whose one static method answers its rows as
+     * typed arrays: by class, where the rows are in the contract (a path of keys from its top), the
+     * method's name, and the fields kept, each renamed, or null for every field. The permission screens
+     * draw their rows and their cards from these (PRM-1, API-10).
+     *
+     * @var array<string, array{path: list<string>, method: string, fields: ?array<string, string>, about: string}>
+     */
+    private const array TABLES = [
+        'PermissionRows' => ['path' => ['x-catalogues', 'permissionRows'], 'method' => 'rows', 'fields' => null, 'about' => 'The rows of the permission grid, x-catalogues.permissionRows: each row\'s name, title, area and group, its cells\' sentences and its extra ticks, in the order a screen draws them.'],
+        'ApiTags' => ['path' => ['tags'], 'method' => 'tags', 'fields' => ['name' => 'name', 'x-area' => 'area', 'x-displayName' => 'title'], 'about' => 'The API\'s tags, in the contract\'s order: each tag\'s name, the area its permissions are in (x-area) and its title (x-displayName).'],
+    ];
+
     /** The names the client's own files take. */
-    private const array OWN = ['ApiClient', 'ApiTransport', 'Decode', 'FileAnswer', 'OperationReauthentications', 'Omitted', 'UnexpectedAnswer'];
+    private const array OWN = ['ApiTags', 'PermissionRows', 'ApiClient', 'ApiTransport', 'Decode', 'FileAnswer', 'OperationReauthentications', 'Omitted', 'UnexpectedAnswer'];
 
     /** The type of a form body. */
     private const string FORM = 'application/x-www-form-urlencoded';
@@ -173,6 +193,9 @@ final class ClientGenerator
             $this->markRequestSide($operation['requestBody']['content'][self::FORM]['schema'] ?? null);
         }
         $this->catalogueEnums();
+        foreach (self::TABLES as $class => $table) {
+            $this->files[$class] = $this->tableClass($class, $table);
+        }
         $names = array_keys($schemas);
         sort($names, SORT_STRING);
         foreach ($names as $name) {
@@ -544,6 +567,10 @@ final class ClientGenerator
             if (! is_array($catalogue)) {
                 continue;
             }
+            // A list of named rows is read as rows by their names.
+            if (array_is_list($catalogue) && $catalogue !== [] && array_filter($catalogue, static fn (mixed $row): bool => ! is_array($row) || ! is_string($row['name'] ?? null)) === []) {
+                $catalogue = array_column($catalogue, null, 'name');
+            }
             $values = array_is_list($catalogue) ? $catalogue : array_map('strval', array_keys($catalogue));
             $this->enumType($class, $values, "The values of x-catalogues.{$key}.", 'the catalogue '.$key);
             foreach (array_is_list($catalogue) ? [] : self::MARKS[$key] ?? [] as $mark) {
@@ -605,13 +632,15 @@ final class ClientGenerator
     }
 
     /**
-     * The method of a catalogue's enum that answers a value's field as the catalogue gives it. Its type is
-     * the shape every row's value shares, or an array of anything where the rows' shapes differ; where a
-     * row has no such field it answers null.
+     * The method of a catalogue's enum that answers a value's field as the catalogue gives it: a text as a
+     * string, an object or a list as an array. Its type is the shape every row's value shares, or an array of
+     * anything where the rows' shapes differ; where a row has no such field it answers null.
      *
      * @param  string  $key  The catalogue's key.
      * @param  array<mixed>  $catalogue  Its rows, by value.
      * @param  string  $field  The field in a row.
+     *
+     * @throws \LogicException When the field is a text in one row and an array in another.
      */
     private function fieldMethod(string $key, array $catalogue, string $field): string
     {
@@ -619,7 +648,7 @@ final class ClientGenerator
         $shapes = [];
         $missing = false;
         foreach ($catalogue as $value => $row) {
-            if (! is_array($row) || ! is_array($row[$field] ?? null)) {
+            if (! is_array($row) || ! (is_array($row[$field] ?? null) || is_string($row[$field] ?? null))) {
                 $missing = true;
 
                 continue;
@@ -630,12 +659,106 @@ final class ClientGenerator
         if ($missing) {
             $arms[] = '            default => null,';
         }
+        $text = array_keys($shapes) === ['string'];
+        if (! $text && isset($shapes['string'])) {
+            throw new \LogicException("The field {$field} of x-catalogues.{$key} is a text in one row and not in another.");
+        }
         $shape = count($shapes) === 1 ? (string) array_key_first($shapes) : 'array<mixed>';
         $nullable = $missing ? '?' : '';
         $none = $missing ? '; null where its row has none' : '';
+        $native = $text ? 'string' : 'array';
 
         return "\n    /**\n     * Its row's {$field} in x-catalogues.{$key}, as the catalogue gives it{$none}.\n     *\n     * @return {$nullable}{$shape}\n     */\n"
-            ."    public function {$field}(): {$nullable}array\n    {\n        return match (\$this) {\n".implode("\n", $arms)."\n        };\n    }\n";
+            ."    public function {$field}(): {$nullable}{$native}\n    {\n        return match (\$this) {\n".implode("\n", $arms)."\n        };\n    }\n";
+    }
+
+    /**
+     * The text of a table's class: one static method that answers the table's rows as the contract gives
+     * them, each with the fields the table keeps, renamed, typed by the shape the rows share.
+     *
+     * @param  string  $class  The class.
+     * @param  array{path: list<string>, method: string, fields: ?array<string, string>, about: string}  $table  The table.
+     *
+     * @throws \LogicException When the contract holds something other than a list of objects at the table's path.
+     */
+    private function tableClass(string $class, array $table): string
+    {
+        $rows = $this->contract;
+        foreach ($table['path'] as $step) {
+            $rows = is_array($rows) ? ($rows[$step] ?? null) : null;
+        }
+        // A contract that carries no such table, as one written for some routes alone, answers no rows.
+        $rows ??= [];
+        if (! is_array($rows) || ! array_is_list($rows)) {
+            throw new \LogicException('The contract holds no list at '.implode('.', $table['path']).'.');
+        }
+        $kept = [];
+        foreach ($rows as $row) {
+            if (! is_array($row)) {
+                throw new \LogicException('A row of '.implode('.', $table['path']).' is not an object.');
+            }
+            if ($table['fields'] === null) {
+                $kept[] = $row;
+
+                continue;
+            }
+            $fields = [];
+            foreach ($table['fields'] as $from => $to) {
+                if (array_key_exists($from, $row)) {
+                    $fields[$to] = $row[$from];
+                }
+            }
+            $kept[] = $fields;
+        }
+        $items = array_map(fn (mixed $row): string => '            '.$this->literal($row).',', $kept);
+
+        return $this->head()."/**\n * {$table['about']}\n *\n * ".self::GENERATED."\n */\nfinal class {$class}\n{\n"
+            ."    /**\n     * The rows.\n     *\n     * @return list<".$this->mergedShape($kept).">\n     */\n"
+            ."    public static function {$table['method']}(): array\n    {\n        return [\n".implode("\n", $items)."\n        ];\n    }\n}\n";
+    }
+
+    /**
+     * The PHPDoc type every one of some values fits: objects as one array shape whose fields are those of
+     * any of them, a field some lack written as optional; lists by the type their items share; an empty
+     * array as either; texts and numbers by their type; and anything else as mixed.
+     *
+     * @param  list<mixed>  $values  The values, as the contract was read.
+     */
+    private function mergedShape(array $values): string
+    {
+        $values = array_values(array_filter($values, static fn (mixed $value): bool => $value !== null));
+        if ($values === []) {
+            return 'mixed';
+        }
+        // An empty array is an empty object or an empty list, whichever the others are.
+        $empty = count(array_filter($values, static fn (mixed $value): bool => $value === []));
+        $objects = array_filter($values, static fn (mixed $value): bool => is_array($value) && $value !== [] && ! array_is_list($value));
+        $lists = array_filter($values, static fn (mixed $value): bool => is_array($value) && $value !== [] && array_is_list($value));
+        if ($empty === count($values)) {
+            return 'array<mixed>';
+        }
+        if ($objects !== [] && count($objects) + $empty === count($values)) {
+            $names = [];
+            foreach ($objects as $object) {
+                foreach (array_keys($object) as $name) {
+                    $names[(string) $name] = true;
+                }
+            }
+            $fields = [];
+            foreach (array_keys($names) as $name) {
+                $present = array_values(array_map(static fn (array $object): mixed => $object[$name], array_filter($objects, static fn (array $object): bool => array_key_exists($name, $object))));
+                $label = preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/', $name) === 1 ? $name : var_export($name, true);
+                $fields[] = $label.(count($present) < count($objects) + $empty ? '?' : '').': '.$this->mergedShape($present);
+            }
+
+            return 'array{'.implode(', ', $fields).'}';
+        }
+        if ($lists !== [] && count($lists) + $empty === count($values)) {
+            return 'list<'.$this->mergedShape(array_merge(...array_values($lists))).'>';
+        }
+        $scalars = array_unique(array_map(fn (mixed $value): string => is_array($value) ? 'mixed' : $this->shape($value), $values));
+
+        return count($scalars) === 1 ? $scalars[0] : 'mixed';
     }
 
     /**

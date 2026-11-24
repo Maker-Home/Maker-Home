@@ -19,4 +19,23 @@ enum Area: string
     case Messages = 'messages';
     case Reports = 'reports';
     case System = 'system';
+
+    /**
+     * Its row's title in x-catalogues.areas, as the catalogue gives it.
+     *
+     * @return string
+     */
+    public function title(): string
+    {
+        return match ($this) {
+            self::Members => 'Members',
+            self::Money => 'Money',
+            self::Events => 'Events',
+            self::Certifications => 'Certifications',
+            self::Access => 'Access',
+            self::Messages => 'Messages and documents',
+            self::Reports => 'Reports',
+            self::System => 'System',
+        };
+    }
 }
