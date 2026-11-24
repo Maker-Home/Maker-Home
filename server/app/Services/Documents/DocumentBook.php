@@ -360,7 +360,7 @@ final readonly class DocumentBook
             if ($locked->retired_at !== null) {
                 return DocumentFiles::retired();
             }
-            if ($change->inMenu !== null && $caller !== null && ! $locked->mustBeSigned() && ! $this->changesAny($caller)) {
+            if ($change->inMenu !== null && $caller !== null && ! $locked->mustBeSigned() && ! $this->changesAny($caller, Permission::MessagesDocumentEdit)) {
                 return $this->refusedToSteward($caller);
             }
             if ($change->setsAudience && $locked->mustBeSigned()) {
@@ -406,7 +406,7 @@ final readonly class DocumentBook
                 return $locked;
             }
             if ($locked->retired_at === null) {
-                if ($caller !== null && ! $locked->mustBeSigned() && ! $this->changesAny($caller)) {
+                if ($caller !== null && ! $locked->mustBeSigned() && ! $this->changesAny($caller, Permission::MessagesDocumentDelete)) {
                     return $this->refusedToSteward($caller);
                 }
                 $inUse = ($locked->mustBeSigned() ? $this->agreements->refusalToRetire($locked) : null) ?? $this->attached->refusalToRetire($locked);
@@ -687,10 +687,17 @@ final readonly class DocumentBook
      * that must be signed, which {@see mayChange()} answers one by one.
      *
      * @param  Caller  $caller  Who is calling.
+     * @param  Permission  ...$permissions  The acts asked, any one of which answers: editing and deleting where none is named.
      */
-    public function changesAny(Caller $caller): bool
+    public function changesAny(Caller $caller, Permission ...$permissions): bool
     {
-        return $this->permissions->holdsForEveryRecord($caller, Permission::MessagesDocumentEdit) === true;
+        foreach ($permissions === [] ? [Permission::MessagesDocumentEdit, Permission::MessagesDocumentDelete] : $permissions as $permission) {
+            if ($this->permissions->holdsForEveryRecord($caller, $permission) === true) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

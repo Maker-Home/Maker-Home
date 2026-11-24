@@ -18,6 +18,7 @@ use App\Http\Controllers\Api\FrontendSignInLinks\OpenSignInLink;
 use App\Http\Controllers\Api\FrontendSignInLinks\PressSignInLink;
 use App\Http\Controllers\Api\FrontendSignInLinks\RequestSignInLink;
 use App\Http\Controllers\Api\FrontendSignInLinks\SetPasswordFromLink;
+use App\Http\Middleware\AlsoAsks;
 use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
@@ -29,7 +30,7 @@ use App\Http\Middleware\RequireIfMatch;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/frontendSignIns/linkRequests', [RequestSignInLink::class, '__invoke'])->middleware([
-    CheckPermission::public(),
+    CheckPermission::public(), AlsoAsks::using('system.signIn.pass', 'system.callerAddress.state'),
     RateLimit::using(RateLimitClass::SignIn),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),
@@ -39,7 +40,7 @@ Route::post('/frontendSignIns/linkRequests', [RequestSignInLink::class, '__invok
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::post('/frontendSignIns/openedLinks', [OpenSignInLink::class, '__invoke'])->middleware([
-    CheckPermission::public(),
+    CheckPermission::public(), AlsoAsks::using('system.signIn.pass', 'system.callerAddress.state'),
     RateLimit::using(RateLimitClass::SignInStep),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),
@@ -47,7 +48,7 @@ Route::post('/frontendSignIns/openedLinks', [OpenSignInLink::class, '__invoke'])
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::post('/frontendSignIns/linkPresses', [PressSignInLink::class, '__invoke'])->middleware([
-    CheckPermission::public(),
+    CheckPermission::public(), AlsoAsks::using('system.signIn.pass', 'system.callerAddress.state'),
     RateLimit::using(RateLimitClass::SignIn),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),
@@ -56,7 +57,7 @@ Route::post('/frontendSignIns/linkPresses', [PressSignInLink::class, '__invoke']
     RequireIfMatch::none(NoIfMatch::NamesNoRecord),
 ]);
 Route::post('/frontendSignIns/newPasswords', [SetPasswordFromLink::class, '__invoke'])->middleware([
-    CheckPermission::public(),
+    CheckPermission::public(), AlsoAsks::using('system.signIn.pass', 'system.callerAddress.state'),
     RateLimit::using(RateLimitClass::SignIn),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),

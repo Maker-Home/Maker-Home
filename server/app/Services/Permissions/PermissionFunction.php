@@ -49,8 +49,8 @@ use App\Enums\Catalogue\TokenScope;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Courses\InstructorEditableField;
 use App\Enums\IntegrationKeys\IntegrationKeyType;
-use App\Enums\Permissions\BuiltInHolder;
 use App\Enums\PeopleSets\PeopleSetKey;
+use App\Enums\Permissions\BuiltInHolder;
 use App\Models\Courses\Course;
 use App\Models\Events\Event;
 use App\Models\Memberships\Membership;
@@ -453,8 +453,8 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
      *
      * @param  Caller  $caller  Who is calling.
      * @param  Permission|list<Permission>  $permission  What the operation requires: one key, or the every-record key
-     *                                                  and its mine twin, either one answering, in the order of
-     *                                                  {@see self::either()}.
+     *                                                   and its mine twin, either one answering, in the order of
+     *                                                   {@see self::either()}.
      * @param  object  $record  The record a path id was resolved to.
      */
     #[\Override]

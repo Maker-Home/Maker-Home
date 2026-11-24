@@ -8,12 +8,14 @@
 
 declare(strict_types=1);
 
+use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Contract\NoIfMatch;
+use App\Http\Controllers\Api\Memberships\AcceptMembershipInvitation;
 use App\Http\Controllers\Api\Memberships\AddMembershipPerson;
 use App\Http\Controllers\Api\Memberships\AssignMembership;
 use App\Http\Controllers\Api\Memberships\CancelMembership;
@@ -21,6 +23,7 @@ use App\Http\Controllers\Api\Memberships\CancelMembershipInvitation;
 use App\Http\Controllers\Api\Memberships\ChangeMembershipPlan;
 use App\Http\Controllers\Api\Memberships\ChangePlan;
 use App\Http\Controllers\Api\Memberships\CreatePlan;
+use App\Http\Controllers\Api\Memberships\DeclineMembershipInvitation;
 use App\Http\Controllers\Api\Memberships\EndMembership;
 use App\Http\Controllers\Api\Memberships\GiveFreeMonths;
 use App\Http\Controllers\Api\Memberships\ListFreeMonthGrants;
@@ -29,6 +32,7 @@ use App\Http\Controllers\Api\Memberships\ListPersonMemberships;
 use App\Http\Controllers\Api\Memberships\ListPlans;
 use App\Http\Controllers\Api\Memberships\PreviewMembershipPlanChange;
 use App\Http\Controllers\Api\Memberships\ReactivateMembership;
+use App\Http\Controllers\Api\Memberships\ReadHousehold;
 use App\Http\Controllers\Api\Memberships\ReadMembership;
 use App\Http\Controllers\Api\Memberships\ReadMembershipInvitation;
 use App\Http\Controllers\Api\Memberships\ReadMembershipNeighbors;
@@ -37,8 +41,6 @@ use App\Http\Controllers\Api\Memberships\RemoveMembershipPerson;
 use App\Http\Controllers\Api\Memberships\RemoveMembershipPlanChange;
 use App\Http\Controllers\Api\Memberships\RevokeFreeMonthGrant;
 use App\Http\Controllers\Api\Memberships\SendMembershipPersonSetUpLink;
-use App\Http\Controllers\Api\Memberships\AcceptMembershipInvitation;
-use App\Http\Controllers\Api\Memberships\DeclineMembershipInvitation;
 use App\Http\Controllers\Api\Memberships\StartMembershipPurchase;
 use App\Http\Middleware\AlsoAsks;
 use App\Http\Middleware\AnswerStatus;
@@ -134,7 +136,7 @@ Route::get('/memberships/{membershipId}', [ReadMembership::class, '__invoke'])->
 // A membership's place in the list of memberships, read as the list is; one whose holder the caller may not
 // name is answered not found, as an id that names nothing (R129).
 Route::get('/memberships/{membershipId}/neighbors', [ReadMembershipNeighbors::class, '__invoke'])->middleware([
-    CheckPermission::byPath(resource: 'membership'),
+    CheckPermission::byPath(resource: 'membership', namingPerson: []),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -164,7 +166,7 @@ Route::post('/memberships/{membershipId}/freeMonthGrants', [GiveFreeMonths::clas
 ]);
 // A membership whose holder the caller may not name is answered not found, as an id that names nothing (R129).
 Route::get('/memberships/{membershipId}/freeMonthGrants', [ListFreeMonthGrants::class, '__invoke'])->middleware([
-    CheckPermission::byPath(alsoFor: [Relationship::HouseholdAdult, Relationship::Own, Relationship::Payer]),
+    CheckPermission::byPath(alsoFor: [Relationship::HouseholdAdult, Relationship::Own, Relationship::Payer], namingPerson: []),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -202,7 +204,7 @@ Route::post('/memberships/{membershipId}/reactivate', [ReactivateMembership::cla
 // permissionMissing to a caller who may not change another person's membership. A change waiting is removed
 // by whoever may ask for one. Another adult on the account reaches none of it, and is answered not found (PRM-15).
 Route::post('/memberships/{membershipId}/planChanges/preview', [PreviewMembershipPlanChange::class, '__invoke'])->middleware([
-    CheckPermission::byPath(resource: 'membershipPlanChange', alsoFor: [Relationship::Own, Relationship::Payer]), AlsoAsks::using('members.membership.create', 'money.invoice.pay', 'money.payment.refund'),
+    CheckPermission::byPath(resource: 'membershipPlanChange', alsoFor: [Relationship::Own, Relationship::Payer], namingPerson: []), AlsoAsks::using('members.membership.create', 'money.invoice.pay', 'money.payment.refund'),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -264,7 +266,7 @@ Route::post('/memberships/{membershipId}/people/{personId}/sendSetUpLink', [Send
     RequireIfMatch::none(NoIfMatch::SafeToRepeat),
 ]);
 Route::delete('/membershipInvitations/{membershipInvitationId}', [CancelMembershipInvitation::class, '__invoke'])->middleware([
-    CheckPermission::byPath(alsoFor: [Relationship::Payer]),
+    CheckPermission::byPath(alsoFor: [Relationship::Payer], namingPerson: []),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -273,13 +275,13 @@ Route::delete('/membershipInvitations/{membershipInvitationId}', [CancelMembersh
 ]);
 // An invitation's link reaches that one invitation: read, and accepted or declined once (SEC-32).
 Route::get('/membershipInvitations/{membershipInvitationId}', [ReadMembershipInvitation::class, '__invoke'])->middleware([
-    CheckPermission::byPath(onlyFor: [Relationship::ScopeSubject]),
+    CheckPermission::byPath(onlyFor: [Relationship::ScopeSubject], namingPerson: []),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::MembershipInvitationLink),
 ]);
 Route::post('/membershipInvitations/{membershipInvitationId}/accept', [AcceptMembershipInvitation::class, '__invoke'])->middleware([
-    CheckPermission::byPath(onlyFor: [Relationship::ScopeSubject]),
+    CheckPermission::byPath(onlyFor: [Relationship::ScopeSubject], namingPerson: []),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::MembershipInvitationLink),
@@ -289,7 +291,7 @@ Route::post('/membershipInvitations/{membershipInvitationId}/accept', [AcceptMem
     RequireIfMatch::of('membershipInvitationId'),
 ]);
 Route::post('/membershipInvitations/{membershipInvitationId}/decline', [DeclineMembershipInvitation::class, '__invoke'])->middleware([
-    CheckPermission::byPath(onlyFor: [Relationship::ScopeSubject]),
+    CheckPermission::byPath(onlyFor: [Relationship::ScopeSubject], namingPerson: []),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::MembershipInvitationLink),
@@ -301,6 +303,12 @@ Route::post('/membershipInvitations/{membershipInvitationId}/decline', [DeclineM
 // A person whose name the caller may not see is answered not found, as an id that names nobody (R129).
 Route::get('/people/{personId}/memberships', [ListPersonMemberships::class, '__invoke'])->middleware([
     CheckPermission::byPath(alsoFor: [Relationship::HouseholdAdult, Relationship::Own, Relationship::Payer], namingPerson: []),
+    RateLimit::using(RateLimitClass::SignedInMember),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+]);
+Route::get('/households/{householdId}', [ReadHousehold::class, '__invoke'])->middleware([
+    CheckPermission::byPath(resource: 'membership', alsoFor: [Relationship::HouseholdAdult, Relationship::Own, Relationship::Payer]),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),

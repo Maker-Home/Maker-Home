@@ -30,9 +30,9 @@ final class TieChatAccountHiddenPersonTest extends NotificationsTestCase
         $this->app->instance(PermissionAnswer::class, $hiding);
         $entries = DB::table('audit_entries')->where('record_type', 'chatAccount')->count();
 
-        $badInput = $this->callOperation('PUT', '/api/v1/people/'.$person->public_id.'/chatAccounts/'.$chat->id->value, ['account' => ''], $as);
-        $tie = $this->callOperation('PUT', '/api/v1/people/'.$person->public_id.'/chatAccounts/'.$chat->id->value, ['account' => 'U0001SAMPLE'], $as);
-        $unknown = $this->callOperation('PUT', '/api/v1/people/'.$this->unknownId()->value.'/chatAccounts/'.$chat->id->value, ['account' => ''], $as);
+        $badInput = $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/chatAccounts', ['pluginId' => $chat->id->value, 'account' => ''], $as);
+        $tie = $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/chatAccounts', ['pluginId' => $chat->id->value, 'account' => 'U0001SAMPLE'], $as);
+        $unknown = $this->callOperation('POST', '/api/v1/people/'.$this->unknownId()->value.'/chatAccounts', ['pluginId' => $chat->id->value, 'account' => ''], $as);
 
         $this->assertSame($unknown->assertStatus(404)->getContent(), $badInput->getContent());
         $this->assertSame($unknown->getContent(), $tie->getContent());

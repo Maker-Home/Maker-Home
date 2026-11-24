@@ -105,7 +105,7 @@ final class CarriedPermissionInstructorsTest extends InstructorApplicationsTestC
      */
     private function add(Course $course, Person $person, array $as): TestResponse
     {
-        return $this->callOperation('PUT', '/api/v1/courses/'.$course->public_id.'/instructors/'.$person->public_id, headers: $as);
+        return $this->callOperation('POST', '/api/v1/courses/'.$course->public_id.'/instructors', ['personId' => $person->public_id], $as);
     }
 
     /**

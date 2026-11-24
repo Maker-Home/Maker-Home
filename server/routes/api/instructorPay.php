@@ -95,7 +95,7 @@ Route::get('/people/{personId}/instructorEarnings', [ListPersonInstructorEarning
 // (SEC-59). A repeat of an approval changes nothing. A key that holds the permission approves and sets one,
 // named as the key.
 Route::post('/instructorEarnings/{instructorEarningId}/approve', [ApproveInstructorEarning::class, '__invoke'])->middleware([
-    CheckPermission::byPath(),
+    CheckPermission::byPath(namingPerson: []),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
@@ -103,7 +103,7 @@ Route::post('/instructorEarnings/{instructorEarningId}/approve', [ApproveInstruc
     RequireIfMatch::of('instructorEarningId'),
 ]);
 Route::post('/instructorEarnings/{instructorEarningId}/correct', [CorrectInstructorEarning::class, '__invoke'])->middleware([
-    CheckPermission::byPath(),
+    CheckPermission::byPath(namingPerson: []),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
@@ -144,14 +144,14 @@ Route::post('/instructorPayments', [RecordInstructorPayment::class, '__invoke'])
 ]);
 // A person reads their own payment; another's is answered as one that does not exist.
 Route::get('/instructorPayments/{instructorPaymentId}', [ReadInstructorPayment::class, '__invoke'])->middleware([
-    CheckPermission::byPath(alsoFor: [Relationship::Own]),
+    CheckPermission::byPath(alsoFor: [Relationship::Own], namingPerson: []),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 // A payment recorded by mistake is voided, once, and kept; its lines are owed again.
 Route::post('/instructorPayments/{instructorPaymentId}/void', [VoidInstructorPayment::class, '__invoke'])->middleware([
-    CheckPermission::byPath(),
+    CheckPermission::byPath(namingPerson: []),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),

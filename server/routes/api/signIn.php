@@ -16,8 +16,8 @@ use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
+use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Contract\NoIfMatch;
-use App\Enums\Permissions\BuiltInHolder;
 use App\Http\Controllers\Api\SignIn\EndAllSignInSessions;
 use App\Http\Controllers\Api\SignIn\EndSignInSession;
 use App\Http\Controllers\Api\SignIn\ListAllPersonalTokens;
@@ -51,7 +51,7 @@ $own = static fn (string $permission, Reauthentication $reauthentication = Reaut
 // permission (API-18, SEC-21). A caller not shown the person's sign-in, as a payer, a guardian or another
 // adult of the household is not, is answered not found on all five, as for an id that names nobody (R129).
 $revoke = static fn (): array => [
-    CheckPermission::byPath(alsoFor: [Relationship::Own]),
+    CheckPermission::byPath(alsoFor: [Relationship::Own], namingPerson: [VisibilityClass::SignIn]),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -59,7 +59,7 @@ $revoke = static fn (): array => [
 // The token and the session in use: the caller's own, so the path names no record. Reading and ending the
 // token in use are open to every personal token, whatever its person chose for it (API-18).
 $current = static fn (?string $scope = null): array => [
-    CheckPermission::byPath(resource: 'signIn', onlyFor: [BuiltInHolder::SignedIn]),
+    CheckPermission::byPath(resource: 'signIn', onlyFor: [Relationship::Own], ownRecords: true),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     $scope ?? CheckScope::using(TokenScope::Everything),

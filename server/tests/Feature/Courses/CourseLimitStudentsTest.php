@@ -87,7 +87,7 @@ final class CourseLimitStudentsTest extends StudentsTestCase
             'the contact changed' => $this->callOperation('PATCH', '/api/v1/people/'.$waiting->public_id, ['phone' => '+15555550100'], $this->withTagOf('/api/v1/people/'.$waiting->public_id, $as)),
             'a signature request' => $this->callOperation('POST', $this->path($waiting, 'signatureRequests'), ['documentType' => 'agreement'], [...$as, 'Idempotency-Key' => 'request-'.$this->unknownId()->value]),
             'another course\'s certification granted' => $this->grant($waiting, $laserCutter, $as),
-            'a guide added' => $this->callOperation('PUT', '/api/v1/courses/'.$course->public_id.'/instructors/'.$this->member(null)->public_id, [], [...$as, 'Idempotency-Key' => 'guide-'.$this->unknownId()->value]),
+            'a guide added' => $this->callOperation('POST', '/api/v1/courses/'.$course->public_id.'/instructors', ['personId' => $this->member(null)->public_id], [...$as, 'Idempotency-Key' => 'guide-'.$this->unknownId()->value]),
         ];
 
         foreach ($refused as $what => $response) {

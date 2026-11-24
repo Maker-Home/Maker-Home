@@ -82,7 +82,7 @@ final readonly class OnboardingReads
      */
     public function opener(Caller $caller, Person $person): bool|Refusal
     {
-        $scope = $this->tokenRefusal($caller, Permission::MembersPersonView);
+        $scope = $this->tokenRefusal($caller, Permission::MembersPersonMineView);
         if ($scope !== null) {
             return $scope;
         }
@@ -161,16 +161,16 @@ final readonly class OnboardingReads
      */
     public function shows(Caller $caller, Person $person, Requirement $requirement, bool $everyone): bool
     {
-        $permission = match ($requirement->type) {
-            RequirementType::IdentityCheck => Permission::MembersIdentityCheckCreate,
-            RequirementType::Agreement => Permission::MembersPaperSignatureCreate,
-            RequirementType::Credential => $requirement->accepts === CredentialAccepts::Badge ? Permission::MembersPersonIdentify : Permission::AccessAccessCardCreate,
+        $permissions = match ($requirement->type) {
+            RequirementType::IdentityCheck => [Permission::MembersIdentityCheckCreate],
+            RequirementType::Agreement => [Permission::MembersPaperSignatureCreate],
+            RequirementType::Credential => $requirement->accepts === CredentialAccepts::Badge ? [Permission::MembersPersonListView, Permission::MembersPersonListMineView] : [Permission::AccessAccessCardCreate],
         };
-        if ($this->tokenRefusal($caller, $permission) !== null) {
+        if ($this->tokenRefusal($caller, $permissions[0]) !== null) {
             return false;
         }
 
-        return $everyone || $this->permissions->forRecord($caller, $permission, $person) === true;
+        return $everyone || $this->permissions->forRecord($caller, $permissions, $person) === true;
     }
 
     /**

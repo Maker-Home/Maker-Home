@@ -42,7 +42,7 @@ use Tests\Support\Standards\StandardsChecker;
  * - a relationship to a path parameter the path does not have, which the declarations' own problems name
  *   ({@see OperationDeclarations}) and the route walk reports;
  * - a controller whose code names a permission its route declares neither by its path nor by `AlsoAsks`;
- * - a resource with no group, or named at its collection or record under two tags
+ * - a resource with no group, or named at its collection or record under several tags but a built-in one the facts place under one of them
  *   ({@see PermissionCatalogue::resourceGroups()});
  * - a tag whose operations ask permissions of two areas, All permissions aside.
  *
@@ -58,7 +58,7 @@ final readonly class PermissionRuleWalk
      * The switch: whether every route of the API declares its permission by rule, so that every check holds every
      * route. The package that moves the routes onto the forms sets it true.
      */
-    public const bool EVERY_ROUTE_DECLARES_BY_RULE = false;
+    public const bool EVERY_ROUTE_DECLARES_BY_RULE = true;
 
     /** How a key is found written as text in a controller's code. */
     private const string KEY_IN_TEXT = "/'((?:members|money|events|certifications|access|messages|reports|system)\\.[a-z][A-Za-z0-9]*(?:\\.[a-z][A-Za-z0-9]*){0,2})'/";

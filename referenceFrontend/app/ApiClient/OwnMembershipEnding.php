@@ -17,7 +17,7 @@ final readonly class OwnMembershipEnding
      * @param  string  $membershipId  The membership, which ends on the day before the accept.
      * @param  PlanSummary  $plan  Its plan.
      * @param  Money  $unusedPart  What is left of its present term from today, worked out by the day, tax included; an amount of nothing where nothing is left, as for a term not paid or one billed in the old member system.
-     * @param  Money  $refundAmount  How much of unusedPart is refunded to the payment method that paid the term, tax included; an amount of nothing where none can be. Send it back as setMembershipInvitationResponse's refundAmount.
+     * @param  Money  $refundAmount  How much of unusedPart is refunded to the payment method that paid the term, tax included; an amount of nothing where none can be. Send it back as acceptMembershipInvitation's refundAmount.
      * @param  Money  $creditAmount  How much of unusedPart is kept as the person's credit because it cannot go back to the payment method that paid, tax included; an amount of nothing where none is. It shows on their billing.
      */
     public function __construct(

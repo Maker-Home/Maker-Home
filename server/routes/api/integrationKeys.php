@@ -42,7 +42,7 @@ Route::get('/integrationKeys', [ListIntegrationKeys::class, '__invoke'])->middle
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::post('/integrationKeys', [MakeIntegrationKey::class, '__invoke'])->middleware([
-    CheckPermission::byPath(), AlsoAsks::using('reports.reportRun.exportPersonalData', 'system.callerAddress.state', 'system.signIn.pass'),
+    CheckPermission::byPath(), AlsoAsks::using('reports.reportRun.exportPersonalData', 'access.hardware.edit'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),

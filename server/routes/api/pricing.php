@@ -26,6 +26,7 @@ use App\Http\Controllers\Api\Pricing\SetCourseTaxClass;
 use App\Http\Controllers\Api\Pricing\SetEventTaxClass;
 use App\Http\Controllers\Api\Pricing\SetItemTaxClass;
 use App\Http\Controllers\Api\Pricing\SetLineTypeTaxClass;
+use App\Http\Middleware\AlsoAsks;
 use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
@@ -50,7 +51,7 @@ Route::put('/taxClasses/{taxClassKey}', [ChangeTaxClass::class, '__invoke'])->mi
     RequireIfMatch::of('taxClassKey'),
 ]);
 Route::put('/lineTypes/{lineType}/taxClass', [SetLineTypeTaxClass::class, '__invoke'])->middleware([
-    CheckPermission::byPath(resource: 'taxClass'),
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
@@ -58,7 +59,7 @@ Route::put('/lineTypes/{lineType}/taxClass', [SetLineTypeTaxClass::class, '__inv
     RequireIfMatch::of('taxTable'),
 ]);
 Route::put('/items/{itemId}/taxClass', [SetItemTaxClass::class, '__invoke'])->middleware([
-    CheckPermission::byPath(resource: 'taxClass'),
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
@@ -66,7 +67,7 @@ Route::put('/items/{itemId}/taxClass', [SetItemTaxClass::class, '__invoke'])->mi
     RequireIfMatch::of('itemId'),
 ]);
 Route::put('/events/{eventId}/lineTypes/{lineType}/taxClass', [SetEventTaxClass::class, '__invoke'])->middleware([
-    CheckPermission::byPath(resource: 'taxClass'),
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
@@ -74,7 +75,7 @@ Route::put('/events/{eventId}/lineTypes/{lineType}/taxClass', [SetEventTaxClass:
     RequireIfMatch::of('eventId'),
 ]);
 Route::put('/courses/{courseId}/lineTypes/{lineType}/taxClass', [SetCourseTaxClass::class, '__invoke'])->middleware([
-    CheckPermission::byPath(resource: 'taxClass'),
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
@@ -132,7 +133,7 @@ Route::delete('/discountCodeClaims/{discountCodeClaimId}', [ReleaseDiscountCodeC
     RequireIfMatch::none(NoIfMatch::SetMember),
 ]);
 Route::post('/quotePrice', [QuotePrice::class, '__invoke'])->middleware([
-    CheckPermission::public(),
+    CheckPermission::public(), AlsoAsks::using('events.eventRegistration.mine.create'),
     RateLimit::using(RateLimitClass::PublicWriting),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),

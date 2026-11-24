@@ -23,7 +23,6 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Contract\NoIfMatch;
-use App\Enums\Permissions\BuiltInHolder;
 use App\Http\Controllers\Api\Checkouts\CompleteCheckout;
 use App\Http\Controllers\Api\Checkouts\ListPaymentPlugins;
 use App\Http\Controllers\Api\Checkouts\ReadCheckout;
@@ -32,6 +31,7 @@ use App\Http\Controllers\Api\Checkouts\ReplacePaymentMethod;
 use App\Http\Controllers\Api\Checkouts\RetryCheckout;
 use App\Http\Controllers\Api\Checkouts\SavePaymentMethod;
 use App\Http\Controllers\Api\Checkouts\StartCheckout;
+use App\Http\Middleware\AlsoAsks;
 use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
@@ -64,7 +64,7 @@ Route::get('/paymentPlugins/{pluginId}/checkoutScript', [ReadPaymentPluginChecko
     CheckScope::none(),
 ]);
 Route::post('/checkouts', [StartCheckout::class, '__invoke'])->middleware([
-    CheckPermission::byPath(alsoFor: [Relationship::Own, BuiltInHolder::SignedIn], ownRecords: true),
+    CheckPermission::byPath(alsoFor: [Relationship::Own, Relationship::ScopeSubject], ownRecords: true), AlsoAsks::using('money.checkout.mine.create'),
     RateLimit::using(RateLimitClass::Checkout),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything, TokenScope::PayLink, TokenScope::HandOver),

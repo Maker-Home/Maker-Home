@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace App\Http\Controllers\Api\ShadowBilling;
+namespace App\Http\Controllers\Api\BillingSwitch;
 
-use App\Http\Requests\ShadowBilling\ListShadowChargesRequest;
+use App\Http\Requests\BillingSwitch\ListShadowChargesRequest;
 use App\Http\Resources\ShadowBilling\ShadowCharge;
 use App\Services\Lists\DayRanges;
 use App\Services\ShadowBilling\ShadowChargeList;

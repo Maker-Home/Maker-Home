@@ -41,8 +41,8 @@ use App\Support\Audit\AuditReference;
 use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Migrations\Migration;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Database\Query\Builder;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
@@ -85,7 +85,7 @@ return new class extends Migration
                 foreach ($model->newQuery()->whereIn($column, $values)->orderBy('id')->get() as $record) {
                     $record->delete();
                 }
-            DB::table('role_permissions_apart')->whereIn('permission', self::PERMISSIONS)->delete();
+                DB::table('role_permissions_apart')->whereIn('permission', self::PERMISSIONS)->delete();
             }
         });
         Schema::drop('claim_invitations');

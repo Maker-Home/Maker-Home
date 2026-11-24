@@ -42,7 +42,7 @@ interface PermissionAnswer
      *
      * @param  Caller  $caller  Who is calling.
      * @param  Permission|list<Permission>  $permission  What the operation requires: one key, or the every-record key
-     *                                                  first and its mine twin, either one answering.
+     *                                                   first and its mine twin, either one answering.
      * @param  object  $record  The record a path id was resolved to.
      * @return true|Refusal A refusal with code `notFound` or `secondFactorNeeded`.
      */

@@ -35,6 +35,7 @@ use App\Http\Controllers\Api\Messages\SendNotificationTest;
 use App\Http\Controllers\Api\Messages\TieChatAccount;
 use App\Http\Controllers\Api\Messages\UntieChatAccount;
 use App\Http\Controllers\Api\Messages\WithdrawTextConsent;
+use App\Http\Middleware\AlsoAsks;
 use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
@@ -119,6 +120,7 @@ Route::post('/people/{personId}/chatAccounts', [TieChatAccount::class, '__invoke
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::ChatAccountTaken, RefusalCode::ChatTransportOff),
+    KeepIdempotency::class,
     // It takes the place of any account tied before, and answers the person.
     RequireIfMatch::of('personId'),
 ]);
@@ -183,7 +185,7 @@ Route::post('/people/{personId}/phoneConfirmations', [BeginPhoneConfirmation::cl
     RequireIfMatch::none(NoIfMatch::SafeToRepeat),
 ]);
 Route::post('/people/{personId}/phoneConfirmations/answer', [AnswerPhoneConfirmation::class, '__invoke'])->middleware([
-    CheckPermission::byPath(onlyFor: [Relationship::Own, Relationship::ScopeSubject]),
+    CheckPermission::byPath(onlyFor: [Relationship::Own, Relationship::ScopeSubject]), AlsoAsks::using('system.signIn.pass', 'system.callerAddress.state'),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything, TokenScope::HandOver),

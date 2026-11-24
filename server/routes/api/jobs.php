@@ -13,7 +13,6 @@ use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Contract\NoIfMatch;
-use App\Http\Controllers\Api\Jobs\ListJobQueueItems;
 use App\Http\Controllers\Api\Jobs\ListSchedulableJobs;
 use App\Http\Controllers\Api\Jobs\ListScheduledJobRuns;
 use App\Http\Controllers\Api\Jobs\ListScheduledJobs;
@@ -58,12 +57,6 @@ Route::delete('/scheduledJobs/{scheduledJobId}', [RemoveScheduledJob::class, '__
 ]);
 Route::get('/scheduledJobRuns', [ListScheduledJobRuns::class, '__invoke'])->middleware([
     CheckPermission::byPath(resource: 'scheduledJob'),
-    RateLimit::using(RateLimitClass::Admin),
-    CheckReauthentication::using(Reauthentication::None),
-    CheckScope::using(TokenScope::Everything),
-]);
-Route::get('/jobQueueItems', [ListJobQueueItems::class, '__invoke'])->middleware([
-    CheckPermission::byPath(resource: 'job'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),

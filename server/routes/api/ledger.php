@@ -32,6 +32,7 @@ use App\Http\Controllers\Api\Ledger\ReadPayment;
 use App\Http\Controllers\Api\Ledger\RecordOutsidePayment;
 use App\Http\Controllers\Api\Ledger\RecordOutsideRefund;
 use App\Http\Controllers\Api\Ledger\ReleasePaymentCredit;
+use App\Http\Controllers\Api\Ledger\SetPaymentCompanyReference;
 use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
@@ -73,7 +74,7 @@ Route::get('/invoices/{invoiceId}', [ReadInvoice::class, '__invoke'])->middlewar
 // An invoice's place in the list of invoices, read as the list is; one whose payer the caller may not name
 // is answered not found, as an id that names nothing (R129).
 Route::get('/invoices/{invoiceId}/neighbors', [ReadInvoiceNeighbors::class, '__invoke'])->middleware([
-    CheckPermission::byPath(resource: 'invoice'),
+    CheckPermission::byPath(resource: 'invoice', namingPerson: []),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -183,4 +184,14 @@ Route::post('/creditPayoutOrders/{creditPayoutOrderId}/confirm', [ConfirmCreditP
     KeepIdempotency::class,
     AnswerStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
+]);
+// The payment company's id for the charge of a payment the old system took, read from the company and held
+// to the payment before it is kept (PAY-10, D217). A PUT: the same id twice is the same as once.
+Route::put('/payments/{paymentId}/companyReference', [SetPaymentCompanyReference::class, '__invoke'])->middleware([
+    CheckPermission::byPath(resource: 'payment'),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::Recent),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::NotRefundableHere, RefusalCode::PluginNotOffered, RefusalCode::ChargeNotMatched, RefusalCode::Unavailable, RefusalCode::RefundUnderWay),
+    RequireIfMatch::of('paymentId'),
 ]);

@@ -28,8 +28,7 @@ final readonly class Certification
      * @param  CourseSummary|null  $refresherCourse  The course that refreshes it; null for none.
      * @param  bool  $grantedByHand  Whether a person allowed to grant it may grant it by hand, after a one-to-one check.
      * @param  bool  $removesFromCourseChannel  Whether a person whose holding of it expires or is revoked is removed from the chat channel of the course that grants it, where the course has one; while false, that channel removes nobody.
-     * @param  RoleLevels  $levels  The level it carries in each area, as a role does; none in every area for a certification that carries nothing. Only a system admin sets it.
-     * @param  list<string>  $permissionsApart  The permissions that stand apart from the levels that it carries by name, in the catalogue's order.
+     * @param  list<string>  $permissions  The permissions it holds, as a role does, in the catalogue's order; none for a certification that holds nothing. Only a system admin sets them.
      * @param  GivenWithin|string|null  $permissionsWithin  Where the permissions it carries reach: everywhere, the area it is managed from, or each course whose instructor certification it is. Null for a reach stored under a name the system no longer knows, which gives nothing until a system admin sets it again.
      * @param  \DateTimeImmutable|null  $retiredAt  When it was deleted; null while it is offered. A deleted certification takes no change and is granted to nobody, and its holdings are kept.
      * @param  \DateTimeImmutable  $createdAt  When it was defined.
@@ -54,8 +53,7 @@ final readonly class Certification
         public ?CourseSummary $refresherCourse,
         public bool $grantedByHand,
         public bool $removesFromCourseChannel,
-        public RoleLevels $levels,
-        public array $permissionsApart,
+        public array $permissions,
         public GivenWithin|string|null $permissionsWithin,
         public ?\DateTimeImmutable $retiredAt,
         public \DateTimeImmutable $createdAt,
@@ -90,8 +88,7 @@ final readonly class Certification
             refresherCourse: (Decode::field($data, 'refresherCourse')) === null ? null : CourseSummary::fromArray(Decode::asObject(Decode::field($data, 'refresherCourse'))),
             grantedByHand: Decode::asBool(Decode::field($data, 'grantedByHand')),
             removesFromCourseChannel: Decode::asBool(Decode::field($data, 'removesFromCourseChannel')),
-            levels: RoleLevels::fromArray(Decode::asObject(Decode::field($data, 'levels'))),
-            permissionsApart: array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList(Decode::field($data, 'permissionsApart'))),
+            permissions: array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList(Decode::field($data, 'permissions'))),
             permissionsWithin: (Decode::field($data, 'permissionsWithin')) === null ? null : Decode::caseOrValue(GivenWithin::class, Decode::asString(Decode::field($data, 'permissionsWithin'))),
             retiredAt: (Decode::field($data, 'retiredAt')) === null ? null : Decode::asMoment(Decode::field($data, 'retiredAt')),
             createdAt: Decode::asMoment(Decode::field($data, 'createdAt')),
@@ -125,8 +122,7 @@ final readonly class Certification
         $fields['refresherCourse'] = $this->refresherCourse === null ? null : $this->refresherCourse->toArray();
         $fields['grantedByHand'] = $this->grantedByHand;
         $fields['removesFromCourseChannel'] = $this->removesFromCourseChannel;
-        $fields['levels'] = $this->levels->toArray();
-        $fields['permissionsApart'] = $this->permissionsApart;
+        $fields['permissions'] = $this->permissions;
         $fields['permissionsWithin'] = $this->permissionsWithin === null ? null : ($this->permissionsWithin instanceof GivenWithin ? $this->permissionsWithin->value : $this->permissionsWithin);
         $fields['retiredAt'] = $this->retiredAt === null ? null : Decode::moment($this->retiredAt);
         $fields['createdAt'] = Decode::moment($this->createdAt);

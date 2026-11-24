@@ -15,15 +15,14 @@ use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Contract\NoIfMatch;
+use App\Http\Controllers\Api\System\ListJobQueueItems;
 use App\Http\Controllers\Api\System\ListMigrations;
 use App\Http\Controllers\Api\System\ReadHealth;
 use App\Http\Controllers\Api\System\ReadOrganization;
 use App\Http\Controllers\Api\System\ReadOrganizationLogo;
 use App\Http\Controllers\Api\System\ReadSpecification;
 use App\Http\Controllers\Api\System\ReadSystemStatus;
-use App\Http\Controllers\Api\System\RemoveOrganizationLogo;
 use App\Http\Controllers\Api\System\RetryJobQueueItem;
-use App\Http\Controllers\Api\System\SetOrganizationLogo;
 use App\Http\Middleware\AlsoAsks;
 use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
@@ -52,26 +51,6 @@ Route::get('/organization', [ReadOrganization::class, '__invoke'])->middleware([
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),
 ]);
-// The organization's one logo (OPS-9, SEC-17): set in place of the one it had, or removed, by whoever
-// changes the settings. A PUT of a whole file in place of a whole file, so no idempotency key and no tag:
-// the same logo sent twice leaves one.
-Route::put('/organization/logo', [SetOrganizationLogo::class, '__invoke'])->middleware([
-    CheckPermission::byPath(resource: 'setting'),
-    RateLimit::using(RateLimitClass::Admin),
-    CheckReauthentication::using(Reauthentication::None),
-    CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::FileRefused, RefusalCode::Unavailable),
-    RequireIfMatch::none(NoIfMatch::NamesNoRecord),
-]);
-Route::delete('/organization/logo', [RemoveOrganizationLogo::class, '__invoke'])->middleware([
-    CheckPermission::byPath(resource: 'setting'),
-    RateLimit::using(RateLimitClass::Admin),
-    CheckReauthentication::using(Reauthentication::None),
-    CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::NotFound, RefusalCode::Unavailable),
-    AnswerStatus::using(204),
-    RequireIfMatch::none(NoIfMatch::NamesNoRecord),
-]);
 // The logo, given to anyone, since every page and the sign-in pages draw it before anyone signs in.
 Route::get('/organization/logos/{organizationLogoId}', [ReadOrganizationLogo::class, '__invoke'])->middleware([
     CheckPermission::public(),
@@ -81,7 +60,7 @@ Route::get('/organization/logos/{organizationLogoId}', [ReadOrganizationLogo::cl
     DeclareRefusals::using(RefusalCode::Unavailable),
 ]);
 Route::get('/systemStatus', [ReadSystemStatus::class, '__invoke'])->middleware([
-    CheckPermission::byPath(resource: 'job'), AlsoAsks::using('system.pluginFault.view', 'system.pluginSetting.view'),
+    CheckPermission::byPath(resource: 'job'), AlsoAsks::using('system.pluginFault.view'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -100,4 +79,10 @@ Route::post('/jobQueueItems/{jobQueueItemId}/retry', [RetryJobQueueItem::class, 
     DeclareRefusals::using(RefusalCode::NotFailed, RefusalCode::NotRunnable),
     AnswerStatus::using(202),
     RequireIfMatch::none(NoIfMatch::SafeToRepeat),
+]);
+Route::get('/jobQueueItems', [ListJobQueueItems::class, '__invoke'])->middleware([
+    CheckPermission::byPath(resource: 'job'),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
 ]);

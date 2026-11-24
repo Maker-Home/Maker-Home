@@ -19,7 +19,6 @@ use App\Http\Controllers\Api\RecurringItems\EndRecurringItem;
 use App\Http\Controllers\Api\RecurringItems\ListPersonRecurringItems;
 use App\Http\Controllers\Api\RecurringItems\ListRecurringItems;
 use App\Http\Controllers\Api\RecurringItems\PreviewItemTake;
-use App\Http\Controllers\Api\RecurringItems\ReadItemUnit;
 use App\Http\Controllers\Api\RecurringItems\ReadRecurringItem;
 use App\Http\Controllers\Api\RecurringItems\RenewRecurringItem;
 use App\Http\Controllers\Api\RecurringItems\TakeItem;
@@ -73,7 +72,7 @@ Route::post('/recurringItems/{recurringItemId}/end', [EndRecurringItem::class, '
 ]);
 // A holding of a person the caller may not see by name is answered not found, as an id that names nothing (R129).
 Route::post('/recurringItems/{recurringItemId}/renew', [RenewRecurringItem::class, '__invoke'])->middleware([
-    CheckPermission::byPath(onlyFor: [Relationship::Own, Relationship::Payer, Relationship::ScopeSubject]),
+    CheckPermission::byPath(onlyFor: [Relationship::Own, Relationship::Payer], namingPerson: []),
     // Its callers are always signed in, or a key, so each is counted as itself, never by the address (SEC-7).
     RateLimit::using(RateLimitClass::SignedInMember),
     // Only a caller who is not the holder and does not pay for them is asked a recent reauthentication.
@@ -116,10 +115,4 @@ Route::post('/people/{personId}/recurringItems/take', [TakeItem::class, '__invok
     RequireIdempotencyKey::class,
     AnswerStatus::using(202),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
-]);
-Route::get('/itemUnits/{itemUnitId}', [ReadItemUnit::class, '__invoke'])->middleware([
-    CheckPermission::byPath(),
-    RateLimit::using(RateLimitClass::Admin),
-    CheckReauthentication::using(Reauthentication::None),
-    CheckScope::using(TokenScope::Everything),
 ]);

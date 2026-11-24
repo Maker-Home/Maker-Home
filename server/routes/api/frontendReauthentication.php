@@ -17,12 +17,12 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Contract\NoIfMatch;
-use App\Enums\Permissions\BuiltInHolder;
 use App\Http\Controllers\Api\FrontendReauthentication\AnswerReauthentication;
 use App\Http\Controllers\Api\FrontendReauthentication\AnswerReauthenticationByLink;
 use App\Http\Controllers\Api\FrontendReauthentication\BeginReauthentication;
 use App\Http\Controllers\Api\FrontendReauthentication\OpenReauthenticationLink;
 use App\Http\Controllers\Api\FrontendReauthentication\SendReauthenticationLink;
+use App\Http\Middleware\AlsoAsks;
 use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
@@ -42,29 +42,29 @@ $own = static fn (string $permission): array => [
 ];
 
 Route::post('/frontendReauthentications', [BeginReauthentication::class, '__invoke'])->middleware([
-    ...$own(CheckPermission::byPath(resource: 'signIn', onlyFor: [BuiltInHolder::SignedIn])),
+    ...$own(CheckPermission::byPath(resource: 'signIn', onlyFor: [Relationship::Own], ownRecords: true)), AlsoAsks::using('system.signIn.pass', 'system.callerAddress.state'),
     DeclareRefusals::using(RefusalCode::NoReauthenticationAsked),
     RequireIfMatch::none(NoIfMatch::NamesNoRecord),
 ]);
 Route::post('/frontendReauthentications/openedLinks', [OpenReauthenticationLink::class, '__invoke'])->middleware([
-    ...$own(CheckPermission::byPath(resource: 'signIn', onlyFor: [BuiltInHolder::SignedIn])),
+    ...$own(CheckPermission::byPath(resource: 'signIn', onlyFor: [Relationship::Own], ownRecords: true)), AlsoAsks::using('system.signIn.pass', 'system.callerAddress.state'),
     DeclareRefusals::using(RefusalCode::LinkNotWorking),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::post('/frontendReauthentications/linkPresses', [AnswerReauthenticationByLink::class, '__invoke'])->middleware([
-    ...$own(CheckPermission::byPath(resource: 'signIn', onlyFor: [BuiltInHolder::SignedIn])),
+    ...$own(CheckPermission::byPath(resource: 'signIn', onlyFor: [Relationship::Own], ownRecords: true)), AlsoAsks::using('system.signIn.pass', 'system.callerAddress.state'),
     DeclareRefusals::using(RefusalCode::LinkNotWorking),
     KeepsOwnTransactions::class,
     RequireIfMatch::none(NoIfMatch::NamesNoRecord),
 ]);
 Route::post('/frontendReauthentications/{reauthenticationId}/answers', [AnswerReauthentication::class, '__invoke'])->middleware([
-    ...$own(CheckPermission::byPath(resource: 'signIn', onlyFor: [Relationship::Own])),
+    ...$own(CheckPermission::byPath(resource: 'signIn', onlyFor: [Relationship::Own])), AlsoAsks::using('system.signIn.pass', 'system.callerAddress.state'),
     DeclareRefusals::using(RefusalCode::PasswordTooShort),
     KeepsOwnTransactions::class,
     RequireIfMatch::none(NoIfMatch::NamesNoRecord),
 ]);
 Route::post('/frontendReauthentications/{reauthenticationId}/links', [SendReauthenticationLink::class, '__invoke'])->middleware([
-    ...$own(CheckPermission::byPath(resource: 'signIn', onlyFor: [Relationship::Own])),
+    ...$own(CheckPermission::byPath(resource: 'signIn', onlyFor: [Relationship::Own])), AlsoAsks::using('system.signIn.pass', 'system.callerAddress.state'),
     DeclareRefusals::using(RefusalCode::LinkNotWorking),
     KeepsOwnTransactions::class,
     AnswerStatus::using(202),

@@ -7,7 +7,7 @@ namespace Tests\Feature\System;
 use App\Contracts\ActorContext;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\Permission;
-use App\Http\Requests\System\SetOrganizationLogoRequest;
+use App\Http\Requests\Settings\SetOrganizationLogoRequest;
 use App\Services\System\OrganizationLogos;
 use App\Support\SettingDeclarations;
 use Illuminate\Support\Facades\DB;

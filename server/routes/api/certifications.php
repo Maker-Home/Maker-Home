@@ -103,10 +103,10 @@ Route::post('/certifications/{certificationId}/permissions/preview', [PreviewCer
     RequireIfMatch::none(NoIfMatch::SafeToRepeat),
 ]);
 
-Route::get('/certificationHoldings', [ListCertificationHoldings::class, '__invoke'])->middleware([CheckPermission::byPath(eachRecord: true), AlsoAsks::using('system.role.view'), ...$admin]);
-Route::get('/certificationHoldings/{certificationHoldingId}', [ReadCertificationHolding::class, '__invoke'])->middleware([CheckPermission::byPath(alsoFor: [Relationship::HouseholdAdult, Relationship::Own]), ...$holder]);
-Route::get('/certificationHoldings/{certificationHoldingId}/grants', [ListCertificationGrants::class, '__invoke'])->middleware([CheckPermission::byPath(resource: 'certificationHolding', alsoFor: [Relationship::HouseholdAdult, Relationship::Own]), ...$holder]);
-Route::post('/certificationHoldings/{certificationHoldingId}/revoke', [RevokeCertificationHolding::class, '__invoke'])->middleware([CheckPermission::byPath(), ...$admin, DeclareRefusals::using(RefusalCode::Unavailable), RequireIfMatch::of('certificationHoldingId')]);
+Route::get('/certificationHoldings', [ListCertificationHoldings::class, '__invoke'])->middleware([CheckPermission::byPath(eachRecord: true), AlsoAsks::using('certifications.certificationHolding.mine.view', 'system.role.view', 'system.role.mine.view'), ...$admin]);
+Route::get('/certificationHoldings/{certificationHoldingId}', [ReadCertificationHolding::class, '__invoke'])->middleware([CheckPermission::byPath(alsoFor: [Relationship::HouseholdAdult, Relationship::Own], namingPerson: []), ...$holder]);
+Route::get('/certificationHoldings/{certificationHoldingId}/grants', [ListCertificationGrants::class, '__invoke'])->middleware([CheckPermission::byPath(resource: 'certificationHolding', alsoFor: [Relationship::HouseholdAdult, Relationship::Own], namingPerson: []), ...$holder]);
+Route::post('/certificationHoldings/{certificationHoldingId}/revoke', [RevokeCertificationHolding::class, '__invoke'])->middleware([CheckPermission::byPath(namingPerson: []), ...$admin, DeclareRefusals::using(RefusalCode::Unavailable), RequireIfMatch::of('certificationHoldingId')]);
 // The person the path names is asked only that the caller sees their name: what the caller reaches of
 // their holdings is the certification's, which the operation's own code asks (PRM-5).
 Route::get('/people/{personId}/certificationHoldings', [ListPersonCertificationHoldings::class, '__invoke'])->middleware([CheckPermission::byPath(alsoFor: [Relationship::HouseholdAdult, Relationship::Own], eachRecord: true), ...$holder]);

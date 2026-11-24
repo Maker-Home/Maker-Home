@@ -12,9 +12,11 @@ final readonly class TieChatAccountRequest
     /**
      * The fields, as the contract names them.
      *
+     * @param  string  $pluginId  The message transport, a plugin that carries chat.
      * @param  string  $account  The transport's own id for the person's account.
      */
     public function __construct(
+        public string $pluginId,
         public string $account,
     ) {}
 
@@ -28,6 +30,7 @@ final readonly class TieChatAccountRequest
     public static function fromArray(array $data): self
     {
         return new self(
+            pluginId: Decode::asString(Decode::field($data, 'pluginId')),
             account: Decode::asString(Decode::field($data, 'account')),
         );
     }
@@ -40,6 +43,7 @@ final readonly class TieChatAccountRequest
     public function toArray(): array
     {
         $fields = [];
+        $fields['pluginId'] = $this->pluginId;
         $fields['account'] = $this->account;
 
         return $fields;

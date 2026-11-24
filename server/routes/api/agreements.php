@@ -73,7 +73,7 @@ Route::put('/agreementSignatures/{agreementSignatureId}/scan', [SetSignatureScan
 ]);
 // A signature whose person's name the caller may not see is answered not found, as an id that names nothing.
 Route::get('/agreementSignatures/{agreementSignatureId}/scan', [ReadSignatureScan::class, '__invoke'])->middleware([
-    CheckPermission::byPath(resource: 'agreementSignature', alsoFor: [Relationship::Guardian, Relationship::Own]),
+    CheckPermission::byPath(resource: 'agreementSignature', alsoFor: [Relationship::Guardian, Relationship::Own], namingPerson: []),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),

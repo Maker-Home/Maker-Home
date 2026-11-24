@@ -18,8 +18,8 @@ use App\Models\Courses\Course;
 use App\Services\Memberships\MembershipDays;
 use App\Support\Permissions\CertificationSource;
 use App\Support\Permissions\CountingHolding;
-use App\Support\Permissions\HoldingLimit;
 use App\Support\Permissions\GivenPermissions;
+use App\Support\Permissions\HoldingLimit;
 use App\Support\Permissions\NeededStanding;
 use App\Support\Permissions\PermissionGiving;
 use App\Support\Permissions\StoppedSource;
@@ -621,6 +621,7 @@ final class CertificationSources implements HeldCertificationSources
      * The SQL condition of a certification that carries anything, for a query that reads `certifications`:
      * a level above none in some area ({@see Certification::levels()}), or a permission apart.
      * a permission stored for it.
+     *
      * @return literal-string
      */
     private function carries(): string

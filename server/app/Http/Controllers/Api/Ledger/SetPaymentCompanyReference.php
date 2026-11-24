@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace App\Http\Controllers\Api\PaymentReports;
+namespace App\Http\Controllers\Api\Ledger;
 
-use App\Http\Requests\PaymentReports\SetPaymentCompanyReferenceRequest;
+use App\Http\Requests\Ledger\SetPaymentCompanyReferenceRequest;
 use App\Http\Resources\Ledger\LedgerPayment;
 use App\Models\Ledger\Payment;
 use App\Services\PaymentReports\CompanyReferences;

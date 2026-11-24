@@ -159,6 +159,7 @@ final readonly class CertificationPermissions
         if (! $this->columns->areThere()) {
             return false;
         }
+
         return CertificationPermission::query()->where('certification_id', $certification->id)->exists();
     }
 

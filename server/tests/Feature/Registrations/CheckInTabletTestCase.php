@@ -157,7 +157,7 @@ abstract class CheckInTabletTestCase extends SignatureRequestsTestCase
      */
     protected function point(Event $event, string $hardwareId, array $as): TestResponse
     {
-        return $this->callOperationFromRead('PUT', '/api/v1/events/'.$event->public_id.'/checkInTablets/'.$hardwareId, null, $as);
+        return $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/checkInTablets', ['hardwareId' => $hardwareId], $as);
     }
 
     /**

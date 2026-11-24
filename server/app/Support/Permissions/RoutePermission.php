@@ -155,7 +155,9 @@ final class RoutePermission
 
     /**
      * The resources that the routes at one address name by `resource:`: the name the API gives the record there,
-     * where it is not the path's word. None where no router is given.
+     * where it is not the path's word. The routes at the address are its standard methods and its custom methods, a
+     * POST whose path is the address and a verb (`…/{queueItemId}/take`), since a record whose acts are all custom
+     * methods has no route at its address alone. None where no router is given.
      *
      * @param  string  $uri  The address, its segments joined, as `queues/{queueKey}/items/{queueItemId}`.
      * @return list<string>
@@ -164,7 +166,10 @@ final class RoutePermission
     {
         $named = [];
         foreach ($this->router?->getRoutes()->getRoutes() ?? [] as $other) {
-            if (implode('/', RoutePermission::segments($other->uri())) !== $uri) {
+            $segments = RoutePermission::segments($other->uri());
+            $at = implode('/', $segments) === $uri
+                || (implode('/', array_slice($segments, 0, -1)) === $uri && in_array('POST', $other->methods(), true) && self::verbOf('POST', $other->uri()) !== null);
+            if (! $at) {
                 continue;
             }
             foreach (array_filter($other->middleware(), 'is_string') as $middleware) {
@@ -185,8 +190,8 @@ final class RoutePermission
     }
 
     /**
-     * A word in the singular: `people` is `person`; a word ending `ies` ends `y`; one ending `sses`, `xes`,
-     * `ches` or `shes` drops `es`; any other ending `s` but `ss` drops `s`; any other stands.
+     * A word in the singular: `people` is `person`; a word ending `ies` ends `y`; one ending `sses`, `xes`
+     * or `ches` drops `es`; any other ending `s` but `ss` drops `s`; any other stands.
      *
      * @param  string  $word  The word.
      */
@@ -195,7 +200,7 @@ final class RoutePermission
         return match (true) {
             $word === 'people' => 'person',
             str_ends_with($word, 'ies') => substr($word, 0, -3).'y',
-            str_ends_with($word, 'sses'), str_ends_with($word, 'xes'), str_ends_with($word, 'ches'), str_ends_with($word, 'shes') => substr($word, 0, -2),
+            str_ends_with($word, 'sses'), str_ends_with($word, 'xes'), str_ends_with($word, 'ches') => substr($word, 0, -2),
             str_ends_with($word, 's') && ! str_ends_with($word, 'ss') => substr($word, 0, -1),
             default => $word,
         };

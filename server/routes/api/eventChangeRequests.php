@@ -50,7 +50,7 @@ Route::post('/events/{eventId}/changeRequests', [RequestEventChange::class, '__i
 ]);
 // An admin who runs events reads every request of the class; an instructor of it, their own.
 Route::get('/events/{eventId}/changeRequests', [ListEventChangeRequests::class, '__invoke'])->middleware([
-    CheckPermission::byPath(resource: 'eventChangeRequest', alsoFor: [Relationship::Instructor]),
+    CheckPermission::byPath(resource: 'eventChangeRequest', alsoFor: [Relationship::Instructor]), AlsoAsks::using('events.eventChangeRequest.mine.view'),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),

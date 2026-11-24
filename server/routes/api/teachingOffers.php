@@ -59,7 +59,7 @@ Route::get('/teachingOffers', [ListTeachingOffers::class, '__invoke'])->middlewa
 // An offer of a person the caller may not reach is answered not found, as an id that names nothing. It is
 // decided by a caller who also holds what making the class or naming its instructor itself asks.
 Route::post('/teachingOffers/{teachingOfferId}/accept', [AcceptTeachingOffer::class, '__invoke'])->middleware([
-    CheckPermission::byPath(), AlsoAsks::using('events.event.create'),
+    CheckPermission::byPath(namingPerson: []), AlsoAsks::using('events.event.create'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -71,7 +71,7 @@ Route::post('/teachingOffers/{teachingOfferId}/accept', [AcceptTeachingOffer::cl
 // An admin who decides offers declines one with a reason; one of a person the caller may not reach is
 // answered not found. A key's decline records the key.
 Route::post('/teachingOffers/{teachingOfferId}/decline', [DeclineTeachingOffer::class, '__invoke'])->middleware([
-    CheckPermission::byPath(),
+    CheckPermission::byPath(namingPerson: []),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -81,7 +81,7 @@ Route::post('/teachingOffers/{teachingOfferId}/decline', [DeclineTeachingOffer::
 ]);
 // Its instructor alone withdraws their own; another person's offer is answered as one that is not there.
 Route::delete('/teachingOffers/{teachingOfferId}', [WithdrawTeachingOffer::class, '__invoke'])->middleware([
-    CheckPermission::byPath(onlyFor: [Relationship::Own]),
+    CheckPermission::byPath(onlyFor: [Relationship::Own], namingPerson: []),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),

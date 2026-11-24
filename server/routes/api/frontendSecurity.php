@@ -21,6 +21,7 @@ use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\FrontendSecurity\ChangeOwnPassword;
 use App\Http\Controllers\Api\FrontendSecurity\ReadSignInSecurity;
 use App\Http\Controllers\Api\FrontendSecurity\RequestOwnSignInAddressChange;
+use App\Http\Middleware\AlsoAsks;
 use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\ChangesCredentials;
 use App\Http\Middleware\CheckPermission;
@@ -39,15 +40,15 @@ $own = static fn (Reauthentication $reauthentication): array => [
     CheckScope::using(TokenScope::Everything),
 ];
 
-Route::get('/people/{personId}/signInSecurity', [ReadSignInSecurity::class, '__invoke'])->middleware($own(Reauthentication::None));
+Route::get('/people/{personId}/signInSecurity', [ReadSignInSecurity::class, '__invoke'])->middleware([...$own(Reauthentication::None), AlsoAsks::using('system.signIn.pass', 'system.callerAddress.state')]);
 Route::put('/people/{personId}/password', [ChangeOwnPassword::class, '__invoke'])->middleware([
-    ...$own(Reauthentication::Each),
+    ...$own(Reauthentication::Each), AlsoAsks::using('system.signIn.pass', 'system.callerAddress.state'),
     ChangesCredentials::using(CredentialChange::Password),
     AnswerStatus::using(204),
     RequireIfMatch::none(NoIfMatch::NamesNoRecord),
 ]);
 Route::post('/people/{personId}/ownSignInAddressChanges', [RequestOwnSignInAddressChange::class, '__invoke'])->middleware([
-    ...$own(Reauthentication::Each),
+    ...$own(Reauthentication::Each), AlsoAsks::using('system.signIn.pass', 'system.callerAddress.state'),
     ChangesCredentials::using(CredentialChange::SignInAddress),
     DeclareRefusals::using(RefusalCode::UndoPending),
     AnswerStatus::using(202),

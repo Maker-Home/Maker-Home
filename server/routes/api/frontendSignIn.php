@@ -16,6 +16,7 @@ use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\FrontendSignIn\IssueSignInCode;
 use App\Http\Controllers\Api\FrontendSignIn\SignInWithPassword;
 use App\Http\Controllers\Api\FrontendSignIn\SignOutFrontendBrowser;
+use App\Http\Middleware\AlsoAsks;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
@@ -26,7 +27,7 @@ use App\Http\Middleware\RequireIfMatch;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/frontendSignIns/passwords', [SignInWithPassword::class, '__invoke'])->middleware([
-    CheckPermission::public(),
+    CheckPermission::public(), AlsoAsks::using('system.signIn.pass', 'system.callerAddress.state'),
     RateLimit::using(RateLimitClass::SignIn),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),
@@ -35,7 +36,7 @@ Route::post('/frontendSignIns/passwords', [SignInWithPassword::class, '__invoke'
     RequireIfMatch::none(NoIfMatch::NamesNoRecord),
 ]);
 Route::post('/frontendSignIns/codes', [IssueSignInCode::class, '__invoke'])->middleware([
-    CheckPermission::public(),
+    CheckPermission::public(), AlsoAsks::using('system.signIn.pass', 'system.callerAddress.state'),
     RateLimit::using(RateLimitClass::SignInStep),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),
@@ -43,7 +44,7 @@ Route::post('/frontendSignIns/codes', [IssueSignInCode::class, '__invoke'])->mid
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::post('/frontendSignIns/signOuts', [SignOutFrontendBrowser::class, '__invoke'])->middleware([
-    CheckPermission::public(),
+    CheckPermission::public(), AlsoAsks::using('system.signIn.pass', 'system.callerAddress.state'),
     RateLimit::using(RateLimitClass::SignIn),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),

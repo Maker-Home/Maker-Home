@@ -17,7 +17,6 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Contract\NoIfMatch;
-use App\Enums\Permissions\BuiltInHolder;
 use App\Http\Controllers\Api\People\AddGuardian;
 use App\Http\Controllers\Api\People\ChangePerson;
 use App\Http\Controllers\Api\People\ChangePersonDateOfBirth;
@@ -28,7 +27,6 @@ use App\Http\Controllers\Api\People\ListPersonRequirements;
 use App\Http\Controllers\Api\People\ListPossibleDuplicates;
 use App\Http\Controllers\Api\People\MergePeople;
 use App\Http\Controllers\Api\People\MergePeopleWithSignIn;
-use App\Http\Controllers\Api\People\ReadHousehold;
 use App\Http\Controllers\Api\People\ReadPerson;
 use App\Http\Controllers\Api\People\ReadPersonImportRefresh;
 use App\Http\Controllers\Api\People\ReadPersonNeighbors;
@@ -72,7 +70,7 @@ $member = static fn (string $permission): array => [
 
 // A caller who lists every person reads the roll; an instructor, through the relationship student, their students alone.
 Route::get('/people', [ListPeople::class, '__invoke'])->middleware([
-    CheckPermission::byPath(resource: 'personList', alsoFor: [BuiltInHolder::SignedIn], ownRecords: true),
+    CheckPermission::byPath(resource: 'personList', alsoFor: [Relationship::Student], ownRecords: true),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -155,14 +153,14 @@ Route::post('/people/{personId}/reinstate', [ReinstatePerson::class, '__invoke']
     RequireIfMatch::of('personId'),
 ]);
 Route::post('/people/{personId}/guardians', [AddGuardian::class, '__invoke'])->middleware([
-    ...$naming(CheckPermission::byPath()),
+    ...$naming(CheckPermission::byPath(namingPerson: [])),
     DeclareRefusals::using(RefusalCode::SameRecord, RefusalCode::GuardianNotAdult, RefusalCode::NotUnder18),
+    KeepIdempotency::class,
     RequireIfMatch::none(NoIfMatch::SetMember),
 ]);
-Route::delete('/people/{personId}/guardians/{guardianPersonId}', [RemoveGuardian::class, '__invoke'])->middleware([...$naming(CheckPermission::byPath()), RequireIfMatch::none(NoIfMatch::SetMember)]);
-Route::get('/households/{householdId}', [ReadHousehold::class, '__invoke'])->middleware($member(CheckPermission::byPath(resource: 'membership', alsoFor: [Relationship::HouseholdAdult, Relationship::Own, Relationship::Payer])));
+Route::delete('/people/{personId}/guardians/{guardianPersonId}', [RemoveGuardian::class, '__invoke'])->middleware([...$naming(CheckPermission::byPath(namingPerson: [])), RequireIfMatch::none(NoIfMatch::SetMember)]);
 Route::post('/people/{personId}/importRefreshes', [RefreshPersonFromImport::class, '__invoke'])->middleware([
-    CheckPermission::byPath(namingPerson: []),
+    CheckPermission::byPath(resource: 'importRefresh', namingPerson: []),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -171,7 +169,7 @@ Route::post('/people/{personId}/importRefreshes', [RefreshPersonFromImport::clas
     RequireIfMatch::none(NoIfMatch::SafeToRepeat),
 ]);
 Route::get('/people/{personId}/importRefreshes/{importRunId}', [ReadPersonImportRefresh::class, '__invoke'])->middleware([
-    CheckPermission::byPath(namingPerson: []),
+    CheckPermission::byPath(resource: 'importRefresh', namingPerson: []),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),

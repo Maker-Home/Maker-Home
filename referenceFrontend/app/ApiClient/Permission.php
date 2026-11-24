@@ -17,21 +17,43 @@ final readonly class Permission
      * @param  string  $key  The permission.
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  Area|string  $area  Its area.
-     * @param  CatalogueLevel|string  $level  Its level, or that it stands apart, or none.
-     * @param  list<Relationship|string>  $relationships  The relationships to a record through which a person holds it for that record.
-     * @param  list<Relationship|string>  $relationshipsUnder18  Those of the relationships that hold only while a person is not known to be an adult. Each ends by itself on the eighteenth birthday where a date of birth is on record; one whose meaning says it also holds with no date of birth on record, householdUnder18, holds until one is recorded that shows the person is 18 or over.
-     * @param  bool  $readsPersonalData  Whether holding it lets the holder read personal data.
-     * @param  string  $meaning  What it allows.
+     * @param  string  $group  The API's group it is drawn in: a tag of the API.
+     * @param  string|null  $resource  Its resource; left out for the three that are not a resource and an action.
+     * @param  string|null  $action  Its action: view, create, edit, delete or a verb; left out for the same three.
+     * @param  string|null  $verb  The verb, where its action is a named one.
+     * @param  string  $words  The words a screen shows for it.
+     * @param  string|null  $sentence  What a screen says under it, where it says something.
+     * @param  string  $meaning  What it allows, in one sentence.
+     * @param  string|null  $row  The row of the grid it is drawn on, for a permission a role can be given.
+     * @param  string|null  $column  The cell of its row it is drawn in: view, create, edit or delete.
+     * @param  string|null  $tick  The extra tick of its row it is drawn on, where it is drawn on one.
+     * @param  bool|null  $builtIn  True for a permission the code gives and no admin does; left out otherwise.
+     * @param  list<BuiltInPermissionHolder>|null  $builtInFor  Whom a built-in permission is built in for, any one of whom holds it.
+     * @param  bool|null  $readsPersonalData  True where holding it lets the holder read personal data; left out otherwise.
+     * @param  bool|null  $heldInGoodStanding  True where good standing gives it; left out otherwise.
+     * @param  list<HoldingLimitType|string>|null  $mayBeLimitedTo  The types of record a holding of it may be limited to (PRM-5).
+     * @param  list<Relationship|string>|null  $relationshipsUnder18  Of the relationships a built-in permission is built in for, those that hold only while a person is not known to be an adult. Each ends by itself on the eighteenth birthday where a date of birth is on record.
      */
     public function __construct(
         public string $key,
         public string $etag,
         public Area|string $area,
-        public CatalogueLevel|string $level,
-        public array $relationships,
-        public array $relationshipsUnder18,
-        public bool $readsPersonalData,
+        public string $group,
+        public ?string $resource,
+        public ?string $action,
+        public ?string $verb,
+        public string $words,
+        public ?string $sentence,
         public string $meaning,
+        public ?string $row,
+        public ?string $column,
+        public ?string $tick,
+        public ?bool $builtIn,
+        public ?array $builtInFor,
+        public ?bool $readsPersonalData,
+        public ?bool $heldInGoodStanding,
+        public ?array $mayBeLimitedTo,
+        public ?array $relationshipsUnder18,
     ) {}
 
     /**
@@ -47,11 +69,22 @@ final readonly class Permission
             key: Decode::asString(Decode::field($data, 'key')),
             etag: Decode::asString(Decode::field($data, 'etag')),
             area: Decode::caseOrValue(Area::class, Decode::asString(Decode::field($data, 'area'))),
-            level: Decode::caseOrValue(CatalogueLevel::class, Decode::asString(Decode::field($data, 'level'))),
-            relationships: array_map(static fn (mixed $item): Relationship|string => Decode::caseOrValue(Relationship::class, Decode::asString($item)), Decode::asList(Decode::field($data, 'relationships'))),
-            relationshipsUnder18: array_map(static fn (mixed $item): Relationship|string => Decode::caseOrValue(Relationship::class, Decode::asString($item)), Decode::asList(Decode::field($data, 'relationshipsUnder18'))),
-            readsPersonalData: Decode::asBool(Decode::field($data, 'readsPersonalData')),
+            group: Decode::asString(Decode::field($data, 'group')),
+            resource: ($data['resource'] ?? null) === null ? null : Decode::asString($data['resource'] ?? null),
+            action: ($data['action'] ?? null) === null ? null : Decode::asString($data['action'] ?? null),
+            verb: ($data['verb'] ?? null) === null ? null : Decode::asString($data['verb'] ?? null),
+            words: Decode::asString(Decode::field($data, 'words')),
+            sentence: ($data['sentence'] ?? null) === null ? null : Decode::asString($data['sentence'] ?? null),
             meaning: Decode::asString(Decode::field($data, 'meaning')),
+            row: ($data['row'] ?? null) === null ? null : Decode::asString($data['row'] ?? null),
+            column: ($data['column'] ?? null) === null ? null : Decode::asString($data['column'] ?? null),
+            tick: ($data['tick'] ?? null) === null ? null : Decode::asString($data['tick'] ?? null),
+            builtIn: ($data['builtIn'] ?? null) === null ? null : Decode::asBool($data['builtIn'] ?? null),
+            builtInFor: ($data['builtInFor'] ?? null) === null ? null : array_map(static fn (mixed $item): BuiltInPermissionHolder => BuiltInPermissionHolder::fromArray(Decode::asObject($item)), Decode::asList($data['builtInFor'] ?? null)),
+            readsPersonalData: ($data['readsPersonalData'] ?? null) === null ? null : Decode::asBool($data['readsPersonalData'] ?? null),
+            heldInGoodStanding: ($data['heldInGoodStanding'] ?? null) === null ? null : Decode::asBool($data['heldInGoodStanding'] ?? null),
+            mayBeLimitedTo: ($data['mayBeLimitedTo'] ?? null) === null ? null : array_map(static fn (mixed $item): HoldingLimitType|string => Decode::caseOrValue(HoldingLimitType::class, Decode::asString($item)), Decode::asList($data['mayBeLimitedTo'] ?? null)),
+            relationshipsUnder18: ($data['relationshipsUnder18'] ?? null) === null ? null : array_map(static fn (mixed $item): Relationship|string => Decode::caseOrValue(Relationship::class, Decode::asString($item)), Decode::asList($data['relationshipsUnder18'] ?? null)),
         );
     }
 
@@ -66,11 +99,22 @@ final readonly class Permission
         $fields['key'] = $this->key;
         $fields['etag'] = $this->etag;
         $fields['area'] = ($this->area instanceof Area ? $this->area->value : $this->area);
-        $fields['level'] = ($this->level instanceof CatalogueLevel ? $this->level->value : $this->level);
-        $fields['relationships'] = array_map(static fn (Relationship|string $item): string => ($item instanceof Relationship ? $item->value : $item), $this->relationships);
-        $fields['relationshipsUnder18'] = array_map(static fn (Relationship|string $item): string => ($item instanceof Relationship ? $item->value : $item), $this->relationshipsUnder18);
-        $fields['readsPersonalData'] = $this->readsPersonalData;
+        $fields['group'] = $this->group;
+        $fields['resource'] = $this->resource;
+        $fields['action'] = $this->action;
+        $fields['verb'] = $this->verb;
+        $fields['words'] = $this->words;
+        $fields['sentence'] = $this->sentence;
         $fields['meaning'] = $this->meaning;
+        $fields['row'] = $this->row;
+        $fields['column'] = $this->column;
+        $fields['tick'] = $this->tick;
+        $fields['builtIn'] = $this->builtIn;
+        $fields['builtInFor'] = $this->builtInFor === null ? null : array_map(static fn (BuiltInPermissionHolder $item): array => $item->toArray(), $this->builtInFor);
+        $fields['readsPersonalData'] = $this->readsPersonalData;
+        $fields['heldInGoodStanding'] = $this->heldInGoodStanding;
+        $fields['mayBeLimitedTo'] = $this->mayBeLimitedTo === null ? null : array_map(static fn (HoldingLimitType|string $item): string => ($item instanceof HoldingLimitType ? $item->value : $item), $this->mayBeLimitedTo);
+        $fields['relationshipsUnder18'] = $this->relationshipsUnder18 === null ? null : array_map(static fn (Relationship|string $item): string => ($item instanceof Relationship ? $item->value : $item), $this->relationshipsUnder18);
 
         return $fields;
     }

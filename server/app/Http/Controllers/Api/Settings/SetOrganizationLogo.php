@@ -2,9 +2,10 @@
 
 declare(strict_types=1);
 
-namespace App\Http\Controllers\Api\System;
+namespace App\Http\Controllers\Api\Settings;
 
-use App\Http\Requests\System\SetOrganizationLogoRequest;
+use App\Http\Controllers\Api\System\ReadOrganization;
+use App\Http\Requests\Settings\SetOrganizationLogoRequest;
 use App\Http\Resources\System\Organization;
 use App\Services\System\OrganizationLogos;
 use App\Support\Files\FileRefused;

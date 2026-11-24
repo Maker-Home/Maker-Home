@@ -9,11 +9,16 @@ use App\Support\Contract\Describes;
 
 /**
  * The input of tying a person to their account at a chat transport by hand (docs/design.md SLK-2): the
- * transport's own id for the account.
+ * transport, and the transport's own id for the account. Whether the transport is a plugin that carries chat
+ * is the operation's to answer, as not found.
  */
+#[Describes('The message transport, a plugin that carries chat.', field: 'pluginId')]
 #[Describes('The transport\'s own id for the person\'s account.', field: 'account')]
 final class TieChatAccountRequest extends ApiRequest
 {
+    /** What a public id is. */
+    private const string ID_PATTERN = 'regex:/^[A-Za-z0-9]{22,64}$/';
+
     /**
      * The fields.
      *
@@ -22,7 +27,18 @@ final class TieChatAccountRequest extends ApiRequest
     #[\Override]
     public function rules(): array
     {
-        return ['account' => ['required', 'string', 'min:1', 'max:200']];
+        return [
+            'pluginId' => ['required', 'string', self::ID_PATTERN],
+            'account' => ['required', 'string', 'min:1', 'max:200'],
+        ];
+    }
+
+    /**
+     * The transport's public id.
+     */
+    public function pluginId(): string
+    {
+        return (string) $this->validated('pluginId');
     }
 
     /**

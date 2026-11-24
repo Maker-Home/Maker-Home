@@ -78,7 +78,7 @@ final readonly class OperationDeclaration
      *                                  page of it reads ({@see AlsoAsks}).
      * @param  bool  $heldInGoodStanding  Whether good standing gives the every-record key it asks, beside a role.
      * @param  array<string, list<string>>  $alsoAsksBuiltIn  Of the keys it also asks, each mine key that no path names
-     *                                                       with whom it is built in for, by the key.
+     *                                                        with whom it is built in for, by the key.
      */
     public function __construct(
         public string $operationId,
@@ -113,6 +113,15 @@ final readonly class OperationDeclaration
         public bool $heldInGoodStanding = false,
         public array $alsoAsksBuiltIn = [],
     ) {}
+
+    /**
+     * The same declarations for an operation about the person a record names, given only to a caller who may see
+     * that person's name (R129), as a path that names a person is declared: for a person an id of its body names.
+     */
+    public function asAboutPerson(): self
+    {
+        return clone ($this, ['namesPathPerson' => true, 'pathPersonClasses' => [VisibilityClass::Name]]);
+    }
 
     /**
      * The key its built-in holders hold: the key it asks, where it is built in alone; the mine key beside it, where

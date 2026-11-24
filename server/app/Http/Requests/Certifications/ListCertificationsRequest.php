@@ -22,7 +22,7 @@ use App\Support\Contract\ShownWith;
 #[Describes('`true` for only the certifications that carry any permission, `false` for only those that carry none. Left out for both.', field: 'carriesPermissions')]
 #[Filter('search', reads: 'name')]
 #[Filter('requiredToEnter', shownWith: new ShownWith(Permission::CertificationsCertificationView))]
-#[Filter('carriesPermissions', reads: 'levels')]
+#[Filter('carriesPermissions', reads: 'permissions')]
 final class ListCertificationsRequest extends ApiRequest
 {
     use PagedRequest;

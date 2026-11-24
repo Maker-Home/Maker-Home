@@ -281,6 +281,7 @@ final class ChatAccountMatchesTest extends NotificationsTestCase
         $account = $this->accountFor($person);
         $this->signInAddressChanged($person);
         $path = '/api/v1/people/'.$person->public_id.'/chatAccounts/'.$chat->id->value;
+        $tie = '/api/v1/people/'.$person->public_id.'/chatAccounts';
         $this->callOperation('DELETE', $path, headers: $as)->assertStatus(204);
 
         $this->settings->set(ChatAccountMatches::PER_RUN_SETTING, 5);
@@ -288,9 +289,9 @@ final class ChatAccountMatchesTest extends NotificationsTestCase
         $this->signInAddressChanged($person);
 
         $this->assertSame([], $this->tiesOf($person));
-        $this->callOperation('PUT', $path, ['account' => $account], $as)->assertStatus(200);
+        $this->callOperation('POST', $tie, ['pluginId' => $chat->id->value, 'account' => $account], $as)->assertStatus(200);
         $this->callOperation('DELETE', $path, headers: $as)->assertStatus(204);
-        $this->callOperation('PUT', $path, ['account' => $account], $as)->assertStatus(200);
+        $this->callOperation('POST', $tie, ['pluginId' => $chat->id->value, 'account' => $account], $as)->assertStatus(200);
         $this->app->make(ChatAccountService::class)->untieMatch($person, (int) $chat->recordId);
         $this->assertSame([[$chat->recordId, $account, TiedBy::Hand]], $this->tiesOf($person), 'A tie by hand is no match to untie.');
         $this->assertSame(0, (new UntiedChatAccount)->newQuery()->where('person_id', $person->id)->count(), 'A tie by hand clears the mark.');

@@ -17,7 +17,6 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Contract\NoIfMatch;
-use App\Enums\Permissions\BuiltInHolder;
 use App\Http\Controllers\Api\MailingLists\ChangeAddressSubscriptions;
 use App\Http\Controllers\Api\MailingLists\ChangeMailingList;
 use App\Http\Controllers\Api\MailingLists\ChangePersonSubscription;
@@ -79,7 +78,7 @@ Route::post('/mailingLists/{mailingListId}/subscribe', [RequestListSubscription:
 
 // The presses on the pages the two links open, with the link's token, which reaches its own record alone.
 Route::post('/addressSubscriptions/confirm', [ConfirmListSubscription::class, '__invoke'])->middleware([
-    CheckPermission::byPath(onlyFor: [Relationship::Own, BuiltInHolder::SignedIn], ownRecords: true),
+    CheckPermission::byPath(onlyFor: [Relationship::Own, Relationship::ScopeSubject], ownRecords: true),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::ConfirmSubscriptionLink),
@@ -87,14 +86,14 @@ Route::post('/addressSubscriptions/confirm', [ConfirmListSubscription::class, '_
     RequireIfMatch::none(NoIfMatch::NamesNoRecord),
 ]);
 Route::get('/addressSubscriptions', [ListAddressSubscriptions::class, '__invoke'])->middleware([
-    CheckPermission::byPath(onlyFor: [Relationship::Own, BuiltInHolder::SignedIn], ownRecords: true),
+    CheckPermission::byPath(onlyFor: [Relationship::Own, Relationship::ScopeSubject], ownRecords: true),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::SubscriptionsLink),
     DeclareRefusals::using(RefusalCode::NotFound),
 ]);
 Route::put('/addressSubscriptions', [ChangeAddressSubscriptions::class, '__invoke'])->middleware([
-    CheckPermission::byPath(onlyFor: [Relationship::Own, BuiltInHolder::SignedIn], ownRecords: true),
+    CheckPermission::byPath(onlyFor: [Relationship::Own, Relationship::ScopeSubject], ownRecords: true),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::SubscriptionsLink),

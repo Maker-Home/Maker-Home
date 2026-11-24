@@ -27,6 +27,6 @@ final readonly class SystemStatus
         #[Derived] public DatabaseStatus $database,
         #[Derived] public SchedulerStatus $scheduler,
         #[Derived] public JobQueueStatus $jobQueue,
-        #[ShownWith(Permission::SystemPluginSettingView)] #[Derived] public ?PluginsStatus $plugins,
+        #[ShownWith(Permission::SystemPluginFaultView)] #[Derived] public ?PluginsStatus $plugins,
     ) {}
 }

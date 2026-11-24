@@ -22,7 +22,6 @@ use App\Http\Controllers\Api\PaymentReports\ListRefundOrders;
 use App\Http\Controllers\Api\PaymentReports\OrderRefund;
 use App\Http\Controllers\Api\PaymentReports\ReadDispute;
 use App\Http\Controllers\Api\PaymentReports\ReadRefundOrder;
-use App\Http\Controllers\Api\PaymentReports\SetPaymentCompanyReference;
 use App\Http\Controllers\Api\PaymentReports\SettleRefundByHand;
 use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
@@ -35,16 +34,6 @@ use App\Http\Middleware\RequireIdempotencyKey;
 use App\Http\Middleware\RequireIfMatch;
 use Illuminate\Support\Facades\Route;
 
-// The payment company's id for the charge of a payment the old system took, read from the company and held
-// to the payment before it is kept (PAY-10, D217). A PUT: the same id twice is the same as once.
-Route::put('/payments/{paymentId}/companyReference', [SetPaymentCompanyReference::class, '__invoke'])->middleware([
-    CheckPermission::byPath(resource: 'payment'),
-    RateLimit::using(RateLimitClass::Admin),
-    CheckReauthentication::using(Reauthentication::Recent),
-    CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::NotRefundableHere, RefusalCode::PluginNotOffered, RefusalCode::ChargeNotMatched, RefusalCode::Unavailable, RefusalCode::RefundUnderWay),
-    RequireIfMatch::of('paymentId'),
-]);
 Route::post('/payments/{paymentId}/refund', [OrderRefund::class, '__invoke'])->middleware([
     CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),

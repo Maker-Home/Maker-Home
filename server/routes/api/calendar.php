@@ -27,7 +27,7 @@ use App\Http\Middleware\RateLimit;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/events', [ListEvents::class, '__invoke'])->middleware([
-    CheckPermission::public(), AlsoAsks::using(AlsoAsks::builtIn('events.event.mine.view', Relationship::Audience)),
+    CheckPermission::public(), AlsoAsks::using('events.event.view', AlsoAsks::builtIn('events.event.mine.view', Relationship::Audience)),
     RateLimit::using(RateLimitClass::PublicReading),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),
@@ -49,7 +49,7 @@ Route::get('/events/{eventId}', [ReadEvent::class, '__invoke'])->middleware([
 ]);
 // Counted against the address as every public read of a file is.
 Route::get('/events/{eventId}/instructors/{personId}/photo', [ReadEventInstructorPhoto::class, '__invoke'])->middleware([
-    CheckPermission::public(),
+    CheckPermission::public(), AlsoAsks::using(AlsoAsks::builtIn('events.event.mine.view', Relationship::Audience)),
     RateLimit::using(RateLimitClass::PublicReading),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),
@@ -58,7 +58,7 @@ Route::get('/events/{eventId}/instructors/{personId}/photo', [ReadEventInstructo
 // An event's picture, given to every caller who may read the event whole (EVT-38), counted against the
 // address as every public read of a file is.
 Route::get('/events/{eventId}/pictures/{eventPictureId}', [ReadEventPicture::class, '__invoke'])->middleware([
-    CheckPermission::public(),
+    CheckPermission::public(), AlsoAsks::using(AlsoAsks::builtIn('events.event.mine.view', Relationship::Audience)),
     RateLimit::using(RateLimitClass::PublicReading),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),

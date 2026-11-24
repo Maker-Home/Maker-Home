@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Http\Controllers\Api\People;
+namespace App\Http\Controllers\Api\Memberships;
 
 use App\Contracts\Memberships\MembershipStandings;
 use App\Contracts\People\Households;

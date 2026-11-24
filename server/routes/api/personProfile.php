@@ -32,6 +32,7 @@ use App\Http\Controllers\Api\WebsiteDirectory\ReadWebsiteDirectoryEntry;
 use App\Http\Controllers\Api\WebsiteDirectory\ReadWebsiteDirectoryListing;
 use App\Http\Controllers\Api\WebsiteDirectory\ReadWebsiteDirectoryPhoto;
 use App\Http\Controllers\Api\WebsiteDirectory\SearchWebsiteDirectory;
+use App\Http\Middleware\AlsoAsks;
 use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
@@ -61,7 +62,7 @@ $websiteDirectory = [
 ];
 
 Route::get('/profileFields', [ListProfileFields::class, '__invoke'])->middleware([
-    CheckPermission::public(),
+    CheckPermission::public(), AlsoAsks::using('members.profileField.edit'),
     RateLimit::using(RateLimitClass::PublicReading),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),

@@ -107,7 +107,7 @@ final class MessageTagsTest extends NotificationChoicesTestCase
 
                 return '/api/v1/people/'.$person->public_id;
             },
-            'write' => fn (string $read, array $headers): TestResponse => $this->callOperation('PUT', $read.'/chatAccounts/'.$chat->id->value, ['account' => 'U'.bin2hex(random_bytes(5))], $headers),
+            'write' => fn (string $read, array $headers): TestResponse => $this->callOperation('POST', $read.'/chatAccounts', ['pluginId' => $chat->id->value, 'account' => 'U'.bin2hex(random_bytes(5))], $headers),
             'meanwhile' => function (string $read) use ($other): void {
                 $this->callOperation('PATCH', $read, ['displayName' => 'Renamed '.bin2hex(random_bytes(3))], $this->withTagOf($read, $other))->assertStatus(200);
             },

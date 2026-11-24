@@ -13,7 +13,6 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Contract\NoIfMatch;
-use App\Enums\Permissions\BuiltInHolder;
 use App\Http\Controllers\Api\Queues\AddQueueItemNote;
 use App\Http\Controllers\Api\Queues\ChangeQueue;
 use App\Http\Controllers\Api\Queues\ListQueueItems;
@@ -32,7 +31,7 @@ use App\Http\Middleware\RequireIfMatch;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/queues', [ListQueues::class, '__invoke'])->middleware([
-    CheckPermission::byPath(resource: 'queueItem', onlyFor: [BuiltInHolder::SignedIn], ownRecords: true),
+    CheckPermission::byPath(resource: 'queueItem', onlyFor: [Relationship::QueueRole], ownRecords: true),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),

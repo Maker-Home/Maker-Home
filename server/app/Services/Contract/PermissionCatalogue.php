@@ -269,9 +269,11 @@ final readonly class PermissionCatalogue
      * the routes that declare it, by their path's last word or by naming it, a part's route among them, whatever
      * order the routes are in, the custom methods apart; where
      * none does, the group the facts give it; where none is given, the tag of the custom methods that name it by
-     * their path. Routes of two tags that name one resource at its collection or record, custom methods of two
-     * tags with no group given, a resource with no group, a group the facts give a resource its routes place
-     * already, and one they give a resource no key is of, are problems.
+     * their path. Routes of several tags may name one resource at its collection or record only where every key
+     * of it is built in and the facts name the tag, one of those, that its Advanced block stands under, which is
+     * then its group (`members.signIn`). Routes of several tags that name any other resource at its collection or
+     * record, custom methods of two tags with no group given, a resource with no group, a group the facts give a
+     * resource its routes place already, and one they give a resource no key is of, are problems.
      *
      * @param  list<OperationDeclaration>  $operations  Every operation.
      * @param  array<string, string>  $factGroups  The facts' group of a resource no route places, by `area.resource`.
@@ -285,6 +287,7 @@ final readonly class PermissionCatalogue
         $asked = [];
         $byRecord = [];
         $byVerb = [];
+        $notBuiltIn = [];
         foreach ($operations as $operation) {
             foreach ([...array_keys($operation->holdersByKey()), ...$operation->alsoAsks] as $key) {
                 $resource = self::resourceOf($key);
@@ -295,6 +298,9 @@ final readonly class PermissionCatalogue
             $resource = $operation->permissionKey === null ? null : self::resourceOf($operation->permissionKey);
             if ($resource !== null && in_array($operation->permissionForm, [PermissionRoute::BY_PATH, PermissionRoute::PART_OF], true)) {
                 $tag = RoutePermission::tagOf($operation->controller);
+                if (! $operation->builtInAlone) {
+                    $notBuiltIn[$resource][$operation->permissionKey] = true;
+                }
                 if (RoutePermission::verbOf($operation->method, $operation->path) === null) {
                     $byRecord[$resource][$tag] = true;
                 } else {
@@ -307,7 +313,14 @@ final readonly class PermissionCatalogue
             $tags = array_keys($byRecord[$resource] ?? []);
             $verbTags = array_keys($byVerb[$resource] ?? []);
             if (count($tags) > 1) {
-                $problems[] = "the resource {$resource} is named at its collection or record by routes of two tags: ".implode(', ', $tags);
+                $under = $factGroups[$resource] ?? null;
+                if (isset($notBuiltIn[$resource]) || $under === null || ! in_array($under, $tags, true)) {
+                    $problems[] = "the resource {$resource} is named at its collection or record by routes of several tags, ".implode(', ', $tags)
+                        .', and only a resource whose every key is built in, and whose Advanced block the facts place under one of those tags, may be'
+                        .(isset($notBuiltIn[$resource]) ? ': '.implode(', ', array_keys($notBuiltIn[$resource])).' is not built in' : ($under === null ? ': the facts place it under none' : ": the facts place it under {$under}"));
+                } else {
+                    $groups[$resource] = $under;
+                }
 
                 continue;
             }

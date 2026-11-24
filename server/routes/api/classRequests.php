@@ -57,7 +57,7 @@ Route::get('/classRequests', [ListClassRequests::class, '__invoke'])->middleware
 ]);
 // A request of a person the caller may not reach is answered not found, as an id that names nothing.
 Route::patch('/classRequests/{classRequestId}', [ChangeClassRequest::class, '__invoke'])->middleware([
-    CheckPermission::byPath(alsoFor: [Relationship::Own]),
+    CheckPermission::byPath(alsoFor: [Relationship::Own], namingPerson: []),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -65,7 +65,7 @@ Route::patch('/classRequests/{classRequestId}', [ChangeClassRequest::class, '__i
     RequireIfMatch::of('classRequestId'),
 ]);
 Route::delete('/classRequests/{classRequestId}', [WithdrawClassRequest::class, '__invoke'])->middleware([
-    CheckPermission::byPath(alsoFor: [Relationship::Own]),
+    CheckPermission::byPath(alsoFor: [Relationship::Own], namingPerson: []),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),

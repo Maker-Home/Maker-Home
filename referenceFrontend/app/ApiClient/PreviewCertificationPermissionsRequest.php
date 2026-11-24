@@ -12,13 +12,11 @@ final readonly class PreviewCertificationPermissionsRequest
     /**
      * The fields, as the contract names them.
      *
-     * @param  RoleLevelsInput  $levels  The level the certification carries in each of the eight areas, as a role does: each includes the ones below it.
-     * @param  list<string>  $permissionsApart  The permissions that stand apart from the levels that the certification carries by name. A permission that sits at a level is refused here: the certification holds it by its level. The global admin permission is refused with globalAdminOnCertification: give it with a role.
+     * @param  list<string>  $permissions  The permissions the certification holds, the whole list. A permission that is built in, which only a relationship or good standing gives, is refused. The global admin permission is refused with globalAdminOnCertification: give it with a role.
      * @param  GivenWithin  $within  Where the permissions reach: everywhere; area, the area the certification is managed from and every area inside it; or course, each course whose instructor certification it is. Within a limit, only the permissions that may be limited to it are given. area on a certification managed from no area, and course on one no course names for its instructors, are refused with limitNotAllowed.
      */
     public function __construct(
-        public RoleLevelsInput $levels,
-        public array $permissionsApart,
+        public array $permissions,
         public GivenWithin $within,
     ) {}
 
@@ -32,8 +30,7 @@ final readonly class PreviewCertificationPermissionsRequest
     public static function fromArray(array $data): self
     {
         return new self(
-            levels: RoleLevelsInput::fromArray(Decode::asObject(Decode::field($data, 'levels'))),
-            permissionsApart: array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList(Decode::field($data, 'permissionsApart'))),
+            permissions: array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList(Decode::field($data, 'permissions'))),
             within: Decode::case(GivenWithin::class, Decode::asString(Decode::field($data, 'within'))),
         );
     }
@@ -46,8 +43,7 @@ final readonly class PreviewCertificationPermissionsRequest
     public function toArray(): array
     {
         $fields = [];
-        $fields['levels'] = $this->levels->toArray();
-        $fields['permissionsApart'] = $this->permissionsApart;
+        $fields['permissions'] = $this->permissions;
         $fields['within'] = $this->within->value;
 
         return $fields;

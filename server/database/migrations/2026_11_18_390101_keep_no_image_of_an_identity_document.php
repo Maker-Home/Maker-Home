@@ -79,7 +79,7 @@ return new class extends Migration
                 foreach ($model->newQuery()->whereIn($column, $values)->orderBy('id')->get() as $record) {
                     $record->delete();
                 }
-            DB::table('role_permissions_apart')->whereIn('permission', self::PERMISSIONS)->delete();
+                DB::table('role_permissions_apart')->whereIn('permission', self::PERMISSIONS)->delete();
             }
             foreach ((new WebhookSubscription)->newQuery()->whereJsonContains('hooks', self::HOOK)->orderBy('id')->get() as $subscription) {
                 $subscription->hooks = array_values(array_filter($subscription->hooks, static fn (string $hook): bool => $hook !== self::HOOK));

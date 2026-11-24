@@ -15,7 +15,6 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Contract\NoIfMatch;
-use App\Enums\Permissions\BuiltInHolder;
 use App\Http\Controllers\Api\Reports\ChangeSavedView;
 use App\Http\Controllers\Api\Reports\CreateReportSchedule;
 use App\Http\Controllers\Api\Reports\CreateSavedView;
@@ -61,8 +60,7 @@ Route::get('/reports/{reportKey}', [ReadReport::class, '__invoke'])->middleware(
     DeclareRefusals::using(RefusalCode::ExportPermissionNeeded),
 ]);
 Route::post('/reports/{reportKey}/runs', [RunReport::class, '__invoke'])->middleware([
-    ...$admin(CheckPermission::byPath(resource: 'reportRun')),
-    AlsoAsks::using('members.dateOfBirth.view', 'money.accountingExport.view', 'money.outsideSale.view', 'money.reconciliation.view'),
+    ...$admin(CheckPermission::byPath(resource: 'reportRun')), AlsoAsks::using('access.accessRecord.view', 'events.demand.view', AlsoAsks::builtIn('events.demand.mine.view', Relationship::CourseInstructor), 'events.event.view', 'money.instructorEarning.view', 'money.instructorEarning.mine.view', 'money.instructorPayment.view', 'money.instructorPayment.mine.view', 'members.recurringItem.view', 'members.item.edit', 'money.payment.view', 'members.itemUnit.view', 'money.outsideSale.view', 'money.reconciliation.view', 'money.recoveryCase.view', 'access.toolSession.view', 'access.tool.view', 'members.agreementSignature.view', 'members.agreementSignature.mine.view', 'events.eventRegistration.view', 'members.membership.view', 'system.queue.view', 'certifications.certificationHolding.view', 'certifications.certificationHolding.mine.view', 'access.area.view', 'access.hardware.view', 'system.auditEntry.view', 'system.role.view', 'system.role.mine.view', 'certifications.certification.view', 'events.courseInstructor.view', 'events.course.view', 'events.course.mine.view', 'system.integrationKey.view', 'money.invoice.view', 'money.paymentMethod.view', 'money.paymentMethod.mine.view', 'members.personList.view', 'members.personList.mine.view', 'members.dateOfBirth.view', 'messages.broadcast.view', 'messages.mailingList.view', 'messages.message.view', 'messages.message.mine.view', 'money.accountingExport.view', 'money.billingRun.view', 'money.taxTable.view', 'system.securityEvent.view', 'system.job.view', 'system.pluginFault.view', 'money.billerSwitch.view'),
     DeclareRefusals::using(RefusalCode::ExportPermissionNeeded),
     // A light report's run is done when it is answered; a heavy one's is read later (REP-8).
     AnswerStatus::using(202),
@@ -78,9 +76,9 @@ Route::post('/reportRuns/{reportRunId}/exportPersonalData', [ExportPersonalRepor
     RequireIfMatch::none(NoIfMatch::SafeToRepeat),
 ]);
 
-Route::get('/savedViews', [ListSavedViews::class, '__invoke'])->middleware($ownViews(CheckPermission::byPath(onlyFor: [BuiltInHolder::SignedIn])));
+Route::get('/savedViews', [ListSavedViews::class, '__invoke'])->middleware($ownViews(CheckPermission::byPath(onlyFor: [Relationship::Own], ownRecords: true)));
 Route::post('/savedViews', [CreateSavedView::class, '__invoke'])->middleware([
-    ...$ownViews(CheckPermission::byPath(onlyFor: [BuiltInHolder::SignedIn])),
+    ...$ownViews(CheckPermission::byPath(onlyFor: [Relationship::Own], ownRecords: true)),
     DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::SavedViewNameTaken),
     KeepIdempotency::class,
     // A record made by a person's hand: a repeat without a key would save it twice.

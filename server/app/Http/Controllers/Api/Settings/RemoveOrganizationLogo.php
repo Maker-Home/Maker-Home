@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Http\Controllers\Api\System;
+namespace App\Http\Controllers\Api\Settings;
 
 use App\Services\System\OrganizationLogos;
 use App\Support\Refusal;

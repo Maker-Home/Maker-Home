@@ -18,6 +18,7 @@ use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\FrontendPasskeys\BeginPasskeySetUp;
 use App\Http\Controllers\Api\FrontendPasskeys\RegisterPasskey;
 use App\Http\Controllers\Api\FrontendPasskeys\RemovePasskey;
+use App\Http\Middleware\AlsoAsks;
 use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\ChangesCredentials;
 use App\Http\Middleware\CheckPermission;
@@ -29,7 +30,7 @@ use App\Http\Middleware\RequireIfMatch;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/people/{personId}/passkeySetUps', [BeginPasskeySetUp::class, '__invoke'])->middleware([
-    CheckPermission::byPath(resource: 'signIn', onlyFor: [Relationship::Own]),
+    CheckPermission::byPath(resource: 'signIn', onlyFor: [Relationship::Own]), AlsoAsks::using('system.signIn.pass', 'system.callerAddress.state'),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::Each),
     CheckScope::using(TokenScope::Everything),
@@ -40,7 +41,7 @@ Route::post('/people/{personId}/passkeySetUps', [BeginPasskeySetUp::class, '__in
 // The set-up waiting in the browser, begun with a reauthentication, is the gate; the options' one use is
 // claimed before the passkey is stored, so the operation keeps its own transactions.
 Route::post('/people/{personId}/passkeys', [RegisterPasskey::class, '__invoke'])->middleware([
-    CheckPermission::byPath(resource: 'signIn', onlyFor: [Relationship::Own]),
+    CheckPermission::byPath(resource: 'signIn', onlyFor: [Relationship::Own]), AlsoAsks::using('system.signIn.pass', 'system.callerAddress.state'),
     RateLimit::using(RateLimitClass::SignIn),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -50,7 +51,7 @@ Route::post('/people/{personId}/passkeys', [RegisterPasskey::class, '__invoke'])
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::delete('/people/{personId}/passkeys/{passkeyId}', [RemovePasskey::class, '__invoke'])->middleware([
-    CheckPermission::byPath(resource: 'signIn', onlyFor: [Relationship::Own]),
+    CheckPermission::byPath(resource: 'signIn', onlyFor: [Relationship::Own]), AlsoAsks::using('system.signIn.pass', 'system.callerAddress.state'),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::Each),
     CheckScope::using(TokenScope::Everything),

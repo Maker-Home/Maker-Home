@@ -24,6 +24,7 @@ use App\Http\Controllers\Api\FrontendAuthenticators\ConfirmAuthenticatorSetUp;
 use App\Http\Controllers\Api\FrontendAuthenticators\MakeRecoveryCodes;
 use App\Http\Controllers\Api\FrontendAuthenticators\ReadSecondFactors;
 use App\Http\Controllers\Api\FrontendAuthenticators\RemoveAuthenticator;
+use App\Http\Middleware\AlsoAsks;
 use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\ChangesCredentials;
 use App\Http\Middleware\CheckPermission;
@@ -43,27 +44,27 @@ $own = static fn (RateLimitClass $class, Reauthentication $reauthentication): ar
     CheckScope::using(TokenScope::Everything),
 ];
 
-Route::get('/people/{personId}/secondFactors', [ReadSecondFactors::class, '__invoke'])->middleware($own(RateLimitClass::SignedInMember, Reauthentication::None));
+Route::get('/people/{personId}/secondFactors', [ReadSecondFactors::class, '__invoke'])->middleware([...$own(RateLimitClass::SignedInMember, Reauthentication::None), AlsoAsks::using('system.signIn.pass', 'system.callerAddress.state')]);
 Route::post('/people/{personId}/authenticatorSetUps', [BeginAuthenticatorSetUp::class, '__invoke'])->middleware([
-    ...$own(RateLimitClass::SignedInMember, Reauthentication::Each),
+    ...$own(RateLimitClass::SignedInMember, Reauthentication::Each), AlsoAsks::using('system.signIn.pass', 'system.callerAddress.state'),
     ChangesCredentials::using(CredentialChange::SecondFactor),
     RequireIfMatch::none(NoIfMatch::SafeToRepeat),
 ]);
 // The set-up that waits in this browser is the gate, so no reauthentication is asked again; the code is a guess.
 Route::post('/people/{personId}/authenticators', [ConfirmAuthenticatorSetUp::class, '__invoke'])->middleware([
-    ...$own(RateLimitClass::SignIn, Reauthentication::None),
+    ...$own(RateLimitClass::SignIn, Reauthentication::None), AlsoAsks::using('system.signIn.pass', 'system.callerAddress.state'),
     ChangesCredentials::using(CredentialChange::SecondFactor),
     KeepsOwnTransactions::class,
     AnswerStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::delete('/people/{personId}/authenticators/{authenticatorId}', [RemoveAuthenticator::class, '__invoke'])->middleware([
-    ...$own(RateLimitClass::SignedInMember, Reauthentication::Each),
+    ...$own(RateLimitClass::SignedInMember, Reauthentication::Each), AlsoAsks::using('system.signIn.pass', 'system.callerAddress.state'),
     ChangesCredentials::using(CredentialChange::SecondFactor),
     RequireIfMatch::none(NoIfMatch::SetMember),
 ]);
 Route::post('/people/{personId}/recoveryCodeSets', [MakeRecoveryCodes::class, '__invoke'])->middleware([
-    ...$own(RateLimitClass::SignedInMember, Reauthentication::Each),
+    ...$own(RateLimitClass::SignedInMember, Reauthentication::Each), AlsoAsks::using('system.signIn.pass', 'system.callerAddress.state'),
     ChangesCredentials::using(CredentialChange::SecondFactor),
     DeclareRefusals::using(RefusalCode::NoSecondFactor),
     AnswerStatus::using(201),

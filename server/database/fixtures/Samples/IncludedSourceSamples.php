@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Database\Fixtures\Samples;
 
-use Database\Fixtures\AreaPermissions;
 use App\Contracts\Certifications\HeldCertifications;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\HoldingLimitType;
@@ -25,6 +24,7 @@ use App\Support\Items\ItemChange;
 use App\Support\Permissions\HoldingLimit;
 use App\Support\Permissions\RoleDefinition;
 use App\Support\Refusal;
+use Database\Fixtures\AreaPermissions;
 
 /**
  * The sample units included with a role and with a certification (docs/design.md SVC-11), made at the end

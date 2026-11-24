@@ -63,7 +63,7 @@ Route::get('/recoveryCases', [ListRecoveryCases::class, '__invoke'])->middleware
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::get('/recoveryCases/{recoveryCaseId}/notes', [ListRecoveryCaseNotes::class, '__invoke'])->middleware([
-    CheckPermission::byPath(resource: 'recoveryCase'),
+    CheckPermission::byPath(resource: 'recoveryCase', namingPerson: []),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -80,7 +80,7 @@ Route::post('/recoveryCases/{recoveryCaseId}/notes', [AddRecoveryCaseNote::class
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::get('/recoveryCases/{recoveryCaseId}/messages', [ListRecoveryCaseMessages::class, '__invoke'])->middleware([
-    CheckPermission::byPath(resource: 'recoveryCase'),
+    CheckPermission::byPath(resource: 'recoveryCase', namingPerson: []),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),

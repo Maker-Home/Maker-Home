@@ -23,6 +23,7 @@ use App\Http\Controllers\Api\Announcements\ListAnnouncements;
 use App\Http\Controllers\Api\Announcements\PostAnnouncement;
 use App\Http\Controllers\Api\Announcements\ReadAnnouncement;
 use App\Http\Controllers\Api\Announcements\RetireAnnouncement;
+use App\Http\Middleware\AlsoAsks;
 use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
@@ -48,7 +49,7 @@ $write = [
 ];
 
 Route::get('/announcements', [ListAnnouncements::class, '__invoke'])->middleware([
-    ...$read,
+    ...$read, AlsoAsks::using('messages.broadcast.view'),
     // The scheduled or the ended ones alone are taken only from a caller who reads every broadcast.
     DeclareRefusals::using(RefusalCode::PermissionMissing),
 ]);

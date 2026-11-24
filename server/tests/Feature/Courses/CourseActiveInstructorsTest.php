@@ -125,7 +125,7 @@ final class CourseActiveInstructorsTest extends CoursesTestCase
         $course = $this->courses->forMembers();
         [, $admin] = $this->courseAdmin();
         $added = $this->people->person();
-        $this->callOperationFromRead('PUT', $this->pathOf($course, $added), headers: $admin)->assertStatus(200)->assertJsonPath('active', true);
+        $this->callOperationFromRead('POST', $this->listOf($course), ['personId' => $added->public_id], $admin)->assertStatus(200)->assertJsonPath('active', true);
         $certification = $this->certificationOf($course);
         $granted = $this->people->person();
         $imported = $this->people->person();
@@ -153,7 +153,7 @@ final class CourseActiveInstructorsTest extends CoursesTestCase
         $this->assertFalse($this->isActive($course, $teacher), 'A renewal leaves them as they stand.');
 
         $this->callOperationFromRead('DELETE', $this->pathOf($course, $teacher), headers: $admin)->assertStatus(204);
-        $this->callOperationFromRead('PUT', $this->pathOf($course, $teacher), headers: $admin)->assertStatus(200)->assertJsonPath('active', true);
+        $this->callOperationFromRead('POST', $this->listOf($course), ['personId' => $teacher->public_id], $admin)->assertStatus(200)->assertJsonPath('active', true);
         $this->assertTrue($this->isActive($course, $teacher));
         $this->travelBack();
     }
@@ -252,7 +252,7 @@ final class CourseActiveInstructorsTest extends CoursesTestCase
 
             $this->callOperation('GET', $this->listOf($course), headers: $admin)->assertStatus(200)->assertJsonPath('items.0.active', true);
             $added = $this->people->person();
-            $this->callOperationFromRead('PUT', $this->pathOf($course, $added), headers: $admin)->assertStatus(200)->assertJsonPath('active', true);
+            $this->callOperationFromRead('POST', $this->listOf($course), ['personId' => $added->public_id], $admin)->assertStatus(200)->assertJsonPath('active', true);
             $this->assertTrue($this->app->make(CertificationHoldings::class)->grantFromImport($this->people->person(), $this->certificationOf($course), CarbonImmutable::now()->format('Y-m-d')));
             $this->callOperationFromRead('DELETE', $this->pathOf($course, $added), headers: $admin)->assertStatus(204);
             $this->assertContains($teacher->id, $this->app->make(CourseInstructorList::class)->activeInstructorsOf($course->id), 'Everyone on the list is told.');

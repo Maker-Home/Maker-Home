@@ -17,8 +17,7 @@ final readonly class Role
      * @param  string  $id  The role's id.
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $name  What people call it.
-     * @param  RoleLevels  $levels  Its level in each area.
-     * @param  list<string>  $permissionsApart  The permissions that stand apart from the levels and that this role carries.
+     * @param  list<string>  $permissions  The permissions it holds, each for every record.
      * @param  list<NeededCertification>  $needsCertifications  The certifications it needs, in the order they were made: a holding of it counts only while each counts for its holder (PRM-7). A role that carries the global admin permission keeps working past a lapse.
      * @param  \DateTimeImmutable  $createdAt  When it was made.
      * @param  \DateTimeImmutable  $updatedAt  When it was last changed.
@@ -27,8 +26,7 @@ final readonly class Role
         public string $id,
         public string $etag,
         public string $name,
-        public RoleLevels $levels,
-        public array $permissionsApart,
+        public array $permissions,
         public array $needsCertifications,
         public \DateTimeImmutable $createdAt,
         public \DateTimeImmutable $updatedAt,
@@ -47,8 +45,7 @@ final readonly class Role
             id: Decode::asString(Decode::field($data, 'id')),
             etag: Decode::asString(Decode::field($data, 'etag')),
             name: Decode::asString(Decode::field($data, 'name')),
-            levels: RoleLevels::fromArray(Decode::asObject(Decode::field($data, 'levels'))),
-            permissionsApart: array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList(Decode::field($data, 'permissionsApart'))),
+            permissions: array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList(Decode::field($data, 'permissions'))),
             needsCertifications: array_map(static fn (mixed $item): NeededCertification => NeededCertification::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'needsCertifications'))),
             createdAt: Decode::asMoment(Decode::field($data, 'createdAt')),
             updatedAt: Decode::asMoment(Decode::field($data, 'updatedAt')),
@@ -66,8 +63,7 @@ final readonly class Role
         $fields['id'] = $this->id;
         $fields['etag'] = $this->etag;
         $fields['name'] = $this->name;
-        $fields['levels'] = $this->levels->toArray();
-        $fields['permissionsApart'] = $this->permissionsApart;
+        $fields['permissions'] = $this->permissions;
         $fields['needsCertifications'] = array_map(static fn (NeededCertification $item): array => $item->toArray(), $this->needsCertifications);
         $fields['createdAt'] = Decode::moment($this->createdAt);
         $fields['updatedAt'] = Decode::moment($this->updatedAt);

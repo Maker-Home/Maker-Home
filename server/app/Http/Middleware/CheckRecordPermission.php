@@ -7,19 +7,14 @@ namespace App\Http\Middleware;
 use App\Contracts\CatalogueEntryInPath;
 use App\Contracts\PermissionAnswer;
 use App\Contracts\Permissions\PathPersons;
-use App\Contracts\Permissions\RecordReach;
 use App\Contracts\RateLimits\RefusedPermissions;
 use App\Contracts\ReadByOperationInPath;
-use App\Enums\Catalogue\RefusalCode;
-use App\Enums\Catalogue\Relationship;
-use App\Models\People\Person;
+use App\Services\Permissions\RecordPermissions;
 use App\Support\Api\Caller;
 use App\Support\Api\OperationDeclaration;
 use App\Support\Api\OperationDeclarations;
 use App\Support\Api\RefusalResponse;
 use App\Support\Api\ResolvedPath;
-use App\Support\Api\StandardRefusals;
-use App\Support\Refusal;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Route;
@@ -73,15 +68,13 @@ final readonly class CheckRecordPermission
      * @param  PermissionAnswer  $permissions  The permission function.
      * @param  OperationDeclarations  $operations  Reads the permission the operation declares.
      * @param  RefusedPermissions  $refusals  Counts each refusal as a security event.
-     * @param  PathPersons  $persons  Whose a path's record is, and what powers not live would show.
-     * @param  RecordReach  $reach  Through which relationship a record is reached, for an operation built in for a pair.
+     * @param  RecordPermissions  $records  Asks each record, as it asks a record an operation's body names.
      */
     public function __construct(
         private PermissionAnswer $permissions,
         private OperationDeclarations $operations,
         private RefusedPermissions $refusals,
-        private PathPersons $persons,
-        private RecordReach $reach,
+        private RecordPermissions $records,
     ) {}
 
     /**
@@ -109,82 +102,13 @@ final readonly class CheckRecordPermission
                 }
             }
             foreach ($records as $parameter => $record) {
-                // A person named beside an operation whose own code asks each record is asked only for their name.
-                $answer = $declared->asksEachRecord && $record instanceof Person ? true : $this->answerFor($declared, $caller, (string) $parameter, $record);
-                if ($declared->namesPathPerson) {
-                    $answer = $this->asAboutPerson($declared, $caller, $record, $answer);
-                }
-                if ($answer !== true) {
-                    // A record for a set of people hides nothing: the refusal names its set (R168).
-                    if ($answer->code !== RefusalCode::AudienceExcludes) {
-                        $this->refusals->refusedPermission($caller->logName());
-                    }
-
-                    return new RefusalResponse($answer);
+                $refusal = $this->records->refusalFor($declared, $caller, (string) $parameter, $record);
+                if ($refusal !== null) {
+                    return new RefusalResponse($refusal);
                 }
             }
         }
 
         return $next($request);
-    }
-
-    /**
-     * The permission function's answer for one record of the path, by the operation's every-record key and its
-     * mine twin, either one answering. Where the operation is built in for a caller who stands in a relationship
-     * to each path parameter's record at once (`forEach`), its mine key answers for this record only through the
-     * relationship named for this parameter: a yes by any other is answered as a record that is not there.
-     *
-     * @param  OperationDeclaration  $declared  The operation's declarations.
-     * @param  Caller  $caller  Who is calling.
-     * @param  string  $parameter  The path parameter that named the record.
-     * @param  object  $record  The record.
-     */
-    private function answerFor(OperationDeclaration $declared, Caller $caller, string $parameter, object $record): true|Refusal
-    {
-        $answer = $this->permissions->forRecord($caller, $declared->permissions(), $record);
-        $named = Relationship::tryFrom($declared->builtInForEach[$parameter] ?? '');
-        if ($answer !== true || $named === null) {
-            return $answer;
-        }
-        $mine = $declared->builtInAlone ? $declared->permission : $declared->minePermission();
-        if ($mine === null || (! $declared->builtInAlone && $declared->permission !== null && $this->reach->forRecordUnstamped($caller, $declared->permission, $record) === true)) {
-            return $answer;
-        }
-
-        return in_array($named, $this->reach->reachedThrough($caller, $mine, $record), true) ? $answer : StandardRefusals::notFound();
-    }
-
-    /**
-     * The answer for a record of an operation about the person its path names: not found where the
-     * caller could not be given what the answer needs of the record's person, whether the record was
-     * reached or the second factor is needed.
-     *
-     * @param  OperationDeclaration  $declared  The operation's declarations.
-     * @param  Caller  $caller  Who is calling.
-     * @param  object  $record  The record.
-     * @param  true|Refusal  $answer  The permission function's answer for the record.
-     */
-    private function asAboutPerson(OperationDeclaration $declared, Caller $caller, object $record, true|Refusal $answer): true|Refusal
-    {
-        $lapsed = $answer instanceof Refusal && $answer->code === RefusalCode::SecondFactorNeeded;
-        if ($answer !== true && ! $lapsed) {
-            return $answer;
-        }
-        $person = $this->persons->personOf($record);
-        // A class's roster names each person on it to its instructors (EVT-11), whose names no role need show.
-        if ($person === null || ($declared->permission !== null && $this->persons->teachesClassOf($caller, $declared->permission, $record))) {
-            return $answer;
-        }
-        // The person a record is billed to sees it as their own, whether or not they are related to its person.
-        $payer = $this->persons->payerOf($record);
-        $seenAs = $payer !== null && $caller->personId !== null && $payer->equals($caller->personId) ? $payer : $person;
-        $seen = $lapsed ? $this->persons->visibleClassesWithPowersLive($caller, $seenAs) : $this->permissions->visibleClasses($caller, $seenAs);
-        foreach ($declared->pathPersonClasses as $needed) {
-            if (! in_array($needed, $seen, true)) {
-                return StandardRefusals::notFound();
-            }
-        }
-
-        return $answer;
     }
 }

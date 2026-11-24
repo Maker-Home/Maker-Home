@@ -25,7 +25,7 @@ interface DocumentLocks
      * @param  Document  $document  The document.
      * @param  ?Caller  $caller  Who is calling; null for the system's own act, which nobody's permission bounds.
      * @param  Permission|list<Permission>  $permission  The permission the operation declares, or its every-record key
-     *                                                  and its mine twin, either one answering.
+     *                                                   and its mine twin, either one answering.
      * @return Document|Refusal The locked row; the permission function's refusal where the caller may not write it now.
      */
     public function lockToWrite(Document $document, ?Caller $caller, Permission|array $permission): Document|Refusal;

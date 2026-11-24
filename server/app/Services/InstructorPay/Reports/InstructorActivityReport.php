@@ -173,7 +173,7 @@ final readonly class InstructorActivityReport implements ReportDefinition
     #[\Override]
     public function permissions(): array
     {
-        return [Permission::MoneyInstructorEarningView];
+        return [Permission::MoneyInstructorEarningView, Permission::MoneyInstructorEarningMineView];
     }
 
     /**

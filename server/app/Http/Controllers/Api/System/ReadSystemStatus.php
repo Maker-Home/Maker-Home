@@ -76,7 +76,7 @@ final readonly class ReadSystemStatus
         $applied = $this->migrations->applied();
         $watch = $this->health->watch($now);
         $plugins = null;
-        if ($this->permissions->holdsForEveryRecord(Caller::of($request), Permission::SystemPluginSettingView) === true) {
+        if ($this->permissions->holdsForEveryRecord(Caller::of($request), Permission::SystemPluginFaultView) === true) {
             $plugins = new PluginsStatus(count($this->plugins->plugins()), count($this->plugins->settings()));
         }
 

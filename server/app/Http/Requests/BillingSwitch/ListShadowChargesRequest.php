@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Http\Requests\ShadowBilling;
+namespace App\Http\Requests\BillingSwitch;
 
 use App\Enums\ShadowBilling\ShadowChargeDifference;
 use App\Http\Requests\ApiRequest;

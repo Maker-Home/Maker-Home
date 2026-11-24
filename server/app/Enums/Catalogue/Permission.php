@@ -92,11 +92,11 @@ enum Permission: string
     /** View hardware. */
     case AccessHardwareView = 'access.hardware.view';
 
-    /** Upload a software release. */
-    case AccessHardwareReleaseCreate = 'access.hardwareRelease.create';
-
     /** Delete hardware releases. */
     case AccessHardwareReleaseDelete = 'access.hardwareRelease.delete';
+
+    /** Upload a software release. */
+    case AccessHardwareReleaseEdit = 'access.hardwareRelease.edit';
 
     /** View hardware releases. */
     case AccessHardwareReleaseView = 'access.hardwareRelease.view';
@@ -750,6 +750,9 @@ enum Permission: string
     case MembersPersonPhotoView = 'members.personPhoto.view';
 
     /** View one person's referrals. */
+    case MembersPersonReferralMineView = 'members.personReferral.mine.view';
+
+    /** View one person's referrals. */
     case MembersPersonReferralView = 'members.personReferral.view';
 
     /** Revoke personal tokens. */
@@ -820,6 +823,9 @@ enum Permission: string
 
     /** Get a person's referral code. */
     case MembersReferralCodeEdit = 'members.referralCode.edit';
+
+    /** Get a person's referral code. */
+    case MembersReferralCodeMineEdit = 'members.referralCode.mine.edit';
 
     /** Reset a person's second factor. */
     case MembersSecondFactorReset = 'members.secondFactor.reset';
@@ -1494,7 +1500,7 @@ enum Permission: string
     public const array NOT_RESOURCE_AND_ACTION = ['system.globalAdmin', 'system.callerAddress.state', 'system.signIn.pass'];
 
     /** The every-record keys good standing gives, beside a role or alone (DIR-2, CERT-10). */
-    public const array HELD_IN_GOOD_STANDING = ['access.tool.view', 'members.personReferral.view', 'members.referralCode.edit', 'members.websiteDirectory.view'];
+    public const array HELD_IN_GOOD_STANDING = ['access.tool.view', 'members.websiteDirectory.view'];
 
     /** The key given only within a limit, which held for every record gives nothing (PRM-5, EVT-1). */
     public const string GIVEN_ONLY_WITHIN_LIMIT = 'members.courseField.edit';
@@ -1671,7 +1677,7 @@ enum Permission: string
             self::EventsClassRequestMineEdit => ['own'],
             self::EventsClassRequestMineView => ['own'],
             self::EventsClassSchedulingMineView => ['own'],
-            self::EventsCourseMineView => ['signedIn'],
+            self::EventsCourseMineView => ['audience'],
             self::EventsCourseInstructorMineEdit => [['forEach' => ['courseId' => 'courseInstructor', 'personId' => 'own']]],
             self::EventsCourseTextMineEdit => ['courseInstructor'],
             self::EventsDemandMineView => ['courseInstructor'],
@@ -1719,7 +1725,7 @@ enum Permission: string
             self::MembersItemWaitlistEntryMineDelete => ['own', 'payer'],
             self::MembersItemWaitlistEntryMineView => ['householdAdult', 'own', 'payer'],
             self::MembersJoiningMineCreate => ['own', 'scopeSubject'],
-            self::MembersLinkSessionMineDelete => ['signedIn'],
+            self::MembersLinkSessionMineDelete => ['scopeSubject'],
             self::MembersMembershipMineCancel => ['own', 'payer'],
             self::MembersMembershipMineReactivate => ['own', 'payer'],
             self::MembersMembershipMineView => ['householdAdult', 'own', 'payer'],
@@ -1736,31 +1742,33 @@ enum Permission: string
             self::MembersPersonMineEdit => ['guardian', 'own'],
             self::MembersPersonMineSendEmailConfirmationLink => ['guardian', 'own'],
             self::MembersPersonMineView => ['guardian', 'householdAdult', 'own', 'payer', 'student'],
-            self::MembersPersonListMineView => ['signedIn'],
+            self::MembersPersonListMineView => ['student'],
             self::MembersPersonPhotoMineView => ['guardian', 'own', 'student'],
+            self::MembersPersonReferralMineView => ['goodStanding'],
             self::MembersPersonalTokenMineCreate => ['own'],
             self::MembersPersonalTokenMineDelete => ['own'],
             self::MembersPersonalTokenMineView => ['own'],
             self::MembersPrivatePhotoMineView => ['own', 'student'],
             self::MembersRecurringItemMineEnd => ['own', 'payer', 'scopeSubject'],
             self::MembersRecurringItemMinePreviewTake => ['own', 'payer', 'scopeSubject'],
-            self::MembersRecurringItemMineRenew => ['own', 'payer', 'scopeSubject'],
+            self::MembersRecurringItemMineRenew => ['own', 'payer'],
             self::MembersRecurringItemMineTake => ['own', 'payer', 'scopeSubject'],
             self::MembersRecurringItemMineView => ['householdAdult', 'own', 'payer', 'scopeSubject'],
+            self::MembersReferralCodeMineEdit => ['goodStanding'],
             self::MembersSignInMineCreate => ['own'],
             self::MembersSignInMineDelete => ['own'],
             self::MembersSignInMineEdit => ['own'],
-            self::MembersSignInMineRequestReauthentication => ['signedIn'],
+            self::MembersSignInMineRequestReauthentication => ['own'],
             self::MembersSignInMineView => ['own'],
             self::MembersSignInSessionMineDelete => ['own'],
             self::MembersSignInSessionMineView => ['own'],
             self::MembersWebsiteDirectoryView => ['goodStanding'],
             self::MembersWebsiteDirectoryListingMineEdit => ['own'],
             self::MembersWebsiteDirectoryListingMineView => ['own'],
-            self::MessagesAddressSubscriptionMineConfirm => ['own', 'signedIn'],
-            self::MessagesAddressSubscriptionMineEdit => ['own', 'signedIn'],
-            self::MessagesAddressSubscriptionMineView => ['own', 'signedIn'],
-            self::MessagesDocumentMineDelete => ['agreementManager', 'certificationSteward'],
+            self::MessagesAddressSubscriptionMineConfirm => ['own', 'scopeSubject'],
+            self::MessagesAddressSubscriptionMineEdit => ['own', 'scopeSubject'],
+            self::MessagesAddressSubscriptionMineView => ['own', 'scopeSubject'],
+            self::MessagesDocumentMineDelete => ['agreementManager'],
             self::MessagesDocumentMineEdit => ['agreementManager', 'certificationSteward'],
             self::MessagesDocumentMineView => ['audience'],
             self::MessagesDocumentVersionMineCreate => ['agreementManager', 'certificationSteward'],
@@ -1776,7 +1784,7 @@ enum Permission: string
             self::MessagesTextConsentMineView => ['own'],
             self::MoneyAccountMineView => ['householdAdult', 'own', 'payer'],
             self::MoneyChargeMineView => ['householdAdult', 'own', 'payer'],
-            self::MoneyCheckoutMineCreate => ['own', 'signedIn'],
+            self::MoneyCheckoutMineCreate => ['own', 'scopeSubject'],
             self::MoneyInstructorEarningMineView => ['own'],
             self::MoneyInstructorPaymentMineView => ['own'],
             self::MoneyInvoiceMinePay => ['own', 'scopeSubject'],
@@ -1789,16 +1797,16 @@ enum Permission: string
             self::MoneyPaymentMethodMineView => ['householdAdult', 'own', 'payer'],
             self::MoneyRecoveryCaseMineView => ['householdAdult', 'own', 'payer', 'scopeSubject'],
             self::MoneyRefundOrderMineView => ['householdAdult', 'own', 'payer'],
-            self::ReportsSavedViewMineCreate => ['signedIn'],
+            self::ReportsSavedViewMineCreate => ['own'],
             self::ReportsSavedViewMineDelete => ['own'],
             self::ReportsSavedViewMineEdit => ['own'],
-            self::ReportsSavedViewMineView => ['signedIn'],
+            self::ReportsSavedViewMineView => ['own'],
             self::SystemQueueItemMineEdit => ['queueRole'],
             self::SystemQueueItemMineRelease => ['queueRole'],
             self::SystemQueueItemMineTake => ['queueRole'],
-            self::SystemQueueItemMineView => ['signedIn'],
+            self::SystemQueueItemMineView => ['queueRole'],
             self::SystemRoleMineView => ['own'],
-            self::SystemSearchMineView => ['signedIn'],
+            self::SystemSearchMineView => ['own'],
             default => [],
         };
     }

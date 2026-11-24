@@ -29,7 +29,7 @@ use Illuminate\Support\Facades\Route;
 // An instructor presses for themselves alone, through the relationship over the class, while their second
 // factor is live; no role gives it, and the moment is the server's own. The path's person is the caller.
 $pressing = [
-    CheckPermission::byPath(onlyForEach: ['meetingId' => Relationship::Instructor, 'personId' => Relationship::Own]),
+    CheckPermission::byPath(onlyForEach: ['meetingId' => Relationship::Instructor, 'personId' => Relationship::Own], namingPerson: []),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),

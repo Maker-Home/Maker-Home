@@ -12,12 +12,16 @@ use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
+use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\Settings\ChangeSetting;
 use App\Http\Controllers\Api\Settings\ClearSetting;
 use App\Http\Controllers\Api\Settings\ListSettings;
 use App\Http\Controllers\Api\Settings\ReadPaymentSettings;
 use App\Http\Controllers\Api\Settings\ReadSetting;
+use App\Http\Controllers\Api\Settings\RemoveOrganizationLogo;
+use App\Http\Controllers\Api\Settings\SetOrganizationLogo;
 use App\Http\Controllers\Api\Settings\SetSetting;
+use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
@@ -68,4 +72,24 @@ Route::get('/paymentSettings', [ReadPaymentSettings::class, '__invoke'])->middle
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
+]);
+// The organization's one logo (OPS-9, SEC-17): set in place of the one it had, or removed, by whoever
+// changes the settings. A PUT of a whole file in place of a whole file, so no idempotency key and no tag:
+// the same logo sent twice leaves one.
+Route::put('/organization/logo', [SetOrganizationLogo::class, '__invoke'])->middleware([
+    CheckPermission::byPath(resource: 'setting'),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::FileRefused, RefusalCode::Unavailable),
+    RequireIfMatch::none(NoIfMatch::NamesNoRecord),
+]);
+Route::delete('/organization/logo', [RemoveOrganizationLogo::class, '__invoke'])->middleware([
+    CheckPermission::byPath(resource: 'setting'),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::NotFound, RefusalCode::Unavailable),
+    AnswerStatus::using(204),
+    RequireIfMatch::none(NoIfMatch::NamesNoRecord),
 ]);

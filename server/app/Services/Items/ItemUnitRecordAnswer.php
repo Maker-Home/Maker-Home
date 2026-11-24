@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Items;
 
 use App\Contracts\PathRecordAnswer;
-use App\Http\Controllers\Api\RecurringItems\ReadItemUnit;
+use App\Http\Controllers\Api\Items\ReadItemUnit;
 use App\Http\Resources\RecurringItems\ItemUnitHolding;
 use App\Models\Items\Item;
 use App\Models\Items\ItemUnit;

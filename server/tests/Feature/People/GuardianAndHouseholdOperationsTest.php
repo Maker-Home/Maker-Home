@@ -24,10 +24,11 @@ final class GuardianAndHouseholdOperationsTest extends PeopleOperationsTestCase
         $guardian = $this->person(40);
         $minor = $this->person(9);
         $path = '/api/v1/people/'.$minor->public_id.'/guardians/'.$guardian->public_id;
+        $add = '/api/v1/people/'.$minor->public_id.'/guardians';
         $guardianships = $this->app->make(Guardianships::class);
 
-        $this->callOperation('PUT', $path, headers: $as)->assertStatus(204);
-        $this->callOperation('PUT', $path, headers: $as)->assertStatus(204);
+        $this->callOperation('POST', $add, ['guardianPersonId' => $guardian->public_id], $as)->assertStatus(204);
+        $this->callOperation('POST', $add, ['guardianPersonId' => $guardian->public_id], $as)->assertStatus(204);
         $this->assertSame([$guardian->id], array_map(static fn (Person $one): int => $one->id, $guardianships->guardiansOf($minor)));
 
         $this->callOperation('DELETE', $path, headers: $as)->assertStatus(204);
@@ -42,11 +43,11 @@ final class GuardianAndHouseholdOperationsTest extends PeopleOperationsTestCase
         $teen = $this->person(16);
         $minor = $this->person(9);
 
-        $this->callOperation('PUT', '/api/v1/people/'.$minor->public_id.'/guardians/'.$minor->public_id, headers: $as)->assertStatus(422)->assertJsonPath('error.code', 'sameRecord');
-        $this->callOperation('PUT', '/api/v1/people/'.$minor->public_id.'/guardians/'.$teen->public_id, headers: $as)->assertStatus(422)->assertJsonPath('error.code', 'guardianNotAdult');
-        $this->callOperation('PUT', '/api/v1/people/'.$adult->public_id.'/guardians/'.$this->person(50)->public_id, headers: $as)->assertStatus(422)->assertJsonPath('error.code', 'notUnder18');
-        $this->callOperation('PUT', '/api/v1/people/'.$minor->public_id.'/guardians/'.$this->unknownId(), headers: $as)->assertStatus(404);
-        $this->callOperation('PUT', '/api/v1/people/'.$minor->public_id.'/guardians/'.$adult->public_id.'?since=now', headers: $as)->assertStatus(400);
+        $this->callOperation('POST', '/api/v1/people/'.$minor->public_id.'/guardians', ['guardianPersonId' => $minor->public_id], $as)->assertStatus(422)->assertJsonPath('error.code', 'sameRecord');
+        $this->callOperation('POST', '/api/v1/people/'.$minor->public_id.'/guardians', ['guardianPersonId' => $teen->public_id], $as)->assertStatus(422)->assertJsonPath('error.code', 'guardianNotAdult');
+        $this->callOperation('POST', '/api/v1/people/'.$adult->public_id.'/guardians', ['guardianPersonId' => $this->person(50)->public_id], $as)->assertStatus(422)->assertJsonPath('error.code', 'notUnder18');
+        $this->callOperation('POST', '/api/v1/people/'.$minor->public_id.'/guardians', ['guardianPersonId' => (string) $this->unknownId()], $as)->assertStatus(404);
+        $this->callOperation('POST', '/api/v1/people/'.$minor->public_id.'/guardians?since=now', ['guardianPersonId' => $adult->public_id], $as)->assertStatus(400);
 
         $this->assertSame([], $this->app->make(Guardianships::class)->guardiansOf($minor));
     }
@@ -57,11 +58,12 @@ final class GuardianAndHouseholdOperationsTest extends PeopleOperationsTestCase
         $as = $this->signedIn($guardian);
         $other = $this->person(41);
 
-        foreach (['PUT', 'DELETE'] as $method) {
-            $child = $this->callOperation($method, '/api/v1/people/'.$minor->public_id.'/guardians/'.$other->public_id, headers: $as)->assertStatus(403);
-            $missing = $this->callOperation($method, '/api/v1/people/'.$this->unknownId().'/guardians/'.$other->public_id, headers: $as)->assertStatus(403);
-            $this->assertSame($missing->json(), $child->json());
-        }
+        $child = $this->callOperation('POST', '/api/v1/people/'.$minor->public_id.'/guardians', ['guardianPersonId' => $other->public_id], $as)->assertStatus(403);
+        $missing = $this->callOperation('POST', '/api/v1/people/'.$this->unknownId().'/guardians', ['guardianPersonId' => $other->public_id], $as)->assertStatus(403);
+        $this->assertSame($missing->json(), $child->json());
+        $child = $this->callOperation('DELETE', '/api/v1/people/'.$minor->public_id.'/guardians/'.$other->public_id, headers: $as)->assertStatus(403);
+        $missing = $this->callOperation('DELETE', '/api/v1/people/'.$this->unknownId().'/guardians/'.$other->public_id, headers: $as)->assertStatus(403);
+        $this->assertSame($missing->json(), $child->json());
     }
 
     public function test_every_person_on_a_household_s_account_reads_it(): void

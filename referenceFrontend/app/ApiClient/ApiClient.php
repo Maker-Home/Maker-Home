@@ -20,28 +20,9 @@ final readonly class ApiClient
     public function __construct(private ApiTransport $transport) {}
 
     /**
-     * Read one household.
-     *
-     * `GET /api/v1/households/{householdId}`, permission members.membership.view.
-     *
-     * @param  string  $householdId  The household's id.
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function readHousehold(string $householdId): Household|Refusal
-    {
-        $response = $this->transport->send('GET', strtr('/api/v1/households/{householdId}', ['{householdId}' => rawurlencode((string) $householdId)]), [], null, []);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return Household::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
      * List and search the people on record.
      *
-     * `GET /api/v1/people`, permission members.person.list.
+     * `GET /api/v1/people`, permission members.personList.view.
      *
      * @param  string|null  $search  Words to find in the display name, and in the legal name or the email address for a caller who sees those of everyone.
      * @param  Standing|null  $standing  Only people with a membership of this standing.
@@ -140,7 +121,7 @@ final readonly class ApiClient
     /**
      * Find a person by a scan of their badge, called by the onboarding tool when an admin scans the badge a new member shows on their phone.
      *
-     * `POST /api/v1/people/identifications`, permission members.person.list.
+     * `POST /api/v1/people/identify`, permission members.person.identify.
      *
      * @param  IdentifyPersonRequest  $body  What the operation takes.
      *
@@ -148,7 +129,7 @@ final readonly class ApiClient
      */
     public function identifyPerson(#[\SensitiveParameter] IdentifyPersonRequest $body): Person|Refusal
     {
-        $response = $this->transport->send('POST', '/api/v1/people/identifications', [], $body->toArray(), []);
+        $response = $this->transport->send('POST', '/api/v1/people/identify', [], $body->toArray(), []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -187,7 +168,7 @@ final readonly class ApiClient
     /**
      * Change a person's names, contact details and emergency contact.
      *
-     * `PATCH /api/v1/people/{personId}`, permission members.person.update.
+     * `PATCH /api/v1/people/{personId}`, permission members.person.edit.
      *
      * @param  string  $personId  The person's id.
      * @param  ChangePersonRequest  $body  What the operation takes.
@@ -210,7 +191,7 @@ final readonly class ApiClient
     /**
      * Set a student's fields through their course.
      *
-     * `PATCH /api/v1/people/{personId}/courseFields`, permission members.courseField.set.
+     * `PATCH /api/v1/people/{personId}/courseFields`, permission members.courseField.edit.
      *
      * @param  string  $personId  The person's id.
      * @param  SetPersonCourseFieldsRequest  $body  What the operation takes.
@@ -233,7 +214,7 @@ final readonly class ApiClient
     /**
      * Correct or remove a person's date of birth.
      *
-     * `PUT /api/v1/people/{personId}/dateOfBirth`, permission members.person.correct.
+     * `PUT /api/v1/people/{personId}/dateOfBirth`, permission members.dateOfBirth.edit.
      *
      * @param  string  $personId  The person's id.
      * @param  ChangePersonDateOfBirthRequest  $body  What the operation takes.
@@ -254,42 +235,23 @@ final readonly class ApiClient
     }
 
     /**
-     * Ask again for the link that confirms the address a person's messages go to.
+     * Put a guardian on a person's record.
      *
-     * `POST /api/v1/people/{personId}/emailConfirmationLinks`, permission members.person.update.
+     * `POST /api/v1/people/{personId}/guardians`, permission members.guardian.create.
      *
      * @param  string  $personId  The person's id.
+     * @param  AddGuardianRequest  $body  What the operation takes.
      * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function sendEmailConfirmationLink(string $personId, ?string $idempotencyKey = null): true|Refusal
+    public function addGuardian(string $personId, AddGuardianRequest $body, ?string $idempotencyKey = null): true|Refusal
     {
         $headers = [];
         if ($idempotencyKey !== null) {
             $headers['Idempotency-Key'] = $idempotencyKey;
         }
-        $response = $this->transport->send('POST', strtr('/api/v1/people/{personId}/emailConfirmationLinks', ['{personId}' => rawurlencode((string) $personId)]), [], null, $headers);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return true;
-    }
-
-    /**
-     * Put a guardian on a person's record.
-     *
-     * `PUT /api/v1/people/{personId}/guardians/{guardianPersonId}`, permission members.guardian.manage.
-     *
-     * @param  string  $personId  The person's id.
-     * @param  string  $guardianPersonId  The guardian person's id.
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function addGuardian(string $personId, string $guardianPersonId): true|Refusal
-    {
-        $response = $this->transport->send('PUT', strtr('/api/v1/people/{personId}/guardians/{guardianPersonId}', ['{personId}' => rawurlencode((string) $personId), '{guardianPersonId}' => rawurlencode((string) $guardianPersonId)]), [], null, []);
+        $response = $this->transport->send('POST', strtr('/api/v1/people/{personId}/guardians', ['{personId}' => rawurlencode((string) $personId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -300,7 +262,7 @@ final readonly class ApiClient
     /**
      * Take a guardian off a person's record.
      *
-     * `DELETE /api/v1/people/{personId}/guardians/{guardianPersonId}`, permission members.guardian.manage.
+     * `DELETE /api/v1/people/{personId}/guardians/{guardianPersonId}`, permission members.guardian.delete.
      *
      * @param  string  $personId  The person's id.
      * @param  string  $guardianPersonId  The guardian person's id.
@@ -320,7 +282,7 @@ final readonly class ApiClient
     /**
      * Bring one person up to date from the import source they came from.
      *
-     * `POST /api/v1/people/{personId}/importRefreshes`, permission members.person.refresh.
+     * `POST /api/v1/people/{personId}/importRefreshes`, permission members.importRefresh.create.
      *
      * @param  string  $personId  The person's id.
      *
@@ -339,7 +301,7 @@ final readonly class ApiClient
     /**
      * Read a run that brought one person up to date, under the permission that starts one, so whoever asked for a refresh can see whether it finished or failed, and why.
      *
-     * `GET /api/v1/people/{personId}/importRefreshes/{importRunId}`, permission members.person.refresh.
+     * `GET /api/v1/people/{personId}/importRefreshes/{importRunId}`, permission members.importRefresh.view.
      *
      * @param  string  $personId  The person's id.
      * @param  string  $importRunId  The import run's id.
@@ -359,7 +321,7 @@ final readonly class ApiClient
     /**
      * Set a person's legal name.
      *
-     * `PUT /api/v1/people/{personId}/legalName`, permission members.person.correct.
+     * `PUT /api/v1/people/{personId}/legalName`, permission members.legalName.edit.
      *
      * @param  string  $personId  The person's id.
      * @param  SetPersonLegalNameRequest  $body  What the operation takes.
@@ -382,7 +344,7 @@ final readonly class ApiClient
     /**
      * Merge two records where neither has a sign-in.
      *
-     * `POST /api/v1/people/{personId}/merges`, permission members.person.merge.
+     * `POST /api/v1/people/{personId}/merge`, permission members.person.merge.
      *
      * @param  string  $personId  The person's id.
      * @param  MergePeopleRequest  $body  What the operation takes.
@@ -394,7 +356,30 @@ final readonly class ApiClient
     {
         $headers = [];
         $headers['If-Match'] = $ifMatch;
-        $response = $this->transport->send('POST', strtr('/api/v1/people/{personId}/merges', ['{personId}' => rawurlencode((string) $personId)]), [], $body->toArray(), $headers);
+        $response = $this->transport->send('POST', strtr('/api/v1/people/{personId}/merge', ['{personId}' => rawurlencode((string) $personId)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Person::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Merge two records where either has a sign-in.
+     *
+     * `POST /api/v1/people/{personId}/mergeWithSignIn`, permission members.person.mergeWithSignIn.
+     *
+     * @param  string  $personId  The person's id.
+     * @param  MergePeopleWithSignInRequest  $body  What the operation takes.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function mergePeopleWithSignIn(string $personId, MergePeopleWithSignInRequest $body, string $ifMatch): Person|Refusal
+    {
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('POST', strtr('/api/v1/people/{personId}/mergeWithSignIn', ['{personId}' => rawurlencode((string) $personId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -405,7 +390,7 @@ final readonly class ApiClient
     /**
      * Read where a person stands in a list of people.
      *
-     * `GET /api/v1/people/{personId}/neighbors`, permission members.person.list.
+     * `GET /api/v1/people/{personId}/neighbors`, permission members.personList.view.
      *
      * @param  string  $personId  The person's id.
      * @param  string|null  $search  Words to find in the display name, and in the legal name or the email address for a caller who sees those of everyone.
@@ -473,7 +458,7 @@ final readonly class ApiClient
     /**
      * Read a person's photo, as the file.
      *
-     * `GET /api/v1/people/{personId}/photo`, permission members.person.view.
+     * `GET /api/v1/people/{personId}/photo`, permission members.personPhoto.view.
      *
      * @param  string  $personId  The person's id.
      *
@@ -492,7 +477,7 @@ final readonly class ApiClient
     /**
      * Keep a person's photo, in place of the one they had.
      *
-     * `PUT /api/v1/people/{personId}/photo`, permission members.person.update.
+     * `PUT /api/v1/people/{personId}/photo`, permission members.person.edit.
      *
      * @param  string  $personId  The person's id.
      * @param  string  $file  The file's bytes, sent as they are.
@@ -516,7 +501,7 @@ final readonly class ApiClient
     /**
      * Remove a person's photo.
      *
-     * `DELETE /api/v1/people/{personId}/photo`, permission members.person.update.
+     * `DELETE /api/v1/people/{personId}/photo`, permission members.person.edit.
      *
      * @param  string  $personId  The person's id.
      * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
@@ -538,7 +523,7 @@ final readonly class ApiClient
     /**
      * List the people a person looks like.
      *
-     * `GET /api/v1/people/{personId}/possibleDuplicates`, permission members.person.list.
+     * `GET /api/v1/people/{personId}/possibleDuplicates`, permission members.personList.view.
      *
      * @param  string  $personId  The person's id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
@@ -566,7 +551,7 @@ final readonly class ApiClient
     /**
      * Read a person's private photo, as the file.
      *
-     * `GET /api/v1/people/{personId}/privatePhoto`, permission members.person.view.
+     * `GET /api/v1/people/{personId}/privatePhoto`, permission members.privatePhoto.view.
      *
      * @param  string  $personId  The person's id.
      *
@@ -585,7 +570,7 @@ final readonly class ApiClient
     /**
      * Keep a person's private photo, in place of the one they had.
      *
-     * `PUT /api/v1/people/{personId}/privatePhoto`, permission members.privatePhoto.set.
+     * `PUT /api/v1/people/{personId}/privatePhoto`, permission members.privatePhoto.edit.
      *
      * @param  string  $personId  The person's id.
      * @param  string  $file  The file's bytes, sent as they are.
@@ -609,7 +594,7 @@ final readonly class ApiClient
     /**
      * Set or clear some of a person's values of the fields the organization defines.
      *
-     * `PUT /api/v1/people/{personId}/profileFields`, permission members.person.update.
+     * `PUT /api/v1/people/{personId}/profileFields`, permission members.person.edit.
      *
      * @param  string  $personId  The person's id.
      * @param  SetPersonProfileFieldsRequest  $body  What the operation takes.
@@ -622,6 +607,28 @@ final readonly class ApiClient
         $headers = [];
         $headers['If-Match'] = $ifMatch;
         $response = $this->transport->send('PUT', strtr('/api/v1/people/{personId}/profileFields', ['{personId}' => rawurlencode((string) $personId)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Person::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Reinstate a suspended person.
+     *
+     * `POST /api/v1/people/{personId}/reinstate`, permission members.person.reinstate.
+     *
+     * @param  string  $personId  The person's id.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function reinstatePerson(string $personId, string $ifMatch): Person|Refusal
+    {
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('POST', strtr('/api/v1/people/{personId}/reinstate', ['{personId}' => rawurlencode((string) $personId)]), [], null, $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -658,32 +665,33 @@ final readonly class ApiClient
     }
 
     /**
-     * Merge two records where either has a sign-in.
+     * Ask again for the link that confirms the address a person's messages go to.
      *
-     * `POST /api/v1/people/{personId}/signInMerges`, permission members.person.mergeWithSignIn.
+     * `POST /api/v1/people/{personId}/sendEmailConfirmationLink`, permission members.person.sendEmailConfirmationLink.
      *
      * @param  string  $personId  The person's id.
-     * @param  MergePeopleWithSignInRequest  $body  What the operation takes.
-     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
+     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function mergePeopleWithSignIn(string $personId, MergePeopleWithSignInRequest $body, string $ifMatch): Person|Refusal
+    public function sendEmailConfirmationLink(string $personId, ?string $idempotencyKey = null): true|Refusal
     {
         $headers = [];
-        $headers['If-Match'] = $ifMatch;
-        $response = $this->transport->send('POST', strtr('/api/v1/people/{personId}/signInMerges', ['{personId}' => rawurlencode((string) $personId)]), [], $body->toArray(), $headers);
+        if ($idempotencyKey !== null) {
+            $headers['Idempotency-Key'] = $idempotencyKey;
+        }
+        $response = $this->transport->send('POST', strtr('/api/v1/people/{personId}/sendEmailConfirmationLink', ['{personId}' => rawurlencode((string) $personId)]), [], null, $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
 
-        return Person::fromArray(Decode::asObject($response->object()));
+        return true;
     }
 
     /**
      * Suspend a person, at once and with a reason.
      *
-     * `PUT /api/v1/people/{personId}/suspension`, permission members.person.suspend.
+     * `POST /api/v1/people/{personId}/suspend`, permission members.person.suspend.
      *
      * @param  string  $personId  The person's id.
      * @param  SuspendPersonRequest  $body  What the operation takes.
@@ -695,29 +703,7 @@ final readonly class ApiClient
     {
         $headers = [];
         $headers['If-Match'] = $ifMatch;
-        $response = $this->transport->send('PUT', strtr('/api/v1/people/{personId}/suspension', ['{personId}' => rawurlencode((string) $personId)]), [], $body->toArray(), $headers);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return Person::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
-     * Reinstate a suspended person.
-     *
-     * `DELETE /api/v1/people/{personId}/suspension`, permission members.person.suspend.
-     *
-     * @param  string  $personId  The person's id.
-     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function reinstatePerson(string $personId, string $ifMatch): Person|Refusal
-    {
-        $headers = [];
-        $headers['If-Match'] = $ifMatch;
-        $response = $this->transport->send('DELETE', strtr('/api/v1/people/{personId}/suspension', ['{personId}' => rawurlencode((string) $personId)]), [], null, $headers);
+        $response = $this->transport->send('POST', strtr('/api/v1/people/{personId}/suspend', ['{personId}' => rawurlencode((string) $personId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -755,7 +741,7 @@ final readonly class ApiClient
     /**
      * Make a field the organization defines for people's profiles, with who sees a person's value of it and whether a member may show their value in the website directory.
      *
-     * `POST /api/v1/profileFields`, permission members.profileField.manage.
+     * `POST /api/v1/profileFields`, permission members.profileField.create.
      *
      * @param  CreateProfileFieldRequest  $body  What the operation takes.
      * @param  string  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space, new for each new request and the same for a repeat of one. The operation is refused without it, so that a repeat does it once, and a repeat with the same value is answered with the first result (API-4).
@@ -777,7 +763,7 @@ final readonly class ApiClient
     /**
      * Change a field the organization defines.
      *
-     * `PATCH /api/v1/profileFields/{profileFieldKey}`, permission members.profileField.manage.
+     * `PATCH /api/v1/profileFields/{profileFieldKey}`, permission members.profileField.edit.
      *
      * @param  string  $profileFieldKey  The key of a field in use.
      * @param  ChangeProfileFieldRequest  $body  What the operation takes.
@@ -800,7 +786,7 @@ final readonly class ApiClient
     /**
      * Retire a field the organization defines.
      *
-     * `DELETE /api/v1/profileFields/{profileFieldKey}`, permission members.profileField.manage.
+     * `DELETE /api/v1/profileFields/{profileFieldKey}`, permission members.profileField.delete.
      *
      * @param  string  $profileFieldKey  The key of a field in use.
      * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
@@ -850,7 +836,7 @@ final readonly class ApiClient
     /**
      * Record an identity check.
      *
-     * `POST /api/v1/people/{personId}/identityChecks`, permission members.identityCheck.record.
+     * `POST /api/v1/people/{personId}/identityChecks`, permission members.identityCheck.create.
      *
      * @param  string  $personId  The person's id.
      * @param  RecordIdentityCheckRequest  $body  What the operation takes.
@@ -875,7 +861,7 @@ final readonly class ApiClient
     /**
      * Take back free months given to a membership.
      *
-     * `DELETE /api/v1/freeMonthGrants/{freeMonthGrantId}`, permission members.membership.assign.
+     * `DELETE /api/v1/freeMonthGrants/{freeMonthGrantId}`, permission members.freeMonthGrant.delete.
      *
      * @param  string  $freeMonthGrantId  The free month grant's id.
      * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
@@ -895,9 +881,28 @@ final readonly class ApiClient
     }
 
     /**
+     * Read one household.
+     *
+     * `GET /api/v1/households/{householdId}`, permission members.membership.view.
+     *
+     * @param  string  $householdId  The household's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readHousehold(string $householdId): Household|Refusal
+    {
+        $response = $this->transport->send('GET', strtr('/api/v1/households/{householdId}', ['{householdId}' => rawurlencode((string) $householdId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Household::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * Read an invitation to take a place on a plan.
      *
-     * `GET /api/v1/membershipInvitations/{membershipInvitationId}`, permission members.membershipInvitation.respond.
+     * `GET /api/v1/membershipInvitations/{membershipInvitationId}`, public.
      *
      * @param  string  $membershipInvitationId  The membership invitation's id.
      *
@@ -916,7 +921,7 @@ final readonly class ApiClient
     /**
      * Cancel an invitation to take a place on a plan.
      *
-     * `DELETE /api/v1/membershipInvitations/{membershipInvitationId}`, permission members.household.manage.
+     * `DELETE /api/v1/membershipInvitations/{membershipInvitationId}`, permission members.membershipInvitation.delete.
      *
      * @param  string  $membershipInvitationId  The membership invitation's id.
      * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
@@ -936,21 +941,43 @@ final readonly class ApiClient
     }
 
     /**
-     * Accept or decline an invitation to take a place on a plan.
+     * Accept an invitation to take a place on a plan, `POST /membershipInvitations/{membershipInvitationId}/accept`.
      *
-     * `PUT /api/v1/membershipInvitations/{membershipInvitationId}/response`, permission members.membershipInvitation.respond.
+     * `POST /api/v1/membershipInvitations/{membershipInvitationId}/accept`, public.
      *
      * @param  string  $membershipInvitationId  The membership invitation's id.
-     * @param  SetMembershipInvitationResponseRequest  $body  What the operation takes.
+     * @param  AcceptMembershipInvitationRequest  $body  What the operation takes.
      * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function setMembershipInvitationResponse(string $membershipInvitationId, SetMembershipInvitationResponseRequest $body, string $ifMatch): MembershipInvitation|Refusal
+    public function acceptMembershipInvitation(string $membershipInvitationId, AcceptMembershipInvitationRequest $body, string $ifMatch): MembershipInvitation|Refusal
     {
         $headers = [];
         $headers['If-Match'] = $ifMatch;
-        $response = $this->transport->send('PUT', strtr('/api/v1/membershipInvitations/{membershipInvitationId}/response', ['{membershipInvitationId}' => rawurlencode((string) $membershipInvitationId)]), [], $body->toArray(), $headers);
+        $response = $this->transport->send('POST', strtr('/api/v1/membershipInvitations/{membershipInvitationId}/accept', ['{membershipInvitationId}' => rawurlencode((string) $membershipInvitationId)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return MembershipInvitation::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Decline an invitation to take a place on a plan, `POST /membershipInvitations/{membershipInvitationId}/decline`.
+     *
+     * `POST /api/v1/membershipInvitations/{membershipInvitationId}/decline`, public.
+     *
+     * @param  string  $membershipInvitationId  The membership invitation's id.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function declineMembershipInvitation(string $membershipInvitationId, string $ifMatch): MembershipInvitation|Refusal
+    {
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('POST', strtr('/api/v1/membershipInvitations/{membershipInvitationId}/decline', ['{membershipInvitationId}' => rawurlencode((string) $membershipInvitationId)]), [], null, $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -961,7 +988,7 @@ final readonly class ApiClient
     /**
      * List and search memberships.
      *
-     * `GET /api/v1/memberships`, permission members.membership.list.
+     * `GET /api/v1/memberships`, permission members.membership.view.
      *
      * @param  string|null  $planId  Only memberships on this plan.
      * @param  Standing|null  $standing  Only memberships of this standing.
@@ -1004,7 +1031,7 @@ final readonly class ApiClient
     /**
      * Assign a membership, from the admin's form for a person.
      *
-     * `POST /api/v1/memberships`, permission members.membership.assign.
+     * `POST /api/v1/memberships`, permission members.membership.create.
      *
      * @param  AssignMembershipRequest  $body  What the operation takes.
      * @param  string  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space, new for each new request and the same for a repeat of one. The operation is refused without it, so that a repeat does it once, and a repeat with the same value is answered with the first result (API-4).
@@ -1045,7 +1072,7 @@ final readonly class ApiClient
     /**
      * Cancel a membership.
      *
-     * `PUT /api/v1/memberships/{membershipId}/cancellation`, permission members.membership.change.
+     * `POST /api/v1/memberships/{membershipId}/cancel`, permission members.membership.cancel.
      *
      * @param  string  $membershipId  The membership's id.
      * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
@@ -1056,29 +1083,7 @@ final readonly class ApiClient
     {
         $headers = [];
         $headers['If-Match'] = $ifMatch;
-        $response = $this->transport->send('PUT', strtr('/api/v1/memberships/{membershipId}/cancellation', ['{membershipId}' => rawurlencode((string) $membershipId)]), [], null, $headers);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return Membership::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
-     * Take a cancellation back.
-     *
-     * `DELETE /api/v1/memberships/{membershipId}/cancellation`, permission members.membership.change.
-     *
-     * @param  string  $membershipId  The membership's id.
-     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function reactivateMembership(string $membershipId, string $ifMatch): Membership|Refusal
-    {
-        $headers = [];
-        $headers['If-Match'] = $ifMatch;
-        $response = $this->transport->send('DELETE', strtr('/api/v1/memberships/{membershipId}/cancellation', ['{membershipId}' => rawurlencode((string) $membershipId)]), [], null, $headers);
+        $response = $this->transport->send('POST', strtr('/api/v1/memberships/{membershipId}/cancel', ['{membershipId}' => rawurlencode((string) $membershipId)]), [], null, $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -1089,7 +1094,7 @@ final readonly class ApiClient
     /**
      * End a membership early.
      *
-     * `PUT /api/v1/memberships/{membershipId}/end`, permission members.membership.assign.
+     * `POST /api/v1/memberships/{membershipId}/end`, permission members.membership.end.
      *
      * @param  string  $membershipId  The membership's id.
      * @param  EndMembershipRequest  $body  What the operation takes.
@@ -1101,7 +1106,7 @@ final readonly class ApiClient
     {
         $headers = [];
         $headers['If-Match'] = $ifMatch;
-        $response = $this->transport->send('PUT', strtr('/api/v1/memberships/{membershipId}/end', ['{membershipId}' => rawurlencode((string) $membershipId)]), [], $body->toArray(), $headers);
+        $response = $this->transport->send('POST', strtr('/api/v1/memberships/{membershipId}/end', ['{membershipId}' => rawurlencode((string) $membershipId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -1112,7 +1117,7 @@ final readonly class ApiClient
     /**
      * List the free months given to a membership, the newest first.
      *
-     * `GET /api/v1/memberships/{membershipId}/freeMonthGrants`, permission members.membership.view.
+     * `GET /api/v1/memberships/{membershipId}/freeMonthGrants`, permission members.freeMonthGrant.view.
      *
      * @param  string  $membershipId  The membership's id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
@@ -1140,7 +1145,7 @@ final readonly class ApiClient
     /**
      * Give a membership free months, with a reason written for the member.
      *
-     * `POST /api/v1/memberships/{membershipId}/freeMonthGrants`, permission members.membership.assign.
+     * `POST /api/v1/memberships/{membershipId}/freeMonthGrants`, permission members.freeMonthGrant.create.
      *
      * @param  string  $membershipId  The membership's id.
      * @param  GiveFreeMonthsRequest  $body  What the operation takes.
@@ -1163,7 +1168,7 @@ final readonly class ApiClient
     /**
      * Read where a membership stands in a list of memberships.
      *
-     * `GET /api/v1/memberships/{membershipId}/neighbors`, permission members.membership.list.
+     * `GET /api/v1/memberships/{membershipId}/neighbors`, permission members.membership.view.
      *
      * @param  string  $membershipId  The membership's id.
      * @param  string|null  $planId  Only memberships on this plan.
@@ -1199,7 +1204,7 @@ final readonly class ApiClient
     /**
      * Add a person to a plan that covers more than one person.
      *
-     * `POST /api/v1/memberships/{membershipId}/people`, permission members.household.manage.
+     * `POST /api/v1/memberships/{membershipId}/people`, permission members.membershipPerson.create.
      *
      * @param  string  $membershipId  The membership's id.
      * @param  AddMembershipPersonRequest  $body  What the operation takes.
@@ -1224,7 +1229,7 @@ final readonly class ApiClient
     /**
      * Take a person off a plan.
      *
-     * `DELETE /api/v1/memberships/{membershipId}/people/{personId}`, permission members.household.manage.
+     * `DELETE /api/v1/memberships/{membershipId}/people/{personId}`, permission members.membershipPerson.delete.
      *
      * @param  string  $membershipId  The membership's id.
      * @param  string  $personId  The person's id.
@@ -1244,7 +1249,7 @@ final readonly class ApiClient
     /**
      * Send a person on a plan their link to set up their sign-in again.
      *
-     * `POST /api/v1/memberships/{membershipId}/people/{personId}/setUpLinks`, permission members.household.manage.
+     * `POST /api/v1/memberships/{membershipId}/people/{personId}/sendSetUpLink`, permission members.membershipPerson.sendSetUpLink.
      *
      * @param  string  $membershipId  The membership's id.
      * @param  string  $personId  The person's id.
@@ -1259,7 +1264,7 @@ final readonly class ApiClient
         if ($idempotencyKey !== null) {
             $headers['Idempotency-Key'] = $idempotencyKey;
         }
-        $response = $this->transport->send('POST', strtr('/api/v1/memberships/{membershipId}/people/{personId}/setUpLinks', ['{membershipId}' => rawurlencode((string) $membershipId), '{personId}' => rawurlencode((string) $personId)]), [], $body->toArray(), $headers);
+        $response = $this->transport->send('POST', strtr('/api/v1/memberships/{membershipId}/people/{personId}/sendSetUpLink', ['{membershipId}' => rawurlencode((string) $membershipId), '{personId}' => rawurlencode((string) $personId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -1268,29 +1273,9 @@ final readonly class ApiClient
     }
 
     /**
-     * Ask what changing a membership's plan would do.
-     *
-     * `POST /api/v1/memberships/{membershipId}/planChangePreviews`, permission members.membership.change.
-     *
-     * @param  string  $membershipId  The membership's id.
-     * @param  PreviewMembershipPlanChangeRequest  $body  What the operation takes.
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function previewMembershipPlanChange(string $membershipId, PreviewMembershipPlanChangeRequest $body): MembershipPlanChangePreview|Refusal
-    {
-        $response = $this->transport->send('POST', strtr('/api/v1/memberships/{membershipId}/planChangePreviews', ['{membershipId}' => rawurlencode((string) $membershipId)]), [], $body->toArray(), []);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return MembershipPlanChangePreview::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
      * Change a membership's plan.
      *
-     * `POST /api/v1/memberships/{membershipId}/planChanges`, permission members.membership.change.
+     * `POST /api/v1/memberships/{membershipId}/planChanges`, permission members.membershipPlanChange.create.
      *
      * @param  string  $membershipId  The membership's id.
      * @param  ChangeMembershipPlanRequest  $body  What the operation takes.
@@ -1313,9 +1298,29 @@ final readonly class ApiClient
     }
 
     /**
+     * Ask what changing a membership's plan would do.
+     *
+     * `POST /api/v1/memberships/{membershipId}/planChanges/preview`, permission members.membershipPlanChange.preview.
+     *
+     * @param  string  $membershipId  The membership's id.
+     * @param  PreviewMembershipPlanChangeRequest  $body  What the operation takes.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function previewMembershipPlanChange(string $membershipId, PreviewMembershipPlanChangeRequest $body): MembershipPlanChangePreview|Refusal
+    {
+        $response = $this->transport->send('POST', strtr('/api/v1/memberships/{membershipId}/planChanges/preview', ['{membershipId}' => rawurlencode((string) $membershipId)]), [], $body->toArray(), []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return MembershipPlanChangePreview::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * Remove a change of plan scheduled for the end of the paid term.
      *
-     * `DELETE /api/v1/memberships/{membershipId}/planChanges/{planChangeId}`, permission members.membership.change.
+     * `DELETE /api/v1/memberships/{membershipId}/planChanges/{planChangeId}`, permission members.membershipPlanChange.delete.
      *
      * @param  string  $membershipId  The membership's id.
      * @param  string  $planChangeId  The plan change's id.
@@ -1325,6 +1330,28 @@ final readonly class ApiClient
     public function removeMembershipPlanChange(string $membershipId, string $planChangeId): Membership|Refusal
     {
         $response = $this->transport->send('DELETE', strtr('/api/v1/memberships/{membershipId}/planChanges/{planChangeId}', ['{membershipId}' => rawurlencode((string) $membershipId), '{planChangeId}' => rawurlencode((string) $planChangeId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Membership::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Take a cancellation back.
+     *
+     * `POST /api/v1/memberships/{membershipId}/reactivate`, permission members.membership.reactivate.
+     *
+     * @param  string  $membershipId  The membership's id.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function reactivateMembership(string $membershipId, string $ifMatch): Membership|Refusal
+    {
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('POST', strtr('/api/v1/memberships/{membershipId}/reactivate', ['{membershipId}' => rawurlencode((string) $membershipId)]), [], null, $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -1390,7 +1417,7 @@ final readonly class ApiClient
     /**
      * Make a plan.
      *
-     * `POST /api/v1/plans`, permission money.plan.manage.
+     * `POST /api/v1/plans`, permission members.plan.create.
      *
      * @param  CreatePlanRequest  $body  What the operation takes.
      * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
@@ -1433,7 +1460,7 @@ final readonly class ApiClient
     /**
      * Change a plan, its price included.
      *
-     * `PATCH /api/v1/plans/{planId}`, permission money.plan.manage.
+     * `PATCH /api/v1/plans/{planId}`, permission members.plan.edit.
      *
      * @param  string  $planId  The plan's id.
      * @param  ChangePlanRequest  $body  What the operation takes.
@@ -1481,7 +1508,7 @@ final readonly class ApiClient
     /**
      * Read the scan of an agreement signed on paper, as the file, called by a page that shows a person's agreements when its Scan is opened.
      *
-     * `GET /api/v1/agreementSignatures/{agreementSignatureId}/scan`, permission members.agreement.view.
+     * `GET /api/v1/agreementSignatures/{agreementSignatureId}/scan`, permission members.agreementSignature.view.
      *
      * @param  string  $agreementSignatureId  The agreement signature's id.
      *
@@ -1500,7 +1527,7 @@ final readonly class ApiClient
     /**
      * Attach the scan of an agreement signed on paper, called by an admin's page of the person right after the paper signature is recorded.
      *
-     * `PUT /api/v1/agreementSignatures/{agreementSignatureId}/scan`, permission members.agreement.recordPaper.
+     * `PUT /api/v1/agreementSignatures/{agreementSignatureId}/scan`, permission members.agreementSignature.edit.
      *
      * @param  string  $agreementSignatureId  The agreement signature's id.
      * @param  string  $file  The file's bytes, sent as they are.
@@ -1524,7 +1551,7 @@ final readonly class ApiClient
     /**
      * Sign the current version of an agreement for a person.
      *
-     * `POST /api/v1/people/{personId}/agreementSignatures`, permission members.agreement.sign.
+     * `POST /api/v1/people/{personId}/agreementSignatures`, public.
      *
      * @param  string  $personId  The person's id.
      * @param  SignAgreementRequest  $body  What the operation takes.
@@ -1549,7 +1576,7 @@ final readonly class ApiClient
     /**
      * List where a person stands in each agreement.
      *
-     * `GET /api/v1/people/{personId}/agreements`, permission members.agreement.view.
+     * `GET /api/v1/people/{personId}/agreements`, permission members.agreementSignature.view.
      *
      * @param  string  $personId  The person's id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
@@ -1577,7 +1604,7 @@ final readonly class ApiClient
     /**
      * Record an agreement signed on paper against a person, called by an admin's page of the person when a paper form is entered, or by a key that brings forms already on file across.
      *
-     * `POST /api/v1/people/{personId}/paperSignatures`, permission members.agreement.recordPaper.
+     * `POST /api/v1/people/{personId}/paperSignatures`, permission members.paperSignature.create.
      *
      * @param  string  $personId  The person's id.
      * @param  RecordPaperSignatureRequest  $body  What the operation takes.
@@ -1602,7 +1629,7 @@ final readonly class ApiClient
     /**
      * List the signature requests made for a person at onboarding, never a class's, newest first, each with where it stands, how it was sent and who made it.
      *
-     * `GET /api/v1/people/{personId}/signatureRequests`, permission members.agreement.recordPaper.
+     * `GET /api/v1/people/{personId}/signatureRequests`, permission members.signatureRequest.view.
      *
      * @param  string  $personId  The person's id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
@@ -1630,7 +1657,7 @@ final readonly class ApiClient
     /**
      * Show a code to sign, or email the link, at onboarding.
      *
-     * `POST /api/v1/people/{personId}/signatureRequests`, permission members.agreement.recordPaper.
+     * `POST /api/v1/people/{personId}/signatureRequests`, permission members.signatureRequest.create.
      *
      * @param  string  $personId  The person's id.
      * @param  CreatePersonSignatureRequestRequest  $body  What the operation takes.
@@ -1674,7 +1701,7 @@ final readonly class ApiClient
     /**
      * Change a unit of an extra item.
      *
-     * `PATCH /api/v1/itemUnits/{itemUnitId}`, permission members.itemUnit.manage.
+     * `PATCH /api/v1/itemUnits/{itemUnitId}`, permission members.itemUnit.edit.
      *
      * @param  string  $itemUnitId  The item unit's id.
      * @param  ChangeItemUnitRequest  $body  What the operation takes.
@@ -1697,7 +1724,7 @@ final readonly class ApiClient
     /**
      * Retire a unit of an extra item.
      *
-     * `DELETE /api/v1/itemUnits/{itemUnitId}`, permission members.itemUnit.manage.
+     * `DELETE /api/v1/itemUnits/{itemUnitId}`, permission members.itemUnit.delete.
      *
      * @param  string  $itemUnitId  The item unit's id.
      * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
@@ -1719,7 +1746,7 @@ final readonly class ApiClient
     /**
      * Confirm a unit of an extra item found empty.
      *
-     * `POST /api/v1/itemUnits/{itemUnitId}/releases`, permission members.itemUnit.manage.
+     * `POST /api/v1/itemUnits/{itemUnitId}/confirmEmpty`, permission members.itemUnit.confirmEmpty.
      *
      * @param  string  $itemUnitId  The item unit's id.
      * @param  string  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space, new for each new request and the same for a repeat of one. The operation is refused without it, so that a repeat does it once, and a repeat with the same value is answered with the first result (API-4).
@@ -1732,7 +1759,7 @@ final readonly class ApiClient
         $headers = [];
         $headers['Idempotency-Key'] = $idempotencyKey;
         $headers['If-Match'] = $ifMatch;
-        $response = $this->transport->send('POST', strtr('/api/v1/itemUnits/{itemUnitId}/releases', ['{itemUnitId}' => rawurlencode((string) $itemUnitId)]), [], null, $headers);
+        $response = $this->transport->send('POST', strtr('/api/v1/itemUnits/{itemUnitId}/confirmEmpty', ['{itemUnitId}' => rawurlencode((string) $itemUnitId)]), [], null, $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -1774,7 +1801,7 @@ final readonly class ApiClient
     /**
      * Make an extra item.
      *
-     * `POST /api/v1/items`, permission money.item.manage.
+     * `POST /api/v1/items`, permission members.item.create.
      *
      * @param  CreateItemRequest  $body  What the operation takes.
      *
@@ -1812,7 +1839,7 @@ final readonly class ApiClient
     /**
      * Change an extra item.
      *
-     * `PATCH /api/v1/items/{itemId}`, permission money.item.manage.
+     * `PATCH /api/v1/items/{itemId}`, permission members.item.edit.
      *
      * @param  string  $itemId  The item's id.
      * @param  ChangeItemRequest  $body  What the operation takes.
@@ -1835,7 +1862,7 @@ final readonly class ApiClient
     /**
      * Add a picture to an item, after the ones it has.
      *
-     * `POST /api/v1/items/{itemId}/pictures`, permission money.item.manage.
+     * `POST /api/v1/items/{itemId}/pictures`, permission members.item.edit.
      *
      * @param  string  $itemId  The item's id.
      * @param  string  $file  The file's bytes, sent as they are.
@@ -1879,7 +1906,7 @@ final readonly class ApiClient
     /**
      * Remove a picture of an item.
      *
-     * `DELETE /api/v1/items/{itemId}/pictures/{itemPictureId}`, permission money.item.manage.
+     * `DELETE /api/v1/items/{itemId}/pictures/{itemPictureId}`, permission members.item.edit.
      *
      * @param  string  $itemId  The item's id.
      * @param  string  $itemPictureId  The item picture's id.
@@ -1927,7 +1954,7 @@ final readonly class ApiClient
     /**
      * Add a numbered unit to an extra item.
      *
-     * `POST /api/v1/items/{itemId}/units`, permission members.itemUnit.manage.
+     * `POST /api/v1/items/{itemId}/units`, permission members.itemUnit.create.
      *
      * @param  string  $itemId  The item's id.
      * @param  AddItemUnitRequest  $body  What the operation takes.
@@ -1942,49 +1969,6 @@ final readonly class ApiClient
         }
 
         return ItemUnit::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
-     * Ask what taking an item now would charge a person.
-     *
-     * `POST /api/v1/people/{personId}/itemTakePreviews`, permission members.recurringItem.take.
-     *
-     * @param  string  $personId  The person's id.
-     * @param  PreviewItemTakeRequest  $body  What the operation takes.
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function previewItemTake(string $personId, PreviewItemTakeRequest $body): RecurringItemPreview|Refusal
-    {
-        $response = $this->transport->send('POST', strtr('/api/v1/people/{personId}/itemTakePreviews', ['{personId}' => rawurlencode((string) $personId)]), [], $body->toArray(), []);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return RecurringItemPreview::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
-     * Take an item for a person, or give one.
-     *
-     * `POST /api/v1/people/{personId}/itemTakes`, permission members.recurringItem.take.
-     *
-     * @param  string  $personId  The person's id.
-     * @param  TakeItemRequest  $body  What the operation takes.
-     * @param  string  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space, new for each new request and the same for a repeat of one. The operation is refused without it, so that a repeat does it once, and a repeat with the same value is answered with the first result (API-4).
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function takeItem(string $personId, TakeItemRequest $body, string $idempotencyKey): ItemTaken|Refusal
-    {
-        $headers = [];
-        $headers['Idempotency-Key'] = $idempotencyKey;
-        $response = $this->transport->send('POST', strtr('/api/v1/people/{personId}/itemTakes', ['{personId}' => rawurlencode((string) $personId)]), [], $body->toArray(), $headers);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return ItemTaken::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -2016,9 +2000,52 @@ final readonly class ApiClient
     }
 
     /**
+     * Ask what taking an item now would charge a person.
+     *
+     * `POST /api/v1/people/{personId}/recurringItems/previewTake`, public.
+     *
+     * @param  string  $personId  The person's id.
+     * @param  PreviewItemTakeRequest  $body  What the operation takes.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function previewItemTake(string $personId, PreviewItemTakeRequest $body): RecurringItemPreview|Refusal
+    {
+        $response = $this->transport->send('POST', strtr('/api/v1/people/{personId}/recurringItems/previewTake', ['{personId}' => rawurlencode((string) $personId)]), [], $body->toArray(), []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return RecurringItemPreview::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Take an item for a person, or give one.
+     *
+     * `POST /api/v1/people/{personId}/recurringItems/take`, public.
+     *
+     * @param  string  $personId  The person's id.
+     * @param  TakeItemRequest  $body  What the operation takes.
+     * @param  string  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space, new for each new request and the same for a repeat of one. The operation is refused without it, so that a repeat does it once, and a repeat with the same value is answered with the first result (API-4).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function takeItem(string $personId, TakeItemRequest $body, string $idempotencyKey): ItemTaken|Refusal
+    {
+        $headers = [];
+        $headers['Idempotency-Key'] = $idempotencyKey;
+        $response = $this->transport->send('POST', strtr('/api/v1/people/{personId}/recurringItems/take', ['{personId}' => rawurlencode((string) $personId)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ItemTaken::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * List the holdings of extra items.
      *
-     * `GET /api/v1/recurringItems`, permission members.recurringItem.list.
+     * `GET /api/v1/recurringItems`, permission members.recurringItem.view.
      *
      * @param  string|null  $search  Words each found in the holder's display name, and in their legal name or email address for a caller who sees those of everyone.
      * @param  string|null  $itemId  Only holdings of this service.
@@ -2069,7 +2096,7 @@ final readonly class ApiClient
     /**
      * Assign an extra item to a person.
      *
-     * `POST /api/v1/recurringItems`, permission members.recurringItem.assign.
+     * `POST /api/v1/recurringItems`, permission members.recurringItem.create.
      *
      * @param  AssignItemRequest  $body  What the operation takes.
      * @param  string  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space, new for each new request and the same for a repeat of one. The operation is refused without it, so that a repeat does it once, and a repeat with the same value is answered with the first result (API-4).
@@ -2110,7 +2137,7 @@ final readonly class ApiClient
     /**
      * End a holding of an extra item.
      *
-     * `PUT /api/v1/recurringItems/{recurringItemId}/ending`, permission members.recurringItem.take.
+     * `POST /api/v1/recurringItems/{recurringItemId}/end`, public.
      *
      * @param  string  $recurringItemId  The recurring item's id.
      * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
@@ -2121,7 +2148,7 @@ final readonly class ApiClient
     {
         $headers = [];
         $headers['If-Match'] = $ifMatch;
-        $response = $this->transport->send('PUT', strtr('/api/v1/recurringItems/{recurringItemId}/ending', ['{recurringItemId}' => rawurlencode((string) $recurringItemId)]), [], null, $headers);
+        $response = $this->transport->send('POST', strtr('/api/v1/recurringItems/{recurringItemId}/end', ['{recurringItemId}' => rawurlencode((string) $recurringItemId)]), [], null, $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -2132,7 +2159,7 @@ final readonly class ApiClient
     /**
      * Renew a holding of an extra item that is in grace or has expired, as when a unit included with a plan is no longer included and its member keeps it by paying.
      *
-     * `POST /api/v1/recurringItems/{recurringItemId}/renewals`, permission members.recurringItem.take.
+     * `POST /api/v1/recurringItems/{recurringItemId}/renew`, public.
      *
      * @param  string  $recurringItemId  The recurring item's id.
      * @param  RenewRecurringItemRequest  $body  What the operation takes.
@@ -2146,7 +2173,7 @@ final readonly class ApiClient
         $headers = [];
         $headers['Idempotency-Key'] = $idempotencyKey;
         $headers['If-Match'] = $ifMatch;
-        $response = $this->transport->send('POST', strtr('/api/v1/recurringItems/{recurringItemId}/renewals', ['{recurringItemId}' => rawurlencode((string) $recurringItemId)]), [], $body->toArray(), $headers);
+        $response = $this->transport->send('POST', strtr('/api/v1/recurringItems/{recurringItemId}/renew', ['{recurringItemId}' => rawurlencode((string) $recurringItemId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -2157,7 +2184,7 @@ final readonly class ApiClient
     /**
      * Read an entry on the waitlist of an extra item.
      *
-     * `GET /api/v1/itemWaitlistEntries/{itemWaitlistEntryId}`, permission members.itemWaitlist.view.
+     * `GET /api/v1/itemWaitlistEntries/{itemWaitlistEntryId}`, permission members.itemWaitlistEntry.view.
      *
      * @param  string  $itemWaitlistEntryId  The item waitlist entry's id.
      *
@@ -2176,7 +2203,7 @@ final readonly class ApiClient
     /**
      * Leave the waitlist of an extra item.
      *
-     * `DELETE /api/v1/itemWaitlistEntries/{itemWaitlistEntryId}`, permission members.itemWaitlist.leave.
+     * `DELETE /api/v1/itemWaitlistEntries/{itemWaitlistEntryId}`, permission members.itemWaitlistEntry.delete.
      *
      * @param  string  $itemWaitlistEntryId  The item waitlist entry's id.
      * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
@@ -2198,7 +2225,7 @@ final readonly class ApiClient
     /**
      * List the entries on the waitlist of an extra item, for admins.
      *
-     * `GET /api/v1/items/{itemId}/waitlistEntries`, permission members.recurringItem.list.
+     * `GET /api/v1/items/{itemId}/waitlistEntries`, permission members.itemWaitlistEntry.view.
      *
      * @param  string  $itemId  The item's id.
      * @param  ItemWaitlistEntryState|null  $state  Only entries in this state.
@@ -2230,7 +2257,7 @@ final readonly class ApiClient
     /**
      * List a person's entries on the waitlists of extra items, newest first, ended ones included.
      *
-     * `GET /api/v1/people/{personId}/itemWaitlistEntries`, permission members.itemWaitlist.view.
+     * `GET /api/v1/people/{personId}/itemWaitlistEntries`, permission members.itemWaitlistEntry.view.
      *
      * @param  string  $personId  The person's id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
@@ -2258,7 +2285,7 @@ final readonly class ApiClient
     /**
      * Join the waitlist of an extra item for a person.
      *
-     * `POST /api/v1/people/{personId}/itemWaitlistEntries`, permission members.itemWaitlist.join.
+     * `POST /api/v1/people/{personId}/itemWaitlistEntries`, public.
      *
      * @param  string  $personId  The person's id.
      * @param  JoinItemWaitlistRequest  $body  What the operation takes.
@@ -2283,7 +2310,7 @@ final readonly class ApiClient
     /**
      * Get a person's referral code.
      *
-     * `PUT /api/v1/people/{personId}/referralCode`, permission members.referral.own.
+     * `PUT /api/v1/people/{personId}/referralCode`, permission members.referralCode.edit.
      *
      * @param  string  $personId  The person's id.
      *
@@ -2302,7 +2329,7 @@ final readonly class ApiClient
     /**
      * List the referrals a person made, the newest first.
      *
-     * `GET /api/v1/people/{personId}/referrals`, permission members.referral.own.
+     * `GET /api/v1/people/{personId}/referrals`, permission members.personReferral.view.
      *
      * @param  string  $personId  The person's id.
      * @param  string|null  $status  Only referrals that stand one of these ways now, by their values with a comma between, as `pending,rewarded`. Left out for every referral. A page kept to some may hold fewer than asked, and its cursor reads on.
@@ -2334,7 +2361,7 @@ final readonly class ApiClient
     /**
      * List every referral, the newest first.
      *
-     * `GET /api/v1/referrals`, permission members.membership.list.
+     * `GET /api/v1/referrals`, permission members.referral.view.
      *
      * @param  string|null  $referrerId  Only the referrals this member made. An id that names nobody lists nothing.
      * @param  string|null  $referredId  Only the referral of this person. An id that names nobody lists nothing.
@@ -2373,7 +2400,7 @@ final readonly class ApiClient
     /**
      * Read a referral.
      *
-     * `GET /api/v1/referrals/{referralId}`, permission members.membership.list.
+     * `GET /api/v1/referrals/{referralId}`, permission members.referral.view.
      *
      * @param  string  $referralId  The referral's id.
      *
@@ -2424,7 +2451,7 @@ final readonly class ApiClient
     /**
      * Read a person's own choices for the website directory, and whether it shows them now.
      *
-     * `GET /api/v1/people/{personId}/websiteDirectoryListing`, permission members.websiteDirectory.own.
+     * `GET /api/v1/people/{personId}/websiteDirectoryListing`, public.
      *
      * @param  string  $personId  The person's id.
      *
@@ -2443,7 +2470,7 @@ final readonly class ApiClient
     /**
      * Make a person's own choices for the website directory, in place of those they had.
      *
-     * `PUT /api/v1/people/{personId}/websiteDirectoryListing`, permission members.websiteDirectory.own.
+     * `PUT /api/v1/people/{personId}/websiteDirectoryListing`, public.
      *
      * @param  string  $personId  The person's id.
      * @param  ChangeWebsiteDirectoryListingRequest  $body  What the operation takes.
@@ -2466,7 +2493,7 @@ final readonly class ApiClient
     /**
      * Search the website directory by name and by the values people show, such as their interests and skills, in small pages, in name order.
      *
-     * `GET /api/v1/websiteDirectoryListings`, permission members.websiteDirectory.search.
+     * `GET /api/v1/websiteDirectoryListings`, public.
      *
      * @param  string|null  $words  Words to find, separated by spaces, of which the first five are searched for: a person is found whose name, or a value they show, holds every one, ignoring case. Left out, everyone the website directory shows is found.
      * @param  string|null  $cursor  The nextCursor of the page before; left out for the first page.
@@ -2497,7 +2524,7 @@ final readonly class ApiClient
     /**
      * Read one person's entry in the website directory.
      *
-     * `GET /api/v1/websiteDirectoryListings/{personId}`, permission members.websiteDirectory.search.
+     * `GET /api/v1/websiteDirectoryListings/{personId}`, public.
      *
      * @param  string  $personId  The person's id.
      *
@@ -2516,7 +2543,7 @@ final readonly class ApiClient
     /**
      * Read the photo of a person in the website directory, as the file.
      *
-     * `GET /api/v1/websiteDirectoryListings/{personId}/photo`, permission members.websiteDirectory.search.
+     * `GET /api/v1/websiteDirectoryListings/{personId}/photo`, public.
      *
      * @param  string  $personId  The person's id.
      *
@@ -2535,7 +2562,7 @@ final readonly class ApiClient
     /**
      * Read what an app keeps about a person.
      *
-     * `GET /api/v1/people/{personId}/appData/{clientId}`, permission members.appData.own.
+     * `GET /api/v1/people/{personId}/appData/{clientId}`, public.
      *
      * @param  string  $personId  The person's id.
      * @param  string  $clientId  The client's id.
@@ -2555,7 +2582,7 @@ final readonly class ApiClient
     /**
      * Change what an app keeps about a person, by a JSON Merge Patch (RFC 7396) of the object.
      *
-     * `PATCH /api/v1/people/{personId}/appData/{clientId}`, permission members.appData.own.
+     * `PATCH /api/v1/people/{personId}/appData/{clientId}`, public.
      *
      * @param  string  $personId  The person's id.
      * @param  string  $clientId  The client's id.
@@ -2576,7 +2603,7 @@ final readonly class ApiClient
     /**
      * Exchange a single-purpose link's secret for a token of its type's scope.
      *
-     * `POST /api/v1/linkExchanges`, public.
+     * `POST /api/v1/linkSessions`, public.
      *
      * @param  ExchangeSinglePurposeLinkRequest  $body  What the operation takes.
      *
@@ -2584,7 +2611,7 @@ final readonly class ApiClient
      */
     public function exchangeSinglePurposeLink(#[\SensitiveParameter] ExchangeSinglePurposeLinkRequest $body): ExchangedLinkToken|Refusal
     {
-        $response = $this->transport->send('POST', '/api/v1/linkExchanges', [], $body->toArray(), []);
+        $response = $this->transport->send('POST', '/api/v1/linkSessions', [], $body->toArray(), []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -2595,7 +2622,7 @@ final readonly class ApiClient
     /**
      * End the single-purpose link's token in use, and its session.
      *
-     * `DELETE /api/v1/linkSessions/current`, permission members.linkToken.end.
+     * `DELETE /api/v1/linkSessions/current`, public.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
@@ -2808,7 +2835,7 @@ final readonly class ApiClient
     /**
      * Begin a reauthentication in a first-party frontend's dialog.
      *
-     * `POST /api/v1/frontendReauthentications`, first-party only, with the frontend's marked key, permission members.signIn.own.
+     * `POST /api/v1/frontendReauthentications`, first-party only, with the frontend's marked key alone and no person's token.
      *
      * @param  BeginReauthenticationRequest  $body  What the operation takes.
      *
@@ -2818,6 +2845,7 @@ final readonly class ApiClient
     {
         $headers = [];
         $headers[ApiTransport::FIRST_PARTY] = '1';
+        $headers[ApiTransport::KEY_ONLY] = '1';
         $response = $this->transport->send('POST', '/api/v1/frontendReauthentications', [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
@@ -2829,7 +2857,7 @@ final readonly class ApiClient
     /**
      * Give a reauthentication by pressing the emailed link this browser opened.
      *
-     * `POST /api/v1/frontendReauthentications/linkPresses`, first-party only, with the frontend's marked key, permission members.signIn.own.
+     * `POST /api/v1/frontendReauthentications/linkPresses`, first-party only, with the frontend's marked key alone and no person's token.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
@@ -2837,6 +2865,7 @@ final readonly class ApiClient
     {
         $headers = [];
         $headers[ApiTransport::FIRST_PARTY] = '1';
+        $headers[ApiTransport::KEY_ONLY] = '1';
         $response = $this->transport->send('POST', '/api/v1/frontendReauthentications/linkPresses', [], null, $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
@@ -2848,7 +2877,7 @@ final readonly class ApiClient
     /**
      * Open a reauthentication's emailed link, as the frontend's landing page passes its secret on.
      *
-     * `POST /api/v1/frontendReauthentications/openedLinks`, first-party only, with the frontend's marked key, permission members.signIn.own.
+     * `POST /api/v1/frontendReauthentications/openedLinks`, first-party only, with the frontend's marked key alone and no person's token.
      *
      * @param  OpenReauthenticationLinkRequest  $body  What the operation takes.
      *
@@ -2858,6 +2887,7 @@ final readonly class ApiClient
     {
         $headers = [];
         $headers[ApiTransport::FIRST_PARTY] = '1';
+        $headers[ApiTransport::KEY_ONLY] = '1';
         $response = $this->transport->send('POST', '/api/v1/frontendReauthentications/openedLinks', [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
@@ -2869,7 +2899,7 @@ final readonly class ApiClient
     /**
      * Give a reauthentication in a first-party frontend's dialog.
      *
-     * `POST /api/v1/frontendReauthentications/{reauthenticationId}/answers`, first-party only, with the frontend's marked key, permission members.signIn.own.
+     * `POST /api/v1/frontendReauthentications/{reauthenticationId}/answers`, first-party only, with the frontend's marked key alone and no person's token.
      *
      * @param  string  $reauthenticationId  The reauthentication's id.
      * @param  AnswerReauthenticationRequest  $body  What the operation takes.
@@ -2880,6 +2910,7 @@ final readonly class ApiClient
     {
         $headers = [];
         $headers[ApiTransport::FIRST_PARTY] = '1';
+        $headers[ApiTransport::KEY_ONLY] = '1';
         $response = $this->transport->send('POST', strtr('/api/v1/frontendReauthentications/{reauthenticationId}/answers', ['{reauthenticationId}' => rawurlencode((string) $reauthenticationId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
@@ -2891,7 +2922,7 @@ final readonly class ApiClient
     /**
      * Send a new emailed link that gives a reauthentication, for a person who has no second factor.
      *
-     * `POST /api/v1/frontendReauthentications/{reauthenticationId}/links`, first-party only, with the frontend's marked key, permission members.signIn.own.
+     * `POST /api/v1/frontendReauthentications/{reauthenticationId}/links`, first-party only, with the frontend's marked key alone and no person's token.
      *
      * @param  string  $reauthenticationId  The reauthentication's id.
      *
@@ -2901,6 +2932,7 @@ final readonly class ApiClient
     {
         $headers = [];
         $headers[ApiTransport::FIRST_PARTY] = '1';
+        $headers[ApiTransport::KEY_ONLY] = '1';
         $response = $this->transport->send('POST', strtr('/api/v1/frontendReauthentications/{reauthenticationId}/links', ['{reauthenticationId}' => rawurlencode((string) $reauthenticationId)]), [], null, $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
@@ -2912,7 +2944,7 @@ final readonly class ApiClient
     /**
      * Give the second factor again on a first-party frontend.
      *
-     * `POST /api/v1/frontendReauthentications/secondFactorAgainAnswers`, first-party only, with the frontend's marked key, permission members.signIn.own.
+     * `POST /api/v1/frontendReauthentications/secondFactorAgainAnswers`, first-party only, with the frontend's marked key alone and no person's token.
      *
      * @param  GiveSecondFactorAgainRequest  $body  What the operation takes.
      *
@@ -2922,6 +2954,7 @@ final readonly class ApiClient
     {
         $headers = [];
         $headers[ApiTransport::FIRST_PARTY] = '1';
+        $headers[ApiTransport::KEY_ONLY] = '1';
         $response = $this->transport->send('POST', '/api/v1/frontendReauthentications/secondFactorAgainAnswers', [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
@@ -2933,7 +2966,7 @@ final readonly class ApiClient
     /**
      * Begin giving the second factor again on a first-party frontend.
      *
-     * `POST /api/v1/frontendReauthentications/secondFactorAgainSteps`, first-party only, with the frontend's marked key, permission members.signIn.own.
+     * `POST /api/v1/frontendReauthentications/secondFactorAgainSteps`, first-party only, with the frontend's marked key alone and no person's token.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
@@ -2941,6 +2974,7 @@ final readonly class ApiClient
     {
         $headers = [];
         $headers[ApiTransport::FIRST_PARTY] = '1';
+        $headers[ApiTransport::KEY_ONLY] = '1';
         $response = $this->transport->send('POST', '/api/v1/frontendReauthentications/secondFactorAgainSteps', [], null, $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
@@ -2952,7 +2986,7 @@ final readonly class ApiClient
     /**
      * Change your sign-in address.
      *
-     * `POST /api/v1/people/{personId}/ownSignInAddressChanges`, first-party only, with the frontend's marked key, permission members.signIn.own.
+     * `POST /api/v1/people/{personId}/ownSignInAddressChanges`, first-party only, with the frontend's marked key alone and no person's token.
      *
      * @param  string  $personId  The person's id.
      * @param  RequestOwnSignInAddressChangeRequest  $body  What the operation takes.
@@ -2963,6 +2997,7 @@ final readonly class ApiClient
     {
         $headers = [];
         $headers[ApiTransport::FIRST_PARTY] = '1';
+        $headers[ApiTransport::KEY_ONLY] = '1';
         $response = $this->transport->send('POST', strtr('/api/v1/people/{personId}/ownSignInAddressChanges', ['{personId}' => rawurlencode((string) $personId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
@@ -2974,7 +3009,7 @@ final readonly class ApiClient
     /**
      * Change your password.
      *
-     * `PUT /api/v1/people/{personId}/password`, first-party only, with the frontend's marked key, permission members.signIn.own.
+     * `PUT /api/v1/people/{personId}/password`, first-party only, with the frontend's marked key alone and no person's token.
      *
      * @param  string  $personId  The person's id.
      * @param  ChangeOwnPasswordRequest  $body  What the operation takes.
@@ -2985,6 +3020,7 @@ final readonly class ApiClient
     {
         $headers = [];
         $headers[ApiTransport::FIRST_PARTY] = '1';
+        $headers[ApiTransport::KEY_ONLY] = '1';
         $response = $this->transport->send('PUT', strtr('/api/v1/people/{personId}/password', ['{personId}' => rawurlencode((string) $personId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
@@ -2996,7 +3032,7 @@ final readonly class ApiClient
     /**
      * Read how the person signs in.
      *
-     * `GET /api/v1/people/{personId}/signInSecurity`, first-party only, with the frontend's marked key, permission members.signIn.own.
+     * `GET /api/v1/people/{personId}/signInSecurity`, first-party only, with the frontend's marked key alone and no person's token.
      *
      * @param  string  $personId  The person's id.
      *
@@ -3006,6 +3042,7 @@ final readonly class ApiClient
     {
         $headers = [];
         $headers[ApiTransport::FIRST_PARTY] = '1';
+        $headers[ApiTransport::KEY_ONLY] = '1';
         $response = $this->transport->send('GET', strtr('/api/v1/people/{personId}/signInSecurity', ['{personId}' => rawurlencode((string) $personId)]), [], null, $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
@@ -3017,7 +3054,7 @@ final readonly class ApiClient
     /**
      * Set up an authenticator app.
      *
-     * `POST /api/v1/people/{personId}/authenticatorSetUps`, first-party only, with the frontend's marked key, permission members.signIn.own.
+     * `POST /api/v1/people/{personId}/authenticatorSetUps`, first-party only, with the frontend's marked key alone and no person's token.
      *
      * @param  string  $personId  The person's id.
      *
@@ -3027,6 +3064,7 @@ final readonly class ApiClient
     {
         $headers = [];
         $headers[ApiTransport::FIRST_PARTY] = '1';
+        $headers[ApiTransport::KEY_ONLY] = '1';
         $response = $this->transport->send('POST', strtr('/api/v1/people/{personId}/authenticatorSetUps', ['{personId}' => rawurlencode((string) $personId)]), [], null, $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
@@ -3038,7 +3076,7 @@ final readonly class ApiClient
     /**
      * Confirm a new authenticator app with the first code it made, on a first-party frontend.
      *
-     * `POST /api/v1/people/{personId}/authenticators`, first-party only, with the frontend's marked key, permission members.signIn.own.
+     * `POST /api/v1/people/{personId}/authenticators`, first-party only, with the frontend's marked key alone and no person's token.
      *
      * @param  string  $personId  The person's id.
      * @param  ConfirmAuthenticatorSetUpRequest  $body  What the operation takes.
@@ -3049,6 +3087,7 @@ final readonly class ApiClient
     {
         $headers = [];
         $headers[ApiTransport::FIRST_PARTY] = '1';
+        $headers[ApiTransport::KEY_ONLY] = '1';
         $response = $this->transport->send('POST', strtr('/api/v1/people/{personId}/authenticators', ['{personId}' => rawurlencode((string) $personId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
@@ -3060,7 +3099,7 @@ final readonly class ApiClient
     /**
      * Remove an authenticator app.
      *
-     * `DELETE /api/v1/people/{personId}/authenticators/{authenticatorId}`, first-party only, with the frontend's marked key, permission members.signIn.own.
+     * `DELETE /api/v1/people/{personId}/authenticators/{authenticatorId}`, first-party only, with the frontend's marked key alone and no person's token.
      *
      * @param  string  $personId  The person's id.
      * @param  string  $authenticatorId  The authenticator's id.
@@ -3071,6 +3110,7 @@ final readonly class ApiClient
     {
         $headers = [];
         $headers[ApiTransport::FIRST_PARTY] = '1';
+        $headers[ApiTransport::KEY_ONLY] = '1';
         $response = $this->transport->send('DELETE', strtr('/api/v1/people/{personId}/authenticators/{authenticatorId}', ['{personId}' => rawurlencode((string) $personId), '{authenticatorId}' => rawurlencode((string) $authenticatorId)]), [], null, $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
@@ -3082,7 +3122,7 @@ final readonly class ApiClient
     /**
      * Make new recovery codes.
      *
-     * `POST /api/v1/people/{personId}/recoveryCodeSets`, first-party only, with the frontend's marked key, permission members.signIn.own.
+     * `POST /api/v1/people/{personId}/recoveryCodeSets`, first-party only, with the frontend's marked key alone and no person's token.
      *
      * @param  string  $personId  The person's id.
      *
@@ -3092,6 +3132,7 @@ final readonly class ApiClient
     {
         $headers = [];
         $headers[ApiTransport::FIRST_PARTY] = '1';
+        $headers[ApiTransport::KEY_ONLY] = '1';
         $response = $this->transport->send('POST', strtr('/api/v1/people/{personId}/recoveryCodeSets', ['{personId}' => rawurlencode((string) $personId)]), [], null, $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
@@ -3103,7 +3144,7 @@ final readonly class ApiClient
     /**
      * Read a person's own second factors on a first-party frontend.
      *
-     * `GET /api/v1/people/{personId}/secondFactors`, first-party only, with the frontend's marked key, permission members.signIn.own.
+     * `GET /api/v1/people/{personId}/secondFactors`, first-party only, with the frontend's marked key alone and no person's token.
      *
      * @param  string  $personId  The person's id.
      *
@@ -3113,6 +3154,7 @@ final readonly class ApiClient
     {
         $headers = [];
         $headers[ApiTransport::FIRST_PARTY] = '1';
+        $headers[ApiTransport::KEY_ONLY] = '1';
         $response = $this->transport->send('GET', strtr('/api/v1/people/{personId}/secondFactors', ['{personId}' => rawurlencode((string) $personId)]), [], null, $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
@@ -3124,7 +3166,7 @@ final readonly class ApiClient
     /**
      * Set up a passkey or security key.
      *
-     * `POST /api/v1/people/{personId}/passkeySetUps`, first-party only, with the frontend's marked key, permission members.signIn.own.
+     * `POST /api/v1/people/{personId}/passkeySetUps`, first-party only, with the frontend's marked key alone and no person's token.
      *
      * @param  string  $personId  The person's id.
      *
@@ -3134,6 +3176,7 @@ final readonly class ApiClient
     {
         $headers = [];
         $headers[ApiTransport::FIRST_PARTY] = '1';
+        $headers[ApiTransport::KEY_ONLY] = '1';
         $response = $this->transport->send('POST', strtr('/api/v1/people/{personId}/passkeySetUps', ['{personId}' => rawurlencode((string) $personId)]), [], null, $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
@@ -3145,7 +3188,7 @@ final readonly class ApiClient
     /**
      * Register the passkey or security key the browser made for the set-up waiting in it.
      *
-     * `POST /api/v1/people/{personId}/passkeys`, first-party only, with the frontend's marked key, permission members.signIn.own.
+     * `POST /api/v1/people/{personId}/passkeys`, first-party only, with the frontend's marked key alone and no person's token.
      *
      * @param  string  $personId  The person's id.
      * @param  RegisterPasskeyRequest  $body  What the operation takes.
@@ -3156,6 +3199,7 @@ final readonly class ApiClient
     {
         $headers = [];
         $headers[ApiTransport::FIRST_PARTY] = '1';
+        $headers[ApiTransport::KEY_ONLY] = '1';
         $response = $this->transport->send('POST', strtr('/api/v1/people/{personId}/passkeys', ['{personId}' => rawurlencode((string) $personId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
@@ -3167,7 +3211,7 @@ final readonly class ApiClient
     /**
      * Remove a passkey or security key.
      *
-     * `DELETE /api/v1/people/{personId}/passkeys/{passkeyId}`, first-party only, with the frontend's marked key, permission members.signIn.own.
+     * `DELETE /api/v1/people/{personId}/passkeys/{passkeyId}`, first-party only, with the frontend's marked key alone and no person's token.
      *
      * @param  string  $personId  The person's id.
      * @param  string  $passkeyId  The passkey's id.
@@ -3178,7 +3222,33 @@ final readonly class ApiClient
     {
         $headers = [];
         $headers[ApiTransport::FIRST_PARTY] = '1';
+        $headers[ApiTransport::KEY_ONLY] = '1';
         $response = $this->transport->send('DELETE', strtr('/api/v1/people/{personId}/passkeys/{passkeyId}', ['{personId}' => rawurlencode((string) $personId), '{passkeyId}' => rawurlencode((string) $passkeyId)]), [], null, $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return true;
+    }
+
+    /**
+     * Change another person's sign-in address.
+     *
+     * `POST /api/v1/people/{personId}/changeSignInAddress`, permission members.person.changeSignInAddress.
+     *
+     * @param  string  $personId  The person's id.
+     * @param  ChangeSignInAddressForPersonRequest  $body  What the operation takes.
+     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function changeSignInAddressForPerson(string $personId, ChangeSignInAddressForPersonRequest $body, ?string $idempotencyKey = null): true|Refusal
+    {
+        $headers = [];
+        if ($idempotencyKey !== null) {
+            $headers['Idempotency-Key'] = $idempotencyKey;
+        }
+        $response = $this->transport->send('POST', strtr('/api/v1/people/{personId}/changeSignInAddress', ['{personId}' => rawurlencode((string) $personId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -3189,7 +3259,7 @@ final readonly class ApiClient
     /**
      * List what a person may choose for a personal token as they make it.
      *
-     * `GET /api/v1/people/{personId}/personalTokenScopes`, permission members.signIn.own.
+     * `GET /api/v1/people/{personId}/personalTokenScopes`, public.
      *
      * @param  string  $personId  The person's id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
@@ -3217,7 +3287,7 @@ final readonly class ApiClient
     /**
      * List a person's personal tokens.
      *
-     * `GET /api/v1/people/{personId}/personalTokens`, permission members.signIn.revoke.
+     * `GET /api/v1/people/{personId}/personalTokens`, permission members.personalToken.view.
      *
      * @param  string  $personId  The person's id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
@@ -3245,7 +3315,7 @@ final readonly class ApiClient
     /**
      * Make a personal token.
      *
-     * `POST /api/v1/people/{personId}/personalTokens`, permission members.signIn.own.
+     * `POST /api/v1/people/{personId}/personalTokens`, public.
      *
      * @param  string  $personId  The person's id.
      * @param  MakePersonalTokenRequest  $body  What the operation takes.
@@ -3265,7 +3335,7 @@ final readonly class ApiClient
     /**
      * Revoke a personal token.
      *
-     * `DELETE /api/v1/people/{personId}/personalTokens/{personalTokenId}`, permission members.signIn.revoke.
+     * `DELETE /api/v1/people/{personId}/personalTokens/{personalTokenId}`, permission members.personalToken.delete.
      *
      * @param  string  $personId  The person's id.
      * @param  string  $personalTokenId  The personal token's id.
@@ -3285,7 +3355,7 @@ final readonly class ApiClient
     /**
      * Reset a person's lost second factor.
      *
-     * `POST /api/v1/people/{personId}/secondFactorResets`, permission members.secondFactor.reset.
+     * `POST /api/v1/people/{personId}/secondFactors/reset`, permission members.secondFactor.reset.
      *
      * @param  string  $personId  The person's id.
      *
@@ -3293,32 +3363,7 @@ final readonly class ApiClient
      */
     public function resetSecondFactor(string $personId): true|Refusal
     {
-        $response = $this->transport->send('POST', strtr('/api/v1/people/{personId}/secondFactorResets', ['{personId}' => rawurlencode((string) $personId)]), [], null, []);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return true;
-    }
-
-    /**
-     * Change another person's sign-in address.
-     *
-     * `POST /api/v1/people/{personId}/signInAddressChanges`, permission members.signInAddress.changeForAnother.
-     *
-     * @param  string  $personId  The person's id.
-     * @param  ChangeSignInAddressForPersonRequest  $body  What the operation takes.
-     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function changeSignInAddressForPerson(string $personId, ChangeSignInAddressForPersonRequest $body, ?string $idempotencyKey = null): true|Refusal
-    {
-        $headers = [];
-        if ($idempotencyKey !== null) {
-            $headers['Idempotency-Key'] = $idempotencyKey;
-        }
-        $response = $this->transport->send('POST', strtr('/api/v1/people/{personId}/signInAddressChanges', ['{personId}' => rawurlencode((string) $personId)]), [], $body->toArray(), $headers);
+        $response = $this->transport->send('POST', strtr('/api/v1/people/{personId}/secondFactors/reset', ['{personId}' => rawurlencode((string) $personId)]), [], null, []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -3329,7 +3374,7 @@ final readonly class ApiClient
     /**
      * List a person's sign-in sessions.
      *
-     * `GET /api/v1/people/{personId}/signInSessions`, permission members.signIn.revoke.
+     * `GET /api/v1/people/{personId}/signInSessions`, permission members.signInSession.view.
      *
      * @param  string  $personId  The person's id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
@@ -3357,7 +3402,7 @@ final readonly class ApiClient
     /**
      * Sign the person out everywhere.
      *
-     * `DELETE /api/v1/people/{personId}/signInSessions`, permission members.signIn.revoke.
+     * `DELETE /api/v1/people/{personId}/signInSessions`, permission members.signInSession.delete.
      *
      * @param  string  $personId  The person's id.
      *
@@ -3376,7 +3421,7 @@ final readonly class ApiClient
     /**
      * End one sign-in session of the person.
      *
-     * `DELETE /api/v1/people/{personId}/signInSessions/{signInSessionId}`, permission members.signIn.revoke.
+     * `DELETE /api/v1/people/{personId}/signInSessions/{signInSessionId}`, permission members.signInSession.delete.
      *
      * @param  string  $personId  The person's id.
      * @param  string  $signInSessionId  The sign in session's id.
@@ -3396,7 +3441,7 @@ final readonly class ApiClient
     /**
      * List every personal token there is.
      *
-     * `GET /api/v1/personalTokens`, permission members.signIn.revoke.
+     * `GET /api/v1/personalTokens`, permission members.personalToken.view.
      *
      * @param  string|null  $personId  Only the personal tokens of this person. It is never refused: the tokens of a person whose sign-in the caller is not shown are left out before the list is paged, so such a person answers an empty page, as an id that names nobody does, whether or not the caller may see people.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
@@ -3425,28 +3470,9 @@ final readonly class ApiClient
     }
 
     /**
-     * Ask for a reauthentication for one operation.
-     *
-     * `POST /api/v1/reauthenticationRequests`, permission members.signIn.own.
-     *
-     * @param  RequestReauthenticationRequest  $body  What the operation takes.
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function requestReauthentication(RequestReauthenticationRequest $body): ReauthenticationRequest|Refusal
-    {
-        $response = $this->transport->send('POST', '/api/v1/reauthenticationRequests', [], $body->toArray(), []);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return ReauthenticationRequest::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
      * Read what the server holds about the token in use.
      *
-     * `GET /api/v1/tokens/current`, permission members.signIn.own.
+     * `GET /api/v1/tokens/current`, public.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
@@ -3463,7 +3489,7 @@ final readonly class ApiClient
     /**
      * Revoke the token in use.
      *
-     * `DELETE /api/v1/tokens/current`, permission members.signIn.own.
+     * `DELETE /api/v1/tokens/current`, public.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
@@ -3478,9 +3504,28 @@ final readonly class ApiClient
     }
 
     /**
+     * Ask for a reauthentication for one operation.
+     *
+     * `POST /api/v1/tokens/current/requestReauthentication`, public.
+     *
+     * @param  RequestReauthenticationRequest  $body  What the operation takes.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function requestReauthentication(RequestReauthenticationRequest $body): ReauthenticationRequest|Refusal
+    {
+        $response = $this->transport->send('POST', '/api/v1/tokens/current/requestReauthentication', [], $body->toArray(), []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ReauthenticationRequest::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * Read one order to pay credit out.
      *
-     * `GET /api/v1/creditPayoutOrders/{creditPayoutOrderId}`, permission money.credit.payOut.
+     * `GET /api/v1/creditPayoutOrders/{creditPayoutOrderId}`, permission money.creditPayoutOrder.view.
      *
      * @param  string  $creditPayoutOrderId  The credit payout order's id.
      *
@@ -3499,7 +3544,7 @@ final readonly class ApiClient
     /**
      * Confirm that a payout of credit was made.
      *
-     * `POST /api/v1/creditPayoutOrders/{creditPayoutOrderId}/confirmations`, permission money.credit.payOut.
+     * `POST /api/v1/creditPayoutOrders/{creditPayoutOrderId}/confirm`, permission money.creditPayoutOrder.confirm.
      *
      * @param  string  $creditPayoutOrderId  The credit payout order's id.
      * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
@@ -3512,7 +3557,7 @@ final readonly class ApiClient
         if ($idempotencyKey !== null) {
             $headers['Idempotency-Key'] = $idempotencyKey;
         }
-        $response = $this->transport->send('POST', strtr('/api/v1/creditPayoutOrders/{creditPayoutOrderId}/confirmations', ['{creditPayoutOrderId}' => rawurlencode((string) $creditPayoutOrderId)]), [], null, $headers);
+        $response = $this->transport->send('POST', strtr('/api/v1/creditPayoutOrders/{creditPayoutOrderId}/confirm', ['{creditPayoutOrderId}' => rawurlencode((string) $creditPayoutOrderId)]), [], null, $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -3523,7 +3568,7 @@ final readonly class ApiClient
     /**
      * List and search invoices.
      *
-     * `GET /api/v1/invoices`, permission money.invoice.list.
+     * `GET /api/v1/invoices`, permission money.invoice.view.
      *
      * @param  string|null  $personId  Only invoices this person pays.
      * @param  LedgerInvoiceType|null  $type  Only invoices of this type.
@@ -3578,7 +3623,7 @@ final readonly class ApiClient
     /**
      * Raise an invoice to a person by hand.
      *
-     * `POST /api/v1/invoices`, permission money.invoice.raise.
+     * `POST /api/v1/invoices`, permission money.invoice.create.
      *
      * @param  RaiseInvoiceRequest  $body  What the operation takes.
      * @param  string  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space, new for each new request and the same for a repeat of one. The operation is refused without it, so that a repeat does it once, and a repeat with the same value is answered with the first result (API-4).
@@ -3619,7 +3664,7 @@ final readonly class ApiClient
     /**
      * Void or waive part or all of a line of an invoice.
      *
-     * `POST /api/v1/invoices/{invoiceId}/adjustments`, permission money.invoice.adjust.
+     * `POST /api/v1/invoices/{invoiceId}/adjust`, permission money.invoice.adjust.
      *
      * @param  string  $invoiceId  The invoice's id.
      * @param  AdjustInvoiceRequest  $body  What the operation takes.
@@ -3631,7 +3676,7 @@ final readonly class ApiClient
     {
         $headers = [];
         $headers['Idempotency-Key'] = $idempotencyKey;
-        $response = $this->transport->send('POST', strtr('/api/v1/invoices/{invoiceId}/adjustments', ['{invoiceId}' => rawurlencode((string) $invoiceId)]), [], $body->toArray(), $headers);
+        $response = $this->transport->send('POST', strtr('/api/v1/invoices/{invoiceId}/adjust', ['{invoiceId}' => rawurlencode((string) $invoiceId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -3642,7 +3687,7 @@ final readonly class ApiClient
     /**
      * Read where an invoice stands in a list of invoices.
      *
-     * `GET /api/v1/invoices/{invoiceId}/neighbors`, permission money.invoice.list.
+     * `GET /api/v1/invoices/{invoiceId}/neighbors`, permission money.invoice.view.
      *
      * @param  string  $invoiceId  The invoice's id.
      * @param  string|null  $personId  Only invoices this person pays.
@@ -3690,7 +3735,7 @@ final readonly class ApiClient
     /**
      * Record a payment made outside the system against an invoice.
      *
-     * `POST /api/v1/invoices/{invoiceId}/outsidePayments`, permission money.payment.recordOutside.
+     * `POST /api/v1/invoices/{invoiceId}/recordOutsidePayment`, permission money.invoice.recordOutsidePayment.
      *
      * @param  string  $invoiceId  The invoice's id.
      * @param  RecordOutsidePaymentRequest  $body  What the operation takes.
@@ -3702,7 +3747,7 @@ final readonly class ApiClient
     {
         $headers = [];
         $headers['Idempotency-Key'] = $idempotencyKey;
-        $response = $this->transport->send('POST', strtr('/api/v1/invoices/{invoiceId}/outsidePayments', ['{invoiceId}' => rawurlencode((string) $invoiceId)]), [], $body->toArray(), $headers);
+        $response = $this->transport->send('POST', strtr('/api/v1/invoices/{invoiceId}/recordOutsidePayment', ['{invoiceId}' => rawurlencode((string) $invoiceId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -3713,7 +3758,7 @@ final readonly class ApiClient
     /**
      * List payments.
      *
-     * `GET /api/v1/payments`, permission money.payment.list.
+     * `GET /api/v1/payments`, permission money.payment.view.
      *
      * @param  string|null  $personId  Only payments this person made.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
@@ -3761,9 +3806,55 @@ final readonly class ApiClient
     }
 
     /**
+     * Give the payment company's own id for the charge of a payment the import brought.
+     *
+     * `PUT /api/v1/payments/{paymentId}/companyReference`, permission money.payment.edit.
+     *
+     * @param  string  $paymentId  The payment's id.
+     * @param  SetPaymentCompanyReferenceRequest  $body  What the operation takes.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function setPaymentCompanyReference(string $paymentId, SetPaymentCompanyReferenceRequest $body, string $ifMatch): LedgerPayment|Refusal
+    {
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('PUT', strtr('/api/v1/payments/{paymentId}/companyReference', ['{paymentId}' => rawurlencode((string) $paymentId)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return LedgerPayment::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Record by hand money of a payment that went back outside the system and that no report brought.
+     *
+     * `POST /api/v1/payments/{paymentId}/recordOutsideRefund`, permission money.payment.recordOutsideRefund.
+     *
+     * @param  string  $paymentId  The payment's id.
+     * @param  RecordOutsideRefundRequest  $body  What the operation takes.
+     * @param  string  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space, new for each new request and the same for a repeat of one. The operation is refused without it, so that a repeat does it once, and a repeat with the same value is answered with the first result (API-4).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function recordOutsideRefund(string $paymentId, RecordOutsideRefundRequest $body, string $idempotencyKey): LedgerRefund|Refusal
+    {
+        $headers = [];
+        $headers['Idempotency-Key'] = $idempotencyKey;
+        $response = $this->transport->send('POST', strtr('/api/v1/payments/{paymentId}/recordOutsideRefund', ['{paymentId}' => rawurlencode((string) $paymentId)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return LedgerRefund::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * Release a payment kept as credit awaiting a decision, so its payer may spend it.
      *
-     * `POST /api/v1/payments/{paymentId}/creditReleases`, permission money.credit.payOut.
+     * `POST /api/v1/payments/{paymentId}/releaseCredit`, permission money.payment.releaseCredit.
      *
      * @param  string  $paymentId  The payment's id.
      * @param  ReleasePaymentCreditRequest  $body  What the operation takes.
@@ -3779,7 +3870,7 @@ final readonly class ApiClient
             $headers['Idempotency-Key'] = $idempotencyKey;
         }
         $headers['If-Match'] = $ifMatch;
-        $response = $this->transport->send('POST', strtr('/api/v1/payments/{paymentId}/creditReleases', ['{paymentId}' => rawurlencode((string) $paymentId)]), [], $body->toArray(), $headers);
+        $response = $this->transport->send('POST', strtr('/api/v1/payments/{paymentId}/releaseCredit', ['{paymentId}' => rawurlencode((string) $paymentId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -3788,32 +3879,32 @@ final readonly class ApiClient
     }
 
     /**
-     * Record by hand money of a payment that went back outside the system and that no report brought.
+     * Order a person's credit paid out to them outside the system.
      *
-     * `POST /api/v1/payments/{paymentId}/outsideRefunds`, permission money.payment.refund.
+     * `POST /api/v1/people/{personId}/account/payOutCredit`, permission money.account.payOutCredit.
      *
-     * @param  string  $paymentId  The payment's id.
-     * @param  RecordOutsideRefundRequest  $body  What the operation takes.
+     * @param  string  $personId  The person's id.
+     * @param  OrderCreditPayoutRequest  $body  What the operation takes.
      * @param  string  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space, new for each new request and the same for a repeat of one. The operation is refused without it, so that a repeat does it once, and a repeat with the same value is answered with the first result (API-4).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function recordOutsideRefund(string $paymentId, RecordOutsideRefundRequest $body, string $idempotencyKey): LedgerRefund|Refusal
+    public function orderCreditPayout(string $personId, OrderCreditPayoutRequest $body, string $idempotencyKey): LedgerPayoutOrder|Refusal
     {
         $headers = [];
         $headers['Idempotency-Key'] = $idempotencyKey;
-        $response = $this->transport->send('POST', strtr('/api/v1/payments/{paymentId}/outsideRefunds', ['{paymentId}' => rawurlencode((string) $paymentId)]), [], $body->toArray(), $headers);
+        $response = $this->transport->send('POST', strtr('/api/v1/people/{personId}/account/payOutCredit', ['{personId}' => rawurlencode((string) $personId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
 
-        return LedgerRefund::fromArray(Decode::asObject($response->object()));
+        return LedgerPayoutOrder::fromArray(Decode::asObject($response->object()));
     }
 
     /**
      * List the orders to pay a person's credit out, the newest first, each with where it stands.
      *
-     * `GET /api/v1/people/{personId}/creditPayoutOrders`, permission money.credit.payOut.
+     * `GET /api/v1/people/{personId}/creditPayoutOrders`, permission money.creditPayoutOrder.view.
      *
      * @param  string  $personId  The person's id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
@@ -3836,29 +3927,6 @@ final readonly class ApiClient
         }
 
         return LedgerPayoutOrderList::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
-     * Order a person's credit paid out to them outside the system.
-     *
-     * `POST /api/v1/people/{personId}/creditPayoutOrders`, permission money.credit.payOut.
-     *
-     * @param  string  $personId  The person's id.
-     * @param  OrderCreditPayoutRequest  $body  What the operation takes.
-     * @param  string  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space, new for each new request and the same for a repeat of one. The operation is refused without it, so that a repeat does it once, and a repeat with the same value is answered with the first result (API-4).
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function orderCreditPayout(string $personId, OrderCreditPayoutRequest $body, string $idempotencyKey): LedgerPayoutOrder|Refusal
-    {
-        $headers = [];
-        $headers['Idempotency-Key'] = $idempotencyKey;
-        $response = $this->transport->send('POST', strtr('/api/v1/people/{personId}/creditPayoutOrders', ['{personId}' => rawurlencode((string) $personId)]), [], $body->toArray(), $headers);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return LedgerPayoutOrder::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -3920,7 +3988,7 @@ final readonly class ApiClient
     /**
      * Set one of the lines of every class of a course, the seat (`classSeat`) or the materials fee (`materialsFee`), apart in a tax class, or put it back in the class of its type.
      *
-     * `PUT /api/v1/courses/{courseId}/lineTypes/{lineType}/taxClass`, permission money.taxTable.manage.
+     * `PUT /api/v1/courses/{courseId}/lineTypes/{lineType}/taxClass`, permission money.taxClass.edit.
      *
      * @param  string  $courseId  The course's id.
      * @param  InvoiceLineType  $lineType  A type of invoice line.
@@ -3944,7 +4012,7 @@ final readonly class ApiClient
     /**
      * Release a claim of a discount code, so the use its order holds is free again.
      *
-     * `POST /api/v1/discountCodeClaims/{discountCodeClaimId}/release`, permission money.discountCode.manage.
+     * `DELETE /api/v1/discountCodeClaims/{discountCodeClaimId}`, permission money.discountCodeClaim.delete.
      *
      * @param  string  $discountCodeClaimId  The discount code claim's id.
      *
@@ -3952,7 +4020,7 @@ final readonly class ApiClient
      */
     public function releaseDiscountCodeClaim(string $discountCodeClaimId): DiscountCodeClaim|Refusal
     {
-        $response = $this->transport->send('POST', strtr('/api/v1/discountCodeClaims/{discountCodeClaimId}/release', ['{discountCodeClaimId}' => rawurlencode((string) $discountCodeClaimId)]), [], null, []);
+        $response = $this->transport->send('DELETE', strtr('/api/v1/discountCodeClaims/{discountCodeClaimId}', ['{discountCodeClaimId}' => rawurlencode((string) $discountCodeClaimId)]), [], null, []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -3990,7 +4058,7 @@ final readonly class ApiClient
     /**
      * Make a discount code.
      *
-     * `POST /api/v1/discountCodes`, permission money.discountCode.manage.
+     * `POST /api/v1/discountCodes`, permission money.discountCode.create.
      *
      * @param  CreateDiscountCodeRequest  $body  What the operation takes.
      *
@@ -4028,7 +4096,7 @@ final readonly class ApiClient
     /**
      * Change a discount code's words, limits and end, never what it takes off.
      *
-     * `PATCH /api/v1/discountCodes/{discountCodeId}`, permission money.discountCode.manage.
+     * `PATCH /api/v1/discountCodes/{discountCodeId}`, permission money.discountCode.edit.
      *
      * @param  string  $discountCodeId  The discount code's id.
      * @param  ChangeDiscountCodeRequest  $body  What the operation takes.
@@ -4051,7 +4119,7 @@ final readonly class ApiClient
     /**
      * List a discount code's claims.
      *
-     * `GET /api/v1/discountCodes/{discountCodeId}/claims`, permission money.discountCode.view.
+     * `GET /api/v1/discountCodes/{discountCodeId}/claims`, permission money.discountCodeClaim.view.
      *
      * @param  string  $discountCodeId  The discount code's id.
      * @param  string|null  $orderReference  Only the claims of the order with this reference, of any type, as each claim gives it in orderReference; left out, every claim of the code.
@@ -4083,7 +4151,7 @@ final readonly class ApiClient
     /**
      * Set one of a general event's own lines, its seat (`classSeat`) or its materials fee (`materialsFee`), apart in a tax class, or put it back in the class of its type.
      *
-     * `PUT /api/v1/events/{eventId}/lineTypes/{lineType}/taxClass`, permission money.taxTable.manage.
+     * `PUT /api/v1/events/{eventId}/lineTypes/{lineType}/taxClass`, permission money.taxClass.edit.
      *
      * @param  string  $eventId  The event's id.
      * @param  InvoiceLineType  $lineType  A type of invoice line.
@@ -4107,7 +4175,7 @@ final readonly class ApiClient
     /**
      * Set an extra item's lines apart in a tax class, or put them back in the class of their type of line.
      *
-     * `PUT /api/v1/items/{itemId}/taxClass`, permission money.taxTable.manage.
+     * `PUT /api/v1/items/{itemId}/taxClass`, permission money.taxClass.edit.
      *
      * @param  string  $itemId  The item's id.
      * @param  SetItemTaxClassRequest  $body  What the operation takes.
@@ -4130,7 +4198,7 @@ final readonly class ApiClient
     /**
      * Put a type of invoice line in a tax class, or in none.
      *
-     * `PUT /api/v1/lineTypes/{lineType}/taxClass`, permission money.taxTable.manage.
+     * `PUT /api/v1/lineTypes/{lineType}/taxClass`, permission money.taxClass.edit.
      *
      * @param  InvoiceLineType  $lineType  A type of invoice line.
      * @param  SetLineTypeTaxClassRequest  $body  What the operation takes.
@@ -4153,7 +4221,7 @@ final readonly class ApiClient
     /**
      * Ask the price of a thing, or of several.
      *
-     * `POST /api/v1/priceQuotes`, public.
+     * `POST /api/v1/quotePrice`, public.
      *
      * @param  QuotePriceRequest  $body  What the operation takes.
      *
@@ -4161,7 +4229,7 @@ final readonly class ApiClient
      */
     public function quotePrice(QuotePriceRequest $body): PricingQuoteWithCredit|Refusal
     {
-        $response = $this->transport->send('POST', '/api/v1/priceQuotes', [], $body->toArray(), []);
+        $response = $this->transport->send('POST', '/api/v1/quotePrice', [], $body->toArray(), []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -4172,7 +4240,7 @@ final readonly class ApiClient
     /**
      * Set a tax class by its key, making it where there is none.
      *
-     * `PUT /api/v1/taxClasses/{taxClassKey}`, permission money.taxTable.manage.
+     * `PUT /api/v1/taxClasses/{taxClassKey}`, permission money.taxClass.edit.
      *
      * @param  string  $taxClassKey  The tax class's key.
      * @param  ChangeTaxClassRequest  $body  What the operation takes.
@@ -4195,7 +4263,7 @@ final readonly class ApiClient
     /**
      * Add a rate of a tax to a class.
      *
-     * `POST /api/v1/taxClasses/{taxClassKey}/taxes`, permission money.taxTable.manage.
+     * `POST /api/v1/taxClasses/{taxClassKey}/taxes`, permission money.taxClass.edit.
      *
      * @param  string  $taxClassKey  The tax class's key.
      * @param  AddTaxRateRequest  $body  What the operation takes.
@@ -4232,7 +4300,7 @@ final readonly class ApiClient
     /**
      * List the charges.
      *
-     * `GET /api/v1/charges`, permission money.payment.list.
+     * `GET /api/v1/charges`, permission money.charge.view.
      *
      * @param  string|null  $state  Only charges that stand in one of these states now, by their values with a comma between, as `sending,pending`. Left out for every state.
      * @param  bool|null  $stuck  Only charges stuck at their payment company, sent or pending past the setting's age since they were first sent, with `true`; only those not stuck with `false`. Left out for both.
@@ -4267,7 +4335,7 @@ final readonly class ApiClient
     /**
      * Read a charge.
      *
-     * `GET /api/v1/charges/{chargeId}`, permission money.payment.view.
+     * `GET /api/v1/charges/{chargeId}`, permission money.charge.view.
      *
      * @param  string  $chargeId  The charge's id.
      *
@@ -4286,7 +4354,7 @@ final readonly class ApiClient
     /**
      * Settle by hand a charge that could not be settled.
      *
-     * `POST /api/v1/charges/{chargeId}/handSettlements`, permission money.charge.settleByHand.
+     * `POST /api/v1/charges/{chargeId}/settle`, permission money.charge.settle.
      *
      * @param  string  $chargeId  The charge's id.
      * @param  SettleChargeByHandRequest  $body  What the operation takes.
@@ -4300,7 +4368,7 @@ final readonly class ApiClient
         $headers = [];
         $headers['Idempotency-Key'] = $idempotencyKey;
         $headers['If-Match'] = $ifMatch;
-        $response = $this->transport->send('POST', strtr('/api/v1/charges/{chargeId}/handSettlements', ['{chargeId}' => rawurlencode((string) $chargeId)]), [], $body->toArray(), $headers);
+        $response = $this->transport->send('POST', strtr('/api/v1/charges/{chargeId}/settle', ['{chargeId}' => rawurlencode((string) $chargeId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -4311,7 +4379,7 @@ final readonly class ApiClient
     /**
      * Charge an invoice to its payer's saved payment method.
      *
-     * `POST /api/v1/invoices/{invoiceId}/savedMethodCharges`, permission money.invoice.pay.
+     * `POST /api/v1/invoices/{invoiceId}/pay`, permission money.invoice.pay.
      *
      * @param  string  $invoiceId  The invoice's id.
      * @param  PayInvoiceWithSavedMethodRequest  $body  What the operation takes.
@@ -4325,7 +4393,7 @@ final readonly class ApiClient
         $headers = [];
         $headers['Idempotency-Key'] = $idempotencyKey;
         $headers['If-Match'] = $ifMatch;
-        $response = $this->transport->send('POST', strtr('/api/v1/invoices/{invoiceId}/savedMethodCharges', ['{invoiceId}' => rawurlencode((string) $invoiceId)]), [], $body->toArray(), $headers);
+        $response = $this->transport->send('POST', strtr('/api/v1/invoices/{invoiceId}/pay', ['{invoiceId}' => rawurlencode((string) $invoiceId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -4364,7 +4432,7 @@ final readonly class ApiClient
     /**
      * Remove a person's saved payment method.
      *
-     * `DELETE /api/v1/people/{personId}/paymentMethods/{paymentMethodId}`, permission money.paymentMethod.change.
+     * `DELETE /api/v1/people/{personId}/paymentMethods/{paymentMethodId}`, public.
      *
      * @param  string  $personId  The person's id.
      * @param  string  $paymentMethodId  The payment method's id.
@@ -4384,7 +4452,7 @@ final readonly class ApiClient
     /**
      * Start a checkout of invoices through a payment plugin.
      *
-     * `POST /api/v1/checkouts`, permission money.invoice.pay.
+     * `POST /api/v1/checkouts`, permission money.checkout.create.
      *
      * @param  StartCheckoutRequest  $body  What the operation takes.
      * @param  string  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space, new for each new request and the same for a repeat of one. The operation is refused without it, so that a repeat does it once, and a repeat with the same value is answered with the first result (API-4).
@@ -4428,7 +4496,7 @@ final readonly class ApiClient
     /**
      * Complete a checkout with what the payer's entry gave.
      *
-     * `POST /api/v1/checkouts/{checkoutId}/completions`, public.
+     * `POST /api/v1/checkouts/{checkoutId}/complete`, public.
      *
      * @param  string  $checkoutId  The checkout's id.
      * @param  CompleteCheckoutRequest  $body  What the operation takes.
@@ -4440,7 +4508,7 @@ final readonly class ApiClient
     {
         $headers = [];
         $headers['Idempotency-Key'] = $idempotencyKey;
-        $response = $this->transport->send('POST', strtr('/api/v1/checkouts/{checkoutId}/completions', ['{checkoutId}' => rawurlencode((string) $checkoutId)]), [], $body->toArray(), $headers);
+        $response = $this->transport->send('POST', strtr('/api/v1/checkouts/{checkoutId}/complete', ['{checkoutId}' => rawurlencode((string) $checkoutId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -4451,7 +4519,7 @@ final readonly class ApiClient
     /**
      * Try a declined checkout again.
      *
-     * `POST /api/v1/checkouts/{checkoutId}/retries`, public.
+     * `POST /api/v1/checkouts/{checkoutId}/retry`, public.
      *
      * @param  string  $checkoutId  The checkout's id.
      * @param  RetryCheckoutRequest  $body  What the operation takes.
@@ -4463,7 +4531,7 @@ final readonly class ApiClient
     {
         $headers = [];
         $headers['Idempotency-Key'] = $idempotencyKey;
-        $response = $this->transport->send('POST', strtr('/api/v1/checkouts/{checkoutId}/retries', ['{checkoutId}' => rawurlencode((string) $checkoutId)]), [], $body->toArray(), $headers);
+        $response = $this->transport->send('POST', strtr('/api/v1/checkouts/{checkoutId}/retry', ['{checkoutId}' => rawurlencode((string) $checkoutId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -4514,7 +4582,7 @@ final readonly class ApiClient
     /**
      * Start a checkout that replaces a person's saved payment method in one step, and charges nothing.
      *
-     * `POST /api/v1/people/{personId}/paymentMethodReplacements`, permission money.paymentMethod.change.
+     * `POST /api/v1/people/{personId}/paymentMethods/replace`, public.
      *
      * @param  string  $personId  The person's id.
      * @param  ReplacePaymentMethodRequest  $body  What the operation takes.
@@ -4526,7 +4594,7 @@ final readonly class ApiClient
     {
         $headers = [];
         $headers['Idempotency-Key'] = $idempotencyKey;
-        $response = $this->transport->send('POST', strtr('/api/v1/people/{personId}/paymentMethodReplacements', ['{personId}' => rawurlencode((string) $personId)]), [], $body->toArray(), $headers);
+        $response = $this->transport->send('POST', strtr('/api/v1/people/{personId}/paymentMethods/replace', ['{personId}' => rawurlencode((string) $personId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -4537,7 +4605,7 @@ final readonly class ApiClient
     /**
      * Start a checkout that saves a payment method for a person who has none, and charges nothing.
      *
-     * `POST /api/v1/people/{personId}/paymentMethodSaves`, permission money.paymentMethod.change.
+     * `POST /api/v1/people/{personId}/paymentMethods/save`, public.
      *
      * @param  string  $personId  The person's id.
      * @param  SavePaymentMethodRequest  $body  What the operation takes.
@@ -4549,7 +4617,7 @@ final readonly class ApiClient
     {
         $headers = [];
         $headers['Idempotency-Key'] = $idempotencyKey;
-        $response = $this->transport->send('POST', strtr('/api/v1/people/{personId}/paymentMethodSaves', ['{personId}' => rawurlencode((string) $personId)]), [], $body->toArray(), $headers);
+        $response = $this->transport->send('POST', strtr('/api/v1/people/{personId}/paymentMethods/save', ['{personId}' => rawurlencode((string) $personId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -4632,7 +4700,7 @@ final readonly class ApiClient
     /**
      * Cancel a purchase not yet paid.
      *
-     * `POST /api/v1/purchases/{purchaseId}/cancellation`, public.
+     * `POST /api/v1/purchases/{purchaseId}/cancel`, public.
      *
      * @param  string  $purchaseId  The purchase's id.
      * @param  CancelPurchaseRequest  $body  What the operation takes.
@@ -4644,7 +4712,7 @@ final readonly class ApiClient
     {
         $headers = [];
         $headers['If-Match'] = $ifMatch;
-        $response = $this->transport->send('POST', strtr('/api/v1/purchases/{purchaseId}/cancellation', ['{purchaseId}' => rawurlencode((string) $purchaseId)]), [], $body->toArray(), $headers);
+        $response = $this->transport->send('POST', strtr('/api/v1/purchases/{purchaseId}/cancel', ['{purchaseId}' => rawurlencode((string) $purchaseId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -4678,7 +4746,7 @@ final readonly class ApiClient
     /**
      * Complete a purchase that has nothing to pay.
      *
-     * `POST /api/v1/purchases/{purchaseId}/completion`, public.
+     * `POST /api/v1/purchases/{purchaseId}/complete`, public.
      *
      * @param  string  $purchaseId  The purchase's id.
      * @param  CompletePurchaseRequest  $body  What the operation takes.
@@ -4694,7 +4762,7 @@ final readonly class ApiClient
             $headers['Idempotency-Key'] = $idempotencyKey;
         }
         $headers['If-Match'] = $ifMatch;
-        $response = $this->transport->send('POST', strtr('/api/v1/purchases/{purchaseId}/completion', ['{purchaseId}' => rawurlencode((string) $purchaseId)]), [], $body->toArray(), $headers);
+        $response = $this->transport->send('POST', strtr('/api/v1/purchases/{purchaseId}/complete', ['{purchaseId}' => rawurlencode((string) $purchaseId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -4801,7 +4869,7 @@ final readonly class ApiClient
     /**
      * List what the billing runs of some days did.
      *
-     * `GET /api/v1/billingRuns`, permission money.billing.view.
+     * `GET /api/v1/billingRuns`, permission money.billingRun.view.
      *
      * @param  string|null  $from  The first day whose runs are listed, `Y-m-d` in the organization's time zone. Needed unless datePreset is sent.
      * @param  string|null  $until  The last day whose runs are listed, `Y-m-d`: on or after the first, and at most 92 days on from it. Needed unless datePreset is sent.
@@ -4840,7 +4908,7 @@ final readonly class ApiClient
     /**
      * Have a membership renew by invoice.
      *
-     * `PUT /api/v1/memberships/{membershipId}/renewalByInvoice`, permission money.billing.run.
+     * `PUT /api/v1/memberships/{membershipId}/renewalByInvoice`, permission money.membershipRenewal.edit.
      *
      * @param  string  $membershipId  The membership's id.
      * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
@@ -4862,7 +4930,7 @@ final readonly class ApiClient
     /**
      * Have a membership that renews by invoice be charged again.
      *
-     * `DELETE /api/v1/memberships/{membershipId}/renewalByInvoice`, permission money.billing.run.
+     * `DELETE /api/v1/memberships/{membershipId}/renewalByInvoice`, permission money.membershipRenewal.delete.
      *
      * @param  string  $membershipId  The membership's id.
      * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
@@ -4884,7 +4952,7 @@ final readonly class ApiClient
     /**
      * Let a membership renew again whose last term was refunded whole or voided whole.
      *
-     * `DELETE /api/v1/memberships/{membershipId}/renewalHold`, permission money.billing.run.
+     * `DELETE /api/v1/memberships/{membershipId}/renewalHold`, permission money.membershipRenewal.delete.
      *
      * @param  string  $membershipId  The membership's id.
      * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
@@ -4925,7 +4993,7 @@ final readonly class ApiClient
     /**
      * Bill an account now for what is due today.
      *
-     * `POST /api/v1/people/{personId}/dueCharges`, permission money.billing.run.
+     * `POST /api/v1/people/{personId}/account/chargeDue`, permission money.account.chargeDue.
      *
      * @param  string  $personId  The person's id.
      * @param  string  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space, new for each new request and the same for a repeat of one. The operation is refused without it, so that a repeat does it once, and a repeat with the same value is answered with the first result (API-4).
@@ -4936,7 +5004,7 @@ final readonly class ApiClient
     {
         $headers = [];
         $headers['Idempotency-Key'] = $idempotencyKey;
-        $response = $this->transport->send('POST', strtr('/api/v1/people/{personId}/dueCharges', ['{personId}' => rawurlencode((string) $personId)]), [], null, $headers);
+        $response = $this->transport->send('POST', strtr('/api/v1/people/{personId}/account/chargeDue', ['{personId}' => rawurlencode((string) $personId)]), [], null, $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -4947,7 +5015,7 @@ final readonly class ApiClient
     /**
      * List the renewals expected between two days.
      *
-     * `GET /api/v1/upcomingRenewals`, permission money.billing.view.
+     * `GET /api/v1/upcomingRenewals`, permission money.billingRun.view.
      *
      * @param  string|null  $from  The first day whose renewals are listed, `Y-m-d` in the organization's time zone. Needed unless datePreset is sent.
      * @param  string|null  $until  The last day whose renewals are listed, `Y-m-d`: on or after the first, and at most 92 days on from it. Needed unless datePreset is sent.
@@ -4978,7 +5046,7 @@ final readonly class ApiClient
     /**
      * Extend the grace of one membership to a day, with a reason.
      *
-     * `PUT /api/v1/memberships/{membershipId}/graceExtension`, permission money.recovery.work.
+     * `PUT /api/v1/memberships/{membershipId}/graceExtension`, permission money.graceExtension.edit.
      *
      * @param  string  $membershipId  The membership's id.
      * @param  ExtendGraceRequest  $body  What the operation takes.
@@ -5001,7 +5069,7 @@ final readonly class ApiClient
     /**
      * Clear an admin's extension of the grace of one membership.
      *
-     * `DELETE /api/v1/memberships/{membershipId}/graceExtension`, permission money.recovery.work.
+     * `DELETE /api/v1/memberships/{membershipId}/graceExtension`, permission money.graceExtension.delete.
      *
      * @param  string  $membershipId  The membership's id.
      * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
@@ -5023,7 +5091,7 @@ final readonly class ApiClient
     /**
      * List the cases of failed payments a person pays for, the newest first, each with where it stands now.
      *
-     * `GET /api/v1/people/{personId}/recoveryCases`, permission money.recovery.view.
+     * `GET /api/v1/people/{personId}/recoveryCases`, permission money.recoveryCase.view.
      *
      * @param  string  $personId  The person's id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
@@ -5055,7 +5123,7 @@ final readonly class ApiClient
     /**
      * List the cases of failed payments across people.
      *
-     * `GET /api/v1/recoveryCases`, permission money.recovery.list.
+     * `GET /api/v1/recoveryCases`, permission money.recoveryCase.view.
      *
      * @param  string|null  $standing  Only cases that stand in one of these ways now, by their values with a comma between, as `withAdmins,waitingOnMember`. Left out for every case.
      * @param  string|null  $type  Only cases for things of one of these types, by their values with a comma between, as `membershipTerm,itemTerm`. Left out for every type.
@@ -5110,7 +5178,7 @@ final readonly class ApiClient
     /**
      * Read a case of a failed payment.
      *
-     * `GET /api/v1/recoveryCases/{recoveryCaseId}`, permission money.recovery.view.
+     * `GET /api/v1/recoveryCases/{recoveryCaseId}`, permission money.recoveryCase.view.
      *
      * @param  string  $recoveryCaseId  The recovery case's id.
      * @param  string|null  $include  The includes to give beside the case, by name with a comma between and each once, as `messages,notes`. Left out, the case alone is answered. An include this caller may not be given is left out of the answer, and the call is not refused for it.
@@ -5134,7 +5202,7 @@ final readonly class ApiClient
     /**
      * Close an open case of a failed payment, with a reason.
      *
-     * `PUT /api/v1/recoveryCases/{recoveryCaseId}/closure`, permission money.recovery.work.
+     * `POST /api/v1/recoveryCases/{recoveryCaseId}/close`, permission money.recoveryCase.close.
      *
      * @param  string  $recoveryCaseId  The recovery case's id.
      * @param  CloseRecoveryCaseRequest  $body  What the operation takes.
@@ -5146,7 +5214,7 @@ final readonly class ApiClient
     {
         $headers = [];
         $headers['If-Match'] = $ifMatch;
-        $response = $this->transport->send('PUT', strtr('/api/v1/recoveryCases/{recoveryCaseId}/closure', ['{recoveryCaseId}' => rawurlencode((string) $recoveryCaseId)]), [], $body->toArray(), $headers);
+        $response = $this->transport->send('POST', strtr('/api/v1/recoveryCases/{recoveryCaseId}/close', ['{recoveryCaseId}' => rawurlencode((string) $recoveryCaseId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -5157,7 +5225,7 @@ final readonly class ApiClient
     /**
      * Hold an open case of a failed payment.
      *
-     * `PUT /api/v1/recoveryCases/{recoveryCaseId}/hold`, permission money.recovery.work.
+     * `POST /api/v1/recoveryCases/{recoveryCaseId}/hold`, permission money.recoveryCase.hold.
      *
      * @param  string  $recoveryCaseId  The recovery case's id.
      * @param  HoldRecoveryCaseRequest  $body  What the operation takes.
@@ -5169,29 +5237,7 @@ final readonly class ApiClient
     {
         $headers = [];
         $headers['If-Match'] = $ifMatch;
-        $response = $this->transport->send('PUT', strtr('/api/v1/recoveryCases/{recoveryCaseId}/hold', ['{recoveryCaseId}' => rawurlencode((string) $recoveryCaseId)]), [], $body->toArray(), $headers);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return RecoveryCaseDetail::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
-     * Release the hold of an open case of a failed payment.
-     *
-     * `DELETE /api/v1/recoveryCases/{recoveryCaseId}/hold`, permission money.recovery.work.
-     *
-     * @param  string  $recoveryCaseId  The recovery case's id.
-     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function releaseRecoveryCase(string $recoveryCaseId, string $ifMatch): RecoveryCaseDetail|Refusal
-    {
-        $headers = [];
-        $headers['If-Match'] = $ifMatch;
-        $response = $this->transport->send('DELETE', strtr('/api/v1/recoveryCases/{recoveryCaseId}/hold', ['{recoveryCaseId}' => rawurlencode((string) $recoveryCaseId)]), [], null, $headers);
+        $response = $this->transport->send('POST', strtr('/api/v1/recoveryCases/{recoveryCaseId}/hold', ['{recoveryCaseId}' => rawurlencode((string) $recoveryCaseId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -5202,7 +5248,7 @@ final readonly class ApiClient
     /**
      * List the messages sent about a case of a failed payment, the newest first.
      *
-     * `GET /api/v1/recoveryCases/{recoveryCaseId}/messages`, permission money.recovery.list.
+     * `GET /api/v1/recoveryCases/{recoveryCaseId}/messages`, permission money.recoveryCase.view.
      *
      * @param  string  $recoveryCaseId  The recovery case's id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
@@ -5230,7 +5276,7 @@ final readonly class ApiClient
     /**
      * List the notes admins wrote on a case of a failed payment, the newest first.
      *
-     * `GET /api/v1/recoveryCases/{recoveryCaseId}/notes`, permission money.recovery.list.
+     * `GET /api/v1/recoveryCases/{recoveryCaseId}/notes`, permission money.recoveryCase.view.
      *
      * @param  string  $recoveryCaseId  The recovery case's id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
@@ -5258,7 +5304,7 @@ final readonly class ApiClient
     /**
      * Write a note on a case of a failed payment, or log a personal contact with the payer.
      *
-     * `POST /api/v1/recoveryCases/{recoveryCaseId}/notes`, permission money.recovery.work.
+     * `POST /api/v1/recoveryCases/{recoveryCaseId}/notes`, permission money.recoveryCase.edit.
      *
      * @param  string  $recoveryCaseId  The recovery case's id.
      * @param  AddRecoveryCaseNoteRequest  $body  What the operation takes.
@@ -5281,9 +5327,31 @@ final readonly class ApiClient
     }
 
     /**
+     * Release the hold of an open case of a failed payment.
+     *
+     * `POST /api/v1/recoveryCases/{recoveryCaseId}/release`, permission money.recoveryCase.release.
+     *
+     * @param  string  $recoveryCaseId  The recovery case's id.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function releaseRecoveryCase(string $recoveryCaseId, string $ifMatch): RecoveryCaseDetail|Refusal
+    {
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('POST', strtr('/api/v1/recoveryCases/{recoveryCaseId}/release', ['{recoveryCaseId}' => rawurlencode((string) $recoveryCaseId)]), [], null, $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return RecoveryCaseDetail::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * Send the payer a reminder about an open case of a failed payment.
      *
-     * `POST /api/v1/recoveryCases/{recoveryCaseId}/reminders`, permission money.recovery.work.
+     * `POST /api/v1/recoveryCases/{recoveryCaseId}/sendReminder`, permission money.recoveryCase.sendReminder.
      *
      * @param  string  $recoveryCaseId  The recovery case's id.
      * @param  string  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space, new for each new request and the same for a repeat of one. The operation is refused without it, so that a repeat does it once, and a repeat with the same value is answered with the first result (API-4).
@@ -5294,7 +5362,7 @@ final readonly class ApiClient
     {
         $headers = [];
         $headers['Idempotency-Key'] = $idempotencyKey;
-        $response = $this->transport->send('POST', strtr('/api/v1/recoveryCases/{recoveryCaseId}/reminders', ['{recoveryCaseId}' => rawurlencode((string) $recoveryCaseId)]), [], null, $headers);
+        $response = $this->transport->send('POST', strtr('/api/v1/recoveryCases/{recoveryCaseId}/sendReminder', ['{recoveryCaseId}' => rawurlencode((string) $recoveryCaseId)]), [], null, $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -5355,7 +5423,7 @@ final readonly class ApiClient
     /**
      * Note a dispute.
      *
-     * `POST /api/v1/disputes/{disputeId}/notes`, permission money.dispute.work.
+     * `POST /api/v1/disputes/{disputeId}/notes`, permission money.dispute.edit.
      *
      * @param  string  $disputeId  The dispute's id.
      * @param  AddDisputeNoteRequest  $body  What the operation takes.
@@ -5376,32 +5444,9 @@ final readonly class ApiClient
     }
 
     /**
-     * Give the payment company's own id for the charge of a payment the import brought.
-     *
-     * `PUT /api/v1/payments/{paymentId}/companyReference`, permission money.payment.refund.
-     *
-     * @param  string  $paymentId  The payment's id.
-     * @param  SetPaymentCompanyReferenceRequest  $body  What the operation takes.
-     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function setPaymentCompanyReference(string $paymentId, SetPaymentCompanyReferenceRequest $body, string $ifMatch): LedgerPayment|Refusal
-    {
-        $headers = [];
-        $headers['If-Match'] = $ifMatch;
-        $response = $this->transport->send('PUT', strtr('/api/v1/payments/{paymentId}/companyReference', ['{paymentId}' => rawurlencode((string) $paymentId)]), [], $body->toArray(), $headers);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return LedgerPayment::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
      * Order a refund of a payment.
      *
-     * `POST /api/v1/payments/{paymentId}/refundOrders`, permission money.payment.refund.
+     * `POST /api/v1/payments/{paymentId}/refund`, permission money.payment.refund.
      *
      * @param  string  $paymentId  The payment's id.
      * @param  OrderRefundRequest  $body  What the operation takes.
@@ -5413,7 +5458,7 @@ final readonly class ApiClient
     {
         $headers = [];
         $headers['Idempotency-Key'] = $idempotencyKey;
-        $response = $this->transport->send('POST', strtr('/api/v1/payments/{paymentId}/refundOrders', ['{paymentId}' => rawurlencode((string) $paymentId)]), [], $body->toArray(), $headers);
+        $response = $this->transport->send('POST', strtr('/api/v1/payments/{paymentId}/refund', ['{paymentId}' => rawurlencode((string) $paymentId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -5424,7 +5469,7 @@ final readonly class ApiClient
     /**
      * List the orders to give money back.
      *
-     * `GET /api/v1/refundOrders`, permission money.payment.list.
+     * `GET /api/v1/refundOrders`, permission money.refundOrder.view.
      *
      * @param  string|null  $state  Only orders that stand in one of these states now, by their values with a comma between, as `awaitingConfirmation,lapsed`. Left out for every state.
      * @param  bool|null  $stuck  Only refunds stuck at their payment company, sent or pending past the setting's age since they were first sent, with `true`; only those not stuck with `false`. Left out for both.
@@ -5459,7 +5504,7 @@ final readonly class ApiClient
     /**
      * Read one order to give money back.
      *
-     * `GET /api/v1/refundOrders/{refundOrderId}`, permission money.payment.view.
+     * `GET /api/v1/refundOrders/{refundOrderId}`, permission money.refundOrder.view.
      *
      * @param  string  $refundOrderId  The refund order's id.
      *
@@ -5478,7 +5523,7 @@ final readonly class ApiClient
     /**
      * Confirm an order to give money back.
      *
-     * `POST /api/v1/refundOrders/{refundOrderId}/confirmations`, permission money.payment.refund.
+     * `POST /api/v1/refundOrders/{refundOrderId}/confirm`, permission money.refundOrder.confirm.
      *
      * @param  string  $refundOrderId  The refund order's id.
      * @param  string  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space, new for each new request and the same for a repeat of one. The operation is refused without it, so that a repeat does it once, and a repeat with the same value is answered with the first result (API-4).
@@ -5491,7 +5536,7 @@ final readonly class ApiClient
         $headers = [];
         $headers['Idempotency-Key'] = $idempotencyKey;
         $headers['If-Match'] = $ifMatch;
-        $response = $this->transport->send('POST', strtr('/api/v1/refundOrders/{refundOrderId}/confirmations', ['{refundOrderId}' => rawurlencode((string) $refundOrderId)]), [], null, $headers);
+        $response = $this->transport->send('POST', strtr('/api/v1/refundOrders/{refundOrderId}/confirm', ['{refundOrderId}' => rawurlencode((string) $refundOrderId)]), [], null, $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -5502,7 +5547,7 @@ final readonly class ApiClient
     /**
      * Settle by hand a refund that could not be settled.
      *
-     * `POST /api/v1/refundOrders/{refundOrderId}/handSettlements`, permission money.payment.refund.
+     * `POST /api/v1/refundOrders/{refundOrderId}/settle`, permission money.refundOrder.settle.
      *
      * @param  string  $refundOrderId  The refund order's id.
      * @param  SettleRefundByHandRequest  $body  What the operation takes.
@@ -5516,7 +5561,7 @@ final readonly class ApiClient
         $headers = [];
         $headers['Idempotency-Key'] = $idempotencyKey;
         $headers['If-Match'] = $ifMatch;
-        $response = $this->transport->send('POST', strtr('/api/v1/refundOrders/{refundOrderId}/handSettlements', ['{refundOrderId}' => rawurlencode((string) $refundOrderId)]), [], $body->toArray(), $headers);
+        $response = $this->transport->send('POST', strtr('/api/v1/refundOrders/{refundOrderId}/settle', ['{refundOrderId}' => rawurlencode((string) $refundOrderId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -5546,7 +5591,7 @@ final readonly class ApiClient
     /**
      * Assign a held payment to the membership it was for.
      *
-     * `POST /api/v1/heldPayments/{heldPaymentId}/assignments`, permission money.heldPayment.assign.
+     * `POST /api/v1/heldPayments/{heldPaymentId}/assign`, permission money.heldPayment.assign.
      *
      * @param  string  $heldPaymentId  The held payment's id.
      * @param  AssignHeldPaymentRequest  $body  What the operation takes.
@@ -5562,7 +5607,7 @@ final readonly class ApiClient
             $headers['Idempotency-Key'] = $idempotencyKey;
         }
         $headers['If-Match'] = $ifMatch;
-        $response = $this->transport->send('POST', strtr('/api/v1/heldPayments/{heldPaymentId}/assignments', ['{heldPaymentId}' => rawurlencode((string) $heldPaymentId)]), [], $body->toArray(), $headers);
+        $response = $this->transport->send('POST', strtr('/api/v1/heldPayments/{heldPaymentId}/assign', ['{heldPaymentId}' => rawurlencode((string) $heldPaymentId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -5633,7 +5678,7 @@ final readonly class ApiClient
     /**
      * Make a subscription that a payment company runs itself by hand.
      *
-     * `POST /api/v1/legacySubscriptions`, permission money.legacySubscription.manage.
+     * `POST /api/v1/legacySubscriptions`, permission money.legacySubscription.create.
      *
      * @param  CreateLegacySubscriptionRequest  $body  What the operation takes.
      * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
@@ -5676,7 +5721,7 @@ final readonly class ApiClient
     /**
      * Record that a subscription a payment company runs itself ended there, where no report of the company said so.
      *
-     * `PUT /api/v1/legacySubscriptions/{legacySubscriptionId}/end`, permission money.legacySubscription.manage.
+     * `POST /api/v1/legacySubscriptions/{legacySubscriptionId}/end`, permission money.legacySubscription.end.
      *
      * @param  string  $legacySubscriptionId  The legacy subscription's id.
      * @param  EndLegacySubscriptionRequest  $body  What the operation takes.
@@ -5688,7 +5733,7 @@ final readonly class ApiClient
     {
         $headers = [];
         $headers['If-Match'] = $ifMatch;
-        $response = $this->transport->send('PUT', strtr('/api/v1/legacySubscriptions/{legacySubscriptionId}/end', ['{legacySubscriptionId}' => rawurlencode((string) $legacySubscriptionId)]), [], $body->toArray(), $headers);
+        $response = $this->transport->send('POST', strtr('/api/v1/legacySubscriptions/{legacySubscriptionId}/end', ['{legacySubscriptionId}' => rawurlencode((string) $legacySubscriptionId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -5699,7 +5744,7 @@ final readonly class ApiClient
     /**
      * Link a subscription that a payment company runs itself to another membership.
      *
-     * `PUT /api/v1/legacySubscriptions/{legacySubscriptionId}/membership`, permission money.legacySubscription.manage.
+     * `PUT /api/v1/legacySubscriptions/{legacySubscriptionId}/membership`, permission money.legacySubscription.edit.
      *
      * @param  string  $legacySubscriptionId  The legacy subscription's id.
      * @param  SetLegacySubscriptionMembershipRequest  $body  What the operation takes.
@@ -5750,7 +5795,7 @@ final readonly class ApiClient
     /**
      * List the move off the import source.
      *
-     * `GET /api/v1/billerSwitches`, permission money.switch.view.
+     * `GET /api/v1/billerSwitches`, permission money.billerSwitch.view.
      *
      * @param  MembershipBiller|null  $billedBy  Only the memberships this system bills (`here`), or those the import source bills (`importSource`).
      * @param  bool|null  $ready  Only the memberships that can be switched to this system now (`true`), or only those that cannot (`false`). A membership billed here is never ready.
@@ -5793,23 +5838,23 @@ final readonly class ApiClient
     /**
      * Switch a membership's biller, or hand it back.
      *
-     * `PUT /api/v1/memberships/{membershipId}/biller`, permission money.switch.manage.
+     * `POST /api/v1/memberships/{membershipId}/switchBiller`, permission money.billerSwitch.switchBiller.
      *
      * @param  string  $membershipId  The membership's id.
-     * @param  SetMembershipBillerRequest  $body  What the operation takes.
+     * @param  SwitchMembershipBillerRequest  $body  What the operation takes.
      * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
      * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function setMembershipBiller(string $membershipId, SetMembershipBillerRequest $body, string $ifMatch, ?string $idempotencyKey = null): BillerSwitch|Refusal
+    public function switchMembershipBiller(string $membershipId, SwitchMembershipBillerRequest $body, string $ifMatch, ?string $idempotencyKey = null): BillerSwitch|Refusal
     {
         $headers = [];
         if ($idempotencyKey !== null) {
             $headers['Idempotency-Key'] = $idempotencyKey;
         }
         $headers['If-Match'] = $ifMatch;
-        $response = $this->transport->send('PUT', strtr('/api/v1/memberships/{membershipId}/biller', ['{membershipId}' => rawurlencode((string) $membershipId)]), [], $body->toArray(), $headers);
+        $response = $this->transport->send('POST', strtr('/api/v1/memberships/{membershipId}/switchBiller', ['{membershipId}' => rawurlencode((string) $membershipId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -5820,7 +5865,7 @@ final readonly class ApiClient
     /**
      * Record saved methods another payment company handed over to this plugin's payment company.
      *
-     * `POST /api/v1/paymentPlugins/{pluginId}/handedOverMethods`, permission money.switch.manage.
+     * `POST /api/v1/paymentPlugins/{pluginId}/recordHandedOverMethods`, permission money.billerSwitch.recordHandedOverMethods.
      *
      * @param  string  $pluginId  The plugin's id.
      * @param  RecordHandedOverMethodsRequest  $body  What the operation takes.
@@ -5829,7 +5874,7 @@ final readonly class ApiClient
      */
     public function recordHandedOverMethods(string $pluginId, #[\SensitiveParameter] RecordHandedOverMethodsRequest $body): PaymentsHandOver|Refusal
     {
-        $response = $this->transport->send('POST', strtr('/api/v1/paymentPlugins/{pluginId}/handedOverMethods', ['{pluginId}' => rawurlencode((string) $pluginId)]), [], $body->toArray(), []);
+        $response = $this->transport->send('POST', strtr('/api/v1/paymentPlugins/{pluginId}/recordHandedOverMethods', ['{pluginId}' => rawurlencode((string) $pluginId)]), [], $body->toArray(), []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -5840,23 +5885,23 @@ final readonly class ApiClient
     /**
      * Switch a storage holding the store billed to this system's billing.
      *
-     * `PUT /api/v1/recurringItems/{recurringItemId}/biller`, permission money.switch.manage.
+     * `POST /api/v1/recurringItems/{recurringItemId}/switchBiller`, permission money.billerSwitch.switchBiller.
      *
      * @param  string  $recurringItemId  The recurring item's id.
-     * @param  SetRecurringItemBillerRequest  $body  What the operation takes.
+     * @param  SwitchRecurringItemBillerRequest  $body  What the operation takes.
      * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
      * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function setRecurringItemBiller(string $recurringItemId, SetRecurringItemBillerRequest $body, string $ifMatch, ?string $idempotencyKey = null): RecurringItem|Refusal
+    public function switchRecurringItemBiller(string $recurringItemId, SwitchRecurringItemBillerRequest $body, string $ifMatch, ?string $idempotencyKey = null): RecurringItem|Refusal
     {
         $headers = [];
         if ($idempotencyKey !== null) {
             $headers['Idempotency-Key'] = $idempotencyKey;
         }
         $headers['If-Match'] = $ifMatch;
-        $response = $this->transport->send('PUT', strtr('/api/v1/recurringItems/{recurringItemId}/biller', ['{recurringItemId}' => rawurlencode((string) $recurringItemId)]), [], $body->toArray(), $headers);
+        $response = $this->transport->send('POST', strtr('/api/v1/recurringItems/{recurringItemId}/switchBiller', ['{recurringItemId}' => rawurlencode((string) $recurringItemId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -5867,7 +5912,7 @@ final readonly class ApiClient
     /**
      * List what this system would have charged while the import source bills, beside what the source charged.
      *
-     * `GET /api/v1/shadowCharges`, permission money.switch.view.
+     * `GET /api/v1/shadowCharges`, permission money.billerSwitch.view.
      *
      * @param  string|null  $from  The first day listed, `Y-m-d` in the organization's time zone. Left out for no first day.
      * @param  string|null  $until  The last day listed, `Y-m-d`: not before the first. Left out for no last day.
@@ -5914,7 +5959,7 @@ final readonly class ApiClient
     /**
      * Set how the instructors of every class of a course are paid.
      *
-     * `PUT /api/v1/courses/{courseId}/payArrangement`, permission money.payArrangement.set.
+     * `PUT /api/v1/courses/{courseId}/payArrangement`, permission money.payArrangement.edit.
      *
      * @param  string  $courseId  The course's id.
      * @param  SetCoursePayArrangementRequest  $body  What the operation takes.
@@ -5937,7 +5982,7 @@ final readonly class ApiClient
     /**
      * Correct when an instructor started and stopped a meeting of a timed class.
      *
-     * `PUT /api/v1/eventMeetings/{meetingId}/timeEntries/{personId}/correction`, permission money.timeEntry.correct.
+     * `POST /api/v1/eventMeetings/{meetingId}/timeEntries/{personId}/correct`, permission money.timeEntry.correct.
      *
      * @param  string  $meetingId  The meeting's id.
      * @param  string  $personId  The person's id.
@@ -5950,7 +5995,7 @@ final readonly class ApiClient
     {
         $headers = [];
         $headers['If-Match'] = $ifMatch;
-        $response = $this->transport->send('PUT', strtr('/api/v1/eventMeetings/{meetingId}/timeEntries/{personId}/correction', ['{meetingId}' => rawurlencode((string) $meetingId), '{personId}' => rawurlencode((string) $personId)]), [], $body->toArray(), $headers);
+        $response = $this->transport->send('POST', strtr('/api/v1/eventMeetings/{meetingId}/timeEntries/{personId}/correct', ['{meetingId}' => rawurlencode((string) $meetingId), '{personId}' => rawurlencode((string) $personId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -5961,7 +6006,7 @@ final readonly class ApiClient
     /**
      * Set how the instructors of one class are paid, in place of what its course says.
      *
-     * `PUT /api/v1/events/{eventId}/payArrangement`, permission money.payArrangement.set.
+     * `PUT /api/v1/events/{eventId}/payArrangement`, permission money.payArrangement.edit.
      *
      * @param  string  $eventId  The event's id.
      * @param  SetEventPayArrangementRequest  $body  What the operation takes.
@@ -5984,7 +6029,7 @@ final readonly class ApiClient
     /**
      * Clear a class's own pay arrangement and its shares, so it follows its course's again with equal parts.
      *
-     * `DELETE /api/v1/events/{eventId}/payArrangement`, permission money.payArrangement.set.
+     * `DELETE /api/v1/events/{eventId}/payArrangement`, permission money.payArrangement.delete.
      *
      * @param  string  $eventId  The event's id.
      * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
@@ -6006,7 +6051,7 @@ final readonly class ApiClient
     /**
      * List what instructors earned.
      *
-     * `GET /api/v1/instructorEarnings`, permission money.instructorPay.view.
+     * `GET /api/v1/instructorEarnings`, permission money.instructorEarning.view.
      *
      * @param  string|null  $personId  Only the lines of this instructor. An id that names nobody lists nothing.
      * @param  string|null  $eventId  Only the lines of this class. An id that names no class lists nothing.
@@ -6045,7 +6090,7 @@ final readonly class ApiClient
     /**
      * Approve a line of what an instructor earned.
      *
-     * `PUT /api/v1/instructorEarnings/{instructorEarningId}/approval`, permission money.instructorPay.manage.
+     * `POST /api/v1/instructorEarnings/{instructorEarningId}/approve`, permission money.instructorEarning.approve.
      *
      * @param  string  $instructorEarningId  The instructor earning's id.
      * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
@@ -6056,7 +6101,7 @@ final readonly class ApiClient
     {
         $headers = [];
         $headers['If-Match'] = $ifMatch;
-        $response = $this->transport->send('PUT', strtr('/api/v1/instructorEarnings/{instructorEarningId}/approval', ['{instructorEarningId}' => rawurlencode((string) $instructorEarningId)]), [], null, $headers);
+        $response = $this->transport->send('POST', strtr('/api/v1/instructorEarnings/{instructorEarningId}/approve', ['{instructorEarningId}' => rawurlencode((string) $instructorEarningId)]), [], null, $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -6067,7 +6112,7 @@ final readonly class ApiClient
     /**
      * Set what an instructor is owed for a class.
      *
-     * `POST /api/v1/instructorEarnings/{instructorEarningId}/corrections`, permission money.instructorPay.manage.
+     * `POST /api/v1/instructorEarnings/{instructorEarningId}/correct`, permission money.instructorEarning.correct.
      *
      * @param  string  $instructorEarningId  The instructor earning's id.
      * @param  CorrectInstructorEarningRequest  $body  What the operation takes.
@@ -6081,7 +6126,7 @@ final readonly class ApiClient
         $headers = [];
         $headers['Idempotency-Key'] = $idempotencyKey;
         $headers['If-Match'] = $ifMatch;
-        $response = $this->transport->send('POST', strtr('/api/v1/instructorEarnings/{instructorEarningId}/corrections', ['{instructorEarningId}' => rawurlencode((string) $instructorEarningId)]), [], $body->toArray(), $headers);
+        $response = $this->transport->send('POST', strtr('/api/v1/instructorEarnings/{instructorEarningId}/correct', ['{instructorEarningId}' => rawurlencode((string) $instructorEarningId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -6092,7 +6137,7 @@ final readonly class ApiClient
     /**
      * List the payments to instructors.
      *
-     * `GET /api/v1/instructorPayments`, permission money.instructorPay.view.
+     * `GET /api/v1/instructorPayments`, permission money.instructorPayment.view.
      *
      * @param  string|null  $personId  Only the payments to this instructor. An id that names nobody lists nothing.
      * @param  string|null  $paidFrom  Only the payments made on this day or later, in the organization's time zone.
@@ -6131,7 +6176,7 @@ final readonly class ApiClient
     /**
      * Record a payment made to an instructor outside the system.
      *
-     * `POST /api/v1/instructorPayments`, permission money.instructorPay.manage.
+     * `POST /api/v1/instructorPayments`, permission money.instructorPayment.create.
      *
      * @param  RecordInstructorPaymentRequest  $body  What the operation takes.
      * @param  string  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space, new for each new request and the same for a repeat of one. The operation is refused without it, so that a repeat does it once, and a repeat with the same value is answered with the first result (API-4).
@@ -6153,7 +6198,7 @@ final readonly class ApiClient
     /**
      * Read one payment to an instructor.
      *
-     * `GET /api/v1/instructorPayments/{instructorPaymentId}`, permission money.instructorPay.view.
+     * `GET /api/v1/instructorPayments/{instructorPaymentId}`, permission money.instructorPayment.view.
      *
      * @param  string  $instructorPaymentId  The instructor payment's id.
      *
@@ -6172,7 +6217,7 @@ final readonly class ApiClient
     /**
      * Void a payment to an instructor recorded by mistake, with a reason.
      *
-     * `POST /api/v1/instructorPayments/{instructorPaymentId}/void`, permission money.instructorPay.manage.
+     * `POST /api/v1/instructorPayments/{instructorPaymentId}/void`, permission money.instructorPayment.void.
      *
      * @param  string  $instructorPaymentId  The instructor payment's id.
      * @param  VoidInstructorPaymentRequest  $body  What the operation takes.
@@ -6195,7 +6240,7 @@ final readonly class ApiClient
     /**
      * What each instructor is owed and not paid yet.
      *
-     * `GET /api/v1/instructorPaymentsDue`, permission money.instructorPay.view.
+     * `GET /api/v1/instructorPaymentsDue`, permission money.instructorPayment.view.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
@@ -6212,7 +6257,7 @@ final readonly class ApiClient
     /**
      * List what one instructor earned.
      *
-     * `GET /api/v1/people/{personId}/instructorEarnings`, permission money.instructorPay.view.
+     * `GET /api/v1/people/{personId}/instructorEarnings`, permission money.instructorEarning.view.
      *
      * @param  string  $personId  The person's id.
      * @param  InstructorEarningStatus|null  $status  Only the lines waiting for approval, only those approved and not paid yet, or only those paid.
@@ -6244,7 +6289,7 @@ final readonly class ApiClient
     /**
      * Read what one instructor is owed and was paid.
      *
-     * `GET /api/v1/people/{personId}/instructorPay`, permission money.instructorPay.view.
+     * `GET /api/v1/people/{personId}/instructorPay`, permission money.instructorEarning.view.
      *
      * @param  string  $personId  The person's id.
      * @param  int|null  $year  The calendar year, in the organization's time zone, whose payments are added up; this year when left out.
@@ -6268,7 +6313,7 @@ final readonly class ApiClient
     /**
      * List the payments made to one instructor.
      *
-     * `GET /api/v1/people/{personId}/instructorPayments`, permission money.instructorPay.view.
+     * `GET /api/v1/people/{personId}/instructorPayments`, permission money.instructorPayment.view.
      *
      * @param  string  $personId  The person's id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
@@ -6296,7 +6341,7 @@ final readonly class ApiClient
     /**
      * List the classes one instructor taught.
      *
-     * `GET /api/v1/people/{personId}/taughtEvents`, permission money.instructorPay.view.
+     * `GET /api/v1/people/{personId}/taughtEvents`, permission money.instructorEarning.view.
      *
      * @param  string  $personId  The person's id.
      * @param  int|null  $year  Only the classes whose attendance was submitted in this calendar year, in the organization's time zone; this year when left out.
@@ -6355,7 +6400,7 @@ final readonly class ApiClient
     /**
      * Make a category of event.
      *
-     * `POST /api/v1/eventCategories`, permission events.category.manage.
+     * `POST /api/v1/eventCategories`, permission events.eventCategory.create.
      *
      * @param  CreateEventCategoryRequest  $body  What the operation takes.
      * @param  string  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space, new for each new request and the same for a repeat of one. The operation is refused without it, so that a repeat does it once, and a repeat with the same value is answered with the first result (API-4).
@@ -6377,7 +6422,7 @@ final readonly class ApiClient
     /**
      * Rename a category of event.
      *
-     * `PATCH /api/v1/eventCategories/{eventCategoryId}`, permission events.category.manage.
+     * `PATCH /api/v1/eventCategories/{eventCategoryId}`, permission events.eventCategory.edit.
      *
      * @param  string  $eventCategoryId  The event category's id.
      * @param  ChangeEventCategoryRequest  $body  What the operation takes.
@@ -6400,7 +6445,7 @@ final readonly class ApiClient
     /**
      * Retire a category of event.
      *
-     * `DELETE /api/v1/eventCategories/{eventCategoryId}`, permission events.category.manage.
+     * `DELETE /api/v1/eventCategories/{eventCategoryId}`, permission events.eventCategory.delete.
      *
      * @param  string  $eventCategoryId  The event category's id.
      * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
@@ -6473,7 +6518,7 @@ final readonly class ApiClient
     /**
      * Make a course.
      *
-     * `POST /api/v1/courses`, permission events.course.manage.
+     * `POST /api/v1/courses`, permission events.course.create.
      *
      * @param  CreateCourseRequest  $body  What the operation takes.
      * @param  string  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space, new for each new request and the same for a repeat of one. The operation is refused without it, so that a repeat does it once, and a repeat with the same value is answered with the first result (API-4).
@@ -6514,7 +6559,7 @@ final readonly class ApiClient
     /**
      * Change a course.
      *
-     * `PATCH /api/v1/courses/{courseId}`, permission events.course.manage.
+     * `PATCH /api/v1/courses/{courseId}`, permission events.course.edit.
      *
      * @param  string  $courseId  The course's id.
      * @param  ChangeCourseRequest  $body  What the operation takes.
@@ -6537,7 +6582,7 @@ final readonly class ApiClient
     /**
      * Retire a course.
      *
-     * `DELETE /api/v1/courses/{courseId}`, permission events.course.manage.
+     * `DELETE /api/v1/courses/{courseId}`, permission events.course.delete.
      *
      * @param  string  $courseId  The course's id.
      * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
@@ -6587,16 +6632,21 @@ final readonly class ApiClient
     /**
      * Add a person to a course's instructors.
      *
-     * `PUT /api/v1/courses/{courseId}/instructors/{personId}`, permission events.course.manage.
+     * `POST /api/v1/courses/{courseId}/instructors`, permission events.courseInstructor.create.
      *
      * @param  string  $courseId  The course's id.
-     * @param  string  $personId  The person's id.
+     * @param  AddCourseInstructorRequest  $body  What the operation takes.
+     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function addCourseInstructor(string $courseId, string $personId): CourseInstructor|Refusal
+    public function addCourseInstructor(string $courseId, AddCourseInstructorRequest $body, ?string $idempotencyKey = null): CourseInstructor|Refusal
     {
-        $response = $this->transport->send('PUT', strtr('/api/v1/courses/{courseId}/instructors/{personId}', ['{courseId}' => rawurlencode((string) $courseId), '{personId}' => rawurlencode((string) $personId)]), [], null, []);
+        $headers = [];
+        if ($idempotencyKey !== null) {
+            $headers['Idempotency-Key'] = $idempotencyKey;
+        }
+        $response = $this->transport->send('POST', strtr('/api/v1/courses/{courseId}/instructors', ['{courseId}' => rawurlencode((string) $courseId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -6607,7 +6657,7 @@ final readonly class ApiClient
     /**
      * Mark an instructor of a course active or not active for it.
      *
-     * `PATCH /api/v1/courses/{courseId}/instructors/{personId}`, permission events.courseInstructor.manage.
+     * `PATCH /api/v1/courses/{courseId}/instructors/{personId}`, permission events.courseInstructor.edit.
      *
      * @param  string  $courseId  The course's id.
      * @param  string  $personId  The person's id.
@@ -6631,7 +6681,7 @@ final readonly class ApiClient
     /**
      * Take a person off a course's instructors.
      *
-     * `DELETE /api/v1/courses/{courseId}/instructors/{personId}`, permission events.course.manage.
+     * `DELETE /api/v1/courses/{courseId}/instructors/{personId}`, permission events.courseInstructor.delete.
      *
      * @param  string  $courseId  The course's id.
      * @param  string  $personId  The person's id.
@@ -6757,7 +6807,7 @@ final readonly class ApiClient
     /**
      * Schedule a class of a course one is an instructor of, from the member's side.
      *
-     * `POST /api/v1/courses/{courseId}/classes`, permission events.class.schedule.
+     * `POST /api/v1/courses/{courseId}/classes`, public.
      *
      * @param  string  $courseId  The course's id.
      * @param  ScheduleClassRequest  $body  What the operation takes.
@@ -6780,7 +6830,7 @@ final readonly class ApiClient
     /**
      * List the areas an event can be held in.
      *
-     * `GET /api/v1/eventAreas`, permission events.event.manage.
+     * `GET /api/v1/eventAreas`, permission events.eventArea.view.
      *
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
@@ -6902,7 +6952,7 @@ final readonly class ApiClient
     /**
      * Make an event.
      *
-     * `POST /api/v1/events`, permission events.event.manage.
+     * `POST /api/v1/events`, permission events.event.create.
      *
      * @param  CreateEventRequest  $body  What the operation takes.
      * @param  string  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space, new for each new request and the same for a repeat of one. The operation is refused without it, so that a repeat does it once, and a repeat with the same value is answered with the first result (API-4).
@@ -6943,7 +6993,7 @@ final readonly class ApiClient
     /**
      * Change an event's facts.
      *
-     * `PATCH /api/v1/events/{eventId}`, permission events.event.manage.
+     * `PATCH /api/v1/events/{eventId}`, permission events.event.edit.
      *
      * @param  string  $eventId  The event's id.
      * @param  ChangeEventRequest  $body  What the operation takes.
@@ -6966,7 +7016,7 @@ final readonly class ApiClient
     /**
      * Cancel an event, with a reason.
      *
-     * `POST /api/v1/events/{eventId}/cancellation`, permission events.event.manage.
+     * `POST /api/v1/events/{eventId}/cancel`, permission events.event.cancel.
      *
      * @param  string  $eventId  The event's id.
      * @param  CancelEventRequest  $body  What the operation takes.
@@ -6982,7 +7032,7 @@ final readonly class ApiClient
             $headers['Idempotency-Key'] = $idempotencyKey;
         }
         $headers['If-Match'] = $ifMatch;
-        $response = $this->transport->send('POST', strtr('/api/v1/events/{eventId}/cancellation', ['{eventId}' => rawurlencode((string) $eventId)]), [], $body->toArray(), $headers);
+        $response = $this->transport->send('POST', strtr('/api/v1/events/{eventId}/cancel', ['{eventId}' => rawurlencode((string) $eventId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -6993,7 +7043,7 @@ final readonly class ApiClient
     /**
      * Set who teaches an event, called by the Instructors card of an event's admin page when an admin who manages events adds or removes a person.
      *
-     * `PUT /api/v1/events/{eventId}/instructors`, permission events.event.manage.
+     * `PUT /api/v1/events/{eventId}/instructors`, permission events.event.edit.
      *
      * @param  string  $eventId  The event's id.
      * @param  SetEventInstructorsRequest  $body  What the operation takes.
@@ -7039,7 +7089,7 @@ final readonly class ApiClient
     /**
      * Give an event its meetings and its place.
      *
-     * `PUT /api/v1/events/{eventId}/meetings`, permission events.event.manage.
+     * `PUT /api/v1/events/{eventId}/meetings`, permission events.event.edit.
      *
      * @param  string  $eventId  The event's id.
      * @param  SetEventMeetingsRequest  $body  What the operation takes.
@@ -7062,7 +7112,7 @@ final readonly class ApiClient
     /**
      * Send a message to the people registered for an event.
      *
-     * `POST /api/v1/events/{eventId}/messages`, permission events.registrantMessage.send.
+     * `POST /api/v1/events/{eventId}/message`, permission events.event.message.
      *
      * @param  string  $eventId  The event's id.
      * @param  SendEventMessageRequest  $body  What the operation takes.
@@ -7074,7 +7124,7 @@ final readonly class ApiClient
     {
         $headers = [];
         $headers['Idempotency-Key'] = $idempotencyKey;
-        $response = $this->transport->send('POST', strtr('/api/v1/events/{eventId}/messages', ['{eventId}' => rawurlencode((string) $eventId)]), [], $body->toArray(), $headers);
+        $response = $this->transport->send('POST', strtr('/api/v1/events/{eventId}/message', ['{eventId}' => rawurlencode((string) $eventId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -7085,7 +7135,7 @@ final readonly class ApiClient
     /**
      * Read where an event stands in the list of events.
      *
-     * `GET /api/v1/events/{eventId}/neighbors`, permission events.event.viewAll.
+     * `GET /api/v1/events/{eventId}/neighbors`, permission events.event.view.
      *
      * @param  string  $eventId  The event's id.
      * @param  string|null  $from  The span's first day, where the organization is: only events with a meeting that starts on this day or later. Left out for a span open before.
@@ -7219,7 +7269,7 @@ final readonly class ApiClient
     /**
      * Publish an event.
      *
-     * `POST /api/v1/events/{eventId}/publication`, permission events.event.manage.
+     * `POST /api/v1/events/{eventId}/publish`, permission events.event.publish.
      *
      * @param  string  $eventId  The event's id.
      * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
@@ -7234,7 +7284,7 @@ final readonly class ApiClient
             $headers['Idempotency-Key'] = $idempotencyKey;
         }
         $headers['If-Match'] = $ifMatch;
-        $response = $this->transport->send('POST', strtr('/api/v1/events/{eventId}/publication', ['{eventId}' => rawurlencode((string) $eventId)]), [], null, $headers);
+        $response = $this->transport->send('POST', strtr('/api/v1/events/{eventId}/publish', ['{eventId}' => rawurlencode((string) $eventId)]), [], null, $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -7245,7 +7295,7 @@ final readonly class ApiClient
     /**
      * Repeat an event as one act by a recurrence in the calendar standard's terms, daily, weekly on chosen weekdays, monthly by date or by weekday, or yearly, every so many of them, ending after a count or on a day, at most 366 events, or never, when the events within a number of days of today are made and a daily job makes each next one, on the organization's calendar at the same time of day.
      *
-     * `POST /api/v1/events/{eventId}/repeats`, permission events.event.manage.
+     * `POST /api/v1/events/{eventId}/repeat`, permission events.event.repeat.
      *
      * @param  string  $eventId  The event's id.
      * @param  RepeatEventRequest  $body  What the operation takes.
@@ -7257,7 +7307,7 @@ final readonly class ApiClient
     {
         $headers = [];
         $headers['Idempotency-Key'] = $idempotencyKey;
-        $response = $this->transport->send('POST', strtr('/api/v1/events/{eventId}/repeats', ['{eventId}' => rawurlencode((string) $eventId)]), [], $body->toArray(), $headers);
+        $response = $this->transport->send('POST', strtr('/api/v1/events/{eventId}/repeat', ['{eventId}' => rawurlencode((string) $eventId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -7291,7 +7341,7 @@ final readonly class ApiClient
     /**
      * List every event, drafts and private ones included.
      *
-     * `GET /api/v1/managedEvents`, permission events.event.viewAll.
+     * `GET /api/v1/managedEvents`, permission events.event.view.
      *
      * @param  EventState|null  $state  Only events in this state.
      * @param  EventAudience|null  $audience  Only events for this audience.
@@ -7362,7 +7412,7 @@ final readonly class ApiClient
     /**
      * Read any event's picture, as the file, a draft's and a private event's included.
      *
-     * `GET /api/v1/managedEvents/{eventId}/pictures/{eventPictureId}`, permission events.event.viewAll.
+     * `GET /api/v1/managedEvents/{eventId}/pictures/{eventPictureId}`, permission events.event.view.
      *
      * @param  string  $eventId  The event's id.
      * @param  string  $eventPictureId  The event picture's id.
@@ -7382,7 +7432,7 @@ final readonly class ApiClient
     /**
      * Read what the form that schedules a class needs, in one read.
      *
-     * `GET /api/v1/people/{personId}/classScheduling`, permission events.class.schedule.
+     * `GET /api/v1/people/{personId}/classScheduling`, public.
      *
      * @param  string  $personId  The person's id.
      *
@@ -7401,7 +7451,7 @@ final readonly class ApiClient
     /**
      * List the places an event can be posted to now, by name.
      *
-     * `GET /api/v1/eventPublishers`, permission events.event.viewAll.
+     * `GET /api/v1/eventPublishers`, permission events.eventPublisher.view.
      *
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
@@ -7428,7 +7478,7 @@ final readonly class ApiClient
     /**
      * Set whether a place posts each type of event by default.
      *
-     * `PUT /api/v1/eventPublishers/{publisherId}/defaults`, permission events.event.manage.
+     * `PUT /api/v1/eventPublishers/{publisherId}/defaults`, permission events.eventPublisher.edit.
      *
      * @param  string  $publisherId  The publisher's id.
      * @param  SetEventPublisherDefaultsRequest  $body  What the operation takes.
@@ -7451,7 +7501,7 @@ final readonly class ApiClient
     /**
      * Mark a listing that waits as posted by hand.
      *
-     * `PUT /api/v1/events/{eventId}/listings/{publisherId}/posting`, permission events.event.manage.
+     * `POST /api/v1/events/{eventId}/listings/{publisherId}/markPosted`, permission events.event.markPosted.
      *
      * @param  string  $eventId  The event's id.
      * @param  string  $publisherId  The publisher's id.
@@ -7464,7 +7514,7 @@ final readonly class ApiClient
     {
         $headers = [];
         $headers['If-Match'] = $ifMatch;
-        $response = $this->transport->send('PUT', strtr('/api/v1/events/{eventId}/listings/{publisherId}/posting', ['{eventId}' => rawurlencode((string) $eventId), '{publisherId}' => rawurlencode((string) $publisherId)]), [], $body->toArray(), $headers);
+        $response = $this->transport->send('POST', strtr('/api/v1/events/{eventId}/listings/{publisherId}/markPosted', ['{eventId}' => rawurlencode((string) $eventId), '{publisherId}' => rawurlencode((string) $publisherId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -7591,7 +7641,7 @@ final readonly class ApiClient
     /**
      * Make the secret address of one's own calendar feed, behind a recent reauthentication.
      *
-     * `POST /api/v1/people/{personId}/calendarFeedAddresses`, permission events.calendarFeed.manage.
+     * `POST /api/v1/people/{personId}/calendarFeed/resetAddress`, public.
      *
      * @param  string  $personId  The person's id.
      *
@@ -7599,7 +7649,7 @@ final readonly class ApiClient
      */
     public function makeCalendarFeedAddress(string $personId): CalendarFeedAddress|Refusal
     {
-        $response = $this->transport->send('POST', strtr('/api/v1/people/{personId}/calendarFeedAddresses', ['{personId}' => rawurlencode((string) $personId)]), [], null, []);
+        $response = $this->transport->send('POST', strtr('/api/v1/people/{personId}/calendarFeed/resetAddress', ['{personId}' => rawurlencode((string) $personId)]), [], null, []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -7610,7 +7660,7 @@ final readonly class ApiClient
     /**
      * Mark a person checked in as having come late or left early, or clear either mark, or say how many of their guests came, from the roster of the teacher card or the roster's page.
      *
-     * `PATCH /api/v1/eventCheckIns/{eventCheckInId}`, permission events.attendance.take.
+     * `PATCH /api/v1/eventCheckIns/{eventCheckInId}`, permission events.eventCheckIn.edit.
      *
      * @param  string  $eventCheckInId  The event check in's id.
      * @param  ChangeEventCheckInRequest  $body  What the operation takes.
@@ -7633,7 +7683,7 @@ final readonly class ApiClient
     /**
      * Remove a check-in, which a second tap on a name does.
      *
-     * `DELETE /api/v1/eventCheckIns/{eventCheckInId}`, permission events.attendance.take.
+     * `DELETE /api/v1/eventCheckIns/{eventCheckInId}`, permission events.eventCheckIn.delete.
      *
      * @param  string  $eventCheckInId  The event check in's id.
      * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
@@ -7655,7 +7705,7 @@ final readonly class ApiClient
     /**
      * Show code to sign, or Email the link.
      *
-     * `POST /api/v1/eventCheckIns/{eventCheckInId}/signatureRequests`, permission events.checkIn.make.
+     * `POST /api/v1/eventCheckIns/{eventCheckInId}/signatureRequests`, permission events.checkInSignatureRequest.create.
      *
      * @param  string  $eventCheckInId  The event check in's id.
      * @param  CreateSignatureRequestRequest  $body  What the operation takes.
@@ -7680,7 +7730,7 @@ final readonly class ApiClient
     /**
      * Read a registration for an event.
      *
-     * `GET /api/v1/eventRegistrations/{eventRegistrationId}`, permission events.registration.view.
+     * `GET /api/v1/eventRegistrations/{eventRegistrationId}`, permission events.eventRegistration.view.
      *
      * @param  string  $eventRegistrationId  The event registration's id.
      *
@@ -7697,28 +7747,31 @@ final readonly class ApiClient
     }
 
     /**
-     * Prove the address a registration's confirmation went to.
+     * Acknowledge the warning for a missed class.
      *
-     * `PUT /api/v1/eventRegistrations/{eventRegistrationId}/addressConfirmation`, permission events.registration.confirmAddress.
+     * `POST /api/v1/eventRegistrations/{eventRegistrationId}/acknowledgeNoShow`, public.
      *
      * @param  string  $eventRegistrationId  The event registration's id.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function confirmRegistrationAddress(string $eventRegistrationId): RegistrationAddressConfirmation|Refusal
+    public function acknowledgeNoShow(string $eventRegistrationId, string $ifMatch): Registration|Refusal
     {
-        $response = $this->transport->send('PUT', strtr('/api/v1/eventRegistrations/{eventRegistrationId}/addressConfirmation', ['{eventRegistrationId}' => rawurlencode((string) $eventRegistrationId)]), [], null, []);
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('POST', strtr('/api/v1/eventRegistrations/{eventRegistrationId}/acknowledgeNoShow', ['{eventRegistrationId}' => rawurlencode((string) $eventRegistrationId)]), [], null, $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
 
-        return RegistrationAddressConfirmation::fromArray(Decode::asObject($response->object()));
+        return Registration::fromArray(Decode::asObject($response->object()));
     }
 
     /**
      * Cancel a registration for an event.
      *
-     * `POST /api/v1/eventRegistrations/{eventRegistrationId}/cancellation`, permission events.registration.cancel.
+     * `POST /api/v1/eventRegistrations/{eventRegistrationId}/cancel`, permission events.eventRegistration.cancel.
      *
      * @param  string  $eventRegistrationId  The event registration's id.
      * @param  CancelEventRegistrationRequest  $body  What the operation takes.
@@ -7734,7 +7787,7 @@ final readonly class ApiClient
             $headers['Idempotency-Key'] = $idempotencyKey;
         }
         $headers['If-Match'] = $ifMatch;
-        $response = $this->transport->send('POST', strtr('/api/v1/eventRegistrations/{eventRegistrationId}/cancellation', ['{eventRegistrationId}' => rawurlencode((string) $eventRegistrationId)]), [], $body->toArray(), $headers);
+        $response = $this->transport->send('POST', strtr('/api/v1/eventRegistrations/{eventRegistrationId}/cancel', ['{eventRegistrationId}' => rawurlencode((string) $eventRegistrationId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -7745,7 +7798,7 @@ final readonly class ApiClient
     /**
      * Mark a person completed, a tap on the roster by an instructor of the class or an admin who takes attendance.
      *
-     * `PUT /api/v1/eventRegistrations/{eventRegistrationId}/completion`, permission events.attendance.take.
+     * `PUT /api/v1/eventRegistrations/{eventRegistrationId}/completion`, permission events.eventAttendance.edit.
      *
      * @param  string  $eventRegistrationId  The event registration's id.
      * @param  SetRegistrationCompletionRequest  $body  What the operation takes.
@@ -7768,7 +7821,7 @@ final readonly class ApiClient
     /**
      * Clear a person's mark of completion, which a second tap does, with what it earned.
      *
-     * `DELETE /api/v1/eventRegistrations/{eventRegistrationId}/completion`, permission events.attendance.take.
+     * `DELETE /api/v1/eventRegistrations/{eventRegistrationId}/completion`, permission events.eventAttendance.edit.
      *
      * @param  string  $eventRegistrationId  The event registration's id.
      * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
@@ -7788,31 +7841,28 @@ final readonly class ApiClient
     }
 
     /**
-     * Acknowledge the warning for a missed class.
+     * Prove the address a registration's confirmation went to.
      *
-     * `PUT /api/v1/eventRegistrations/{eventRegistrationId}/noShowAcknowledgment`, permission events.registration.register.
+     * `POST /api/v1/eventRegistrations/{eventRegistrationId}/confirmAddress`, public.
      *
      * @param  string  $eventRegistrationId  The event registration's id.
-     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function acknowledgeNoShow(string $eventRegistrationId, string $ifMatch): Registration|Refusal
+    public function confirmRegistrationAddress(string $eventRegistrationId): RegistrationAddressConfirmation|Refusal
     {
-        $headers = [];
-        $headers['If-Match'] = $ifMatch;
-        $response = $this->transport->send('PUT', strtr('/api/v1/eventRegistrations/{eventRegistrationId}/noShowAcknowledgment', ['{eventRegistrationId}' => rawurlencode((string) $eventRegistrationId)]), [], null, $headers);
+        $response = $this->transport->send('POST', strtr('/api/v1/eventRegistrations/{eventRegistrationId}/confirmAddress', ['{eventRegistrationId}' => rawurlencode((string) $eventRegistrationId)]), [], null, []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
 
-        return Registration::fromArray(Decode::asObject($response->object()));
+        return RegistrationAddressConfirmation::fromArray(Decode::asObject($response->object()));
     }
 
     /**
      * Mark a person a no-show at a meeting of a class, there and then, from the roster of the teacher card or the roster's page.
      *
-     * `PUT /api/v1/eventRegistrations/{eventRegistrationId}/noShows/{meetingId}`, permission events.attendance.take.
+     * `PUT /api/v1/eventRegistrations/{eventRegistrationId}/noShows/{meetingId}`, permission events.eventAttendance.edit.
      *
      * @param  string  $eventRegistrationId  The event registration's id.
      * @param  string  $meetingId  The meeting's id.
@@ -7832,7 +7882,7 @@ final readonly class ApiClient
     /**
      * Clear a person's no-show mark at a meeting of a class.
      *
-     * `DELETE /api/v1/eventRegistrations/{eventRegistrationId}/noShows/{meetingId}`, permission events.attendance.take.
+     * `DELETE /api/v1/eventRegistrations/{eventRegistrationId}/noShows/{meetingId}`, permission events.eventAttendance.edit.
      *
      * @param  string  $eventRegistrationId  The event registration's id.
      * @param  string  $meetingId  The meeting's id.
@@ -7850,33 +7900,9 @@ final readonly class ApiClient
     }
 
     /**
-     * Send a new class pass for a registration.
-     *
-     * `POST /api/v1/eventRegistrations/{eventRegistrationId}/passes`, permission events.registration.reissuePass.
-     *
-     * @param  string  $eventRegistrationId  The event registration's id.
-     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function reissueRegistrationPass(string $eventRegistrationId, ?string $idempotencyKey = null): Registration|Refusal
-    {
-        $headers = [];
-        if ($idempotencyKey !== null) {
-            $headers['Idempotency-Key'] = $idempotencyKey;
-        }
-        $response = $this->transport->send('POST', strtr('/api/v1/eventRegistrations/{eventRegistrationId}/passes', ['{eventRegistrationId}' => rawurlencode((string) $eventRegistrationId)]), [], null, $headers);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return Registration::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
      * Read the photo of a person registered for an event, as the roster shows it.
      *
-     * `GET /api/v1/eventRegistrations/{eventRegistrationId}/photo`, permission events.roster.view.
+     * `GET /api/v1/eventRegistrations/{eventRegistrationId}/photo`, permission events.eventRoster.view.
      *
      * @param  string  $eventRegistrationId  The event registration's id.
      *
@@ -7893,9 +7919,33 @@ final readonly class ApiClient
     }
 
     /**
+     * Send a new class pass for a registration.
+     *
+     * `POST /api/v1/eventRegistrations/{eventRegistrationId}/reissuePass`, permission events.eventRegistration.reissuePass.
+     *
+     * @param  string  $eventRegistrationId  The event registration's id.
+     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function reissueRegistrationPass(string $eventRegistrationId, ?string $idempotencyKey = null): Registration|Refusal
+    {
+        $headers = [];
+        if ($idempotencyKey !== null) {
+            $headers['Idempotency-Key'] = $idempotencyKey;
+        }
+        $response = $this->transport->send('POST', strtr('/api/v1/eventRegistrations/{eventRegistrationId}/reissuePass', ['{eventRegistrationId}' => rawurlencode((string) $eventRegistrationId)]), [], null, $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Registration::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * Read a place on an event's waitlist.
      *
-     * `GET /api/v1/eventWaitlistEntries/{eventWaitlistEntryId}`, permission events.waitlist.view.
+     * `GET /api/v1/eventWaitlistEntries/{eventWaitlistEntryId}`, permission events.eventWaitlistEntry.view.
      *
      * @param  string  $eventWaitlistEntryId  The event waitlist entry's id.
      *
@@ -7914,7 +7964,7 @@ final readonly class ApiClient
     /**
      * Leave an event's waitlist.
      *
-     * `DELETE /api/v1/eventWaitlistEntries/{eventWaitlistEntryId}`, permission events.waitlist.leave.
+     * `DELETE /api/v1/eventWaitlistEntries/{eventWaitlistEntryId}`, permission events.eventWaitlistEntry.delete.
      *
      * @param  string  $eventWaitlistEntryId  The event waitlist entry's id.
      * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
@@ -7936,7 +7986,7 @@ final readonly class ApiClient
     /**
      * Take the seat offered to a place on an event's waitlist.
      *
-     * `POST /api/v1/eventWaitlistEntries/{eventWaitlistEntryId}/purchases`, permission events.waitlist.accept.
+     * `POST /api/v1/eventWaitlistEntries/{eventWaitlistEntryId}/purchases`, permission events.waitlistPurchase.create.
      *
      * @param  string  $eventWaitlistEntryId  The event waitlist entry's id.
      * @param  AcceptWaitlistOfferRequest  $body  What the operation takes.
@@ -7983,7 +8033,7 @@ final readonly class ApiClient
     /**
      * List an event's access record.
      *
-     * `GET /api/v1/events/{eventId}/accessRecords`, permission events.registration.viewAll.
+     * `GET /api/v1/events/{eventId}/accessRecords`, permission events.eventRegistration.view.
      *
      * @param  string  $eventId  The event's id.
      * @param  bool|null  $allowed  Only the checks that allowed, or only those that refused. It asks the permission to view people for everyone, since a check of a person whose name the caller may not see is left out.
@@ -8013,35 +8063,9 @@ final readonly class ApiClient
     }
 
     /**
-     * Submit a class's attendance, the last act of the teacher card, by an instructor of the class or an admin who takes attendance, from the start of its last meeting.
-     *
-     * `POST /api/v1/events/{eventId}/attendanceSubmission`, permission events.attendance.take.
-     *
-     * @param  string  $eventId  The event's id.
-     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
-     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function submitEventAttendance(string $eventId, string $ifMatch, ?string $idempotencyKey = null): CalendarEvent|Refusal
-    {
-        $headers = [];
-        if ($idempotencyKey !== null) {
-            $headers['Idempotency-Key'] = $idempotencyKey;
-        }
-        $headers['If-Match'] = $ifMatch;
-        $response = $this->transport->send('POST', strtr('/api/v1/events/{eventId}/attendanceSubmission', ['{eventId}' => rawurlencode((string) $eventId)]), [], null, $headers);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return CalendarEvent::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
      * List the check-in tablets for a class's page, to point one at the class.
      *
-     * `GET /api/v1/events/{eventId}/checkInTablets`, permission events.checkIn.make.
+     * `GET /api/v1/events/{eventId}/checkInTablets`, permission events.checkInTablet.view.
      *
      * @param  string  $eventId  The event's id.
      *
@@ -8060,16 +8084,21 @@ final readonly class ApiClient
     /**
      * Point a check-in tablet at a class.
      *
-     * `PUT /api/v1/events/{eventId}/checkInTablets/{hardwareId}`, permission events.checkIn.make.
+     * `POST /api/v1/events/{eventId}/checkInTablets`, permission events.checkInTablet.create.
      *
      * @param  string  $eventId  The event's id.
-     * @param  string  $hardwareId  The hardware's id.
+     * @param  PointCheckInTabletRequest  $body  What the operation takes.
+     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function pointCheckInTablet(string $eventId, string $hardwareId): CheckInTablet|Refusal
+    public function pointCheckInTablet(string $eventId, PointCheckInTabletRequest $body, ?string $idempotencyKey = null): CheckInTablet|Refusal
     {
-        $response = $this->transport->send('PUT', strtr('/api/v1/events/{eventId}/checkInTablets/{hardwareId}', ['{eventId}' => rawurlencode((string) $eventId), '{hardwareId}' => rawurlencode((string) $hardwareId)]), [], null, []);
+        $headers = [];
+        if ($idempotencyKey !== null) {
+            $headers['Idempotency-Key'] = $idempotencyKey;
+        }
+        $response = $this->transport->send('POST', strtr('/api/v1/events/{eventId}/checkInTablets', ['{eventId}' => rawurlencode((string) $eventId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -8080,7 +8109,7 @@ final readonly class ApiClient
     /**
      * Release a check-in tablet from a class sooner than the class's window ends.
      *
-     * `DELETE /api/v1/events/{eventId}/checkInTablets/{hardwareId}`, permission events.checkIn.make.
+     * `DELETE /api/v1/events/{eventId}/checkInTablets/{hardwareId}`, permission events.checkInTablet.delete.
      *
      * @param  string  $eventId  The event's id.
      * @param  string  $hardwareId  The hardware's id.
@@ -8100,7 +8129,7 @@ final readonly class ApiClient
     /**
      * List a class's check-ins, newest first, for the teacher card and the roster's page.
      *
-     * `GET /api/v1/events/{eventId}/checkIns`, permission events.roster.view.
+     * `GET /api/v1/events/{eventId}/checkIns`, permission events.eventRoster.view.
      *
      * @param  string  $eventId  The event's id.
      * @param  string|null  $meetingId  Only the check-ins at this meeting of the class.
@@ -8132,7 +8161,7 @@ final readonly class ApiClient
     /**
      * Check a person in at a meeting of a class, called by the teacher card and the roster's page when an instructor of the class, or an admin who checks people in to every class, taps a name or scans the code a person shows, and by a check-in tablet pointed at the class for a scan or a name found as it is typed.
      *
-     * `POST /api/v1/events/{eventId}/checkIns`, permission events.checkIn.make.
+     * `POST /api/v1/events/{eventId}/checkIns`, permission events.eventCheckIn.create.
      *
      * @param  string  $eventId  The event's id.
      * @param  CheckInRegistrationRequest  $body  What the operation takes.
@@ -8157,7 +8186,7 @@ final readonly class ApiClient
     /**
      * List the purchases of seats at an event, for admins.
      *
-     * `GET /api/v1/events/{eventId}/purchases`, permission events.registration.viewAll.
+     * `GET /api/v1/events/{eventId}/purchases`, permission events.eventPurchase.view.
      *
      * @param  string  $eventId  The event's id.
      * @param  PurchaseState|null  $state  Only purchases in this state; the open ones, which hold seats now, where left out.
@@ -8214,7 +8243,7 @@ final readonly class ApiClient
     /**
      * Let a hold of seats at an event go, as an admin.
      *
-     * `DELETE /api/v1/events/{eventId}/purchases/{purchaseId}`, permission events.registration.manage.
+     * `DELETE /api/v1/events/{eventId}/purchases/{purchaseId}`, permission events.eventPurchase.delete.
      *
      * @param  string  $eventId  The event's id.
      * @param  string  $purchaseId  The purchase's id.
@@ -8234,7 +8263,7 @@ final readonly class ApiClient
     /**
      * Find a person registered for a class by their name as it is typed at check-in.
      *
-     * `GET /api/v1/events/{eventId}/registrationSearch`, permission events.checkIn.make.
+     * `GET /api/v1/events/{eventId}/registrationSearch`, permission events.eventRegistrationSearch.view.
      *
      * @param  string  $eventId  The event's id.
      * @param  string  $name  What was typed of the person's name, 3 to 100 characters: a registration is found where a word of its person's display name starts with it, ignoring case and accents. Spaces and hyphens are not counted toward the three.
@@ -8256,7 +8285,7 @@ final readonly class ApiClient
     /**
      * List who is registered for an event, the roster.
      *
-     * `GET /api/v1/events/{eventId}/registrations`, permission events.roster.view.
+     * `GET /api/v1/events/{eventId}/registrations`, permission events.eventRoster.view.
      *
      * @param  string  $eventId  The event's id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
@@ -8284,7 +8313,7 @@ final readonly class ApiClient
     /**
      * Register a person for an event, as an admin, with a reason kept on the registration.
      *
-     * `POST /api/v1/events/{eventId}/registrations`, permission events.registration.manage.
+     * `POST /api/v1/events/{eventId}/registrations`, permission events.eventRegistration.create.
      *
      * @param  string  $eventId  The event's id.
      * @param  RegisterPersonForEventRequest  $body  What the operation takes.
@@ -8307,7 +8336,7 @@ final readonly class ApiClient
     /**
      * List a class's signature requests, newest first, each with where it stands, whom it is for and who made it.
      *
-     * `GET /api/v1/events/{eventId}/signatureRequests`, permission events.roster.view.
+     * `GET /api/v1/events/{eventId}/signatureRequests`, permission events.eventRoster.view.
      *
      * @param  string  $eventId  The event's id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
@@ -8333,9 +8362,35 @@ final readonly class ApiClient
     }
 
     /**
+     * Submit a class's attendance, the last act of the teacher card, by an instructor of the class or an admin who takes attendance, from the start of its last meeting.
+     *
+     * `POST /api/v1/events/{eventId}/submitAttendance`, permission events.event.submitAttendance.
+     *
+     * @param  string  $eventId  The event's id.
+     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function submitEventAttendance(string $eventId, string $ifMatch, ?string $idempotencyKey = null): CalendarEvent|Refusal
+    {
+        $headers = [];
+        if ($idempotencyKey !== null) {
+            $headers['Idempotency-Key'] = $idempotencyKey;
+        }
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('POST', strtr('/api/v1/events/{eventId}/submitAttendance', ['{eventId}' => rawurlencode((string) $eventId)]), [], null, $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return CalendarEvent::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * List the places on an event's waitlist, for admins.
      *
-     * `GET /api/v1/events/{eventId}/waitlistEntries`, permission events.registration.viewAll.
+     * `GET /api/v1/events/{eventId}/waitlistEntries`, permission events.eventWaitlistEntry.view.
      *
      * @param  string  $eventId  The event's id.
      * @param  WaitlistEntryState|null  $state  Only places in this state.
@@ -8392,7 +8447,7 @@ final readonly class ApiClient
     /**
      * List an event's walk-in codes, newest first, each with where it stands, who made it and the registration made with it once used.
      *
-     * `GET /api/v1/events/{eventId}/walkInCodes`, permission events.roster.view.
+     * `GET /api/v1/events/{eventId}/walkInCodes`, permission events.eventRoster.view.
      *
      * @param  string  $eventId  The event's id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
@@ -8420,7 +8475,7 @@ final readonly class ApiClient
     /**
      * Add a walk-in.
      *
-     * `POST /api/v1/events/{eventId}/walkInCodes`, permission events.walkInCode.make.
+     * `POST /api/v1/events/{eventId}/walkInCodes`, public.
      *
      * @param  string  $eventId  The event's id.
      * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
@@ -8444,7 +8499,7 @@ final readonly class ApiClient
     /**
      * Make a signature request at a check-in tablet from the badge or the class pass a person scans there.
      *
-     * `POST /api/v1/hardware/current/signatureRequests`, permission events.signatureRequest.make.
+     * `POST /api/v1/hardware/current/signatureRequests`, permission events.signatureRequest.create.
      *
      * @param  CreateHardwareSignatureRequestRequest  $body  What the operation takes.
      * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
@@ -8468,7 +8523,7 @@ final readonly class ApiClient
     /**
      * List a person's registrations for events.
      *
-     * `GET /api/v1/people/{personId}/eventRegistrations`, permission events.registration.view.
+     * `GET /api/v1/people/{personId}/eventRegistrations`, permission events.eventRegistration.view.
      *
      * @param  string  $personId  The person's id.
      * @param  Attendance|null  $attendance  Only registrations with this attendance: noShow keeps the person's no-shows, excused ones among them; attended keeps those checked in at a meeting. Every registration where left out.
@@ -8504,7 +8559,7 @@ final readonly class ApiClient
     /**
      * Register for an event.
      *
-     * `POST /api/v1/people/{personId}/eventRegistrations`, permission events.registration.register.
+     * `POST /api/v1/people/{personId}/eventRegistrations`, public.
      *
      * @param  string  $personId  The person's id.
      * @param  RegisterForEventRequest  $body  What the operation takes.
@@ -8527,7 +8582,7 @@ final readonly class ApiClient
     /**
      * List a person's places on waitlists, newest first, in one state or all.
      *
-     * `GET /api/v1/people/{personId}/eventWaitlistEntries`, permission events.waitlist.view.
+     * `GET /api/v1/people/{personId}/eventWaitlistEntries`, permission events.eventWaitlistEntry.view.
      *
      * @param  string  $personId  The person's id.
      * @param  WaitlistEntryState|null  $state  Only places in this state.
@@ -8647,7 +8702,7 @@ final readonly class ApiClient
     /**
      * Change a class request.
      *
-     * `PATCH /api/v1/classRequests/{classRequestId}`, permission events.classRequest.manage.
+     * `PATCH /api/v1/classRequests/{classRequestId}`, permission events.classRequest.edit.
      *
      * @param  string  $classRequestId  The class request's id.
      * @param  ChangeClassRequestRequest  $body  What the operation takes.
@@ -8670,7 +8725,7 @@ final readonly class ApiClient
     /**
      * Withdraw a class request.
      *
-     * `DELETE /api/v1/classRequests/{classRequestId}`, permission events.classRequest.manage.
+     * `DELETE /api/v1/classRequests/{classRequestId}`, permission events.classRequest.delete.
      *
      * @param  string  $classRequestId  The class request's id.
      * @param  string|null  $reason  Why an admin closes another person's request, which that person is told. Needed from an admin, and refused from the person who asked.
@@ -8737,7 +8792,7 @@ final readonly class ApiClient
     /**
      * Ask for a class.
      *
-     * `POST /api/v1/people/{personId}/classRequests`, permission events.classRequest.request.
+     * `POST /api/v1/people/{personId}/classRequests`, public.
      *
      * @param  string  $personId  The person's id.
      * @param  RequestClassRequest  $body  What the operation takes.
@@ -8802,7 +8857,7 @@ final readonly class ApiClient
     /**
      * Offer to teach.
      *
-     * `POST /api/v1/people/{personId}/teachingOffers`, permission events.teachingOffer.offer.
+     * `POST /api/v1/people/{personId}/teachingOffers`, public.
      *
      * @param  string  $personId  The person's id.
      * @param  OfferToTeachRequest  $body  What the operation takes.
@@ -8866,7 +8921,7 @@ final readonly class ApiClient
     /**
      * Withdraw an offer to teach.
      *
-     * `DELETE /api/v1/teachingOffers/{teachingOfferId}`, permission events.teachingOffer.manage.
+     * `DELETE /api/v1/teachingOffers/{teachingOfferId}`, public.
      *
      * @param  string  $teachingOfferId  The teaching offer's id.
      * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
@@ -8888,7 +8943,7 @@ final readonly class ApiClient
     /**
      * Accept an offer to teach.
      *
-     * `POST /api/v1/teachingOffers/{teachingOfferId}/acceptance`, permission events.teachingOffer.decide.
+     * `POST /api/v1/teachingOffers/{teachingOfferId}/accept`, permission events.teachingOffer.accept.
      *
      * @param  string  $teachingOfferId  The teaching offer's id.
      * @param  AcceptTeachingOfferRequest  $body  What the operation takes.
@@ -8904,7 +8959,7 @@ final readonly class ApiClient
             $headers['Idempotency-Key'] = $idempotencyKey;
         }
         $headers['If-Match'] = $ifMatch;
-        $response = $this->transport->send('POST', strtr('/api/v1/teachingOffers/{teachingOfferId}/acceptance', ['{teachingOfferId}' => rawurlencode((string) $teachingOfferId)]), [], $body->toArray(), $headers);
+        $response = $this->transport->send('POST', strtr('/api/v1/teachingOffers/{teachingOfferId}/accept', ['{teachingOfferId}' => rawurlencode((string) $teachingOfferId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -8915,7 +8970,7 @@ final readonly class ApiClient
     /**
      * Decline an offer to teach.
      *
-     * `POST /api/v1/teachingOffers/{teachingOfferId}/decline`, permission events.teachingOffer.decide.
+     * `POST /api/v1/teachingOffers/{teachingOfferId}/decline`, permission events.teachingOffer.decline.
      *
      * @param  string  $teachingOfferId  The teaching offer's id.
      * @param  DeclineTeachingOfferRequest  $body  What the operation takes.
@@ -8977,7 +9032,7 @@ final readonly class ApiClient
     /**
      * Withdraw an instructor application.
      *
-     * `DELETE /api/v1/instructorApplications/{instructorApplicationId}`, permission events.instructorApplication.manage.
+     * `DELETE /api/v1/instructorApplications/{instructorApplicationId}`, public.
      *
      * @param  string  $instructorApplicationId  The instructor application's id.
      * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
@@ -8999,7 +9054,7 @@ final readonly class ApiClient
     /**
      * Accept an instructor application.
      *
-     * `POST /api/v1/instructorApplications/{instructorApplicationId}/acceptance`, permission events.instructorApplication.decide.
+     * `POST /api/v1/instructorApplications/{instructorApplicationId}/accept`, permission events.instructorApplication.accept.
      *
      * @param  string  $instructorApplicationId  The instructor application's id.
      * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
@@ -9014,7 +9069,7 @@ final readonly class ApiClient
             $headers['Idempotency-Key'] = $idempotencyKey;
         }
         $headers['If-Match'] = $ifMatch;
-        $response = $this->transport->send('POST', strtr('/api/v1/instructorApplications/{instructorApplicationId}/acceptance', ['{instructorApplicationId}' => rawurlencode((string) $instructorApplicationId)]), [], null, $headers);
+        $response = $this->transport->send('POST', strtr('/api/v1/instructorApplications/{instructorApplicationId}/accept', ['{instructorApplicationId}' => rawurlencode((string) $instructorApplicationId)]), [], null, $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -9025,7 +9080,7 @@ final readonly class ApiClient
     /**
      * Decline an instructor application.
      *
-     * `POST /api/v1/instructorApplications/{instructorApplicationId}/decline`, permission events.instructorApplication.decide.
+     * `POST /api/v1/instructorApplications/{instructorApplicationId}/decline`, permission events.instructorApplication.decline.
      *
      * @param  string  $instructorApplicationId  The instructor application's id.
      * @param  DeclineInstructorApplicationRequest  $body  What the operation takes.
@@ -9088,7 +9143,7 @@ final readonly class ApiClient
     /**
      * Apply to teach a course.
      *
-     * `POST /api/v1/people/{personId}/instructorApplications`, permission events.instructorApplication.apply.
+     * `POST /api/v1/people/{personId}/instructorApplications`, public.
      *
      * @param  string  $personId  The person's id.
      * @param  ApplyToTeachRequest  $body  What the operation takes.
@@ -9113,7 +9168,7 @@ final readonly class ApiClient
     /**
      * List every request to move or cancel a class, newest first, for the admins who run events.
      *
-     * `GET /api/v1/eventChangeRequests`, permission events.event.manage.
+     * `GET /api/v1/eventChangeRequests`, permission events.eventChangeRequestList.view.
      *
      * @param  EventChangeRequestState|null  $state  Only the requests in this state.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
@@ -9144,7 +9199,7 @@ final readonly class ApiClient
     /**
      * Read one request to move or cancel a class, as the lists answer it.
      *
-     * `GET /api/v1/eventChangeRequests/{eventChangeRequestId}`, permission events.changeRequest.view.
+     * `GET /api/v1/eventChangeRequests/{eventChangeRequestId}`, permission events.eventChangeRequest.view.
      *
      * @param  string  $eventChangeRequestId  The event change request's id.
      *
@@ -9163,7 +9218,7 @@ final readonly class ApiClient
     /**
      * Withdraw a request to move or cancel a class.
      *
-     * `DELETE /api/v1/eventChangeRequests/{eventChangeRequestId}`, permission events.changeRequest.make.
+     * `DELETE /api/v1/eventChangeRequests/{eventChangeRequestId}`, public.
      *
      * @param  string  $eventChangeRequestId  The event change request's id.
      * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
@@ -9185,7 +9240,7 @@ final readonly class ApiClient
     /**
      * Approve a request to move or cancel a class.
      *
-     * `POST /api/v1/eventChangeRequests/{eventChangeRequestId}/approval`, permission events.changeRequest.decide.
+     * `POST /api/v1/eventChangeRequests/{eventChangeRequestId}/approve`, permission events.eventChangeRequest.approve.
      *
      * @param  string  $eventChangeRequestId  The event change request's id.
      * @param  ApproveEventChangeRequestRequest  $body  What the operation takes.
@@ -9201,7 +9256,7 @@ final readonly class ApiClient
             $headers['Idempotency-Key'] = $idempotencyKey;
         }
         $headers['If-Match'] = $ifMatch;
-        $response = $this->transport->send('POST', strtr('/api/v1/eventChangeRequests/{eventChangeRequestId}/approval', ['{eventChangeRequestId}' => rawurlencode((string) $eventChangeRequestId)]), [], $body->toArray(), $headers);
+        $response = $this->transport->send('POST', strtr('/api/v1/eventChangeRequests/{eventChangeRequestId}/approve', ['{eventChangeRequestId}' => rawurlencode((string) $eventChangeRequestId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -9212,7 +9267,7 @@ final readonly class ApiClient
     /**
      * Decline a request to move or cancel a class, with words the instructor is told.
      *
-     * `POST /api/v1/eventChangeRequests/{eventChangeRequestId}/decline`, permission events.changeRequest.decide.
+     * `POST /api/v1/eventChangeRequests/{eventChangeRequestId}/decline`, permission events.eventChangeRequest.decline.
      *
      * @param  string  $eventChangeRequestId  The event change request's id.
      * @param  DeclineEventChangeRequestRequest  $body  What the operation takes.
@@ -9239,7 +9294,7 @@ final readonly class ApiClient
     /**
      * List the requests to move or cancel one class, newest first.
      *
-     * `GET /api/v1/events/{eventId}/changeRequests`, permission events.changeRequest.view.
+     * `GET /api/v1/events/{eventId}/changeRequests`, permission events.eventChangeRequest.view.
      *
      * @param  string  $eventId  The event's id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
@@ -9267,7 +9322,7 @@ final readonly class ApiClient
     /**
      * Ask for a class one teaches to be moved or canceled.
      *
-     * `POST /api/v1/events/{eventId}/changeRequests`, permission events.changeRequest.make.
+     * `POST /api/v1/events/{eventId}/changeRequests`, public.
      *
      * @param  string  $eventId  The event's id.
      * @param  RequestEventChangeRequest  $body  What the operation takes.
@@ -9290,9 +9345,54 @@ final readonly class ApiClient
     }
 
     /**
+     * Clear a no-show's excuse, so it counts again on its person's ladder.
+     *
+     * `POST /api/v1/eventRegistrations/{eventRegistrationId}/clearNoShowExcuse`, permission events.eventRegistration.clearNoShowExcuse.
+     *
+     * @param  string  $eventRegistrationId  The event registration's id.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function clearNoShowExcuse(string $eventRegistrationId, string $ifMatch): Registration|Refusal
+    {
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('POST', strtr('/api/v1/eventRegistrations/{eventRegistrationId}/clearNoShowExcuse', ['{eventRegistrationId}' => rawurlencode((string) $eventRegistrationId)]), [], null, $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Registration::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Excuse a no-show, with the admin's words, so it counts for nothing on its person's ladder.
+     *
+     * `POST /api/v1/eventRegistrations/{eventRegistrationId}/excuseNoShow`, permission events.eventRegistration.excuseNoShow.
+     *
+     * @param  string  $eventRegistrationId  The event registration's id.
+     * @param  ExcuseNoShowRequest  $body  What the operation takes.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function excuseNoShow(string $eventRegistrationId, ExcuseNoShowRequest $body, string $ifMatch): Registration|Refusal
+    {
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('POST', strtr('/api/v1/eventRegistrations/{eventRegistrationId}/excuseNoShow', ['{eventRegistrationId}' => rawurlencode((string) $eventRegistrationId)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Registration::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * Appeal a no-show, with the person's words.
      *
-     * `POST /api/v1/eventRegistrations/{eventRegistrationId}/noShowAppeals`, permission events.registration.appealNoShow.
+     * `POST /api/v1/eventRegistrations/{eventRegistrationId}/noShowAppeals`, public.
      *
      * @param  string  $eventRegistrationId  The event registration's id.
      * @param  AppealNoShowRequest  $body  What the operation takes.
@@ -9315,54 +9415,9 @@ final readonly class ApiClient
     }
 
     /**
-     * Excuse a no-show, with the admin's words, so it counts for nothing on its person's ladder.
-     *
-     * `PUT /api/v1/eventRegistrations/{eventRegistrationId}/noShowExcuse`, permission events.registrationBlock.decide.
-     *
-     * @param  string  $eventRegistrationId  The event registration's id.
-     * @param  ExcuseNoShowRequest  $body  What the operation takes.
-     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function excuseNoShow(string $eventRegistrationId, ExcuseNoShowRequest $body, string $ifMatch): Registration|Refusal
-    {
-        $headers = [];
-        $headers['If-Match'] = $ifMatch;
-        $response = $this->transport->send('PUT', strtr('/api/v1/eventRegistrations/{eventRegistrationId}/noShowExcuse', ['{eventRegistrationId}' => rawurlencode((string) $eventRegistrationId)]), [], $body->toArray(), $headers);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return Registration::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
-     * Clear a no-show's excuse, so it counts again on its person's ladder.
-     *
-     * `DELETE /api/v1/eventRegistrations/{eventRegistrationId}/noShowExcuse`, permission events.registrationBlock.decide.
-     *
-     * @param  string  $eventRegistrationId  The event registration's id.
-     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function clearNoShowExcuse(string $eventRegistrationId, string $ifMatch): Registration|Refusal
-    {
-        $headers = [];
-        $headers['If-Match'] = $ifMatch;
-        $response = $this->transport->send('DELETE', strtr('/api/v1/eventRegistrations/{eventRegistrationId}/noShowExcuse', ['{eventRegistrationId}' => rawurlencode((string) $eventRegistrationId)]), [], null, $headers);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return Registration::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
      * Read one appeal of a no-show, for the admin who reads blocks from registering.
      *
-     * `GET /api/v1/noShowAppeals/{noShowAppealId}`, permission events.registrationBlock.view.
+     * `GET /api/v1/noShowAppeals/{noShowAppealId}`, permission events.noShowAppeal.view.
      *
      * @param  string  $noShowAppealId  The no show appeal's id.
      *
@@ -9381,7 +9436,7 @@ final readonly class ApiClient
     /**
      * Decline an appeal of a no-show that waits, with the admin's words.
      *
-     * `POST /api/v1/noShowAppeals/{noShowAppealId}/decline`, permission events.registrationBlock.decide.
+     * `POST /api/v1/noShowAppeals/{noShowAppealId}/decline`, permission events.noShowAppeal.decline.
      *
      * @param  string  $noShowAppealId  The no show appeal's id.
      * @param  DeclineNoShowAppealRequest  $body  What the operation takes.
@@ -9490,7 +9545,7 @@ final readonly class ApiClient
     /**
      * Approve a block from registering that waits.
      *
-     * `POST /api/v1/registrationBlocks/{registrationBlockId}/approval`, permission events.registrationBlock.decide.
+     * `POST /api/v1/registrationBlocks/{registrationBlockId}/approve`, permission events.registrationBlock.approve.
      *
      * @param  string  $registrationBlockId  The registration block's id.
      * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
@@ -9505,7 +9560,7 @@ final readonly class ApiClient
             $headers['Idempotency-Key'] = $idempotencyKey;
         }
         $headers['If-Match'] = $ifMatch;
-        $response = $this->transport->send('POST', strtr('/api/v1/registrationBlocks/{registrationBlockId}/approval', ['{registrationBlockId}' => rawurlencode((string) $registrationBlockId)]), [], null, $headers);
+        $response = $this->transport->send('POST', strtr('/api/v1/registrationBlocks/{registrationBlockId}/approve', ['{registrationBlockId}' => rawurlencode((string) $registrationBlockId)]), [], null, $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -9516,7 +9571,7 @@ final readonly class ApiClient
     /**
      * Decline a block from registering that waits, with the admin's words.
      *
-     * `POST /api/v1/registrationBlocks/{registrationBlockId}/decline`, permission events.registrationBlock.decide.
+     * `POST /api/v1/registrationBlocks/{registrationBlockId}/decline`, permission events.registrationBlock.decline.
      *
      * @param  string  $registrationBlockId  The registration block's id.
      * @param  DeclineRegistrationBlockRequest  $body  What the operation takes.
@@ -9543,7 +9598,7 @@ final readonly class ApiClient
     /**
      * End a block from registering that holds now, before it runs out, with the admin's words.
      *
-     * `PUT /api/v1/registrationBlocks/{registrationBlockId}/end`, permission events.registrationBlock.decide.
+     * `POST /api/v1/registrationBlocks/{registrationBlockId}/end`, permission events.registrationBlock.end.
      *
      * @param  string  $registrationBlockId  The registration block's id.
      * @param  EndRegistrationBlockRequest  $body  What the operation takes.
@@ -9555,7 +9610,7 @@ final readonly class ApiClient
     {
         $headers = [];
         $headers['If-Match'] = $ifMatch;
-        $response = $this->transport->send('PUT', strtr('/api/v1/registrationBlocks/{registrationBlockId}/end', ['{registrationBlockId}' => rawurlencode((string) $registrationBlockId)]), [], $body->toArray(), $headers);
+        $response = $this->transport->send('POST', strtr('/api/v1/registrationBlocks/{registrationBlockId}/end', ['{registrationBlockId}' => rawurlencode((string) $registrationBlockId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -9593,7 +9648,7 @@ final readonly class ApiClient
     /**
      * Declare the organization closed for a period.
      *
-     * `POST /api/v1/closures`, permission events.closure.declare.
+     * `POST /api/v1/closures`, permission events.closure.create.
      *
      * @param  DeclareClosureRequest  $body  What the operation takes.
      * @param  string  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space, new for each new request and the same for a repeat of one. The operation is refused without it, so that a repeat does it once, and a repeat with the same value is answered with the first result (API-4).
@@ -9634,7 +9689,7 @@ final readonly class ApiClient
     /**
      * Lift a closure.
      *
-     * `POST /api/v1/closures/{closureId}/reopening`, permission events.closure.declare.
+     * `POST /api/v1/closures/{closureId}/lift`, permission events.closure.lift.
      *
      * @param  string  $closureId  The closure's id.
      * @param  LiftClosureRequest  $body  What the operation takes.
@@ -9648,7 +9703,7 @@ final readonly class ApiClient
         $headers = [];
         $headers['Idempotency-Key'] = $idempotencyKey;
         $headers['If-Match'] = $ifMatch;
-        $response = $this->transport->send('POST', strtr('/api/v1/closures/{closureId}/reopening', ['{closureId}' => rawurlencode((string) $closureId)]), [], $body->toArray(), $headers);
+        $response = $this->transport->send('POST', strtr('/api/v1/closures/{closureId}/lift', ['{closureId}' => rawurlencode((string) $closureId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -9659,7 +9714,7 @@ final readonly class ApiClient
     /**
      * End class.
      *
-     * `PUT /api/v1/eventMeetings/{meetingId}/timeEntries/{personId}/end`, permission events.timeEntry.record.
+     * `POST /api/v1/eventMeetings/{meetingId}/timeEntries/{personId}/end`, public.
      *
      * @param  string  $meetingId  The meeting's id.
      * @param  string  $personId  The person's id.
@@ -9668,7 +9723,7 @@ final readonly class ApiClient
      */
     public function endClass(string $meetingId, string $personId): TimeEntry|Refusal
     {
-        $response = $this->transport->send('PUT', strtr('/api/v1/eventMeetings/{meetingId}/timeEntries/{personId}/end', ['{meetingId}' => rawurlencode((string) $meetingId), '{personId}' => rawurlencode((string) $personId)]), [], null, []);
+        $response = $this->transport->send('POST', strtr('/api/v1/eventMeetings/{meetingId}/timeEntries/{personId}/end', ['{meetingId}' => rawurlencode((string) $meetingId), '{personId}' => rawurlencode((string) $personId)]), [], null, []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -9679,7 +9734,7 @@ final readonly class ApiClient
     /**
      * Start class.
      *
-     * `PUT /api/v1/eventMeetings/{meetingId}/timeEntries/{personId}/start`, permission events.timeEntry.record.
+     * `POST /api/v1/eventMeetings/{meetingId}/timeEntries/{personId}/start`, public.
      *
      * @param  string  $meetingId  The meeting's id.
      * @param  string  $personId  The person's id.
@@ -9689,7 +9744,7 @@ final readonly class ApiClient
      */
     public function startClass(string $meetingId, string $personId, StartClassRequest $body): TimeEntry|Refusal
     {
-        $response = $this->transport->send('PUT', strtr('/api/v1/eventMeetings/{meetingId}/timeEntries/{personId}/start', ['{meetingId}' => rawurlencode((string) $meetingId), '{personId}' => rawurlencode((string) $personId)]), [], $body->toArray(), []);
+        $response = $this->transport->send('POST', strtr('/api/v1/eventMeetings/{meetingId}/timeEntries/{personId}/start', ['{meetingId}' => rawurlencode((string) $meetingId), '{personId}' => rawurlencode((string) $personId)]), [], $body->toArray(), []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -9732,7 +9787,7 @@ final readonly class ApiClient
     /**
      * List who holds certifications.
      *
-     * `GET /api/v1/certificationHoldings`, permission certifications.holding.view.
+     * `GET /api/v1/certificationHoldings`, permission certifications.certificationHolding.view.
      *
      * @param  string|null  $certificationId  Only the holdings of this certification, by its id.
      * @param  CertificationState|null  $state  Only the holdings that stand so today, in the organization's time zone.
@@ -9771,7 +9826,7 @@ final readonly class ApiClient
     /**
      * Read a person's holding of a certification.
      *
-     * `GET /api/v1/certificationHoldings/{certificationHoldingId}`, permission certifications.holding.view.
+     * `GET /api/v1/certificationHoldings/{certificationHoldingId}`, permission certifications.certificationHolding.view.
      *
      * @param  string  $certificationHoldingId  The certification holding's id.
      *
@@ -9790,7 +9845,7 @@ final readonly class ApiClient
     /**
      * List the grants of a holding.
      *
-     * `GET /api/v1/certificationHoldings/{certificationHoldingId}/grants`, permission certifications.holding.view.
+     * `GET /api/v1/certificationHoldings/{certificationHoldingId}/grants`, permission certifications.certificationHolding.view.
      *
      * @param  string  $certificationHoldingId  The certification holding's id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
@@ -9818,7 +9873,7 @@ final readonly class ApiClient
     /**
      * Revoke a person's certification.
      *
-     * `PUT /api/v1/certificationHoldings/{certificationHoldingId}/revocation`, permission certifications.holding.revoke.
+     * `POST /api/v1/certificationHoldings/{certificationHoldingId}/revoke`, permission certifications.certificationHolding.revoke.
      *
      * @param  string  $certificationHoldingId  The certification holding's id.
      * @param  RevokeCertificationHoldingRequest  $body  What the operation takes.
@@ -9830,7 +9885,7 @@ final readonly class ApiClient
     {
         $headers = [];
         $headers['If-Match'] = $ifMatch;
-        $response = $this->transport->send('PUT', strtr('/api/v1/certificationHoldings/{certificationHoldingId}/revocation', ['{certificationHoldingId}' => rawurlencode((string) $certificationHoldingId)]), [], $body->toArray(), $headers);
+        $response = $this->transport->send('POST', strtr('/api/v1/certificationHoldings/{certificationHoldingId}/revoke', ['{certificationHoldingId}' => rawurlencode((string) $certificationHoldingId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -9880,7 +9935,7 @@ final readonly class ApiClient
     /**
      * Define a certification.
      *
-     * `POST /api/v1/certifications`, permission certifications.certification.manage.
+     * `POST /api/v1/certifications`, permission certifications.certification.create.
      *
      * @param  CreateCertificationRequest  $body  What the operation takes.
      * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
@@ -9923,7 +9978,7 @@ final readonly class ApiClient
     /**
      * Change a certification.
      *
-     * `PATCH /api/v1/certifications/{certificationId}`, permission certifications.certification.manage.
+     * `PATCH /api/v1/certifications/{certificationId}`, permission certifications.certification.edit.
      *
      * @param  string  $certificationId  The certification's id.
      * @param  ChangeCertificationRequest  $body  What the operation takes.
@@ -9946,7 +10001,7 @@ final readonly class ApiClient
     /**
      * Delete a certification.
      *
-     * `DELETE /api/v1/certifications/{certificationId}`, permission certifications.certification.manage.
+     * `DELETE /api/v1/certifications/{certificationId}`, permission certifications.certification.delete.
      *
      * @param  string  $certificationId  The certification's id.
      * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
@@ -9968,7 +10023,7 @@ final readonly class ApiClient
     /**
      * Make a document from a certification.
      *
-     * `POST /api/v1/certifications/{certificationId}/documents`, permission certifications.certification.manage.
+     * `POST /api/v1/certifications/{certificationId}/documents`, permission certifications.certificationDocument.create.
      *
      * @param  string  $certificationId  The certification's id.
      * @param  CreateCertificationDocumentRequest  $body  What the operation takes.
@@ -10018,7 +10073,7 @@ final readonly class ApiClient
     /**
      * Ask what setting a certification's permissions would do.
      *
-     * `POST /api/v1/certifications/{certificationId}/permissionsPreviews`, permission system.globalAdmin.
+     * `POST /api/v1/certifications/{certificationId}/permissions/preview`, permission system.globalAdmin.
      *
      * @param  string  $certificationId  The certification's id.
      * @param  PreviewCertificationPermissionsRequest  $body  What the operation takes.
@@ -10027,7 +10082,7 @@ final readonly class ApiClient
      */
     public function previewCertificationPermissions(string $certificationId, PreviewCertificationPermissionsRequest $body): CertificationPermissionsPreview|Refusal
     {
-        $response = $this->transport->send('POST', strtr('/api/v1/certifications/{certificationId}/permissionsPreviews', ['{certificationId}' => rawurlencode((string) $certificationId)]), [], $body->toArray(), []);
+        $response = $this->transport->send('POST', strtr('/api/v1/certifications/{certificationId}/permissions/preview', ['{certificationId}' => rawurlencode((string) $certificationId)]), [], $body->toArray(), []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -10038,7 +10093,7 @@ final readonly class ApiClient
     /**
      * List a person's certifications.
      *
-     * `GET /api/v1/people/{personId}/certificationHoldings`, permission certifications.holding.view.
+     * `GET /api/v1/people/{personId}/certificationHoldings`, permission certifications.certificationHolding.view.
      *
      * @param  string  $personId  The person's id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
@@ -10066,7 +10121,7 @@ final readonly class ApiClient
     /**
      * Grant a person a certification by hand.
      *
-     * `POST /api/v1/people/{personId}/certificationHoldings`, permission certifications.holding.grant.
+     * `POST /api/v1/people/{personId}/certificationHoldings`, permission certifications.certificationHolding.create.
      *
      * @param  string  $personId  The person's id.
      * @param  GrantCertificationRequest  $body  What the operation takes.
@@ -10091,7 +10146,7 @@ final readonly class ApiClient
     /**
      * Check a scanned credential, or ask about one or about a person, and record the check.
      *
-     * `POST /api/v1/access/check`, permission access.check.start.
+     * `POST /api/v1/access/check`, permission access.access.check.
      *
      * @param  CheckAccessRequest  $body  What the operation takes.
      *
@@ -10110,7 +10165,7 @@ final readonly class ApiClient
     /**
      * List the access record.
      *
-     * `GET /api/v1/accessRecords`, permission access.record.view.
+     * `GET /api/v1/accessRecords`, permission access.accessRecord.view.
      *
      * @param  string|null  $personId  Only the checks of this person, by their id.
      * @param  string|null  $toolId  Only the checks made at this tool, by its id. It asks the permission to view that tool.
@@ -10208,7 +10263,7 @@ final readonly class ApiClient
     /**
      * List the tool sessions.
      *
-     * `GET /api/v1/toolSessions`, permission access.record.view.
+     * `GET /api/v1/toolSessions`, permission access.toolSession.view.
      *
      * @param  string|null  $toolId  Only the sessions at this tool, by its id. It asks the permission to view that tool.
      * @param  string|null  $personId  Only the sessions of this person, by their id.
@@ -10259,7 +10314,7 @@ final readonly class ApiClient
     /**
      * End a tool session.
      *
-     * `PUT /api/v1/toolSessions/{toolSessionId}/end`, permission access.check.start.
+     * `POST /api/v1/toolSessions/{toolSessionId}/end`, permission access.toolSession.end.
      *
      * @param  string  $toolSessionId  The tool session's id.
      * @param  EndToolSessionRequest  $body  What the operation takes.
@@ -10268,7 +10323,7 @@ final readonly class ApiClient
      */
     public function endToolSession(string $toolSessionId, EndToolSessionRequest $body): true|Refusal
     {
-        $response = $this->transport->send('PUT', strtr('/api/v1/toolSessions/{toolSessionId}/end', ['{toolSessionId}' => rawurlencode((string) $toolSessionId)]), [], $body->toArray(), []);
+        $response = $this->transport->send('POST', strtr('/api/v1/toolSessions/{toolSessionId}/end', ['{toolSessionId}' => rawurlencode((string) $toolSessionId)]), [], $body->toArray(), []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -10307,7 +10362,7 @@ final readonly class ApiClient
     /**
      * Assign an access card to a person, or replace one of theirs with it.
      *
-     * `POST /api/v1/people/{personId}/accessCards`, permission access.accessCard.assign.
+     * `POST /api/v1/people/{personId}/accessCards`, permission access.accessCard.create.
      *
      * @param  string  $personId  The person's id.
      * @param  AssignAccessCardRequest  $body  What the operation takes.
@@ -10327,7 +10382,7 @@ final readonly class ApiClient
     /**
      * Unassign an access card.
      *
-     * `DELETE /api/v1/people/{personId}/accessCards/{accessCardId}`, permission access.accessCard.unassign.
+     * `DELETE /api/v1/people/{personId}/accessCards/{accessCardId}`, permission access.accessCard.delete.
      *
      * @param  string  $personId  The person's id.
      * @param  string  $accessCardId  The access card's id.
@@ -10375,7 +10430,7 @@ final readonly class ApiClient
     /**
      * Enroll a phone for one's own badge.
      *
-     * `POST /api/v1/people/{personId}/badgeEnrollments`, permission access.badgeEnrollment.enroll.
+     * `POST /api/v1/people/{personId}/badgeEnrollments`, public.
      *
      * @param  string  $personId  The person's id.
      * @param  EnrollBadgeRequest  $body  What the operation takes.
@@ -10400,7 +10455,7 @@ final readonly class ApiClient
     /**
      * Revoke a phone enrolled for a person's badge.
      *
-     * `DELETE /api/v1/people/{personId}/badgeEnrollments/{badgeEnrollmentId}`, permission access.badgeEnrollment.revoke.
+     * `DELETE /api/v1/people/{personId}/badgeEnrollments/{badgeEnrollmentId}`, permission access.badgeEnrollment.delete.
      *
      * @param  string  $personId  The person's id.
      * @param  string  $badgeEnrollmentId  The badge enrollment's id.
@@ -10463,7 +10518,7 @@ final readonly class ApiClient
     /**
      * Add a piece of hardware.
      *
-     * `POST /api/v1/hardware`, permission access.hardware.manage.
+     * `POST /api/v1/hardware`, permission access.hardware.create.
      *
      * @param  AddHardwareRequest  $body  What the operation takes.
      * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
@@ -10563,7 +10618,7 @@ final readonly class ApiClient
     /**
      * Change a piece of hardware.
      *
-     * `PATCH /api/v1/hardware/{hardwareId}`, permission access.hardware.manage.
+     * `PATCH /api/v1/hardware/{hardwareId}`, permission access.hardware.edit.
      *
      * @param  string  $hardwareId  The hardware's id.
      * @param  ChangeHardwareRequest  $body  What the operation takes.
@@ -10586,7 +10641,7 @@ final readonly class ApiClient
     /**
      * Retire a piece of hardware that is gone.
      *
-     * `DELETE /api/v1/hardware/{hardwareId}`, permission access.hardware.manage.
+     * `DELETE /api/v1/hardware/{hardwareId}`, permission access.hardware.delete.
      *
      * @param  string  $hardwareId  The hardware's id.
      * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
@@ -10608,7 +10663,7 @@ final readonly class ApiClient
     /**
      * Set the types of credential a piece of hardware reads.
      *
-     * `PUT /api/v1/hardware/{hardwareId}/credentialTypes`, permission access.hardware.manage.
+     * `PUT /api/v1/hardware/{hardwareId}/credentialTypes`, permission access.hardware.edit.
      *
      * @param  string  $hardwareId  The hardware's id.
      * @param  SetHardwareCredentialTypesRequest  $body  What the operation takes.
@@ -10629,21 +10684,20 @@ final readonly class ApiClient
     }
 
     /**
-     * Put a piece of hardware in a demonstration.
+     * Take a piece of hardware out of a demonstration.
      *
-     * `PUT /api/v1/hardware/{hardwareId}/demonstration`, permission access.hardware.manage.
+     * `POST /api/v1/hardware/{hardwareId}/endDemonstration`, permission access.hardware.endDemonstration.
      *
      * @param  string  $hardwareId  The hardware's id.
-     * @param  SetHardwareDemonstrationRequest  $body  What the operation takes.
      * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function setHardwareDemonstration(string $hardwareId, SetHardwareDemonstrationRequest $body, string $ifMatch): Hardware|Refusal
+    public function endHardwareDemonstration(string $hardwareId, string $ifMatch): Hardware|Refusal
     {
         $headers = [];
         $headers['If-Match'] = $ifMatch;
-        $response = $this->transport->send('PUT', strtr('/api/v1/hardware/{hardwareId}/demonstration', ['{hardwareId}' => rawurlencode((string) $hardwareId)]), [], $body->toArray(), $headers);
+        $response = $this->transport->send('POST', strtr('/api/v1/hardware/{hardwareId}/endDemonstration', ['{hardwareId}' => rawurlencode((string) $hardwareId)]), [], null, $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -10652,20 +10706,21 @@ final readonly class ApiClient
     }
 
     /**
-     * Take a piece of hardware out of a demonstration.
+     * Order a piece of hardware to run a release.
      *
-     * `DELETE /api/v1/hardware/{hardwareId}/demonstration`, permission access.hardware.manage.
+     * `POST /api/v1/hardware/{hardwareId}/installRelease`, permission access.hardware.installRelease.
      *
      * @param  string  $hardwareId  The hardware's id.
+     * @param  InstallHardwareReleaseRequest  $body  What the operation takes.
      * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function clearHardwareDemonstration(string $hardwareId, string $ifMatch): Hardware|Refusal
+    public function installHardwareRelease(string $hardwareId, InstallHardwareReleaseRequest $body, string $ifMatch): Hardware|Refusal
     {
         $headers = [];
         $headers['If-Match'] = $ifMatch;
-        $response = $this->transport->send('DELETE', strtr('/api/v1/hardware/{hardwareId}/demonstration', ['{hardwareId}' => rawurlencode((string) $hardwareId)]), [], null, $headers);
+        $response = $this->transport->send('POST', strtr('/api/v1/hardware/{hardwareId}/installRelease', ['{hardwareId}' => rawurlencode((string) $hardwareId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -10676,7 +10731,7 @@ final readonly class ApiClient
     /**
      * Locate a piece of hardware at a tool or an area, in place of where it was.
      *
-     * `PUT /api/v1/hardware/{hardwareId}/location`, permission access.hardware.manage.
+     * `PUT /api/v1/hardware/{hardwareId}/location`, permission access.hardware.edit.
      *
      * @param  string  $hardwareId  The hardware's id.
      * @param  SetHardwareLocationRequest  $body  What the operation takes.
@@ -10699,7 +10754,7 @@ final readonly class ApiClient
     /**
      * Locate a piece of hardware nowhere.
      *
-     * `DELETE /api/v1/hardware/{hardwareId}/location`, permission access.hardware.manage.
+     * `DELETE /api/v1/hardware/{hardwareId}/location`, permission access.hardware.edit.
      *
      * @param  string  $hardwareId  The hardware's id.
      * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
@@ -10719,32 +10774,9 @@ final readonly class ApiClient
     }
 
     /**
-     * Order a piece of hardware to run a release.
-     *
-     * `PUT /api/v1/hardware/{hardwareId}/release`, permission access.hardware.manage.
-     *
-     * @param  string  $hardwareId  The hardware's id.
-     * @param  SetHardwareReleaseRequest  $body  What the operation takes.
-     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function setHardwareRelease(string $hardwareId, SetHardwareReleaseRequest $body, string $ifMatch): Hardware|Refusal
-    {
-        $headers = [];
-        $headers['If-Match'] = $ifMatch;
-        $response = $this->transport->send('PUT', strtr('/api/v1/hardware/{hardwareId}/release', ['{hardwareId}' => rawurlencode((string) $hardwareId)]), [], $body->toArray(), $headers);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return Hardware::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
      * Set what a piece of hardware shows while it waits.
      *
-     * `PUT /api/v1/hardware/{hardwareId}/screen`, permission access.hardware.manage.
+     * `PUT /api/v1/hardware/{hardwareId}/screen`, permission access.hardware.edit.
      *
      * @param  string  $hardwareId  The hardware's id.
      * @param  SetHardwareScreenRequest  $body  What the operation takes.
@@ -10765,9 +10797,32 @@ final readonly class ApiClient
     }
 
     /**
+     * Put a piece of hardware in a demonstration.
+     *
+     * `POST /api/v1/hardware/{hardwareId}/startDemonstration`, permission access.hardware.startDemonstration.
+     *
+     * @param  string  $hardwareId  The hardware's id.
+     * @param  StartHardwareDemonstrationRequest  $body  What the operation takes.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function startHardwareDemonstration(string $hardwareId, StartHardwareDemonstrationRequest $body, string $ifMatch): Hardware|Refusal
+    {
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('POST', strtr('/api/v1/hardware/{hardwareId}/startDemonstration', ['{hardwareId}' => rawurlencode((string) $hardwareId)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Hardware::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * List the releases hardware takes from the server.
      *
-     * `GET /api/v1/hardwareReleases`, permission access.hardware.view.
+     * `GET /api/v1/hardwareReleases`, permission access.hardwareRelease.view.
      *
      * @param  HardwareType|null  $type  Only releases for this type of hardware.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
@@ -10798,7 +10853,7 @@ final readonly class ApiClient
     /**
      * Delete a release.
      *
-     * `DELETE /api/v1/hardwareReleases/{hardwareReleaseId}`, permission access.hardware.manage.
+     * `DELETE /api/v1/hardwareReleases/{hardwareReleaseId}`, permission access.hardwareRelease.delete.
      *
      * @param  string  $hardwareReleaseId  The hardware release's id.
      *
@@ -10817,7 +10872,7 @@ final readonly class ApiClient
     /**
      * Upload a release of a program for one type of hardware at one version.
      *
-     * `PUT /api/v1/hardwareTypes/{hardwareType}/releases/{releaseVersion}`, permission access.hardware.manage.
+     * `PUT /api/v1/hardwareTypes/{hardwareType}/releases/{releaseVersion}`, permission access.hardwareRelease.edit.
      *
      * @param  HardwareType  $hardwareType  The key of a type of hardware.
      * @param  string  $releaseVersion  A release's version: numbers with dots, such as 0.4.0, at most 32 characters.
@@ -10875,7 +10930,7 @@ final readonly class ApiClient
     /**
      * Make a tool.
      *
-     * `POST /api/v1/tools`, permission access.tool.manage.
+     * `POST /api/v1/tools`, permission access.tool.create.
      *
      * @param  CreateToolRequest  $body  What the operation takes.
      * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
@@ -10918,7 +10973,7 @@ final readonly class ApiClient
     /**
      * Change a tool.
      *
-     * `PATCH /api/v1/tools/{toolId}`, permission access.tool.manage.
+     * `PATCH /api/v1/tools/{toolId}`, permission access.tool.edit.
      *
      * @param  string  $toolId  The tool's id.
      * @param  ChangeToolRequest  $body  What the operation takes.
@@ -10941,7 +10996,7 @@ final readonly class ApiClient
     /**
      * Retire a tool.
      *
-     * `DELETE /api/v1/tools/{toolId}`, permission access.tool.manage.
+     * `DELETE /api/v1/tools/{toolId}`, permission access.tool.delete.
      *
      * @param  string  $toolId  The tool's id.
      * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
@@ -10963,7 +11018,7 @@ final readonly class ApiClient
     /**
      * Set a tool's age lines.
      *
-     * `PUT /api/v1/tools/{toolId}/ageLines`, permission access.tool.manage.
+     * `PUT /api/v1/tools/{toolId}/ageLines`, permission access.tool.edit.
      *
      * @param  string  $toolId  The tool's id.
      * @param  SetToolAgeLinesRequest  $body  What the operation takes.
@@ -10984,54 +11039,9 @@ final readonly class ApiClient
     }
 
     /**
-     * Take a tool out of service with a reason.
-     *
-     * `PUT /api/v1/tools/{toolId}/outOfServiceMark`, permission access.outOfService.mark.
-     *
-     * @param  string  $toolId  The tool's id.
-     * @param  TakeToolOutOfServiceRequest  $body  What the operation takes.
-     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function takeToolOutOfService(string $toolId, TakeToolOutOfServiceRequest $body, string $ifMatch): Tool|Refusal
-    {
-        $headers = [];
-        $headers['If-Match'] = $ifMatch;
-        $response = $this->transport->send('PUT', strtr('/api/v1/tools/{toolId}/outOfServiceMark', ['{toolId}' => rawurlencode((string) $toolId)]), [], $body->toArray(), $headers);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return Tool::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
-     * Return a tool to service.
-     *
-     * `DELETE /api/v1/tools/{toolId}/outOfServiceMark`, permission access.outOfService.mark.
-     *
-     * @param  string  $toolId  The tool's id.
-     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function returnToolToService(string $toolId, string $ifMatch): Tool|Refusal
-    {
-        $headers = [];
-        $headers['If-Match'] = $ifMatch;
-        $response = $this->transport->send('DELETE', strtr('/api/v1/tools/{toolId}/outOfServiceMark', ['{toolId}' => rawurlencode((string) $toolId)]), [], null, $headers);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return Tool::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
      * Set what a tool requires.
      *
-     * `PUT /api/v1/tools/{toolId}/requirements`, permission access.tool.manage.
+     * `PUT /api/v1/tools/{toolId}/requirements`, permission access.tool.edit.
      *
      * @param  string  $toolId  The tool's id.
      * @param  SetToolRequirementsRequest  $body  What the operation takes.
@@ -11044,6 +11054,51 @@ final readonly class ApiClient
         $headers = [];
         $headers['If-Match'] = $ifMatch;
         $response = $this->transport->send('PUT', strtr('/api/v1/tools/{toolId}/requirements', ['{toolId}' => rawurlencode((string) $toolId)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Tool::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Return a tool to service.
+     *
+     * `POST /api/v1/tools/{toolId}/returnToService`, permission access.tool.returnToService.
+     *
+     * @param  string  $toolId  The tool's id.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function returnToolToService(string $toolId, string $ifMatch): Tool|Refusal
+    {
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('POST', strtr('/api/v1/tools/{toolId}/returnToService', ['{toolId}' => rawurlencode((string) $toolId)]), [], null, $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Tool::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Take a tool out of service with a reason.
+     *
+     * `POST /api/v1/tools/{toolId}/takeOutOfService`, permission access.tool.takeOutOfService.
+     *
+     * @param  string  $toolId  The tool's id.
+     * @param  TakeToolOutOfServiceRequest  $body  What the operation takes.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function takeToolOutOfService(string $toolId, TakeToolOutOfServiceRequest $body, string $ifMatch): Tool|Refusal
+    {
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('POST', strtr('/api/v1/tools/{toolId}/takeOutOfService', ['{toolId}' => rawurlencode((string) $toolId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -11093,7 +11148,7 @@ final readonly class ApiClient
     /**
      * Make an area.
      *
-     * `POST /api/v1/areas`, permission access.area.manage.
+     * `POST /api/v1/areas`, permission access.area.create.
      *
      * @param  CreateAreaRequest  $body  What the operation takes.
      * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
@@ -11136,7 +11191,7 @@ final readonly class ApiClient
     /**
      * Change an area.
      *
-     * `PATCH /api/v1/areas/{areaId}`, permission access.area.manage.
+     * `PATCH /api/v1/areas/{areaId}`, permission access.area.edit.
      *
      * @param  string  $areaId  The area's id.
      * @param  ChangeAreaRequest  $body  What the operation takes.
@@ -11159,7 +11214,7 @@ final readonly class ApiClient
     /**
      * Retire an area.
      *
-     * `DELETE /api/v1/areas/{areaId}`, permission access.area.manage.
+     * `DELETE /api/v1/areas/{areaId}`, permission access.area.delete.
      *
      * @param  string  $areaId  The area's id.
      * @param  string|null  $moveTo  The area that takes what uses this one, by its id, which the caller must manage too: the areas, the tools and the hardware inside it, the coming events held in it, the coming events and the courses whose access opens it, and the certifications managed from it. Needed where any of these is there; never the area itself or an area inside it. The age lines alone never need it.
@@ -11190,7 +11245,7 @@ final readonly class ApiClient
     /**
      * Set an area's age lines.
      *
-     * `PUT /api/v1/areas/{areaId}/ageLines`, permission access.area.manage.
+     * `PUT /api/v1/areas/{areaId}/ageLines`, permission access.area.edit.
      *
      * @param  string  $areaId  The area's id.
      * @param  SetAreaAgeLinesRequest  $body  What the operation takes.
@@ -11213,7 +11268,7 @@ final readonly class ApiClient
     /**
      * Set an area's weekly hours, sent whole.
      *
-     * `PUT /api/v1/areas/{areaId}/hours`, permission access.area.manage.
+     * `PUT /api/v1/areas/{areaId}/hours`, permission access.area.edit.
      *
      * @param  string  $areaId  The area's id.
      * @param  SetAreaHoursRequest  $body  What the operation takes.
@@ -11234,54 +11289,9 @@ final readonly class ApiClient
     }
 
     /**
-     * Take an area out of service with a reason.
-     *
-     * `PUT /api/v1/areas/{areaId}/outOfServiceMark`, permission access.outOfService.mark.
-     *
-     * @param  string  $areaId  The area's id.
-     * @param  TakeAreaOutOfServiceRequest  $body  What the operation takes.
-     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function takeAreaOutOfService(string $areaId, TakeAreaOutOfServiceRequest $body, string $ifMatch): AccessArea|Refusal
-    {
-        $headers = [];
-        $headers['If-Match'] = $ifMatch;
-        $response = $this->transport->send('PUT', strtr('/api/v1/areas/{areaId}/outOfServiceMark', ['{areaId}' => rawurlencode((string) $areaId)]), [], $body->toArray(), $headers);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return AccessArea::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
-     * Return an area to service.
-     *
-     * `DELETE /api/v1/areas/{areaId}/outOfServiceMark`, permission access.outOfService.mark.
-     *
-     * @param  string  $areaId  The area's id.
-     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function returnAreaToService(string $areaId, string $ifMatch): AccessArea|Refusal
-    {
-        $headers = [];
-        $headers['If-Match'] = $ifMatch;
-        $response = $this->transport->send('DELETE', strtr('/api/v1/areas/{areaId}/outOfServiceMark', ['{areaId}' => rawurlencode((string) $areaId)]), [], null, $headers);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return AccessArea::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
      * Set what an area requires.
      *
-     * `PUT /api/v1/areas/{areaId}/requirements`, permission access.area.manage.
+     * `PUT /api/v1/areas/{areaId}/requirements`, permission access.area.edit.
      *
      * @param  string  $areaId  The area's id.
      * @param  SetAreaRequirementsRequest  $body  What the operation takes.
@@ -11304,7 +11314,7 @@ final readonly class ApiClient
     /**
      * Read what retiring an area would move.
      *
-     * `GET /api/v1/areas/{areaId}/retirementPreview`, permission access.area.manage.
+     * `GET /api/v1/areas/{areaId}/retirementPreview`, permission access.area.delete.
      *
      * @param  string  $areaId  The area's id.
      *
@@ -11321,9 +11331,54 @@ final readonly class ApiClient
     }
 
     /**
+     * Return an area to service.
+     *
+     * `POST /api/v1/areas/{areaId}/returnToService`, permission access.area.returnToService.
+     *
+     * @param  string  $areaId  The area's id.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function returnAreaToService(string $areaId, string $ifMatch): AccessArea|Refusal
+    {
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('POST', strtr('/api/v1/areas/{areaId}/returnToService', ['{areaId}' => rawurlencode((string) $areaId)]), [], null, $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return AccessArea::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Take an area out of service with a reason.
+     *
+     * `POST /api/v1/areas/{areaId}/takeOutOfService`, permission access.area.takeOutOfService.
+     *
+     * @param  string  $areaId  The area's id.
+     * @param  TakeAreaOutOfServiceRequest  $body  What the operation takes.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function takeAreaOutOfService(string $areaId, TakeAreaOutOfServiceRequest $body, string $ifMatch): AccessArea|Refusal
+    {
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('POST', strtr('/api/v1/areas/{areaId}/takeOutOfService', ['{areaId}' => rawurlencode((string) $areaId)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return AccessArea::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * List the chat transports a person's account can be tied at.
      *
-     * `GET /api/v1/chatTransports`, permission messages.chatAccount.tie.
+     * `GET /api/v1/chatTransports`, permission messages.chatTransport.view.
      *
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
@@ -11350,7 +11405,7 @@ final readonly class ApiClient
     /**
      * List the message transports a broadcast or an announcement can go by.
      *
-     * `GET /api/v1/messageTransports`, permission messages.broadcast.write.
+     * `GET /api/v1/messageTransports`, permission messages.messageTransport.view.
      *
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
@@ -11377,7 +11432,7 @@ final readonly class ApiClient
     /**
      * List the shared places a post may go to at one message transport.
      *
-     * `GET /api/v1/messageTransports/{pluginId}/sharedPlaces`, permission messages.broadcast.write.
+     * `GET /api/v1/messageTransports/{pluginId}/sharedPlaces`, permission messages.messageTransport.view.
      *
      * @param  string  $pluginId  The plugin's id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
@@ -11451,7 +11506,7 @@ final readonly class ApiClient
     /**
      * Change a notification's long version, its short version or both, and the shared places it is posted to, with a recent reauthentication.
      *
-     * `PATCH /api/v1/notifications/{notificationKey}`, permission messages.notification.manage.
+     * `PATCH /api/v1/notifications/{notificationKey}`, permission messages.notification.edit.
      *
      * @param  string  $notificationKey  The notification's key in the catalogue of notifications.
      * @param  ChangeNotificationRequest  $body  What the operation takes.
@@ -11474,7 +11529,7 @@ final readonly class ApiClient
     /**
      * Preview one version of a notification as it would be sent, the long or the short, with the saved wording or with wording of that version not yet saved, filled in with its made-up values.
      *
-     * `POST /api/v1/notifications/{notificationKey}/previews`, permission messages.notification.manage.
+     * `POST /api/v1/notifications/{notificationKey}/preview`, permission messages.notification.preview.
      *
      * @param  string  $notificationKey  The notification's key in the catalogue of notifications.
      * @param  PreviewNotificationRequest  $body  What the operation takes.
@@ -11483,7 +11538,7 @@ final readonly class ApiClient
      */
     public function previewNotification(string $notificationKey, PreviewNotificationRequest $body): NotificationPreview|Refusal
     {
-        $response = $this->transport->send('POST', strtr('/api/v1/notifications/{notificationKey}/previews', ['{notificationKey}' => rawurlencode((string) $notificationKey)]), [], $body->toArray(), []);
+        $response = $this->transport->send('POST', strtr('/api/v1/notifications/{notificationKey}/preview', ['{notificationKey}' => rawurlencode((string) $notificationKey)]), [], $body->toArray(), []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -11494,7 +11549,7 @@ final readonly class ApiClient
     /**
      * Send one version of a notification to the caller, and to nobody else, by the first of its channels that carries that version and reaches the caller, filled in with its made-up values.
      *
-     * `POST /api/v1/notifications/{notificationKey}/tests`, permission messages.notification.manage.
+     * `POST /api/v1/notifications/{notificationKey}/sendTest`, permission messages.notification.sendTest.
      *
      * @param  string  $notificationKey  The notification's key in the catalogue of notifications.
      * @param  SendNotificationTestRequest  $body  What the operation takes.
@@ -11508,7 +11563,7 @@ final readonly class ApiClient
         if ($idempotencyKey !== null) {
             $headers['Idempotency-Key'] = $idempotencyKey;
         }
-        $response = $this->transport->send('POST', strtr('/api/v1/notifications/{notificationKey}/tests', ['{notificationKey}' => rawurlencode((string) $notificationKey)]), [], $body->toArray(), $headers);
+        $response = $this->transport->send('POST', strtr('/api/v1/notifications/{notificationKey}/sendTest', ['{notificationKey}' => rawurlencode((string) $notificationKey)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -11519,20 +11574,23 @@ final readonly class ApiClient
     /**
      * Tie a person to their account at a chat transport by hand, where the transport found none by matching their email address.
      *
-     * `PUT /api/v1/people/{personId}/chatAccounts/{pluginId}`, permission messages.chatAccount.tie.
+     * `POST /api/v1/people/{personId}/chatAccounts`, permission messages.chatAccount.create.
      *
      * @param  string  $personId  The person's id.
-     * @param  string  $pluginId  The plugin's id.
      * @param  TieChatAccountRequest  $body  What the operation takes.
+     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
      * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function tieChatAccount(string $personId, string $pluginId, TieChatAccountRequest $body, string $ifMatch): Person|Refusal
+    public function tieChatAccount(string $personId, TieChatAccountRequest $body, string $ifMatch, ?string $idempotencyKey = null): Person|Refusal
     {
         $headers = [];
+        if ($idempotencyKey !== null) {
+            $headers['Idempotency-Key'] = $idempotencyKey;
+        }
         $headers['If-Match'] = $ifMatch;
-        $response = $this->transport->send('PUT', strtr('/api/v1/people/{personId}/chatAccounts/{pluginId}', ['{personId}' => rawurlencode((string) $personId), '{pluginId}' => rawurlencode((string) $pluginId)]), [], $body->toArray(), $headers);
+        $response = $this->transport->send('POST', strtr('/api/v1/people/{personId}/chatAccounts', ['{personId}' => rawurlencode((string) $personId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -11543,7 +11601,7 @@ final readonly class ApiClient
     /**
      * Untie a person's account at a chat transport.
      *
-     * `DELETE /api/v1/people/{personId}/chatAccounts/{pluginId}`, permission messages.chatAccount.tie.
+     * `DELETE /api/v1/people/{personId}/chatAccounts/{pluginId}`, permission messages.chatAccount.delete.
      *
      * @param  string  $personId  The person's id.
      * @param  string  $pluginId  The plugin's id.
@@ -11563,7 +11621,7 @@ final readonly class ApiClient
     /**
      * List the messages to a person.
      *
-     * `GET /api/v1/people/{personId}/messages`, permission messages.record.view.
+     * `GET /api/v1/people/{personId}/messages`, permission messages.message.view.
      *
      * @param  string  $personId  The person's id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
@@ -11591,7 +11649,7 @@ final readonly class ApiClient
     /**
      * List what a person chose for each type of notification.
      *
-     * `GET /api/v1/people/{personId}/notificationPreferences`, permission messages.preference.view.
+     * `GET /api/v1/people/{personId}/notificationPreferences`, permission messages.notificationPreference.view.
      *
      * @param  string  $personId  The person's id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
@@ -11619,7 +11677,7 @@ final readonly class ApiClient
     /**
      * Change what a person chose for one notification.
      *
-     * `PUT /api/v1/people/{personId}/notificationPreferences/{notificationKey}`, permission messages.preference.change.
+     * `PUT /api/v1/people/{personId}/notificationPreferences/{notificationKey}`, public.
      *
      * @param  string  $personId  The person's id.
      * @param  string  $notificationKey  The notification's key in the catalogue of notifications.
@@ -11643,7 +11701,7 @@ final readonly class ApiClient
     /**
      * Text a code to a person's phone number for messages, to confirm that it is theirs.
      *
-     * `POST /api/v1/people/{personId}/phoneConfirmations`, permission messages.textConsent.give.
+     * `POST /api/v1/people/{personId}/phoneConfirmations`, public.
      *
      * @param  string  $personId  The person's id.
      * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
@@ -11667,7 +11725,7 @@ final readonly class ApiClient
     /**
      * Answer the code texted to a person's phone number.
      *
-     * `POST /api/v1/people/{personId}/phoneConfirmations/answers`, first-party only, with the frontend's marked key, permission messages.textConsent.give.
+     * `POST /api/v1/people/{personId}/phoneConfirmations/answer`, first-party only, with the frontend's marked key alone and no person's token.
      *
      * @param  string  $personId  The person's id.
      * @param  AnswerPhoneConfirmationRequest  $body  What the operation takes.
@@ -11678,7 +11736,8 @@ final readonly class ApiClient
     {
         $headers = [];
         $headers[ApiTransport::FIRST_PARTY] = '1';
-        $response = $this->transport->send('POST', strtr('/api/v1/people/{personId}/phoneConfirmations/answers', ['{personId}' => rawurlencode((string) $personId)]), [], $body->toArray(), $headers);
+        $headers[ApiTransport::KEY_ONLY] = '1';
+        $response = $this->transport->send('POST', strtr('/api/v1/people/{personId}/phoneConfirmations/answer', ['{personId}' => rawurlencode((string) $personId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -11689,7 +11748,7 @@ final readonly class ApiClient
     /**
      * Read a person's consent to texts.
      *
-     * `GET /api/v1/people/{personId}/textConsent`, permission messages.preference.view.
+     * `GET /api/v1/people/{personId}/textConsent`, permission messages.textConsent.view.
      *
      * @param  string  $personId  The person's id.
      *
@@ -11708,7 +11767,7 @@ final readonly class ApiClient
     /**
      * Record a person's consent to texts.
      *
-     * `PUT /api/v1/people/{personId}/textConsent`, permission messages.textConsent.give.
+     * `PUT /api/v1/people/{personId}/textConsent`, public.
      *
      * @param  string  $personId  The person's id.
      * @param  GiveTextConsentRequest  $body  What the operation takes.
@@ -11731,7 +11790,7 @@ final readonly class ApiClient
     /**
      * Withdraw a person's consent to texts.
      *
-     * `DELETE /api/v1/people/{personId}/textConsent`, permission messages.textConsent.withdraw.
+     * `DELETE /api/v1/people/{personId}/textConsent`, permission messages.textConsent.delete.
      *
      * @param  string  $personId  The person's id.
      * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
@@ -11753,7 +11812,7 @@ final readonly class ApiClient
     /**
      * Read what an address is sent.
      *
-     * `GET /api/v1/addressSubscriptions`, permission messages.subscription.own.
+     * `GET /api/v1/addressSubscriptions`, public.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
@@ -11770,7 +11829,7 @@ final readonly class ApiClient
     /**
      * Choose what an address is sent.
      *
-     * `PUT /api/v1/addressSubscriptions`, permission messages.subscription.own.
+     * `PUT /api/v1/addressSubscriptions`, public.
      *
      * @param  ChangeAddressSubscriptionsRequest  $body  What the operation takes.
      * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
@@ -11792,18 +11851,42 @@ final readonly class ApiClient
     /**
      * Confirm a sign-up to a mailing list.
      *
-     * `POST /api/v1/listSubscriptionConfirmations`, permission messages.subscription.own.
+     * `POST /api/v1/addressSubscriptions/confirm`, public.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
     public function confirmListSubscription(): MailingListSubscriptionConfirmed|Refusal
     {
-        $response = $this->transport->send('POST', '/api/v1/listSubscriptionConfirmations', [], null, []);
+        $response = $this->transport->send('POST', '/api/v1/addressSubscriptions/confirm', [], null, []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
 
         return MailingListSubscriptionConfirmed::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * A mail application's one-click unsubscribe.
+     *
+     * `POST /api/v1/addressSubscriptions/unsubscribe`, public.
+     *
+     * @param  UnsubscribeOneClickRequest  $body  What the operation takes, sent as a form.
+     * @param  string  $secret  The secret of the link to manage subscriptions that the message carried, in the query of the address it named. A secret that does not work is refused, whatever the reason, and counted as a wrong guess against the caller's address.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function unsubscribeOneClick(UnsubscribeOneClickRequest $body, string $secret): MailingListOneClickUnsubscribed|Refusal
+    {
+        $query = [];
+        $query['secret'] = $secret;
+        $headers = [];
+        $headers['Content-Type'] = 'application/x-www-form-urlencoded';
+        $response = $this->transport->send('POST', '/api/v1/addressSubscriptions/unsubscribe', $query, http_build_query($body->toArray(), '', '&', PHP_QUERY_RFC1738), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return MailingListOneClickUnsubscribed::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -11840,7 +11923,7 @@ final readonly class ApiClient
     /**
      * Make a mailing list.
      *
-     * `POST /api/v1/mailingLists`, permission messages.list.manage.
+     * `POST /api/v1/mailingLists`, permission messages.mailingList.create.
      *
      * @param  CreateMailingListRequest  $body  What the operation takes.
      * @param  string  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space, new for each new request and the same for a repeat of one. The operation is refused without it, so that a repeat does it once, and a repeat with the same value is answered with the first result (API-4).
@@ -11862,7 +11945,7 @@ final readonly class ApiClient
     /**
      * Read one mailing list.
      *
-     * `GET /api/v1/mailingLists/{mailingListId}`, permission messages.list.view.
+     * `GET /api/v1/mailingLists/{mailingListId}`, permission messages.mailingList.view.
      *
      * @param  string  $mailingListId  The mailing list's id.
      *
@@ -11881,7 +11964,7 @@ final readonly class ApiClient
     /**
      * Change a mailing list.
      *
-     * `PATCH /api/v1/mailingLists/{mailingListId}`, permission messages.list.manage.
+     * `PATCH /api/v1/mailingLists/{mailingListId}`, permission messages.mailingList.edit.
      *
      * @param  string  $mailingListId  The mailing list's id.
      * @param  ChangeMailingListRequest  $body  What the operation takes.
@@ -11904,7 +11987,7 @@ final readonly class ApiClient
     /**
      * List who a mailing list is sent to now.
      *
-     * `GET /api/v1/mailingLists/{mailingListId}/members`, permission messages.list.viewMembers.
+     * `GET /api/v1/mailingLists/{mailingListId}/members`, permission messages.mailingListMember.view.
      *
      * @param  string  $mailingListId  The mailing list's id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
@@ -11932,7 +12015,7 @@ final readonly class ApiClient
     /**
      * Ask for an address to join a mailing list.
      *
-     * `POST /api/v1/mailingLists/{mailingListId}/subscriptionRequests`, public.
+     * `POST /api/v1/mailingLists/{mailingListId}/subscribe`, public.
      *
      * @param  string  $mailingListId  The mailing list's id.
      * @param  RequestListSubscriptionRequest  $body  What the operation takes.
@@ -11944,7 +12027,7 @@ final readonly class ApiClient
     {
         $headers = [];
         $headers['Idempotency-Key'] = $idempotencyKey;
-        $response = $this->transport->send('POST', strtr('/api/v1/mailingLists/{mailingListId}/subscriptionRequests', ['{mailingListId}' => rawurlencode((string) $mailingListId)]), [], $body->toArray(), $headers);
+        $response = $this->transport->send('POST', strtr('/api/v1/mailingLists/{mailingListId}/subscribe', ['{mailingListId}' => rawurlencode((string) $mailingListId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -11953,33 +12036,9 @@ final readonly class ApiClient
     }
 
     /**
-     * A mail application's one-click unsubscribe.
-     *
-     * `POST /api/v1/oneClickUnsubscribes`, public.
-     *
-     * @param  UnsubscribeOneClickRequest  $body  What the operation takes, sent as a form.
-     * @param  string  $secret  The secret of the link to manage subscriptions that the message carried, in the query of the address it named. A secret that does not work is refused, whatever the reason, and counted as a wrong guess against the caller's address.
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function unsubscribeOneClick(UnsubscribeOneClickRequest $body, string $secret): MailingListOneClickUnsubscribed|Refusal
-    {
-        $query = [];
-        $query['secret'] = $secret;
-        $headers = [];
-        $headers['Content-Type'] = 'application/x-www-form-urlencoded';
-        $response = $this->transport->send('POST', '/api/v1/oneClickUnsubscribes', $query, http_build_query($body->toArray(), '', '&', PHP_QUERY_RFC1738), $headers);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return MailingListOneClickUnsubscribed::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
      * Read what a person is sent of the mailing lists.
      *
-     * `GET /api/v1/people/{personId}/listSubscriptions`, permission messages.subscription.own.
+     * `GET /api/v1/people/{personId}/listSubscriptions`, public.
      *
      * @param  string  $personId  The person's id.
      *
@@ -11998,7 +12057,7 @@ final readonly class ApiClient
     /**
      * Choose one mailing list for a person, or leave it.
      *
-     * `PUT /api/v1/people/{personId}/listSubscriptions/{mailingListId}`, permission messages.subscription.own.
+     * `PUT /api/v1/people/{personId}/listSubscriptions/{mailingListId}`, public.
      *
      * @param  string  $personId  The person's id.
      * @param  string  $mailingListId  The mailing list's id.
@@ -12019,7 +12078,7 @@ final readonly class ApiClient
     /**
      * List the sets of people a computed mailing list may be.
      *
-     * `GET /api/v1/peopleSets`, permission messages.list.view.
+     * `GET /api/v1/peopleSets`, permission messages.mailingList.view.
      *
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
@@ -12089,7 +12148,7 @@ final readonly class ApiClient
     /**
      * Make a document.
      *
-     * `POST /api/v1/documents`, permission messages.document.manage.
+     * `POST /api/v1/documents`, permission messages.document.create.
      *
      * @param  CreateDocumentRequest  $body  What the operation takes.
      * @param  string  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space, new for each new request and the same for a repeat of one. The operation is refused without it, so that a repeat does it once, and a repeat with the same value is answered with the first result (API-4).
@@ -12130,7 +12189,7 @@ final readonly class ApiClient
     /**
      * Change a document's properties.
      *
-     * `PATCH /api/v1/documents/{documentId}`, permission messages.document.manage.
+     * `PATCH /api/v1/documents/{documentId}`, permission messages.document.edit.
      *
      * @param  string  $documentId  The document's id.
      * @param  ChangeDocumentRequest  $body  What the operation takes.
@@ -12153,7 +12212,7 @@ final readonly class ApiClient
     /**
      * Retire a document.
      *
-     * `DELETE /api/v1/documents/{documentId}`, permission messages.document.manage.
+     * `DELETE /api/v1/documents/{documentId}`, permission messages.document.delete.
      *
      * @param  string  $documentId  The document's id.
      * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
@@ -12175,7 +12234,7 @@ final readonly class ApiClient
     /**
      * Put a file on a document at a name.
      *
-     * `PUT /api/v1/documents/{documentId}/fileNames/{documentFileName}`, permission messages.document.manage.
+     * `PUT /api/v1/documents/{documentId}/fileNames/{documentFileName}`, permission messages.document.edit.
      *
      * @param  string  $documentId  The document's id.
      * @param  string  $documentFileName  The name the file is put at on the document: letters, digits, dots, hyphens and underscores, beginning with a letter or a digit.
@@ -12220,7 +12279,7 @@ final readonly class ApiClient
     /**
      * Remove a file from a document.
      *
-     * `DELETE /api/v1/documents/{documentId}/files/{documentFileId}`, permission messages.document.manage.
+     * `DELETE /api/v1/documents/{documentId}/files/{documentFileId}`, permission messages.document.edit.
      *
      * @param  string  $documentId  The document's id.
      * @param  string  $documentFileId  The document file's id.
@@ -12240,7 +12299,7 @@ final readonly class ApiClient
     /**
      * Make a document one that must be signed, or set the terms of one that must be already.
      *
-     * `PUT /api/v1/documents/{documentId}/signing`, permission members.agreement.manage.
+     * `PUT /api/v1/documents/{documentId}/signing`, permission messages.documentSigning.edit.
      *
      * @param  string  $documentId  The document's id.
      * @param  SetDocumentSigningRequest  $body  What the operation takes.
@@ -12263,7 +12322,7 @@ final readonly class ApiClient
     /**
      * Make a document one that need not be signed.
      *
-     * `DELETE /api/v1/documents/{documentId}/signing`, permission members.agreement.manage.
+     * `DELETE /api/v1/documents/{documentId}/signing`, permission messages.documentSigning.delete.
      *
      * @param  string  $documentId  The document's id.
      * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
@@ -12313,7 +12372,7 @@ final readonly class ApiClient
     /**
      * Publish a version of a document.
      *
-     * `POST /api/v1/documents/{documentId}/versions`, permission messages.document.manage.
+     * `POST /api/v1/documents/{documentId}/versions`, permission messages.documentVersion.create.
      *
      * @param  string  $documentId  The document's id.
      * @param  PublishDocumentVersionRequest  $body  What the operation takes.
@@ -12409,7 +12468,7 @@ final readonly class ApiClient
     /**
      * Make a broadcast.
      *
-     * `POST /api/v1/broadcasts`, permission messages.broadcast.write.
+     * `POST /api/v1/broadcasts`, permission messages.broadcast.create.
      *
      * @param  CreateBroadcastRequest  $body  What the operation takes.
      * @param  string  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space, new for each new request and the same for a repeat of one. The operation is refused without it, so that a repeat does it once, and a repeat with the same value is answered with the first result (API-4).
@@ -12450,7 +12509,7 @@ final readonly class ApiClient
     /**
      * Change a draft broadcast.
      *
-     * `PATCH /api/v1/broadcasts/{broadcastId}`, permission messages.broadcast.write.
+     * `PATCH /api/v1/broadcasts/{broadcastId}`, permission messages.broadcast.edit.
      *
      * @param  string  $broadcastId  The broadcast's id.
      * @param  ChangeBroadcastRequest  $body  What the operation takes.
@@ -12473,7 +12532,7 @@ final readonly class ApiClient
     /**
      * Remove a broadcast that was never sent.
      *
-     * `DELETE /api/v1/broadcasts/{broadcastId}`, permission messages.broadcast.write.
+     * `DELETE /api/v1/broadcasts/{broadcastId}`, permission messages.broadcast.delete.
      *
      * @param  string  $broadcastId  The broadcast's id.
      * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
@@ -12493,9 +12552,31 @@ final readonly class ApiClient
     }
 
     /**
+     * Cancel a broadcast's send.
+     *
+     * `POST /api/v1/broadcasts/{broadcastId}/cancelSend`, permission messages.broadcast.cancelSend.
+     *
+     * @param  string  $broadcastId  The broadcast's id.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function cancelBroadcastSend(string $broadcastId, string $ifMatch): Broadcast|Refusal
+    {
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('POST', strtr('/api/v1/broadcasts/{broadcastId}/cancelSend', ['{broadcastId}' => rawurlencode((string) $broadcastId)]), [], null, $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Broadcast::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * Preview a broadcast as its recipients will get it.
      *
-     * `POST /api/v1/broadcasts/{broadcastId}/previews`, permission messages.broadcast.write.
+     * `POST /api/v1/broadcasts/{broadcastId}/preview`, permission messages.broadcast.preview.
      *
      * @param  string  $broadcastId  The broadcast's id.
      * @param  PreviewBroadcastRequest  $body  What the operation takes.
@@ -12504,7 +12585,7 @@ final readonly class ApiClient
      */
     public function previewBroadcast(string $broadcastId, PreviewBroadcastRequest $body): BroadcastPreview|Refusal
     {
-        $response = $this->transport->send('POST', strtr('/api/v1/broadcasts/{broadcastId}/previews', ['{broadcastId}' => rawurlencode((string) $broadcastId)]), [], $body->toArray(), []);
+        $response = $this->transport->send('POST', strtr('/api/v1/broadcasts/{broadcastId}/preview', ['{broadcastId}' => rawurlencode((string) $broadcastId)]), [], $body->toArray(), []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -12515,7 +12596,7 @@ final readonly class ApiClient
     /**
      * Set a broadcast's send, now or at a set time, or move it until it starts.
      *
-     * `PUT /api/v1/broadcasts/{broadcastId}/send`, permission messages.broadcast.send.
+     * `POST /api/v1/broadcasts/{broadcastId}/send`, permission messages.broadcast.send.
      *
      * @param  string  $broadcastId  The broadcast's id.
      * @param  SendBroadcastRequest  $body  What the operation takes.
@@ -12527,29 +12608,7 @@ final readonly class ApiClient
     {
         $headers = [];
         $headers['If-Match'] = $ifMatch;
-        $response = $this->transport->send('PUT', strtr('/api/v1/broadcasts/{broadcastId}/send', ['{broadcastId}' => rawurlencode((string) $broadcastId)]), [], $body->toArray(), $headers);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return Broadcast::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
-     * Cancel a broadcast's send.
-     *
-     * `DELETE /api/v1/broadcasts/{broadcastId}/send`, permission messages.broadcast.send.
-     *
-     * @param  string  $broadcastId  The broadcast's id.
-     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function cancelBroadcastSend(string $broadcastId, string $ifMatch): Broadcast|Refusal
-    {
-        $headers = [];
-        $headers['If-Match'] = $ifMatch;
-        $response = $this->transport->send('DELETE', strtr('/api/v1/broadcasts/{broadcastId}/send', ['{broadcastId}' => rawurlencode((string) $broadcastId)]), [], null, $headers);
+        $response = $this->transport->send('POST', strtr('/api/v1/broadcasts/{broadcastId}/send', ['{broadcastId}' => rawurlencode((string) $broadcastId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -12560,7 +12619,7 @@ final readonly class ApiClient
     /**
      * Send one version of a broadcast to the caller, and to nobody else, as its recipients will get it.
      *
-     * `POST /api/v1/broadcasts/{broadcastId}/tests`, permission messages.broadcast.write.
+     * `POST /api/v1/broadcasts/{broadcastId}/sendTest`, permission messages.broadcast.sendTest.
      *
      * @param  string  $broadcastId  The broadcast's id.
      * @param  SendBroadcastTestRequest  $body  What the operation takes.
@@ -12574,7 +12633,7 @@ final readonly class ApiClient
         if ($idempotencyKey !== null) {
             $headers['Idempotency-Key'] = $idempotencyKey;
         }
-        $response = $this->transport->send('POST', strtr('/api/v1/broadcasts/{broadcastId}/tests', ['{broadcastId}' => rawurlencode((string) $broadcastId)]), [], $body->toArray(), $headers);
+        $response = $this->transport->send('POST', strtr('/api/v1/broadcasts/{broadcastId}/sendTest', ['{broadcastId}' => rawurlencode((string) $broadcastId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -12616,7 +12675,7 @@ final readonly class ApiClient
     /**
      * Post an announcement.
      *
-     * `POST /api/v1/announcements`, permission messages.broadcast.send.
+     * `POST /api/v1/announcements`, permission messages.announcement.create.
      *
      * @param  PostAnnouncementRequest  $body  What the operation takes.
      * @param  string  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space, new for each new request and the same for a repeat of one. The operation is refused without it, so that a repeat does it once, and a repeat with the same value is answered with the first result (API-4).
@@ -12657,7 +12716,7 @@ final readonly class ApiClient
     /**
      * Change an announcement.
      *
-     * `PATCH /api/v1/announcements/{announcementId}`, permission messages.broadcast.send.
+     * `PATCH /api/v1/announcements/{announcementId}`, permission messages.announcement.edit.
      *
      * @param  string  $announcementId  The announcement's id.
      * @param  ChangeAnnouncementRequest  $body  What the operation takes.
@@ -12680,7 +12739,7 @@ final readonly class ApiClient
     /**
      * Retire an announcement.
      *
-     * `DELETE /api/v1/announcements/{announcementId}`, permission messages.broadcast.send.
+     * `DELETE /api/v1/announcements/{announcementId}`, permission messages.announcement.delete.
      *
      * @param  string  $announcementId  The announcement's id.
      * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
@@ -12702,7 +12761,7 @@ final readonly class ApiClient
     /**
      * List the channels the chat plugins can add and remove people in.
      *
-     * `GET /api/v1/chatChannels`, permission messages.directorySync.manage.
+     * `GET /api/v1/chatChannels`, permission messages.chatChannel.view.
      *
      * @param  string|null  $pluginId  Only the channels of this chat plugin, by its id. Left out for every chat plugin in use that adds and removes people in channels.
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
@@ -12794,7 +12853,7 @@ final readonly class ApiClient
     /**
      * Make a channel a directory sync.
      *
-     * `POST /api/v1/directorySyncs`, permission messages.directorySync.manage.
+     * `POST /api/v1/directorySyncs`, permission messages.directorySync.create.
      *
      * @param  CreateDirectorySyncRequest  $body  What the operation takes.
      * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
@@ -12837,7 +12896,7 @@ final readonly class ApiClient
     /**
      * Stop a directory sync.
      *
-     * `DELETE /api/v1/directorySyncs/{directorySyncId}`, permission messages.directorySync.manage.
+     * `DELETE /api/v1/directorySyncs/{directorySyncId}`, permission messages.directorySync.delete.
      *
      * @param  string  $directorySyncId  The directory sync's id.
      * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
@@ -12859,7 +12918,7 @@ final readonly class ApiClient
     /**
      * Read a run of a report.
      *
-     * `GET /api/v1/reportRuns/{reportRunId}`, permission reports.report.run.
+     * `GET /api/v1/reportRuns/{reportRunId}`, permission reports.reportRun.view.
      *
      * @param  string  $reportRunId  The report run's id.
      *
@@ -12878,7 +12937,7 @@ final readonly class ApiClient
     /**
      * Export a done run as a CSV file, of a report given as one.
      *
-     * `POST /api/v1/reportRuns/{reportRunId}/personalExports`, permission reports.personalData.export.
+     * `POST /api/v1/reportRuns/{reportRunId}/exportPersonalData`, permission reports.reportRun.exportPersonalData.
      *
      * @param  string  $reportRunId  The report run's id.
      *
@@ -12886,7 +12945,7 @@ final readonly class ApiClient
      */
     public function exportPersonalReportRun(string $reportRunId): FileAnswer|Refusal
     {
-        $response = $this->transport->send('POST', strtr('/api/v1/reportRuns/{reportRunId}/personalExports', ['{reportRunId}' => rawurlencode((string) $reportRunId)]), [], null, []);
+        $response = $this->transport->send('POST', strtr('/api/v1/reportRuns/{reportRunId}/exportPersonalData', ['{reportRunId}' => rawurlencode((string) $reportRunId)]), [], null, []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -12897,7 +12956,7 @@ final readonly class ApiClient
     /**
      * List the reports sent on a schedule, the oldest first.
      *
-     * `GET /api/v1/reportSchedules`, permission reports.schedule.manage.
+     * `GET /api/v1/reportSchedules`, permission reports.reportSchedule.view.
      *
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
@@ -12924,7 +12983,7 @@ final readonly class ApiClient
     /**
      * Schedule a report, or a saved view of it, to be sent daily, weekly or monthly, to the holders of a role, worked out each time it is sent, or to a shared place, with a recent reauthentication.
      *
-     * `POST /api/v1/reportSchedules`, permission reports.schedule.manage.
+     * `POST /api/v1/reportSchedules`, permission reports.reportSchedule.create.
      *
      * @param  CreateReportScheduleRequest  $body  What the operation takes.
      * @param  string  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space, new for each new request and the same for a repeat of one. The operation is refused without it, so that a repeat does it once, and a repeat with the same value is answered with the first result (API-4).
@@ -12946,7 +13005,7 @@ final readonly class ApiClient
     /**
      * Stop a report schedule.
      *
-     * `DELETE /api/v1/reportSchedules/{reportScheduleId}`, permission reports.schedule.manage.
+     * `DELETE /api/v1/reportSchedules/{reportScheduleId}`, permission reports.reportSchedule.delete.
      *
      * @param  string  $reportScheduleId  The report schedule's id.
      * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
@@ -12968,7 +13027,7 @@ final readonly class ApiClient
     /**
      * List the reports the caller may run.
      *
-     * `GET /api/v1/reports`, permission reports.report.run.
+     * `GET /api/v1/reports`, permission reports.report.view.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
@@ -12985,7 +13044,7 @@ final readonly class ApiClient
     /**
      * Read one report of the catalogue.
      *
-     * `GET /api/v1/reports/{reportKey}`, permission reports.report.run.
+     * `GET /api/v1/reports/{reportKey}`, permission reports.report.view.
      *
      * @param  string  $reportKey  The report's key.
      *
@@ -13004,7 +13063,7 @@ final readonly class ApiClient
     /**
      * Run a report for a day or a period, any day up to today, with the period before beside it where the report compares periods.
      *
-     * `POST /api/v1/reports/{reportKey}/runs`, permission reports.report.run.
+     * `POST /api/v1/reports/{reportKey}/runs`, permission reports.reportRun.create.
      *
      * @param  string  $reportKey  The report's key.
      * @param  RunReportRequest  $body  What the operation takes.
@@ -13024,7 +13083,7 @@ final readonly class ApiClient
     /**
      * List the saved views a caller is given, of every report or of one, the oldest first.
      *
-     * `GET /api/v1/savedViews`, permission reports.savedView.own.
+     * `GET /api/v1/savedViews`, public.
      *
      * @param  string|null  $reportKey  Only the views of the report of this key. A key of no report answers an empty page.
      * @param  bool|null  $mine  Only the caller's own views, with true; with false or left out, the views other people share as well.
@@ -13059,7 +13118,7 @@ final readonly class ApiClient
     /**
      * Save a view of a report.
      *
-     * `POST /api/v1/savedViews`, permission reports.savedView.own.
+     * `POST /api/v1/savedViews`, public.
      *
      * @param  CreateSavedViewRequest  $body  What the operation takes.
      * @param  string  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space, new for each new request and the same for a repeat of one. The operation is refused without it, so that a repeat does it once, and a repeat with the same value is answered with the first result (API-4).
@@ -13081,7 +13140,7 @@ final readonly class ApiClient
     /**
      * Change one of the caller's saved views.
      *
-     * `PATCH /api/v1/savedViews/{savedViewId}`, permission reports.savedView.own.
+     * `PATCH /api/v1/savedViews/{savedViewId}`, public.
      *
      * @param  string  $savedViewId  The saved view's id.
      * @param  ChangeSavedViewRequest  $body  What the operation takes.
@@ -13104,7 +13163,7 @@ final readonly class ApiClient
     /**
      * Remove one of the caller's saved views.
      *
-     * `DELETE /api/v1/savedViews/{savedViewId}`, permission reports.savedView.own.
+     * `DELETE /api/v1/savedViews/{savedViewId}`, public.
      *
      * @param  string  $savedViewId  The saved view's id.
      * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
@@ -13449,7 +13508,7 @@ final readonly class ApiClient
     /**
      * Ask who would stop were a role to need some certifications.
      *
-     * `POST /api/v1/roles/{roleId}/needsPreviews`, permission system.globalAdmin.
+     * `POST /api/v1/roles/{roleId}/previewNeeds`, permission system.globalAdmin.
      *
      * @param  string  $roleId  The role's id.
      * @param  PreviewRoleNeedsRequest  $body  What the operation takes.
@@ -13458,7 +13517,7 @@ final readonly class ApiClient
      */
     public function previewRoleNeeds(string $roleId, PreviewRoleNeedsRequest $body): RoleNeedsPreview|Refusal
     {
-        $response = $this->transport->send('POST', strtr('/api/v1/roles/{roleId}/needsPreviews', ['{roleId}' => rawurlencode((string) $roleId)]), [], $body->toArray(), []);
+        $response = $this->transport->send('POST', strtr('/api/v1/roles/{roleId}/previewNeeds', ['{roleId}' => rawurlencode((string) $roleId)]), [], $body->toArray(), []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -13469,7 +13528,7 @@ final readonly class ApiClient
     /**
      * List the caller's queues, with a count on each and when its oldest item began.
      *
-     * `GET /api/v1/queues`, permission system.queue.work.
+     * `GET /api/v1/queues`, public.
      *
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
@@ -13496,7 +13555,7 @@ final readonly class ApiClient
     /**
      * Read one queue's settings.
      *
-     * `GET /api/v1/queues/{queueKey}`, permission system.queue.manage.
+     * `GET /api/v1/queues/{queueKey}`, permission system.queue.view.
      *
      * @param  QueueKey  $queueKey  The queue's key.
      *
@@ -13515,7 +13574,7 @@ final readonly class ApiClient
     /**
      * Change a queue's settings.
      *
-     * `PATCH /api/v1/queues/{queueKey}`, permission system.queue.manage.
+     * `PATCH /api/v1/queues/{queueKey}`, permission system.queue.edit.
      *
      * @param  QueueKey  $queueKey  The queue's key.
      * @param  ChangeQueueRequest  $body  What the operation takes.
@@ -13538,7 +13597,7 @@ final readonly class ApiClient
     /**
      * List the items of a queue.
      *
-     * `GET /api/v1/queues/{queueKey}/items`, permission system.queue.work.
+     * `GET /api/v1/queues/{queueKey}/items`, public.
      *
      * @param  QueueKey  $queueKey  The queue's key.
      * @param  bool|null  $taken  Only items that are, or are not, taken.
@@ -13570,7 +13629,7 @@ final readonly class ApiClient
     /**
      * Add a note to a queue item.
      *
-     * `POST /api/v1/queues/{queueKey}/items/{queueItemId}/notes`, permission system.queue.work.
+     * `POST /api/v1/queues/{queueKey}/items/{queueItemId}/notes`, public.
      *
      * @param  QueueKey  $queueKey  The queue's key.
      * @param  string  $queueItemId  The queue item's id.
@@ -13594,32 +13653,9 @@ final readonly class ApiClient
     }
 
     /**
-     * Take a queue item.
-     *
-     * `PUT /api/v1/queues/{queueKey}/items/{queueItemId}/taker`, permission system.queue.work.
-     *
-     * @param  QueueKey  $queueKey  The queue's key.
-     * @param  string  $queueItemId  The queue item's id.
-     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function takeQueueItem(QueueKey $queueKey, string $queueItemId, string $ifMatch): QueueItem|Refusal
-    {
-        $headers = [];
-        $headers['If-Match'] = $ifMatch;
-        $response = $this->transport->send('PUT', strtr('/api/v1/queues/{queueKey}/items/{queueItemId}/taker', ['{queueKey}' => rawurlencode((string) $queueKey->value), '{queueItemId}' => rawurlencode((string) $queueItemId)]), [], null, $headers);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return QueueItem::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
      * Give a queue item back.
      *
-     * `DELETE /api/v1/queues/{queueKey}/items/{queueItemId}/taker`, permission system.queue.work.
+     * `POST /api/v1/queues/{queueKey}/items/{queueItemId}/release`, public.
      *
      * @param  QueueKey  $queueKey  The queue's key.
      * @param  string  $queueItemId  The queue item's id.
@@ -13631,7 +13667,30 @@ final readonly class ApiClient
     {
         $headers = [];
         $headers['If-Match'] = $ifMatch;
-        $response = $this->transport->send('DELETE', strtr('/api/v1/queues/{queueKey}/items/{queueItemId}/taker', ['{queueKey}' => rawurlencode((string) $queueKey->value), '{queueItemId}' => rawurlencode((string) $queueItemId)]), [], null, $headers);
+        $response = $this->transport->send('POST', strtr('/api/v1/queues/{queueKey}/items/{queueItemId}/release', ['{queueKey}' => rawurlencode((string) $queueKey->value), '{queueItemId}' => rawurlencode((string) $queueItemId)]), [], null, $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return QueueItem::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Take a queue item.
+     *
+     * `POST /api/v1/queues/{queueKey}/items/{queueItemId}/take`, public.
+     *
+     * @param  QueueKey  $queueKey  The queue's key.
+     * @param  string  $queueItemId  The queue item's id.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function takeQueueItem(QueueKey $queueKey, string $queueItemId, string $ifMatch): QueueItem|Refusal
+    {
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('POST', strtr('/api/v1/queues/{queueKey}/items/{queueItemId}/take', ['{queueKey}' => rawurlencode((string) $queueKey->value), '{queueItemId}' => rawurlencode((string) $queueItemId)]), [], null, $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -13669,7 +13728,7 @@ final readonly class ApiClient
     /**
      * Register a client.
      *
-     * `POST /api/v1/clients`, permission system.client.manage.
+     * `POST /api/v1/clients`, permission system.client.create.
      *
      * @param  RegisterClientRequest  $body  What the operation takes.
      *
@@ -13707,7 +13766,7 @@ final readonly class ApiClient
     /**
      * Change a client's name or the addresses it may send people back to.
      *
-     * `PATCH /api/v1/clients/{clientId}`, permission system.client.manage.
+     * `PATCH /api/v1/clients/{clientId}`, permission system.client.edit.
      *
      * @param  string  $clientId  The client's id.
      * @param  ChangeClientRequest  $body  What the operation takes.
@@ -13730,7 +13789,7 @@ final readonly class ApiClient
     /**
      * Remove a client.
      *
-     * `DELETE /api/v1/clients/{clientId}`, permission system.client.manage.
+     * `DELETE /api/v1/clients/{clientId}`, permission system.client.delete.
      *
      * @param  string  $clientId  The client's id.
      * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
@@ -13795,7 +13854,7 @@ final readonly class ApiClient
     /**
      * Make an integration key, behind a reauthentication each time.
      *
-     * `POST /api/v1/integrationKeys`, permission system.integrationKey.manage.
+     * `POST /api/v1/integrationKeys`, permission system.integrationKey.create.
      *
      * @param  MakeIntegrationKeyRequest  $body  What the operation takes.
      *
@@ -13850,7 +13909,7 @@ final readonly class ApiClient
     /**
      * Change a key's name, or how often it is expected to call.
      *
-     * `PATCH /api/v1/integrationKeys/{integrationKeyId}`, permission system.integrationKey.manage.
+     * `PATCH /api/v1/integrationKeys/{integrationKeyId}`, permission system.integrationKey.edit.
      *
      * @param  string  $integrationKeyId  The integration key's id.
      * @param  ChangeIntegrationKeyRequest  $body  What the operation takes.
@@ -13873,7 +13932,7 @@ final readonly class ApiClient
     /**
      * Revoke an integration key.
      *
-     * `DELETE /api/v1/integrationKeys/{integrationKeyId}`, permission system.integrationKey.manage.
+     * `DELETE /api/v1/integrationKeys/{integrationKeyId}`, permission system.integrationKey.delete.
      *
      * @param  string  $integrationKeyId  The integration key's id.
      * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
@@ -13895,7 +13954,7 @@ final readonly class ApiClient
     /**
      * Set the networks an integration key may be used from.
      *
-     * `PUT /api/v1/integrationKeys/{integrationKeyId}/allowedNetworks`, permission system.integrationKey.manage.
+     * `PUT /api/v1/integrationKeys/{integrationKeyId}/allowedNetworks`, permission system.integrationKey.edit.
      *
      * @param  string  $integrationKeyId  The integration key's id.
      * @param  SetIntegrationKeyAllowedNetworksRequest  $body  What the operation takes.
@@ -13918,7 +13977,7 @@ final readonly class ApiClient
     /**
      * Clear the networks an integration key may be used from.
      *
-     * `DELETE /api/v1/integrationKeys/{integrationKeyId}/allowedNetworks`, permission system.integrationKey.manage.
+     * `DELETE /api/v1/integrationKeys/{integrationKeyId}/allowedNetworks`, permission system.integrationKey.edit.
      *
      * @param  string  $integrationKeyId  The integration key's id.
      * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
@@ -13940,7 +13999,7 @@ final readonly class ApiClient
     /**
      * Replace an integration key, behind a standing reauthentication.
      *
-     * `POST /api/v1/integrationKeys/{integrationKeyId}/replacements`, permission system.integrationKey.manage.
+     * `POST /api/v1/integrationKeys/{integrationKeyId}/replace`, permission system.integrationKey.replace.
      *
      * @param  string  $integrationKeyId  The integration key's id.
      *
@@ -13948,7 +14007,7 @@ final readonly class ApiClient
      */
     public function replaceIntegrationKey(string $integrationKeyId): MadeIntegrationKey|Refusal
     {
-        $response = $this->transport->send('POST', strtr('/api/v1/integrationKeys/{integrationKeyId}/replacements', ['{integrationKeyId}' => rawurlencode((string) $integrationKeyId)]), [], null, []);
+        $response = $this->transport->send('POST', strtr('/api/v1/integrationKeys/{integrationKeyId}/replace', ['{integrationKeyId}' => rawurlencode((string) $integrationKeyId)]), [], null, []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -13959,7 +14018,7 @@ final readonly class ApiClient
     /**
      * List the installed plugins.
      *
-     * `GET /api/v1/plugins`, permission system.pluginPage.view.
+     * `GET /api/v1/plugins`, permission system.plugin.view.
      *
      * @param  Capability|null  $capability  Only plugins of this capability.
      * @param  PluginState|null  $state  Only plugins in this state.
@@ -13994,7 +14053,7 @@ final readonly class ApiClient
     /**
      * Read one plugin's page.
      *
-     * `GET /api/v1/plugins/{pluginId}`, permission system.pluginPage.view.
+     * `GET /api/v1/plugins/{pluginId}`, permission system.plugin.view.
      *
      * @param  string  $pluginId  The plugin's id.
      *
@@ -14011,9 +14070,53 @@ final readonly class ApiClient
     }
 
     /**
+     * Disable a plugin, `POST /plugins/{pluginId}/disable`.
+     *
+     * `POST /api/v1/plugins/{pluginId}/disable`, permission system.plugin.disable.
+     *
+     * @param  string  $pluginId  The plugin's id.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function disablePlugin(string $pluginId, string $ifMatch): Plugin|Refusal
+    {
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('POST', strtr('/api/v1/plugins/{pluginId}/disable', ['{pluginId}' => rawurlencode((string) $pluginId)]), [], null, $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Plugin::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Enable a plugin, `POST /plugins/{pluginId}/enable`.
+     *
+     * `POST /api/v1/plugins/{pluginId}/enable`, permission system.plugin.enable.
+     *
+     * @param  string  $pluginId  The plugin's id.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function enablePlugin(string $pluginId, string $ifMatch): Plugin|Refusal
+    {
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('POST', strtr('/api/v1/plugins/{pluginId}/enable', ['{pluginId}' => rawurlencode((string) $pluginId)]), [], null, $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Plugin::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * List a plugin's recent faults.
      *
-     * `GET /api/v1/plugins/{pluginId}/faults`, permission system.plugin.view.
+     * `GET /api/v1/plugins/{pluginId}/faults`, permission system.pluginFault.view.
      *
      * @param  string  $pluginId  The plugin's id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
@@ -14041,7 +14144,7 @@ final readonly class ApiClient
     /**
      * Change a plugin's keys and settings.
      *
-     * `PATCH /api/v1/plugins/{pluginId}/settings`, permission system.plugin.changeKeys.
+     * `PATCH /api/v1/plugins/{pluginId}/settings`, permission system.pluginSetting.edit.
      *
      * @param  string  $pluginId  The plugin's id.
      * @param  ChangePluginSettingsRequest  $body  What the operation takes.
@@ -14062,32 +14165,9 @@ final readonly class ApiClient
     }
 
     /**
-     * Enable or disable a plugin.
-     *
-     * `PUT /api/v1/plugins/{pluginId}/state`, permission system.plugin.manage.
-     *
-     * @param  string  $pluginId  The plugin's id.
-     * @param  ChangePluginStateRequest  $body  What the operation takes.
-     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function changePluginState(string $pluginId, ChangePluginStateRequest $body, string $ifMatch): Plugin|Refusal
-    {
-        $headers = [];
-        $headers['If-Match'] = $ifMatch;
-        $response = $this->transport->send('PUT', strtr('/api/v1/plugins/{pluginId}/state', ['{pluginId}' => rawurlencode((string) $pluginId)]), [], $body->toArray(), $headers);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return Plugin::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
      * Run a plugin's test.
      *
-     * `POST /api/v1/plugins/{pluginId}/tests`, permission system.plugin.manage.
+     * `POST /api/v1/plugins/{pluginId}/test`, permission system.plugin.test.
      *
      * @param  string  $pluginId  The plugin's id.
      * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
@@ -14100,7 +14180,7 @@ final readonly class ApiClient
         if ($idempotencyKey !== null) {
             $headers['Idempotency-Key'] = $idempotencyKey;
         }
-        $response = $this->transport->send('POST', strtr('/api/v1/plugins/{pluginId}/tests', ['{pluginId}' => rawurlencode((string) $pluginId)]), [], null, $headers);
+        $response = $this->transport->send('POST', strtr('/api/v1/plugins/{pluginId}/test', ['{pluginId}' => rawurlencode((string) $pluginId)]), [], null, $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -14165,7 +14245,7 @@ final readonly class ApiClient
     /**
      * Give up a stored incoming webhook that failed, one that waits for a plugin that is off or does not fit, which nothing would work, or one that waits, unproven, for a sender that could not be asked in its tries.
      *
-     * `POST /api/v1/incomingWebhooks/{incomingWebhookId}/refusals`, permission system.incomingWebhook.replay.
+     * `POST /api/v1/incomingWebhooks/{incomingWebhookId}/refuse`, permission system.incomingWebhook.refuse.
      *
      * @param  string  $incomingWebhookId  The incoming webhook's id.
      *
@@ -14173,7 +14253,7 @@ final readonly class ApiClient
      */
     public function refuseIncomingWebhook(string $incomingWebhookId): IncomingWebhook|Refusal
     {
-        $response = $this->transport->send('POST', strtr('/api/v1/incomingWebhooks/{incomingWebhookId}/refusals', ['{incomingWebhookId}' => rawurlencode((string) $incomingWebhookId)]), [], null, []);
+        $response = $this->transport->send('POST', strtr('/api/v1/incomingWebhooks/{incomingWebhookId}/refuse', ['{incomingWebhookId}' => rawurlencode((string) $incomingWebhookId)]), [], null, []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -14184,7 +14264,7 @@ final readonly class ApiClient
     /**
      * Process a stored incoming webhook again.
      *
-     * `POST /api/v1/incomingWebhooks/{incomingWebhookId}/replays`, permission system.incomingWebhook.replay.
+     * `POST /api/v1/incomingWebhooks/{incomingWebhookId}/replay`, permission system.incomingWebhook.replay.
      *
      * @param  string  $incomingWebhookId  The incoming webhook's id.
      * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
@@ -14197,7 +14277,7 @@ final readonly class ApiClient
         if ($idempotencyKey !== null) {
             $headers['Idempotency-Key'] = $idempotencyKey;
         }
-        $response = $this->transport->send('POST', strtr('/api/v1/incomingWebhooks/{incomingWebhookId}/replays', ['{incomingWebhookId}' => rawurlencode((string) $incomingWebhookId)]), [], null, $headers);
+        $response = $this->transport->send('POST', strtr('/api/v1/incomingWebhooks/{incomingWebhookId}/replay', ['{incomingWebhookId}' => rawurlencode((string) $incomingWebhookId)]), [], null, $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -14289,7 +14369,7 @@ final readonly class ApiClient
     /**
      * Send an outgoing webhook delivery again.
      *
-     * `POST /api/v1/webhookDeliveries/{webhookDeliveryId}/replays`, permission system.webhookDelivery.replay.
+     * `POST /api/v1/webhookDeliveries/{webhookDeliveryId}/replay`, permission system.webhookDelivery.replay.
      *
      * @param  string  $webhookDeliveryId  The webhook delivery's id.
      * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
@@ -14302,7 +14382,7 @@ final readonly class ApiClient
         if ($idempotencyKey !== null) {
             $headers['Idempotency-Key'] = $idempotencyKey;
         }
-        $response = $this->transport->send('POST', strtr('/api/v1/webhookDeliveries/{webhookDeliveryId}/replays', ['{webhookDeliveryId}' => rawurlencode((string) $webhookDeliveryId)]), [], null, $headers);
+        $response = $this->transport->send('POST', strtr('/api/v1/webhookDeliveries/{webhookDeliveryId}/replay', ['{webhookDeliveryId}' => rawurlencode((string) $webhookDeliveryId)]), [], null, $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -14344,7 +14424,7 @@ final readonly class ApiClient
     /**
      * Subscribe an outside address to chosen hooks, behind a standing reauthentication.
      *
-     * `POST /api/v1/webhookSubscriptions`, permission system.webhookSubscription.manage.
+     * `POST /api/v1/webhookSubscriptions`, permission system.webhookSubscription.create.
      *
      * @param  AddWebhookSubscriptionRequest  $body  What the operation takes.
      *
@@ -14382,7 +14462,7 @@ final readonly class ApiClient
     /**
      * Change an outgoing webhook subscription, behind a reauthentication each time.
      *
-     * `PATCH /api/v1/webhookSubscriptions/{webhookSubscriptionId}`, permission system.webhookSubscription.manage.
+     * `PATCH /api/v1/webhookSubscriptions/{webhookSubscriptionId}`, permission system.webhookSubscription.edit.
      *
      * @param  string  $webhookSubscriptionId  The webhook subscription's id.
      * @param  ChangeWebhookSubscriptionRequest  $body  What the operation takes.
@@ -14405,7 +14485,7 @@ final readonly class ApiClient
     /**
      * Remove an outgoing webhook subscription.
      *
-     * `DELETE /api/v1/webhookSubscriptions/{webhookSubscriptionId}`, permission system.webhookSubscription.manage.
+     * `DELETE /api/v1/webhookSubscriptions/{webhookSubscriptionId}`, permission system.webhookSubscription.delete.
      *
      * @param  string  $webhookSubscriptionId  The webhook subscription's id.
      * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
@@ -14425,44 +14505,9 @@ final readonly class ApiClient
     }
 
     /**
-     * List the items of the job queue.
-     *
-     * `GET /api/v1/jobQueueItems`, permission system.job.view.
-     *
-     * @param  JobQueueItemState|null  $state  Only items in this state.
-     * @param  string|null  $type  Only items of this type of work.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function listJobQueueItems(?JobQueueItemState $state = null, ?string $type = null, ?string $cursor = null, ?int $limit = null): JobQueueItemList|Refusal
-    {
-        $query = [];
-        if ($state !== null) {
-            $query['state'] = $state->value;
-        }
-        if ($type !== null) {
-            $query['type'] = $type;
-        }
-        if ($cursor !== null) {
-            $query['cursor'] = $cursor;
-        }
-        if ($limit !== null) {
-            $query['limit'] = (string) $limit;
-        }
-        $response = $this->transport->send('GET', '/api/v1/jobQueueItems', $query, null, []);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return JobQueueItemList::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
      * List the jobs that can be scheduled.
      *
-     * `GET /api/v1/schedulableJobs`, permission system.job.view.
+     * `GET /api/v1/schedulableJobs`, permission system.scheduledJob.view.
      *
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
@@ -14489,7 +14534,7 @@ final readonly class ApiClient
     /**
      * List the runs of scheduled jobs.
      *
-     * `GET /api/v1/scheduledJobRuns`, permission system.job.view.
+     * `GET /api/v1/scheduledJobRuns`, permission system.scheduledJob.view.
      *
      * @param  string|null  $job  Only runs of the job with this key.
      * @param  string|null  $scheduledJobId  Only runs of this job a person scheduled.
@@ -14528,7 +14573,7 @@ final readonly class ApiClient
     /**
      * List the scheduled jobs.
      *
-     * `GET /api/v1/scheduledJobs`, permission system.job.view.
+     * `GET /api/v1/scheduledJobs`, permission system.scheduledJob.view.
      *
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
@@ -14555,7 +14600,7 @@ final readonly class ApiClient
     /**
      * Schedule a job.
      *
-     * `POST /api/v1/scheduledJobs`, permission system.job.schedule.
+     * `POST /api/v1/scheduledJobs`, permission system.scheduledJob.create.
      *
      * @param  ScheduleJobRequest  $body  What the operation takes.
      *
@@ -14574,7 +14619,7 @@ final readonly class ApiClient
     /**
      * Remove a job a person scheduled.
      *
-     * `DELETE /api/v1/scheduledJobs/{scheduledJobId}`, permission system.job.schedule.
+     * `DELETE /api/v1/scheduledJobs/{scheduledJobId}`, permission system.scheduledJob.delete.
      *
      * @param  string  $scheduledJobId  The scheduled job's id.
      * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
@@ -14596,7 +14641,7 @@ final readonly class ApiClient
     /**
      * Search the audit trail.
      *
-     * `GET /api/v1/auditEntries`, permission system.audit.view.
+     * `GET /api/v1/auditEntries`, permission system.auditEntry.view.
      *
      * @param  \DateTimeImmutable|null  $from  Only entries at or after this time.
      * @param  \DateTimeImmutable|null  $to  Only entries before this time.
@@ -14675,7 +14720,7 @@ final readonly class ApiClient
     /**
      * Search the stored log.
      *
-     * `GET /api/v1/logEntries`, permission system.log.view.
+     * `GET /api/v1/logEntries`, permission system.logEntry.view.
      *
      * @param  \DateTimeImmutable|null  $from  Only lines at or after this time.
      * @param  \DateTimeImmutable|null  $to  Only lines before this time.
@@ -14730,7 +14775,7 @@ final readonly class ApiClient
     /**
      * List the blocked addresses.
      *
-     * `GET /api/v1/blockedAddresses`, permission system.rateLimit.view.
+     * `GET /api/v1/blockedAddresses`, permission system.blockedAddress.view.
      *
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
@@ -14757,7 +14802,7 @@ final readonly class ApiClient
     /**
      * Block an address or a range, in one step.
      *
-     * `POST /api/v1/blockedAddresses`, permission system.address.block.
+     * `POST /api/v1/blockedAddresses`, permission system.blockedAddress.create.
      *
      * @param  BlockAddressRequest  $body  What the operation takes.
      *
@@ -14776,7 +14821,7 @@ final readonly class ApiClient
     /**
      * Lift a block.
      *
-     * `DELETE /api/v1/blockedAddresses/{blockedAddressId}`, permission system.address.block.
+     * `DELETE /api/v1/blockedAddresses/{blockedAddressId}`, permission system.blockedAddress.delete.
      *
      * @param  string  $blockedAddressId  The blocked address's id.
      *
@@ -14795,7 +14840,7 @@ final readonly class ApiClient
     /**
      * See what is being limited.
      *
-     * `GET /api/v1/rateLimitHits`, permission system.rateLimit.view.
+     * `GET /api/v1/rateLimitHits`, permission system.securityEvent.view.
      *
      * @param  string|null  $rateLimitClass  Only hits of this rate limit class.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
@@ -14826,7 +14871,7 @@ final readonly class ApiClient
     /**
      * Read one item of the security events queue.
      *
-     * `GET /api/v1/securityEvents/{securityEventId}`, permission system.rateLimit.view.
+     * `GET /api/v1/securityEvents/{securityEventId}`, permission system.securityEvent.view.
      *
      * @param  string  $securityEventId  The security event's id.
      *
@@ -14840,6 +14885,44 @@ final readonly class ApiClient
         }
 
         return SecurityEvent::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Set the organization's logo, in place of the one it had.
+     *
+     * `PUT /api/v1/organization/logo`, permission system.setting.edit.
+     *
+     * @param  string  $file  The file's bytes, sent as they are.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function setOrganizationLogo(string $file): Organization|Refusal
+    {
+        $headers = [];
+        $headers['Content-Type'] = 'application/octet-stream';
+        $response = $this->transport->send('PUT', '/api/v1/organization/logo', [], $file, $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Organization::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Remove the organization's logo.
+     *
+     * `DELETE /api/v1/organization/logo`, permission system.setting.delete.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function removeOrganizationLogo(): true|Refusal
+    {
+        $response = $this->transport->send('DELETE', '/api/v1/organization/logo', [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return true;
     }
 
     /**
@@ -14908,7 +14991,7 @@ final readonly class ApiClient
     /**
      * Set a system setting.
      *
-     * `PUT /api/v1/settings/{settingKey}`, permission system.setting.manage.
+     * `PUT /api/v1/settings/{settingKey}`, permission system.setting.edit.
      *
      * @param  string  $settingKey  The setting's key.
      * @param  SetSettingRequest  $body  What the operation takes.
@@ -14931,7 +15014,7 @@ final readonly class ApiClient
     /**
      * Change a structured setting in place.
      *
-     * `PATCH /api/v1/settings/{settingKey}`, permission system.setting.manage.
+     * `PATCH /api/v1/settings/{settingKey}`, permission system.setting.edit.
      *
      * @param  string  $settingKey  The setting's key.
      * @param  ChangeSettingRequest  $body  What the operation takes.
@@ -14954,7 +15037,7 @@ final readonly class ApiClient
     /**
      * Put a system setting back to its default.
      *
-     * `DELETE /api/v1/settings/{settingKey}`, permission system.setting.manage.
+     * `DELETE /api/v1/settings/{settingKey}`, permission system.setting.delete.
      *
      * @param  string  $settingKey  The setting's key.
      * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
@@ -14976,7 +15059,7 @@ final readonly class ApiClient
     /**
      * List the import runs.
      *
-     * `GET /api/v1/importRuns`, permission system.import.view.
+     * `GET /api/v1/importRuns`, permission system.importRun.view.
      *
      * @param  string|null  $pluginId  Only runs from this import source.
      * @param  ImportRunState|null  $state  Only runs in this state.
@@ -15011,7 +15094,7 @@ final readonly class ApiClient
     /**
      * Start an import run.
      *
-     * `POST /api/v1/importRuns`, permission system.import.run.
+     * `POST /api/v1/importRuns`, permission system.importRun.create.
      *
      * @param  StartImportRunRequest  $body  What the operation takes.
      *
@@ -15028,9 +15111,28 @@ final readonly class ApiClient
     }
 
     /**
+     * Settle a record linked here that the source no longer gives, with a standing reauthentication.
+     *
+     * `POST /api/v1/importRuns/settleGoneRecord`, permission system.importRun.settleGoneRecord.
+     *
+     * @param  SettleGoneImportRecordRequest  $body  What the operation takes.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function settleGoneImportRecord(SettleGoneImportRecordRequest $body): true|Refusal
+    {
+        $response = $this->transport->send('POST', '/api/v1/importRuns/settleGoneRecord', [], $body->toArray(), []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return true;
+    }
+
+    /**
      * Read one import run and its comparison.
      *
-     * `GET /api/v1/importRuns/{importRunId}`, permission system.import.view.
+     * `GET /api/v1/importRuns/{importRunId}`, permission system.importRun.view.
      *
      * @param  string  $importRunId  The import run's id.
      *
@@ -15049,7 +15151,7 @@ final readonly class ApiClient
     /**
      * List the records an import run could not place, in the order the run met them, each with the source's reference for it and why, so a person settles each and nothing is guessed.
      *
-     * `GET /api/v1/importRuns/{importRunId}/unplacedRecords`, permission system.import.view.
+     * `GET /api/v1/importRuns/{importRunId}/unplacedRecords`, permission system.importRun.view.
      *
      * @param  string  $importRunId  The import run's id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
@@ -15075,28 +15177,9 @@ final readonly class ApiClient
     }
 
     /**
-     * Settle a record linked here that the source no longer gives, with a standing reauthentication.
-     *
-     * `POST /api/v1/importSettlements`, permission system.import.run.
-     *
-     * @param  SettleGoneImportRecordRequest  $body  What the operation takes.
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function settleGoneImportRecord(SettleGoneImportRecordRequest $body): true|Refusal
-    {
-        $response = $this->transport->send('POST', '/api/v1/importSettlements', [], $body->toArray(), []);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return true;
-    }
-
-    /**
      * Link a source's record that a run could not place to a person by hand, with a standing reauthentication, since the source is then in charge of that person's details as a run's link makes it (MIG-25, SEC-59).
      *
-     * `POST /api/v1/people/{personId}/importLinks`, permission system.import.run.
+     * `POST /api/v1/people/{personId}/importLinks`, permission system.importLink.create.
      *
      * @param  string  $personId  The person's id.
      * @param  LinkImportedRecordRequest  $body  What the operation takes.
@@ -15116,7 +15199,7 @@ final readonly class ApiClient
     /**
      * Undo a link of a source's record to a person made by mistake, with a standing reauthentication.
      *
-     * `DELETE /api/v1/people/{personId}/importLinks/{pluginId}`, permission system.import.run.
+     * `DELETE /api/v1/people/{personId}/importLinks/{pluginId}`, permission system.importLink.delete.
      *
      * @param  string  $personId  The person's id.
      * @param  string  $pluginId  The plugin's id.
@@ -15168,9 +15251,44 @@ final readonly class ApiClient
     }
 
     /**
+     * List the items of the job queue.
+     *
+     * `GET /api/v1/jobQueueItems`, permission system.job.view.
+     *
+     * @param  JobQueueItemState|null  $state  Only items in this state.
+     * @param  string|null  $type  Only items of this type of work.
+     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listJobQueueItems(?JobQueueItemState $state = null, ?string $type = null, ?string $cursor = null, ?int $limit = null): JobQueueItemList|Refusal
+    {
+        $query = [];
+        if ($state !== null) {
+            $query['state'] = $state->value;
+        }
+        if ($type !== null) {
+            $query['type'] = $type;
+        }
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        $response = $this->transport->send('GET', '/api/v1/jobQueueItems', $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return JobQueueItemList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * Try a failed item of the job queue again.
      *
-     * `POST /api/v1/jobQueueItems/{jobQueueItemId}/retries`, permission system.job.retry.
+     * `POST /api/v1/jobQueueItems/{jobQueueItemId}/retry`, permission system.jobQueueItem.retry.
      *
      * @param  string  $jobQueueItemId  The job queue item's id.
      *
@@ -15178,7 +15296,7 @@ final readonly class ApiClient
      */
     public function retryJobQueueItem(string $jobQueueItemId): JobQueueItem|Refusal
     {
-        $response = $this->transport->send('POST', strtr('/api/v1/jobQueueItems/{jobQueueItemId}/retries', ['{jobQueueItemId}' => rawurlencode((string) $jobQueueItemId)]), [], null, []);
+        $response = $this->transport->send('POST', strtr('/api/v1/jobQueueItems/{jobQueueItemId}/retry', ['{jobQueueItemId}' => rawurlencode((string) $jobQueueItemId)]), [], null, []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -15239,44 +15357,6 @@ final readonly class ApiClient
     }
 
     /**
-     * Set the organization's logo, in place of the one it had.
-     *
-     * `PUT /api/v1/organization/logo`, permission system.setting.manage.
-     *
-     * @param  string  $file  The file's bytes, sent as they are.
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function setOrganizationLogo(string $file): Organization|Refusal
-    {
-        $headers = [];
-        $headers['Content-Type'] = 'application/octet-stream';
-        $response = $this->transport->send('PUT', '/api/v1/organization/logo', [], $file, $headers);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return Organization::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
-     * Remove the organization's logo.
-     *
-     * `DELETE /api/v1/organization/logo`, permission system.setting.manage.
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function removeOrganizationLogo(): true|Refusal
-    {
-        $response = $this->transport->send('DELETE', '/api/v1/organization/logo', [], null, []);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return true;
-    }
-
-    /**
      * Read the organization's logo, as the file.
      *
      * `GET /api/v1/organization/logos/{organizationLogoId}`, public.
@@ -15334,7 +15414,7 @@ final readonly class ApiClient
     /**
      * List the checkout guard's alerts.
      *
-     * `GET /api/v1/checkoutAlerts`, permission system.checkout.view.
+     * `GET /api/v1/checkoutAlerts`, permission system.checkoutAlert.view.
      *
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
@@ -15378,7 +15458,7 @@ final readonly class ApiClient
     /**
      * Pause public checkout, in one step.
      *
-     * `PUT /api/v1/checkoutState/pause`, permission system.checkout.manage.
+     * `POST /api/v1/checkoutState/pause`, permission system.checkoutState.pause.
      *
      * @param  PausePublicCheckoutRequest  $body  What the operation takes.
      * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
@@ -15389,7 +15469,7 @@ final readonly class ApiClient
     {
         $headers = [];
         $headers['If-Match'] = $ifMatch;
-        $response = $this->transport->send('PUT', '/api/v1/checkoutState/pause', [], $body->toArray(), $headers);
+        $response = $this->transport->send('POST', '/api/v1/checkoutState/pause', [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -15400,7 +15480,7 @@ final readonly class ApiClient
     /**
      * Resume public checkout, in one step.
      *
-     * `DELETE /api/v1/checkoutState/pause`, permission system.checkout.manage.
+     * `POST /api/v1/checkoutState/resume`, permission system.checkoutState.resume.
      *
      * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
@@ -15410,7 +15490,7 @@ final readonly class ApiClient
     {
         $headers = [];
         $headers['If-Match'] = $ifMatch;
-        $response = $this->transport->send('DELETE', '/api/v1/checkoutState/pause', [], null, $headers);
+        $response = $this->transport->send('POST', '/api/v1/checkoutState/resume', [], null, $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -15421,7 +15501,7 @@ final readonly class ApiClient
     /**
      * Search every group at once.
      *
-     * `GET /api/v1/searchGroups`, permission system.search.own.
+     * `GET /api/v1/searchGroups`, permission system.search.view.
      *
      * @param  string  $search  The words to find, one to eight with spaces between. A group matches only the fields the caller may see for every record of it.
      * @param  string|null  $groups  Only these groups, by their keys with a comma between, as `people,events`. Left out for every group. A group the caller may not search gives no lines.
@@ -15450,7 +15530,7 @@ final readonly class ApiClient
     /**
      * List one group's lines of a search.
      *
-     * `GET /api/v1/searchGroups/{searchGroupKey}/results`, permission system.search.own.
+     * `GET /api/v1/searchGroups/{searchGroupKey}/results`, permission system.search.view.
      *
      * @param  SearchGroup  $searchGroupKey  The key of a group of search.
      * @param  string  $search  The words to find, one to eight with spaces between, as given for the page before.
@@ -15480,7 +15560,7 @@ final readonly class ApiClient
     /**
      * Read where a result stands among its group's lines of a search.
      *
-     * `GET /api/v1/searchGroups/{searchGroupKey}/results/{resultId}/neighbors`, permission system.search.own.
+     * `GET /api/v1/searchGroups/{searchGroupKey}/results/{resultId}/neighbors`, permission system.search.view.
      *
      * @param  SearchGroup  $searchGroupKey  The key of a group of search.
      * @param  string  $resultId  The result's id.
@@ -15503,28 +15583,9 @@ final readonly class ApiClient
     }
 
     /**
-     * Order the search copy rebuilt from the records.
-     *
-     * `POST /api/v1/searchRebuilds`, permission system.search.manage.
-     *
-     * @param  StartSearchRebuildRequest  $body  What the operation takes.
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function startSearchRebuild(StartSearchRebuildRequest $body): SearchRebuild|Refusal
-    {
-        $response = $this->transport->send('POST', '/api/v1/searchRebuilds', [], $body->toArray(), []);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return SearchRebuild::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
      * Read how search stands.
      *
-     * `GET /api/v1/searchState`, permission system.search.view.
+     * `GET /api/v1/searchState`, permission system.searchState.view.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
@@ -15536,6 +15597,25 @@ final readonly class ApiClient
         }
 
         return SearchState::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Order the search copy rebuilt from the records.
+     *
+     * `POST /api/v1/searchState/rebuild`, permission system.searchState.rebuild.
+     *
+     * @param  StartSearchRebuildRequest  $body  What the operation takes.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function startSearchRebuild(StartSearchRebuildRequest $body): SearchRebuild|Refusal
+    {
+        $response = $this->transport->send('POST', '/api/v1/searchState/rebuild', [], $body->toArray(), []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return SearchRebuild::fromArray(Decode::asObject($response->object()));
     }
 
     /**

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Http\Controllers\Api\RecurringItems;
+namespace App\Http\Controllers\Api\Items;
 
 use App\Http\Resources\RecurringItems\ItemUnitHolding;
 use App\Models\Items\ItemUnit;

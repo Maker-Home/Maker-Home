@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace App\Http\Controllers\Api\Jobs;
+namespace App\Http\Controllers\Api\System;
 
-use App\Http\Requests\Jobs\ListJobQueueItemsRequest;
+use App\Http\Requests\System\ListJobQueueItemsRequest;
 use App\Http\Resources\Jobs\JobQueueItem;
 use App\Http\Resources\Jobs\JobQueueItemList;
 use App\Services\JobQueue\JobQueueItems;

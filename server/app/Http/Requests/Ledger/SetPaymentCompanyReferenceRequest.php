@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Http\Requests\PaymentReports;
+namespace App\Http\Requests\Ledger;
 
 use App\Http\Requests\ApiRequest;
 use App\Support\Contract\Describes;

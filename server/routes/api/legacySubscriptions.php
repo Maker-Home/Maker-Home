@@ -63,7 +63,7 @@ Route::get('/legacySubscriptions/{legacySubscriptionId}', [ReadLegacySubscriptio
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::get('/legacySubscriptions/{legacySubscriptionId}/reports', [ListLegacySubscriptionReports::class, '__invoke'])->middleware([
-    CheckPermission::byPath(resource: 'legacySubscription', alsoFor: [Relationship::Own, Relationship::Payer]),
+    CheckPermission::byPath(resource: 'legacySubscription', alsoFor: [Relationship::Own, Relationship::Payer], namingPerson: []),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),

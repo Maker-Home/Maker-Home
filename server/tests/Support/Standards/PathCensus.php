@@ -127,5 +127,20 @@ final class PathCensus
      *
      * @var array<string, PartType>
      */
-    public const array PART_OF = [];
+    public const array PART_OF = [
+        'addDisputeNote' => PartType::Note,
+        'addItemPicture' => PartType::Picture,
+        'addQueueItemNote' => PartType::Note,
+        'addRecoveryCaseNote' => PartType::Note,
+        'addTaxRate' => PartType::Fact,
+        'clearHardwareLocation' => PartType::Fact,
+        'clearIntegrationKeyAllowedNetworks' => PartType::Fact,
+        'clearRegistrationCompletion' => PartType::Fact,
+        'clearRegistrationNoShow' => PartType::Fact,
+        'removeCoursePicture' => PartType::Picture,
+        'removeDocumentFile' => PartType::File,
+        'removeEventPicture' => PartType::Picture,
+        'removeItemPicture' => PartType::Picture,
+        'removePersonPhoto' => PartType::Picture,
+    ];
 }

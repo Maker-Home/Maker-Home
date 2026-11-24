@@ -19,7 +19,6 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Contract\NoIfMatch;
-use App\Enums\Permissions\BuiltInHolder;
 use App\Http\Controllers\Api\Courses\AddCourseInstructor;
 use App\Http\Controllers\Api\Courses\ChangeCourse;
 use App\Http\Controllers\Api\Courses\ChangeCourseInstructor;
@@ -48,7 +47,7 @@ use Illuminate\Support\Facades\Route;
 
 // A person reads the courses they can come to, and an admin who holds the permission every course.
 Route::get('/courses', [ListCourses::class, '__invoke'])->middleware([
-    CheckPermission::byPath(alsoFor: [BuiltInHolder::SignedIn], ownRecords: true), AlsoAsks::using('events.courseInstructor.view', 'events.demand.view', AlsoAsks::builtIn('events.demand.mine.view', Relationship::CourseInstructor)),
+    CheckPermission::byPath(alsoFor: [Relationship::Audience], ownRecords: true), AlsoAsks::using('events.demand.view', AlsoAsks::builtIn('events.demand.mine.view', Relationship::CourseInstructor), 'events.courseInstructor.view', 'events.course.mine.view'),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -66,7 +65,7 @@ Route::post('/courses', [CreateCourse::class, '__invoke'])->middleware([
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::get('/courses/{courseId}', [ReadCourse::class, '__invoke'])->middleware([
-    CheckPermission::byPath(alsoFor: [Relationship::Audience]), AlsoAsks::using('events.demand.view', AlsoAsks::builtIn('events.demand.mine.view', Relationship::CourseInstructor)),
+    CheckPermission::byPath(alsoFor: [Relationship::Audience]),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -138,6 +137,7 @@ Route::post('/courses/{courseId}/instructors', [AddCourseInstructor::class, '__i
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::NotGrantedByHand, RefusalCode::RequirementsNotMet, RefusalCode::RenewalMethodNotAllowed, RefusalCode::UnknownReference, RefusalCode::PermissionNotHeld, RefusalCode::OwnRecord, RefusalCode::Unavailable),
+    KeepIdempotency::class,
     RequireIfMatch::none(NoIfMatch::SetMember),
 ]);
 // An instructor marks themselves active or not active for a course they teach, while their second factor

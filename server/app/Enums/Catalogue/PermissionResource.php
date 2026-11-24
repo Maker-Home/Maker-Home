@@ -122,6 +122,8 @@ enum PermissionResource: string
 
     case MembersItem = 'members.item';
 
+    case MembersItemUnit = 'members.itemUnit';
+
     case MembersItemWaitlistEntry = 'members.itemWaitlistEntry';
 
     case MembersJoining = 'members.joining';
@@ -129,6 +131,8 @@ enum PermissionResource: string
     case MembersLegalName = 'members.legalName';
 
     case MembersLinkSession = 'members.linkSession';
+
+    case MembersMembership = 'members.membership';
 
     case MembersMembershipInvitation = 'members.membershipInvitation';
 
@@ -161,6 +165,8 @@ enum PermissionResource: string
     case MembersReferralCode = 'members.referralCode';
 
     case MembersSecondFactor = 'members.secondFactor';
+
+    case MembersSignIn = 'members.signIn';
 
     case MembersSignInSession = 'members.signInSession';
 
@@ -212,6 +218,8 @@ enum PermissionResource: string
 
     case MoneyAccountingExport = 'money.accountingExport';
 
+    case MoneyBillerSwitch = 'money.billerSwitch';
+
     case MoneyBillingRun = 'money.billingRun';
 
     case MoneyCharge = 'money.charge';
@@ -243,6 +251,8 @@ enum PermissionResource: string
     case MoneyOutsideSale = 'money.outsideSale';
 
     case MoneyPayArrangement = 'money.payArrangement';
+
+    case MoneyPayment = 'money.payment';
 
     case MoneyPaymentMethod = 'money.paymentMethod';
 
@@ -288,6 +298,8 @@ enum PermissionResource: string
 
     case SystemIntegrationKey = 'system.integrationKey';
 
+    case SystemJob = 'system.job';
+
     case SystemJobQueueItem = 'system.jobQueueItem';
 
     case SystemLogEntry = 'system.logEntry';
@@ -311,6 +323,8 @@ enum PermissionResource: string
     case SystemSearchState = 'system.searchState';
 
     case SystemSecurityEvent = 'system.securityEvent';
+
+    case SystemSetting = 'system.setting';
 
     case SystemWebhookDelivery = 'system.webhookDelivery';
 
@@ -377,10 +391,12 @@ enum PermissionResource: string
             self::MembersIdentityCheck => 'identityChecks',
             self::MembersImportRefresh => 'people',
             self::MembersItem => 'items',
+            self::MembersItemUnit => 'items',
             self::MembersItemWaitlistEntry => 'itemWaitlists',
             self::MembersJoining => 'memberships',
             self::MembersLegalName => 'people',
             self::MembersLinkSession => 'links',
+            self::MembersMembership => 'memberships',
             self::MembersMembershipInvitation => 'memberships',
             self::MembersMembershipPerson => 'memberships',
             self::MembersMembershipPlanChange => 'memberships',
@@ -397,6 +413,7 @@ enum PermissionResource: string
             self::MembersReferral => 'referrals',
             self::MembersReferralCode => 'referrals',
             self::MembersSecondFactor => 'signIn',
+            self::MembersSignIn => 'signIn',
             self::MembersSignInSession => 'signIn',
             self::MembersSignatureRequest => 'agreements',
             self::MembersWebsiteDirectory => 'websiteDirectory',
@@ -422,6 +439,7 @@ enum PermissionResource: string
             self::MessagesTextConsent => 'messages',
             self::MoneyAccount => 'billing',
             self::MoneyAccountingExport => 'paymentReports',
+            self::MoneyBillerSwitch => 'billingSwitch',
             self::MoneyBillingRun => 'billing',
             self::MoneyCharge => 'payments',
             self::MoneyCheckout => 'checkouts',
@@ -438,6 +456,7 @@ enum PermissionResource: string
             self::MoneyMembershipRenewal => 'billing',
             self::MoneyOutsideSale => 'paymentReports',
             self::MoneyPayArrangement => 'instructorPay',
+            self::MoneyPayment => 'ledger',
             self::MoneyPaymentMethod => 'payments',
             self::MoneyReconciliation => 'paymentReports',
             self::MoneyRecoveryCase => 'recovery',
@@ -460,6 +479,7 @@ enum PermissionResource: string
             self::SystemImportRun => 'imports',
             self::SystemIncomingWebhook => 'hooks',
             self::SystemIntegrationKey => 'integrationKeys',
+            self::SystemJob => 'system',
             self::SystemJobQueueItem => 'system',
             self::SystemLogEntry => 'audit',
             self::SystemPlugin => 'plugins',
@@ -472,6 +492,7 @@ enum PermissionResource: string
             self::SystemSearch => 'search',
             self::SystemSearchState => 'search',
             self::SystemSecurityEvent => 'rateLimits',
+            self::SystemSetting => 'settings',
             self::SystemWebhookDelivery => 'hooks',
             self::SystemWebhookSubscription => 'hooks',
         };

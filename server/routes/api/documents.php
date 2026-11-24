@@ -37,8 +37,8 @@ use App\Http\Controllers\Api\Documents\ReadDocumentVersionPdf;
 use App\Http\Controllers\Api\Documents\RemoveDocumentFile;
 use App\Http\Controllers\Api\Documents\RetireDocument;
 use App\Http\Controllers\Api\Documents\SetDocumentSigning;
-use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\AlsoAsks;
+use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
@@ -83,7 +83,7 @@ Route::patch('/documents/{documentId}', [ChangeDocument::class, '__invoke'])->mi
     RequireIfMatch::of('documentId'),
 ]);
 Route::delete('/documents/{documentId}', [RetireDocument::class, '__invoke'])->middleware([
-    CheckPermission::byPath(alsoFor: [Relationship::AgreementManager, Relationship::CertificationSteward]),
+    CheckPermission::byPath(alsoFor: [Relationship::AgreementManager]),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -91,7 +91,7 @@ Route::delete('/documents/{documentId}', [RetireDocument::class, '__invoke'])->m
     RequireIfMatch::of('documentId'),
 ]);
 Route::get('/documents/{documentId}/files/{documentFileId}', [ReadDocumentFile::class, '__invoke'])->middleware([
-    CheckPermission::public(),
+    CheckPermission::public(), AlsoAsks::using('messages.document.view', AlsoAsks::builtIn('messages.document.mine.view', Relationship::Audience)),
     RateLimit::using(RateLimitClass::PublicReading),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),
@@ -162,7 +162,7 @@ Route::get('/documents/{documentId}/versions/{documentVersionNumber}', [ReadDocu
 ]);
 // A version given as a PDF is read by whoever reads the version, and by nobody else (AGR-1, AGR-2).
 Route::get('/documents/{documentId}/versions/{documentVersionNumber}/pdf', [ReadDocumentVersionPdf::class, '__invoke'])->middleware([
-    CheckPermission::public(),
+    CheckPermission::public(), AlsoAsks::using('messages.document.view', AlsoAsks::builtIn('messages.document.mine.view', Relationship::Audience)),
     RateLimit::using(RateLimitClass::PublicReading),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),

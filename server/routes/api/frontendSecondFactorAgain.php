@@ -12,11 +12,12 @@ declare(strict_types=1);
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Contract\NoIfMatch;
-use App\Enums\Permissions\BuiltInHolder;
 use App\Http\Controllers\Api\FrontendSecondFactorAgain\BeginSecondFactorAgain;
 use App\Http\Controllers\Api\FrontendSecondFactorAgain\GiveSecondFactorAgain;
+use App\Http\Middleware\AlsoAsks;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
@@ -28,20 +29,20 @@ use Illuminate\Support\Facades\Route;
 
 // The browser's own sign-in session, which the token names, so the path names no record.
 $own = [
-    CheckPermission::byPath(resource: 'signIn', onlyFor: [BuiltInHolder::SignedIn]),
+    CheckPermission::byPath(resource: 'signIn', onlyFor: [Relationship::Own], ownRecords: true),
     RateLimit::using(RateLimitClass::SignIn),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ];
 
 Route::post('/frontendReauthentications/secondFactorAgainSteps', [BeginSecondFactorAgain::class, '__invoke'])->middleware([
-    ...$own,
+    ...$own, AlsoAsks::using('system.signIn.pass', 'system.callerAddress.state'),
     DeclareRefusals::using(RefusalCode::NoSecondFactor),
     RequireIfMatch::none(NoIfMatch::NamesNoRecord),
 ]);
 // A guess is counted before it is checked, and the count stands when the answer is refused.
 Route::post('/frontendReauthentications/secondFactorAgainAnswers', [GiveSecondFactorAgain::class, '__invoke'])->middleware([
-    ...$own,
+    ...$own, AlsoAsks::using('system.signIn.pass', 'system.callerAddress.state'),
     DeclareRefusals::using(RefusalCode::NotFound),
     KeepsOwnTransactions::class,
     RequireIfMatch::none(NoIfMatch::NamesNoRecord),

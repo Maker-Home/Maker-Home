@@ -10,7 +10,7 @@ use App\Contracts\PermissionAnswer;
 use App\Contracts\ReauthenticationVerifier;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\CredentialType;
-use App\Http\Requests\Jobs\ListJobQueueItemsRequest;
+use App\Http\Requests\System\ListJobQueueItemsRequest;
 use App\Http\Requests\Jobs\ListScheduledJobRunsRequest;
 use App\Http\Requests\Jobs\ScheduleJobRequest;
 use App\Http\Requests\PagedListRequest;

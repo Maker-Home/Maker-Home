@@ -14,8 +14,10 @@ use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
+use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\BillingSwitch\ListBillerSwitches;
+use App\Http\Controllers\Api\BillingSwitch\ListShadowCharges;
 use App\Http\Controllers\Api\BillingSwitch\RecordHandedOverMethods;
 use App\Http\Controllers\Api\BillingSwitch\SwitchMembershipBiller;
 use App\Http\Controllers\Api\BillingSwitch\SwitchRecurringItemBiller;
@@ -38,7 +40,7 @@ Route::get('/billerSwitches', [ListBillerSwitches::class, '__invoke'])->middlewa
 ]);
 // A membership whose holder or payer the caller may not be given, by name and money, is answered not found (R129).
 Route::post('/memberships/{membershipId}/switchBiller', [SwitchMembershipBiller::class, '__invoke'])->middleware([
-    CheckPermission::byPath(resource: 'billerSwitch'),
+    CheckPermission::byPath(resource: 'billerSwitch', namingPerson: [VisibilityClass::Name, VisibilityClass::Money]),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
@@ -64,4 +66,11 @@ Route::post('/paymentPlugins/{pluginId}/recordHandedOverMethods', [RecordHandedO
     DeclareRefusals::using(RefusalCode::PluginNotOffered),
     AnswerStatus::using(202),
     RequireIfMatch::none(NoIfMatch::SafeToRepeat),
+]);
+// A row whose payer the caller may not be given, by name and money, is left out of the list (R129).
+Route::get('/shadowCharges', [ListShadowCharges::class, '__invoke'])->middleware([
+    CheckPermission::byPath(resource: 'billerSwitch'),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
 ]);

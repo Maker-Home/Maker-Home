@@ -341,7 +341,7 @@ final class PersonPathNotFoundTest extends IntegrationKeysTestCase
         $this->assertTrue($this->app->make(Guardianships::class)->add($guardian, $guarded));
         $unknown = $this->ids->next()->value;
         $calls = [
-            'addGuardian' => ['PUT', $child->public_id.'/guardians/'.$guardian->public_id, $unknown.'/guardians/'.$guardian->public_id],
+            'addGuardian' => ['POST', $child->public_id.'/guardians', $unknown.'/guardians'],
             'removeGuardian' => ['DELETE', $guarded->public_id.'/guardians/'.$guardian->public_id, $unknown.'/guardians/'.$guardian->public_id],
             'sendEmailConfirmationLink' => ['POST', $child->public_id.'/sendEmailConfirmationLink', $unknown.'/sendEmailConfirmationLink'],
             'listPersonMessages' => ['GET', $guarded->public_id.'/messages?limit=1', $unknown.'/messages?limit=1'],

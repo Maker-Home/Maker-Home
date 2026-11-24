@@ -135,7 +135,7 @@ Route::get('/hardwareReleases', [ListHardwareReleases::class, '__invoke'])->midd
     CheckScope::using(TokenScope::Everything),
 ]);
 // A release is never changed, and the same version and program sent again is answered with the one on file.
-Route::post('/hardwareTypes/{hardwareType}/releases', [UploadHardwareRelease::class, '__invoke'])->middleware([
+Route::put('/hardwareTypes/{hardwareType}/releases/{releaseVersion}', [UploadHardwareRelease::class, '__invoke'])->middleware([
     CheckPermission::byPath(resource: 'hardwareRelease'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),

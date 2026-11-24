@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Http\Requests\Jobs;
+namespace App\Http\Requests\System;
 
 use App\Enums\JobQueue\JobQueueItemState;
 use App\Http\Requests\ApiRequest;

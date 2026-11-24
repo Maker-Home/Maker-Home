@@ -31,7 +31,7 @@ use App\Http\Middleware\RequireIfMatch;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/access/check', [CheckAccess::class, '__invoke'])->middleware([
-    CheckPermission::byPath(resource: 'access'),
+    CheckPermission::byPath(),
     RateLimit::countingMarkedAnswers(RateLimitClass::AccessCheck),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -55,7 +55,7 @@ Route::get('/toolSessions', [ListToolSessions::class, '__invoke'])->middleware([
     CheckScope::using(TokenScope::Everything, TokenScope::AccessRead),
 ]);
 Route::get('/accessRecords', [ListAccessRecords::class, '__invoke'])->middleware([
-    CheckPermission::byPath(eachRecord: true), AlsoAsks::using('access.area.view', 'access.hardware.view', 'access.tool.view'),
+    CheckPermission::byPath(eachRecord: true), AlsoAsks::using('access.tool.view', 'access.area.view', 'access.hardware.view'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),

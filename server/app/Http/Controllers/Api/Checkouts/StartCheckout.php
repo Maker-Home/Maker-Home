@@ -122,7 +122,7 @@ final readonly class StartCheckout
                 return StandardRefusals::malformed(['invoiceIds' => 'The invoices of one checkout are all of one payer.']);
             }
         }
-        $reached = $this->reach->reachedThrough($caller, [Permission::MoneyCheckoutCreate, Permission::MoneyCheckoutMineCreate], $invoices[0]);
+        $reached = $this->reach->reachedThrough($caller, Permission::MoneyCheckoutMineCreate, $invoices[0]);
         $own = in_array(Relationship::Own, $reached, true);
         $lines = [];
         foreach ($invoices as $invoice) {

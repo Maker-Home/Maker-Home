@@ -60,7 +60,7 @@ Route::get('/instructorApplications', [ListInstructorApplications::class, '__inv
 // It is decided by a caller who also manages courses and holds what granting the course's certification
 // itself asks, after a recent reauthentication, as adding an instructor asks.
 Route::post('/instructorApplications/{instructorApplicationId}/accept', [AcceptInstructorApplication::class, '__invoke'])->middleware([
-    CheckPermission::byPath(), AlsoAsks::using('events.courseInstructor.create'),
+    CheckPermission::byPath(namingPerson: []), AlsoAsks::using('events.courseInstructor.create'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
@@ -72,7 +72,7 @@ Route::post('/instructorApplications/{instructorApplicationId}/accept', [AcceptI
 // An admin who decides applications declines one with a reason; one of a person the caller may not reach
 // is answered not found. A key's decline records the key.
 Route::post('/instructorApplications/{instructorApplicationId}/decline', [DeclineInstructorApplication::class, '__invoke'])->middleware([
-    CheckPermission::byPath(),
+    CheckPermission::byPath(namingPerson: []),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -82,7 +82,7 @@ Route::post('/instructorApplications/{instructorApplicationId}/decline', [Declin
 ]);
 // The person alone withdraws their own; another person's application is answered as one that is not there.
 Route::delete('/instructorApplications/{instructorApplicationId}', [WithdrawInstructorApplication::class, '__invoke'])->middleware([
-    CheckPermission::byPath(onlyFor: [Relationship::Own]),
+    CheckPermission::byPath(onlyFor: [Relationship::Own], namingPerson: []),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),

@@ -16,6 +16,7 @@ use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
+use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\Payments\ListCharges;
 use App\Http\Controllers\Api\Payments\ListPersonPaymentMethods;
@@ -50,7 +51,7 @@ Route::delete('/people/{personId}/paymentMethods/{paymentMethodId}', [RemovePaym
 ]);
 Route::post('/invoices/{invoiceId}/pay', [PayInvoiceWithSavedMethod::class, '__invoke'])->middleware([
     // Its answer may hold no charge, so it names the payer the charge's fields are seen for.
-    CheckPermission::byPath(alsoFor: [Relationship::Own, Relationship::ScopeSubject]),
+    CheckPermission::byPath(alsoFor: [Relationship::Own, Relationship::ScopeSubject], namingPerson: [VisibilityClass::Money, VisibilityClass::Name]),
     // Its callers are always signed in, so each is counted as the person, never by the address (SEC-7).
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::RecentForOthers),

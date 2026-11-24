@@ -25,6 +25,7 @@ use App\Http\Controllers\Api\Items\ListItems;
 use App\Http\Controllers\Api\Items\ListItemUnits;
 use App\Http\Controllers\Api\Items\ReadItem;
 use App\Http\Controllers\Api\Items\ReadItemPicture;
+use App\Http\Controllers\Api\Items\ReadItemUnit;
 use App\Http\Controllers\Api\Items\RemoveItemPicture;
 use App\Http\Controllers\Api\Items\RetireItemUnit;
 use App\Http\Controllers\Api\Purchases\StartItemPurchase;
@@ -152,4 +153,10 @@ Route::post('/itemUnits/{itemUnitId}/confirmEmpty', [ConfirmUnitEmpty::class, '_
     // A repeat sent without a key would be refused, where the first was taken, as a unit held by nobody.
     RequireIdempotencyKey::class,
     RequireIfMatch::of('itemUnitId'),
+]);
+Route::get('/itemUnits/{itemUnitId}', [ReadItemUnit::class, '__invoke'])->middleware([
+    CheckPermission::byPath(),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
 ]);
