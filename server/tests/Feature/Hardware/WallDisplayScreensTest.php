@@ -73,13 +73,12 @@ final class WallDisplayScreensTest extends HardwareTestCase
         $start = CarbonImmutable::now()->utc()->startOfDay()->addDays(3)->setTime(18, 0)->toDateTimeImmutable();
         $forMembers = $events->membersClass($area, $category, $ground->membersCourse($events->money(1000)), $start);
         $query = '/api/v1/events?from='.CarbonImmutable::now()->utc()->format('Y-m-d').'&until='.CarbonImmutable::now()->utc()->addDays(14)->format('Y-m-d');
-        $visitor = $this->callOperation('GET', $query)->assertStatus(200);
-        $this->assertContains($forMembers->public_id, array_column((array) $visitor->json('items'), 'id'), 'A visitor sees an event for members in its short form.');
+        $visitor = $this->calendar($query, []);
+        $this->assertContains($forMembers->public_id, array_column($visitor, 'id'), 'A visitor sees an event for members in its short form.');
 
         foreach (['', 'whosHere', 'upcomingEvents'] as $layout) {
             $this->setScreen($display['id'], $layout, $admin['headers'])->assertStatus(200);
-            $read = $this->callOperation('GET', $query, headers: $this->withKey($display['key']))->assertStatus(200);
-            $this->assertSame($visitor->json('items'), $read->json('items'), "On the screen '{$layout}' it reads what a visitor reads.");
+            $this->assertSame($visitor, $this->calendar($query, $this->withKey($display['key'])), "On the screen '{$layout}' it reads what a visitor reads.");
         }
     }
 
@@ -128,6 +127,27 @@ final class WallDisplayScreensTest extends HardwareTestCase
     private function setScreen(string $id, string $layout, array $as, array $values = []): TestResponse
     {
         return $this->callOperationFromRead('PUT', '/api/v1/hardware/'.$id.'/screen', ['layout' => $layout, 'values' => $values === [] ? new \stdClass : $values], $as);
+    }
+
+    /**
+     * Every event of the calendar in a span, read page by page to its end: other tests of the same run leave
+     * events of their own in the span, so the first page alone need not hold this test's.
+     *
+     * @param  string  $query  The calendar's path with its span.
+     * @param  array<string, string>  $headers  Who calls; none for a visitor.
+     * @return list<mixed>
+     */
+    private function calendar(string $query, array $headers): array
+    {
+        $items = [];
+        $cursor = null;
+        do {
+            $page = $this->callOperation('GET', $query.($cursor === null ? '' : '&cursor='.urlencode($cursor)), headers: $headers)->assertStatus(200);
+            $items = [...$items, ...array_values((array) $page->json('items'))];
+            $cursor = $page->json('nextCursor');
+        } while (is_string($cursor));
+
+        return $items;
     }
 
     /**
