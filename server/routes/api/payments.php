@@ -3,8 +3,7 @@
 /*
  * The operations of the payments tag (docs/design.md PAY-3, PAY-9, PAY-16, PAY-19, PAY-48, D197): a
  * person's saved payment methods and removing one, an invoice charged to its payer's saved method, a
- * charge read until it is settled, the charges listed with those stuck, a stuck charge settled by hand, and saved methods handed over between
- * payment companies, and the payment settings as their page reads them. Loaded under /api/v1 in the api group.
+ * charge read until it is settled, the charges listed with those stuck, and a stuck charge settled by hand. Loaded under /api/v1 in the api group.
  *
  * payInvoiceWithSavedMethod asks a recent reauthentication of others alone: the payer paying their own invoice
  * is asked none, and an admin who charges it for the payer is asked a recent one (D197, SEC-59).
@@ -23,8 +22,6 @@ use App\Http\Controllers\Api\Payments\ListCharges;
 use App\Http\Controllers\Api\Payments\ListPersonPaymentMethods;
 use App\Http\Controllers\Api\Payments\PayInvoiceWithSavedMethod;
 use App\Http\Controllers\Api\Payments\ReadCharge;
-use App\Http\Controllers\Api\Payments\ReadPaymentSettings;
-use App\Http\Controllers\Api\Payments\RecordHandedOverMethods;
 use App\Http\Controllers\Api\Payments\RemovePaymentMethod;
 use App\Http\Controllers\Api\Payments\SettleChargeByHand;
 use App\Http\Middleware\AnswerStatus;
@@ -88,20 +85,4 @@ Route::post('/charges/{chargeId}/handSettlements', [SettleChargeByHand::class, '
     // A repeat sent without a key could record the money twice (PAY-16).
     RequireIdempotencyKey::class,
     RequireIfMatch::of('chargeId'),
-]);
-Route::post('/paymentPlugins/{pluginId}/handedOverMethods', [RecordHandedOverMethods::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MoneySwitchManage),
-    RateLimit::using(RateLimitClass::Admin),
-    CheckReauthentication::using(Reauthentication::Recent),
-    CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::PluginNotOffered),
-    AnswerStatus::using(202),
-    RequireIfMatch::none(NoIfMatch::SafeToRepeat),
-]);
-// The payment settings page's one read: the matrix and the refunds of imported payments (PAY-4, ADM-18).
-Route::get('/paymentSettings', [ReadPaymentSettings::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::SystemSettingView),
-    RateLimit::using(RateLimitClass::Admin),
-    CheckReauthentication::using(Reauthentication::None),
-    CheckScope::using(TokenScope::Everything),
 ]);

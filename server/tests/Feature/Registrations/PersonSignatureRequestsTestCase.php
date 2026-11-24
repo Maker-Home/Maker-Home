@@ -6,7 +6,7 @@ namespace Tests\Feature\Registrations;
 
 use App\Contracts\SignIn\SignInSessions;
 use App\Enums\SignIn\SignInFactor;
-use App\Http\Requests\Registrations\CreatePersonSignatureRequestRequest;
+use App\Http\Requests\Agreements\CreatePersonSignatureRequestRequest;
 use App\Models\Documents\Document;
 use App\Models\People\Person;
 use App\Models\Permissions\RoleGrant;

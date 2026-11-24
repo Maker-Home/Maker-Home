@@ -6,8 +6,8 @@ namespace Tests\Feature\SignIn;
 
 use App\Contracts\People\SignInAddressConfirmations;
 use App\Enums\Catalogue\Permission;
+use App\Http\Requests\Clients\ChangeClientRequest;
 use App\Http\Requests\People\ChangePersonRequest;
-use App\Http\Requests\SignIn\ChangeClientRequest;
 use App\Http\Requests\SignIn\ChangeSignInAddressForPersonRequest;
 use App\Models\SignIn\Client;
 use Illuminate\Support\Facades\DB;

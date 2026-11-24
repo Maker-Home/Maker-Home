@@ -7,8 +7,8 @@
  * every area inside it, and an instructor for their own classes sees, grants and revokes those their
  * course grants or refreshes. What a certification carries is set by a system admin alone, as is how long
  * one that carries permissions lasts and how it is earned (PRM-3, PRM-7). A certification carries documents, and
- * its steward writes one for it (CNT-7), and names what a person must have before it is granted to them, which
- * whoever may grant it reads for a person (CERT-15). Loaded under /api/v1 in the api group.
+ * its steward writes one for it (CNT-7), and names what a person must have before it is granted to them
+ * (CERT-15). Loaded under /api/v1 in the api group.
  */
 
 declare(strict_types=1);
@@ -28,7 +28,6 @@ use App\Http\Controllers\Api\Certifications\ListCertificationGrants;
 use App\Http\Controllers\Api\Certifications\ListCertificationHoldings;
 use App\Http\Controllers\Api\Certifications\ListCertifications;
 use App\Http\Controllers\Api\Certifications\ListPersonCertificationHoldings;
-use App\Http\Controllers\Api\Certifications\ListPersonRequirements;
 use App\Http\Controllers\Api\Certifications\PreviewCertificationPermissions;
 use App\Http\Controllers\Api\Certifications\ReadCertification;
 use App\Http\Controllers\Api\Certifications\ReadCertificationHolding;
@@ -110,19 +109,6 @@ Route::put('/certificationHoldings/{certificationHoldingId}/revocation', [Revoke
 // The person the path names is asked only that the caller sees their name: what the caller reaches of
 // their holdings is the certification's, which the operation's own code asks (PRM-5).
 Route::get('/people/{personId}/certificationHoldings', [ListPersonCertificationHoldings::class, '__invoke'])->middleware([CheckPermission::eachRecord(Permission::CertificationsHoldingView), ...$holder]);
-// What certifications require of a person, and whether they meet each (CERT-15, MEM-22), read in two ways: naming
-// the certifications, by whoever may grant each to the person; naming none, what the onboarding tool grants, by
-// whoever may act on the person in one of its steps. The person is asked only that the caller sees them, and the
-// operation's own code asks the rest. A narrowed personal token is admitted by the members' entries or by the
-// admin work, which granting asks, so one of the certifications without the admin work is refused here, and each
-// way asks its own of the token's choice.
-Route::get('/people/{personId}/requirements', [ListPersonRequirements::class, '__invoke'])->middleware([
-    CheckPermission::namingPerson(Permission::MembersPersonView),
-    RateLimit::using(RateLimitClass::SignedInMember),
-    CheckReauthentication::using(Reauthentication::None),
-    CheckScope::using(TokenScope::Everything, TokenScope::RolePowers),
-    DeclareRefusals::using(RefusalCode::UnknownReference),
-]);
 Route::post('/people/{personId}/certificationHoldings', [GrantCertification::class, '__invoke'])->middleware([
     CheckPermission::eachRecord(Permission::CertificationsHoldingGrant),
     RateLimit::using(RateLimitClass::Admin),

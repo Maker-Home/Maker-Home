@@ -13,7 +13,7 @@ use App\Enums\Events\EventPlaceType;
 use App\Enums\Imports\ImportLinkType;
 use App\Enums\Integrations\PluginState;
 use App\Http\Requests\Access\ListAccessRecordsRequest;
-use App\Http\Requests\Access\ListEventAccessRecordsRequest;
+use App\Http\Requests\Registrations\ListEventAccessRecordsRequest;
 use App\Models\Access\AccessRecord;
 use App\Models\Areas\Area as Place;
 use App\Models\Badges\BadgeEnrollment;

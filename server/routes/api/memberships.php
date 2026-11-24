@@ -2,7 +2,7 @@
 
 /*
  * The operations of the memberships tag (docs/design.md MEM-3, MEM-6, MEM-9, MEM-11, PAY-26, PRM-15, D175): plans,
- * memberships with their standing derived when read, an admin's assignment without charge and its end, an admin's extension of its grace, an admin's free months (PAY-73), a
+ * memberships with their standing derived when read, an admin's assignment without charge and its end, an admin's free months (PAY-73), a
  * membership canceled and kept, a change of its plan previewed, made and removed (MEM-7), a plan's other people added, invited and taken off (MEM-2), and joining online. Loaded under /api/v1 in the api group.
  */
 
@@ -20,10 +20,8 @@ use App\Http\Controllers\Api\Memberships\CancelMembership;
 use App\Http\Controllers\Api\Memberships\CancelMembershipInvitation;
 use App\Http\Controllers\Api\Memberships\ChangeMembershipPlan;
 use App\Http\Controllers\Api\Memberships\ChangePlan;
-use App\Http\Controllers\Api\Memberships\ClearGraceExtension;
 use App\Http\Controllers\Api\Memberships\CreatePlan;
 use App\Http\Controllers\Api\Memberships\EndMembership;
-use App\Http\Controllers\Api\Memberships\ExtendGrace;
 use App\Http\Controllers\Api\Memberships\GiveFreeMonths;
 use App\Http\Controllers\Api\Memberships\ListFreeMonthGrants;
 use App\Http\Controllers\Api\Memberships\ListMemberships;
@@ -145,24 +143,6 @@ Route::put('/memberships/{membershipId}/end', [EndMembership::class, '__invoke']
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::InChargeElsewhere, RefusalCode::EndOnlyEarlier),
-    RequireIfMatch::of('membershipId'),
-]);
-// Extending the grace of one membership (PAY-26): an admin working a case of a failed payment moves the day
-// it lapses, with a reason, and names themselves or the key on it; a clearing puts the plan's grace back.
-Route::put('/memberships/{membershipId}/graceExtension', [ExtendGrace::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MoneyRecoveryWork),
-    RateLimit::using(RateLimitClass::Admin),
-    CheckReauthentication::using(Reauthentication::None),
-    CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::MembershipEnded, RefusalCode::NotInGrace, RefusalCode::OwnRecord, RefusalCode::Unavailable),
-    RequireIfMatch::of('membershipId'),
-]);
-Route::delete('/memberships/{membershipId}/graceExtension', [ClearGraceExtension::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MoneyRecoveryWork),
-    RateLimit::using(RateLimitClass::Admin),
-    CheckReauthentication::using(Reauthentication::None),
-    CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::NoGraceExtension, RefusalCode::MembershipEnded, RefusalCode::OwnRecord, RefusalCode::Unavailable),
     RequireIfMatch::of('membershipId'),
 ]);
 // Free months (PAY-73): an admin gives a membership months its renewals are charged nothing for, with a reason

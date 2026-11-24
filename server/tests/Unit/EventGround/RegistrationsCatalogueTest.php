@@ -97,7 +97,7 @@ final class RegistrationsCatalogueTest extends TestCase
         $this->assertSame(HookArea::Events, HookName::RegistrationCanceled->area());
         $this->assertSame('eventRegistration', PaymentsChargeOrigin::EventRegistration->value);
         $this->assertSame('registration', LedgerInvoiceType::Registration->value);
-        $this->assertNotSame('', trim(ContractFrame::TAGS['registrations']));
+        $this->assertNotSame('', trim(ContractFrame::TAGS['registrations']['description']));
     }
 
     public function test_the_terms_start_at_a_day_before_and_nothing_after_and_no_agreement_is_named(): void

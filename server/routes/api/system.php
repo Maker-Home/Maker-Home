@@ -4,8 +4,8 @@
  * The operations of the system tag (docs/design.md OPS-4, OPS-9, API-9, ADM-17): the health address, the
  * published specification, and what the organization calls itself, which are public; and where the system
  * stands and the list of the database's migrations, which an admin who reads the jobs reads; and the
- * organization's logo, which whoever changes the settings sets and removes, and anyone reads. Loaded under
- * /api/v1 in the api group.
+ * organization's logo, which whoever changes the settings sets and removes, and anyone reads; and retrying a
+ * failed item of the job queue, beside the list it is retried from. Loaded under /api/v1 in the api group.
  */
 
 declare(strict_types=1);
@@ -23,6 +23,7 @@ use App\Http\Controllers\Api\System\ReadOrganizationLogo;
 use App\Http\Controllers\Api\System\ReadSpecification;
 use App\Http\Controllers\Api\System\ReadSystemStatus;
 use App\Http\Controllers\Api\System\RemoveOrganizationLogo;
+use App\Http\Controllers\Api\System\RetryJobQueueItem;
 use App\Http\Controllers\Api\System\SetOrganizationLogo;
 use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
@@ -90,4 +91,13 @@ Route::get('/migrations', [ListMigrations::class, '__invoke'])->middleware([
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
+]);
+Route::post('/jobQueueItems/{jobQueueItemId}/retries', [RetryJobQueueItem::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::SystemJobRetry),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::NotFailed, RefusalCode::NotRunnable),
+    AnswerStatus::using(202),
+    RequireIfMatch::none(NoIfMatch::SafeToRepeat),
 ]);

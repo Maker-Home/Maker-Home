@@ -4,11 +4,10 @@
  * The operations of the hardware tag (docs/design.md D38, HW-3, R519, R576, INT-14): what the organization
  * attaches or places, where it is located, what it reads, what it shows and its demonstration. Loaded
  * under /api/v1 in the api group. A piece is set up by making an integration key tied to it, under the
- * integration keys. A check-in tablet is pointed at a class under the class's path, and asked of the
- * class as a check-in is, never of the hardware (HW-11). The releases hardware takes from the server, the
- * order for a piece to run one, the two reads a piece makes of the release it is ordered to run with its
- * own key, its report of its own health (HW-15), and a check-in tablet's signature request from a credential
- * scanned at it (HW-12).
+ * integration keys. A check-in tablet is pointed at a class, and makes its signature requests, under the
+ * registrations tag. The releases hardware takes from the server, the order for a piece to run one, the two
+ * reads a piece makes of the release it is ordered to run with its own key, and its report of its own
+ * health (HW-15).
  */
 
 declare(strict_types=1);
@@ -23,15 +22,11 @@ use App\Http\Controllers\Api\Hardware\AddHardware;
 use App\Http\Controllers\Api\Hardware\ChangeHardware;
 use App\Http\Controllers\Api\Hardware\ClearHardwareDemonstration;
 use App\Http\Controllers\Api\Hardware\ClearHardwareLocation;
-use App\Http\Controllers\Api\Hardware\CreateHardwareSignatureRequest;
-use App\Http\Controllers\Api\Hardware\ListEventCheckInTablets;
 use App\Http\Controllers\Api\Hardware\ListHardware;
 use App\Http\Controllers\Api\Hardware\ListHardwareReleases;
-use App\Http\Controllers\Api\Hardware\PointCheckInTablet;
 use App\Http\Controllers\Api\Hardware\ReadHardware;
 use App\Http\Controllers\Api\Hardware\ReadHardwareReleaseProgram;
 use App\Http\Controllers\Api\Hardware\ReadHardwareReleaseStatement;
-use App\Http\Controllers\Api\Hardware\ReleaseCheckInTablet;
 use App\Http\Controllers\Api\Hardware\RemoveHardwareRelease;
 use App\Http\Controllers\Api\Hardware\ReportHardwareHealth;
 use App\Http\Controllers\Api\Hardware\RetireHardware;
@@ -192,43 +187,4 @@ Route::put('/hardware/current/health', [ReportHardwareHealth::class, '__invoke']
     DeclareRefusals::using(RefusalCode::NoCredential, RefusalCode::NotFound),
     RequireIfMatch::none(NoIfMatch::NamesNoRecord),
     AnswerStatus::using(204),
-]);
-// A check-in tablet's key makes a signature request from the badge or the class pass a person scans at it
-// (HW-12), pointed at a class or not: any other caller is answered as not found. Each refusal counts against
-// the key in the check-in class, shared with its check-ins, and a repeat answers the first request and its
-// secret.
-Route::post('/hardware/current/signatureRequests', [CreateHardwareSignatureRequest::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::EventsSignatureRequestMake),
-    RateLimit::using(RateLimitClass::CheckIn),
-    CheckReauthentication::using(Reauthentication::None),
-    CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::CredentialNotAccepted, RefusalCode::AlreadySigned, RefusalCode::NotFound),
-    KeepIdempotency::class,
-    AnswerStatus::using(201),
-    RequireIfMatch::none(NoIfMatch::MakesRecord),
-]);
-// The check-in tablets a class's page points (HW-11): asked of the class, by whoever checks people in to it,
-// and the tablet in the path is resolved under the class, so seeing hardware is not asked.
-Route::get('/events/{eventId}/checkInTablets', [ListEventCheckInTablets::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::EventsCheckInMake),
-    RateLimit::using(RateLimitClass::Admin),
-    CheckReauthentication::using(Reauthentication::None),
-    CheckScope::using(TokenScope::Everything, TokenScope::EventsRead),
-]);
-// Pointing a tablet already pointed here changes nothing, so a repeat is answered as it stands.
-Route::put('/events/{eventId}/checkInTablets/{hardwareId}', [PointCheckInTablet::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::EventsCheckInMake),
-    RateLimit::using(RateLimitClass::Admin),
-    CheckReauthentication::using(Reauthentication::None),
-    CheckScope::using(TokenScope::Everything, TokenScope::EventsChange),
-    DeclareRefusals::using(RefusalCode::TakenByAnother, RefusalCode::EventCanceled, RefusalCode::EventEnded),
-    RequireIfMatch::none(NoIfMatch::SetMember),
-]);
-// A tablet that does not reach this class is answered the same, and nothing is written.
-Route::delete('/events/{eventId}/checkInTablets/{hardwareId}', [ReleaseCheckInTablet::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::EventsCheckInMake),
-    RateLimit::using(RateLimitClass::Admin),
-    CheckReauthentication::using(Reauthentication::None),
-    CheckScope::using(TokenScope::Everything, TokenScope::EventsChange),
-    RequireIfMatch::none(NoIfMatch::SetMember),
 ]);

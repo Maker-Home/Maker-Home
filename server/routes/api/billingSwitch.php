@@ -3,8 +3,9 @@
 /*
  * The operations of the billing switch tag (docs/design.md MIG-14, MIG-16, MIG-17): the list of the move
  * off the import source, the one step that moves who bills a membership between the two systems, and the
- * one that switches a storage holding the store billed to this system (MIG-28). Loaded under /api/v1 in
- * the api group.
+ * one that switches a storage holding the store billed to this system (MIG-28); and recording the saved
+ * methods one payment company handed over to another (PAY-48), which is the billing switch's work. Loaded
+ * under /api/v1 in the api group.
  */
 
 declare(strict_types=1);
@@ -15,9 +16,12 @@ use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Catalogue\VisibilityClass;
+use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\BillingSwitch\ListBillerSwitches;
+use App\Http\Controllers\Api\BillingSwitch\RecordHandedOverMethods;
 use App\Http\Controllers\Api\BillingSwitch\SetMembershipBiller;
 use App\Http\Controllers\Api\BillingSwitch\SetRecurringItemBiller;
+use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
@@ -53,4 +57,13 @@ Route::put('/recurringItems/{recurringItemId}/biller', [SetRecurringItemBiller::
     CheckScope::using(TokenScope::Everything),
     KeepIdempotency::class,
     RequireIfMatch::of('recurringItemId'),
+]);
+Route::post('/paymentPlugins/{pluginId}/handedOverMethods', [RecordHandedOverMethods::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::MoneySwitchManage),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::Recent),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::PluginNotOffered),
+    AnswerStatus::using(202),
+    RequireIfMatch::none(NoIfMatch::SafeToRepeat),
 ]);

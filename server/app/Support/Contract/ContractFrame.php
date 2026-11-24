@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\Contract;
 
+use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\RefusalType;
 use App\Http\Middleware\KeepIdempotency;
@@ -21,8 +22,9 @@ use App\Support\FirstParty\FirstPartyCall;
  * declare, and the catalogues around these; nothing here is inferred from code.
  *
  * An operation's tag is the folder of its controller, and a tag must be one of {@see TAGS}, which holds
- * every tag with what it covers, those no operation carries yet included. The contract lists only the
- * tags an operation carries, in this order.
+ * every tag with its area, its title and what it covers, those no operation carries yet included. A tag lies
+ * in one area (docs/design.md PRM-1), so an operation's area is its tag's. The contract lists only the tags
+ * an operation carries, in this order, each with its area as `x-area` and its title as `x-displayName`.
  */
 final readonly class ContractFrame
 {
@@ -231,92 +233,93 @@ TEXT;
         ],
     ];
 
-    /** Every tag, in the order the contract lists them, with what each covers. */
+    /**
+     * Every tag, in the order the contract lists them: the areas in the catalogue's order, and inside each the
+     * tags in the order the permission screens draw them, its main tag first. Each says its area, its title and
+     * what it covers.
+     */
     public const array TAGS = [
-        'signIn' => 'Tokens, sign-in sessions, personal tokens, reauthentication and registered clients (design sections 5.3 and 15.3).',
-        'frontendSignIn' => 'Signing a browser in with a password on a first-party frontend\'s own pages, the one-time code a signed-in browser is given, and signing it out (API-13, API-14).',
-        'frontendSignInLinks' => 'Emailed sign-in and reset links asked for, opened and pressed on a first-party frontend, and a password set from one (API-13, SEC-20, SEC-32).',
-        'frontendSecondFactorStep' => 'The second factor\'s step of a sign-in or of a link, on a first-party frontend (API-13, SEC-2).',
-        'frontendReauthentication' => 'A reauthentication asked and given in one dialog on a first-party frontend (API-13, SEC-59, D200).',
-        'frontendSecondFactorAgain' => 'The second factor given again on a first-party frontend, which brings a role\'s powers back (API-13, SEC-59).',
-        'frontendSecurity' => 'A person\'s own password and sign-in address, read and changed on a first-party frontend (API-13, SEC-20).',
-        'frontendAuthenticators' => 'A person\'s own authenticator apps and recovery codes, on a first-party frontend (API-13, SEC-2).',
-        'frontendPasskeys' => 'A person\'s own passkeys and security keys, each of the address it was made at, on a first-party frontend (API-13, SEC-2).',
-        'people' => 'The people on record, their households and guardians, their profile fields and their photos (design section 7, MEM-13).',
-        'identityChecks' => 'The record that a person\'s identity document was looked at in person, in onboarding or on the admin\'s page of a person: recording a check and listing a person\'s checks (MEM-18).',
-        'memberships' => 'Plans, memberships, paid-through dates and standing, as records (MEM-3, MEM-6, MEM-11).',
-        'roles' => 'Permissions, roles and who holds them (design section 13.3).',
-        'queues' => 'What needs a person (design section 13.1).',
-        'messages' => 'The catalogue of notifications, the record of messages sent, and a person\'s chat account (design section 14).',
-        'integrationKeys' => 'Named keys for callers that are not people, and the health of each (API-22, INT-14).',
-        'plugins' => 'The plugin registry (design section 6.1).',
-        'hooks' => 'Outgoing webhook subscriptions and their delivery log, and incoming webhooks (design section 6.4).',
-        'jobs' => 'Scheduled jobs, their runs and the job queue (design section 5.5, OPS-12).',
-        'audit' => 'The audit trail and the logs (design section 15.8).',
-        'rateLimits' => 'What is being limited, and blocked addresses (SEC-7).',
-        'settings' => 'System settings (OPS-9, OPS-16).',
-        'imports' => 'Import runs and their comparisons (MIG-2, MIG-3).',
-        'system' => 'Health, the published specification and what the organization calls itself (OPS-4, API-9, OPS-9).',
-        'ledger' => 'Invoices, their lines, payments, credits and the corrections of each (PAY-5, PAY-12).',
-        'pricing' => 'The price quote, discount codes and the tax table (PAY-17, PAY-65 to PAY-72, INT-10).',
-        'agreements' => 'Who has signed which agreement, a document that must be signed, and the scans of signatures on paper (AGR-1 to AGR-3, AGR-5, AGR-8, CNT-7).',
-        'payments' => 'Saved payment methods and the charges made with them (PAY-1 to PAY-4, PAY-45 to PAY-51).',
-        'checkouts' => 'Paying with a payment company\'s own fields or pages: starting, completing and retrying a checkout (design section 8.2).',
-        'purchases' => 'What a person buys before an invoice exists, a seat at an event or a membership: read, signed for, paid at a checkout or completed with nothing to pay, and canceled (PAY-2).',
-        'checkoutGuard' => 'The guard in front of public payment forms: attempts counted, a challenge, a pause (SEC-12, SEC-15).',
-        'links' => 'Single-purpose links exchanged for a token of one scope (SEC-32, API-19, API-20).',
-        'mailingLists' => 'Mailing lists, subscriptions and unsubscribes (MSG-3, MSG-5, MSG-11).',
-        'websiteDirectory' => 'The website directory: the members who chose to be listed, searched and read by members, and a person\'s own listing (DIR-1 to DIR-5).',
-        'appData' => 'What an app keeps about a person, one object for one app and one person, read and changed by that person alone (API-27).',
-        'documents' => 'Documents for an audience, and their files (CNT-1 to CNT-6).',
-        'reports' => 'The catalogue of reports, running them for any date, saved views and schedules (REP-1 to REP-9).',
-        'metrics' => 'The numbers to watch, each one count with its written definition, worked out when asked (REP-1, REP-6).',
-        'items' => 'Extra services and their units (SVC-1, SVC-12).',
-        'recurringItems' => 'Who holds an extra service, taking one and ending one (SVC-2 to SVC-8).',
-        'itemWaitlists' => 'Waiting for a unit of an extra service, and the offer of a unit that frees (SVC-10).',
-        'billing' => 'A payer\'s account, the billing day and the billing runs (PAY-6 to PAY-8, PAY-32, PAY-33).',
-        'membershipChanges' => 'Changing a plan, canceling and the people a membership covers (MEM-2, MEM-7, MEM-9).',
-        'referrals' => 'Members\' referral codes, and the people who joined with one (REF-1 to REF-4).',
-        'recovery' => 'Cases of failed payments, as a member reads them (PAY-21 to PAY-31).',
-        'recoveryWork' => 'The admins\' work on cases of failed payments and the steps of the sequence (PAY-26, ADM-12).',
-        'paymentReports' => 'Refunds, disputes and what the payment companies report (PAY-10, PAY-11, PAY-14).',
-        'donations' => 'Donations, one-off and recurring (PAY-18).',
-        'legacySubscriptions' => 'Subscriptions a payment company runs itself, the payments they bring and the move to a saved method (PAY-52 to PAY-60).',
-        'readIn' => 'Sales and payments read in from outside, reconciliation and the plain file for the books (PAY-14, PAY-15, PAY-61 to PAY-63).',
-        'broadcasts' => 'Broadcasts to mailing lists, by email, text or a shared place (MSG-4, MSG-7).',
-        'announcements' => 'Announcements on the homes, sent once beyond them where that is ticked (MSG-12).',
-        'directorySyncs' => 'Directory syncs, each keeping the people in one channel at a chat transport in step with a part of the directory, outward (SLK-4).',
-        'handOvers' => 'A hand-over, in which a person fills in their own forms on an admin\'s screen (ADM-10, SEC-33).',
-        'shadowBilling' => 'What this system would charge while the import source bills, and how it compares (MIG-15).',
-        'billingSwitch' => 'Switching a membership\'s biller, matching saved cards and handing back (MIG-13, MIG-14, MIG-16, MIG-17).',
-        'access' => 'The access check: whether the person who showed a code may use what it guards now, and if not why not (ACC-1, ACC-3, ACC-8).',
-        'accessCards' => 'The access cards people carry, each assigned to one person at a time: listing a person\'s cards, assigning one or replacing one in the same step, and unassigning one. A card\'s number is never shown (ACC-6, ACC-18).',
-        'badges' => 'The phones enrolled for a person\'s badge, the QR code a phone makes anew every few seconds: enrolling one\'s own, listing them and revoking one (ACC-5, ACC-26, ACC-28, POR-5).',
-        'hardware' => 'What the organization attaches or places, such as a reader: adding it, where it is located, what it reads, what it shows, its demonstration and retiring it. A piece is set up by making an integration key tied to it (D38, HW-3, HW-4).',
-        'tools' => 'The tools that access is controlled to, each in one area or in none, and taking one out of service (ACC-29, ACC-12, D284).',
-        'areas' => 'The places that access is controlled to, each inside another area or at the top, where it is a building or a site, and taking one out of service with everything inside it (ACC-29, ACC-12, D284, D285).',
-        // The events part.
-        'eventCategories' => 'The organization\'s own categories of event (EVT-29).',
-        'courses' => 'The reusable definitions of classes (EVT-1).',
-        'events' => 'Scheduling, publishing, moving, canceling and repeating events, for admins (EVT-1, EVT-8, EVT-15).',
-        'eventListings' => 'Where events are posted outside the member system: the places an event can be posted to now, and marking a listing that waits as posted by hand (EVT-13, EVT-38).',
-        'calendar' => 'The published events as anyone reads them (EVT-2).',
-        'calendarFeeds' => 'The events as calendar files that any calendar program subscribes to: the public feed, and a person\'s private feed of what they are registered for, at a secret address the person makes (EVT-14, API-23).',
-        'registrations' => 'Registering for an event and canceling, a person\'s own registrations, who is registered for an event, and taking a class\'s attendance (EVT-3, EVT-7, AGE-6, EVT-9, EVT-10).',
-        'classRequests' => 'Asking for a course to be scheduled or suggesting a class, a person\'s own requests and every one, and withdrawing or closing one (EVT-17).',
-        'teachingOffers' => 'Offering to teach a course or a class that needs a teacher, a person\'s own offers and every one, and accepting, declining or withdrawing one (EVT-18).',
-        'instructorApplications' => 'Applying to teach a course, to be evaluated by an admin, a person\'s own applications and every one, and accepting, declining or withdrawing one (EVT-41).',
-        'eventChangeRequests' => 'An instructor asking for a class they teach to be moved or canceled, the requests of a class and every one, withdrawing one\'s own, and an admin approving or declining one (EVT-11).',
-        'noShows' => 'The blocks from registering that missed classes call for, every one or one person\'s, an admin approving, declining or ending one early, and excusing a no-show or clearing its excuse (EVT-21).',
-        'closures' => 'Declaring the organization closed for a period, as for a storm, with the events of it canceled or their instructors asked, lifting a closure, and reading them (EVT-27).',
-        'timeEntries' => 'When each instructor of a class paid by the hours taught really started and stopped each meeting: Start class, End class where attendance cannot be submitted yet, the stop that submitting attendance records, an admin\'s correction with a reason, and a class\'s list of them (INS-1, INS-2, POR-12).',
-        'instructorPay' => 'How the instructors of a course\'s classes, and of one class, are paid, and each instructor\'s share of a class (INS-3).',
-        // The search part.
-        'search' => 'Searching across the system for what the caller may read, the results grouped by type (ADM-13).',
-        // The activity part.
-        'activity' => 'A person\'s activity, one list in time order, merged from the records each part keeps (ADM-2).',
-        // The certifications part.
-        'certifications' => 'The certifications as admins define them, who holds each and where each holding stands, granting one by hand and revoking one (CERT-1, CERT-4, CERT-6, CERT-7, CERT-9).',
+        'people' => ['area' => Area::Members, 'title' => 'People', 'description' => 'The people on record, their households and guardians, their profile fields and their photos, what a person still needs to use the space, a person brought up to date from the old member system, and the link that confirms a person\'s email address (design section 7, MEM-13).'],
+        'identityChecks' => ['area' => Area::Members, 'title' => 'ID checks', 'description' => 'The record that a person\'s identity document was looked at in person, in onboarding or on the admin\'s page of a person: recording a check and listing a person\'s checks (MEM-18).'],
+        'memberships' => ['area' => Area::Members, 'title' => 'Memberships', 'description' => 'Plans, memberships, paid-through dates and standing, as records (MEM-3, MEM-6, MEM-11).'],
+        'membershipChanges' => ['area' => Area::Members, 'title' => 'Membership changes', 'description' => 'Changing a plan, canceling and the people a membership covers (MEM-2, MEM-7, MEM-9).'],
+        'agreements' => ['area' => Area::Members, 'title' => 'Agreements', 'description' => 'Who has signed which agreement, a document that must be signed, and the scans of signatures on paper, and the requests for a signature on a person\'s page (AGR-1 to AGR-3, AGR-5, AGR-8, CNT-7).'],
+        'items' => ['area' => Area::Members, 'title' => 'Items', 'description' => 'Extra services and their units (SVC-1, SVC-12).'],
+        'recurringItems' => ['area' => Area::Members, 'title' => 'Recurring items', 'description' => 'Who holds an extra service, taking one and ending one (SVC-2 to SVC-8).'],
+        'itemWaitlists' => ['area' => Area::Members, 'title' => 'Item waitlists', 'description' => 'Waiting for a unit of an extra service, and the offer of a unit that frees (SVC-10).'],
+        'referrals' => ['area' => Area::Members, 'title' => 'Referrals', 'description' => 'Members\' referral codes, and the people who joined with one (REF-1 to REF-4).'],
+        'activity' => ['area' => Area::Members, 'title' => 'Activity', 'description' => 'A person\'s activity, one list in time order, merged from the records each part keeps (ADM-2).'],
+        'handOvers' => ['area' => Area::Members, 'title' => 'Hand-overs', 'description' => 'A hand-over, in which a person fills in their own forms on an admin\'s screen (ADM-10, SEC-33).'],
+        'websiteDirectory' => ['area' => Area::Members, 'title' => 'Website directory', 'description' => 'The website directory: the members who chose to be listed, searched and read by members, and a person\'s own listing (DIR-1 to DIR-5).'],
+        'appData' => ['area' => Area::Members, 'title' => 'App data', 'description' => 'What an app keeps about a person, one object for one app and one person, read and changed by that person alone (API-27).'],
+        'links' => ['area' => Area::Members, 'title' => 'Links', 'description' => 'Single-purpose links exchanged for a token of one scope (SEC-32, API-19, API-20).'],
+        'frontendSignIn' => ['area' => Area::Members, 'title' => 'Frontend sign-in', 'description' => 'Signing a browser in with a password on a first-party frontend\'s own pages, the one-time code a signed-in browser is given, and signing it out (API-13, API-14).'],
+        'frontendSignInLinks' => ['area' => Area::Members, 'title' => 'Frontend sign-in links', 'description' => 'Emailed sign-in and reset links asked for, opened and pressed on a first-party frontend, and a password set from one (API-13, SEC-20, SEC-32).'],
+        'frontendSecondFactorStep' => ['area' => Area::Members, 'title' => 'Frontend second factor step', 'description' => 'The second factor\'s step of a sign-in or of a link, on a first-party frontend (API-13, SEC-2).'],
+        'frontendReauthentication' => ['area' => Area::Members, 'title' => 'Reauthentication', 'description' => 'A reauthentication asked and given in one dialog on a first-party frontend (API-13, SEC-59, D200).'],
+        'frontendSecondFactorAgain' => ['area' => Area::Members, 'title' => 'Second factor', 'description' => 'The second factor given again on a first-party frontend, which brings a role\'s powers back (API-13, SEC-59).'],
+        'frontendSecurity' => ['area' => Area::Members, 'title' => 'Sign-in security', 'description' => 'A person\'s own password and sign-in address, read and changed on a first-party frontend (API-13, SEC-20).'],
+        'frontendAuthenticators' => ['area' => Area::Members, 'title' => 'Authenticators', 'description' => 'A person\'s own authenticator apps and recovery codes, on a first-party frontend (API-13, SEC-2).'],
+        'frontendPasskeys' => ['area' => Area::Members, 'title' => 'Passkeys', 'description' => 'A person\'s own passkeys and security keys, each of the address it was made at, on a first-party frontend (API-13, SEC-2).'],
+        'signIn' => ['area' => Area::Members, 'title' => 'Sign-in', 'description' => 'Tokens, sign-in sessions, personal tokens and reauthentication (design section 5.3).'],
+        'ledger' => ['area' => Area::Money, 'title' => 'Invoices and payments', 'description' => 'Invoices, their lines, payments, credits and the corrections of each (PAY-5, PAY-12).'],
+        'pricing' => ['area' => Area::Money, 'title' => 'Pricing', 'description' => 'The price quote, discount codes and the tax table (PAY-17, PAY-65 to PAY-72, INT-10).'],
+        'payments' => ['area' => Area::Money, 'title' => 'Charges', 'description' => 'Saved payment methods and the charges made with them (PAY-1 to PAY-4, PAY-45 to PAY-51).'],
+        'checkouts' => ['area' => Area::Money, 'title' => 'Checkouts', 'description' => 'Paying with a payment company\'s own fields or pages: starting, completing and retrying a checkout (design section 8.2).'],
+        'purchases' => ['area' => Area::Money, 'title' => 'Purchases', 'description' => 'What a person buys before an invoice exists, a seat at an event or a membership: read, signed for, paid at a checkout or completed with nothing to pay, and canceled (PAY-2).'],
+        'billing' => ['area' => Area::Money, 'title' => 'Billing', 'description' => 'A payer\'s account, the billing day and the billing runs (PAY-6 to PAY-8, PAY-32, PAY-33).'],
+        'recovery' => ['area' => Area::Money, 'title' => 'Payment recovery', 'description' => 'Cases of failed payments, as a member reads them, and extending a membership\'s grace (PAY-21 to PAY-31).'],
+        'recoveryWork' => ['area' => Area::Money, 'title' => 'Recovery work', 'description' => 'The admins\' work on cases of failed payments and the steps of the sequence (PAY-26, ADM-12).'],
+        'paymentReports' => ['area' => Area::Money, 'title' => 'Refunds and disputes', 'description' => 'Refunds, disputes and what the payment companies report (PAY-10, PAY-11, PAY-14).'],
+        'legacySubscriptions' => ['area' => Area::Money, 'title' => 'Legacy subscriptions', 'description' => 'Subscriptions a payment company runs itself, the payments they bring and the move to a saved method (PAY-52 to PAY-60).'],
+        'billingSwitch' => ['area' => Area::Money, 'title' => 'Billing switch', 'description' => 'Switching a membership\'s biller, matching saved cards and handing back (MIG-13, MIG-14, MIG-16, MIG-17).'],
+        'shadowBilling' => ['area' => Area::Money, 'title' => 'Shadow billing', 'description' => 'What this system would charge while the import source bills, and how it compares (MIG-15).'],
+        'instructorPay' => ['area' => Area::Money, 'title' => 'Instructor pay', 'description' => 'How the instructors of a course\'s classes, and of one class, are paid, and each instructor\'s share of a class, and correcting an instructor\'s time entry with a reason (INS-3).'],
+        'donations' => ['area' => Area::Money, 'title' => 'Donations', 'description' => 'Donations, one-off and recurring (PAY-18).'],
+        'readIn' => ['area' => Area::Money, 'title' => 'Read in', 'description' => 'Sales and payments read in from outside, reconciliation and the plain file for the books (PAY-14, PAY-15, PAY-61 to PAY-63).'],
+        'eventCategories' => ['area' => Area::Events, 'title' => 'Event categories', 'description' => 'The organization\'s own categories of event (EVT-29).'],
+        'courses' => ['area' => Area::Events, 'title' => 'Courses', 'description' => 'The reusable definitions of classes (EVT-1).'],
+        'events' => ['area' => Area::Events, 'title' => 'Events', 'description' => 'Scheduling, publishing, moving, canceling and repeating events, for admins (EVT-1, EVT-8, EVT-15).'],
+        'eventListings' => ['area' => Area::Events, 'title' => 'Event listings', 'description' => 'Where events are posted outside the member system: the places an event can be posted to now, and marking a listing that waits as posted by hand (EVT-13, EVT-38).'],
+        'calendar' => ['area' => Area::Events, 'title' => 'Calendar', 'description' => 'The published events as anyone reads them (EVT-2).'],
+        'calendarFeeds' => ['area' => Area::Events, 'title' => 'Calendar feeds', 'description' => 'The events as calendar files that any calendar program subscribes to: the public feed, and a person\'s private feed of what they are registered for, at a secret address the person makes (EVT-14, API-23).'],
+        'registrations' => ['area' => Area::Events, 'title' => 'Registrations', 'description' => 'Registering for an event and canceling, a person\'s own registrations, who is registered for an event, and taking a class\'s attendance, a class\'s check-in tablets, and the requests for a signature that a tablet and a check-in make (EVT-3, EVT-7, AGE-6, EVT-9, EVT-10).'],
+        'classRequests' => ['area' => Area::Events, 'title' => 'Class requests', 'description' => 'Asking for a course to be scheduled or suggesting a class, a person\'s own requests and every one, and withdrawing or closing one (EVT-17).'],
+        'teachingOffers' => ['area' => Area::Events, 'title' => 'Teaching offers', 'description' => 'Offering to teach a course or a class that needs a teacher, a person\'s own offers and every one, and accepting, declining or withdrawing one (EVT-18).'],
+        'instructorApplications' => ['area' => Area::Events, 'title' => 'Instructor applications', 'description' => 'Applying to teach a course, to be evaluated by an admin, a person\'s own applications and every one, and accepting, declining or withdrawing one (EVT-41).'],
+        'eventChangeRequests' => ['area' => Area::Events, 'title' => 'Event change requests', 'description' => 'An instructor asking for a class they teach to be moved or canceled, the requests of a class and every one, withdrawing one\'s own, and an admin approving or declining one (EVT-11).'],
+        'noShows' => ['area' => Area::Events, 'title' => 'No-shows', 'description' => 'The blocks from registering that missed classes call for, every one or one person\'s, an admin approving, declining or ending one early, and excusing a no-show or clearing its excuse (EVT-21).'],
+        'closures' => ['area' => Area::Events, 'title' => 'Closures', 'description' => 'Declaring the organization closed for a period, as for a storm, with the events of it canceled or their instructors asked, lifting a closure, and reading them (EVT-27).'],
+        'timeEntries' => ['area' => Area::Events, 'title' => 'Time entries', 'description' => 'When each instructor of a class paid by the hours taught really started and stopped each meeting: Start class, End class where attendance cannot be submitted yet, the stop that submitting attendance records, and a class\'s list of them (INS-1, INS-2, POR-12).'],
+        'certifications' => ['area' => Area::Certifications, 'title' => 'Certifications', 'description' => 'The certifications as admins define them, who holds each and where each holding stands, granting one by hand and revoking one (CERT-1, CERT-4, CERT-6, CERT-7, CERT-9).'],
+        'access' => ['area' => Area::Access, 'title' => 'Access records', 'description' => 'The access check: whether the person who showed a code may use what it guards now, and if not why not (ACC-1, ACC-3, ACC-8).'],
+        'accessCards' => ['area' => Area::Access, 'title' => 'Access cards', 'description' => 'The access cards people carry, each assigned to one person at a time: listing a person\'s cards, assigning one or replacing one in the same step, and unassigning one. A card\'s number is never shown (ACC-6, ACC-18).'],
+        'badges' => ['area' => Area::Access, 'title' => 'Badges', 'description' => 'The phones enrolled for a person\'s badge, the QR code a phone makes anew every few seconds: enrolling one\'s own, listing them and revoking one (ACC-5, ACC-26, ACC-28, POR-5).'],
+        'hardware' => ['area' => Area::Access, 'title' => 'Hardware', 'description' => 'What the organization attaches or places, such as a reader: adding it, where it is located, what it reads, what it shows, its demonstration and retiring it. A piece is set up by making an integration key tied to it (D38, HW-3, HW-4).'],
+        'tools' => ['area' => Area::Access, 'title' => 'Tools', 'description' => 'The tools that access is controlled to, each in one area or in none, and taking one out of service (ACC-29, ACC-12, D284).'],
+        'areas' => ['area' => Area::Access, 'title' => 'Areas', 'description' => 'The places that access is controlled to, each inside another area or at the top, where it is a building or a site, and taking one out of service with everything inside it (ACC-29, ACC-12, D284, D285).'],
+        'messages' => ['area' => Area::Messages, 'title' => 'Notifications', 'description' => 'The catalogue of notifications, the record of messages sent, and a person\'s chat account (design section 14).'],
+        'mailingLists' => ['area' => Area::Messages, 'title' => 'Mailing lists', 'description' => 'Mailing lists, subscriptions and unsubscribes (MSG-3, MSG-5, MSG-11).'],
+        'documents' => ['area' => Area::Messages, 'title' => 'Documents', 'description' => 'Documents for an audience, and their files (CNT-1 to CNT-6).'],
+        'broadcasts' => ['area' => Area::Messages, 'title' => 'Broadcasts', 'description' => 'Broadcasts to mailing lists, by email, text or a shared place (MSG-4, MSG-7).'],
+        'announcements' => ['area' => Area::Messages, 'title' => 'Announcements', 'description' => 'Announcements on the homes, sent once beyond them where that is ticked (MSG-12).'],
+        'directorySyncs' => ['area' => Area::Messages, 'title' => 'Directory syncs', 'description' => 'Directory syncs, each keeping the people in one channel at a chat transport in step with a part of the directory, outward (SLK-4).'],
+        'reports' => ['area' => Area::Reports, 'title' => 'Reports', 'description' => 'The catalogue of reports, running them for any date, saved views and schedules (REP-1 to REP-9).'],
+        'metrics' => ['area' => Area::Reports, 'title' => 'Metrics', 'description' => 'The numbers to watch, each one count with its written definition, worked out when asked (REP-1, REP-6).'],
+        'roles' => ['area' => Area::System, 'title' => 'Roles', 'description' => 'Permissions, roles and who holds them (design section 13.3).'],
+        'queues' => ['area' => Area::System, 'title' => 'Queues', 'description' => 'What needs a person (design section 13.1).'],
+        'clients' => ['area' => Area::System, 'title' => 'Client apps', 'description' => 'The registered clients that ask people to sign in to them, each with its return addresses and its secret (API-14, design section 15.3).'],
+        'integrationKeys' => ['area' => Area::System, 'title' => 'API keys', 'description' => 'Named keys for callers that are not people, and the health of each (API-22, INT-14).'],
+        'plugins' => ['area' => Area::System, 'title' => 'Plugins', 'description' => 'The plugin registry (design section 6.1).'],
+        'hooks' => ['area' => Area::System, 'title' => 'Webhooks', 'description' => 'Outgoing webhook subscriptions and their delivery log, and incoming webhooks (design section 6.4).'],
+        'jobs' => ['area' => Area::System, 'title' => 'Scheduled jobs', 'description' => 'Scheduled jobs, their runs and the job queue (design section 5.5, OPS-12).'],
+        'audit' => ['area' => Area::System, 'title' => 'Audit', 'description' => 'The audit trail and the logs (design section 15.8).'],
+        'rateLimits' => ['area' => Area::System, 'title' => 'Rate limits', 'description' => 'What is being limited, and blocked addresses (SEC-7).'],
+        'settings' => ['area' => Area::System, 'title' => 'Settings', 'description' => 'System settings (OPS-9, OPS-16).'],
+        'imports' => ['area' => Area::System, 'title' => 'Imports', 'description' => 'Import runs and their comparisons (MIG-2, MIG-3).'],
+        'system' => ['area' => Area::System, 'title' => 'System status', 'description' => 'Health, the published specification and what the organization calls itself, and retrying a failed job (OPS-4, API-9, OPS-9).'],
+        'checkoutGuard' => ['area' => Area::System, 'title' => 'Checkout guard', 'description' => 'The guard in front of public payment forms: attempts counted, a challenge, a pause (SEC-12, SEC-15).'],
+        'search' => ['area' => Area::System, 'title' => 'Search', 'description' => 'Searching across the system for what the caller may read, the results grouped by type (ADM-13).'],
     ];
 
     /**
@@ -816,7 +819,58 @@ TEXT;
     }
 
     /**
-     * @param  array<string, string>  $tags  The tags operations may carry, with what each covers, in order.
+     * A frame of the tags operations may carry, in order: {@see TAGS}, or a sketch's own.
+     *
+     * @param  array<string, array{area: Area, title: string, description: string}>  $tags  Each tag with its area, its title and what it covers.
      */
     public function __construct(public array $tags = self::TAGS) {}
+
+    /**
+     * The area a tag of this frame lies in.
+     *
+     * @param  string  $tag  The tag.
+     *
+     * @throws \LogicException For a tag this frame does not declare.
+     */
+    public function areaOf(string $tag): Area
+    {
+        return $this->declarationOf($tag)['area'];
+    }
+
+    /**
+     * The title a tag of this frame is shown by.
+     *
+     * @param  string  $tag  The tag.
+     *
+     * @throws \LogicException For a tag this frame does not declare.
+     */
+    public function titleOf(string $tag): string
+    {
+        return $this->declarationOf($tag)['title'];
+    }
+
+    /**
+     * What a tag of this frame covers.
+     *
+     * @param  string  $tag  The tag.
+     *
+     * @throws \LogicException For a tag this frame does not declare.
+     */
+    public function descriptionOf(string $tag): string
+    {
+        return $this->declarationOf($tag)['description'];
+    }
+
+    /**
+     * A tag's declaration in this frame.
+     *
+     * @param  string  $tag  The tag.
+     * @return array{area: Area, title: string, description: string}
+     *
+     * @throws \LogicException For a tag this frame does not declare.
+     */
+    private function declarationOf(string $tag): array
+    {
+        return $this->tags[$tag] ?? throw new \LogicException("The contract frame declares no tag {$tag}.");
+    }
 }

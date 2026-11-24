@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Contract\Samples;
 
+use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
@@ -100,6 +101,6 @@ final class SampleSketches
      */
     public static function frame(): ContractFrame
     {
-        return new ContractFrame([...ContractFrame::TAGS, self::TAG => 'Sample sketches.']);
+        return new ContractFrame([...ContractFrame::TAGS, self::TAG => ['area' => Area::System, 'title' => 'Sample sketches', 'description' => 'Sample sketches.']]);
     }
 }

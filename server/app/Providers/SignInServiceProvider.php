@@ -16,7 +16,7 @@ use App\Contracts\SignIn\SignInSessions;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\SearchGroup;
 use App\Enums\Catalogue\TokenScope;
-use App\Http\Controllers\Api\SignIn\ReadClient;
+use App\Http\Controllers\Api\Clients\ReadClient;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\SignIn\ActAtTokenAddress;
 use App\Http\Middleware\SignIn\AnswerInOAuthTerms;

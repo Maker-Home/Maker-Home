@@ -7,7 +7,9 @@
  * registration's address, who is registered for an event, and taking a class's attendance: checking
  * people in, marking no-shows and who completed, and submitting it (EVT-9, EVT-10); and the event walk-in
  * codes an instructor makes to let a person in at the door (EVT-40); and a person acknowledging the warning
- * for a missed class (EVT-21). Loaded under /api/v1 in the api group.
+ * for a missed class (EVT-21); an event's access records (EVT-37), a class's check-in tablets (HW-11), and
+ * the requests for a signature that a tablet makes from a credential scanned at it (HW-12), which are a
+ * class's check-in. Loaded under /api/v1 in the api group.
  */
 
 declare(strict_types=1);
@@ -28,11 +30,13 @@ use App\Http\Controllers\Api\Registrations\ClearRegistrationCompletion;
 use App\Http\Controllers\Api\Registrations\ClearRegistrationNoShow;
 use App\Http\Controllers\Api\Registrations\ConfirmRegistrationAddress;
 use App\Http\Controllers\Api\Registrations\CreateEventWalkInCode;
-use App\Http\Controllers\Api\Registrations\CreatePersonSignatureRequest;
+use App\Http\Controllers\Api\Registrations\CreateHardwareSignatureRequest;
 use App\Http\Controllers\Api\Registrations\CreateSignatureRequest;
 use App\Http\Controllers\Api\Registrations\JoinEventWaitlist;
 use App\Http\Controllers\Api\Registrations\LeaveEventWaitlist;
+use App\Http\Controllers\Api\Registrations\ListEventAccessRecords;
 use App\Http\Controllers\Api\Registrations\ListEventCheckIns;
+use App\Http\Controllers\Api\Registrations\ListEventCheckInTablets;
 use App\Http\Controllers\Api\Registrations\ListEventPurchases;
 use App\Http\Controllers\Api\Registrations\ListEventRegistrations;
 use App\Http\Controllers\Api\Registrations\ListEventSignatureRequests;
@@ -40,8 +44,8 @@ use App\Http\Controllers\Api\Registrations\ListEventWaitlistEntries;
 use App\Http\Controllers\Api\Registrations\ListEventWalkInCodes;
 use App\Http\Controllers\Api\Registrations\ListPersonEventRegistrations;
 use App\Http\Controllers\Api\Registrations\ListPersonEventWaitlistEntries;
-use App\Http\Controllers\Api\Registrations\ListPersonSignatureRequests;
 use App\Http\Controllers\Api\Registrations\MarkRegistrationNoShow;
+use App\Http\Controllers\Api\Registrations\PointCheckInTablet;
 use App\Http\Controllers\Api\Registrations\ReadEventRegistration;
 use App\Http\Controllers\Api\Registrations\ReadEventRegistrationPhoto;
 use App\Http\Controllers\Api\Registrations\ReadEventWaitlistEntry;
@@ -50,6 +54,7 @@ use App\Http\Controllers\Api\Registrations\ReadSignatureRequest;
 use App\Http\Controllers\Api\Registrations\RegisterForEvent;
 use App\Http\Controllers\Api\Registrations\RegisterPersonForEvent;
 use App\Http\Controllers\Api\Registrations\ReissueRegistrationPass;
+use App\Http\Controllers\Api\Registrations\ReleaseCheckInTablet;
 use App\Http\Controllers\Api\Registrations\RemoveEventCheckIn;
 use App\Http\Controllers\Api\Registrations\SearchEventRegistrations;
 use App\Http\Controllers\Api\Registrations\SetRegistrationCompletion;
@@ -381,30 +386,6 @@ Route::post('/eventCheckIns/{eventCheckInId}/signatureRequests', [CreateSignatur
     AnswerStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
-// Show a code to sign, or email the link, at onboarding, for a person to sign one agreement on their own
-// phone: only a role gives the permission, no relationship does, and only a person signed in presses. A
-// person the caller may not see is answered not found, as an id that names nobody (R129). An address typed
-// is counted by the operation, as for a check-in's request (SEC-14).
-Route::post('/people/{personId}/signatureRequests', [CreatePersonSignatureRequest::class, '__invoke'])->middleware([
-    CheckPermission::namingPerson(Permission::MembersAgreementRecordPaper),
-    RateLimit::using(RateLimitClass::Admin),
-    CheckReauthentication::using(Reauthentication::None),
-    CheckScope::using(TokenScope::Everything),
-    // noCredential: a key, which has no person behind the press. overLimit: the address typed, the person's
-    // number of links for the agreement in a day, or the maker's in an hour.
-    DeclareRefusals::using(RefusalCode::NoCredential, RefusalCode::UnknownReference, RefusalCode::AlreadySigned, RefusalCode::AgeNeeded, RefusalCode::EmailNeeded, RefusalCode::OverLimit, RefusalCode::Unavailable),
-    // A press sent twice with one key makes one request and sends one link, and the secret the first answer gave stands (API-4).
-    KeepIdempotency::class,
-    AnswerStatus::using(201),
-    RequireIfMatch::none(NoIfMatch::MakesRecord),
-]);
-// The requests made for a person at onboarding, to an admin who records paper signatures for them.
-Route::get('/people/{personId}/signatureRequests', [ListPersonSignatureRequests::class, '__invoke'])->middleware([
-    CheckPermission::namingPerson(Permission::MembersAgreementRecordPaper),
-    RateLimit::using(RateLimitClass::Admin),
-    CheckReauthentication::using(Reauthentication::None),
-    CheckScope::using(TokenScope::Everything),
-]);
 // A class's signature requests, to its instructors and an admin who reads its roster.
 Route::get('/events/{eventId}/signatureRequests', [ListEventSignatureRequests::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::EventsRosterView),
@@ -432,4 +413,49 @@ Route::post('/signatureRequests/{signatureRequestId}/agreementSignatures', [Sign
     DeclareRefusals::using(RefusalCode::SignatureRequestRefused, RefusalCode::UnknownReference, RefusalCode::SignerNeeded, RefusalCode::NotUnder18, RefusalCode::AlreadySigned, RefusalCode::VersionNotCurrent),
     KeepIdempotency::class,
     RequireIfMatch::none(NoIfMatch::MakesRecord),
+]);
+Route::get('/events/{eventId}/accessRecords', [ListEventAccessRecords::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::EventsRegistrationViewAll),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::Recent),
+    CheckScope::using(TokenScope::Everything),
+]);
+// A check-in tablet's key makes a signature request from the badge or the class pass a person scans at it
+// (HW-12), pointed at a class or not: any other caller is answered as not found. Each refusal counts against
+// the key in the check-in class, shared with its check-ins, and a repeat answers the first request and its
+// secret.
+Route::post('/hardware/current/signatureRequests', [CreateHardwareSignatureRequest::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::EventsSignatureRequestMake),
+    RateLimit::using(RateLimitClass::CheckIn),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::CredentialNotAccepted, RefusalCode::AlreadySigned, RefusalCode::NotFound),
+    KeepIdempotency::class,
+    AnswerStatus::using(201),
+    RequireIfMatch::none(NoIfMatch::MakesRecord),
+]);
+// The check-in tablets a class's page points (HW-11): asked of the class, by whoever checks people in to it,
+// and the tablet in the path is resolved under the class, so seeing hardware is not asked.
+Route::get('/events/{eventId}/checkInTablets', [ListEventCheckInTablets::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::EventsCheckInMake),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything, TokenScope::EventsRead),
+]);
+// Pointing a tablet already pointed here changes nothing, so a repeat is answered as it stands.
+Route::put('/events/{eventId}/checkInTablets/{hardwareId}', [PointCheckInTablet::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::EventsCheckInMake),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything, TokenScope::EventsChange),
+    DeclareRefusals::using(RefusalCode::TakenByAnother, RefusalCode::EventCanceled, RefusalCode::EventEnded),
+    RequireIfMatch::none(NoIfMatch::SetMember),
+]);
+// A tablet that does not reach this class is answered the same, and nothing is written.
+Route::delete('/events/{eventId}/checkInTablets/{hardwareId}', [ReleaseCheckInTablet::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::EventsCheckInMake),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything, TokenScope::EventsChange),
+    RequireIfMatch::none(NoIfMatch::SetMember),
 ]);

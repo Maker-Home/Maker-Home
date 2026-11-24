@@ -2,8 +2,7 @@
 
 /*
  * The operations of the recurringItems tag (docs/design.md SVC-2 to SVC-8, SVC-11, SVC-12): who holds an
- * extra item, taking one and assigning one, ending one and renewing one, and a unit with its holder and
- * found empty. Loaded
+ * extra item, taking one and assigning one, ending one and renewing one, and a unit with its holder. Loaded
  * under /api/v1 in the api group.
  */
 
@@ -16,7 +15,6 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\RecurringItems\AssignItem;
-use App\Http\Controllers\Api\RecurringItems\ConfirmUnitEmpty;
 use App\Http\Controllers\Api\RecurringItems\EndRecurringItem;
 use App\Http\Controllers\Api\RecurringItems\ListPersonRecurringItems;
 use App\Http\Controllers\Api\RecurringItems\ListRecurringItems;
@@ -123,15 +121,4 @@ Route::get('/itemUnits/{itemUnitId}', [ReadItemUnit::class, '__invoke'])->middle
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
-]);
-Route::post('/itemUnits/{itemUnitId}/releases', [ConfirmUnitEmpty::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MembersItemUnitManage),
-    RateLimit::using(RateLimitClass::Admin),
-    CheckReauthentication::using(Reauthentication::None),
-    CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::UnitNotHeld, RefusalCode::RecurringItemStillRuns, RefusalCode::Unavailable),
-    KeepIdempotency::class,
-    // A repeat sent without a key would be refused, where the first was taken, as a unit held by nobody.
-    RequireIdempotencyKey::class,
-    RequireIfMatch::of('itemUnitId'),
 ]);

@@ -103,7 +103,7 @@ final class EventsCatalogueTest extends TestCase
     {
         $this->assertSame(self::TAGS, array_values(array_intersect(array_keys(ContractFrame::TAGS), self::TAGS)));
         foreach (self::TAGS as $tag) {
-            $this->assertNotSame('', trim(ContractFrame::TAGS[$tag]), $tag);
+            $this->assertNotSame('', trim(ContractFrame::TAGS[$tag]['description']), $tag);
         }
     }
 

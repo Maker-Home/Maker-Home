@@ -261,27 +261,65 @@ final class ContractGeneratorTest extends TestCase
         $this->assertSame(['openapi', 'info', 'servers', 'x-catalogues', 'x-signInPages', 'tags', 'paths', 'components'], array_keys($contract));
         $this->assertSame(['/api/v1/sketchNotices', '/api/v1/sketchTypes/{sketchType}', '/api/v1/sketches', '/api/v1/sketches/{sketchId}'], array_keys($contract['paths']), 'Within a tag, paths in byte order.');
         $this->assertSame(['parameters', 'get', 'delete'], array_keys($contract['paths']['/api/v1/sketches/{sketchId}']));
-        $this->assertSame([['name' => 'sketches', 'description' => 'Sample sketches.']], $contract['tags']);
+        $this->assertSame([['name' => 'sketches', 'description' => 'Sample sketches.', 'x-area' => 'system', 'x-displayName' => 'Sample sketches']], $contract['tags']);
         $names = array_keys($contract['components']['schemas']);
         $sorted = $names;
         sort($sorted, SORT_STRING);
         $this->assertSame($sorted, $names);
     }
 
-    public function test_each_tag_the_committed_contract_lists_is_one_of_the_frames_with_its_description_in_the_frames_order(): void
+    public function test_each_tag_the_committed_contract_lists_is_one_of_the_frames_with_its_description_area_and_title_in_the_frames_order(): void
     {
         $committed = ContractFiles::decode((string) file_get_contents(dirname(__DIR__, 4).'/api/openapi.json'));
         $tags = $committed['tags'];
         $this->assertIsArray($tags);
         $this->assertNotSame([], $tags);
 
+        $frame = new ContractFrame;
         $names = [];
         foreach ($tags as $tag) {
             $this->assertIsArray($tag);
-            $this->assertSame(ContractFrame::TAGS[$tag['name']] ?? null, $tag['description'], (string) $tag['name']);
-            $names[] = $tag['name'];
+            $name = (string) $tag['name'];
+            $this->assertSame(
+                ['name' => $name, 'description' => $frame->descriptionOf($name), 'x-area' => $frame->areaOf($name)->value, 'x-displayName' => $frame->titleOf($name)],
+                $tag,
+                $name,
+            );
+            $names[] = $name;
         }
         $this->assertSame(array_values(array_intersect(array_keys(ContractFrame::TAGS), $names)), $names, 'Only the tags an operation carries, in the frame\'s order.');
+    }
+
+    public function test_the_operations_filed_under_another_tag_carry_it_in_the_committed_contract(): void
+    {
+        $moved = [
+            'listClients' => 'clients', 'registerClient' => 'clients', 'readClient' => 'clients', 'changeClient' => 'clients', 'removeClient' => 'clients',
+            'extendGrace' => 'recovery', 'clearGraceExtension' => 'recovery',
+            'refreshPersonFromImport' => 'people', 'readPersonImportRefresh' => 'people',
+            'readPaymentSettings' => 'settings',
+            'listEventAccessRecords' => 'registrations',
+            'listEventCheckInTablets' => 'registrations', 'pointCheckInTablet' => 'registrations', 'releaseCheckInTablet' => 'registrations', 'createHardwareSignatureRequest' => 'registrations',
+            'listPersonSignatureRequests' => 'agreements', 'createPersonSignatureRequest' => 'agreements',
+            'correctTimeEntry' => 'instructorPay',
+            'listPersonRequirements' => 'people',
+            'retryJobQueueItem' => 'system',
+            'recordHandedOverMethods' => 'billingSwitch',
+            'sendEmailConfirmationLink' => 'people',
+            'confirmUnitEmpty' => 'items',
+        ];
+        $committed = ContractFiles::decode((string) file_get_contents(dirname(__DIR__, 4).'/api/openapi.json'));
+        $carried = [];
+        foreach ($committed['paths'] as $item) {
+            foreach ($item as $operation) {
+                if (is_array($operation) && isset($operation['operationId'], $moved[$operation['operationId']])) {
+                    $carried[$operation['operationId']] = $operation['tags'];
+                }
+            }
+        }
+        ksort($carried);
+        ksort($moved);
+
+        $this->assertSame(array_map(static fn (string $tag): array => [$tag], $moved), $carried);
     }
 
     public function test_an_operation_whose_tag_the_frame_lacks_is_not_written(): void

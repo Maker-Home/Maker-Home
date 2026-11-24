@@ -309,9 +309,9 @@ final readonly class ContractGenerator
             $usedTags[$webhook['post']['tags'][0]] = true;
         }
         $tags = [];
-        foreach ($frame->tags as $name => $description) {
+        foreach ($frame->tags as $name => $tag) {
             if (isset($usedTags[$name])) {
-                $tags[] = ['name' => $name, 'description' => $description];
+                $tags[] = ['name' => $name, 'description' => $tag['description'], 'x-area' => $tag['area']->value, 'x-displayName' => $tag['title']];
             }
         }
         $securitySchemes = ContractFrame::SECURITY_SCHEMES;

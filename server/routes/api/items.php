@@ -3,7 +3,8 @@
 /*
  * The operations of the items tag (docs/design.md SVC-1 to SVC-3, SVC-12, POR-20, PAY-18): extra items with
  * the terms each is offered on and how many units are free, which anyone may read, their pictures, their
- * numbered units, and a purchase of one that anyone may take, paid with a card entered. Loaded under /api/v1
+ * numbered units and a unit found empty, and a purchase of one that anyone may take, paid with a card
+ * entered. Loaded under /api/v1
  * in the api group.
  */
 
@@ -19,6 +20,7 @@ use App\Http\Controllers\Api\Items\AddItemPicture;
 use App\Http\Controllers\Api\Items\AddItemUnit;
 use App\Http\Controllers\Api\Items\ChangeItem;
 use App\Http\Controllers\Api\Items\ChangeItemUnit;
+use App\Http\Controllers\Api\Items\ConfirmUnitEmpty;
 use App\Http\Controllers\Api\Items\CreateItem;
 use App\Http\Controllers\Api\Items\ListItems;
 use App\Http\Controllers\Api\Items\ListItemUnits;
@@ -139,5 +141,16 @@ Route::delete('/itemUnits/{itemUnitId}', [RetireItemUnit::class, '__invoke'])->m
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::UnitHeld),
+    RequireIfMatch::of('itemUnitId'),
+]);
+Route::post('/itemUnits/{itemUnitId}/releases', [ConfirmUnitEmpty::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::MembersItemUnitManage),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::UnitNotHeld, RefusalCode::RecurringItemStillRuns, RefusalCode::Unavailable),
+    KeepIdempotency::class,
+    // A repeat sent without a key would be refused, where the first was taken, as a unit held by nobody.
+    RequireIdempotencyKey::class,
     RequireIfMatch::of('itemUnitId'),
 ]);

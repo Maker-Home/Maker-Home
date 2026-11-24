@@ -4,8 +4,9 @@
  * The operations of the agreements tag (docs/design.md AGR-1, AGR-2, AGR-3, AGR-5, AGR-7, AGR-8, CNT-7):
  * an agreement is a document that must be signed, made, read and given a new version through the
  * documents' operations; here, where a person stands in each; a signature, by the person, on a screen handed over
- * to them, or by a guardian for a child; and a signature on paper, recorded by an admin with its scan.
- * Loaded under /api/v1 in the api group.
+ * to them, or by a guardian for a child; a signature on paper, recorded by an admin with its scan; and the
+ * requests for a signature on a person's page, shown as a code or emailed at onboarding, and listed for
+ * them. Loaded under /api/v1 in the api group.
  */
 
 declare(strict_types=1);
@@ -16,7 +17,9 @@ use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Contract\NoIfMatch;
+use App\Http\Controllers\Api\Agreements\CreatePersonSignatureRequest;
 use App\Http\Controllers\Api\Agreements\ListPersonAgreements;
+use App\Http\Controllers\Api\Agreements\ListPersonSignatureRequests;
 use App\Http\Controllers\Api\Agreements\ReadSignatureScan;
 use App\Http\Controllers\Api\Agreements\RecordPaperSignature;
 use App\Http\Controllers\Api\Agreements\SetSignatureScan;
@@ -74,4 +77,28 @@ Route::get('/agreementSignatures/{agreementSignatureId}/scan', [ReadSignatureSca
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::Unavailable),
+]);
+// Show a code to sign, or email the link, at onboarding, for a person to sign one agreement on their own
+// phone: only a role gives the permission, no relationship does, and only a person signed in presses. A
+// person the caller may not see is answered not found, as an id that names nobody (R129). An address typed
+// is counted by the operation, as for a check-in's request (SEC-14).
+Route::post('/people/{personId}/signatureRequests', [CreatePersonSignatureRequest::class, '__invoke'])->middleware([
+    CheckPermission::namingPerson(Permission::MembersAgreementRecordPaper),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+    // noCredential: a key, which has no person behind the press. overLimit: the address typed, the person's
+    // number of links for the agreement in a day, or the maker's in an hour.
+    DeclareRefusals::using(RefusalCode::NoCredential, RefusalCode::UnknownReference, RefusalCode::AlreadySigned, RefusalCode::AgeNeeded, RefusalCode::EmailNeeded, RefusalCode::OverLimit, RefusalCode::Unavailable),
+    // A press sent twice with one key makes one request and sends one link, and the secret the first answer gave stands (API-4).
+    KeepIdempotency::class,
+    AnswerStatus::using(201),
+    RequireIfMatch::none(NoIfMatch::MakesRecord),
+]);
+// The requests made for a person at onboarding, to an admin who records paper signatures for them.
+Route::get('/people/{personId}/signatureRequests', [ListPersonSignatureRequests::class, '__invoke'])->middleware([
+    CheckPermission::namingPerson(Permission::MembersAgreementRecordPaper),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
 ]);

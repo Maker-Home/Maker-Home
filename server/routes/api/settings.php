@@ -2,7 +2,8 @@
 
 /*
  * The operations of the settings tag (docs/design.md OPS-9, OPS-16, SEC-4, R133): the system settings,
- * read, changed and put back to their defaults. Loaded under /api/v1 in the api group.
+ * read, changed and put back to their defaults, and the payment settings as their page reads them (PAY-4,
+ * ADM-18), which asks a setting's view. Loaded under /api/v1 in the api group.
  */
 
 declare(strict_types=1);
@@ -15,6 +16,7 @@ use App\Enums\Catalogue\TokenScope;
 use App\Http\Controllers\Api\Settings\ChangeSetting;
 use App\Http\Controllers\Api\Settings\ClearSetting;
 use App\Http\Controllers\Api\Settings\ListSettings;
+use App\Http\Controllers\Api\Settings\ReadPaymentSettings;
 use App\Http\Controllers\Api\Settings\ReadSetting;
 use App\Http\Controllers\Api\Settings\SetSetting;
 use App\Http\Middleware\CheckPermission;
@@ -60,4 +62,11 @@ Route::delete('/settings/{settingKey}', [ClearSetting::class, '__invoke'])->midd
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::KeyedSetting),
     RequireIfMatch::of('settingKey'),
+]);
+// The payment settings page's one read: the matrix and the refunds of imported payments (PAY-4, ADM-18).
+Route::get('/paymentSettings', [ReadPaymentSettings::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::SystemSettingView),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
 ]);

@@ -3,7 +3,10 @@
 /*
  * The operations of the people tag (docs/design.md MEM-1, MEM-2, MEM-10, MEM-13, MEM-14, AGE-8, PRM-15,
  * SEC-10, API-5): the roll, one person's record, corrections under a role, likely duplicates and merges,
- * suspension, guardians and the household. Loaded under /api/v1 in the api group.
+ * suspension, guardians and the household; a person brought up to date from the old member system and how
+ * that went (MIG-6), what a person still needs before a certification is granted to them (CERT-15), and the
+ * link that confirms the address a person's messages go to (MEM-21), each of which reads a person. Loaded
+ * under /api/v1 in the api group.
  */
 
 declare(strict_types=1);
@@ -20,14 +23,18 @@ use App\Http\Controllers\Api\People\ChangePersonDateOfBirth;
 use App\Http\Controllers\Api\People\CreatePerson;
 use App\Http\Controllers\Api\People\IdentifyPerson;
 use App\Http\Controllers\Api\People\ListPeople;
+use App\Http\Controllers\Api\People\ListPersonRequirements;
 use App\Http\Controllers\Api\People\ListPossibleDuplicates;
 use App\Http\Controllers\Api\People\MergePeople;
 use App\Http\Controllers\Api\People\MergePeopleWithSignIn;
 use App\Http\Controllers\Api\People\ReadHousehold;
 use App\Http\Controllers\Api\People\ReadPerson;
+use App\Http\Controllers\Api\People\ReadPersonImportRefresh;
 use App\Http\Controllers\Api\People\ReadPersonNeighbors;
+use App\Http\Controllers\Api\People\RefreshPersonFromImport;
 use App\Http\Controllers\Api\People\ReinstatePerson;
 use App\Http\Controllers\Api\People\RemoveGuardian;
+use App\Http\Controllers\Api\People\SendEmailConfirmationLink;
 use App\Http\Controllers\Api\People\SetPersonCourseFields;
 use App\Http\Controllers\Api\People\SetPersonLegalName;
 use App\Http\Controllers\Api\People\SuspendPerson;
@@ -152,3 +159,40 @@ Route::put('/people/{personId}/guardians/{guardianPersonId}', [AddGuardian::clas
 ]);
 Route::delete('/people/{personId}/guardians/{guardianPersonId}', [RemoveGuardian::class, '__invoke'])->middleware([...$naming(Permission::MembersGuardianManage), RequireIfMatch::none(NoIfMatch::SetMember)]);
 Route::get('/households/{householdId}', [ReadHousehold::class, '__invoke'])->middleware($member(Permission::MembersMembershipView));
+Route::post('/people/{personId}/importRefreshes', [RefreshPersonFromImport::class, '__invoke'])->middleware([
+    CheckPermission::namingPerson(Permission::MembersPersonRefresh),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::RunInProgress, RefusalCode::Unavailable),
+    AnswerStatus::using(202),
+    RequireIfMatch::none(NoIfMatch::SafeToRepeat),
+]);
+Route::get('/people/{personId}/importRefreshes/{importRunId}', [ReadPersonImportRefresh::class, '__invoke'])->middleware([
+    CheckPermission::namingPerson(Permission::MembersPersonRefresh),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+]);
+// What certifications require of a person, and whether they meet each (CERT-15, MEM-22), read in two ways: naming
+// the certifications, by whoever may grant each to the person; naming none, what the onboarding tool grants, by
+// whoever may act on the person in one of its steps. The person is asked only that the caller sees them, and the
+// operation's own code asks the rest. A narrowed personal token is admitted by the members' entries or by the
+// admin work, which granting asks, so one of the certifications without the admin work is refused here, and each
+// way asks its own of the token's choice.
+Route::get('/people/{personId}/requirements', [ListPersonRequirements::class, '__invoke'])->middleware([
+    CheckPermission::namingPerson(Permission::MembersPersonView),
+    RateLimit::using(RateLimitClass::SignedInMember),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything, TokenScope::RolePowers),
+    DeclareRefusals::using(RefusalCode::UnknownReference),
+]);
+Route::post('/people/{personId}/emailConfirmationLinks', [SendEmailConfirmationLink::class, '__invoke'])->middleware([
+    CheckPermission::namingPerson(Permission::MembersPersonUpdate),
+    RateLimit::using(RateLimitClass::SignedInMember),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+    KeepIdempotency::class,
+    AnswerStatus::using(202),
+    RequireIfMatch::none(NoIfMatch::SafeToRepeat),
+]);

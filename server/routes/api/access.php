@@ -3,7 +3,7 @@
 /*
  * The operations of the access tag (docs/design.md ACC-8, ACC-9, ACC-13, ACC-14, SEC-8, EVT-37): the access
  * check a reader makes for a credential it scanned, or another system's ask, a reader's end of a tool session it opened, the reading of the
- * access record, and of an event's, of the tool sessions, and of who is in the building. The check and the
+ * access record, of the tool sessions, and of who is in the building. The check and the
  * end are counted by the key that asks and by nothing else: a credential is never counted by its value. Loaded under /api/v1 in the api
  * group.
  */
@@ -19,7 +19,6 @@ use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\Access\CheckAccess;
 use App\Http\Controllers\Api\Access\EndToolSession;
 use App\Http\Controllers\Api\Access\ListAccessRecords;
-use App\Http\Controllers\Api\Access\ListEventAccessRecords;
 use App\Http\Controllers\Api\Access\ListPresences;
 use App\Http\Controllers\Api\Access\ListToolSessions;
 use App\Http\Middleware\AnswerStatus;
@@ -57,12 +56,6 @@ Route::get('/toolSessions', [ListToolSessions::class, '__invoke'])->middleware([
 ]);
 Route::get('/accessRecords', [ListAccessRecords::class, '__invoke'])->middleware([
     CheckPermission::eachRecord(Permission::AccessRecordView),
-    RateLimit::using(RateLimitClass::Admin),
-    CheckReauthentication::using(Reauthentication::Recent),
-    CheckScope::using(TokenScope::Everything),
-]);
-Route::get('/events/{eventId}/accessRecords', [ListEventAccessRecords::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::EventsRegistrationViewAll),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),

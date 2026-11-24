@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Contract;
 
+use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
@@ -87,12 +88,12 @@ final class FirstPartyContractTest extends TestCase
         $this->assertStringContainsString('`x-firstParty`', ContractFrame::description());
     }
 
-    public function test_the_eight_tags_of_the_first_party_operations_are_in_the_frame_after_sign_in(): void
+    public function test_the_eight_tags_of_the_first_party_operations_are_in_the_frame_just_before_sign_in(): void
     {
         $tags = array_keys(ContractFrame::TAGS);
         $at = (int) array_search('signIn', $tags, true);
 
-        $this->assertSame(['frontendSignIn', 'frontendSignInLinks', 'frontendSecondFactorStep', 'frontendReauthentication', 'frontendSecondFactorAgain', 'frontendSecurity', 'frontendAuthenticators', 'frontendPasskeys'], array_slice($tags, $at + 1, 8));
+        $this->assertSame(['frontendSignIn', 'frontendSignInLinks', 'frontendSecondFactorStep', 'frontendReauthentication', 'frontendSecondFactorAgain', 'frontendSecurity', 'frontendAuthenticators', 'frontendPasskeys'], array_slice($tags, $at - 8, 8));
     }
 
     /**
@@ -102,7 +103,10 @@ final class FirstPartyContractTest extends TestCase
      */
     private function contract(): array
     {
-        $frame = new ContractFrame([self::TAG => 'Sample first-party operations.', 'operations' => 'Sample operations.']);
+        $frame = new ContractFrame([
+            self::TAG => ['area' => Area::System, 'title' => 'Sample first-party operations', 'description' => 'Sample first-party operations.'],
+            'operations' => ['area' => Area::System, 'title' => 'Sample operations', 'description' => 'Sample operations.'],
+        ]);
 
         return ContractFiles::decode(ContractFiles::encode($this->app->make(ContractGenerator::class)->generate($this->register(), $frame, everyWebhook: false)));
     }

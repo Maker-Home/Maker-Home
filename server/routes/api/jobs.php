@@ -19,7 +19,6 @@ use App\Http\Controllers\Api\Jobs\ListSchedulableJobs;
 use App\Http\Controllers\Api\Jobs\ListScheduledJobRuns;
 use App\Http\Controllers\Api\Jobs\ListScheduledJobs;
 use App\Http\Controllers\Api\Jobs\RemoveScheduledJob;
-use App\Http\Controllers\Api\Jobs\RetryJobQueueItem;
 use App\Http\Controllers\Api\Jobs\ScheduleJob;
 use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
@@ -69,13 +68,4 @@ Route::get('/jobQueueItems', [ListJobQueueItems::class, '__invoke'])->middleware
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
-]);
-Route::post('/jobQueueItems/{jobQueueItemId}/retries', [RetryJobQueueItem::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::SystemJobRetry),
-    RateLimit::using(RateLimitClass::Admin),
-    CheckReauthentication::using(Reauthentication::None),
-    CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::NotFailed, RefusalCode::NotRunnable),
-    AnswerStatus::using(202),
-    RequireIfMatch::none(NoIfMatch::SafeToRepeat),
 ]);

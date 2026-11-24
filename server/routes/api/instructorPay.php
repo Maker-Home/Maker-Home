@@ -11,7 +11,8 @@
  * the system against approved lines, and voids one recorded by mistake; what is owed and not paid is read
  * by instructor, and the payments are read by a role that sees money and by a person their own (INS-6).
  * An instructor reads what they are owed and were paid and the classes they taught with their own times
- * (INS-7). Loaded under /api/v1 in the api group.
+ * (INS-7). An admin corrects an instructor's time entry with a reason (INS-2), which is instructor pay's
+ * work. Loaded under /api/v1 in the api group.
  */
 
 declare(strict_types=1);
@@ -25,6 +26,7 @@ use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\InstructorPay\ApproveInstructorEarning;
 use App\Http\Controllers\Api\InstructorPay\ClearEventPayArrangement;
 use App\Http\Controllers\Api\InstructorPay\CorrectInstructorEarning;
+use App\Http\Controllers\Api\InstructorPay\CorrectTimeEntry;
 use App\Http\Controllers\Api\InstructorPay\ListInstructorEarnings;
 use App\Http\Controllers\Api\InstructorPay\ListInstructorPayments;
 use App\Http\Controllers\Api\InstructorPay\ListInstructorPaymentsDue;
@@ -178,4 +180,13 @@ Route::get('/people/{personId}/taughtEvents', [ListPersonTaughtEvents::class, '_
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
+]);
+// Taken at any time, attendance submitted or not, by a person who has just proven who they are.
+Route::put('/eventMeetings/{meetingId}/timeEntries/{personId}/correction', [CorrectTimeEntry::class, '__invoke'])->middleware([
+    CheckPermission::namingPerson(Permission::MoneyTimeEntryCorrect),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::Recent),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::EventCanceled, RefusalCode::Unavailable),
+    RequireIfMatch::of('timeEntry'),
 ]);
