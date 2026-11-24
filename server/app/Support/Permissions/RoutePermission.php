@@ -78,7 +78,7 @@ final class RoutePermission
         }
         $area = $this->frame->areaOf(self::tagOf($controller))->value;
         $method = strtoupper($method);
-        $action = self::verbOf($method, $uri)->value ?? self::ACTIONS[$method] ?? throw new \LogicException("The method {$method} has no action.");
+        $action = $form->part(PermissionRoute::ACTION)[0] ?? self::verbOf($method, $uri)->value ?? self::ACTIONS[$method] ?? throw new \LogicException("The method {$method} has no action.");
         $resource = match ($form->form) {
             PermissionRoute::PART_OF => $form->part(PermissionRoute::RECORD)[0],
             default => $form->part(PermissionRoute::RESOURCE)[0] ?? self::ruleResource($method, $uri) ?? throw new \LogicException("The path {$uri} names no resource."),

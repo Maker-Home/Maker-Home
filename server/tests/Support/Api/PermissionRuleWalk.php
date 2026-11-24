@@ -27,9 +27,11 @@ use Tests\Support\Standards\StandardsChecker;
  * docs/codingStandards.md, API), each failing a route by name with its reason:
  *
  * - a path that breaks the path rule ({@see PathRule});
- * - a resource named by `byPath(resource:)` where the path's own word already reads as that name;
+ * - a resource named by `byPath(resource:)` where the path's own word already reads as that name, and an action
+ *   named by `byPath(action:)` where the method or the path's verb already reads as it;
  * - an action that is not the method's or the path's verb, outside the forms that name no key;
- * - a custom method whose permission's action is not its path's verb, but for one that asks All permissions;
+ * - a custom method whose permission's action is not its path's verb, but for one that asks All permissions,
+ *   names its action (`byPath(action:)`) or asks what the operation it previews asks;
  * - a route declared a part of its record that is not in the census of such routes ({@see PathCensus::PART_OF}),
  *   a line of that census whose route no longer declares it, one whose path ends in a verb, and one that declares
  *   a credential change;
@@ -139,13 +141,17 @@ final readonly class PermissionRuleWalk
             $findings[] = "names its resource {$form->part(PermissionRoute::RESOURCE)[0]}, which its path's own word already reads as";
         }
         $methodAction = $verb->value ?? (['GET' => 'view', 'HEAD' => 'view', 'POST' => 'create', 'PUT' => 'edit', 'PATCH' => 'edit', 'DELETE' => 'delete'][$operation->method] ?? '');
+        if ($form !== null && $form->part(PermissionRoute::ACTION) === [$methodAction]) {
+            $findings[] = "names its action {$methodAction}, which its ".($verb !== null ? "path's verb" : 'method').' already reads as';
+        }
         if ($form === null && $action !== $methodAction) {
             $findings[] = "asks {$key}, whose action is not ".($verb !== null ? "its path's verb {$verb->value}" : "its method's, {$methodAction}").', and it declares no form that allows another';
         }
         if ($operation->method === 'PUT' && $action === 'create') {
             $findings[] = "is a PUT that asks {$key}: an operation that makes a record is a POST to its collection, and a PUT asks edit";
         }
-        if ($verb !== null && $action !== $verb->value && ($form === null || $form->form !== PermissionRoute::ALL_PERMISSIONS)) {
+        $sharing = $form !== null && ($form->has(PermissionRoute::ACTION) || in_array($form->form, [PermissionRoute::ALL_PERMISSIONS, PermissionRoute::PREVIEW], true));
+        if ($verb !== null && $action !== $verb->value && ! $sharing) {
             $findings[] = "is a custom method whose permission {$key} does not ask its path's verb {$verb->value}";
         }
         $builtIn = $form !== null && ($form->has(PermissionRoute::ALSO_FOR) || $form->has(PermissionRoute::ONLY_FOR) || $form->has(PermissionRoute::ALSO_FOR_EACH) || $form->has(PermissionRoute::ONLY_FOR_EACH));

@@ -94,7 +94,6 @@ enum PermissionKey: string
     case EventsEventCancel = 'events.event.cancel';
     case EventsEventCreate = 'events.event.create';
     case EventsEventEdit = 'events.event.edit';
-    case EventsEventMarkPosted = 'events.event.markPosted';
     case EventsEventMessage = 'events.event.message';
     case EventsEventMineCreate = 'events.event.mine.create';
     case EventsEventMineMessage = 'events.event.mine.message';
@@ -199,7 +198,6 @@ enum PermissionKey: string
     case MembersImportRefreshView = 'members.importRefresh.view';
     case MembersItemCreate = 'members.item.create';
     case MembersItemEdit = 'members.item.edit';
-    case MembersItemUnitConfirmEmpty = 'members.itemUnit.confirmEmpty';
     case MembersItemUnitCreate = 'members.itemUnit.create';
     case MembersItemUnitDelete = 'members.itemUnit.delete';
     case MembersItemUnitEdit = 'members.itemUnit.edit';
@@ -229,14 +227,10 @@ enum PermissionKey: string
     case MembersMembershipPersonDelete = 'members.membershipPerson.delete';
     case MembersMembershipPersonMineCreate = 'members.membershipPerson.mine.create';
     case MembersMembershipPersonMineDelete = 'members.membershipPerson.mine.delete';
-    case MembersMembershipPersonMineSendSetUpLink = 'members.membershipPerson.mine.sendSetUpLink';
-    case MembersMembershipPersonSendSetUpLink = 'members.membershipPerson.sendSetUpLink';
     case MembersMembershipPlanChangeCreate = 'members.membershipPlanChange.create';
     case MembersMembershipPlanChangeDelete = 'members.membershipPlanChange.delete';
     case MembersMembershipPlanChangeMineCreate = 'members.membershipPlanChange.mine.create';
     case MembersMembershipPlanChangeMineDelete = 'members.membershipPlanChange.mine.delete';
-    case MembersMembershipPlanChangeMinePreview = 'members.membershipPlanChange.mine.preview';
-    case MembersMembershipPlanChangePreview = 'members.membershipPlanChange.preview';
     case MembersPaperSignatureCreate = 'members.paperSignature.create';
     case MembersPersonChangeSignInAddress = 'members.person.changeSignInAddress';
     case MembersPersonCreate = 'members.person.create';
@@ -245,10 +239,8 @@ enum PermissionKey: string
     case MembersPersonMerge = 'members.person.merge';
     case MembersPersonMergeWithSignIn = 'members.person.mergeWithSignIn';
     case MembersPersonMineEdit = 'members.person.mine.edit';
-    case MembersPersonMineSendEmailConfirmationLink = 'members.person.mine.sendEmailConfirmationLink';
     case MembersPersonMineView = 'members.person.mine.view';
     case MembersPersonReinstate = 'members.person.reinstate';
-    case MembersPersonSendEmailConfirmationLink = 'members.person.sendEmailConfirmationLink';
     case MembersPersonSuspend = 'members.person.suspend';
     case MembersPersonView = 'members.person.view';
     case MembersPersonListMineView = 'members.personList.mine.view';
@@ -306,9 +298,7 @@ enum PermissionKey: string
     case MessagesBroadcastCreate = 'messages.broadcast.create';
     case MessagesBroadcastDelete = 'messages.broadcast.delete';
     case MessagesBroadcastEdit = 'messages.broadcast.edit';
-    case MessagesBroadcastPreview = 'messages.broadcast.preview';
     case MessagesBroadcastSend = 'messages.broadcast.send';
-    case MessagesBroadcastSendTest = 'messages.broadcast.sendTest';
     case MessagesBroadcastView = 'messages.broadcast.view';
     case MessagesChatAccountCreate = 'messages.chatAccount.create';
     case MessagesChatAccountDelete = 'messages.chatAccount.delete';
@@ -338,8 +328,6 @@ enum PermissionKey: string
     case MessagesMessageView = 'messages.message.view';
     case MessagesMessageTransportView = 'messages.messageTransport.view';
     case MessagesNotificationEdit = 'messages.notification.edit';
-    case MessagesNotificationPreview = 'messages.notification.preview';
-    case MessagesNotificationSendTest = 'messages.notification.sendTest';
     case MessagesNotificationView = 'messages.notification.view';
     case MessagesNotificationPreferenceMineEdit = 'messages.notificationPreference.mine.edit';
     case MessagesNotificationPreferenceMineView = 'messages.notificationPreference.mine.view';
@@ -418,7 +406,6 @@ enum PermissionKey: string
     case MoneyRecoveryCaseHold = 'money.recoveryCase.hold';
     case MoneyRecoveryCaseMineView = 'money.recoveryCase.mine.view';
     case MoneyRecoveryCaseRelease = 'money.recoveryCase.release';
-    case MoneyRecoveryCaseSendReminder = 'money.recoveryCase.sendReminder';
     case MoneyRecoveryCaseView = 'money.recoveryCase.view';
     case MoneyRefundCreate = 'money.refund.create';
     case MoneyRefundOrderConfirm = 'money.refundOrder.confirm';
@@ -460,7 +447,6 @@ enum PermissionKey: string
     case SystemImportRunCreate = 'system.importRun.create';
     case SystemImportRunSettleGoneRecord = 'system.importRun.settleGoneRecord';
     case SystemImportRunView = 'system.importRun.view';
-    case SystemIncomingWebhookRefuse = 'system.incomingWebhook.refuse';
     case SystemIncomingWebhookReplay = 'system.incomingWebhook.replay';
     case SystemIncomingWebhookView = 'system.incomingWebhook.view';
     case SystemIntegrationKeyCreate = 'system.integrationKey.create';
@@ -473,7 +459,6 @@ enum PermissionKey: string
     case SystemLogEntryView = 'system.logEntry.view';
     case SystemPluginDisable = 'system.plugin.disable';
     case SystemPluginEnable = 'system.plugin.enable';
-    case SystemPluginTest = 'system.plugin.test';
     case SystemPluginView = 'system.plugin.view';
     case SystemPluginFaultView = 'system.pluginFault.view';
     case SystemPluginSettingEdit = 'system.pluginSetting.edit';

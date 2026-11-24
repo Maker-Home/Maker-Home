@@ -53,7 +53,7 @@ final readonly class SendNotificationTest
         if (! $notificationKey->carries($version)) {
             return StandardRefusals::malformed(['version' => "The notification has no {$version->value} version: none of its channels carries it."]);
         }
-        $to = $this->recipients->of(Caller::of($request), $request->toPersonId(), Permission::MessagesNotificationSendTest);
+        $to = $this->recipients->of(Caller::of($request), $request->toPersonId(), Permission::MessagesNotificationEdit);
         if ($to instanceof Refusal) {
             return $to;
         }

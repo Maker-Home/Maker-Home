@@ -31,7 +31,7 @@ final readonly class PermissionRoute
     /** The form of a part of a record: the record's view for a GET, its edit otherwise. */
     public const string PART_OF = 'partOf';
 
-    /** The form of a preview that is a read: what the operation it names asks. */
+    /** The form of a preview that is a read: what the operation it names asks, with who that is built in for. */
     public const string PREVIEW = 'preview';
 
     /** The form that asks All permissions. */
@@ -42,6 +42,13 @@ final readonly class PermissionRoute
 
     /** The part that names the resource, where it is not the path's word. */
     public const string RESOURCE = 'resource';
+
+    /**
+     * The part of {@see self::BY_PATH} that names the action, where the call asks a permission of its resource
+     * other than its method's or its path's verb's: a small custom method that shares the edit of the record it
+     * acts on, as sending a test of a notification does.
+     */
+    public const string ACTION = 'action';
 
     /** The part of {@see self::PART_OF} that names the record's resource. */
     public const string RECORD = 'record';
@@ -94,8 +101,8 @@ final readonly class PermissionRoute
     /** How the word a part names is written: one word in lowerCamelCase. */
     private const string WORD = '/^[a-z][A-Za-z0-9]*$/';
 
-    /** The parts whose one value is a word: a resource, a record or an operation. */
-    private const array WORD_PARTS = [self::RESOURCE, self::RECORD, self::OPERATION];
+    /** The parts whose one value is a word: a resource, an action, a record or an operation. */
+    private const array WORD_PARTS = [self::RESOURCE, self::ACTION, self::RECORD, self::OPERATION];
 
     /**
      * @param  string  $form  The form's word, one of {@see self::FORMS}.
@@ -113,7 +120,7 @@ final readonly class PermissionRoute
      *
      * @throws \InvalidArgumentException When the first is no form's word, or a part is not `name=value`, is
      *                                   named twice, is not one this form takes, or one it needs is missing, or
-     *                                   a resource, a record or an operation is not one word, or is `mine`.
+     *                                   a resource, an action, a record or an operation is not one word, or is `mine`.
      */
     public static function parse(array $values): self
     {
@@ -155,11 +162,12 @@ final readonly class PermissionRoute
         $today = [self::OWN_RECORDS, self::EACH_RECORD, self::NAMING_PERSON];
         $builtIn = [self::ALSO_FOR, self::ONLY_FOR, self::ALSO_FOR_EACH, self::ONLY_FOR_EACH, self::IN_GOOD_STANDING, self::NOT_FOUND_TO, ...$today];
 
-        // A preview asks what the operation it names asks, so it is built in for nobody of its own.
+        // A preview asks what the operation it names asks, so it is built in only beside that key, for whom that
+        // operation is: the route walk holds the two to the same holders.
         return match ($form) {
-            self::BY_PATH => [self::RESOURCE, ...$builtIn],
+            self::BY_PATH => [self::RESOURCE, self::ACTION, ...$builtIn],
             self::PART_OF => [self::RECORD, ...$builtIn],
-            self::PREVIEW => [self::OPERATION, ...$today],
+            self::PREVIEW => [self::OPERATION, self::ALSO_FOR, self::ALSO_FOR_EACH, self::IN_GOOD_STANDING, ...$today],
             default => $today,
         };
     }

@@ -70,7 +70,7 @@ Route::patch('/notifications/{notificationKey}', [ChangeNotification::class, '__
     RequireIfMatch::of('notificationKey'),
 ]);
 Route::post('/notifications/{notificationKey}/preview', [PreviewNotification::class, '__invoke'])->middleware([
-    CheckPermission::byPath(),
+    CheckPermission::preview('changeNotification'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -78,7 +78,7 @@ Route::post('/notifications/{notificationKey}/preview', [PreviewNotification::cl
     RequireIfMatch::none(NoIfMatch::SafeToRepeat),
 ]);
 Route::post('/notifications/{notificationKey}/sendTest', [SendNotificationTest::class, '__invoke'])->middleware([
-    CheckPermission::byPath(),
+    CheckPermission::byPath(action: 'edit'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),

@@ -144,7 +144,7 @@ Route::delete('/itemUnits/{itemUnitId}', [RetireItemUnit::class, '__invoke'])->m
     RequireIfMatch::of('itemUnitId'),
 ]);
 Route::post('/itemUnits/{itemUnitId}/confirmEmpty', [ConfirmUnitEmpty::class, '__invoke'])->middleware([
-    CheckPermission::byPath(),
+    CheckPermission::byPath(action: 'edit'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),

@@ -667,7 +667,7 @@ final readonly class ApiClient
     /**
      * Ask again for the link that confirms the address a person's messages go to.
      *
-     * `POST /api/v1/people/{personId}/sendEmailConfirmationLink`, permission members.person.sendEmailConfirmationLink.
+     * `POST /api/v1/people/{personId}/sendEmailConfirmationLink`, permission members.person.edit.
      *
      * @param  string  $personId  The person's id.
      * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
@@ -1249,7 +1249,7 @@ final readonly class ApiClient
     /**
      * Send a person on a plan their link to set up their sign-in again.
      *
-     * `POST /api/v1/memberships/{membershipId}/people/{personId}/sendSetUpLink`, permission members.membershipPerson.sendSetUpLink.
+     * `POST /api/v1/memberships/{membershipId}/people/{personId}/sendSetUpLink`, permission members.membershipPerson.create.
      *
      * @param  string  $membershipId  The membership's id.
      * @param  string  $personId  The person's id.
@@ -1300,7 +1300,7 @@ final readonly class ApiClient
     /**
      * Ask what changing a membership's plan would do.
      *
-     * `POST /api/v1/memberships/{membershipId}/planChanges/preview`, permission members.membershipPlanChange.preview.
+     * `POST /api/v1/memberships/{membershipId}/planChanges/preview`, permission members.membershipPlanChange.create.
      *
      * @param  string  $membershipId  The membership's id.
      * @param  PreviewMembershipPlanChangeRequest  $body  What the operation takes.
@@ -1746,7 +1746,7 @@ final readonly class ApiClient
     /**
      * Confirm a unit of an extra item found empty.
      *
-     * `POST /api/v1/itemUnits/{itemUnitId}/confirmEmpty`, permission members.itemUnit.confirmEmpty.
+     * `POST /api/v1/itemUnits/{itemUnitId}/confirmEmpty`, permission members.itemUnit.edit.
      *
      * @param  string  $itemUnitId  The item unit's id.
      * @param  string  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space, new for each new request and the same for a repeat of one. The operation is refused without it, so that a repeat does it once, and a repeat with the same value is answered with the first result (API-4).
@@ -5328,7 +5328,7 @@ final readonly class ApiClient
     /**
      * Send the payer a reminder about an open case of a failed payment.
      *
-     * `POST /api/v1/recoveryCases/{recoveryCaseId}/sendReminder`, permission money.recoveryCase.sendReminder.
+     * `POST /api/v1/recoveryCases/{recoveryCaseId}/sendReminder`, permission money.recoveryCase.edit.
      *
      * @param  string  $recoveryCaseId  The recovery case's id.
      * @param  string  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space, new for each new request and the same for a repeat of one. The operation is refused without it, so that a repeat does it once, and a repeat with the same value is answered with the first result (API-4).
@@ -7501,7 +7501,7 @@ final readonly class ApiClient
     /**
      * Mark a listing that waits as posted by hand.
      *
-     * `POST /api/v1/events/{eventId}/listings/{publisherId}/markPosted`, permission events.event.markPosted.
+     * `POST /api/v1/events/{eventId}/listings/{publisherId}/markPosted`, permission events.event.edit.
      *
      * @param  string  $eventId  The event's id.
      * @param  string  $publisherId  The publisher's id.
@@ -11529,7 +11529,7 @@ final readonly class ApiClient
     /**
      * Preview one version of a notification as it would be sent, the long or the short, with the saved wording or with wording of that version not yet saved, filled in with its made-up values.
      *
-     * `POST /api/v1/notifications/{notificationKey}/preview`, permission messages.notification.preview.
+     * `POST /api/v1/notifications/{notificationKey}/preview`, permission messages.notification.edit.
      *
      * @param  string  $notificationKey  The notification's key in the catalogue of notifications.
      * @param  PreviewNotificationRequest  $body  What the operation takes.
@@ -11549,7 +11549,7 @@ final readonly class ApiClient
     /**
      * Send one version of a notification to the caller, and to nobody else, by the first of its channels that carries that version and reaches the caller, filled in with its made-up values.
      *
-     * `POST /api/v1/notifications/{notificationKey}/sendTest`, permission messages.notification.sendTest.
+     * `POST /api/v1/notifications/{notificationKey}/sendTest`, permission messages.notification.edit.
      *
      * @param  string  $notificationKey  The notification's key in the catalogue of notifications.
      * @param  SendNotificationTestRequest  $body  What the operation takes.
@@ -12576,7 +12576,7 @@ final readonly class ApiClient
     /**
      * Preview a broadcast as its recipients will get it.
      *
-     * `POST /api/v1/broadcasts/{broadcastId}/preview`, permission messages.broadcast.preview.
+     * `POST /api/v1/broadcasts/{broadcastId}/preview`, permission messages.broadcast.edit.
      *
      * @param  string  $broadcastId  The broadcast's id.
      * @param  PreviewBroadcastRequest  $body  What the operation takes.
@@ -12619,7 +12619,7 @@ final readonly class ApiClient
     /**
      * Send one version of a broadcast to the caller, and to nobody else, as its recipients will get it.
      *
-     * `POST /api/v1/broadcasts/{broadcastId}/sendTest`, permission messages.broadcast.sendTest.
+     * `POST /api/v1/broadcasts/{broadcastId}/sendTest`, permission messages.broadcast.edit.
      *
      * @param  string  $broadcastId  The broadcast's id.
      * @param  SendBroadcastTestRequest  $body  What the operation takes.
@@ -14167,7 +14167,7 @@ final readonly class ApiClient
     /**
      * Run a plugin's test.
      *
-     * `POST /api/v1/plugins/{pluginId}/test`, permission system.plugin.test.
+     * `POST /api/v1/plugins/{pluginId}/test`, permission system.plugin.enable.
      *
      * @param  string  $pluginId  The plugin's id.
      * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
@@ -14245,7 +14245,7 @@ final readonly class ApiClient
     /**
      * Give up a stored incoming webhook that failed, one that waits for a plugin that is off or does not fit, which nothing would work, or one that waits, unproven, for a sender that could not be asked in its tries.
      *
-     * `POST /api/v1/incomingWebhooks/{incomingWebhookId}/refuse`, permission system.incomingWebhook.refuse.
+     * `POST /api/v1/incomingWebhooks/{incomingWebhookId}/refuse`, permission system.incomingWebhook.replay.
      *
      * @param  string  $incomingWebhookId  The incoming webhook's id.
      *

@@ -69,7 +69,8 @@ Route::post('/plugins/{pluginId}/disable', [DisablePlugin::class, '__invoke'])->
     RequireIfMatch::of('pluginId'),
 ]);
 Route::post('/plugins/{pluginId}/test', [TestPlugin::class, '__invoke'])->middleware([
-    CheckPermission::byPath(),
+    // Whoever may turn a plugin on may run its test.
+    CheckPermission::byPath(action: 'enable'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),

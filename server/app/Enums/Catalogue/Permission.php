@@ -266,9 +266,6 @@ enum Permission: string
     /** Edit events. */
     case EventsEventEdit = 'events.event.edit';
 
-    /** Mark a listing as posted by hand. */
-    case EventsEventMarkPosted = 'events.event.markPosted';
-
     /** Message the people registered. */
     case EventsEventMessage = 'events.event.message';
 
@@ -581,9 +578,6 @@ enum Permission: string
     /** Edit items, with their prices. */
     case MembersItemEdit = 'members.item.edit';
 
-    /** Confirm a unit is empty. */
-    case MembersItemUnitConfirmEmpty = 'members.itemUnit.confirmEmpty';
-
     /** Create item units. */
     case MembersItemUnitCreate = 'members.itemUnit.create';
 
@@ -671,12 +665,6 @@ enum Permission: string
     /** Take a person off a plan. */
     case MembersMembershipPersonMineDelete = 'members.membershipPerson.mine.delete';
 
-    /** Send a set-up link again. */
-    case MembersMembershipPersonMineSendSetUpLink = 'members.membershipPerson.mine.sendSetUpLink';
-
-    /** Send a set-up link again. */
-    case MembersMembershipPersonSendSetUpLink = 'members.membershipPerson.sendSetUpLink';
-
     /** Change a membership's plan. */
     case MembersMembershipPlanChangeCreate = 'members.membershipPlanChange.create';
 
@@ -688,12 +676,6 @@ enum Permission: string
 
     /** Remove a scheduled change of plan. */
     case MembersMembershipPlanChangeMineDelete = 'members.membershipPlanChange.mine.delete';
-
-    /** See what a change of plan would charge. */
-    case MembersMembershipPlanChangeMinePreview = 'members.membershipPlanChange.mine.preview';
-
-    /** See what a change of plan would charge. */
-    case MembersMembershipPlanChangePreview = 'members.membershipPlanChange.preview';
 
     /** Record an agreement signed on paper. */
     case MembersPaperSignatureCreate = 'members.paperSignature.create';
@@ -719,17 +701,11 @@ enum Permission: string
     /** Edit the record. */
     case MembersPersonMineEdit = 'members.person.mine.edit';
 
-    /** Send an email confirmation link again. */
-    case MembersPersonMineSendEmailConfirmationLink = 'members.person.mine.sendEmailConfirmationLink';
-
     /** View the record. */
     case MembersPersonMineView = 'members.person.mine.view';
 
     /** Reinstate a person. */
     case MembersPersonReinstate = 'members.person.reinstate';
-
-    /** Send an email confirmation link again. */
-    case MembersPersonSendEmailConfirmationLink = 'members.person.sendEmailConfirmationLink';
 
     /** Suspend a person. */
     case MembersPersonSuspend = 'members.person.suspend';
@@ -902,14 +878,8 @@ enum Permission: string
     /** Edit broadcasts. */
     case MessagesBroadcastEdit = 'messages.broadcast.edit';
 
-    /** Preview a broadcast. */
-    case MessagesBroadcastPreview = 'messages.broadcast.preview';
-
     /** Send a broadcast. */
     case MessagesBroadcastSend = 'messages.broadcast.send';
-
-    /** Send a test of a broadcast. */
-    case MessagesBroadcastSendTest = 'messages.broadcast.sendTest';
 
     /** View broadcasts. */
     case MessagesBroadcastView = 'messages.broadcast.view';
@@ -997,12 +967,6 @@ enum Permission: string
 
     /** Edit notifications. */
     case MessagesNotificationEdit = 'messages.notification.edit';
-
-    /** Preview a notification. */
-    case MessagesNotificationPreview = 'messages.notification.preview';
-
-    /** Send a test of a notification. */
-    case MessagesNotificationSendTest = 'messages.notification.sendTest';
 
     /** View notifications. */
     case MessagesNotificationView = 'messages.notification.view';
@@ -1238,9 +1202,6 @@ enum Permission: string
     /** Release a held recovery case. */
     case MoneyRecoveryCaseRelease = 'money.recoveryCase.release';
 
-    /** Send a payment reminder. */
-    case MoneyRecoveryCaseSendReminder = 'money.recoveryCase.sendReminder';
-
     /** View recovery cases. */
     case MoneyRecoveryCaseView = 'money.recoveryCase.view';
 
@@ -1364,9 +1325,6 @@ enum Permission: string
     /** View import runs. */
     case SystemImportRunView = 'system.importRun.view';
 
-    /** Dismiss a failed incoming webhook. */
-    case SystemIncomingWebhookRefuse = 'system.incomingWebhook.refuse';
-
     /** Replay an incoming webhook. */
     case SystemIncomingWebhookReplay = 'system.incomingWebhook.replay';
 
@@ -1402,9 +1360,6 @@ enum Permission: string
 
     /** Turn a plugin on. */
     case SystemPluginEnable = 'system.plugin.enable';
-
-    /** Run a plugin's test. */
-    case SystemPluginTest = 'system.plugin.test';
 
     /** View plugins. */
     case SystemPluginView = 'system.plugin.view';
@@ -1736,12 +1691,9 @@ enum Permission: string
             self::MembersMembershipInvitationMineView => ['scopeSubject'],
             self::MembersMembershipPersonMineCreate => ['payer'],
             self::MembersMembershipPersonMineDelete => ['payer'],
-            self::MembersMembershipPersonMineSendSetUpLink => ['payer'],
             self::MembersMembershipPlanChangeMineCreate => ['own', 'payer'],
             self::MembersMembershipPlanChangeMineDelete => ['own', 'payer'],
-            self::MembersMembershipPlanChangeMinePreview => ['own', 'payer'],
             self::MembersPersonMineEdit => ['guardian', 'own'],
-            self::MembersPersonMineSendEmailConfirmationLink => ['guardian', 'own'],
             self::MembersPersonMineView => ['guardian', 'householdAdult', 'own', 'payer', 'student'],
             self::MembersPersonListMineView => ['student'],
             self::MembersPersonPhotoMineView => ['guardian', 'own', 'student'],

@@ -62,7 +62,7 @@ final readonly class PreviewMembershipPlanChange
         }
         $caller = Caller::of($request);
         $anyPlan = $this->permissions->holdsForEveryRecord($caller, Permission::MembersMembershipCreate) === true;
-        $preview = $this->changes->preview($membershipId, $plan, $anyPlan, $this->permissions->holdsForEveryRecord($caller, Permission::MembersMembershipPlanChangePreview));
+        $preview = $this->changes->preview($membershipId, $plan, $anyPlan, $this->permissions->holdsForEveryRecord($caller, Permission::MembersMembershipPlanChangeCreate));
 
         return $preview instanceof Refusal ? $preview : MembershipPlanChangePreview::of($preview);
     }

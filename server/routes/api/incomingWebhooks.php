@@ -59,7 +59,8 @@ Route::post('/incomingWebhooks/{incomingWebhookId}/replay', [ReplayIncomingWebho
     RequireIfMatch::none(NoIfMatch::SafeToRepeat),
 ]);
 Route::post('/incomingWebhooks/{incomingWebhookId}/refuse', [RefuseIncomingWebhook::class, '__invoke'])->middleware([
-    CheckPermission::byPath(),
+    // Whoever may replay a failed incoming webhook may dismiss it.
+    CheckPermission::byPath(action: 'replay'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),

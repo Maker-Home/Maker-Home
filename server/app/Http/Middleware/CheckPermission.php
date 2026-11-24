@@ -29,8 +29,8 @@ use Symfony\Component\HttpFoundation\Response;
  * function, before any record is looked at, and a refusal is counted as a security event (SEC-28).
  *
  * A route declares its permission by rule, in one of the forms that name no key ({@see PermissionRoute}):
- * `CheckPermission::byPath()`, `byPath(resource: 'eventRoster')`, `partOf('event')`, `preview('retireArea')`
- * and `allPermissions()`, or `CheckPermission::public()`. Each is one call that returns the route's string,
+ * `CheckPermission::byPath()`, `byPath(resource: 'eventRoster')`, `byPath(action: 'edit')`, `partOf('event')`,
+ * `preview('retireArea')` and `allPermissions()`, or `CheckPermission::public()`. Each is one call that returns the route's string,
  * with who it is built in for and its marks beside it as named arguments: `byPath(alsoFor: [Relationship::Own])`,
  * `partOf('event', onlyFor: [Relationship::Instructor])`, `byPath(onlyFor: [BuiltInHolder::GoodStanding])`,
  * `byPath(inGoodStanding: true, eachRecord: true)`. The key is worked out from the route ({@see RoutePermission}).
@@ -76,12 +76,16 @@ final readonly class CheckPermission
     /**
      * The declaration of the permission the rule gives the route: the path's last resource, or the one named
      * where it has another name than the path's word; the method's action, or the verb the path ends in; the
-     * area of the tag the controller is filed under; every record. Who it is built in for, and today's marks
-     * beside it, are named: `CheckPermission::byPath(alsoFor: [Relationship::Own, Relationship::Payer])`,
+     * area of the tag the controller is filed under; every record. A small custom method that shares a permission
+     * of the record it acts on names that permission's action, as sending a test of a notification asks its edit:
+     * `CheckPermission::byPath(action: 'edit')`. Who it is built in for, and today's marks beside it, are named:
+     * `CheckPermission::byPath(alsoFor: [Relationship::Own, Relationship::Payer])`,
      * `CheckPermission::byPath(resource: 'timeEntry', onlyForEach: ['eventId' => Relationship::Instructor, 'personId' => Relationship::Own])`,
      * `CheckPermission::byPath(onlyFor: [BuiltInHolder::GoodStanding])`.
      *
      * @param  ?string  $resource  The resource's name, where it is not the path's word.
+     * @param  ?string  $action  The action, where it is not the method's or the path's verb's: a standard one, or a
+     *                           verb another operation of the resource ends in.
      * @param  ?list<Relationship|BuiltInHolder>  $alsoFor  Built in as well: beside the every-record key, the
      *                                                      operation is open by the mine key to any one of these.
      * @param  ?list<Relationship|BuiltInHolder>  $onlyFor  Built in alone: the operation asks the mine key, open to
@@ -101,6 +105,7 @@ final readonly class CheckPermission
      */
     public static function byPath(
         ?string $resource = null,
+        ?string $action = null,
         ?array $alsoFor = null,
         ?array $onlyFor = null,
         ?array $alsoForEach = null,
@@ -111,7 +116,12 @@ final readonly class CheckPermission
         ?array $namingPerson = null,
         ?array $notFoundTo = null,
     ): string {
-        return PermissionRoute::declare(PermissionRoute::BY_PATH, $resource === null ? [] : [PermissionRoute::RESOURCE => [$resource]],
+        $parts = [
+            ...($resource === null ? [] : [PermissionRoute::RESOURCE => [$resource]]),
+            ...($action === null ? [] : [PermissionRoute::ACTION => [$action]]),
+        ];
+
+        return PermissionRoute::declare(PermissionRoute::BY_PATH, $parts,
             $alsoFor, $onlyFor, $alsoForEach, $onlyForEach, $inGoodStanding, $ownRecords, $eachRecord, $namingPerson, $notFoundTo)->middleware();
     }
 
@@ -148,18 +158,29 @@ final readonly class CheckPermission
     }
 
     /**
-     * The declaration of a preview that is a read: whatever the operation it names asks. It is built in for
-     * nobody of its own, since what it asks is the other operation's; today's marks beside it are named.
+     * The declaration of a preview: whatever the operation it names asks. Where that operation is built in as
+     * well, the preview names the same holders beside it, which the route walk holds it to; today's marks beside
+     * it are named: `CheckPermission::preview('changeMembershipPlan', alsoFor: [Relationship::Own])`.
      *
      * @param  string  $operationId  The id of the operation previewed, such as `retireArea`.
+     * @param  ?list<Relationship|BuiltInHolder>  $alsoFor  Built in as well, for any one of these, as the operation previewed is.
+     * @param  ?array<string, Relationship>  $alsoForEach  Built in as well, for the relationship to each path parameter's record.
+     * @param  bool  $inGoodStanding  Whether good standing gives the every-record key, as it does the operation previewed.
      * @param  bool  $ownRecords  Today's mark of an operation on the caller's own records alone.
      * @param  bool  $eachRecord  Today's mark of an operation whose own code asks each record.
      * @param  ?list<VisibilityClass>  $namingPerson  Today's mark of an operation about its path's person.
      */
-    public static function preview(string $operationId, bool $ownRecords = false, bool $eachRecord = false, ?array $namingPerson = null): string
-    {
-        return PermissionRoute::declare(PermissionRoute::PREVIEW, [PermissionRoute::OPERATION => [$operationId]],
-            ownRecords: $ownRecords, eachRecord: $eachRecord, namingPerson: $namingPerson)->middleware();
+    public static function preview(
+        string $operationId,
+        ?array $alsoFor = null,
+        ?array $alsoForEach = null,
+        bool $inGoodStanding = false,
+        bool $ownRecords = false,
+        bool $eachRecord = false,
+        ?array $namingPerson = null,
+    ): string {
+        return PermissionRoute::declare(PermissionRoute::PREVIEW, [PermissionRoute::OPERATION => [$operationId]], alsoFor: $alsoFor, alsoForEach: $alsoForEach,
+            inGoodStanding: $inGoodStanding, ownRecords: $ownRecords, eachRecord: $eachRecord, namingPerson: $namingPerson)->middleware();
     }
 
     /**

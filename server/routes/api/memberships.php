@@ -204,7 +204,7 @@ Route::post('/memberships/{membershipId}/reactivate', [ReactivateMembership::cla
 // permissionMissing to a caller who may not change another person's membership. A change waiting is removed
 // by whoever may ask for one. Another adult on the account reaches none of it, and is answered not found (PRM-15).
 Route::post('/memberships/{membershipId}/planChanges/preview', [PreviewMembershipPlanChange::class, '__invoke'])->middleware([
-    CheckPermission::byPath(resource: 'membershipPlanChange', alsoFor: [Relationship::Own, Relationship::Payer], namingPerson: []), AlsoAsks::using('members.membership.create', 'money.invoice.pay', 'money.refundOrder.create'),
+    CheckPermission::preview('changeMembershipPlan', alsoFor: [Relationship::Own, Relationship::Payer], namingPerson: []), AlsoAsks::using('members.membership.create', 'money.invoice.pay', 'money.refundOrder.create'),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -257,7 +257,7 @@ Route::delete('/memberships/{membershipId}/people/{personId}', [RemoveMembership
     RequireIfMatch::none(NoIfMatch::SetMember),
 ]);
 Route::post('/memberships/{membershipId}/people/{personId}/sendSetUpLink', [SendMembershipPersonSetUpLink::class, '__invoke'])->middleware([
-    CheckPermission::byPath(resource: 'membershipPerson', alsoFor: [Relationship::Payer]),
+    CheckPermission::byPath(resource: 'membershipPerson', action: 'create', alsoFor: [Relationship::Payer]),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::RecentForOthers),
     CheckScope::using(TokenScope::Everything),

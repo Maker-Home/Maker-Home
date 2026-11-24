@@ -72,9 +72,19 @@ Route::delete('/broadcasts/{broadcastId}', [RemoveBroadcast::class, '__invoke'])
     DeclareRefusals::using(RefusalCode::AlreadySent, RefusalCode::BroadcastOfAnnouncement),
     RequireIfMatch::of('broadcastId'),
 ]);
-Route::post('/broadcasts/{broadcastId}/preview', [PreviewBroadcast::class, '__invoke'])->middleware([...$write, RequireIfMatch::none(NoIfMatch::SafeToRepeat)]);
+// A preview and a test are open to whoever may change the broadcast.
+Route::post('/broadcasts/{broadcastId}/preview', [PreviewBroadcast::class, '__invoke'])->middleware([
+    CheckPermission::preview('changeBroadcast'),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+    RequireIfMatch::none(NoIfMatch::SafeToRepeat),
+]);
 Route::post('/broadcasts/{broadcastId}/sendTest', [SendBroadcastTest::class, '__invoke'])->middleware([
-    ...$write, AlsoAsks::using('messages.broadcast.send'),
+    CheckPermission::byPath(action: 'edit'), AlsoAsks::using('messages.broadcast.send'),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
     KeepIdempotency::class,
     DeclareRefusals::using(RefusalCode::NoWorkingChannel, RefusalCode::Unavailable, RefusalCode::UnknownReference),
     AnswerStatus::using(202),

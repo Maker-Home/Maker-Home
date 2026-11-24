@@ -40,7 +40,7 @@ Route::put('/eventPublishers/{publisherId}/defaults', [SetEventPublisherDefaults
     RequireIfMatch::of('publisherId'),
 ]);
 Route::post('/events/{eventId}/listings/{publisherId}/markPosted', [MarkEventListingPosted::class, '__invoke'])->middleware([
-    CheckPermission::byPath(resource: 'event'),
+    CheckPermission::byPath(resource: 'event', action: 'edit'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything, TokenScope::EventsChange),

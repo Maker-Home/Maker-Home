@@ -190,7 +190,7 @@ Route::get('/people/{personId}/requirements', [ListPersonRequirements::class, '_
     DeclareRefusals::using(RefusalCode::UnknownReference),
 ]);
 Route::post('/people/{personId}/sendEmailConfirmationLink', [SendEmailConfirmationLink::class, '__invoke'])->middleware([
-    CheckPermission::byPath(alsoFor: [Relationship::Guardian, Relationship::Own], namingPerson: []),
+    CheckPermission::byPath(action: 'edit', alsoFor: [Relationship::Guardian, Relationship::Own], namingPerson: []),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),

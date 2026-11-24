@@ -103,7 +103,7 @@ Route::post('/recoveryCases/{recoveryCaseId}/release', [ReleaseRecoveryCase::cla
     RequireIfMatch::of('recoveryCaseId'),
 ]);
 Route::post('/recoveryCases/{recoveryCaseId}/sendReminder', [SendRecoveryCaseReminder::class, '__invoke'])->middleware([
-    CheckPermission::byPath(),
+    CheckPermission::byPath(action: 'edit'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
