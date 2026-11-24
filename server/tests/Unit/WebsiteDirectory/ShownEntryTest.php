@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\WebsiteDirectory;
 
+use App\Enums\People\ProfileFieldType;
 use App\Models\People\Person;
 use App\Support\WebsiteDirectory\ListingChoices;
 use App\Support\WebsiteDirectory\ShownEntry;
@@ -20,7 +21,7 @@ final class ShownEntryTest extends TestCase
     {
         $person = new Person;
         $person->display_name = 'Sample Person';
-        $entry = new ShownEntry($person, false, [new ShownField('skills', 'Skills', 'Laser cutting, Welding')]);
+        $entry = new ShownEntry($person, false, [new ShownField('skills', 'Skills', ProfileFieldType::Text, 'Laser cutting, Welding')]);
 
         $this->assertTrue($entry->matches([]));
         $this->assertTrue($entry->matches(['sample', 'WELD']));

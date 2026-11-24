@@ -46,7 +46,7 @@ final readonly class PersonProfileFields implements PersonRecordAnswer
     {
         $lists = ['name' => [], 'profile' => [], 'admin' => []];
         foreach ($values as [$field, $value]) {
-            $lists[$field->visibility->value][] = new ProfileFieldValue($field->key, $field->name, $value->value);
+            $lists[$field->visibility->value][] = ProfileFieldValue::of($field, $value);
         }
 
         return new self($person->publicId(), $lists[ProfileFieldVisibility::Name->value], $lists[ProfileFieldVisibility::Profile->value], $lists[ProfileFieldVisibility::Admin->value]);

@@ -322,7 +322,7 @@ final readonly class PeopleSamples implements SampleChapter
             $this->changeNotices($person);
         }
         if ($sample->listed) {
-            $this->list($sample, $person);
+            $this->list($context, $sample, $person);
         }
         // Kept where a store of files is in use, as the photo a person gives is; left out where none is.
         if ($sample->privatePhoto) {
@@ -405,18 +405,20 @@ final readonly class PeopleSamples implements SampleChapter
     }
 
     /**
-     * Put a member in the website directory, with a value of each profile field shown, and a photo where they
-     * have one.
+     * Put a member in the website directory, with a value of each profile field in its type's form, each of
+     * those offered there shown, and a photo where they have one.
      *
+     * @param  SampleContext  $context  The load.
      * @param  SamplePerson  $sample  The person.
      * @param  Person  $person  Their record.
      */
-    private function list(SamplePerson $sample, Person $person): void
+    private function list(SampleContext $context, SamplePerson $sample, Person $person): void
     {
         $values = [];
-        foreach (SampleSetWords::PROFILE_VALUES as $key => $choices) {
-            if ($this->fields->find($key) !== null) {
-                $values[] = new ProfileFieldValueToSet($key, $choices[$sample->number % count($choices)]);
+        foreach (SampleSetWords::PROFILE_FIELDS as $key => [, $type, , , $choices]) {
+            $value = self::profileValue($context, $sample, $key, $type, $choices);
+            if ($value !== null && $this->fields->find($key) !== null) {
+                $values[] = new ProfileFieldValueToSet($key, $value);
             }
         }
         self::accepted($this->fields->set($person, $values, VisibilityClass::cases()));
@@ -427,9 +429,37 @@ final readonly class PeopleSamples implements SampleChapter
             $picture->rewind();
             $photo = $this->photos->put($person, $picture) instanceof StoredFile;
         }
-        $shown = array_values(array_map(static fn (ProfileFieldValueToSet $value): string => $value->fieldKey, array_filter($values, static fn (ProfileFieldValueToSet $value): bool => SampleSetWords::PROFILE_FIELDS[$value->fieldKey][2] === true)));
+        $shown = array_values(array_map(static fn (ProfileFieldValueToSet $value): string => $value->fieldKey, array_filter($values, static fn (ProfileFieldValueToSet $value): bool => SampleSetWords::PROFILE_FIELDS[$value->fieldKey][3] === true)));
         sort($shown);
         self::accepted($this->websiteDirectory->choose($person, new ListingChoices(true, $photo, false, $shown)));
+    }
+
+    /**
+     * A sample member's value of one profile field, in its type's form, in turn by the member's number: one
+     * or two interests, one way they heard of the space, a day some months before the samples' day, and the
+     * values listed for the others; null for a field with none listed.
+     *
+     * @param  SampleContext  $context  The load.
+     * @param  SamplePerson  $sample  The member.
+     * @param  string  $key  The field's key.
+     * @param  string  $type  The field's type.
+     * @param  ?list<string>  $choices  The field's choices, for a type that has them.
+     * @return string|int|float|bool|list<string>|null
+     */
+    private static function profileValue(SampleContext $context, SamplePerson $sample, string $key, string $type, ?array $choices): string|int|float|bool|array|null
+    {
+        $number = $sample->number;
+        if ($type === 'date') {
+            return CarbonImmutable::parse($context->today(), $context->zone)->subMonthsNoOverflow(2 + $number % 10)->toDateString();
+        }
+        if ($choices !== null) {
+            $first = $choices[$number % count($choices)];
+
+            return $type === 'choice' ? $first : ($number % 2 === 0 ? [$first, $choices[($number + 3) % count($choices)]] : [$first]);
+        }
+        $listed = SampleSetWords::PROFILE_VALUES[$key] ?? null;
+
+        return $listed === null ? null : $listed[$number % count($listed)];
     }
 
     /**

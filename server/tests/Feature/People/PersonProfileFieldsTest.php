@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\People;
 
 use App\Enums\Catalogue\Permission;
+use App\Enums\People\ProfileFieldType;
 use App\Enums\People\ProfileFieldVisibility;
 use App\Models\People\ProfileFieldValue;
 use Illuminate\Support\Facades\DB;
@@ -30,7 +31,7 @@ final class PersonProfileFieldsTest extends PersonProfileTestCase
 
         $this->assertArrayNotHasKey('adminFields', (array) $set->json(), 'A person does not see the class admins keep for their own work.');
         $set->assertJsonPath('nameFields.0.value', 'they')->assertJsonPath('profileFields.0.value', 'Welding');
-        $this->assertSame(['fieldKey', 'name', 'value'], array_keys((array) $set->json('profileFields.0')), 'Whether a value is marked for the directory is the person\'s listing\'s to say, and no one else\'s.');
+        $this->assertSame(['fieldKey', 'name', 'type', 'value'], array_keys((array) $set->json('profileFields.0')), 'Whether a value is marked for the directory is the person\'s listing\'s to say, and no one else\'s.');
         $value = $this->stored(ProfileFieldValue::class)->where('person_id', $person->id)->where('profile_field_id', $skills->id)->sole();
         $this->assertSame(['actor_person_id' => $person->public_id, 'operation_id' => 'setPersonProfileFields'], ApiTestCase::withoutTags((array) DB::table('audit_entries')->where('record_type', 'profileFieldValue')->where('record_public_id', $value->public_id)->select('actor_person_id', 'operation_id')->sole()));
 
@@ -142,5 +143,87 @@ final class PersonProfileFieldsTest extends PersonProfileTestCase
         $this->assertSame($person->public_id, $row['id']);
         $this->assertSame([], array_values(array_intersect(array_keys($row), ['nameFields', 'profileFields', 'adminFields'])), 'A row leaves out the fields its person\'s read alone gives.');
         $this->callOperation('GET', '/api/v1/people/'.$person->public_id, headers: $as)->assertStatus(200)->assertJsonPath('nameFields.0.value', 'they');
+    }
+
+    public function test_a_value_of_each_type_is_taken_stored_and_answered_in_its_types_form(): void
+    {
+        [$person, $as] = $this->signedIn();
+        $fields = [
+            'text' => [$this->field(), '  Welding  ', 'Welding'],
+            'whole number' => [$this->field(type: ProfileFieldType::Number), 12.0, 12],
+            'decimal' => [$this->field(type: ProfileFieldType::Number), -3.5, -3.5],
+            'date' => [$this->field(type: ProfileFieldType::Date), '2000-02-29', '2000-02-29'],
+            'yes or no' => [$this->field(type: ProfileFieldType::Boolean), false, false],
+            'choice' => [$this->field(type: ProfileFieldType::Choice, choices: ['Wood shop', 'Metal shop']), 'Metal shop', 'Metal shop'],
+            'several choices' => [$this->field(type: ProfileFieldType::MultipleChoice, choices: ['Wood shop', 'Metal shop', 'CNC']), ['CNC', 'Wood shop'], ['CNC', 'Wood shop']],
+        ];
+        $sent = array_values(array_map(static fn (array $field): array => ['fieldKey' => $field[0]->key, 'value' => $field[1]], $fields));
+
+        $this->callOperation('PUT', $this->personPath($person, 'profileFields'), ['values' => $sent], $this->withTagOf('/api/v1/people/'.$person->public_id, $as))->assertStatus(200);
+
+        $read = $this->callOperation('GET', '/api/v1/people/'.$person->public_id, headers: $as)->assertStatus(200);
+        $answered = array_column((array) $read->json('profileFields'), null, 'fieldKey');
+        foreach ($fields as $what => [$field, , $expected]) {
+            $this->assertSame($expected, $answered[$field->key]['value'] ?? 'missing', "A {$what} is answered in its type's form.");
+            $this->assertSame($field->type->value, $answered[$field->key]['type'], "A {$what} is answered with its field's type.");
+            $this->assertSame($expected, $this->stored(ProfileFieldValue::class)->where('person_id', $person->id)->where('profile_field_id', $field->id)->sole()->value, "A {$what} is stored in its type's form.");
+        }
+    }
+
+    public function test_a_value_that_does_not_fit_its_type_is_refused_in_its_types_words_by_its_place_and_nothing_is_set(): void
+    {
+        [$person, $as] = $this->signedIn();
+        $kept = $this->field();
+        $misfits = [
+            [$this->field(), ['', [], 12, "Two\nlines", str_repeat('x', 1001)], 'Enter one line of text, up to 1,000 characters.'],
+            [$this->field(type: ProfileFieldType::Number), ['', [], '12', true, 1234567890, 1.23456], 'Enter a number, such as 12 or 3.5.'],
+            [$this->field(type: ProfileFieldType::Date), ['', [], 20000101, '2001-02-29', '1/2/2000'], 'Enter a date.'],
+            [$this->field(type: ProfileFieldType::Boolean), ['', [], 'true', 1], 'Choose Yes or No.'],
+            [$this->field(type: ProfileFieldType::Choice, choices: ['Wood shop']), ['', [], ['Wood shop'], 'Metal shop'], 'Choose one of the choices offered.'],
+            [$this->field(type: ProfileFieldType::MultipleChoice, choices: ['Wood shop', 'CNC']), ['', [], 'Wood shop', ['Wood shop', 'Wood shop'], ['Metal shop'], [1], ['a' => 'Wood shop']], 'Choose only from the choices offered.'],
+        ];
+
+        // Each call sends the next misfit of every type at once, after a value that fits.
+        for ($round = 0; $round < 7; $round++) {
+            $values = [['fieldKey' => $kept->key, 'value' => 'Kept out']];
+            $expected = [];
+            foreach ($misfits as [$field, $sent, $words]) {
+                if (array_key_exists($round, $sent)) {
+                    $expected['values.'.count($values).'.value'] = $words;
+                    $values[] = ['fieldKey' => $field->key, 'value' => $sent[$round]];
+                }
+            }
+            $this->callOperation('PUT', $this->personPath($person, 'profileFields'), ['values' => $values], $this->withTagOf('/api/v1/people/'.$person->public_id, $as))
+                ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonPath('error.fields', $expected);
+        }
+
+        $this->assertSame(0, $this->stored(ProfileFieldValue::class)->where('person_id', $person->id)->count(), 'Nothing of a refused call is set.');
+    }
+
+    public function test_a_choice_taken_off_stays_answered_and_is_taken_back_unchanged_while_another_not_offered_is_refused(): void
+    {
+        [$person, $as] = $this->signedIn();
+        [, $manager] = $this->signedIn([Permission::MembersProfileFieldManage]);
+        $shop = $this->field(type: ProfileFieldType::Choice, choices: ['Wood shop', 'Metal shop']);
+        $shops = $this->field(type: ProfileFieldType::MultipleChoice, choices: ['Wood shop', 'Metal shop', 'CNC']);
+        $this->setValue($person, $shop, 'Wood shop');
+        $this->setValue($person, $shops, ['Wood shop', 'CNC']);
+        foreach ([$shop, $shops] as $field) {
+            $this->callOperation('PATCH', "/api/v1/profileFields/{$field->key}", ['choices' => ['Metal shop', 'Laser cutting']], $this->withRowTagOf('/api/v1/profileFields', 'key', $field->key, $manager))->assertStatus(200);
+        }
+        $path = $this->personPath($person, 'profileFields');
+
+        $read = $this->callOperation('GET', '/api/v1/people/'.$person->public_id, headers: $as)->assertStatus(200);
+        $answered = array_column((array) $read->json('profileFields'), 'value', 'fieldKey');
+        $this->assertSame(['Wood shop', ['Wood shop', 'CNC']], [$answered[$shop->key], $answered[$shops->key]]);
+        $this->callOperation('PUT', $path, ['values' => [['fieldKey' => $shop->key, 'value' => 'Wood shop'], ['fieldKey' => $shops->key, 'value' => ['CNC', 'Laser cutting', 'Wood shop']]]], $this->withTagOf('/api/v1/people/'.$person->public_id, $as))->assertStatus(200);
+        $this->callOperation('PUT', $path, ['values' => [['fieldKey' => $shops->key, 'value' => ['Metal shop', 'Sewing']]]], $this->withTagOf('/api/v1/people/'.$person->public_id, $as))
+            ->assertStatus(400)->assertJsonPath('error.fields', ['values.0.value' => 'Choose only from the choices offered.']);
+        $this->callOperation('PUT', $path, ['values' => [['fieldKey' => $shop->key, 'value' => 'Metal shop']]], $this->withTagOf('/api/v1/people/'.$person->public_id, $as))->assertStatus(200);
+        $this->callOperation('PUT', $path, ['values' => [['fieldKey' => $shop->key, 'value' => 'Wood shop']]], $this->withTagOf('/api/v1/people/'.$person->public_id, $as))
+            ->assertStatus(400)->assertJsonPath('error.fields', ['values.0.value' => 'Choose one of the choices offered.']);
+
+        $stored = $this->stored(ProfileFieldValue::class)->where('person_id', $person->id)->get()->keyBy('profile_field_id');
+        $this->assertSame(['Metal shop', ['CNC', 'Laser cutting', 'Wood shop']], [$stored->get($shop->id)?->value, $stored->get($shops->id)?->value]);
     }
 }

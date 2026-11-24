@@ -7,6 +7,7 @@ namespace Tests\Feature\People;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Integrations\PluginState;
+use App\Enums\People\ProfileFieldType;
 use App\Enums\People\ProfileFieldVisibility;
 use App\Http\Requests\People\ChangeProfileFieldRequest;
 use App\Http\Requests\People\CreateProfileFieldRequest;
@@ -118,10 +119,12 @@ abstract class PersonProfileTestCase extends MembershipsTestCase
      *
      * @param  ProfileFieldVisibility  $visibility  Who sees a value of it.
      * @param  bool  $inWebsiteDirectory  Whether a member may show a value of it in the website directory.
+     * @param  ProfileFieldType  $type  Its type.
+     * @param  ?list<string>  $choices  Its choices, for a type that has them.
      */
-    protected function field(ProfileFieldVisibility $visibility = ProfileFieldVisibility::Profile, bool $inWebsiteDirectory = true): ProfileField
+    protected function field(ProfileFieldVisibility $visibility = ProfileFieldVisibility::Profile, bool $inWebsiteDirectory = true, ProfileFieldType $type = ProfileFieldType::Text, ?array $choices = null): ProfileField
     {
-        $made = $this->fields->create(new NewProfileField('field'.bin2hex(random_bytes(5)), 'A sample field', $visibility, $inWebsiteDirectory));
+        $made = $this->fields->create(new NewProfileField('field'.bin2hex(random_bytes(5)), 'A sample field', $visibility, $inWebsiteDirectory, $type, $choices));
         $this->assertInstanceOf(ProfileField::class, $made);
 
         return $made;
@@ -132,9 +135,9 @@ abstract class PersonProfileTestCase extends MembershipsTestCase
      *
      * @param  Person  $person  The person.
      * @param  ProfileField  $field  The field.
-     * @param  ?string  $value  The value; null clears it.
+     * @param  string|int|float|bool|list<string>|null  $value  The value in its type's form; null clears it.
      */
-    protected function setValue(Person $person, ProfileField $field, ?string $value): void
+    protected function setValue(Person $person, ProfileField $field, string|int|float|bool|array|null $value): void
     {
         $set = $this->fields->set($person, [new ProfileFieldValueToSet($field->key, $value)], [$field->visibility->visibilityClass()]);
         $this->assertTrue($set);

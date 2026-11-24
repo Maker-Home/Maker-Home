@@ -17,11 +17,13 @@ final readonly class ChangeProfileFieldRequest
      * @param  string|Omitted  $name  Its name, as a person reads it.
      * @param  ProfileFieldVisibility|Omitted  $visibility  Who sees a person's value of it from now on, the values set before included. A class wider than the field's is refused while it has values; a narrower one is taken.
      * @param  bool|Omitted  $inWebsiteDirectory  Whether a member may show their value in the website directory. A field that is, or would be, one only admins see is refused as malformed naming this field while it is offered there.
+     * @param  list<string>|Omitted  $choices  Its whole list of choices as it will stand, in the order people see them, with the rules of making a field: for a field of type choice or multipleChoice alone, and refused for the others. A choice taken off or reworded stays on each person who has it.
      */
     public function __construct(
         public string|Omitted $name = Omitted::Field,
         public ProfileFieldVisibility|Omitted $visibility = Omitted::Field,
         public bool|Omitted $inWebsiteDirectory = Omitted::Field,
+        public array|Omitted $choices = Omitted::Field,
     ) {}
 
     /**
@@ -37,6 +39,7 @@ final readonly class ChangeProfileFieldRequest
             name: array_key_exists('name', $data) ? (Decode::asString($data['name'])) : Omitted::Field,
             visibility: array_key_exists('visibility', $data) ? (Decode::case(ProfileFieldVisibility::class, Decode::asString($data['visibility']))) : Omitted::Field,
             inWebsiteDirectory: array_key_exists('inWebsiteDirectory', $data) ? (Decode::asBool($data['inWebsiteDirectory'])) : Omitted::Field,
+            choices: array_key_exists('choices', $data) ? (array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList($data['choices']))) : Omitted::Field,
         );
     }
 
@@ -56,6 +59,9 @@ final readonly class ChangeProfileFieldRequest
         }
         if ($this->inWebsiteDirectory !== Omitted::Field) {
             $fields['inWebsiteDirectory'] = $this->inWebsiteDirectory;
+        }
+        if ($this->choices !== Omitted::Field) {
+            $fields['choices'] = $this->choices;
         }
 
         return $fields;

@@ -321,7 +321,7 @@ final readonly class Person implements PersonRecordSight, RowAnswer
         foreach ($whole === null ? [] : $whole->profileValues as [$field, $value]) {
             // A value of a class not seen is given only where a course the caller teaches the person in lists its field.
             if ($whole !== null && $whole->givesValueOf($field)) {
-                $values[$field->visibility->value][] = new ProfileFieldValue($field->key, $field->name, $value->value);
+                $values[$field->visibility->value][] = ProfileFieldValue::of($field, $value);
             }
         }
         $this->nameFields = $whole?->givesValuesOf(ProfileFieldVisibility::Name) === true ? $values[ProfileFieldVisibility::Name->value] : null;

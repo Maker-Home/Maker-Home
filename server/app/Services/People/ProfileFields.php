@@ -17,6 +17,7 @@ use App\Support\Api\PageRequest;
 use App\Support\Api\StandardRefusals;
 use App\Support\People\NewProfileField;
 use App\Support\People\ProfileFieldChange;
+use App\Support\People\ProfileFieldValueCheck;
 use App\Support\People\ProfileFieldValueToSet;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
@@ -37,9 +38,29 @@ use Illuminate\Database\Eloquent\Model;
  * directory. A caller sets only the values of fields
  * whose class they see of the person, so a member never writes a value they cannot read back; the whole
  * set is refused when one value is, and nothing of it is written.
+ *
+ * A field's type is chosen when it is made and never changes; a field of a type that chooses from a list
+ * has its choices, which may be changed whole. Every value set is held to its field's type here, by
+ * {@see ProfileFieldValueCheck}, and nowhere else. A choice taken off the list stays on each person who has
+ * it, and is taken when sent back unchanged.
  */
 final readonly class ProfileFields
 {
+    /** The refusal of a field only admins see that would be offered in the website directory. */
+    public const string ADMIN_FIELD_IN_WEBSITE_DIRECTORY = 'You can\'t show a field only admins see in the website directory.';
+
+    /** The refusal of a key that is taken. */
+    public const string KEY_TAKEN = 'You can\'t use this key. A field has it already, or had it before it was deleted.';
+
+    /** The most choices a field has. */
+    public const int CHOICES_MAX = 100;
+
+    /** The most characters a choice has. */
+    public const int CHOICE_LENGTH_MAX = 100;
+
+    /** The column a page of fields counts each field's values in. */
+    private const string VALUE_COUNT = 'value_count';
+
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction every change runs in. Its default connection is asked at each call.
      * @param  CursorPager  $pager  Pages the list.
@@ -60,22 +81,35 @@ final readonly class ProfileFields
      *
      * @param  NewProfileField  $field  Its facts.
      * @return ProfileField|Refusal A refusal with code `malformed` naming `key` for a key taken already, by
-     *                              a field in use or retired, and naming `inWebsiteDirectory` for a field of the
-     *                              admins' class offered in the website directory.
+     *                              a field in use or retired, naming `inWebsiteDirectory` for a field of the
+     *                              admins' class offered in the website directory, and naming `choices`, or
+     *                              the one choice at fault, for choices missing, refused or not fit.
      */
     public function create(NewProfileField $field): ProfileField|Refusal
     {
         if ($field->inWebsiteDirectory && ! $field->visibility->mayBeShownInWebsiteDirectory()) {
             return self::adminFieldInWebsiteDirectory();
         }
+        if (! $field->type->hasChoices() && $field->choices !== null) {
+            return StandardRefusals::malformed(['choices' => 'Only Single choice and Multiple choice fields have choices.']);
+        }
+        if ($field->type->hasChoices() && $field->choices === null) {
+            return StandardRefusals::malformed(['choices' => 'A Single choice or Multiple choice field needs its choices.']);
+        }
+        $choices = $field->choices === null ? null : self::choices($field->choices);
+        if ($choices instanceof Refusal) {
+            return $choices;
+        }
 
-        return $this->connections->connection()->transaction(function () use ($field): ProfileField|Refusal {
+        return $this->connections->connection()->transaction(function () use ($field, $choices): ProfileField|Refusal {
             if (ProfileField::query()->where('key', $field->key)->exists()) {
-                return StandardRefusals::malformed(['key' => 'A field has this key already, or had it before it was deleted.']);
+                return StandardRefusals::malformed(['key' => self::KEY_TAKEN]);
             }
             $record = new ProfileField([
                 'key' => $field->key,
                 'name' => $field->name,
+                'type' => $field->type,
+                'choices' => $choices,
                 'visibility' => $field->visibility,
                 'in_website_directory' => $field->inWebsiteDirectory,
                 'retired_at' => null,
@@ -87,15 +121,17 @@ final readonly class ProfileFields
     }
 
     /**
-     * Change a field's name, who sees a value of it and whether it is offered in the website directory: each sent,
-     * and nothing else. A change that changes nothing writes nothing.
+     * Change a field's name, who sees a value of it, whether it is offered in the website directory and the
+     * choices of a field of a type that has them: each sent, and nothing else. A change that changes nothing
+     * writes nothing. No value held changes: a choice taken off or reworded stays on each person who has it.
      *
      * @param  ProfileField  $field  The field, in use; it is given the stored values after the change.
      * @param  ProfileFieldChange  $change  What changes.
      * @return ProfileField|Refusal A refusal with code `malformed` naming `inWebsiteDirectory` where the field
      *                              would be of the admins' class and offered in the website directory, and
      *                              naming `visibility` for a class wider than the field's while it has
-     *                              values; nothing changed.
+     *                              values, and naming `choices`, or the one choice at fault, for choices
+     *                              sent for a field of a type without them or not fit; nothing changed.
      */
     public function change(ProfileField $field, ProfileFieldChange $change): ProfileField|Refusal
     {
@@ -104,9 +140,19 @@ final readonly class ProfileFields
             if ($change->name !== null) {
                 $stored->name = $change->name;
             }
+            if ($change->choices !== null) {
+                if (! $stored->type->hasChoices()) {
+                    return StandardRefusals::malformed(['choices' => 'Only Single choice and Multiple choice fields have choices.']);
+                }
+                $choices = self::choices($change->choices);
+                if ($choices instanceof Refusal) {
+                    return $choices;
+                }
+                $stored->choices = $choices;
+            }
             if ($change->visibility !== null && $change->visibility->isWiderThan($stored->visibility)
                 && ProfileFieldValue::query()->where('profile_field_id', $stored->id)->exists()) {
-                return StandardRefusals::malformed(['visibility' => 'People have written values of this field for fewer readers. Delete it and make a new field to open it wider.']);
+                return StandardRefusals::malformed(['visibility' => 'You can\'t show this field to more people while people have values for it. Delete it and make a new field.']);
             }
             if ($change->visibility !== null) {
                 $stored->visibility = $change->visibility;
@@ -175,7 +221,8 @@ final readonly class ProfileFields
     }
 
     /**
-     * One page of the fields in use, by their keys.
+     * One page of the fields in use, by their keys, each with how many people have a value of it, counted in
+     * the page's own statement ({@see valueCount()}).
      *
      * @param  PageRequest  $page  The page asked for.
      * @param  bool  $withAdminFields  Whether the fields of the class admins keep for their own work are
@@ -185,12 +232,27 @@ final readonly class ProfileFields
     public function page(PageRequest $page, bool $withAdminFields): Page|Refusal
     {
         /** @var Builder<Model> $query The pager takes any model's query. */
-        $query = ProfileField::query()->whereNull('retired_at')
+        $query = ProfileField::query()->select('profile_fields.*')
+            ->selectSub(ProfileFieldValue::query()->selectRaw('count(*)')->whereColumn('profile_field_values.profile_field_id', 'profile_fields.id'), self::VALUE_COUNT)
+            ->whereNull('retired_at')
             ->when(! $withAdminFields, static fn (Builder $query): Builder => $query->where('visibility', '!=', ProfileFieldVisibility::Admin->value))
             ->orderBy('key');
 
         /** @var Page<ProfileField>|Refusal */
         return $this->pager->page($query, $page);
+    }
+
+    /**
+     * How many people have a value of a field: counted with the field where a page read it, and counted now
+     * otherwise. Derived, never stored.
+     *
+     * @param  ProfileField  $field  The field.
+     */
+    public function valueCount(ProfileField $field): int
+    {
+        $counted = $field->getAttributes()[self::VALUE_COUNT] ?? null;
+
+        return is_numeric($counted) ? (int) $counted : ProfileFieldValue::query()->where('profile_field_id', $field->id)->count();
     }
 
     /**
@@ -218,46 +280,52 @@ final readonly class ProfileFields
 
     /**
      * Set or clear some of a person's values, under a lock on the person, all of them or none: a value
-     * sent as text is set, one sent as null is cleared, and every other stays as it is. A value whose text
-     * changes keeps whether it is shown in the website directory; a value set anew is not shown until its person
-     * chooses it.
+     * sent is held to its field's type and set as {@see ProfileFieldValueCheck} stores it, one sent as null
+     * is cleared, and every other stays as it is. A value that changes keeps whether it is shown in the
+     * website directory; a value set anew is not shown until its person chooses it.
      *
      * @param  Person  $person  The person.
      * @param  list<ProfileFieldValueToSet>  $values  The values.
      * @param  list<VisibilityClass>  $seen  The classes of the person's fields the caller sees.
      * @param  list<string>  $listed  The keys of the fields the caller may set beyond those classes, as a course they teach the person in lists them (EVT-1).
+     * @param  string  $list  The name of the list the call sent the values in, which a refusal names each by its place in.
      * @return true|Refusal A refusal with code `malformed` naming, by its place in the list, each value of
-     *                      a field not in use, of a class the caller does not see, or named twice;
-     *                      `notFound` where the person was merged into another while the call waited
-     *                      for the lock (MEM-14).
+     *                      a field not in use, of a class the caller does not see, or named twice, and
+     *                      each value that does not fit its field's type; `notFound` where the person was
+     *                      merged into another while the call waited for the lock (MEM-14).
      */
-    public function set(Person $person, array $values, array $seen, array $listed = []): true|Refusal
+    public function set(Person $person, array $values, array $seen, array $listed = [], string $list = 'values'): true|Refusal
     {
-        return $this->connections->connection()->transaction(function () use ($person, $values, $seen, $listed): true|Refusal {
+        return $this->connections->connection()->transaction(function () use ($person, $values, $seen, $listed, $list): true|Refusal {
             if (! $this->standing->stands($person)) {
                 return StandardRefusals::notFound();
             }
             $fields = [];
+            $checked = [];
             $problems = [];
             $named = [];
             foreach ($values as $index => $value) {
                 $field = $this->find($value->fieldKey);
                 if (isset($named[$value->fieldKey])) {
-                    $problems["values.{$index}.fieldKey"] = 'This field is named twice.';
+                    $problems["{$list}.{$index}.fieldKey"] = 'This field is named twice.';
                 } elseif ($field === null) {
-                    $problems["values.{$index}.fieldKey"] = 'No field in use has this key.';
+                    $problems["{$list}.{$index}.fieldKey"] = 'No field in use has this key.';
                 } elseif (! in_array($field->visibility->visibilityClass(), $seen, true) && ! in_array($field->key, $listed, true)) {
-                    $problems["values.{$index}.fieldKey"] = 'This field is not one you may set for this person.';
+                    $problems["{$list}.{$index}.fieldKey"] = 'This field is not one you may set for this person.';
                 } else {
                     $fields[$index] = $field;
+                    $checked[$index] = ProfileFieldValueCheck::of($field, $value->value, $this->valueOf($person, $field)?->value);
+                    if ($checked[$index]->refusal !== null) {
+                        $problems["{$list}.{$index}.value"] = $checked[$index]->refusal;
+                    }
                 }
                 $named[$value->fieldKey] = true;
             }
             if ($problems !== []) {
                 return StandardRefusals::malformed($problems);
             }
-            foreach ($values as $index => $value) {
-                $this->write($person, $fields[$index], $value->value);
+            foreach ($fields as $index => $field) {
+                $this->write($person, $field, $checked[$index]->value);
             }
 
             return true;
@@ -280,22 +348,22 @@ final readonly class ProfileFields
      *
      * @param  Person  $person  The person, locked.
      * @param  ProfileField  $field  The field, in use.
-     * @param  ?string  $text  The text; null clears it.
+     * @param  string|int|float|bool|list<string>|null  $value  The value as it is stored, held to the field's type; null clears it.
      */
-    private function write(Person $person, ProfileField $field, ?string $text): void
+    private function write(Person $person, ProfileField $field, string|int|float|bool|array|null $value): void
     {
         $stored = ProfileFieldValue::query()->where('person_id', $person->id)->where('profile_field_id', $field->id)->first();
-        if ($text === null) {
+        if ($value === null) {
             $stored?->delete();
 
             return;
         }
         if ($stored === null) {
-            (new ProfileFieldValue(['profile_field_id' => $field->id, 'person_id' => $person->id, 'value' => $text, 'shown_in_website_directory' => false]))->save();
+            (new ProfileFieldValue(['profile_field_id' => $field->id, 'person_id' => $person->id, 'value' => $value, 'shown_in_website_directory' => false]))->save();
 
             return;
         }
-        $stored->value = $text;
+        $stored->value = $value;
         if ($stored->isDirty()) {
             $stored->save();
         }
@@ -306,6 +374,39 @@ final readonly class ProfileFields
      */
     private static function adminFieldInWebsiteDirectory(): Refusal
     {
-        return StandardRefusals::malformed(['inWebsiteDirectory' => 'A field only admins see is never shown in the website directory.']);
+        return StandardRefusals::malformed(['inWebsiteDirectory' => self::ADMIN_FIELD_IN_WEBSITE_DIRECTORY]);
+    }
+
+    /**
+     * A list of choices as it is stored: one to the most, each one line of one to the most characters with
+     * its ends trimmed and no control character, no two alike whatever their case, in the order sent.
+     *
+     * @param  list<string>  $sent  The choices sent.
+     * @return list<string>|Refusal The choices, trimmed; a refusal with code `malformed` naming `choices`,
+     *                              or the place of the one choice at fault.
+     */
+    private static function choices(array $sent): array|Refusal
+    {
+        $words = 'Enter 1 to '.self::CHOICES_MAX.' choices, each one line of up to '.self::CHOICE_LENGTH_MAX.' characters.';
+        if ($sent === [] || count($sent) > self::CHOICES_MAX) {
+            return StandardRefusals::malformed(['choices' => $words]);
+        }
+        $choices = [];
+        $seen = [];
+        foreach ($sent as $index => $choice) {
+            $text = trim($choice);
+            $length = mb_strlen($text);
+            if ($length < 1 || $length > self::CHOICE_LENGTH_MAX || preg_match('/\p{Cc}/u', $text) === 1) {
+                return StandardRefusals::malformed(["choices.{$index}" => $words]);
+            }
+            $folded = mb_strtolower($text);
+            if (isset($seen[$folded])) {
+                return StandardRefusals::malformed(["choices.{$index}" => 'You can\'t have the same choice twice.']);
+            }
+            $seen[$folded] = true;
+            $choices[] = $text;
+        }
+
+        return $choices;
     }
 }

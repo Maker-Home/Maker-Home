@@ -137,7 +137,7 @@ final readonly class ShowProfileForm
     {
         $values = [];
         foreach ([...($record->nameFields ?? []), ...($record->profileFields ?? [])] as $value) {
-            $values[$value->fieldKey] = $value->value;
+            $values[$value->fieldKey] = is_string($value->value) ? $value->value : '';
         }
 
         return $values;

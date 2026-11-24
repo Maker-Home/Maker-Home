@@ -65,7 +65,7 @@ final class PersonProfileCensusTest extends PersonProfileTestCase
         foreach ([ProfileFieldValue::class, PersonPhoto::class, WebsiteDirectoryListing::class] as $model) {
             $this->assertSame(0, $this->stored($model)->where('person_id', $merged->id)->count(), "{$model} still names the person merged.");
         }
-        $valueOf = fn (ProfileField $field): string => $this->stored(ProfileFieldValue::class)->where('person_id', $kept->id)->where('profile_field_id', $field->id)->sole()->value;
+        $valueOf = fn (ProfileField $field): string|int|float|bool|array => $this->stored(ProfileFieldValue::class)->where('person_id', $kept->id)->where('profile_field_id', $field->id)->sole()->value;
         $this->assertSame(['Kept words', 'Only the merged'], [$valueOf($shared), $valueOf($own)]);
         $this->assertSame(0, $this->stored(StoredFile::class)->where('purpose', PersonPhotos::PURPOSE)->where('owner_id', $mergedPhoto->id)->count(), 'The merged photo\'s file went with it.');
         $this->assertSame(strlen($keptPicture), $this->app->make(PersonPhotos::class)->fileOf($kept)?->size_bytes);

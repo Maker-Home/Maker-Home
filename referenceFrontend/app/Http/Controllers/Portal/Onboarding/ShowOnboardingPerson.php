@@ -704,7 +704,7 @@ final readonly class ShowOnboardingPerson
         }
         $definition = is_array($definitions) ? $definitions[$key] ?? null : null;
         $name = $value !== null ? $value->name : ($definition === null ? '' : $definition->name);
-        $shown = $value === null || $value->value === '' ? null : $value->value;
+        $shown = $value === null || ! is_string($value->value) || $value->value === '' ? null : $value->value;
 
         return $this->valueStep($token, $name, $shown, ['value' => $shown ?? ''], $permitted, $at, $faults);
     }

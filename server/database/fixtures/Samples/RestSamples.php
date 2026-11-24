@@ -11,6 +11,7 @@ use App\Enums\Items\ItemPriceTerm;
 use App\Enums\Items\ItemTakenBy;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Memberships\Standing;
+use App\Enums\People\ProfileFieldType;
 use App\Enums\People\ProfileFieldVisibility;
 use App\Enums\PeopleSets\PeopleSetKey;
 use App\Models\Items\Item;
@@ -459,14 +460,14 @@ final readonly class RestSamples implements SampleChapter
     }
 
     /**
-     * The organization's profile fields, each found by its key.
+     * The organization's profile fields, one of each type, each found by its key.
      */
     private function fieldsMade(): int
     {
         $made = 0;
-        foreach (SampleSetWords::PROFILE_FIELDS as $key => [$name, $visibility, $inWebsiteDirectory]) {
+        foreach (SampleSetWords::PROFILE_FIELDS as $key => [$name, $type, $visibility, $inWebsiteDirectory, $choices]) {
             if ($this->fields->find($key) === null) {
-                self::accepted($this->fields->create(new NewProfileField($key, $name, ProfileFieldVisibility::from($visibility), $inWebsiteDirectory)));
+                self::accepted($this->fields->create(new NewProfileField($key, $name, ProfileFieldVisibility::from($visibility), $inWebsiteDirectory, ProfileFieldType::from($type), $choices)));
                 $made++;
             }
         }

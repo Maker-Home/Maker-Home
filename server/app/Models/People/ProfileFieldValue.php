@@ -28,7 +28,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $public_id
  * @property int $profile_field_id
  * @property int $person_id Whose value it is.
- * @property string $value The text, as given.
+ * @property string|int|float|bool|list<string> $value The value in its field's type's JSON form: a string, a number, true or false, or a list of strings.
  * @property bool $shown_in_website_directory Whether the person chose to show it in the website directory.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
@@ -99,6 +99,7 @@ final class ProfileFieldValue extends Model implements AuditedRecord
         return [
             'profile_field_id' => 'integer',
             'person_id' => 'integer',
+            'value' => 'json',
             'shown_in_website_directory' => 'boolean',
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',

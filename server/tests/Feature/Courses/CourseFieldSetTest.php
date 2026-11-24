@@ -11,6 +11,7 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Certifications\GrantMethod;
 use App\Enums\Courses\InstructorEditableField;
 use App\Enums\Courses\RosterScope;
+use App\Enums\People\ProfileFieldType;
 use App\Enums\People\ProfileFieldVisibility;
 use App\Enums\Permissions\GivenWithin;
 use App\Models\Certifications\Certification;
@@ -70,6 +71,19 @@ final class CourseFieldSetTest extends CourseFieldsTestCase
             $this->assertNotSame([], $named, "{$operation} is audited.");
             $this->assertSame(array_fill(0, count($named), $course->public_id), $named, "Each change of {$operation} names the course.");
         }
+    }
+
+    public function test_a_value_that_does_not_fit_its_type_is_refused_by_its_place_in_the_course_fields_and_nothing_is_set(): void
+    {
+        $field = $this->profileField(type: ProfileFieldType::Number);
+        [$course, , $guide, $student] = $this->guided([self::item(InstructorEditableField::DateOfBirth), new EditableFieldItem(InstructorEditableField::ProfileField, $field->key)]);
+        $before = $this->stored(Person::class)->whereKey($student->id)->sole()->date_of_birth;
+
+        $this->setFields($student, $course, ['dateOfBirth' => '1990-04-05', 'profileFields' => [['fieldKey' => $field->key, 'value' => '12']]], $this->live($guide))
+            ->assertStatus(400)->assertJsonPath('error.fields', ['profileFields.0.value' => 'Enter a number, such as 12 or 3.5.']);
+
+        $this->assertSame($before, $this->stored(Person::class)->whereKey($student->id)->sole()->date_of_birth);
+        $this->assertSame(0, $this->stored(ProfileFieldValue::class)->where('person_id', $student->id)->count());
     }
 
     public function test_a_field_not_listed_a_person_not_their_student_a_course_not_theirs_and_their_own_record_are_refused(): void

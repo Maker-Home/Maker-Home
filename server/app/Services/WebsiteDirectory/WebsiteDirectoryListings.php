@@ -305,7 +305,7 @@ final readonly class WebsiteDirectoryListings
             }
             foreach ($values as $value) {
                 if ($value->profile_field_id === $field->id) {
-                    $shown[$value->person_id][] = new ShownField($field->key, $field->name, $value->value);
+                    $shown[$value->person_id][] = new ShownField($field->key, $field->name, $field->type, $value->value);
                 }
             }
         }

@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace Tests\Feature\People;
 
 use App\Enums\Catalogue\Permission;
+use App\Enums\People\ProfileFieldType;
 use App\Enums\People\ProfileFieldVisibility;
 use App\Models\People\ProfileField;
 use App\Models\People\ProfileFieldValue;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 
@@ -24,13 +26,14 @@ final class ProfileFieldOperationsTest extends PersonProfileTestCase
         [$admin, $as] = $this->signedIn([Permission::MembersProfileFieldManage]);
         $key = 'skills'.bin2hex(random_bytes(4));
         $headers = [...$as, 'Idempotency-Key' => 'field-'.$this->unknownId()->value];
-        $body = ['key' => $key, 'name' => 'Skills', 'visibility' => 'profile', 'inWebsiteDirectory' => true];
+        $body = ['key' => $key, 'name' => 'Skills', 'type' => 'text', 'visibility' => 'profile', 'inWebsiteDirectory' => true];
 
         $response = $this->callOperation('POST', '/api/v1/profileFields', $body, $headers)->assertStatus(201);
         $again = $this->callOperation('POST', '/api/v1/profileFields', $body, $headers)->assertStatus(201);
 
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
-        $this->assertSame(['key', 'etag', 'name', 'visibility', 'inWebsiteDirectory', 'createdAt', 'updatedAt'], array_keys((array) $response->json()));
+        $this->assertSame(['key', 'etag', 'name', 'type', 'choices', 'visibility', 'inWebsiteDirectory', 'valueCount', 'createdAt', 'updatedAt'], array_keys((array) $response->json()));
+        $this->assertSame(['text', null, 0], [$response->json('type'), $response->json('choices'), $response->json('valueCount')]);
         $this->assertSame($response->json(), $again->json(), 'A repeat is answered with the first answer.');
         $field = $this->stored(ProfileField::class)->where('key', $key)->sole();
         $entry = DB::table('audit_entries')->where('record_type', 'profileField')->where('record_public_id', $field->public_id)->sole();
@@ -46,12 +49,13 @@ final class ProfileFieldOperationsTest extends PersonProfileTestCase
         $send = fn (array $body): TestResponse => $this->callOperation('POST', '/api/v1/profileFields', $body, [...$as, 'Idempotency-Key' => 'field-'.$this->unknownId()->value]);
         $fresh = 'fresh'.bin2hex(random_bytes(4));
 
-        $this->callOperation('POST', '/api/v1/profileFields', ['key' => $fresh, 'name' => 'No key', 'visibility' => 'name'], $as)->assertStatus(400)->assertJsonPath('error.code', 'idempotencyKeyNeeded');
-        $send(['key' => $taken->key, 'name' => 'Again', 'visibility' => 'name'])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['key']]]);
-        $send(['key' => $retired->key, 'name' => 'Again', 'visibility' => 'name'])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['key']]]);
-        $send(['key' => $fresh, 'name' => 'Notes', 'visibility' => 'admin', 'inWebsiteDirectory' => true])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['inWebsiteDirectory']]]);
-        $send(['key' => $fresh, 'name' => 'Odd', 'visibility' => 'roles'])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['visibility']]]);
-        $send(['key' => $fresh, 'name' => 'Extra', 'visibility' => 'name', 'required' => true])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['required']]]);
+        $this->callOperation('POST', '/api/v1/profileFields', ['key' => $fresh, 'name' => 'No key', 'type' => 'text', 'visibility' => 'name'], $as)->assertStatus(400)->assertJsonPath('error.code', 'idempotencyKeyNeeded');
+        $send(['key' => $taken->key, 'name' => 'Again', 'type' => 'text', 'visibility' => 'name'])->assertStatus(400)->assertJsonPath('error.fields.key', 'You can\'t use this key. A field has it already, or had it before it was deleted.');
+        $send(['key' => $retired->key, 'name' => 'Again', 'type' => 'text', 'visibility' => 'name'])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['key']]]);
+        $send(['key' => $fresh, 'name' => 'Notes', 'type' => 'text', 'visibility' => 'admin', 'inWebsiteDirectory' => true])->assertStatus(400)->assertJsonPath('error.fields.inWebsiteDirectory', 'You can\'t show a field only admins see in the website directory.');
+        $send(['key' => $fresh, 'name' => 'Odd', 'type' => 'text', 'visibility' => 'roles'])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['visibility']]]);
+        $send(['key' => $fresh, 'name' => 'No type', 'visibility' => 'name'])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['type']]]);
+        $send(['key' => $fresh, 'name' => 'Extra', 'type' => 'text', 'visibility' => 'name', 'required' => true])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['required']]]);
 
         $this->assertSame(0, $this->stored(ProfileField::class)->where('key', $fresh)->count());
     }
@@ -110,7 +114,8 @@ final class ProfileFieldOperationsTest extends PersonProfileTestCase
         $this->setValue($person, $skills, 'Welding');
 
         foreach (['name', 'profile'] as $wider) {
-            $this->callOperation('PATCH', "/api/v1/profileFields/{$notes->key}", ['visibility' => $wider], $this->withRowTagOf('/api/v1/profileFields', 'key', $notes->key, $as))->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['visibility']]]);
+            $this->callOperation('PATCH', "/api/v1/profileFields/{$notes->key}", ['visibility' => $wider], $this->withRowTagOf('/api/v1/profileFields', 'key', $notes->key, $as))->assertStatus(400)
+                ->assertJsonPath('error.fields.visibility', 'You can\'t show this field to more people while people have values for it. Delete it and make a new field.');
         }
         $this->callOperation('PATCH', "/api/v1/profileFields/{$skills->key}", ['visibility' => 'name'], $this->withRowTagOf('/api/v1/profileFields', 'key', $skills->key, $as))->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['visibility']]]);
         $this->callOperation('PATCH', "/api/v1/profileFields/{$skills->key}", ['visibility' => 'admin', 'inWebsiteDirectory' => false], $this->withRowTagOf('/api/v1/profileFields', 'key', $skills->key, $as))->assertStatus(200)->assertJsonPath('visibility', 'admin');
@@ -161,7 +166,7 @@ final class ProfileFieldOperationsTest extends PersonProfileTestCase
     {
         $field = $this->field();
         [, $member] = $this->member();
-        $body = ['key' => 'memberMade', 'name' => 'No', 'visibility' => 'name'];
+        $body = ['key' => 'memberMade', 'name' => 'No', 'type' => 'text', 'visibility' => 'name'];
         $key = ['Idempotency-Key' => 'field-'.$this->unknownId()->value];
 
         $this->callOperation('POST', '/api/v1/profileFields', $body, [...$member, ...$key])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
@@ -174,22 +179,100 @@ final class ProfileFieldOperationsTest extends PersonProfileTestCase
         $this->assertSame(['A sample field', null], [$stored->name, $stored->retired_at]);
     }
 
+    public function test_a_choice_field_is_made_with_its_choices_checked_and_trimmed_and_another_type_takes_none(): void
+    {
+        [, $as] = $this->signedIn([Permission::MembersProfileFieldManage]);
+        $send = fn (array $body): TestResponse => $this->callOperation('POST', '/api/v1/profileFields', ['name' => 'Shops', 'visibility' => 'profile', ...$body], [...$as, 'Idempotency-Key' => 'field-'.$this->unknownId()->value]);
+        $key = static fn (): string => 'shops'.bin2hex(random_bytes(4));
+        $words = 'Enter 1 to 100 choices, each one line of up to 100 characters.';
+
+        $send(['key' => $key(), 'type' => 'choice'])->assertStatus(400)->assertJsonPath('error.fields.choices', 'A Single choice or Multiple choice field needs its choices.');
+        $send(['key' => $key(), 'type' => 'multipleChoice', 'choices' => []])->assertStatus(400)->assertJsonPath('error.fields.choices', $words);
+        $send(['key' => $key(), 'type' => 'choice', 'choices' => array_map(strval(...), range(1, 101))])->assertStatus(400)->assertJsonPath('error.fields.choices', $words);
+        $send(['key' => $key(), 'type' => 'choice', 'choices' => ['Wood', str_repeat('x', 101)]])->assertStatus(400)->assertJsonPath('error.fields', ['choices.1' => $words]);
+        $send(['key' => $key(), 'type' => 'choice', 'choices' => ['Wood', "Two\nlines"]])->assertStatus(400)->assertJsonPath('error.fields', ['choices.1' => $words]);
+        $send(['key' => $key(), 'type' => 'multipleChoice', 'choices' => ['Wood', 'Metal', 'WOOD ']])->assertStatus(400)->assertJsonPath('error.fields', ['choices.2' => 'You can\'t have the same choice twice.']);
+        $send(['key' => $key(), 'type' => 'number', 'choices' => ['One']])->assertStatus(400)->assertJsonPath('error.fields.choices', 'Only Single choice and Multiple choice fields have choices.');
+        $made = $send(['key' => $key(), 'type' => 'multipleChoice', 'choices' => [' Wood shop ', 'Metal shop']])->assertStatus(201);
+
+        $this->assertSame(['multipleChoice', ['Wood shop', 'Metal shop']], [$made->json('type'), $made->json('choices')]);
+        $this->assertSame(['Wood shop', 'Metal shop'], $this->stored(ProfileField::class)->where('key', $made->json('key'))->sole()->choices);
+    }
+
+    public function test_a_change_replaces_the_choices_whole_and_never_the_type_or_the_key(): void
+    {
+        [, $as] = $this->signedIn([Permission::MembersProfileFieldManage]);
+        $shops = $this->field(type: ProfileFieldType::Choice, choices: ['Wood shop', 'Metal shop']);
+        $text = $this->field();
+        $patch = fn (ProfileField $field, array $body): TestResponse => $this->callOperation('PATCH', "/api/v1/profileFields/{$field->key}", $body, $this->withRowTagOf('/api/v1/profileFields', 'key', $field->key, $as));
+
+        $patch($shops, ['choices' => ['Metal shop', 'Laser cutting']])->assertStatus(200)->assertJsonPath('choices', ['Metal shop', 'Laser cutting'])->assertJsonPath('type', 'choice');
+        $patch($shops, ['choices' => ['Wood', 'wood']])->assertStatus(400)->assertJsonPath('error.fields', ['choices.1' => 'You can\'t have the same choice twice.']);
+        $patch($text, ['choices' => ['One']])->assertStatus(400)->assertJsonPath('error.fields.choices', 'Only Single choice and Multiple choice fields have choices.');
+        $patch($shops, ['type' => 'text'])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['type']]]);
+        $patch($shops, ['key' => 'another'])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['key']]]);
+
+        $stored = $this->stored(ProfileField::class)->whereKey($shops->id)->sole();
+        $this->assertSame([ProfileFieldType::Choice, ['Metal shop', 'Laser cutting']], [$stored->type, $stored->choices]);
+        $this->assertNull($this->stored(ProfileField::class)->whereKey($text->id)->sole()->choices);
+    }
+
+    public function test_how_many_people_have_a_value_is_given_to_who_manages_the_fields_counted_in_the_pages_own_statement(): void
+    {
+        [, $manager] = $this->signedIn([Permission::MembersProfileFieldManage]);
+        [, $viewer] = $this->signedIn([Permission::MembersPersonView]);
+        $counted = $this->field(ProfileFieldVisibility::Admin, inWebsiteDirectory: false);
+        foreach ([$this->people->person(), $this->people->person()] as $person) {
+            $this->setValue($person, $counted, 'Counted');
+        }
+        foreach ([$this->field(), $this->field(), $this->field()] as $more) {
+            $this->setValue($this->people->person(), $more, 'Another');
+        }
+        $row = fn (array $as): array => (array) array_values(array_filter($this->listed($as, whole: true), static fn (array|string $item): bool => is_array($item) && $item['key'] === $counted->key))[0];
+
+        $this->assertSame(2, $row($manager)['valueCount']);
+        $this->assertArrayNotHasKey('valueCount', $row($viewer));
+        $this->callOperation('PATCH', "/api/v1/profileFields/{$counted->key}", ['name' => 'Renamed'], $this->withRowTagOf('/api/v1/profileFields', 'key', $counted->key, $manager))->assertStatus(200)->assertJsonPath('valueCount', 2);
+        $few = $this->statementsOf(fn (): TestResponse => $this->callOperation('GET', '/api/v1/profileFields?limit=2', headers: $manager)->assertStatus(200));
+        $more = $this->statementsOf(fn (): TestResponse => $this->callOperation('GET', '/api/v1/profileFields?limit=20', headers: $manager)->assertStatus(200));
+        $this->assertSame(26, $few, 'The statements of one page of fields.');
+        $this->assertSame($few, $more, 'The page counts its fields\' values in its own statement, however many fields and values it holds.');
+    }
+
     /**
      * The keys of every field listed to a caller, page by page.
      *
      * @param  array<string, string>  $as  The caller's headers; none for nobody.
-     * @return list<string>
+     * @param  bool  $whole  Whether each field is given whole, rather than its key.
+     * @return list<string>|list<array<string, mixed>>
      */
-    private function listed(array $as): array
+    private function listed(array $as, bool $whole = false): array
     {
-        $keys = [];
+        $listed = [];
         $cursor = null;
         do {
             $page = $this->callOperation('GET', '/api/v1/profileFields?limit=200'.($cursor === null ? '' : '&cursor='.$cursor), headers: $as)->assertStatus(200);
-            $keys = [...$keys, ...array_map(strval(...), array_column((array) $page->json('items'), 'key'))];
+            $items = array_values((array) $page->json('items'));
+            $listed = [...$listed, ...($whole ? $items : array_map(strval(...), array_column($items, 'key')))];
             $cursor = $page->json('nextCursor');
         } while (is_string($cursor));
 
-        return $keys;
+        return $listed;
+    }
+
+    /**
+     * How many statements a call sends to the database.
+     *
+     * @param  \Closure(): mixed  $call  The call.
+     */
+    private function statementsOf(\Closure $call): int
+    {
+        $count = 0;
+        DB::listen(static function (QueryExecuted $query) use (&$count): void {
+            $count++;
+        });
+        $call();
+
+        return $count;
     }
 }

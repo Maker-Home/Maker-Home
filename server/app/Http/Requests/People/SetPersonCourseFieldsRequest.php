@@ -9,6 +9,7 @@ use App\Http\Requests\Courses\CourseFields;
 use App\Support\Contract\Describes;
 use App\Support\Contract\MinimumFields;
 use App\Support\Contract\NamedInput;
+use App\Support\People\AnyProfileFieldValue;
 use App\Support\People\EmergencyContact;
 use App\Support\People\ProfileFieldValueToSet;
 
@@ -25,7 +26,7 @@ use App\Support\People\ProfileFieldValueToSet;
 #[Describes('Who to call in an emergency; null removes it.', field: 'emergencyContact')]
 #[Describes('Values of the organization\'s fields, each field named once and each one the course lists. A field named twice, or one not in use, is refused with malformed naming it, and nothing is set.', field: 'profileFields')]
 #[Describes('The key of a field in use.', field: 'profileFields.*.fieldKey')]
-#[Describes('The value as text; null clears it.', field: 'profileFields.*.value')]
+#[Describes('The value in its field\'s type\'s form, as setPersonProfileFields takes it; null clears it. A value that does not fit the field\'s type is refused as malformed naming it, and nothing is set.', field: 'profileFields.*.value')]
 final class SetPersonCourseFieldsRequest extends ApiRequest
 {
     use PersonFields;
@@ -34,7 +35,7 @@ final class SetPersonCourseFieldsRequest extends ApiRequest
     /**
      * The fields.
      *
-     * @return array<string, list<string>>
+     * @return array<string, list<mixed>>
      */
     #[\Override]
     public function rules(): array
@@ -51,7 +52,7 @@ final class SetPersonCourseFieldsRequest extends ApiRequest
             'profileFields' => ['sometimes', 'list', 'min:1', 'max:'.ProfileFieldRules::MOST_VALUES],
             'profileFields.*' => ['array'],
             'profileFields.*.fieldKey' => ['required', 'string', ProfileFieldRules::KEY_PATTERN],
-            'profileFields.*.value' => ['present', 'nullable', 'string', 'min:1', ProfileFieldRules::VALUE_MAX],
+            'profileFields.*.value' => ['present', new AnyProfileFieldValue],
         ];
     }
 
@@ -102,15 +103,30 @@ final class SetPersonCourseFieldsRequest extends ApiRequest
      */
     public function profileFieldValues(): array
     {
-        $sent = $this->validated('profileFields');
-        $values = [];
-        foreach (is_array($sent) ? $sent : [] as $value) {
-            if (is_array($value)) {
-                $text = $value['value'] ?? null;
-                $values[] = new ProfileFieldValueToSet((string) ($value['fieldKey'] ?? ''), is_string($text) ? $text : null);
-            }
-        }
+        return ProfileFieldRules::valuesToSet($this, 'profileFields');
+    }
 
-        return $values;
+    /**
+     * The values of the organization's fields are held to their types where they are set, so a blank
+     * string in one reaches that check as sent.
+     *
+     * @return list<string>
+     */
+    #[\Override]
+    protected function ownValues(): array
+    {
+        return ['profileFields'];
+    }
+
+    /**
+     * Whether an input key is one the rules declare; the items of a list sent as a value are the value's own.
+     *
+     * @param  string  $inputKey  The key, in dot form.
+     * @param  array<array-key, string>  $allowedKeys  The rules' keys.
+     */
+    #[\Override]
+    protected function isKnownField(string $inputKey, array $allowedKeys): bool
+    {
+        return ProfileFieldRules::isInsideValue($inputKey, 'profileFields') || parent::isKnownField($inputKey, $allowedKeys);
     }
 }

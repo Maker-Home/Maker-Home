@@ -1112,7 +1112,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
      */
     private static function profileField(string $key, string $name): array
     {
-        return ['key' => $key, 'etag' => '"r4d7533d3649fbad0b8bd13d119433cab"', 'name' => $name, 'visibility' => 'profile', 'inWebsiteDirectory' => false, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT];
+        return ['key' => $key, 'etag' => '"r4d7533d3649fbad0b8bd13d119433cab"', 'name' => $name, 'type' => 'text', 'choices' => null, 'visibility' => 'profile', 'inWebsiteDirectory' => false, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT];
     }
 
     /**

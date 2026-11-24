@@ -149,7 +149,7 @@ final readonly class ShowEditDetails
                 continue;
             }
             $held = array_values(array_filter($values, static fn (ProfileFieldValue $value): bool => $value->fieldKey === $field->key));
-            $drawn[] = ['field' => $field, 'value' => $held === [] ? '' : $held[0]->value];
+            $drawn[] = ['field' => $field, 'value' => $held === [] || ! is_string($held[0]->value) ? '' : $held[0]->value];
         }
 
         return $drawn;

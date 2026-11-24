@@ -10,6 +10,7 @@ use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Courses\InstructorEditableField;
 use App\Enums\Courses\RosterScope;
+use App\Enums\People\ProfileFieldType;
 use App\Enums\People\ProfileFieldVisibility;
 use App\Models\Courses\Course;
 use App\Models\Events\Event;
@@ -108,10 +109,11 @@ abstract class CourseFieldsTestCase extends StudentsTestCase
      * One of the organization's fields, made under a key of its own.
      *
      * @param  ProfileFieldVisibility  $visibility  Who sees its values.
+     * @param  ProfileFieldType  $type  Its type.
      */
-    protected function profileField(ProfileFieldVisibility $visibility = ProfileFieldVisibility::Profile): ProfileField
+    protected function profileField(ProfileFieldVisibility $visibility = ProfileFieldVisibility::Profile, ProfileFieldType $type = ProfileFieldType::Text): ProfileField
     {
-        $made = $this->app->make(ProfileFields::class)->create(new NewProfileField('field'.bin2hex(random_bytes(5)), 'A sample field', $visibility, false));
+        $made = $this->app->make(ProfileFields::class)->create(new NewProfileField('field'.bin2hex(random_bytes(5)), 'A sample field', $visibility, false, $type));
         $this->assertInstanceOf(ProfileField::class, $made);
 
         return $made;

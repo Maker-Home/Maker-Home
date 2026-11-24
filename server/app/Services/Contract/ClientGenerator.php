@@ -301,6 +301,27 @@ final class ClientGenerator
     }
 
     /**
+     * Whether the alternatives of a `oneOf` are more than a schema or null: each a plain type or a list of
+     * text, with null among them, as a value whose form is the type of the field it is for.
+     *
+     * @param  array<mixed>  $alternatives  The alternatives.
+     */
+    private static function isPlainOrTextList(array $alternatives): bool
+    {
+        if (count($alternatives) < 3 || ! in_array(['type' => 'null'], $alternatives, true)) {
+            return false;
+        }
+        foreach ($alternatives as $alternative) {
+            $plain = is_array($alternative) && count($alternative) === 1 && in_array($alternative['type'] ?? null, ['string', 'number', 'integer', 'boolean', 'null'], true);
+            if (! $plain && $alternative !== ['type' => 'array', 'items' => ['type' => 'string']]) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
      * How the client carries a schema.
      *
      * @param  array<mixed>  $schema  The schema.
@@ -319,6 +340,17 @@ final class ClientGenerator
         if (($schema['x-freeForm'] ?? false) === true && ($schema['type'] ?? null) === 'object') {
             // A free-form object stays one when it is empty or keyed by numbers (ADM-57).
             return new ClientType('\\stdClass', '\\stdClass', 'Decode::asTreeObject({v})', '{v}', '\\stdClass');
+        }
+        if (is_array($schema['oneOf'] ?? null) && self::isPlainOrTextList($schema['oneOf'])) {
+            // A value of one of several plain types or a list of text, as the field it is for takes it.
+            return new ClientType(
+                'string|int|float|bool|array|null',
+                'string|int|float|bool|list<string>|null',
+                'is_array({v}) ? array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList({v})) : (({v}) === null ? null : Decode::asScalar({v}))',
+                '{v}',
+                'string|int|float|bool|array|null',
+                true,
+            );
         }
         if (is_array($schema['oneOf'] ?? null)) {
             $others = array_values(array_filter($schema['oneOf'], static fn (mixed $alternative): bool => $alternative !== ['type' => 'null']));

@@ -52,7 +52,7 @@ final readonly class CourseFieldSets
      * @param  list<ProfileFieldValueToSet>  $values  The values of the organization's fields, each a field the caller may set.
      * @param  list<VisibilityClass>  $seen  The classes of the person's fields the caller sees.
      * @param  list<string>  $listed  The keys of the organization's fields the caller may set beyond those classes.
-     * @return Person|Refusal The person as stored after; what {@see PersonRecords::changeDetails()} or {@see ProfileFields::set()} refuses, for which the operation's transaction keeps nothing.
+     * @return Person|Refusal The person as stored after; what {@see PersonRecords::changeDetails()} or {@see ProfileFields::set()} refuses, each value named by its place in `profileFields`, for which the operation's transaction keeps nothing.
      */
     public function set(Person $person, bool $setsDateOfBirth, ?\DateTimeImmutable $dateOfBirth, bool $setsEmergencyContact, ?EmergencyContact $emergencyContact, array $values, array $seen, array $listed): Person|Refusal
     {
@@ -86,7 +86,7 @@ final readonly class CourseFieldSets
                     $field = $this->fields->find($value->fieldKey);
                     $before[$value->fieldKey] = $field === null ? null : $this->fields->valueOf($person, $field)?->value;
                 }
-                $set = $this->fields->set($person, $values, $seen, $listed);
+                $set = $this->fields->set($person, $values, $seen, $listed, 'profileFields');
                 if ($set instanceof Refusal) {
                     return $set;
                 }

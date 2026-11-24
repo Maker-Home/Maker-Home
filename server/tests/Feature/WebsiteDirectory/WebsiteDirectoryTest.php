@@ -7,6 +7,7 @@ namespace Tests\Feature\WebsiteDirectory;
 use App\Contracts\People\PersonRecords;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\People\ContactPointType;
+use App\Enums\People\ProfileFieldType;
 use App\Enums\People\ProfileFieldVisibility;
 use App\Models\People\ContactPoint;
 use App\Models\People\Person;
@@ -60,7 +61,7 @@ final class WebsiteDirectoryTest extends PersonProfileTestCase
         $this->assertSame('no-store', $entry->headers->get('Cache-Control'));
         $this->assertSame(['personId', 'etag', 'name', 'hasPhoto', 'fields', 'completedCourses'], array_keys((array) $entry->json()));
         $entry->assertJsonPath('name', $listed->display_name)->assertJsonPath('hasPhoto', false)->assertJsonPath('completedCourses', [])
-            ->assertJsonPath('fields', [['fieldKey' => $skills->key, 'name' => 'A sample field', 'value' => 'Laser cutting']]);
+            ->assertJsonPath('fields', [['fieldKey' => $skills->key, 'name' => 'A sample field', 'type' => 'text', 'value' => 'Laser cutting']]);
         $email = $this->stored(ContactPoint::class)->where('person_id', $listed->id)->where('type', ContactPointType::Email->value)->value('value');
         $this->assertIsString($email);
         $this->assertStringNotContainsString($email, (string) $entry->getContent(), 'An entry carries no email address.');
@@ -87,6 +88,35 @@ final class WebsiteDirectoryTest extends PersonProfileTestCase
         $email = $this->stored(ContactPoint::class)->where('person_id', $listed->id)->where('type', ContactPointType::Email->value)->value('value');
         $this->assertIsString($email);
         $this->assertStringNotContainsString($email, (string) $search->getContent());
+    }
+
+    public function test_an_entry_shows_each_type_in_its_form_and_a_search_matches_each_but_yes_or_no_by_its_text(): void
+    {
+        [, $as] = $this->member();
+        $word = 'Typed'.bin2hex(random_bytes(4));
+        $listed = $this->inGoodStanding("{$word} Sample");
+        $values = [
+            [$this->field(type: ProfileFieldType::Number), 7.5],
+            [$this->field(type: ProfileFieldType::Date), '2001-03-04'],
+            [$this->field(type: ProfileFieldType::Boolean), true],
+            [$this->field(type: ProfileFieldType::Choice, choices: ['Metal shop', 'Wood shop']), 'Metal shop'],
+            [$this->field(type: ProfileFieldType::MultipleChoice, choices: ['Wood shop', 'CNC']), ['Wood shop', 'CNC']],
+        ];
+        foreach ($values as [$field, $value]) {
+            $this->setValue($listed, $field, $value);
+        }
+        $this->choose($listed, new ListingChoices(true, false, false, array_map(static fn (array $value): string => $value[0]->key, $values)));
+
+        $entry = $this->callOperation('GET', '/api/v1/websiteDirectoryListings/'.$listed->public_id, headers: $as)->assertStatus(200);
+
+        $shown = array_column((array) $entry->json('fields'), null, 'fieldKey');
+        foreach ($values as [$field, $value]) {
+            $this->assertSame([$field->type->value, $value], [$shown[$field->key]['type'] ?? null, $shown[$field->key]['value'] ?? null]);
+        }
+        foreach (['7.5', '2001-03-04', 'metal', 'CNC'] as $text) {
+            $this->assertSame([$listed->public_id], array_column($this->found("{$word} {$text}", $as), 'personId'), "A search for {$text} finds its value.");
+        }
+        $this->assertSame([], $this->found("{$word} true", $as), 'A yes or no is matched by no word.');
     }
 
     public function test_a_search_finds_by_name_and_by_a_value_shown_in_small_pages_in_name_order(): void

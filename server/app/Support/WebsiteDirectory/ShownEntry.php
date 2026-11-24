@@ -24,13 +24,14 @@ final readonly class ShownEntry
     ) {}
 
     /**
-     * Whether every word is found, ignoring case, in the name or in a value it shows.
+     * Whether every word is found, ignoring case, in the name or in a value it shows, as each value's texts
+     * are matched ({@see ShownField::texts()}).
      *
      * @param  list<string>  $words  The words searched for.
      */
     public function matches(array $words): bool
     {
-        $shown = [$this->person->display_name, ...array_map(static fn (ShownField $field): string => $field->value, $this->fields)];
+        $shown = [$this->person->display_name, ...array_merge(...array_map(static fn (ShownField $field): array => $field->texts(), $this->fields))];
         foreach ($words as $word) {
             $found = false;
             foreach ($shown as $text) {

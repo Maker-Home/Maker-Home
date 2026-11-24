@@ -91,11 +91,11 @@ final class PersonProfileFieldsTest extends AdminTestCase
     private static function values(bool $admin): array
     {
         $values = [
-            'nameFields' => [['fieldKey' => 'pronouns', 'name' => 'Pronouns', 'value' => 'they/them']],
-            'profileFields' => [['fieldKey' => 'skills', 'name' => 'Skills', 'value' => 'Welding']],
+            'nameFields' => [['fieldKey' => 'pronouns', 'name' => 'Pronouns', 'type' => 'text', 'value' => 'they/them']],
+            'profileFields' => [['fieldKey' => 'skills', 'name' => 'Skills', 'type' => 'text', 'value' => 'Welding']],
         ];
 
-        return $admin ? [...$values, 'adminFields' => [['fieldKey' => 'locker', 'name' => 'Cubby', 'value' => 'Cubby 12']]] : $values;
+        return $admin ? [...$values, 'adminFields' => [['fieldKey' => 'locker', 'name' => 'Cubby', 'type' => 'text', 'value' => 'Cubby 12']]] : $values;
     }
 
     /**
@@ -105,7 +105,7 @@ final class PersonProfileFieldsTest extends AdminTestCase
      */
     private static function fields(): array
     {
-        $field = static fn (string $key, string $name, string $visibility): array => ['key' => $key, 'etag' => '"r82c812250e799e697f421529fc8da0a1"', 'name' => $name, 'visibility' => $visibility, 'inWebsiteDirectory' => false, 'createdAt' => self::at('-30 days'), 'updatedAt' => self::at('-30 days')];
+        $field = static fn (string $key, string $name, string $visibility): array => ['key' => $key, 'etag' => '"r82c812250e799e697f421529fc8da0a1"', 'name' => $name, 'type' => 'text', 'choices' => null, 'visibility' => $visibility, 'inWebsiteDirectory' => false, 'createdAt' => self::at('-30 days'), 'updatedAt' => self::at('-30 days')];
 
         return [$field('locker', 'Cubby', 'admin'), $field('pronouns', 'Pronouns', 'name'), $field('skills', 'Skills', 'profile'), $field('tshirt', 'T-shirt size', 'profile')];
     }

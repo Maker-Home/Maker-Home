@@ -65,7 +65,7 @@ final class ProfileMoreTest extends PortalTestCase
 
     public function test_the_profile_draws_the_photo_into_the_page_with_nothing_of_its_own_to_press(): void
     {
-        $this->signInAsMember(['hasPhoto' => true, 'nameFields' => [['fieldKey' => 'skills', 'name' => 'Skills', 'value' => 'Welding']]]);
+        $this->signInAsMember(['hasPhoto' => true, 'nameFields' => [['fieldKey' => 'skills', 'name' => 'Skills', 'type' => 'text', 'value' => 'Welding']]]);
         $this->api->answerFile('GET', $this->person().'/photo', self::PICTURE, 'image/png', 'photo.png');
 
         $page = $this->get('/portal/profile');
@@ -314,7 +314,7 @@ final class ProfileMoreTest extends PortalTestCase
 
     public function test_the_edit_form_holds_more_about_you_between_the_details_and_the_photo_without_the_admins_fields(): void
     {
-        $this->signInAsMember(['profileFields' => [['fieldKey' => 'shirt', 'name' => 'Shirt size', 'value' => 'M']]]);
+        $this->signInAsMember(['profileFields' => [['fieldKey' => 'shirt', 'name' => 'Shirt size', 'type' => 'text', 'value' => 'M']]]);
         $this->answerFields();
 
         $html = (string) $this->get('/portal/profile/edit')->assertOk()->getContent();
@@ -360,7 +360,7 @@ final class ProfileMoreTest extends PortalTestCase
         $this->assertSame($fieldsTag, $this->api->callsTo('PUT', $this->person().'/photo')[0]['headers']['If-Match'] ?? null, 'The photo goes with the tag the fields answered.');
 
         $this->drawAfresh();
-        $this->signInAsMember(['etag' => $fieldsTag, 'nameFields' => [['fieldKey' => 'skills', 'name' => 'Skills', 'value' => 'Welding']]]);
+        $this->signInAsMember(['etag' => $fieldsTag, 'nameFields' => [['fieldKey' => 'skills', 'name' => 'Skills', 'type' => 'text', 'value' => 'Welding']]]);
         $html = (string) $this->get('/portal/profile', InPlace::read(ShowProfile::DETAILS))->assertOk()->getContent();
         $this->assertStringContainsString('Welding', InPlace::part($html, ShowProfile::FIELDS));
         $this->assertStringContainsString('data-mh-notice data-testid="done">Your details were saved.</div>', $html);
@@ -394,7 +394,7 @@ final class ProfileMoreTest extends PortalTestCase
 
     public function test_the_card_of_the_fields_shows_the_values_with_nothing_to_press(): void
     {
-        $this->signInAsMember(['nameFields' => [['fieldKey' => 'skills', 'name' => 'Skills', 'value' => 'Welding']]]);
+        $this->signInAsMember(['nameFields' => [['fieldKey' => 'skills', 'name' => 'Skills', 'type' => 'text', 'value' => 'Welding']]]);
 
         $card = InPlace::part((string) $this->get('/portal/profile')->assertOk()->getContent(), ShowProfile::FIELDS);
 
@@ -411,7 +411,7 @@ final class ProfileMoreTest extends PortalTestCase
      */
     private function answerFields(): void
     {
-        $field = static fn (string $key, string $name, string $visibility): array => ['key' => $key, 'etag' => '"r4d7533d3649fbad0b8bd13d119433cab"', 'name' => $name, 'visibility' => $visibility, 'inWebsiteDirectory' => false, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT];
+        $field = static fn (string $key, string $name, string $visibility): array => ['key' => $key, 'etag' => '"r4d7533d3649fbad0b8bd13d119433cab"', 'name' => $name, 'type' => 'text', 'choices' => null, 'visibility' => $visibility, 'inWebsiteDirectory' => false, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT];
         $this->api->answer('GET', '/api/v1/profileFields', 200, A::list([$field('skills', 'Skills', 'name'), $field('shirt', 'Shirt size', 'profile'), $field('notes', 'Admin notes', 'admin')]));
     }
 

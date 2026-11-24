@@ -14,13 +14,17 @@ final readonly class CreateProfileFieldRequest
      *
      * @param  string  $key  The key that names it in a path: a lower-case letter, then letters and digits. It never changes, and a retired field keeps it.
      * @param  string  $name  Its name, as a person reads it.
+     * @param  ProfileFieldType  $type  What a person's value of it is: a line of text, a number, a date, yes or no, one choice from its list, or several choices from it. It never changes.
      * @param  ProfileFieldVisibility  $visibility  Who sees a person's value of it.
+     * @param  list<string>|Omitted  $choices  Its choices, in the order people see them: 1 to 100 texts, each one line of up to 100 characters, its ends trimmed, no two alike whatever their case. Needed for a field of type choice or multipleChoice and refused for the others, each as malformed naming it, or naming the one choice at fault.
      * @param  bool|Omitted  $inWebsiteDirectory  True to let a member show their value in the website directory and be found by it there. Refused for a field only admins see.
      */
     public function __construct(
         public string $key,
         public string $name,
+        public ProfileFieldType $type,
         public ProfileFieldVisibility $visibility,
+        public array|Omitted $choices = Omitted::Field,
         public bool|Omitted $inWebsiteDirectory = Omitted::Field,
     ) {}
 
@@ -36,7 +40,9 @@ final readonly class CreateProfileFieldRequest
         return new self(
             key: Decode::asString(Decode::field($data, 'key')),
             name: Decode::asString(Decode::field($data, 'name')),
+            type: Decode::case(ProfileFieldType::class, Decode::asString(Decode::field($data, 'type'))),
             visibility: Decode::case(ProfileFieldVisibility::class, Decode::asString(Decode::field($data, 'visibility'))),
+            choices: array_key_exists('choices', $data) ? (array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList($data['choices']))) : Omitted::Field,
             inWebsiteDirectory: array_key_exists('inWebsiteDirectory', $data) ? (Decode::asBool($data['inWebsiteDirectory'])) : Omitted::Field,
         );
     }
@@ -51,7 +57,11 @@ final readonly class CreateProfileFieldRequest
         $fields = [];
         $fields['key'] = $this->key;
         $fields['name'] = $this->name;
+        $fields['type'] = $this->type->value;
         $fields['visibility'] = $this->visibility->value;
+        if ($this->choices !== Omitted::Field) {
+            $fields['choices'] = $this->choices;
+        }
         if ($this->inWebsiteDirectory !== Omitted::Field) {
             $fields['inWebsiteDirectory'] = $this->inWebsiteDirectory;
         }

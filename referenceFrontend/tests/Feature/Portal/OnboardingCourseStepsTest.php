@@ -82,7 +82,7 @@ final class OnboardingCourseStepsTest extends PortalTestCase
             'displayName' => 'Sam', 'privatePhoto' => null, 'hasPhoto' => true, 'standing' => 'good',
             'dateOfBirth' => '2001-04-02',
             'emergencyContact' => ['name' => 'Alex Sample', 'phone' => '+15555550100', 'relationship' => 'Parent'],
-            'profileFields' => [['fieldKey' => 'skills', 'name' => 'Skills', 'value' => 'Welding']],
+            'profileFields' => [['fieldKey' => 'skills', 'name' => 'Skills', 'type' => 'text', 'value' => 'Welding']],
             'included' => ['identityChecks' => A::list([]), 'certificationHoldings' => A::list($holdings)],
             'includable' => ['identityChecks', 'certificationHoldings'],
             'includeWaiting' => [],

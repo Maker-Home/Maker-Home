@@ -120,7 +120,7 @@ final class PersonProfileServiceProvider extends ServiceProvider
         $paths = $this->app->make(PathRecords::class);
         $paths->register('profileFieldKey', fn (): PathRecordResolver => $this->app->make(ProfileFieldPathResolver::class));
         // A field has no read of one: its answer is its row of the list of fields.
-        $paths->registerAnswer('profileFieldKey', fn (): PathRecordAnswer => new LockedRowAnswer($this->app->make(ReadPermission::class), 'profileFieldKey', ProfileField::class, ListProfileFields::class, static fn (ProfileField $field): ProfileFieldAnswer => ProfileFieldAnswer::of($field)));
+        $paths->registerAnswer('profileFieldKey', fn (): PathRecordAnswer => new LockedRowAnswer($this->app->make(ReadPermission::class), 'profileFieldKey', ProfileField::class, ListProfileFields::class, fn (ProfileField $field): ProfileFieldAnswer => ProfileFieldAnswer::of($field, $this->app->make(ProfileFields::class)->valueCount($field))));
         // A person's listing is named by nothing of its own, and is answered under its type, held by the person's row.
         $paths->registerAnswer('websiteDirectoryListing', fn (): PathRecordAnswer => new LockedRowAnswer($this->app->make(ReadPermission::class), 'personId', Person::class, ReadWebsiteDirectoryListing::class, fn (Person $person): WebsiteDirectoryListing => WebsiteDirectoryListing::read($person, $this->app->make(WebsiteDirectoryListings::class))));
         $this->app->make(PathParameterSchemas::class)->declare('profileFieldKey', 'The key of a field in use.', pattern: ProfileFieldPathResolver::KEY_PATTERN, maxLength: ProfileFieldPathResolver::KEY_MAX_LENGTH);

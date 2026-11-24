@@ -26,12 +26,13 @@ final readonly class CreateProfileField
      * Make it.
      *
      * @param  CreateProfileFieldRequest  $request  Its facts.
-     * @return ProfileField|Refusal A refusal with code `malformed` naming `key` for a key taken already.
+     * @return ProfileField|Refusal A refusal with code `malformed` naming `key` for a key taken already, and naming
+     *                              `choices`, or the one choice at fault, for choices missing, refused or not fit.
      */
     public function __invoke(CreateProfileFieldRequest $request): ProfileField|Refusal
     {
         $field = $this->fields->create($request->field());
 
-        return $field instanceof Refusal ? $field : ProfileField::of($field);
+        return $field instanceof Refusal ? $field : ProfileField::of($field, 0);
     }
 }

@@ -281,19 +281,22 @@ final class SampleSetWords
         'Dee', 'Eda', 'Fox', 'Hart', 'Isa', 'Jo', 'Kip', 'Liv', 'Mo', 'Nia', 'Ode', 'Pru', 'Remy', 'Skye',
     ];
 
-    /** The profile fields of the organization's own: key, name, who sees a value, and whether it may show in the website directory. */
+    /** The profile fields of the organization's own, one of each type: key, name, type, who sees a value, whether it may show in the website directory, and the choices of a type that has them. */
     public const array PROFILE_FIELDS = [
-        'pronouns' => ['Pronouns', 'name', true],
-        'interests' => ['What are your interests?', 'profile', true],
-        'heardAbout' => ['How did you hear about us?', 'admin', false],
-        'hamCallSign' => ['Ham radio call sign', 'profile', true],
+        'pronouns' => ['Pronouns', 'text', 'name', true, null],
+        'interests' => ['What are your interests?', 'multipleChoice', 'profile', true, ['Wood shop', 'Metal shop', 'Laser cutting', 'Sewing and fiber arts', '3D printing', 'Electronics', 'Machine shop', 'CNC']],
+        'heardAbout' => ['How did you hear about us?', 'choice', 'admin', false, ['Friend / Family member', 'Meetup', 'A search online', 'Walked by', 'An event we were at']],
+        'hamCallSign' => ['Ham radio call sign', 'text', 'profile', true, null],
+        'yearsMaking' => ['Years of making things', 'number', 'profile', true, null],
+        'firstVisit' => ['First visit', 'date', 'admin', false, null],
+        'wantsToTeach' => ['Would you like to teach a class?', 'boolean', 'profile', true, null],
     ];
 
-    /** The values of the profile fields, given in turn to the members listed in the website directory. */
+    /** The values of the profile fields without choices or a day, given in turn to the members listed in the website directory. */
     public const array PROFILE_VALUES = [
         'pronouns' => ['she/her', 'he/him', 'they/them'],
-        'interests' => ['Wood shop', 'Metal shop', 'Laser cutting', 'Sewing and fiber arts', '3D printing', 'Electronics', 'Machine shop', 'CNC'],
-        'heardAbout' => ['Friend / Family member', 'Meetup', 'A search online', 'Walked by', 'An event we were at'],
+        'yearsMaking' => [2, 7.5, 12, 1, 0.5, 20],
+        'wantsToTeach' => [true, false, false],
     ];
 
     /** One small plain picture, a PNG, as the photo of the members listed with one. */

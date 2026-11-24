@@ -13,11 +13,11 @@ final readonly class SetPersonCourseFieldsRequestProfileFields
      * The fields, as the contract names them.
      *
      * @param  string  $fieldKey  The key of a field in use.
-     * @param  string|null  $value  The value as text; null clears it.
+     * @param  string|int|float|bool|list<string>|null  $value  The value in its field's type's form, as setPersonProfileFields takes it; null clears it. A value that does not fit the field's type is refused as malformed naming it, and nothing is set.
      */
     public function __construct(
         public string $fieldKey,
-        public ?string $value,
+        public string|int|float|bool|array|null $value,
     ) {}
 
     /**
@@ -31,7 +31,7 @@ final readonly class SetPersonCourseFieldsRequestProfileFields
     {
         return new self(
             fieldKey: Decode::asString(Decode::field($data, 'fieldKey')),
-            value: (Decode::field($data, 'value')) === null ? null : Decode::asString(Decode::field($data, 'value')),
+            value: is_array(Decode::field($data, 'value')) ? array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList(Decode::field($data, 'value'))) : ((Decode::field($data, 'value')) === null ? null : Decode::asScalar(Decode::field($data, 'value'))),
         );
     }
 
