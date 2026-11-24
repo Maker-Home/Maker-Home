@@ -98,14 +98,40 @@ final class SharedPermissionTest extends TestCase
             FormSamples::add($this->router, 'POST', '/tools/{toolId}/takeOutOfService', 'Tools\\TakeToolOutOfService', [CheckPermission::byPath(action: 'edit')]),
             FormSamples::add($this->router, 'POST', '/tools/{toolId}/returnToService', 'Tools\\ReturnToolToService', [CheckPermission::byPath(action: 'returnToService')]),
             FormSamples::add($this->router, 'PATCH', '/people/{personId}', 'People\\ChangePerson', [CheckPermission::byPath(action: 'edit')]),
-            FormSamples::add($this->router, 'POST', '/tools/{toolId}/check', 'Tools\\CheckTool', [CheckPermission::preview('takeToolOutOfService')]),
+            FormSamples::add($this->router, 'PATCH', '/tools/{toolId}', 'Tools\\ChangeTool', [CheckPermission::byPath()]),
+            FormSamples::add($this->router, 'POST', '/tools/{toolId}/outOfService/preview', 'Tools\\PreviewTakeOutOfService', [CheckPermission::preview('takeToolOutOfService')]),
         ];
-        $walk = new PermissionRuleWalk(new OperationDeclarations(new RoutePermission(FormSamples::frame(), $this->router)), new PathRule([], [], [], []), [], new PermissionFacts);
 
         $this->assertSame([
             'POST api/v1/tools/{toolId}/returnToService: names its action returnToService, which its path\'s verb already reads as',
             'PATCH api/v1/people/{personId}: names its action edit, which its method already reads as',
-        ], $walk->findings($routes, false));
+        ], $this->walk()->findings($routes, false));
+    }
+
+    public function test_the_walk_finds_a_preview_off_its_path_or_wider_than_its_operation_and_an_action_no_operation_asks(): void
+    {
+        $routes = [
+            FormSamples::add($this->router, 'PATCH', '/people/{personId}', 'People\\ChangePerson', [CheckPermission::byPath()]),
+            FormSamples::add($this->router, 'POST', '/people/{personId}/changes/preview', 'People\\PreviewPersonChange',
+                [CheckPermission::preview('changePerson', alsoFor: [Relationship::Own], inGoodStanding: true)]),
+            FormSamples::add($this->router, 'POST', '/people/{personId}/cancel', 'People\\CancelPerson', [CheckPermission::preview('changePerson')]),
+            FormSamples::add($this->router, 'POST', '/people/{personId}/identify', 'People\\IdentifyPerson', [CheckPermission::byPath(action: 'delete')]),
+        ];
+
+        $this->assertSame([
+            'POST api/v1/people/{personId}/cancel: is a custom method whose permission members.person.edit does not ask its path\'s verb cancel',
+            'POST api/v1/people/{personId}/changes/preview: is built in for own, which changePerson it previews is not',
+            'POST api/v1/people/{personId}/identify: names its action, and asks members.person.delete, which no operation of its resource asks without naming it',
+            'POST api/v1/people/{personId}/changes/preview: says good standing gives members.person.edit, which changePerson does not',
+        ], $this->walk()->findings($routes, false));
+    }
+
+    /**
+     * The route walk over the test's router, with no path rule's census, no parts declared so and the facts as they are.
+     */
+    private function walk(): PermissionRuleWalk
+    {
+        return new PermissionRuleWalk(new OperationDeclarations(new RoutePermission(FormSamples::frame(), $this->router)), new PathRule([], [], [], []), [], new PermissionFacts);
     }
 
     /**

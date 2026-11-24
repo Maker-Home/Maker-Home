@@ -162,8 +162,8 @@ final readonly class PermissionRoute
         $today = [self::OWN_RECORDS, self::EACH_RECORD, self::NAMING_PERSON];
         $builtIn = [self::ALSO_FOR, self::ONLY_FOR, self::ALSO_FOR_EACH, self::ONLY_FOR_EACH, self::IN_GOOD_STANDING, self::NOT_FOUND_TO, ...$today];
 
-        // A preview asks what the operation it names asks, so it is built in only beside that key, for whom that
-        // operation is: the route walk holds the two to the same holders.
+        // A preview asks what the operation it names asks, so it is built in only beside that key, and for no one
+        // that operation is not: the route walk holds a preview's holders to at most its operation's.
         return match ($form) {
             self::BY_PATH => [self::RESOURCE, self::ACTION, ...$builtIn],
             self::PART_OF => [self::RECORD, ...$builtIn],

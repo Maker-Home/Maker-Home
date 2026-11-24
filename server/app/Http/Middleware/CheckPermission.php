@@ -84,8 +84,8 @@ final readonly class CheckPermission
      * `CheckPermission::byPath(onlyFor: [BuiltInHolder::GoodStanding])`.
      *
      * @param  ?string  $resource  The resource's name, where it is not the path's word.
-     * @param  ?string  $action  The action, where it is not the method's or the path's verb's: a standard one, or a
-     *                           verb another operation of the resource ends in.
+     * @param  ?string  $action  The action, where it is not the method's or the path's verb's: one another operation
+     *                           of the resource asks by its method or its verb, as the route walk holds it.
      * @param  ?list<Relationship|BuiltInHolder>  $alsoFor  Built in as well: beside the every-record key, the
      *                                                      operation is open by the mine key to any one of these.
      * @param  ?list<Relationship|BuiltInHolder>  $onlyFor  Built in alone: the operation asks the mine key, open to
@@ -159,7 +159,7 @@ final readonly class CheckPermission
 
     /**
      * The declaration of a preview: whatever the operation it names asks. Where that operation is built in as
-     * well, the preview names the same holders beside it, which the route walk holds it to; today's marks beside
+     * well, the preview may name its holders beside it and no others, which the route walk holds it to; today's marks beside
      * it are named: `CheckPermission::preview('changeMembershipPlan', alsoFor: [Relationship::Own])`.
      *
      * @param  string  $operationId  The id of the operation previewed, such as `retireArea`.

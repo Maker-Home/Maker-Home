@@ -31,7 +31,9 @@ use Tests\Support\Standards\StandardsChecker;
  *   named by `byPath(action:)` where the method or the path's verb already reads as it;
  * - an action that is not the method's or the path's verb, outside the forms that name no key;
  * - a custom method whose permission's action is not its path's verb, but for one that asks All permissions,
- *   names its action (`byPath(action:)`) or asks what the operation it previews asks;
+ *   names its action (`byPath(action:)`), or is a preview whose path ends in `preview`;
+ * - a preview built in for a holder that the operation it previews is not;
+ * - an action named whose key no operation of its resource asks without naming it;
  * - a route declared a part of its record that is not in the census of such routes ({@see PathCensus::PART_OF}),
  *   a line of that census whose route no longer declares it, one whose path ends in a verb, and one that declares
  *   a credential change;
@@ -105,7 +107,7 @@ final readonly class PermissionRuleWalk
                 $findings[] = "{$where}: {$finding}";
             }
         }
-        $findings = [...$findings, ...$this->partOfFindings($declared), ...$this->holderFindings($declared)];
+        $findings = [...$findings, ...$this->previewFindings($declared), ...$this->namedActionFindings($declared), ...$this->partOfFindings($declared), ...$this->holderFindings($declared)];
         foreach (StandardsChecker::verbFindings(array_map(static fn (Verb $verb): string => $verb->value, Verb::cases())) as $finding) {
             $findings[] = "the verb {$finding->function}: {$finding->detail}";
         }
@@ -140,7 +142,7 @@ final readonly class PermissionRuleWalk
         if ($form !== null && $form->has(PermissionRoute::RESOURCE) && $form->part(PermissionRoute::RESOURCE)[0] === RoutePermission::ruleResource($operation->method, $operation->path)) {
             $findings[] = "names its resource {$form->part(PermissionRoute::RESOURCE)[0]}, which its path's own word already reads as";
         }
-        $methodAction = $verb->value ?? (['GET' => 'view', 'HEAD' => 'view', 'POST' => 'create', 'PUT' => 'edit', 'PATCH' => 'edit', 'DELETE' => 'delete'][$operation->method] ?? '');
+        $methodAction = self::methodAction($operation);
         if ($form !== null && $form->part(PermissionRoute::ACTION) === [$methodAction]) {
             $findings[] = "names its action {$methodAction}, which its ".($verb !== null ? "path's verb" : 'method').' already reads as';
         }
@@ -150,7 +152,8 @@ final readonly class PermissionRuleWalk
         if ($operation->method === 'PUT' && $action === 'create') {
             $findings[] = "is a PUT that asks {$key}: an operation that makes a record is a POST to its collection, and a PUT asks edit";
         }
-        $sharing = $form !== null && ($form->has(PermissionRoute::ACTION) || in_array($form->form, [PermissionRoute::ALL_PERMISSIONS, PermissionRoute::PREVIEW], true));
+        $sharing = $form !== null && ($form->has(PermissionRoute::ACTION) || $form->form === PermissionRoute::ALL_PERMISSIONS
+            || ($form->form === PermissionRoute::PREVIEW && $verb === Verb::Preview));
         if ($verb !== null && $action !== $verb->value && ! $sharing) {
             $findings[] = "is a custom method whose permission {$key} does not ask its path's verb {$verb->value}";
         }
@@ -174,6 +177,71 @@ final readonly class PermissionRuleWalk
         foreach ($this->namedInCode($operation->controller) as $named) {
             if ($named !== $operation->permissionKey && ! in_array($named, $operation->alsoAsks, true)) {
                 $findings[] = "its controller names the permission {$named}, which its route declares neither by its path nor by AlsoAsks";
+            }
+        }
+
+        return $findings;
+    }
+
+    /**
+     * Each preview built in for a holder that the operation it previews is not built in for. A preview's holders
+     * are at most its operation's; good standing, given to the one key both ask, is held the same by the check of
+     * one key's holders.
+     *
+     * @param  list<array{0: Route, 1: OperationDeclaration, 2: ?PermissionRoute}>  $declared  The routes.
+     * @return list<string>
+     */
+    private function previewFindings(array $declared): array
+    {
+        $byId = [];
+        foreach ($declared as [, $operation]) {
+            $byId[$operation->operationId] = $operation;
+        }
+        $findings = [];
+        foreach ($declared as [, $operation, $form]) {
+            $previewed = $form?->form === PermissionRoute::PREVIEW ? ($byId[$form->part(PermissionRoute::OPERATION)[0]] ?? null) : null;
+            if ($previewed === null) {
+                continue;
+            }
+            $where = "{$operation->method} {$operation->path}";
+            foreach ($operation->builtInHolders() as $holder) {
+                if (! in_array($holder, $previewed->builtInHolders(), true)) {
+                    $findings[] = "{$where}: is built in for ".(is_string($holder) ? $holder : 'a relationship to each record').", which {$previewed->operationId} it previews is not";
+                }
+            }
+        }
+
+        return $findings;
+    }
+
+    /**
+     * Each route that names its action and asks a key no operation asks without naming it: by its method, its
+     * path's verb or as a part of its record. A named action shares the permission of another operation of its
+     * resource, and makes none.
+     *
+     * @param  list<array{0: Route, 1: OperationDeclaration, 2: ?PermissionRoute}>  $declared  The routes.
+     * @return list<string>
+     */
+    private function namedActionFindings(array $declared): array
+    {
+        $everyRecordKey = static fn (string $key): string => str_replace('.'.RoutePermission::MINE.'.', '.', $key);
+        $naming = [];
+        $asked = [];
+        foreach ($declared as [, $operation, $form]) {
+            if ($operation->permissionKey === null || ! in_array($form?->form, [PermissionRoute::BY_PATH, PermissionRoute::PART_OF], true)) {
+                continue;
+            }
+            if ($form->has(PermissionRoute::ACTION) && $form->part(PermissionRoute::ACTION) !== [self::methodAction($operation)]) {
+                $naming[] = $operation;
+            } else {
+                $asked[$everyRecordKey($operation->permissionKey)] = true;
+            }
+        }
+        $findings = [];
+        foreach ($naming as $operation) {
+            $key = $everyRecordKey((string) $operation->permissionKey);
+            if (! isset($asked[$key])) {
+                $findings[] = "{$operation->method} {$operation->path}: names its action, and asks {$key}, which no operation of its resource asks without naming it";
             }
         }
 
@@ -328,6 +396,17 @@ final readonly class PermissionRuleWalk
         }
 
         return null;
+    }
+
+    /**
+     * The action an operation's path's verb reads as, or else its method's.
+     *
+     * @param  OperationDeclaration  $operation  The operation.
+     */
+    private static function methodAction(OperationDeclaration $operation): string
+    {
+        return RoutePermission::verbOf($operation->method, $operation->path)->value
+            ?? (['GET' => 'view', 'HEAD' => 'view', 'POST' => 'create', 'PUT' => 'edit', 'PATCH' => 'edit', 'DELETE' => 'delete'][$operation->method] ?? '');
     }
 
     /**
