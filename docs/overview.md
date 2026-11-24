@@ -25,7 +25,7 @@
 
 The Requirement column gives the requirement, decision, section or question in `design.md`. The tables use the words its section 4 defines: the portal is the member page, a tool is a machine, hardware is what the hackerspace attaches to a tool or places in the building, a certification is a sign-off, and a slice is a part of a phase that can be built and used before the rest of the phase.
 
-In the whole section, built: 301 of 350. Partly built: 15. Not started: 34.
+In the whole section, built: 304 of 350. Partly built: 13. Not started: 33.
 
 ### Members and plans
 Built: 29 of 33.
@@ -68,7 +68,7 @@ Built: 29 of 33.
 | Referrals: a member who brings a new member earns credit or free months once the new member has stayed | Launch | Asked | REF-1 to REF-4 | ✓ |
 
 ### Liability waiver and agreements
-Built: 8 of 9.
+Built: 9 of 9.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -76,7 +76,7 @@ Built: 8 of 9.
 | An admin writes agreements on the documents' screens: the list shows which must be signed, a document's Signing card requires signing, changes its terms or stops it, and its Text card publishes a new version and reads any version whole | Launch | Useful | AGR-1, AGR-3, CNT-7 | ✓ |
 | Who has signed, and which version. An admin who publishes a new version can require everyone to sign again by a day, and people are told and reminded until then, a person under 18 and each guardian on record each while their own part is missing. A signature expires only where the agreement is set to | Launch | Asked | AGR-3 | ✓ |
 | Required by default for classes, events, membership and access. A member who is not current is refused by each thing that asks for the agreement, a class's check-in, a door or a tool, and stays a member in good standing | Launch | Asked | AGR-4, AGR-3 | ✓ |
-| Signing at registration, in the portal, on a check-in tablet or a station, from a link | Launch | Asked | AGR-5 | Part: the agreements of the place and each document a course asks, while registering or joining, in the portal, from a code or an emailed link at a class's check-in and at onboarding, and on a check-in tablet, with what is still to sign marked on a class page and each registration, a child's included, listed with its links in the confirmation and sent again a set time before the class; no station |
+| Signing at registration, in the portal, on a check-in tablet, from a link | Launch | Asked | AGR-5 | ✓ |
 | Checked at check-in, signed on the spot: a person who has not signed waits, and the instructor shows a code that the person scans with their own phone, or sends a link to their email. The person signs on their phone with a typed name and is checked in when they sign | Launch | Asked | AGR-6 | ✓ |
 | Paper waivers recorded with a scan | Launch | Hand | AGR-7 | ✓ |
 | Two signatures on each agreement of every person under 18: their own and a parent's or guardian's, with no age below which the guardian's stands alone, and with one of the two they are not current. At the door and at onboarding one phone takes both, and any name typed counts as the parent's or guardian's | Launch | Asked | AGR-8, AGR-6 | ✓ |
@@ -171,7 +171,7 @@ Built: 12 of 14.
 | Regular use counts as a refresher | Later | Useful | question 24 | |
 
 ### Access to tools and areas
-Built: 26 of 36.
+Built: 27 of 36.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -192,7 +192,7 @@ Built: 26 of 36.
 | Tool sessions, set for each tool: on only for a set time, or on and off | Launch | Asked | ACC-9 | ✓ |
 | Out of service: a tool or an area is marked in one step, with a reason. The reader there shows it and refuses every scan | Launch | Useful | ACC-12 | ✓ |
 | Reporting a problem with a tool, from the portal or from Slack | Launch | Hand | ACC-19, SLK-8 | |
-| Hardware is one thing with types: a reader, a check-in tablet, a station, a wall display. Each piece is a record, and nothing is built for readers alone | Launch | Asked | HW-1, HW-2, D38 | Part: the record and its types, with the reader, the check-in tablet and the wall display; no station |
+| Hardware is one thing with types: a reader, a check-in tablet, a wall display. Each piece is a record, and nothing is built for readers alone | Launch | Asked | HW-1, HW-2, D38 | ✓ |
 | A piece of hardware's key is a regular key made with its type's preset: for a reader, a reader's own work, held to what it is located at | Launch | Safe | ACC-24, HW-2, HW-3 | ✓ |
 | A shop steward sets up the tools and the areas inside their own area, and adds the hardware there; a system admin does the same for an area at the top and for what is in no area. Setting a piece up and revoking it make and revoke its key, as for any key | Launch | Asked | ACC-7, ACC-29, HW-3, HW-6 | ✓ |
 | Tools and areas are records, each with its page. An area is the one record for a place that access is controlled to. Areas nest: an area sits inside another or inside none, and one inside none is a building or a site. A tool belongs to an area. Hardware is located at a tool or an area, and moving it never changes its key. Retiring an area asks where what is inside it, and the coming events, access and certifications that use it, move; past events keep where they were held, and a moved class's door kept unlocked is turned off | Launch | Asked | ACC-29, HW-5 | ✓ |
@@ -262,7 +262,7 @@ Built: 16 of 16.
 |---|---|---|---|---|
 | Teacher card on the instructor's phone, in the installed portal, reached by Roster in the Utilities card of the member's home, which asks which of their classes: the instructor takes the roster by scanning each attendee's code, which is their ticket to the class. A member shows their badge, and a nonmember the pass from their confirmation, on their phone or printed on paper | Launch | Asked | POR-12, EVT-9, EVT-33 | ✓ |
 | The teacher card answers every scan: checked in, already checked in, for another class or day, canceled, not registered, or not known | Launch | Useful | POR-12 | ✓ |
-| A check-in tablet at the room: hardware that an instructor points at their own class and leaves at the door. It shows no roster. Its screens are pages of the reference frontend | Launch | Asked | ADM-7, HW-11, EVT-9 | ✓ |
+| A check-in tablet at the room: hardware that an instructor points at their own class and leaves at the door. It shows no roster. Not pointed, it lets a person who scans a badge or a pass sign what its place requires. Its screens are pages of the reference frontend | Launch | Asked | ADM-7, HW-11, EVT-9 | ✓ |
 | Web page roster check-in | Launch | Asked | EVT-9 | ✓ |
 | The instructor marks who completed the class | Launch | Asked | EVT-10 | ✓ |
 | The instructor marks a person on the roster as a no-show, as late or as having left early | Launch | Asked | EVT-9, POR-12 | ✓ |
@@ -366,7 +366,7 @@ Built: 8 of 9.
 | Commands typed in Slack: my standing, what can I use, coming classes | Later | Useful | SLK-8 | |
 
 ### Admin screens, queues and reports
-Built: 22 of 23.
+Built: 23 of 23.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -392,7 +392,7 @@ Built: 22 of 23.
 | The report catalogue, board summary first | Launch | Asked | REP-4 | ✓ |
 | Reports sent on a schedule, by email or to a Slack channel | Launch | Asked | REP-5, SLK-10 | ✓ |
 | Reports through the API | Launch | Asked | REP-6 | ✓ |
-| A station at the entrance, for signing the waiver and for being recorded as a visitor | Next | Asked | ADM-8, HW-12, HW-2 | |
+| The entrance station: a check-in tablet at the entrance where a person scans a badge or a class pass and signs what the building requires | Launch | Asked | ADM-8, HW-12 | ✓ |
 
 ### Sign-in for other services
 

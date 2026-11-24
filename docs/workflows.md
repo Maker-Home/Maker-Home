@@ -59,7 +59,7 @@ Marks: *Next* is planned for after launch. *Later* is a good idea with no commit
 | W-89 | An admin builds a reader for the laser cutter | Admin, shop steward, system admin |
 | W-117 | An admin types what a reader shows while it waits (*Proposed*) | Admin |
 | W-119 | A wall display shows who is in the building | Everyone who comes in, admin |
-| W-120 | A person signs the waiver at the station (*Next*) | Visitor, member |
+| W-120 | A person signs at the entrance tablet | Visitor, member |
 | W-133 | An admin updates the readers | Admin, system admin |
 | W-33 | Another system asks whether a person may use something | Integration |
 | **Certifications** | | |
@@ -155,16 +155,14 @@ Marks: *Next* is planned for after launch. *Later* is a good idea with no commit
 
 ### W-1 A visitor takes the tour
 **Who:** a visitor and an admin. **Starts when:** a visitor arrives at Open Make Night or a booked tour.
-1. The visitor signs the waiver on a tablet or their own phone. A nonmember record is created.
+1. An admin adds the visitor, who signs on their own phone from a code or a link made in Onboarding, or on paper that the admin records.
 2. The admin shows them round.
 3. The admin records the tour on their phone. The visitor now holds the "Tour" certification.
 4. The visitor gets an email with a link to join.
 
-A station at the entrance makes step 1 smoother later (ADM-8, W-120).
-
 **Ends with:** a nonmember on record, a signed waiver and the tour recorded.
 **Goes wrong:** the visitor was already on record under another email (MEM-14).
-**Needs:** MEM-5, AGR-5, CERT-4, EVT-28.
+**Needs:** MEM-5, MEM-22, AGR-5, AGR-6, AGR-7, CERT-4, EVT-28.
 
 ### W-2 Joining online
 **Who:** a visitor. **Starts when:** they open the join page.
@@ -699,17 +697,19 @@ This is built: the wall display on the server, its screen chosen on the Hardware
 **Goes wrong:** a person came in behind someone else and never scanned (they are not on the roster); a person left hours ago (they stay on it until the set time has passed); a member's script or a key asks who is in the building without the permission (refused: only a wall display showing who's here and whoever holds the permission read it, a token or a key included, and each read is recorded); a wall display whose screen is another asks for the roster (refused); the display's key is used from outside the building (refused); the display cannot read the roster for five minutes (the names are cleared, and it says when they were last read); a visitor at the entrance reads the names (accepted by the project lead, `design.md` HW-10).
 **Needs:** HW-10, HW-9, HW-14, ACC-13, ACC-29, SEC-60, SEC-67, PRM-14.
 
-### W-120 A person signs the waiver at the station (*Next*)
-**Who:** a visitor or a member, with no admin. **Starts when:** a person arrives who has not signed the waiver, or whose signature has run out.
-1. A station at the entrance is hardware that a system admin added once (W-32).
-2. A member scans a credential at it. A visitor types their email address, and the station answers in the same way whether or not the address is on file.
-3. The station opens, for that one person and with no admin, the waiver's own page, whole, and their contact details where the record is new.
-4. The person signs. A guardian signs for a person under 18.
-5. The visit is recorded. When the person finishes, or after a short time idle, the station shows nothing of them.
+### W-120 A person signs at the entrance tablet
+**Who:** a member, or a nonmember with a class pass, with no admin. **Starts when:** a person arrives who has not signed what the building requires, or whose signature has run out.
+1. They scan a badge or a class pass at a check-in tablet that is not pointed at a class.
+2. The tablet opens the first agreement its place requires that they have not signed, whole, on its own page.
+3. They sign. A parent or guardian signs with a person under 18.
+4. The tablet says what is left, and they scan again for it.
+5. It shows nothing of them once they finish, cancel or leave it a minute.
 
-**Ends with:** a signed waiver on the person's record, which names the station it was signed at, and a visit on record.
-**Goes wrong:** the person types an address that is someone else's (the signature says that it was signed at the station by a person who showed no credential, and nothing else on that record changes); the person walks away mid-form (the station clears itself after a short time idle).
-**Needs:** HW-12, HW-13, ADM-8, AGR-2, AGR-5, AGR-8, SEC-16.
+This is built, on the server and as pages of the reference frontend (`design.md` HW-12).
+
+**Ends with:** a signature on the person's record, which says it was signed at a check-in tablet and which type of credential was shown.
+**Goes wrong:** nothing is left to sign (the tablet says so, and nothing is kept); the code is unknown, an access card, or a pass that no longer works (the tablet says it is not known and names nobody); someone signs with another person's badge or pass (the signature is in that person's name, `design.md` HW-12); a person has no badge and no pass (the tablet says to ask an admin, W-1); the person walks away mid-form (the tablet clears itself after a minute untouched).
+**Needs:** HW-11, HW-12, HW-13, ADM-8, AGR-2, AGR-5, AGR-8, ACC-30.
 
 ### W-133 An admin updates the readers
 **Who:** a system admin, or an admin who may manage all hardware, who uploads a release; an admin who may manage a reader, who orders it. **Starts when:** a new version of the reader's program is ready.
@@ -999,15 +999,15 @@ This is built, on the server and on the teacher card (EVT-11, POR-12).
 ### W-45 Check-in on the day
 **Who:** the instructor and the attendees.
 1. Attendees are checked in one of three ways: the instructor taps a name on the teacher card, or scans the code the attendee shows; attendees check themselves in at a check-in tablet by the door; or someone uses the roster page on a computer. The code an attendee shows is their ticket to the class: a member shows their badge, and a nonmember shows the pass from their confirmation, on their phone or printed on paper. The teacher card and the roster page show the roster, who has arrived and what each person still has to sign.
-2. A check-in tablet is hardware that the hackerspace keeps for this (W-32). An instructor of the class points an idle tablet at their own class, from the class's page or the teacher card. From then until the class's window ends the tablet serves that one class, and it holds no person's sign-in. So it can be left at the door.
+2. A check-in tablet is hardware that the hackerspace keeps for this (W-32). An instructor of the class points a tablet that is pointed at no class at their own class, from the class's page or the teacher card. From then until the class's window ends the tablet serves that one class, and it holds no person's sign-in. So it can be left at the door.
 3. At the tablet an attendee scans their badge or confirmation code, or types their name. The tablet finds a name only as it is typed. It never shows the roster, and shows nothing else about a person.
 4. A person who has something left to sign is asked to sign on the tablet or their own phone (W-130), and is then checked in. Where the class asks a second document, the tablet says so after the first is signed and offers it (`design.md` AGR-6). A signature given on the tablet names the tablet and the instructor who pointed it, and is accepted like one signed anywhere else.
 5. A person not on the roster is added by the instructor as an event walk-in (W-127). When the teacher card scans the badge of a member who is not registered, it says so and offers this.
-6. The tablet goes back to idle when the class's window ends, or sooner when the instructor releases it.
+6. The tablet goes back to signing alone (W-120) when the class's window ends, or sooner when the instructor releases it.
 
 An instructor who opens the roster page on a tablet of their own is signed in as themselves. That is the roster page of step 1, and the tablet is not hardware.
 
-The check-in tablet is built, on the server and as pages of the reference frontend, with Point here and Release on the teaching card and the event's page (`design.md` HW-11). The line that offers to sign stays 15 seconds and is cleared by any new scan, search or press. A signing page left with no input for 60 seconds goes back to check-in. The 60 seconds are not counted while the page is hidden, and a page hidden ten minutes in one stretch goes back as well. The code the tablet keeps for the signing lives while the signing page is shown and read, and a hidden page keeps it at most ten minutes from when it was hidden. With script off it runs out 60 seconds after it was made or after the last Sign. A tablet is set never to sleep while it is in use, since a screen that sleeps hides the page. A person who comes too early is told when check-in opens. A signature made at the tablet records the type of credential the person was checked in by, or none, and who pointed the tablet, and the admin's Agreements card of the person says both (`design.md` AGR-2).
+The check-in tablet is built, on the server and as pages of the reference frontend, with Point here and Release on the teaching card and the event's page (`design.md` HW-11). The line that offers to sign stays 15 seconds and is cleared by any new scan, search or press. A signing page left with no input for 60 seconds goes back to check-in. The 60 seconds are not counted while the page is hidden, and a page hidden ten minutes in one stretch goes back as well. The code the tablet keeps for the signing lives while the signing page is shown and read, and a hidden page keeps it at most ten minutes from when it was hidden. With script off it runs out 60 seconds after it was made or after the last Sign. A tablet is set never to sleep while it is in use, since a screen that sleeps hides the page. A person who comes too early is told when check-in opens. A person who is not there for the class signs what the building requires at the class screen's own Sign an agreement, which goes back to the class after a minute untouched (W-120). A signature made at the tablet records the type of credential the person was checked in by, or none, and who pointed the tablet, and the admin's Agreements card of the person says both (`design.md` AGR-2).
 
 The teacher card, with its roster and marks, is W-95.
 
