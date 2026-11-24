@@ -29,6 +29,6 @@ final readonly class CarriedPermission
      */
     public static function of(Permission $permission): self
     {
-        return new self($permission, $permission->summary());
+        return new self($permission, $permission->words());
     }
 }

@@ -5,32 +5,58 @@ declare(strict_types=1);
 namespace App\Http\Resources\Roles;
 
 use App\Enums\Catalogue\Area;
+use App\Enums\Catalogue\HoldingLimitType;
 use App\Enums\Catalogue\Permission as PermissionKey;
 use App\Enums\Catalogue\Relationship;
-use App\Enums\Permissions\CatalogueLevel;
+use App\Support\Contract\MayBeLeftOut;
 
 /**
- * One row of the catalogue of permissions, as the API gives it (docs/design.md PRM-1, PRM-2, PRM-14,
- * PRM-15): the row `x-catalogues.permissions` carries for the key.
+ * One row of the catalogue of permissions, as the API gives it (docs/design.md PRM-1, PRM-14, PRM-15): the row
+ * `x-catalogues.permissions` carries for the key. A field that does not apply is left out.
  */
 final readonly class Permission
 {
     /**
      * @param  PermissionKey  $key  The permission.
      * @param  Area  $area  Its area.
-     * @param  CatalogueLevel  $level  Its level, or that it stands apart, or none.
-     * @param  list<Relationship>  $relationships  The relationships to a record through which a person holds it for that record.
-     * @param  list<Relationship>  $relationshipsUnder18  Those of the relationships that hold only while a person is not known to be an adult. Each ends by itself on the eighteenth birthday where a date of birth is on record; one whose meaning says it also holds with no date of birth on record, householdUnder18, holds until one is recorded that shows the person is 18 or over.
-     * @param  bool  $readsPersonalData  Whether holding it lets the holder read personal data.
-     * @param  string  $meaning  What it allows.
+     * @param  string  $group  The API's group it is drawn in: a tag of the API.
+     * @param  ?string  $resource  Its resource; left out for the three that are not a resource and an action.
+     * @param  ?string  $action  Its action: view, create, edit, delete or a verb; left out for the same three.
+     * @param  ?string  $verb  The verb, where its action is a named one.
+     * @param  string  $words  The words a screen shows for it.
+     * @param  ?string  $sentence  What a screen says under it, where it says something.
+     * @param  string  $meaning  What it allows, in one sentence.
+     * @param  ?string  $row  The row of the grid it is drawn on, for a permission a role can be given.
+     * @param  ?string  $column  The cell of its row it is drawn in: view, create, edit or delete.
+     * @param  ?string  $tick  The extra tick of its row it is drawn on, where it is drawn on one.
+     * @param  ?bool  $builtIn  True for a permission the code gives and no admin does; left out otherwise.
+     * @param  ?list<BuiltInPermissionHolder>  $builtInFor  Whom a built-in permission is built in for, any one of whom holds it.
+     * @param  ?bool  $readsPersonalData  True where holding it lets the holder read personal data; left out otherwise.
+     * @param  ?bool  $heldInGoodStanding  True where good standing gives it; left out otherwise.
+     * @param  ?list<HoldingLimitType>  $mayBeLimitedTo  The types of record a holding of it may be limited to (PRM-5).
+     * @param  ?list<Relationship>  $relationshipsUnder18  Of the relationships a built-in permission is built in for, those
+     *                                                    that hold only while a person is not known to be an adult. Each
+     *                                                    ends by itself on the eighteenth birthday where a date of birth is
+     *                                                    on record.
      */
     public function __construct(
         public PermissionKey $key,
         public Area $area,
-        public CatalogueLevel $level,
-        public array $relationships,
-        public array $relationshipsUnder18,
-        public bool $readsPersonalData,
+        public string $group,
+        #[MayBeLeftOut] public ?string $resource,
+        #[MayBeLeftOut] public ?string $action,
+        #[MayBeLeftOut] public ?string $verb,
+        public string $words,
+        #[MayBeLeftOut] public ?string $sentence,
         public string $meaning,
+        #[MayBeLeftOut] public ?string $row,
+        #[MayBeLeftOut] public ?string $column,
+        #[MayBeLeftOut] public ?string $tick,
+        #[MayBeLeftOut] public ?bool $builtIn,
+        #[MayBeLeftOut] public ?array $builtInFor,
+        #[MayBeLeftOut] public ?bool $readsPersonalData,
+        #[MayBeLeftOut] public ?bool $heldInGoodStanding,
+        #[MayBeLeftOut] public ?array $mayBeLimitedTo,
+        #[MayBeLeftOut] public ?array $relationshipsUnder18,
     ) {}
 }

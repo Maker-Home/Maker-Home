@@ -30,7 +30,6 @@ use App\Enums\CredentialType;
 use App\Models\Areas\Area;
 use App\Models\Events\Event;
 use App\Models\IntegrationKeys\IntegrationKey;
-use App\Models\Permissions\RolePermissionApart;
 use App\Support\Audit\Actor;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
@@ -147,8 +146,6 @@ return new class extends Migration
             $key->permissions = array_values(array_diff($key->permissions, self::PERMISSIONS));
             $key->save();
         }
-        foreach ((new RolePermissionApart)->newQuery()->whereIn('permission', self::PERMISSIONS)->orderBy('id')->get() as $apart) {
-            $apart->delete();
-        }
+        DB::table('role_permissions_apart')->whereIn('permission', self::PERMISSIONS)->delete();
     }
 };

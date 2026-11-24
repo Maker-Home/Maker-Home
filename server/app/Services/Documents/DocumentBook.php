@@ -690,7 +690,7 @@ final readonly class DocumentBook
      */
     public function changesAny(Caller $caller): bool
     {
-        return $this->permissions->holdsForEveryRecord($caller, Permission::MessagesDocumentEdit, Permission::MessagesDocumentDelete) === true;
+        return $this->permissions->holdsForEveryRecord($caller, Permission::MessagesDocumentEdit) === true;
     }
 
     /**
@@ -919,7 +919,7 @@ final readonly class DocumentBook
     {
         $this->refused->refusedPermission($caller->logName());
 
-        return StandardRefusals::permissionMissing(Permission::MessagesDocumentEdit, Permission::MessagesDocumentDelete);
+        return StandardRefusals::permissionMissing(Permission::MessagesDocumentEdit);
     }
 
     /**

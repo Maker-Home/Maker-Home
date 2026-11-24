@@ -53,6 +53,6 @@ final readonly class RoleRecordAnswer implements PathRecordAnswer
         $this->roles->lock();
         $role = $this->holdings->inUse()->whereKey($named->id)->first();
 
-        return $role === null ? null : RoleAnswer::of($role, $this->holdings->apartOf([$role])[$role->id] ?? [], $this->needs->of([$role])[$role->id] ?? []);
+        return $role === null ? null : RoleAnswer::of($role, $this->holdings->heldOf([$role])[$role->id] ?? [], $this->needs->of([$role])[$role->id] ?? []);
     }
 }

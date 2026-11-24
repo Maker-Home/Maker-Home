@@ -8,7 +8,6 @@
 
 declare(strict_types=1);
 
-use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
@@ -38,7 +37,8 @@ use App\Http\Controllers\Api\Memberships\RemoveMembershipPerson;
 use App\Http\Controllers\Api\Memberships\RemoveMembershipPlanChange;
 use App\Http\Controllers\Api\Memberships\RevokeFreeMonthGrant;
 use App\Http\Controllers\Api\Memberships\SendMembershipPersonSetUpLink;
-use App\Http\Controllers\Api\Memberships\SetMembershipInvitationResponse;
+use App\Http\Controllers\Api\Memberships\AcceptMembershipInvitation;
+use App\Http\Controllers\Api\Memberships\DeclineMembershipInvitation;
 use App\Http\Controllers\Api\Memberships\StartMembershipPurchase;
 use App\Http\Middleware\AlsoAsks;
 use App\Http\Middleware\AnswerStatus;
@@ -56,7 +56,7 @@ use Illuminate\Support\Facades\Route;
 
 // One list for every audience (R581): a caller without members.plan.view is given the plans joined online.
 Route::get('/plans', [ListPlans::class, '__invoke'])->middleware([
-    CheckPermission::public(),
+    CheckPermission::public(), AlsoAsks::using('members.plan.view'),
     RateLimit::using(RateLimitClass::PublicReading),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),
@@ -76,7 +76,7 @@ Route::post('/plans', [CreatePlan::class, '__invoke'])->middleware([
 // One read for every audience (R581): to a caller without members.plan.view, a plan not joined online is
 // answered as one that does not exist.
 Route::get('/plans/{planId}', [ReadPlan::class, '__invoke'])->middleware([
-    CheckPermission::public(),
+    CheckPermission::public(), AlsoAsks::using('members.plan.view'),
     RateLimit::using(RateLimitClass::PublicReading),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),
@@ -87,7 +87,7 @@ Route::get('/plans/{planId}', [ReadPlan::class, '__invoke'])->middleware([
 // one caller tries few addresses; the email typed is counted by the operation, under the count every mail
 // to a typed address shares (SEC-14).
 Route::post('/plans/{planId}/purchases', [StartMembershipPurchase::class, '__invoke'])->middleware([
-    CheckPermission::public(),
+    CheckPermission::public(), AlsoAsks::using(AlsoAsks::builtIn('members.joining.mine.create', Relationship::Own, Relationship::ScopeSubject)),
     RateLimit::using(RateLimitClass::PublicWriting),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),
@@ -278,8 +278,18 @@ Route::get('/membershipInvitations/{membershipInvitationId}', [ReadMembershipInv
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::MembershipInvitationLink),
 ]);
-Route::put('/membershipInvitations/{membershipInvitationId}/response', [SetMembershipInvitationResponse::class, '__invoke'])->middleware([
-    CheckPermission::namingPerson(Permission::MembersMembershipInvitationRespond),
+Route::post('/membershipInvitations/{membershipInvitationId}/accept', [AcceptMembershipInvitation::class, '__invoke'])->middleware([
+    CheckPermission::byPath(onlyFor: [Relationship::ScopeSubject]),
+    RateLimit::using(RateLimitClass::SignedInMember),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::MembershipInvitationLink),
+    // paymentUnderWay and refundUnderWay hold the accept while the person's own membership's money moves; refundTooLarge,
+    // paymentDisputed, partRefundNotOffered, pluginNotOffered and notFound are the refund's of what is left of it (MEM-2, PAY-41).
+    DeclareRefusals::using(RefusalCode::LinkRefused, RefusalCode::AgeBandMismatch, RefusalCode::DateOfBirthConflict, RefusalCode::HouseholdConflict, RefusalCode::AlreadyMember, RefusalCode::HouseholdFull, RefusalCode::MembershipEnded, RefusalCode::InChargeElsewhere, RefusalCode::PaymentUnderWay, RefusalCode::RefundUnderWay, RefusalCode::RefundTooLarge, RefusalCode::PaymentDisputed, RefusalCode::PartRefundNotOffered, RefusalCode::PluginNotOffered, RefusalCode::NotFound),
+    RequireIfMatch::of('membershipInvitationId'),
+]);
+Route::post('/membershipInvitations/{membershipInvitationId}/decline', [DeclineMembershipInvitation::class, '__invoke'])->middleware([
+    CheckPermission::byPath(onlyFor: [Relationship::ScopeSubject]),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::MembershipInvitationLink),

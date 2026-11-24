@@ -33,6 +33,6 @@ final readonly class ReadRole
      */
     public function __invoke(RoleRecord $roleId): Role
     {
-        return Role::of($roleId, $this->holdings->apartOf([$roleId])[$roleId->id] ?? [], $this->needs->of([$roleId])[$roleId->id] ?? []);
+        return Role::of($roleId, $this->holdings->heldOf([$roleId])[$roleId->id] ?? [], $this->needs->of([$roleId])[$roleId->id] ?? []);
     }
 }

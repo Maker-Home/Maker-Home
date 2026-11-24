@@ -5,13 +5,11 @@ declare(strict_types=1);
 namespace Database\Fixtures;
 
 use App\Enums\Catalogue\Area;
-use App\Enums\Catalogue\Level;
 use App\Models\People\Person;
 use App\Models\Permissions\Role;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
 use App\Support\ActedBy;
-use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\RoleDefinition;
 use App\Support\Refusal;
 
@@ -50,7 +48,7 @@ final readonly class AdminHardwareScreensFixture
      */
     public function admin(string $password): array
     {
-        return $this->holdingAccessAt(Level::Manage, $password);
+        return $this->holdingAccessAt(true, $password);
     }
 
     /**
@@ -63,27 +61,24 @@ final readonly class AdminHardwareScreensFixture
      */
     public function viewer(string $password): array
     {
-        return $this->holdingAccessAt(Level::View, $password);
+        return $this->holdingAccessAt(false, $password);
     }
 
     /**
      * A person who signs in with a password and an authenticator app, given a new role at one level in
      * access and at none in every other area.
      *
-     * @param  Level  $level  The role's level in access.
+     * @param  bool  $manage  Whether the role holds every permission of access, or only those that view.
      * @param  string  $password  Their password.
      * @return array{person: Person, address: string, role: Role, authenticatorSecret: string, recoveryCodes: list<string>}
      *
      * @throws \LogicException When the role cannot be given.
      */
-    private function holdingAccessAt(Level $level, string $password): array
+    private function holdingAccessAt(bool $manage, string $password): array
     {
         $signIn = $this->signIns->withPassword($password);
-        $levels = [];
-        foreach (Area::cases() as $area) {
-            $levels[$area->value] = $area === Area::Access ? $level : Level::None;
-        }
-        $role = $this->roles->create(new RoleDefinition('Hardware screens '.$level->value.' '.$signIn['person']->public_id, new AreaLevels($levels), []));
+        $permissions = $manage ? AreaPermissions::every(Area::Access) : AreaPermissions::viewing(Area::Access);
+        $role = $this->roles->create(new RoleDefinition('Hardware screens '.($manage ? 'manage' : 'view').' '.$signIn['person']->public_id, $permissions));
         if ($this->grants->give($signIn['person'], $role, null, ActedBy::system()) instanceof Refusal) {
             throw new \LogicException('A new role is given to a new person.');
         }

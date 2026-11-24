@@ -19,7 +19,7 @@ use App\Models\People\Person;
 use App\Models\Permissions\Role;
 use App\Models\Permissions\RoleGrant;
 use App\Models\Permissions\RoleNeededCertification;
-use App\Models\Permissions\RolePermissionApart;
+use App\Models\Permissions\RolePermission;
 use App\Services\Audit\WorkingStore;
 use App\Services\Memberships\MembershipDays;
 use App\Support\Permissions\GrantNeeds;
@@ -140,7 +140,7 @@ final readonly class RoleNeeds implements NeededByRoles
         $certificationKeys = array_values(array_unique(array_merge(...array_values($needed))));
         $certifications = self::certifications($certificationKeys);
         $standings = $this->certifications->neededStandings(array_values(array_unique(array_map(static fn (RoleGrant $grant): int => $grant->person_id, $grants))), $certificationKeys);
-        $working = RolePermissionApart::query()->whereIn('role_id', array_keys($needed))->where('permission', Permission::SystemGlobalAdmin->value)->pluck('role_id')->all();
+        $working = RolePermission::query()->whereIn('role_id', array_keys($needed))->where('permission', Permission::SystemGlobalAdmin->value)->pluck('role_id')->all();
         foreach ($grants as $grant) {
             $unmet = [];
             $stopsOn = null;
@@ -384,7 +384,7 @@ final readonly class RoleNeeds implements NeededByRoles
     private function systemAdminGrants(): \Illuminate\Database\Eloquent\Builder
     {
         return $this->holdings->inDate()->whereNull('limit_type')
-            ->whereIn('role_id', RolePermissionApart::query()->where('permission', Permission::SystemGlobalAdmin->value)->select('role_id'));
+            ->whereIn('role_id', RolePermission::query()->where('permission', Permission::SystemGlobalAdmin->value)->select('role_id'));
     }
 
     /**
@@ -435,7 +435,7 @@ final readonly class RoleNeeds implements NeededByRoles
      */
     private static function carriesGlobalAdmin(int $roleKey): bool
     {
-        return RolePermissionApart::query()->where('role_id', $roleKey)->where('permission', Permission::SystemGlobalAdmin->value)->exists();
+        return RolePermission::query()->where('role_id', $roleKey)->where('permission', Permission::SystemGlobalAdmin->value)->exists();
     }
 
     /**

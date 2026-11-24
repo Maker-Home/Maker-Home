@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Services\Contract;
 
-use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Contract\BreakingType;
 use App\Http\Middleware\CheckPermission;
@@ -54,9 +53,6 @@ use App\Support\Contract\BreakingChange;
  */
 final readonly class BreakingChanges
 {
-    /** The level of a permission that stands apart from the levels, as the catalogue writes it. */
-    private const string LEVEL_APART = 'apart';
-
     /**
      * @param  CallerView  $view  Reads both contracts the same way.
      */
@@ -284,8 +280,8 @@ final readonly class BreakingChanges
     }
 
     /**
-     * Where a permission asks more of whoever holds it: a level raised or taken away, its area changed,
-     * a relationship taken from it, made one that reads personal data, no longer
+     * Where a permission asks more of whoever holds it: its area changed, made built in where a role gave it,
+     * one it was built in for taken from it, made one that reads personal data, no longer
      * held by being in good standing, or a type of record a holding of it may be limited to added.
      *
      * @param  string  $where  The entry.
@@ -296,37 +292,16 @@ final readonly class BreakingChanges
     private function permissionFacts(string $where, array $was, array $is): array
     {
         $changes = $this->differs(BreakingType::Stricter, $where.'.area', $was['area'] ?? null, $is['area'] ?? null);
-        $level = self::levelRank($was['level'] ?? null);
-        $newLevel = self::levelRank($is['level'] ?? null);
-        if (($was['level'] ?? null) !== ($is['level'] ?? null) && ($level === null || $newLevel === null || $newLevel > $level)) {
-            $changes[] = $this->change($level === null || $newLevel === null ? BreakingType::TypeChanged : BreakingType::Stricter, 'x-catalogues', $where.'.level', $was['level'] ?? null, $is['level'] ?? null);
-        }
+        $holders = static fn (mixed $entry): array => is_array($entry) ? array_values(array_filter($entry, is_string(...))) : [];
 
         return [
             ...$changes,
-            ...$this->lost($where.'.relationships', $was['relationships'] ?? [], $is['relationships'] ?? []),
+            ...$this->turnedOn($where.'.builtIn', $was['builtIn'] ?? false, $is['builtIn'] ?? false),
+            ...$this->lost($where.'.builtInFor', $holders($was['builtInFor'] ?? []), $holders($is['builtInFor'] ?? [])),
             ...$this->turnedOn($where.'.readsPersonalData', $was['readsPersonalData'] ?? false, $is['readsPersonalData'] ?? false),
             ...$this->turnedOff($where.'.heldInGoodStanding', $was['heldInGoodStanding'] ?? false, $is['heldInGoodStanding'] ?? false),
             ...$this->lost($where.'.mayBeLimitedTo', $was['mayBeLimitedTo'] ?? [], $is['mayBeLimitedTo'] ?? [], true),
         ];
-    }
-
-    /**
-     * How much a permission's level asks of a role: each level above the ones below it, and a permission
-     * that stands apart from the levels above them all, since no level gives it. Null for a value that is
-     * neither, which is judged a change of type.
-     *
-     * @param  array<mixed>|scalar|null  $value  The entry's `level`.
-     */
-    private static function levelRank(mixed $value): ?int
-    {
-        if ($value === self::LEVEL_APART) {
-            return count(Level::cases());
-        }
-        $level = is_string($value) ? Level::tryFrom($value) : null;
-        $rank = $level === null ? false : array_search($level, Level::cases(), true);
-
-        return is_int($rank) ? $rank : null;
     }
 
     /**

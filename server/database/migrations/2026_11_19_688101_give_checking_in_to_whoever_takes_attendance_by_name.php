@@ -13,41 +13,13 @@
 
 declare(strict_types=1);
 
-use App\Contracts\ActorContext;
-use App\Enums\ActorOrigin;
-use App\Enums\ActorType;
-use App\Enums\CredentialType;
-use App\Models\IntegrationKeys\IntegrationKey;
-use App\Models\Permissions\RolePermissionApart;
-use App\Support\Audit\Actor;
 use Illuminate\Database\Migrations\Migration;
 
 return new class extends Migration
 {
-    /** What the trail names as the cause. */
-    private const string CAUSE = 'migration:checkInPermission';
-
-    /** The permission that gave checking in. */
-    private const string TAKING = 'events.attendance.take';
-
-    /** The permission that gives it now. */
-    private const string CHECKING_IN = 'events.checkIn.make';
-
     /**
-     * Give the new permission to each key and each role that carries the old one by name.
+     * Nothing now: the overhaul's migration, `2026_11_19_799701_hold_permissions_one_by_one`, gives each starting
+     * role its list of permissions, and every key holds nothing until it is set again.
      */
-    public function up(): void
-    {
-        $system = new Actor(origin: ActorOrigin::Job, type: ActorType::System, credentialType: CredentialType::None, requestId: null, cause: self::CAUSE);
-        app(ActorContext::class)->actingAs($system, static function (): void {
-            foreach ((new IntegrationKey)->newQuery()->whereJsonContains('permissions', self::TAKING)->whereJsonDoesntContain('permissions', self::CHECKING_IN)->orderBy('id')->lockForUpdate()->get() as $key) {
-                $key->permissions = [...$key->permissions, self::CHECKING_IN];
-                $key->save();
-            }
-            $given = (new RolePermissionApart)->newQuery()->where('permission', self::CHECKING_IN)->pluck('role_id')->all();
-            foreach ((new RolePermissionApart)->newQuery()->where('permission', self::TAKING)->whereNotIn('role_id', $given)->orderBy('id')->lockForUpdate()->get() as $row) {
-                (new RolePermissionApart)->newQuery()->create(['role_id' => $row->role_id, 'permission' => self::CHECKING_IN]);
-            }
-        });
-    }
+    public function up(): void {}
 };

@@ -10,12 +10,12 @@ use App\Enums\Catalogue\Permission;
 use App\Models\People\Person;
 use App\Models\Permissions\Role;
 use App\Models\Permissions\RoleGrant;
-use App\Models\Permissions\RolePermissionApart;
+use App\Models\Permissions\RolePermission;
 use App\Support\Permissions\CertificationGiven;
 use App\Support\Permissions\Holding;
 use App\Support\Permissions\HoldingLimit;
 use App\Support\Permissions\HoldingRef;
-use App\Support\Permissions\LevelPermissions;
+use App\Support\Permissions\GivenPermissions;
 use App\Support\Permissions\LimitedGiving;
 use App\Support\Permissions\PermissionGiving;
 use App\Support\Permissions\PermissionHolding;
@@ -33,9 +33,9 @@ use Psr\Log\LoggerInterface;
  * PRM-5, PRM-6, PRM-8), read from the rows when asked. A holding of a role counts from when it was given
  * until its end, and a retired role gives nothing. A holding of a certification counts while the
  * certifications part says so ({@see HeldCertificationSources}): current or due for renewal, of a
- * certification in use, with what it gives worked out there. What a role gives is
- * {@see LevelPermissions}'s answer for its levels and its permissions apart, so nothing here decides what
- * a level means. It reads and never writes.
+ * certification in use, with what it gives worked out there. What a role gives is {@see GivenPermissions}'s
+ * answer for the permissions it holds, so nothing here decides what the global admin permission gives. It reads
+ * and never writes.
  *
  * One loop reads both: each holding, of a role or of a certification, gives what it carries everywhere or
  * under its limits ({@see PermissionGiving::within()}), so the permission function, the second factor,
@@ -43,7 +43,7 @@ use Psr\Log\LoggerInterface;
  * certification holdings are read in one statement, so a person who holds no certification that carries
  * anything is answered in the statements a person with roles alone always was.
  *
- * A stored permission apart that the catalogue no longer holds gives nothing and is logged, so a key
+ * A stored permission that the catalogue no longer holds gives nothing and is logged, so a key
  * renamed or removed in the code never stops the role's other permissions, or every request of its
  * holders; a change of the role clears it. A holding limited to a type of record the catalogue no longer
  * holds gives nothing at all, and is logged, so a rename never widens a limited holding.
@@ -90,7 +90,7 @@ final readonly class RoleHoldings implements RoleGivings
     {
         [$grants, $certified] = $this->rowsOf($personKey);
         $roles = $this->inUse()->whereIn('id', array_map(static fn (RoleGrant $grant): int => $grant->role_id, $grants))->orderBy('id')->get()->keyBy('id');
-        $apart = $this->apartOf(array_values($roles->all()));
+        $held = $this->heldOf(array_values($roles->all()));
         $feed = [];
         foreach ($grants as $grant) {
             $role = $roles->get($grant->role_id);
@@ -98,7 +98,7 @@ final readonly class RoleHoldings implements RoleGivings
             if (! $role instanceof Role || $limit === false) {
                 continue;
             }
-            $carried = LevelPermissions::givenBy($role->levels(), $apart[$role->id] ?? []);
+            $carried = GivenPermissions::givenBy($held[$role->id] ?? []);
             $feed[] = new Holding($role, HoldingRef::roleGrant($grant->id), PermissionGiving::within($carried, $limit === null ? null : [$limit]), $limit === null);
         }
         foreach ($certified === [] ? [] : $this->certifications->sources($personKey, $certified) as $source) {
@@ -242,7 +242,7 @@ final readonly class RoleHoldings implements RoleGivings
             return [];
         }
         $roles = $this->inUse()->whereIn('id', array_map(static fn (RoleGrant $grant): int => $grant->role_id, $grants))->orderBy('id')->get()->keyBy('id');
-        $apart = $this->apartOf(array_values($roles->all()));
+        $held = $this->heldOf(array_values($roles->all()));
         $givings = [];
         foreach ($grants as $grant) {
             $role = $roles->get($grant->role_id);
@@ -250,7 +250,7 @@ final readonly class RoleHoldings implements RoleGivings
             if (! $role instanceof Role || $limit === false) {
                 continue;
             }
-            $givings = [...$givings, ...PermissionGiving::within(LevelPermissions::givenBy($role->levels(), $apart[$role->id] ?? []), $limit === null ? null : [$limit])];
+            $givings = [...$givings, ...PermissionGiving::within(GivenPermissions::givenBy($held[$role->id] ?? []), $limit === null ? null : [$limit])];
         }
 
         return $givings;
@@ -264,23 +264,23 @@ final readonly class RoleHoldings implements RoleGivings
      */
     public function gives(Role $role): array
     {
-        return LevelPermissions::givenBy($role->levels(), $this->apartOf([$role])[$role->id] ?? []);
+        return GivenPermissions::givenBy($this->heldOf([$role])[$role->id] ?? []);
     }
 
     /**
-     * The permissions apart each role carries, in the catalogue's order.
+     * The permissions each role holds, in the catalogue's order.
      *
      * @param  list<Role>  $roles  The roles.
-     * @return array<int, list<Permission>> Role row key to its permissions apart.
+     * @return array<int, list<Permission>> Role row key to the permissions it holds.
      */
-    public function apartOf(array $roles): array
+    public function heldOf(array $roles): array
     {
         $carried = [];
-        $rows = RolePermissionApart::query()->whereIn('role_id', array_map(static fn (Role $role): int => $role->id, $roles))->get();
+        $rows = RolePermission::query()->whereIn('role_id', array_map(static fn (Role $role): int => $role->id, $roles))->get();
         foreach ($rows as $row) {
             $permission = $row->catalogued();
             if ($permission === null) {
-                $this->log->warning('A role carries a permission the catalogue no longer holds', ['rolePermissionApartId' => $row->public_id, 'permission' => $row->permission]);
+                $this->log->warning('A role carries a permission the catalogue no longer holds', ['rolePermissionId' => $row->public_id, 'permission' => $row->permission]);
 
                 continue;
             }
@@ -306,10 +306,10 @@ final readonly class RoleHoldings implements RoleGivings
     public function holders(Permission $permission): array
     {
         $roles = array_values($this->inUse()->orderBy('id')->get()->all());
-        $apart = $this->apartOf($roles);
+        $held = $this->heldOf($roles);
         $giving = [];
         foreach ($roles as $role) {
-            if (in_array($permission, LevelPermissions::givenBy($role->levels(), $apart[$role->id] ?? []), true)) {
+            if (in_array($permission, GivenPermissions::givenBy($held[$role->id] ?? []), true)) {
                 $giving[$role->id] = $role;
             }
         }
@@ -373,7 +373,7 @@ final readonly class RoleHoldings implements RoleGivings
      */
     public function lastingSystemAdmins(?int $exceptGrantKey = null, ?int $exceptRoleKey = null): array
     {
-        $roleKeys = RolePermissionApart::query()->where('permission', Permission::SystemGlobalAdmin->value)
+        $roleKeys = RolePermission::query()->where('permission', Permission::SystemGlobalAdmin->value)
             ->whereIn('role_id', $this->inUse()->select('id'))->pluck('role_id')->all();
         $roleKeys = array_values(array_filter($roleKeys, static fn (int $roleKey): bool => $roleKey !== $exceptRoleKey));
         if ($roleKeys === []) {
@@ -389,7 +389,7 @@ final readonly class RoleHoldings implements RoleGivings
 
     /**
      * A holding's limit; false for one whose type the catalogue no longer holds, which gives nothing and
-     * is logged, as a permission apart the catalogue no longer holds is.
+     * is logged, as a stored permission the catalogue no longer holds is.
      *
      * @param  RoleGrant  $grant  The holding.
      */
@@ -493,9 +493,9 @@ final readonly class RoleHoldings implements RoleGivings
         return $needed->selectRaw('1')
             ->from('role_needed_certifications')
             ->whereColumn('role_needed_certifications.role_id', 'role_grants.role_id')
-            ->whereNotExists(static fn (QueryBuilder $admin): QueryBuilder => $admin->selectRaw('1')->from('role_permissions_apart')
-                ->whereColumn('role_permissions_apart.role_id', 'role_needed_certifications.role_id')
-                ->where('role_permissions_apart.permission', Permission::SystemGlobalAdmin->value))
+            ->whereNotExists(static fn (QueryBuilder $admin): QueryBuilder => $admin->selectRaw('1')->from('role_permissions')
+                ->whereColumn('role_permissions.role_id', 'role_needed_certifications.role_id')
+                ->where('role_permissions.permission', Permission::SystemGlobalAdmin->value))
             ->whereNotExists($this->certifications->countingHoldingOf('role_grants.person_id', 'role_needed_certifications.certification_id', $day));
     }
 

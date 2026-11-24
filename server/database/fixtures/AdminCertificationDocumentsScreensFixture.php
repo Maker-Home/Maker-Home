@@ -6,7 +6,6 @@ namespace Database\Fixtures;
 
 use App\Enums\Catalogue\Area as PermissionArea;
 use App\Enums\Catalogue\HoldingLimitType;
-use App\Enums\Catalogue\Level;
 use App\Enums\Certifications\RenewalMethod;
 use App\Models\Areas\Area;
 use App\Models\Certifications\Certification;
@@ -18,7 +17,6 @@ use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
 use App\Support\ActedBy;
 use App\Support\Certifications\CertificationFacts;
-use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\HoldingLimit;
 use App\Support\Permissions\RoleDefinition;
 use App\Support\Refusal;
@@ -81,11 +79,7 @@ final readonly class AdminCertificationDocumentsScreensFixture
         if ($area instanceof Refusal) {
             throw new \LogicException("The steward's area was refused: {$area->devMessage}");
         }
-        $levels = [];
-        foreach (PermissionArea::cases() as $permissionArea) {
-            $levels[$permissionArea->value] = $permissionArea === PermissionArea::Certifications ? Level::Manage : Level::None;
-        }
-        $role = $this->roles->create(new RoleDefinition($name, new AreaLevels($levels), []));
+        $role = $this->roles->create(new RoleDefinition($name, AreaPermissions::every(PermissionArea::Certifications)));
         if ($this->grants->give($signIn['person'], $role, null, ActedBy::system(), new HoldingLimit(HoldingLimitType::Area, $area->public_id)) instanceof Refusal) {
             throw new \LogicException('A new role is given to a new person, limited to a new area.');
         }

@@ -55,9 +55,8 @@ use Illuminate\Validation\Rules\In;
  * that every operation carries ({@see CheckPermission}, {@see RateLimit}, {@see CheckReauthentication},
  * {@see CheckScope}) and four it carries when they apply ({@see KeepIdempotency},
  * {@see DeclareRefusals}, {@see AnswerStatus}, and {@see ChangesCredentials} on an operation that changes how
- * its caller's own person signs in or makes a credential, which no public operation declares), and the
- * permission's mark that the operation acts only on
- * the caller's own records ({@see CheckPermission::ownRecords()}). This class is the one reader of those
+ * its caller's own person signs in or makes a credential, which no public operation declares), with the
+ * permission's marks beside its form ({@see PermissionRoute}). This class is the one reader of those
  * declarations: the steps of the layer, the route walk and the contract generator all read a route
  * through it.
  *
@@ -68,7 +67,7 @@ use Illuminate\Validation\Rules\In;
  * be answered at all: that is read
  * from the return type of its controller, and never marked. An operation whose answer is not one
  * person's record, a list of a person's records or an answer with no body, says so with
- * {@see CheckPermission::namingPerson()}, and a caller must see the name of the person its path names.
+ * `namingPerson` beside its permission's form, and a caller must see the name of the person its path names.
  *
  * Two more declarations are made where they apply, each a middleware that takes no value (API-10, API-13).
  * First-party only ({@see self::FIRST_PARTY_ONLY}) says that only a first-party frontend's marked key may
@@ -265,6 +264,7 @@ final readonly class OperationDeclarations
             $found['builtInAlone'],
             $found['alsoAsks'],
             $found['heldInGoodStanding'],
+            $found['alsoAsksBuiltIn'],
         );
     }
 
@@ -293,13 +293,13 @@ final readonly class OperationDeclarations
      * Read the declarations from the route's middleware, keeping every problem met.
      *
      * @param  Route  $route  The route.
-     * @return array{problems: list<string>, permissionDeclared: bool, permission: ?Permission, ownRecordsOnly: bool, namesPathPerson: bool, pathPersonClasses: list<VisibilityClass>, rateLimitClass: ?RateLimitClass, reauthentication: ?Reauthentication, scopes: ?list<TokenScope>, takesIdempotencyKey: bool, refusals: list<RefusalCode>, answerStatus: ?int, firstParty: bool, keepsOwnTransactions: bool, rateLimitTarget: ?CountedTarget, requiresIdempotencyKey: bool, asksEachRecord: bool, credentialChange: ?CredentialChange, countsMarkedAnswers: bool, ifMatchOf: ?string, noIfMatch: ?NoIfMatch, permissionKey: ?string, permissionForm: ?string, builtInFor: list<string>, builtInForEach: array<string, string>, builtInAlone: bool, alsoAsks: list<string>, heldInGoodStanding: bool}
+     * @return array{problems: list<string>, permissionDeclared: bool, permission: ?Permission, ownRecordsOnly: bool, namesPathPerson: bool, pathPersonClasses: list<VisibilityClass>, rateLimitClass: ?RateLimitClass, reauthentication: ?Reauthentication, scopes: ?list<TokenScope>, takesIdempotencyKey: bool, refusals: list<RefusalCode>, answerStatus: ?int, firstParty: bool, keepsOwnTransactions: bool, rateLimitTarget: ?CountedTarget, requiresIdempotencyKey: bool, asksEachRecord: bool, credentialChange: ?CredentialChange, countsMarkedAnswers: bool, ifMatchOf: ?string, noIfMatch: ?NoIfMatch, permissionKey: ?string, permissionForm: ?string, builtInFor: list<string>, builtInForEach: array<string, string>, builtInAlone: bool, alsoAsks: list<string>, heldInGoodStanding: bool, alsoAsksBuiltIn: array<string, list<string>>}
      */
     private function parse(Route $route): array
     {
         $found = ['problems' => [], 'permissionDeclared' => false, 'permission' => null, 'ownRecordsOnly' => false, 'asksEachRecord' => false, 'namesPathPerson' => false, 'pathPersonClasses' => [], 'rateLimitClass' => null, 'reauthentication' => null,
             'scopes' => null, 'takesIdempotencyKey' => false, 'refusals' => [], 'answerStatus' => null, 'firstParty' => false, 'keepsOwnTransactions' => false, 'rateLimitTarget' => null, 'requiresIdempotencyKey' => false, 'credentialChange' => null, 'countsMarkedAnswers' => false, 'ifMatchOf' => null, 'noIfMatch' => null,
-            'permissionKey' => null, 'permissionForm' => null, 'builtInFor' => [], 'builtInForEach' => [], 'builtInAlone' => false, 'alsoAsks' => [], 'heldInGoodStanding' => false];
+            'permissionKey' => null, 'permissionForm' => null, 'builtInFor' => [], 'builtInForEach' => [], 'builtInAlone' => false, 'alsoAsks' => [], 'heldInGoodStanding' => false, 'alsoAsksBuiltIn' => []];
         $namedClasses = [];
         $seen = [];
         foreach ($this->middlewareOf($route) as $middleware) {
@@ -320,7 +320,7 @@ final readonly class OperationDeclarations
                 CheckPermission::class => [$found['permissionDeclared'], $found['permission'], $found['ownRecordsOnly'], $found['namesPathPerson'], $found['asksEachRecord'], $namedClasses, $found['permissionKey'], $found['permissionForm'], $found['builtInFor'], $found['builtInForEach'], $found['builtInAlone'], $found['heldInGoodStanding']] = in_array($values[0] ?? '', PermissionRoute::FORMS, true)
                     ? $this->readForm($route, $values, $found['problems'])
                     : [...$this->readPermission($values, $found['problems']), null, [], [], false, false],
-                AlsoAsks::class => $found['alsoAsks'] = $this->alsoAsks($values, $found['problems']),
+                AlsoAsks::class => [$found['alsoAsks'], $found['alsoAsksBuiltIn']] = $this->alsoAsks($values, $found['problems']),
                 RateLimit::class => [$found['rateLimitClass'], $found['countsMarkedAnswers']] = $this->rateLimit($values, $found['problems']),
                 CheckReauthentication::class => $found['reauthentication'] = $this->one(Reauthentication::class, $values, 'reauthentication', $found['problems']),
                 CheckScope::class => $found['scopes'] = $this->many(TokenScope::class, $values, 'scope', $found['problems']),
@@ -697,48 +697,25 @@ final readonly class OperationDeclarations
     }
 
     /**
-     * The permission declaration: one key, or `public`, and for an operation on the caller's own records
-     * alone, or on the records given to the caller's roles, the audiences they are in or the subject of
-     * their token alone, `ownRecords` after the key, for one about the person its path names,
-     * `namesPerson`, for one whose own code asks of each record its body names a permission that a
-     * holding may be limited for, `eachRecord`, or for one where only a role gives a permission a
-     * relationship gives elsewhere, `byRoleAlone`, which the step for the operation alone reads.
+     * The permission declaration that is no form of the rule: `public` alone. Anything else is a problem, since a
+     * route names no key (docs/design.md API-10).
      *
      * @param  list<string>  $values  The middleware's parameters.
      * @param  list<string>  $problems  The problems met so far.
      * @return array{0: bool, 1: ?Permission, 2: bool, 3: bool, 4: bool, 5: list<VisibilityClass>, 6: ?string} Whether
-     *                                                                                                         it is declared, the permission (null for public), whether it is for own records alone, whether
-     *                                                                                                         it names its path's person, whether its own code asks each record, the classes of that person it
-     *                                                                                                         names as needed (none for their name alone), and the permission's key.
+     *                                                                                                         it is declared, then as {@see self::readForm()}: nothing of a key, for a public operation.
      *
      * @param-out list<string> $problems
      */
     private function readPermission(array $values, array &$problems): array
     {
-        if ($values === [CheckPermission::PUBLIC]) {
-            return [true, null, false, false, false, [], null];
-        }
-        $ownRecords = count($values) === 2 && $values[1] === CheckPermission::OWN_RECORDS;
-        $namesPerson = count($values) >= 2 && $values[1] === CheckPermission::NAMES_PERSON;
-        $classes = [];
-        if ($namesPerson) {
-            $classes = $this->many(VisibilityClass::class, array_slice($values, 2), 'visibility class', $problems);
-            $values = array_slice($values, 0, 2);
-        }
-        $eachRecord = count($values) === 2 && $values[1] === CheckPermission::EACH_RECORD;
-        $byRoleAlone = count($values) === 2 && $values[1] === CheckPermission::BY_ROLE_ALONE;
-        $permission = $this->one(Permission::class, $ownRecords || $namesPerson || $eachRecord || $byRoleAlone ? [$values[0]] : $values, 'permission', $problems);
-        if ($byRoleAlone && $permission !== null && $permission->relationships() === []) {
-            $problems[] = "declares that only a role gives {$permission->value}, which no relationship gives";
-        }
-        if ($eachRecord && $permission !== null && $permission->mayBeLimitedTo() === []) {
-            $problems[] = "declares that its own code asks each record of {$permission->value}, which no holding may be limited for";
-        }
-        if ($ownRecords && $permission !== null && array_intersect(array_map(static fn (Relationship $relationship): string => $relationship->value, CheckPermission::OWN_RECORD_RELATIONSHIPS), array_map(static fn (Relationship $relationship): string => $relationship->value, $permission->relationships())) === []) {
-            $problems[] = "declares {$permission->value} for own records alone, which none of the relationships own, queueRole, audience, scopeSubject and student gives";
+        if ($values !== [CheckPermission::PUBLIC]) {
+            $problems[] = 'declares its permission in no form of the rule: '.implode(',', $values);
+
+            return [false, null, false, false, false, [], null];
         }
 
-        return [$permission !== null, $permission, $ownRecords, $namesPerson, $eachRecord, $classes, $permission?->value];
+        return [true, null, false, false, false, [], null];
     }
 
     /**
@@ -783,7 +760,7 @@ final readonly class OperationDeclarations
         if ($form->heldInGoodStanding() && $form->isBuiltInAlone()) {
             $problems[] = 'declares inGoodStanding beside onlyFor, which asks nothing a role is given: built in alone, good standing is named among onlyFor';
         }
-        $problems = [...$problems, ...self::reachProblems($route, $form)];
+        $problems = [...$problems, ...self::reachProblems($route, $form, fn (string $uri): array => $this->routePermission->resourcesNamedAt($uri))];
         $classes = $form->has(PermissionRoute::NAMING_PERSON) ? $this->many(VisibilityClass::class, $form->part(PermissionRoute::NAMING_PERSON), 'visibility class', $problems) : [];
         try {
             $key = $this->routePermission->keyOf($route->methods()[0], $route->uri(), (string) $route->getControllerClass(), $form);
@@ -804,28 +781,32 @@ final readonly class OperationDeclarations
     /**
      * What a form builds in, or names as its record, that its path cannot give (docs/design.md PRM-15). A
      * relationship is to a record, so on a path that names no record it reaches nothing, unless the operation's
-     * own code asks each record (`eachRecord`), or, for `own`, it acts on the caller's own records alone
-     * (`ownRecords`), where the person themselves is the caller. Any signed-in person is built in only where the
+     * own code asks each record (`eachRecord`), or, for a relationship of
+     * {@see PermissionRoute::OWN_RECORD_RELATIONSHIPS}, it acts on the caller's own records alone (`ownRecords`),
+     * where the person themselves is the caller. Any signed-in person is built in only where the
      * path names no record, or the operation acts on the caller's own records alone: anywhere else it would give
      * every signed-in person another's records. A part of a record names the record of the path above its own
      * part: a word of the path, in the singular, that an id or `current` follows before the part's own word, or a
-     * resource the facts declare a part of a word of the path above ({@see PermissionFacts::PARTS}). A part's path
-     * ends on its own word, or on its own id after it.
+     * resource the facts declare a part of a word of the path above ({@see PermissionFacts::PARTS}), or the name
+     * a route at that record's own address gives it by `resource:`. A part's path ends on its own word, or on its
+     * own id after it.
      *
      * @param  Route  $route  The route.
      * @param  PermissionRoute  $form  Its form.
+     * @param  \Closure(string): list<string>  $namedAt  The resources the routes at an address name by `resource:`.
      * @return list<string>
      */
-    private static function reachProblems(Route $route, PermissionRoute $form): array
+    private static function reachProblems(Route $route, PermissionRoute $form, \Closure $namedAt): array
     {
         $problems = [];
         $namesRecord = $route->parameterNames() !== [];
         $eachRecord = $form->has(PermissionRoute::EACH_RECORD);
         $ownRecords = $form->has(PermissionRoute::OWN_RECORDS);
+        $ownRelationships = array_map(static fn (Relationship $relationship): string => $relationship->value, PermissionRoute::OWN_RECORD_RELATIONSHIPS);
         foreach ($form->builtInFor() as $holder) {
             $relationship = Relationship::tryFrom($holder);
-            if ($relationship !== null && ! $namesRecord && ! $eachRecord && ! ($ownRecords && $relationship === Relationship::Own)) {
-                $problems[] = "builds its permission in for the relationship {$holder}, and its path names no record for it to reach: only eachRecord allows it, or ownRecords for own";
+            if ($relationship !== null && ! $namesRecord && ! $eachRecord && ! ($ownRecords && in_array($holder, $ownRelationships, true))) {
+                $problems[] = "builds its permission in for the relationship {$holder}, and its path names no record for it to reach: only eachRecord allows it, or ownRecords for ".implode(', ', $ownRelationships);
             }
             if ($holder === BuiltInHolder::SignedIn->value && $namesRecord && ! $ownRecords) {
                 $problems[] = 'builds its permission in for any signed-in person, and its path names a record: only an operation on the caller\'s own records alone (ownRecords) may';
@@ -839,6 +820,7 @@ final readonly class OperationDeclarations
             $own = str_starts_with($last, '{') || $last === 'current' ? count($segments) - 2 : count($segments) - 1;
             $above = [];
             $wordsAbove = [];
+            $named = [];
             for ($at = 0; $at < $own; $at++) {
                 $word = $segments[$at];
                 if (str_starts_with($word, '{') || $word === 'current') {
@@ -848,11 +830,15 @@ final readonly class OperationDeclarations
                 $next = $segments[$at + 1] ?? '';
                 if ($at + 1 < $own && (str_starts_with($next, '{') || $next === 'current')) {
                     $above[] = RoutePermission::singular($word);
+                    // The name a route at the record's own address gives it, where that is not the path's word.
+                    $named = [...$named, ...$namedAt(implode('/', array_slice($segments, 0, $at + 2)))];
                 }
             }
-            // The record is a word of the path above, or a resource the facts declare a part of such a word.
+            // The record is (a) a word of the path above, (b) a resource the facts declare a part of such a word, or
+            // (c) the name a route at the record's own address gives it by `resource:`.
             $partOf = PermissionFacts::PARTS[$record] ?? null;
-            if ($own < 1 || (! in_array($record, $above, true) && ($partOf === null || ! in_array($partOf, $wordsAbove, true)))) {
+            $allowed = in_array($record, $above, true) || ($partOf !== null && in_array($partOf, $wordsAbove, true)) || in_array($record, $named, true);
+            if ($own < 1 || ! $allowed) {
                 $problems[] = "declares itself a part of the record {$record}, which is no record its path names above its own part";
             }
         }
@@ -861,18 +847,23 @@ final readonly class OperationDeclarations
     }
 
     /**
-     * The keys an operation also asks: each a key, each once.
+     * The keys an operation also asks: each a key, each once; and for a mine key that no path names, whom it is
+     * built in for, written after it as `key=holder+holder` ({@see AlsoAsks::builtIn()}).
      *
      * @param  list<string>  $values  The middleware's parameters.
      * @param  list<string>  $problems  The problems met so far.
-     * @return list<string>
+     * @return array{0: list<string>, 1: array<string, list<string>>} The keys, and the holders of each built in.
      *
      * @param-out list<string> $problems
      */
     private function alsoAsks(array $values, array &$problems): array
     {
         $keys = [];
-        foreach ($values as $key) {
+        $builtIn = [];
+        foreach ($values as $value) {
+            $parts = explode('=', $value, 2);
+            $key = $parts[0];
+            $holders = $parts[1] ?? null;
             if (preg_match(self::KEY_PATTERN, $key) !== 1) {
                 $problems[] = "declares that it also asks '{$key}', which is not a permission's key";
             } elseif (in_array($key, $keys, true)) {
@@ -880,12 +871,26 @@ final readonly class OperationDeclarations
             } else {
                 $keys[] = $key;
             }
+            if ($holders === null) {
+                continue;
+            }
+            $named = explode('+', $holders);
+            foreach ($named as $holder) {
+                if (Relationship::tryFrom($holder) === null && BuiltInHolder::tryFrom($holder) === null) {
+                    $problems[] = "declares that it also asks {$key} built in for '{$holder}', which is no relationship of the catalogue and no other holder";
+                }
+            }
+            if (! RoutePermission::isMineKey($key)) {
+                $problems[] = "declares that it also asks {$key} built in, which is no mine key";
+            }
+            sort($named, SORT_STRING);
+            $builtIn[$key] = $named;
         }
         if ($values === []) {
             $problems[] = 'declares that it also asks permissions, and names none';
         }
 
-        return $keys;
+        return [$keys, $builtIn];
     }
 
     /**

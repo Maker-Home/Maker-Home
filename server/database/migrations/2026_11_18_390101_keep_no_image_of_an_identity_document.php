@@ -28,7 +28,6 @@ use App\Models\Hooks\WebhookSubscription;
 use App\Models\Notifications\NotificationPreference;
 use App\Models\Notifications\NotificationSharedPlace;
 use App\Models\Notifications\NotificationWording;
-use App\Models\Permissions\RolePermissionApart;
 use App\Models\Settings\Setting;
 use App\Services\Audit\WorkingStore;
 use App\Support\Audit\Actor;
@@ -75,12 +74,12 @@ return new class extends Migration
                 [new NotificationWording, 'notification_key', [self::NOTICE]],
                 [new NotificationPreference, 'notification_key', [self::NOTICE]],
                 [new NotificationSharedPlace, 'notification_key', [self::NOTICE]],
-                [new RolePermissionApart, 'permission', self::PERMISSIONS],
             ];
             foreach ($kept as [$model, $column, $values]) {
                 foreach ($model->newQuery()->whereIn($column, $values)->orderBy('id')->get() as $record) {
                     $record->delete();
                 }
+            DB::table('role_permissions_apart')->whereIn('permission', self::PERMISSIONS)->delete();
             }
             foreach ((new WebhookSubscription)->newQuery()->whereJsonContains('hooks', self::HOOK)->orderBy('id')->get() as $subscription) {
                 $subscription->hooks = array_values(array_filter($subscription->hooks, static fn (string $hook): bool => $hook !== self::HOOK));

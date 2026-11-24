@@ -5,13 +5,11 @@ declare(strict_types=1);
 namespace Database\Fixtures;
 
 use App\Enums\Catalogue\Area;
-use App\Enums\Catalogue\Level;
 use App\Models\People\Person;
 use App\Models\Permissions\Role;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
 use App\Support\ActedBy;
-use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\RoleDefinition;
 use App\Support\Refusal;
 
@@ -49,7 +47,7 @@ final readonly class AdminEventCategoriesScreensFixture
      */
     public function admin(string $password): array
     {
-        return $this->holdingEventsAt(Level::Manage, $password);
+        return $this->holdingEventsAt(true, $password);
     }
 
     /**
@@ -62,27 +60,23 @@ final readonly class AdminEventCategoriesScreensFixture
      */
     public function viewer(string $password): array
     {
-        return $this->holdingEventsAt(Level::View, $password);
+        return $this->holdingEventsAt(false, $password);
     }
 
     /**
      * A person who signs in with a password and an authenticator app, given a new role at one level in
      * events and at none in every other area.
      *
-     * @param  Level  $level  The role's level in events.
+     * @param  bool  $manage  Whether the role holds every permission of events, or only those that view.
      * @param  string  $password  Their password.
      * @return array{person: Person, address: string, role: Role, authenticatorSecret: string, recoveryCodes: list<string>}
      *
      * @throws \LogicException When the role cannot be given.
      */
-    private function holdingEventsAt(Level $level, string $password): array
+    private function holdingEventsAt(bool $manage, string $password): array
     {
         $signIn = $this->signIns->withPassword($password);
-        $levels = [];
-        foreach (Area::cases() as $area) {
-            $levels[$area->value] = $area === Area::Events ? $level : Level::None;
-        }
-        $role = $this->roles->create(new RoleDefinition('Event categories screens '.$level->value.' '.$signIn['person']->public_id, new AreaLevels($levels), []));
+        $role = $this->roles->create(new RoleDefinition('Event categories screens '.($manage ? 'manage' : 'view').' '.$signIn['person']->public_id, $manage ? AreaPermissions::every(Area::Events) : AreaPermissions::viewing(Area::Events)));
         if ($this->grants->give($signIn['person'], $role, null, ActedBy::system()) instanceof Refusal) {
             throw new \LogicException('A new role is given to a new person.');
         }

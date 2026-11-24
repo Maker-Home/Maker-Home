@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Database\Fixtures;
 
 use App\Enums\Catalogue\Area;
-use App\Enums\Catalogue\Level;
 use App\Models\Courses\Course;
 use App\Models\Documents\Document;
 use App\Models\People\Person;
@@ -16,7 +15,6 @@ use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
 use App\Support\ActedBy;
 use App\Support\Documents\DocumentWriting;
-use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\RoleDefinition;
 use App\Support\Refusal;
 use Illuminate\Database\ConnectionResolverInterface;
@@ -66,15 +64,7 @@ final readonly class AdminCourseDocumentsScreensFixture
     public function admin(string $password): array
     {
         $signIn = $this->signIns->withPassword($password);
-        $levels = [];
-        foreach (Area::cases() as $area) {
-            $levels[$area->value] = match ($area) {
-                Area::Events => Level::Manage,
-                Area::Messages => Level::View,
-                default => Level::None,
-            };
-        }
-        $role = $this->roles->create(new RoleDefinition('Course documents screens '.$signIn['person']->public_id, new AreaLevels($levels), []));
+        $role = $this->roles->create(new RoleDefinition('Course documents screens '.$signIn['person']->public_id, [...AreaPermissions::every(Area::Events), ...AreaPermissions::viewing(Area::Messages)]));
         if ($this->grants->give($signIn['person'], $role, null, ActedBy::system()) instanceof Refusal) {
             throw new \LogicException('A new role is given to a new person.');
         }

@@ -8,9 +8,7 @@ use App\Contracts\PermissionAnswer;
 use App\Contracts\Permissions\LimitedReach;
 use App\Contracts\Permissions\NeededByRoles;
 use App\Contracts\Permissions\RecordReach;
-use App\Enums\Catalogue\Area as PermissionArea;
 use App\Enums\Catalogue\HoldingLimitType;
-use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Certifications\PermissionsWithin;
 use App\Enums\Events\EventAudience;
@@ -54,7 +52,6 @@ use App\Services\Requirements\Requirements;
 use App\Support\Api\Caller;
 use App\Support\Api\TokenChoice;
 use App\Support\Courses\CoursesFor;
-use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\PermissionGiving;
 use App\Support\PublicId;
 
@@ -129,7 +126,7 @@ final readonly class CertificationAnswers
         (new Certification)->newCollection([$certification])->load(['area', 'course', 'refresherCourse']);
         $everyCourse = $this->readsEveryCourse($caller);
 
-        return $this->answerOf($certification, $this->sources->apartOfEach([$certification->id])[$certification->id] ?? [], $this->documentsOf([$certification], $caller)[$certification->id] ?? [], $this->requirementsOf([$certification->id])[$certification->id] ?? [], $this->requiredBy($certification, $caller, $everyCourse), $read && $everyCourse ? $this->instructorCourses($certification) : null);
+        return $this->answerOf($certification, $this->sources->heldOfEach([$certification->id])[$certification->id] ?? [], $this->documentsOf([$certification], $caller)[$certification->id] ?? [], $this->requirementsOf([$certification->id])[$certification->id] ?? [], $this->requiredBy($certification, $caller, $everyCourse), $read && $everyCourse ? $this->instructorCourses($certification) : null);
     }
 
     /**
@@ -144,17 +141,17 @@ final readonly class CertificationAnswers
         (new Certification)->newCollection($certifications)->load(['area', 'course', 'refresherCourse']);
 
         $keys = array_map(static fn (Certification $certification): int => $certification->id, $certifications);
-        $apart = $this->sources->apartOfEach($keys);
+        $held = $this->sources->heldOfEach($keys);
         $documents = $this->documentsOf($certifications, $caller);
         $requirements = $this->requirementsOf($keys);
 
-        return array_map(fn (Certification $certification): CertificationAnswer => $this->answerOf($certification, $apart[$certification->id] ?? [], $documents[$certification->id] ?? [], $requirements[$certification->id] ?? []), $certifications);
+        return array_map(fn (Certification $certification): CertificationAnswer => $this->answerOf($certification, $held[$certification->id] ?? [], $documents[$certification->id] ?? [], $requirements[$certification->id] ?? []), $certifications);
     }
 
     /**
      * The answers for a batch of the certifications' report, each as the list answers it but for its
      * documents, which are the reader's own and which the report does not show (docs/design.md REP-3):
-     * their areas, courses and permissions apart read at once, in the same statements for any number.
+     * their areas, courses and permissions read at once, in the same statements for any number.
      *
      * @param  list<Certification>  $certifications  The certifications, saved.
      * @return list<CertificationAnswer>
@@ -163,10 +160,10 @@ final readonly class CertificationAnswers
     {
         (new Certification)->newCollection($certifications)->load(['area', 'course', 'refresherCourse']);
         $keys = array_map(static fn (Certification $certification): int => $certification->id, $certifications);
-        $apart = $this->sources->apartOfEach($keys);
+        $held = $this->sources->heldOfEach($keys);
         $requirements = $this->requirementsOf($keys);
 
-        return array_map(fn (Certification $certification): CertificationAnswer => $this->answerOf($certification, $apart[$certification->id] ?? [], [], $requirements[$certification->id] ?? []), $certifications);
+        return array_map(fn (Certification $certification): CertificationAnswer => $this->answerOf($certification, $held[$certification->id] ?? [], [], $requirements[$certification->id] ?? []), $certifications);
     }
 
     /**
@@ -192,27 +189,27 @@ final readonly class CertificationAnswers
     }
 
     /**
-     * The answer for a certification, with the permissions it carries: none at every level and everywhere
-     * where it was read before the migration that lets it carry them.
+     * The answer for a certification, with the permissions it holds: none, and everywhere, where it was read
+     * without the column of their reach.
      *
      * @param  Certification  $certification  The certification, saved.
-     * @param  list<Permission>  $apart  The permissions apart it carries.
+     * @param  list<Permission>  $held  The permissions it holds.
      * @param  list<DocumentSummary>  $documents  The documents it carries, in order.
      * @param  list<RequirementAnswer>  $requirements  What it requires, in order.
      * @param  ?CertificationRequiredBy  $requiredBy  What requires it; null for a row.
      * @param  ?list<CourseSummary>  $instructorCourses  The courses whose instructors hold it; null for a row, and for a caller who does not read every course.
      */
-    private function answerOf(Certification $certification, array $apart, array $documents, array $requirements, ?CertificationRequiredBy $requiredBy = null, ?array $instructorCourses = null): CertificationAnswer
+    private function answerOf(Certification $certification, array $held, array $documents, array $requirements, ?CertificationRequiredBy $requiredBy = null, ?array $instructorCourses = null): CertificationAnswer
     {
-        $withLevels = array_key_exists(Certification::levelColumn(PermissionArea::Members), $certification->getAttributes());
-        $within = match ($withLevels ? $certification->permissionsWithin() : null) {
+        $withReach = array_key_exists('permissions_within', $certification->getAttributes());
+        $within = match ($withReach ? $certification->permissionsWithin() : null) {
             null => GivenWithin::Everywhere,
             PermissionsWithin::Area => GivenWithin::Area,
             PermissionsWithin::Course => GivenWithin::Course,
             false => null,
         };
 
-        return CertificationAnswer::of($certification, $withLevels ? $certification->levels() : AreaLevels::everywhere(Level::None), $apart, $within, $documents, $requirements, $requiredBy, $instructorCourses);
+        return CertificationAnswer::of($certification, $held, $within, $documents, $requirements, $requiredBy, $instructorCourses);
     }
 
     /**
@@ -394,7 +391,7 @@ final readonly class CertificationAnswers
         }
 
         // A token its person narrowed away from the events area is given no course, as its choice keeps it.
-        $audiences = ! TokenChoice::givesAreaOf($caller, Permission::EventsCourseView, Permission::EventsCourseMineView) ? [] : ($everyCourse ? null : $this->audiencesOf($caller));
+        $audiences = ! TokenChoice::givesAreaOf($caller, Permission::EventsCourseView) ? [] : ($everyCourse ? null : $this->audiencesOf($caller));
         $courses = [];
         if ($audiences !== []) {
             $query = Course::query()->whereNull('retired_at')->whereIn('id', CourseRequiredCertification::query()->where('certification_id', $certification->id)->select('course_id'));
@@ -433,7 +430,7 @@ final readonly class CertificationAnswers
      */
     private function readsEveryCourse(Caller $caller): bool
     {
-        if (! TokenChoice::givesAreaOf($caller, Permission::EventsCourseView, Permission::EventsCourseMineView)) {
+        if (! TokenChoice::givesAreaOf($caller, Permission::EventsCourseView)) {
             return false;
         }
 

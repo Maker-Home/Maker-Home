@@ -50,8 +50,8 @@ final readonly class HardwarePlaces
         }
 
         return $type === HardwareLocationType::Tool
-            ? $this->places->tool($caller, Permission::AccessHardwareCreate, Permission::AccessHardwareEdit, $id, $field.'id')
-            : $this->places->area($caller, Permission::AccessHardwareCreate, Permission::AccessHardwareEdit, $id, $field.'id');
+            ? $this->places->tool($caller, Permission::AccessHardwareEdit, $id, $field.'id')
+            : $this->places->area($caller, Permission::AccessHardwareEdit, $id, $field.'id');
     }
 
     /**
@@ -64,6 +64,6 @@ final readonly class HardwarePlaces
      */
     public function mayPlaceNowhere(Caller $caller): true|Refusal
     {
-        return $this->permissions->holdsForEveryRecord($caller, Permission::AccessHardwareCreate, Permission::AccessHardwareEdit);
+        return $this->permissions->holdsForEveryRecord($caller, Permission::AccessHardwareEdit);
     }
 }

@@ -12,12 +12,10 @@ use App\Http\Resources\Areas\AreaSummary;
 use App\Http\Resources\Courses\CourseSummary;
 use App\Http\Resources\Documents\DocumentSummary;
 use App\Http\Resources\Requirements\Requirement;
-use App\Http\Resources\Roles\RoleLevels;
 use App\Models\Certifications\Certification as CertificationRecord;
 use App\Support\Contract\Derived;
 use App\Support\Contract\Format;
 use App\Support\Contract\ReadAlone;
-use App\Support\Permissions\AreaLevels;
 use App\Support\PublicId;
 
 /**
@@ -43,8 +41,7 @@ final readonly class Certification
      * @param  ?CourseSummary  $refresherCourse  The course that refreshes it; null for none.
      * @param  bool  $grantedByHand  Whether a person allowed to grant it may grant it by hand, after a one-to-one check.
      * @param  bool  $removesFromCourseChannel  Whether a person whose holding of it expires or is revoked is removed from the chat channel of the course that grants it, where the course has one; while false, that channel removes nobody.
-     * @param  RoleLevels  $levels  The level it carries in each area, as a role does; none in every area for a certification that carries nothing. Only a system admin sets it.
-     * @param  list<Permission>  $permissionsApart  The permissions that stand apart from the levels that it carries by name, in the catalogue's order.
+     * @param  list<Permission>  $permissions  The permissions it holds, as a role does, in the catalogue's order; none for a certification that holds nothing. Only a system admin sets them.
      * @param  ?GivenWithin  $permissionsWithin  Where the permissions it carries reach: everywhere, the area it is managed from, or each course whose instructor certification it is. Null for a reach stored under a name the system no longer knows, which gives nothing until a system admin sets it again.
      * @param  ?\DateTimeInterface  $retiredAt  When it was deleted; null while it is offered. A deleted certification takes no change and is granted to nobody, and its holdings are kept.
      * @param  \DateTimeInterface  $createdAt  When it was defined.
@@ -69,9 +66,8 @@ final readonly class Certification
         public ?CourseSummary $refresherCourse,
         public bool $grantedByHand,
         public bool $removesFromCourseChannel,
-        public RoleLevels $levels,
-        /** @var list<Permission> The permissions that stand apart from the levels that it carries by name, in the catalogue's order. */
-        public array $permissionsApart,
+        /** @var list<Permission> The permissions it holds, as a role does, in the catalogue's order; none for a certification that holds nothing. Only a system admin sets them. */
+        public array $permissions,
         public ?GivenWithin $permissionsWithin,
         public ?\DateTimeInterface $retiredAt,
         public \DateTimeInterface $createdAt,
@@ -88,15 +84,14 @@ final readonly class Certification
      * The answer for a certification.
      *
      * @param  CertificationRecord  $certification  The certification, saved.
-     * @param  AreaLevels  $levels  The level it carries in each area.
-     * @param  list<Permission>  $permissionsApart  The permissions apart it carries.
+     * @param  list<Permission>  $permissions  The permissions it holds.
      * @param  ?GivenWithin  $permissionsWithin  Where they reach; null for a reach the system no longer knows.
      * @param  list<DocumentSummary>  $documents  The documents it carries, in order.
      * @param  list<Requirement>  $requirements  What a person must have before it is granted to them, in order.
      * @param  ?CertificationRequiredBy  $requiredBy  What requires it; null for a row.
      * @param  ?list<CourseSummary>  $instructorCourses  The courses whose instructors hold it; null for a row, a write, and a caller who does not read every course.
      */
-    public static function of(CertificationRecord $certification, AreaLevels $levels, array $permissionsApart, ?GivenWithin $permissionsWithin, array $documents, array $requirements, ?CertificationRequiredBy $requiredBy = null, ?array $instructorCourses = null): self
+    public static function of(CertificationRecord $certification, array $permissions, ?GivenWithin $permissionsWithin, array $documents, array $requirements, ?CertificationRequiredBy $requiredBy = null, ?array $instructorCourses = null): self
     {
         return new self(
             $certification->publicId(),
@@ -112,8 +107,7 @@ final readonly class Certification
             CourseSummary::of($certification->refresher_course_id === null ? null : $certification->refresherCourse),
             $certification->granted_by_hand,
             $certification->removes_from_course_channel === true,
-            RoleLevels::of($levels),
-            $permissionsApart,
+            $permissions,
             $permissionsWithin,
             $certification->retired_at,
             $certification->created_at,

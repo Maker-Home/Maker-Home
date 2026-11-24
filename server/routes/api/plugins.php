@@ -9,18 +9,19 @@
 
 declare(strict_types=1);
 
-use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\Plugins\ChangePluginSettings;
-use App\Http\Controllers\Api\Plugins\ChangePluginState;
+use App\Http\Controllers\Api\Plugins\DisablePlugin;
+use App\Http\Controllers\Api\Plugins\EnablePlugin;
 use App\Http\Controllers\Api\Plugins\ListPluginFaults;
 use App\Http\Controllers\Api\Plugins\ListPlugins;
 use App\Http\Controllers\Api\Plugins\ReadPlugin;
 use App\Http\Controllers\Api\Plugins\TestPlugin;
+use App\Http\Middleware\AlsoAsks;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
@@ -31,13 +32,13 @@ use App\Http\Middleware\RequireIfMatch;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/plugins', [ListPlugins::class, '__invoke'])->middleware([
-    CheckPermission::byPath(),
+    CheckPermission::byPath(), AlsoAsks::using('system.pluginSetting.view'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::get('/plugins/{pluginId}', [ReadPlugin::class, '__invoke'])->middleware([
-    CheckPermission::byPath(),
+    CheckPermission::byPath(), AlsoAsks::using('system.pluginSetting.view'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -50,8 +51,16 @@ Route::patch('/plugins/{pluginId}/settings', [ChangePluginSettings::class, '__in
     DeclareRefusals::using(RefusalCode::AddressRefused),
     RequireIfMatch::of('pluginId'),
 ]);
-Route::put('/plugins/{pluginId}/state', [ChangePluginState::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::SystemPluginManage),
+Route::post('/plugins/{pluginId}/enable', [EnablePlugin::class, '__invoke'])->middleware([
+    CheckPermission::byPath(),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::Recent),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::StillDependedOn, RefusalCode::InterfaceVersionMismatch, RefusalCode::RealSystemInDevelopment, RefusalCode::SettingsNeeded),
+    RequireIfMatch::of('pluginId'),
+]);
+Route::post('/plugins/{pluginId}/disable', [DisablePlugin::class, '__invoke'])->middleware([
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),

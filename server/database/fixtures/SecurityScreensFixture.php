@@ -6,7 +6,7 @@ namespace Database\Fixtures;
 
 use App\Contracts\Permissions\SystemAdmins;
 use App\Contracts\RandomSource;
-use App\Enums\Catalogue\Level;
+use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\Permission;
 use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\People\Person;
@@ -18,7 +18,6 @@ use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
 use App\Services\RateLimits\BlockedAddresses;
 use App\Support\ActedBy;
-use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\RoleDefinition;
 use App\Support\RateLimits\IpRange;
 use App\Support\Refusal;
@@ -157,12 +156,7 @@ final readonly class SecurityScreensFixture
      */
     private function definition(): RoleDefinition
     {
-        $levels = [];
-        foreach (AreaLevels::everywhere(Level::None)->all() as $area => $level) {
-            $levels[$area] = in_array($area, ['members', 'reports'], true) ? Level::View : $level;
-        }
-
-        return new RoleDefinition('Sample role '.$this->tail(), new AreaLevels($levels), []);
+        return new RoleDefinition('Sample role '.$this->tail(), AreaPermissions::viewing(Area::Members, Area::Reports));
     }
 
     /**

@@ -48,7 +48,7 @@ use Illuminate\Support\Facades\Route;
 
 // A person reads the courses they can come to, and an admin who holds the permission every course.
 Route::get('/courses', [ListCourses::class, '__invoke'])->middleware([
-    CheckPermission::byPath(alsoFor: [BuiltInHolder::SignedIn], ownRecords: true), AlsoAsks::using('events.courseInstructor.view', 'events.demand.view'),
+    CheckPermission::byPath(alsoFor: [BuiltInHolder::SignedIn], ownRecords: true), AlsoAsks::using('events.courseInstructor.view', 'events.demand.view', AlsoAsks::builtIn('events.demand.mine.view', Relationship::CourseInstructor)),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -66,7 +66,7 @@ Route::post('/courses', [CreateCourse::class, '__invoke'])->middleware([
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::get('/courses/{courseId}', [ReadCourse::class, '__invoke'])->middleware([
-    CheckPermission::byPath(alsoFor: [Relationship::Audience]),
+    CheckPermission::byPath(alsoFor: [Relationship::Audience]), AlsoAsks::using('events.demand.view', AlsoAsks::builtIn('events.demand.mine.view', Relationship::CourseInstructor)),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),

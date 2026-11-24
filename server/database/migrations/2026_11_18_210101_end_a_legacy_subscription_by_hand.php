@@ -18,7 +18,6 @@ use App\Contracts\ActorContext;
 use App\Enums\ActorOrigin;
 use App\Enums\ActorType;
 use App\Enums\CredentialType;
-use App\Models\Permissions\RolePermissionApart;
 use App\Support\Audit\Actor;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
@@ -40,9 +39,7 @@ return new class extends Migration
     {
         $system = new Actor(origin: ActorOrigin::Job, type: ActorType::System, credentialType: CredentialType::None, requestId: null, cause: self::CAUSE);
         app(ActorContext::class)->actingAs($system, function (): void {
-            foreach ((new RolePermissionApart)->newQuery()->where('permission', self::PERMISSION)->orderBy('id')->get() as $holding) {
-                $holding->delete();
-            }
+            DB::table('role_permissions_apart')->where('permission', self::PERMISSION)->delete();
         });
 
         Schema::table('legacy_subscriptions', function (Blueprint $table): void {

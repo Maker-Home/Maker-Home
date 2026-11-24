@@ -38,6 +38,7 @@ use App\Http\Controllers\Api\Documents\RemoveDocumentFile;
 use App\Http\Controllers\Api\Documents\RetireDocument;
 use App\Http\Controllers\Api\Documents\SetDocumentSigning;
 use App\Http\Middleware\AnswerStatus;
+use App\Http\Middleware\AlsoAsks;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
@@ -49,7 +50,7 @@ use App\Http\Middleware\RequireIfMatch;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/documents', [ListDocuments::class, '__invoke'])->middleware([
-    CheckPermission::public(),
+    CheckPermission::public(), AlsoAsks::using('messages.document.view', AlsoAsks::builtIn('messages.document.mine.view', Relationship::Audience)),
     RateLimit::using(RateLimitClass::PublicReading),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),
@@ -67,7 +68,7 @@ Route::post('/documents', [CreateDocument::class, '__invoke'])->middleware([
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::get('/documents/{documentId}', [ReadDocument::class, '__invoke'])->middleware([
-    CheckPermission::public(),
+    CheckPermission::public(), AlsoAsks::using('messages.document.view', AlsoAsks::builtIn('messages.document.mine.view', Relationship::Audience)),
     RateLimit::using(RateLimitClass::PublicReading),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),
@@ -134,7 +135,7 @@ Route::delete('/documents/{documentId}/signing', [ClearDocumentSigning::class, '
 // Every version of an agreement is read by anyone, as what people sign; any other document's by a caller who
 // reads every document, and the controller refuses anyone else naming that permission (CNT-4, AGR-1).
 Route::get('/documents/{documentId}/versions', [ListDocumentVersions::class, '__invoke'])->middleware([
-    CheckPermission::public(),
+    CheckPermission::public(), AlsoAsks::using('messages.document.view', AlsoAsks::builtIn('messages.document.mine.view', Relationship::Audience)),
     RateLimit::using(RateLimitClass::PublicReading),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),
@@ -153,7 +154,7 @@ Route::post('/documents/{documentId}/versions', [PublishDocumentVersion::class, 
     RequireIfMatch::of('documentId'),
 ]);
 Route::get('/documents/{documentId}/versions/{documentVersionNumber}', [ReadDocumentVersion::class, '__invoke'])->middleware([
-    CheckPermission::public(),
+    CheckPermission::public(), AlsoAsks::using('messages.document.view', AlsoAsks::builtIn('messages.document.mine.view', Relationship::Audience)),
     RateLimit::using(RateLimitClass::PublicReading),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),

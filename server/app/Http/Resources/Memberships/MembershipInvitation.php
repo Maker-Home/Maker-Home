@@ -15,7 +15,7 @@ use App\Support\PublicId;
  * (docs/design.md MEM-2, D271): the legal name, the address and the age group the payer gave, the payer and the
  * plan, and where it stands. While it is pending it holds a place on the plan; it runs out at `expiresAt`, and
  * the payer can send it again. The link sent to the address reads it and answers it
- * (setMembershipInvitationResponse), once. The payer and an admin read it with the membership, and the link
+ * (acceptMembershipInvitation, declineMembershipInvitation), once. The payer and an admin read it with the membership, and the link
  * reads it alone. The link's own read and answer say, in ownMembership, the membership of their own that the
  * person who signs in with the address ends by accepting, and what of it is given back.
  */

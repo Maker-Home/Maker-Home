@@ -14,14 +14,6 @@
 
 declare(strict_types=1);
 
-use App\Contracts\ActorContext;
-use App\Enums\ActorOrigin;
-use App\Enums\ActorType;
-use App\Enums\CredentialType;
-use App\Services\Permissions\RoleHoldings;
-use App\Support\Audit\Actor;
-use App\Support\Permissions\RoleDefinition;
-use App\Support\Permissions\StartingRoles;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
@@ -30,8 +22,16 @@ use Psr\Log\LoggerInterface;
 
 return new class extends Migration
 {
-    /** What the trail names as the cause. */
-    private const string CAUSE = 'install:startingRoles';
+    /** Each starting role's key, by the name it was made with, as the install named them. */
+    private const array KEYS = [
+        'System admin' => 'systemAdmin',
+        'Board member' => 'boardMember',
+        'Membership' => 'membership',
+        'Treasurer' => 'treasurer',
+        'Events' => 'events',
+        'Communications' => 'communications',
+        'Employee' => 'frontDesk',
+    ];
 
     /**
      * Add the column and its index, and key the starting roles on file.
@@ -43,23 +43,17 @@ return new class extends Migration
         });
         DB::statement('CREATE UNIQUE INDEX roles_starting_key_unique ON roles (starting_key) WHERE starting_key IS NOT NULL');
 
-        $system = new Actor(origin: ActorOrigin::Job, type: ActorType::System, credentialType: CredentialType::None, requestId: null, cause: self::CAUSE);
-        app(ActorContext::class)->actingAs($system, function (): void {
-            $holdings = app(RoleHoldings::class);
-            $log = app(LoggerInterface::class);
-            foreach (array_map(static fn (RoleDefinition $role): string => $role->name, StartingRoles::all()) as $name) {
-                $roles = $holdings->inUse()->where('name', $name)->orderBy('id')->get();
-                if ($roles->count() !== 1) {
-                    if (DB::table('roles')->exists()) {
-                        $log->warning('A starting role was not given its key: no one role in use carries its starting name', ['name' => $name, 'rolesOfThatName' => $roles->count()]);
-                    }
-
-                    continue;
+        $log = app(LoggerInterface::class);
+        foreach (self::KEYS as $name => $key) {
+            $ids = DB::table('roles')->whereNull('retired_at')->where('name', $name)->orderBy('id')->pluck('id')->all();
+            if (count($ids) !== 1) {
+                if (DB::table('roles')->exists()) {
+                    $log->warning('A starting role was not given its key: no one role in use carries its starting name', ['name' => $name, 'rolesOfThatName' => count($ids)]);
                 }
-                $role = $roles->firstOrFail();
-                $role->starting_key = StartingRoles::keyOf($name);
-                $role->save();
+
+                continue;
             }
-        });
+            DB::table('roles')->where('id', $ids[0])->update(['starting_key' => $key]);
+        }
     }
 };

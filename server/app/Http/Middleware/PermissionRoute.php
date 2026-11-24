@@ -64,13 +64,21 @@ final readonly class PermissionRoute
     /** That a member in good standing holds it. */
     public const string IN_GOOD_STANDING = 'inGoodStanding';
 
-    /** That the operation acts only on the caller's own records, as {@see CheckPermission::ownRecords()} says. */
+    /** That the operation acts only on the caller's own records, as `byPath(ownRecords: true)` says. */
     public const string OWN_RECORDS = 'ownRecords';
 
-    /** That the operation's own code asks each record, as {@see CheckPermission::eachRecord()} says. */
+    /**
+     * The relationships an operation on the caller's own records alone may build its permission in for, its path
+     * naming no record: `own`; `scopeSubject` for what a link's token was issued for; `student` for the list of
+     * people, which gives an instructor their students; `queueRole` for the records given to the caller's roles;
+     * and `audience` for the pages written for the caller. Its own code asks each record it lists.
+     */
+    public const array OWN_RECORD_RELATIONSHIPS = [Relationship::Own, Relationship::QueueRole, Relationship::Audience, Relationship::ScopeSubject, Relationship::Student];
+
+    /** That the operation's own code asks each record, as `byPath(eachRecord: true)` says. */
     public const string EACH_RECORD = 'eachRecord';
 
-    /** That the operation names the person its path names, as {@see CheckPermission::namingPerson()} says. */
+    /** That the operation names the person its path names, as `byPath(namingPerson: [])` says. */
     public const string NAMING_PERSON = 'namingPerson';
 
     /** The value of a part that is a mark and holds nothing more. */

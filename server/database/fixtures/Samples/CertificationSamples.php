@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Database\Fixtures\Samples;
 
-use App\Enums\Catalogue\Area as PermissionArea;
-use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Certifications\GrantMethod;
 use App\Enums\Certifications\RenewalMethod;
@@ -33,7 +31,6 @@ use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\Certifications\CertificationFacts;
 use App\Support\Certifications\CertificationPermissionSet;
-use App\Support\Permissions\AreaLevels;
 use App\Support\Refusal;
 use App\Support\Requirements\RequirementToSet;
 use Database\Fixtures\AccessBenchFixture;
@@ -170,18 +167,18 @@ final readonly class CertificationSamples implements SampleChapter
     public const int GUIDE = 72;
 
     /**
-     * The levels the orientation course's instructor certification carries within the course, by the
-     * area's key; none in every other: certifications at edit, which grants what the course grants.
-     *
-     * @var array<string, Level>
+     * The permissions the orientation course's instructor certification holds within the course: reading the
+     * course's certification and its holdings and granting what the course grants, recording and reading a
+     * person's ID checks, and setting the fields the course lists for its students.
      */
-    public const array GUIDE_LEVELS = ['certifications' => Level::Edit];
-
-    /**
-     * The permissions apart it carries within the course: recording and reading a person's ID checks, and
-     * setting the fields the course lists for its students.
-     */
-    public const array GUIDE_APART = [Permission::MembersCourseFieldEdit, Permission::MembersIdentityCheckCreate, Permission::MembersIdentityCheckView];
+    public const array GUIDE_PERMISSIONS = [
+        Permission::CertificationsCertificationView,
+        Permission::CertificationsCertificationHoldingView,
+        Permission::CertificationsCertificationHoldingCreate,
+        Permission::MembersCourseFieldEdit,
+        Permission::MembersIdentityCheckCreate,
+        Permission::MembersIdentityCheckView,
+    ];
 
     /** The note of a sample grant. */
     private const string NOTE = 'Checked one to one at the machine.';
@@ -490,15 +487,11 @@ final readonly class CertificationSamples implements SampleChapter
         $course->refresh();
         $certification = $course->instructor_certification_id === null ? null : ($this->certifications->byKeys([$course->instructor_certification_id])[$course->instructor_certification_id] ?? null);
         // A certification set by an earlier load, before it carried setting a course's fields, is set again.
-        $carried = $certification === null ? 0 : count(array_intersect(array_map(static fn (Permission $permission): string => $permission->value, $this->sources->apartOfEach([$certification->id])[$certification->id] ?? []), array_map(static fn (Permission $permission): string => $permission->value, self::GUIDE_APART)));
-        if ($certification === null || $certification->retired_at !== null || ($this->permissions->carries($certification) && $carried === count(self::GUIDE_APART))) {
+        $carried = $certification === null ? 0 : count(array_intersect(array_map(static fn (Permission $permission): string => $permission->value, $this->sources->heldOfEach([$certification->id])[$certification->id] ?? []), array_map(static fn (Permission $permission): string => $permission->value, self::GUIDE_PERMISSIONS)));
+        if ($certification === null || $certification->retired_at !== null || ($this->permissions->carries($certification) && $carried === count(self::GUIDE_PERMISSIONS))) {
             return 0;
         }
-        $levels = [];
-        foreach (PermissionArea::cases() as $area) {
-            $levels[$area->value] = self::GUIDE_LEVELS[$area->value] ?? Level::None;
-        }
-        $set = $this->permissions->set($certification, new CertificationPermissionSet(new AreaLevels($levels), self::GUIDE_APART, GivenWithin::Course), ActedBy::person($context->admin()));
+        $set = $this->permissions->set($certification, new CertificationPermissionSet(self::GUIDE_PERMISSIONS, GivenWithin::Course), ActedBy::person($context->admin()));
         if ($set instanceof Refusal) {
             throw new \LogicException("The sample guide's certification refused what it carries: {$set->devMessage}");
         }

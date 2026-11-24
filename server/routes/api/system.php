@@ -64,7 +64,7 @@ Route::put('/organization/logo', [SetOrganizationLogo::class, '__invoke'])->midd
     RequireIfMatch::none(NoIfMatch::NamesNoRecord),
 ]);
 Route::delete('/organization/logo', [RemoveOrganizationLogo::class, '__invoke'])->middleware([
-    CheckPermission::partOf('setting'),
+    CheckPermission::byPath(resource: 'setting'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -81,7 +81,7 @@ Route::get('/organization/logos/{organizationLogoId}', [ReadOrganizationLogo::cl
     DeclareRefusals::using(RefusalCode::Unavailable),
 ]);
 Route::get('/systemStatus', [ReadSystemStatus::class, '__invoke'])->middleware([
-    CheckPermission::byPath(resource: 'job'), AlsoAsks::using('system.pluginFault.view'),
+    CheckPermission::byPath(resource: 'job'), AlsoAsks::using('system.pluginFault.view', 'system.pluginSetting.view'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),

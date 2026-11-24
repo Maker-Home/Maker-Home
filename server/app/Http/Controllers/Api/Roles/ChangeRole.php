@@ -42,8 +42,8 @@ final readonly class ChangeRole
      *
      * @param  RoleRecord  $roleId  The role the path named.
      * @param  ChangeRoleRequest  $request  What to change.
-     * @return Role|Refusal A refusal with code `roleHasAllPermissions` for a change of the levels of a
-     *                      role that carries the global admin permission, `ownRoles` for a raise of a
+     * @return Role|Refusal A refusal with code `roleHasAllPermissions` for a list that gives a role that
+     *                      carries the global admin permission any other beside a frontend key's marks, `ownRoles` for a raise of a
      *                      role the caller holds, or `lastSystemAdmin` when the role would stop carrying the global admin
      *                      permission and nobody else would hold it with no end, or `unknownReference`
      *                      naming the field of a certification it would need that is deleted or never made.
@@ -54,11 +54,11 @@ final readonly class ChangeRole
         if ($by === null) {
             return StandardRefusals::noCredential();
         }
-        $changed = $this->roles->change($roleId, $request->name(), $request->levels(), $request->permissionsApart(), $by, $request->needsCertifications());
+        $changed = $this->roles->change($roleId, $request->name(), $request->permissions(), $by, $request->needsCertifications());
         if ($changed instanceof Refusal) {
             return $changed;
         }
 
-        return Role::of($changed, $this->holdings->apartOf([$changed])[$changed->id] ?? [], $this->needs->of([$changed])[$changed->id] ?? []);
+        return Role::of($changed, $this->holdings->heldOf([$changed])[$changed->id] ?? [], $this->needs->of([$changed])[$changed->id] ?? []);
     }
 }

@@ -298,7 +298,7 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
     #[\Override]
     public function forOperation(Caller $caller, Permission ...$permissions): true|Refusal
     {
-        return self::either(array_map(fn (Permission $permission): \Closure => fn (): true|Refusal => $this->operationAnswer($caller, $permission), $permissions), false);
+        return self::either(array_map(fn (Permission $permission): \Closure => fn (): true|Refusal => $this->operationAnswer($caller, $permission), array_values($permissions)), false);
     }
 
     /**
@@ -340,7 +340,7 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
      */
     private static function keysOf(Permission|array $permission): array
     {
-        return $permission instanceof Permission ? [$permission] : array_values($permission);
+        return $permission instanceof Permission ? [$permission] : $permission;
     }
 
     /**

@@ -5,43 +5,48 @@ declare(strict_types=1);
 namespace App\Http\Requests\Roles;
 
 use App\Enums\Catalogue\Permission;
-use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\PermissionSetRules;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 /**
- * What a role's form request reads (docs/design.md PRM-2, PRM-3, PRM-7): the name, a level in each of the
- * eight areas, the permissions apart, each a key of the catalogue that stands apart from the levels, and
- * the certifications it needs. A
- * permission sent twice is carried once. The rules are those of every set of permissions
+ * What a role's form request reads (docs/design.md PRM-1, PRM-3, PRM-7): the name, the permissions it holds,
+ * the whole list, each a key of the catalogue that a role may hold, and the certifications it needs. A
+ * permission sent twice is held once. The rules are those of every set of permissions
  * ({@see PermissionSetRules}).
  */
 trait ReadsRole
 {
+    /** The most permissions one list may name: more than the catalogue holds. */
+    private const int MOST_PERMISSIONS = 600;
+
     /**
-     * The rules of the levels, each area's level required whenever the levels are sent.
+     * The rules of the permissions, a list of keys of the catalogue.
      *
-     * @param  string  $presence  How the areas must be there: `required`, or `required_with:levels`.
+     * @param  string  $presence  How the list must be there: `present` or `sometimes`.
      * @return array<string, list<mixed>>
      */
-    private static function levelRules(string $presence): array
+    private static function permissionRules(string $presence): array
     {
-        return PermissionSetRules::levelRules($presence);
+        return [
+            'permissions' => [$presence, 'list', 'max:'.self::MOST_PERMISSIONS],
+            'permissions.*' => [Rule::enum(Permission::class)],
+        ];
     }
 
     /**
-     * The check that each permission apart stands apart.
+     * The check that each permission is one a role may hold.
      *
      * @return array<string, \Closure(Validator): void> Each check by the field it can fail.
      */
     public function after(): array
     {
-        return ['permissionsApart' => function (Validator $validator): void {
-            $apart = $this->input('permissionsApart');
-            if (! $validator->errors()->isEmpty() || ! is_array($apart)) {
+        return ['permissions' => function (Validator $validator): void {
+            $permissions = $this->input('permissions');
+            if (! $validator->errors()->isEmpty() || ! is_array($permissions)) {
                 return;
             }
-            foreach (PermissionSetRules::apartAtALevel($apart, 'a role') as $field => $words) {
+            foreach (PermissionSetRules::builtInSent($permissions, 'a role') as $field => $words) {
                 $validator->errors()->add($field, $words);
             }
         }];
@@ -87,30 +92,17 @@ trait ReadsRole
     }
 
     /**
-     * The levels sent; null when they were not.
-     */
-    public function levels(): ?AreaLevels
-    {
-        $levels = $this->validated('levels');
-        if (! is_array($levels)) {
-            return null;
-        }
-
-        return PermissionSetRules::levelsOf($levels);
-    }
-
-    /**
-     * The permissions apart sent, each once, in the catalogue's order; null when they were not.
+     * The permissions sent, each once, in the catalogue's order; null when they were not.
      *
      * @return ?list<Permission>
      */
-    public function permissionsApart(): ?array
+    public function permissions(): ?array
     {
-        $apart = $this->validated('permissionsApart');
-        if (! is_array($apart)) {
+        $permissions = $this->validated('permissions');
+        if (! is_array($permissions)) {
             return null;
         }
 
-        return PermissionSetRules::apartOf($apart);
+        return PermissionSetRules::permissionsOf($permissions);
     }
 }

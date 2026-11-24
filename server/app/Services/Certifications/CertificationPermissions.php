@@ -6,15 +6,13 @@ namespace App\Services\Certifications;
 
 use App\Contracts\HookAnnouncer;
 use App\Contracts\Permissions\HoldingsCache;
-use App\Enums\Catalogue\Area as PermissionArea;
 use App\Enums\Catalogue\HookName;
-use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Certifications\PermissionsWithin;
 use App\Enums\Permissions\GivenWithin;
 use App\Models\Certifications\Certification;
-use App\Models\Certifications\CertificationPermissionApart;
+use App\Models\Certifications\CertificationPermission;
 use App\Models\Courses\Course;
 use App\Services\IntegrationKeys\ResponsiblePerson;
 use App\Services\Permissions\RoleService;
@@ -22,7 +20,6 @@ use App\Support\ActedBy;
 use App\Support\Api\StandardRefusals;
 use App\Support\Certifications\CertificationPermissionSet;
 use App\Support\Certifications\CertificationPermissionsPreview;
-use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\PermissionGiving;
 use App\Support\Permissions\PermissionSetRules;
 use App\Support\Refusal;
@@ -33,7 +30,7 @@ use Illuminate\Database\ConnectionResolverInterface;
  * the one place it is written, and the guard on what else of a certification could lengthen what it
  * gives.
  *
- * A set is whole: a level in each area, the permissions that stand apart, and where they reach. It runs
+ * A set is whole: the permissions, one by one, and where they reach. It runs
  * under the lock every change of a role or a holding takes ({@see RoleService::LOCK}), and reads again
  * under it that the person or the integration key still holds the global admin permission, then takes the
  * certification's row for update, so a set and a change of the certification take turns. It is refused
@@ -91,30 +88,27 @@ final readonly class CertificationPermissions
             if ($locked === null || $locked->retired_at !== null) {
                 return StandardRefusals::notFound();
             }
-            $carried = $this->apartOf($locked);
+            $carried = $this->heldOf($locked);
             $refused = $this->refusalOf($locked, $carried, $set, $by);
             if ($refused !== null) {
                 return $refused;
             }
-            foreach (PermissionArea::cases() as $area) {
-                $locked->setAttribute(Certification::levelColumn($area), $set->levels->of($area)->value);
-            }
             $locked->permissions_within = $set->within === GivenWithin::Everywhere ? null : $set->within->value;
-            $wanted = array_map(static fn (Permission $permission): string => $permission->value, $set->permissionsApart);
-            $apartChanged = false;
-            foreach (CertificationPermissionApart::query()->where('certification_id', $locked->id)->orderBy('id')->get() as $row) {
+            $wanted = array_map(static fn (Permission $permission): string => $permission->value, $set->permissions);
+            $listChanged = false;
+            foreach (CertificationPermission::query()->where('certification_id', $locked->id)->orderBy('id')->get() as $row) {
                 if (! in_array($row->permission, $wanted, true)) {
                     $row->delete();
-                    $apartChanged = true;
+                    $listChanged = true;
                 }
             }
-            foreach ($set->permissionsApart as $permission) {
+            foreach ($set->permissions as $permission) {
                 if (! in_array($permission, $carried, true)) {
-                    (new CertificationPermissionApart(['certification_id' => $locked->id, 'permission' => $permission->value]))->save();
-                    $apartChanged = true;
+                    (new CertificationPermission(['certification_id' => $locked->id, 'permission' => $permission->value]))->save();
+                    $listChanged = true;
                 }
             }
-            if (! $locked->isDirty() && ! $apartChanged) {
+            if (! $locked->isDirty() && ! $listChanged) {
                 // A set that changes nothing writes nothing and tells nobody.
                 return $locked;
             }
@@ -145,19 +139,18 @@ final readonly class CertificationPermissions
         if ($certification->retired_at !== null) {
             return StandardRefusals::notFound();
         }
-        $refused = $this->refusalOf($certification, $this->apartOf($certification), $set, $by);
+        $refused = $this->refusalOf($certification, $this->heldOf($certification), $set, $by);
         if ($refused !== null) {
             return $refused;
         }
         $now = $this->sources->givings($certification);
-        $would = $this->sources->givingsIf($certification, $set->levels, $set->permissionsApart, self::storedWithin($set->within));
+        $would = $this->sources->givingsIf($certification, $set->permissions, self::storedWithin($set->within));
 
         return new CertificationPermissionsPreview($this->holdersNow($certification), self::beyond($would, $now), self::beyond($now, $would));
     }
 
     /**
-     * Whether a certification carries any permission now: a level above none in some area, or a permission
-     * apart. None before the migration that lets it carry them has run.
+     * Whether a certification holds any permission now. None before the migration that lets it hold them has run.
      *
      * @param  Certification  $certification  The certification, as read.
      */
@@ -166,13 +159,7 @@ final readonly class CertificationPermissions
         if (! $this->columns->areThere()) {
             return false;
         }
-        foreach ($certification->levels()->all() as $level) {
-            if ($level !== Level::None) {
-                return true;
-            }
-        }
-
-        return CertificationPermissionApart::query()->where('certification_id', $certification->id)->exists();
+        return CertificationPermission::query()->where('certification_id', $certification->id)->exists();
     }
 
     /**
@@ -247,18 +234,18 @@ final readonly class CertificationPermissions
      * record for, or a raise of a certification the person makes it as holds now.
      *
      * @param  Certification  $certification  The certification, as stored.
-     * @param  list<Permission>  $carried  The permissions apart it carries now.
+     * @param  list<Permission>  $carried  The permissions it holds now.
      * @param  CertificationPermissionSet  $set  What it would carry.
      * @param  ActedBy  $by  Who sets it.
      */
     private function refusalOf(Certification $certification, array $carried, CertificationPermissionSet $set, ActedBy $by): ?Refusal
     {
-        if (in_array(Permission::SystemGlobalAdmin, $set->permissionsApart, true)) {
+        if (in_array(Permission::SystemGlobalAdmin, $set->permissions, true)) {
             return new Refusal(
                 RefusalCode::GlobalAdminOnCertification,
                 "A certification can't carry the global admin permission, because a certification can run out. Give it with a role.",
-                'permissionsApart names '.Permission::SystemGlobalAdmin->value.', which a certification never carries.',
-                ['permissionsApart' => 'A certification cannot carry this permission.'],
+                'permissions names '.Permission::SystemGlobalAdmin->value.', which a certification never holds.',
+                ['permissions' => 'A certification cannot hold this permission.'],
             );
         }
         if ($set->within === GivenWithin::Course && ! Course::query()->where('instructor_certification_id', $certification->id)->whereNull('retired_at')->exists()) {
@@ -270,25 +257,23 @@ final readonly class CertificationPermissions
         $person = $this->responsible->of($by);
         if ($person !== null && $this->raises($certification, $carried, $set)
             && $this->holdings->holdersNow($certification->id)->where('certification_holdings.person_id', $person->id)->exists()) {
-            return new Refusal(RefusalCode::OwnRoles, 'Nobody can raise the permissions of a certification they hold. Another system admin can.', 'The set raises a level, adds a permission apart or widens where they reach, on a certification the caller holds now.');
+            return new Refusal(RefusalCode::OwnRoles, 'Nobody can raise the permissions of a certification they hold. Another system admin can.', 'The set adds a permission or widens where they reach, on a certification the caller holds now.');
         }
 
         return null;
     }
 
     /**
-     * Whether a set raises what a certification gives: a higher level in any area, one more permission
-     * apart, or a reach that is wider or reaches other records: everywhere from a limit, or one limit for
+     * Whether a set raises what a certification gives: one more permission, or a reach that is wider or reaches other records: everywhere from a limit, or one limit for
      * the other. Narrowing to a limit from everywhere is lowering.
      *
      * @param  Certification  $certification  The certification, as stored.
-     * @param  list<Permission>  $carried  The permissions apart it carries now.
+     * @param  list<Permission>  $carried  The permissions it holds now.
      * @param  CertificationPermissionSet  $set  What it would carry.
      */
     private function raises(Certification $certification, array $carried, CertificationPermissionSet $set): bool
     {
-        $now = $this->columns->areThere() ? $certification->levels() : AreaLevels::everywhere(Level::None);
-        if (PermissionSetRules::raises($now, $carried, $set->levels, $set->permissionsApart)) {
+        if (PermissionSetRules::raises($carried, $set->permissions)) {
             return true;
         }
         $within = $this->columns->areThere() ? $certification->permissionsWithin() : null;
@@ -298,15 +283,15 @@ final readonly class CertificationPermissions
     }
 
     /**
-     * The permissions apart a certification carries now, those the catalogue still holds.
+     * The permissions a certification holds now, those the catalogue still holds.
      *
      * @param  Certification  $certification  The certification.
      * @return list<Permission>
      */
-    private function apartOf(Certification $certification): array
+    private function heldOf(Certification $certification): array
     {
         $carried = [];
-        foreach (CertificationPermissionApart::query()->where('certification_id', $certification->id)->orderBy('id')->get() as $row) {
+        foreach (CertificationPermission::query()->where('certification_id', $certification->id)->orderBy('id')->get() as $row) {
             $permission = $row->catalogued();
             if ($permission !== null) {
                 $carried[] = $permission;

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Database\Fixtures;
 
 use App\Enums\Catalogue\Area;
-use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\QueueKey;
 use App\Enums\Events\EventAudience;
@@ -23,8 +22,6 @@ use App\Services\Queues\QueueSettings;
 use App\Services\Registrations\AttendanceSubmissions;
 use App\Support\ActedBy;
 use App\Support\InstructorPay\PayTerms;
-use App\Support\Permissions\AreaLevels;
-use App\Support\Permissions\LevelPermissions;
 use App\Support\Permissions\RoleDefinition;
 use App\Support\Queues\QueueDeclarations;
 use App\Support\Refusal;
@@ -96,12 +93,7 @@ final readonly class AdminScreensFixture
     public function admin(string $password): array
     {
         $signIn = $this->signIns->withPassword($password);
-        $levels = [];
-        foreach (Area::cases() as $area) {
-            $levels[$area->value] = Level::Manage;
-        }
-        $apart = array_values(array_filter(Permission::cases(), LevelPermissions::standsApart(...)));
-        $role = $this->roles->create(new RoleDefinition('Admin screens '.$signIn['person']->public_id, new AreaLevels($levels), $apart));
+        $role = $this->roles->create(new RoleDefinition('Admin screens '.$signIn['person']->public_id, AreaPermissions::every(...Area::cases())));
         if ($this->grants->give($signIn['person'], $role, null, ActedBy::system()) instanceof Refusal) {
             throw new \LogicException('A new role is given to a new person.');
         }

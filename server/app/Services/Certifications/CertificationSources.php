@@ -5,9 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Certifications;
 
 use App\Contracts\Permissions\HeldCertificationSources;
-use App\Enums\Catalogue\Area as PermissionArea;
 use App\Enums\Catalogue\HoldingLimitType;
-use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Certifications\CertificationState;
 use App\Enums\Certifications\PermissionsWithin;
@@ -15,14 +13,13 @@ use App\Models\Areas\Area;
 use App\Models\Certifications\Certification;
 use App\Models\Certifications\CertificationGrant;
 use App\Models\Certifications\CertificationHolding;
-use App\Models\Certifications\CertificationPermissionApart;
+use App\Models\Certifications\CertificationPermission;
 use App\Models\Courses\Course;
 use App\Services\Memberships\MembershipDays;
-use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\CertificationSource;
 use App\Support\Permissions\CountingHolding;
 use App\Support\Permissions\HoldingLimit;
-use App\Support\Permissions\LevelPermissions;
+use App\Support\Permissions\GivenPermissions;
 use App\Support\Permissions\NeededStanding;
 use App\Support\Permissions\PermissionGiving;
 use App\Support\Permissions\StoppedSource;
@@ -38,12 +35,12 @@ use Psr\Log\LoggerInterface;
  * doors read ({@see CertificationStandings::countingCondition()}), of a certification not deleted, so an
  * expired, lapsed or revoked holding gives nothing from the next call on, and a renewal gives again.
  *
- * What a certification gives is worked out here once ({@see givingsOf()}), from its levels and its
- * permissions apart ({@see LevelPermissions::givenBy()}) within its limit ({@see PermissionGiving::within()}):
+ * What a certification gives is worked out here once ({@see givingsOf()}), from the permissions it holds
+ * ({@see GivenPermissions::givenBy()}) within its limit ({@see PermissionGiving::within()}):
  * everywhere; the area it is managed from, while that area is not retired; or each course not retired
  * whose instructor certification it is. The limit is derived and never stored (P6). One whose record is
  * gone gives nothing and is logged, and so is a stored limit the code no longer knows: it fails closed. A
- * permission apart the catalogue no longer holds gives nothing and is logged, as for a role, and a
+ * permission stored that the catalogue no longer holds gives nothing and is logged, as for a role, and a
  * certification never gives the global admin permission (PRM-3, PRM-7), so a stored one gives nothing
  * and is logged.
  *
@@ -59,11 +56,8 @@ final class CertificationSources implements HeldCertificationSources
     /** PostgreSQL's code for a column that does not exist. */
     private const string UNDEFINED_COLUMN = '42703';
 
-    /** The SQL condition of a certification that carries anything: a level above none in one of the eight areas, or a permission apart. */
-    private const string CARRIES = "(certifications.members_level <> 'none' OR certifications.money_level <> 'none' OR certifications.events_level <> 'none' "
-        ."OR certifications.certifications_level <> 'none' OR certifications.access_level <> 'none' OR certifications.messages_level <> 'none' "
-        ."OR certifications.reports_level <> 'none' OR certifications.system_level <> 'none' "
-        .'OR EXISTS (SELECT 1 FROM certification_permissions_apart apart WHERE apart.certification_id = certifications.id))';
+    /** The SQL condition of a certification that holds anything: a permission stored for it. */
+    private const string CARRIES = '(EXISTS (SELECT 1 FROM certification_permissions held WHERE held.certification_id = certifications.id))';
 
     /** Whether this process found the migration pending. */
     private bool $missing = false;
@@ -203,47 +197,45 @@ final class CertificationSources implements HeldCertificationSources
     }
 
     /**
-     * The permissions apart some certifications carry as stored, for their answer: one statement however
+     * The permissions some certifications hold as stored, for their answer: one statement however
      * many, each in the catalogue's order, a key the catalogue no longer holds left out; none for any while
      * the migration is pending.
      *
      * @param  list<int>  $certificationKeys  The certifications' row keys.
      * @return array<int, list<Permission>> By the certification's row key; one that carries none is left out.
      */
-    public function apartOfEach(array $certificationKeys): array
+    public function heldOfEach(array $certificationKeys): array
     {
         if ($certificationKeys === [] || $this->missing) {
             return [];
         }
         $keys = array_values(array_unique($certificationKeys));
         $carried = [];
-        foreach ($this->read(static fn (): array => CertificationPermissionApart::query()->whereIn('certification_id', $keys)->get(['certification_id', 'permission'])->all()) ?? [] as $row) {
+        foreach ($this->read(static fn (): array => CertificationPermission::query()->whereIn('certification_id', $keys)->get(['certification_id', 'permission'])->all()) ?? [] as $row) {
             $permission = $row->catalogued();
             if ($permission !== null) {
                 $carried[$row->certification_id][] = $permission;
             }
         }
 
-        return array_map(static fn (array $apart): array => array_values(array_filter(Permission::cases(), static fn (Permission $permission): bool => in_array($permission, $apart, true))), $carried);
+        return array_map(static fn (array $held): array => array_values(array_filter(Permission::cases(), static fn (Permission $permission): bool => in_array($permission, $held, true))), $carried);
     }
 
     /**
-     * What one certification would give its holders were it to carry other levels, permissions apart and
-     * reach, by the same rule as {@see givings()}: for a preview of a set before it is saved. The global
+     * What one certification would give its holders were it to hold other permissions and reach, by the same rule as {@see givings()}: for a preview of a set before it is saved. The global
      * admin permission, which a certification never gives, gives nothing here too.
      *
      * @param  Certification  $certification  The certification, as stored.
-     * @param  AreaLevels  $levels  The levels it would carry.
-     * @param  list<Permission>  $apart  The permissions apart it would carry.
+     * @param  list<Permission>  $held  The permissions it would hold.
      * @param  ?PermissionsWithin  $within  Where they would reach; null for everywhere.
      * @return list<PermissionGiving>
      */
-    public function givingsIf(Certification $certification, AreaLevels $levels, array $apart, ?PermissionsWithin $within): array
+    public function givingsIf(Certification $certification, array $held, ?PermissionsWithin $within): array
     {
         if ($certification->retired_at !== null || $this->missing) {
             return [];
         }
-        $carried = LevelPermissions::givenBy($levels, array_values(array_filter($apart, static fn (Permission $permission): bool => $permission !== Permission::SystemGlobalAdmin)));
+        $carried = GivenPermissions::givenBy(array_values(array_filter($held, static fn (Permission $permission): bool => $permission !== Permission::SystemGlobalAdmin)));
         if ($carried === []) {
             return [];
         }
@@ -338,7 +330,7 @@ final class CertificationSources implements HeldCertificationSources
      * What some certifications give, each written once, as {@see givings()} answers for one: three
      * statements at most, however many, and nothing for a retired one.
      *
-     * @param  list<Certification>  $certifications  The certifications, with their levels read.
+     * @param  list<Certification>  $certifications  The certifications, as read.
      * @return array<int, list<PermissionGiving>> By the certification's row key.
      */
     public function givingsOfEach(array $certifications): array
@@ -347,8 +339,8 @@ final class CertificationSources implements HeldCertificationSources
         if ($inUse === [] || $this->missing) {
             return [];
         }
-        // A certification read before the migration has no levels: none gives anything yet.
-        if (! array_key_exists(Certification::levelColumn(PermissionArea::Members), $inUse[0]->getAttributes())) {
+        // A certification read without the column of its reach gives nothing.
+        if (! array_key_exists('permissions_within', $inUse[0]->getAttributes())) {
             $this->missing = true;
 
             return [];
@@ -358,24 +350,19 @@ final class CertificationSources implements HeldCertificationSources
     }
 
     /**
-     * Whether a certification carries anything as stored, whatever it gives now: a level above none in some
-     * area, or a permission apart, the global admin permission and a key the catalogue no longer holds
+     * Whether a certification holds anything as stored, whatever it gives now: a permission stored for it, the
+     * global admin permission and a key the catalogue no longer holds
      * included, so a question of who may grant it fails closed. None while the migration is pending.
      *
      * @param  Certification  $certification  The certification, as read.
      */
     public function carriesAsStored(Certification $certification): bool
     {
-        if ($this->missing || ! array_key_exists(Certification::levelColumn(PermissionArea::Members), $certification->getAttributes())) {
+        if ($this->missing) {
             return false;
         }
-        foreach (PermissionArea::cases() as $area) {
-            if ($certification->getAttribute(Certification::levelColumn($area)) !== Level::None->value) {
-                return true;
-            }
-        }
 
-        return $this->read(static fn (): bool => CertificationPermissionApart::query()->where('certification_id', $certification->id)->exists()) ?? false;
+        return $this->read(static fn (): bool => CertificationPermission::query()->where('certification_id', $certification->id)->exists()) ?? false;
     }
 
     /**
@@ -489,10 +476,9 @@ final class CertificationSources implements HeldCertificationSources
     }
 
     /**
-     * What some certifications give, each written once: the permissions their levels and their permissions
-     * apart carry, within their limits. Three statements at most, however many certifications.
+     * What some certifications give, each written once: the permissions they hold, within their limits. Three statements at most, however many certifications.
      *
-     * @param  list<Certification>  $certifications  The certifications, with their levels read.
+     * @param  list<Certification>  $certifications  The certifications, as read.
      * @return array<int, list<PermissionGiving>> By the certification's row key.
      */
     private function givingsOf(array $certifications): array
@@ -501,20 +487,20 @@ final class CertificationSources implements HeldCertificationSources
             return [];
         }
         $keys = array_map(static fn (Certification $certification): int => $certification->id, $certifications);
-        $apart = [];
-        foreach ($this->read(static fn (): array => CertificationPermissionApart::query()->whereIn('certification_id', $keys)->orderBy('id')->get()->all()) ?? [] as $row) {
+        $held = [];
+        foreach ($this->read(static fn (): array => CertificationPermission::query()->whereIn('certification_id', $keys)->orderBy('id')->get()->all()) ?? [] as $row) {
             $permission = $row->catalogued();
             if ($permission === null || $permission === Permission::SystemGlobalAdmin) {
-                $this->log->warning($permission === null ? 'A certification carries a permission the catalogue no longer holds' : 'A certification carries the global admin permission, which a certification never gives', ['certificationPermissionApartId' => $row->public_id, 'permission' => $row->permission]);
+                $this->log->warning($permission === null ? 'A certification carries a permission the catalogue no longer holds' : 'A certification carries the global admin permission, which a certification never gives', ['certificationPermissionId' => $row->public_id, 'permission' => $row->permission]);
 
                 continue;
             }
-            $apart[$row->certification_id][] = $permission;
+            $held[$row->certification_id][] = $permission;
         }
         $limits = $this->limitsOf($certifications);
         $givings = [];
         foreach ($certifications as $certification) {
-            $carried = LevelPermissions::givenBy($certification->levels(), $apart[$certification->id] ?? []);
+            $carried = GivenPermissions::givenBy($held[$certification->id] ?? []);
             $givings[$certification->id] = $carried === [] ? [] : PermissionGiving::within($carried, array_key_exists($certification->id, $limits) ? $limits[$certification->id] : []);
         }
 
@@ -554,9 +540,9 @@ final class CertificationSources implements HeldCertificationSources
     }
 
     /**
-     * Keep a query of certifications to those that may give one permission: a level in its area that
-     * includes it ({@see LevelPermissions::includedBy()}), or the permission carried apart. Whether each
-     * gives it, and under which limits, is {@see givingsOf()}'s; this only spares reading the others.
+     * Keep a query of certifications to those that may give one permission: those that hold it, or the global
+     * admin permission, which a certification never gives and so spares nothing. Whether each gives it, and under
+     * which limits, is {@see givingsOf()}'s; this only spares reading the others.
      *
      * @param  EloquentBuilder<Certification>  $query  The query.
      * @param  Permission  $permission  The permission.
@@ -564,16 +550,8 @@ final class CertificationSources implements HeldCertificationSources
      */
     private function mayGive(EloquentBuilder $query, Permission $permission): EloquentBuilder
     {
-        $area = $permission->area();
-        $levels = array_values(array_map(static fn (Level $level): string => $level->value, array_filter(Level::cases(), static fn (Level $level): bool => in_array($permission, LevelPermissions::includedBy($area, $level), true))));
-
-        return $query->where(static function (EloquentBuilder $either) use ($area, $levels, $permission): void {
-            if ($levels !== []) {
-                $either->whereIn(Certification::levelColumn($area), $levels);
-            }
-            $either->orWhereExists(static fn (Builder $apart): Builder => $apart->selectRaw('1')->from('certification_permissions_apart')
-                ->whereColumn('certification_permissions_apart.certification_id', 'certifications.id')->where('certification_permissions_apart.permission', $permission->value));
-        });
+        return $query->whereExists(static fn (Builder $held): Builder => $held->selectRaw('1')->from('certification_permissions')
+            ->whereColumn('certification_permissions.certification_id', 'certifications.id')->where('certification_permissions.permission', $permission->value));
     }
 
     /**
@@ -642,7 +620,7 @@ final class CertificationSources implements HeldCertificationSources
     /**
      * The SQL condition of a certification that carries anything, for a query that reads `certifications`:
      * a level above none in some area ({@see Certification::levels()}), or a permission apart.
-     *
+     * a permission stored for it.
      * @return literal-string
      */
     private function carries(): string

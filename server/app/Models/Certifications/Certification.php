@@ -7,9 +7,7 @@ namespace App\Models\Certifications;
 use App\Contracts\AuditedRecord;
 use App\Contracts\Permissions\HiddenOutsideLimits;
 use App\Enums\AuditClass;
-use App\Enums\Catalogue\Area as PermissionArea;
 use App\Enums\Catalogue\HoldingLimitType;
-use App\Enums\Catalogue\Level;
 use App\Enums\Certifications\PermissionsWithin;
 use App\Enums\Certifications\RenewalMethod;
 use App\Models\Areas\Area;
@@ -21,7 +19,6 @@ use App\Services\Certifications\Certifications;
 use App\Services\Certifications\CourseChannelRemovalColumn;
 use App\Support\Areas\AreaChain;
 use App\Support\Audit\AuditReference;
-use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\HoldingLimit;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -41,11 +38,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * Which area manages it says nothing of what it opens (CERT-2). It is deleted by marking when, and kept,
  * since its holdings name it. Written only through {@see Certifications}.
  *
- * It may carry permissions as a role does (PRM-3): a level in each area, read by {@see levels()}, and the
- * permissions that stand apart, each a {@see CertificationPermissionApart} row, within one of three
- * limits ({@see PermissionsWithin()}). What a holding of it gives is worked out from these facts when
- * asked, never stored. Until the migration that adds them has run, the columns are not there and it
- * carries nothing.
+ * It may hold permissions as a role does (PRM-3), one by one, each a {@see CertificationPermission} row,
+ * within one of three limits ({@see PermissionsWithin()}). What a holding of it gives is worked out from these
+ * facts when asked, never stored.
  *
  * @property int $id
  * @property string $public_id
@@ -64,14 +59,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property bool $granted_by_hand Whether a person allowed to may grant it by hand.
  * @property ?bool $removes_from_course_channel Whether a person whose holding of it expires or is revoked leaves the channel of the course that grants it; null while the migration that adds it is pending ({@see CourseChannelRemovalColumn}).
  * @property ?CarbonImmutable $retired_at When it was deleted; null while it is offered.
- * @property string $members_level
- * @property string $money_level
- * @property string $events_level
- * @property string $certifications_level
- * @property string $access_level
- * @property string $messages_level
- * @property string $reports_level
- * @property string $system_level
  * @property ?string $permissions_within Where the permissions it carries reach: null for everywhere, `area` or `course` ({@see PermissionsWithin}).
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
@@ -80,7 +67,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property-read ?Course $refresherCourse
  */
 #[Table('certifications')]
-#[Fillable(['name', 'description', 'area_id', 'validity_days', 'validity_applies_from', 'renewal_opens_days', 'renewable_days_after_expiry', 'renews_by_refresher_course', 'renews_by_course', 'renews_by_grant', 'course_id', 'refresher_course_id', 'granted_by_hand', 'removes_from_course_channel', 'retired_at', 'members_level', 'money_level', 'events_level', 'certifications_level', 'access_level', 'messages_level', 'reports_level', 'system_level', 'permissions_within'])]
+#[Fillable(['name', 'description', 'area_id', 'validity_days', 'validity_applies_from', 'renewal_opens_days', 'renewable_days_after_expiry', 'renews_by_refresher_course', 'renews_by_course', 'renews_by_grant', 'course_id', 'refresher_course_id', 'granted_by_hand', 'removes_from_course_channel', 'retired_at', 'permissions_within'])]
 final class Certification extends Model implements AuditedRecord, HiddenOutsideLimits
 {
     use Audited;
@@ -121,43 +108,10 @@ final class Certification extends Model implements AuditedRecord, HiddenOutsideL
             'granted_by_hand' => AuditClass::Ordinary,
             'removes_from_course_channel' => AuditClass::Ordinary,
             'retired_at' => AuditClass::Ordinary,
-            'members_level' => AuditClass::Ordinary,
-            'money_level' => AuditClass::Ordinary,
-            'events_level' => AuditClass::Ordinary,
-            'certifications_level' => AuditClass::Ordinary,
-            'access_level' => AuditClass::Ordinary,
-            'messages_level' => AuditClass::Ordinary,
-            'reports_level' => AuditClass::Ordinary,
-            'system_level' => AuditClass::Ordinary,
             'permissions_within' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,
         ];
-    }
-
-    /**
-     * The column that holds an area's level.
-     *
-     * @param  PermissionArea  $area  The area.
-     */
-    public static function levelColumn(PermissionArea $area): string
-    {
-        return $area->value.'_level';
-    }
-
-    /**
-     * Its level in each area, as a role's are read.
-     *
-     * @throws \ValueError When a level column holds no level: it was not read, as while its migration is pending.
-     */
-    public function levels(): AreaLevels
-    {
-        $levels = [];
-        foreach (PermissionArea::cases() as $area) {
-            $levels[$area->value] = Level::from((string) $this->getAttribute(self::levelColumn($area)));
-        }
-
-        return new AreaLevels($levels);
     }
 
     /**

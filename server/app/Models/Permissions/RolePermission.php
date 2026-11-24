@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace App\Models\Certifications;
+namespace App\Models\Permissions;
 
 use App\Contracts\AuditedRecord;
 use App\Enums\AuditClass;
 use App\Enums\Catalogue\Permission;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
-use App\Models\People\WritesMoments;
+use App\Services\Permissions\RoleService;
 use App\Support\Audit\AuditReference;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -17,8 +17,8 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * One permission that stands apart from the levels, carried by one certification (docs/design.md PRM-3),
- * as a role carries one: a certification carries each at most once.
+ * One permission held by one role, for every record (docs/design.md PRM-1, PRM-3). Made and removed only
+ * through {@see RoleService}, as the role is changed; a role holds each at most once.
  *
  * The key is read as the text it was stored as and mapped to the catalogue when asked
  * ({@see catalogued()}), so a key the code has since renamed or removed is answered as none and never
@@ -26,18 +26,26 @@ use Illuminate\Database\Eloquent\Model;
  *
  * @property int $id
  * @property string $public_id
- * @property int $certification_id The certification.
- * @property string $permission The permission's key, one that stands apart when it was stored.
+ * @property int $role_id The role.
+ * @property string $permission The permission's key, as it was stored.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
-#[Table('certification_permissions_apart')]
-#[Fillable(['certification_id', 'permission'])]
-final class CertificationPermissionApart extends Model implements AuditedRecord
+#[Table('role_permissions')]
+#[Fillable(['role_id', 'permission'])]
+final class RolePermission extends Model implements AuditedRecord
 {
     use Audited;
     use HasPublicId;
-    use WritesMoments;
+
+    /**
+     * The format the model writes its moments in.
+     */
+    #[\Override]
+    public function getDateFormat(): string
+    {
+        return Role::MOMENT_FORMAT;
+    }
 
     /**
      * Each column's audit class.
@@ -49,7 +57,7 @@ final class CertificationPermissionApart extends Model implements AuditedRecord
     {
         return [
             'public_id' => AuditClass::Ordinary,
-            'certification_id' => AuditClass::Ordinary,
+            'role_id' => AuditClass::Ordinary,
             'permission' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,
@@ -64,7 +72,7 @@ final class CertificationPermissionApart extends Model implements AuditedRecord
     #[\Override]
     public static function auditReferences(): array
     {
-        return ['certification_id' => AuditReference::toRecord(Certification::class)];
+        return ['role_id' => AuditReference::toRecord(Role::class)];
     }
 
     /**
@@ -84,7 +92,7 @@ final class CertificationPermissionApart extends Model implements AuditedRecord
     protected function casts(): array
     {
         return [
-            'certification_id' => 'integer',
+            'role_id' => 'integer',
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',
         ];

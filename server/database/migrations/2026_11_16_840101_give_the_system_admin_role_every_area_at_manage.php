@@ -14,50 +14,13 @@
 
 declare(strict_types=1);
 
-use App\Contracts\ActorContext;
-use App\Enums\ActorOrigin;
-use App\Enums\ActorType;
-use App\Enums\Catalogue\Level;
-use App\Enums\Catalogue\Permission;
-use App\Enums\CredentialType;
-use App\Services\Permissions\RoleHoldings;
-use App\Services\Permissions\RoleService;
-use App\Support\ActedBy;
-use App\Support\Audit\Actor;
-use App\Support\Permissions\AreaLevels;
-use App\Support\Permissions\StartingRoles;
-use App\Support\Refusal;
 use Illuminate\Database\Migrations\Migration;
 
 return new class extends Migration
 {
-    /** What the trail names as the cause. */
-    private const string CAUSE = 'install:startingRoles';
-
     /**
-     * Store the starting system admin role with every area at manage, where it still carries the global
-     * admin permission.
-     *
-     * @throws LogicException When the roles' service refuses the change.
+     * Nothing now: the overhaul's migration, `2026_11_19_799701_hold_permissions_one_by_one`, gives each starting
+     * role its list of permissions.
      */
-    public function up(): void
-    {
-        $system = new Actor(origin: ActorOrigin::Job, type: ActorType::System, credentialType: CredentialType::None, requestId: null, cause: self::CAUSE);
-        app(ActorContext::class)->actingAs($system, static function (): void {
-            $roles = app(RoleService::class);
-            $holdings = app(RoleHoldings::class);
-            $key = StartingRoles::keyOf(StartingRoles::SYSTEM_ADMIN);
-            $manage = AreaLevels::everywhere(Level::Manage);
-            foreach ($holdings->inUse()->where('starting_key', $key)->orderBy('id')->get() as $role) {
-                $carried = $holdings->apartOf([$role])[$role->id] ?? [];
-                if (! in_array(Permission::SystemGlobalAdmin, $carried, true) || $role->levels()->all() === $manage->all()) {
-                    continue;
-                }
-                $changed = $roles->change($role, null, $manage, null, ActedBy::system());
-                if ($changed instanceof Refusal) {
-                    throw new LogicException("The system admin role was not changed: {$changed->devMessage}");
-                }
-            }
-        });
-    }
+    public function up(): void {}
 };

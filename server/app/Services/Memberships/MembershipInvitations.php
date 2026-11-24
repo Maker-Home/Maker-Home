@@ -272,16 +272,15 @@ final readonly class MembershipInvitations
     }
 
     /**
-     * Accept or decline an invitation.
+     * Accept an invitation.
      *
      * @param  MembershipInvitation  $invitation  The invitation the path named.
-     * @param  MembershipInvitationResponse  $response  The answer.
-     * @param  ?string  $dateOfBirth  The date of birth given, `Y-m-d`; needed to accept.
+     * @param  ?string  $dateOfBirth  The date of birth given, `Y-m-d`; null where none was, which is refused.
      * @param  ?Money  $refundAmount  What the read showed is refunded of the person's own membership that the
      *                                accept ends, an amount of nothing where nothing is; null where none was sent.
      * @return InvitationView|Refusal The invitation as it now stands, naming the membership of their own the
      *                                accept ended; or a refusal with code `linkRefused` for one answered,
-     *                                canceled or run out; `malformed` for an accept with no date of birth, or a
+     *                                canceled or run out; `malformed` for no date of birth, or a
      *                                refund that is missing, not what accepting refunds now, or sent where
      *                                nothing ends; `ageBandMismatch`; `dateOfBirthConflict`;
      *                                `householdConflict`; `alreadyMember` for a membership of their own an admin
@@ -295,20 +294,33 @@ final readonly class MembershipInvitations
      * @throws RecordGone When the payer or the person accepting was merged into another.
      * @throws \RuntimeException When another change holds the address for longer than the wait.
      */
-    public function respond(MembershipInvitation $invitation, MembershipInvitationResponse $response, ?string $dateOfBirth, ?Money $refundAmount = null): InvitationView|Refusal
+    public function acceptInvitation(MembershipInvitation $invitation, ?string $dateOfBirth, ?Money $refundAmount = null): InvitationView|Refusal
     {
-        if ($response === MembershipInvitationResponse::Accepted && $dateOfBirth === null) {
+        if ($dateOfBirth === null) {
             return StandardRefusals::malformed(['dateOfBirth' => 'Give your date of birth to accept.'], 'An adult gives their date of birth as they accept (MEM-2, AGE-1).');
-        }
-        if ($response === MembershipInvitationResponse::Declined && $refundAmount !== null) {
-            return self::noRefund();
         }
 
         try {
-            return $this->connections->connection()->transaction(fn (): InvitationView|Refusal => $this->responding($invitation, $response, (string) $dateOfBirth, $refundAmount));
+            return $this->connections->connection()->transaction(fn (): InvitationView|Refusal => $this->responding($invitation, MembershipInvitationResponse::Accepted, $dateOfBirth, $refundAmount));
         } catch (InvitationAcceptRefused $refused) {
             return $refused->refusal;
         }
+    }
+
+    /**
+     * Decline an invitation: it is answered, the payer is told, and nothing else is written.
+     *
+     * @param  MembershipInvitation  $invitation  The invitation the path named.
+     * @return InvitationView|Refusal The invitation as it now stands; or a refusal with code `linkRefused` for
+     *                                one answered, canceled or run out, or what holding the membership refuses
+     *                                (`membershipEnded`, `inChargeElsewhere`). Nothing is written where it
+     *                                refuses.
+     *
+     * @throws RecordGone When the payer was merged into another.
+     */
+    public function declineInvitation(MembershipInvitation $invitation): InvitationView|Refusal
+    {
+        return $this->connections->connection()->transaction(fn (): InvitationView|Refusal => $this->responding($invitation, MembershipInvitationResponse::Declined, '', null));
     }
 
     /**

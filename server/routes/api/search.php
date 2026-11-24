@@ -21,6 +21,7 @@ use App\Http\Controllers\Api\Search\ReadSearchNeighbors;
 use App\Http\Controllers\Api\Search\ReadSearchState;
 use App\Http\Controllers\Api\Search\StartSearchRebuild;
 use App\Http\Middleware\AnswerStatus;
+use App\Http\Middleware\AlsoAsks;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
@@ -39,7 +40,7 @@ $ownSearch = static fn (string $permission): array => [
 ];
 
 Route::get('/searchGroups', [ListSearchGroups::class, '__invoke'])->middleware($ownSearch(CheckPermission::byPath(resource: 'search', alsoFor: [BuiltInHolder::SignedIn])));
-Route::get('/searchGroups/{searchGroupKey}/results', [ListSearchResults::class, '__invoke'])->middleware($ownSearch(CheckPermission::byPath(resource: 'search', alsoFor: [Relationship::Own])));
+Route::get('/searchGroups/{searchGroupKey}/results', [ListSearchResults::class, '__invoke'])->middleware([...$ownSearch(CheckPermission::byPath(resource: 'search', alsoFor: [Relationship::Own])), AlsoAsks::using('members.plan.view', 'system.pluginSetting.view', 'messages.document.view', AlsoAsks::builtIn('messages.document.mine.view', Relationship::Audience))]);
 // A result's neighbors among the same lines, read as they are, so a record's page can step through a search (ADM-1).
 Route::get('/searchGroups/{searchGroupKey}/results/{resultId}/neighbors', [ReadSearchNeighbors::class, '__invoke'])->middleware($ownSearch(CheckPermission::byPath(resource: 'search', alsoFor: [Relationship::Own])));
 Route::get('/searchState', [ReadSearchState::class, '__invoke'])->middleware([

@@ -708,7 +708,7 @@ final readonly class EventAnswers
             }
             sort($ids);
 
-            return array_values($ids);
+            return $ids;
         };
 
         return [

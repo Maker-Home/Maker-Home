@@ -31,7 +31,6 @@ use App\Models\Notifications\NotificationWording;
 use App\Models\People\Person;
 use App\Models\People\SignInAddressChange;
 use App\Models\People\SignInAddressCheck;
-use App\Models\Permissions\RolePermissionApart;
 use App\Models\Settings\Setting;
 use App\Models\SignIn\Reauthentication;
 use App\Models\SignIn\SignInSession;
@@ -42,6 +41,7 @@ use App\Support\Audit\AuditReference;
 use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Migrations\Migration;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\Schema;
 
@@ -80,12 +80,12 @@ return new class extends Migration
                 [new NotificationWording, 'notification_key', self::NOTICES],
                 [new NotificationPreference, 'notification_key', self::NOTICES],
                 [new NotificationSharedPlace, 'notification_key', self::NOTICES],
-                [new RolePermissionApart, 'permission', self::PERMISSIONS],
             ];
             foreach ($kept as [$model, $column, $values]) {
                 foreach ($model->newQuery()->whereIn($column, $values)->orderBy('id')->get() as $record) {
                     $record->delete();
                 }
+            DB::table('role_permissions_apart')->whereIn('permission', self::PERMISSIONS)->delete();
             }
         });
         Schema::drop('claim_invitations');

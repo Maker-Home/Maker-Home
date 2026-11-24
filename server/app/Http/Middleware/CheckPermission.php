@@ -26,70 +26,37 @@ use Symfony\Component\HttpFoundation\Response;
  * public is refused for its missing credential; any other caller is asked of the one permission
  * function, before any record is looked at, and a refusal is counted as a security event (SEC-28).
  *
- * Declared on a route as `CheckPermission::using(Permission::MembersPersonView)`, or
- * `CheckPermission::public()`.
+ * A route declares its permission by rule, in one of the forms that name no key ({@see PermissionRoute}):
+ * `CheckPermission::byPath()`, `byPath(resource: 'eventRoster')`, `partOf('event')`, `preview('retireArea')`
+ * and `allPermissions()`, or `CheckPermission::public()`. Each is one call that returns the route's string,
+ * with who it is built in for and its marks beside it as named arguments: `byPath(alsoFor: [Relationship::Own])`,
+ * `partOf('event', onlyFor: [Relationship::Instructor])`, `byPath(onlyFor: [BuiltInHolder::GoodStanding])`,
+ * `byPath(inGoodStanding: true, eachRecord: true)`. The key is worked out from the route ({@see RoutePermission}).
+ * A worked-out key that is no case of the permissions' catalogue is a permission nobody holds: the caller is
+ * refused it, named.
  *
- * An operation whose path names no record, and whose permission a relationship could give (the
- * permission's catalogue row names one), is asked once more after the path is resolved
- * ({@see CheckRecordPermission}): whether the caller holds the permission for every record, which a
- * relationship never gives. An operation that acts only on the caller's own records, such as the token
- * in use, says so instead, in the one way there is: `CheckPermission::ownRecords(Permission::MembersSignInMineView)`.
- * Only a permission one of five relationships gives may be declared so ({@see self::OWN_RECORD_RELATIONSHIPS}):
- * `own`, `queueRole` for a list of the records given to the caller's roles, `audience` for a list of the
- * pages written for the caller, `scopeSubject` for what a link's token was issued for, and `student` for
- * the list of people, which gives an instructor their students. The operation's
- * own code then asks the permission function of each record it lists or its body names.
+ * An operation built in as well (`alsoFor`, `alsoForEach`) is open to its every-record key and to its mine
+ * twin, either one answering, in the order of the permission function; one built in alone (`onlyFor`,
+ * `onlyForEach`) asks its mine key and nothing a role is given.
  *
- * A permission a holding may be limited for (PRM-5), such as sending a broadcast, is held by a limited holder
- * only on records under the limit, so an operation whose path names no record is asked for every record
- * as well, and a limited holder is refused it. One whose own code asks the permission function of each
- * record its body names, such as a broadcast naming its lists, says so instead:
- * `CheckPermission::eachRecord(Permission::MessagesBroadcastSend)`, and only for such a permission. Such an
- * operation's path may name a person, as granting a person a certification does: it is then about that
- * person, who is asked only that the caller sees their name (R129).
+ * An operation whose path names no record asks the every-record key alone once the path is resolved
+ * ({@see CheckRecordPermission}), which a relationship never gives, unless it says that it acts only on the
+ * caller's own records (`ownRecords`), such as the token in use, or that its own code asks the permission
+ * function of each record it lists or its body names (`eachRecord`), such as a broadcast naming its lists.
+ * Such an operation's path may name a person, as granting a person a certification does: it is then about
+ * that person, who is asked only that the caller sees their name (R129).
  *
  * An operation whose answer is one person's record is about the person its path names by its answer's
  * type, and declares nothing more. One that is about that person and answers with no such record, such as
- * a list of the roles a person holds or an end of one of them, says so:
- * `CheckPermission::namingPerson(Permission::SystemRoleView)`, and names the classes of that person's fields
- * it lists or acts on where their name is not enough, as a person's sign-in sessions:
- * `CheckPermission::namingPerson(Permission::MembersSignInSessionDelete, VisibilityClass::SignIn)`. Either way the step for records answers a
- * person the caller may not see exactly as one that does not exist, before the input or a reauthentication is
- * looked at (R129, SEC-10).
- *
- * An operation where only a role gives a permission that a relationship gives on other operations says
- * so: `CheckPermission::byRoleAlone($permission)`. Its caller is asked here whether
- * they hold the permission for every record, so a caller whose role does not give it is refused for the
- * missing permission, named (PRM-8), ahead of the path, and nothing tells which records exist.
- *
- * A route may instead declare its permission by rule, in one of the forms that name no key
- * ({@see PermissionRoute}): `CheckPermission::byPath()`, `byPath(resource: 'eventRoster')`, `partOf('event')`,
- * `preview('retireArea')` and `allPermissions()`. Each is one call that returns the route's string, with who it
- * is built in for and today's marks beside it as named arguments: `byPath(alsoFor: [Relationship::Own])`,
- * `partOf('event', onlyFor: [Relationship::Instructor])`, `byPath(onlyFor: [BuiltInHolder::GoodStanding])`,
- * `byPath(inGoodStanding: true, eachRecord: true)`. The key is worked out from the route ({@see RoutePermission}) and asked of the permission function as
- * a key named on the route is. A worked-out key that is no case of the permissions' catalogue is a permission
- * nobody holds: the caller is refused it, named.
+ * a list of the roles a person holds, says so with `namingPerson`, naming the classes of that person's fields
+ * it lists or acts on where their name is not enough. Either way the step for records answers a person the
+ * caller may not see exactly as one that does not exist, before the input or a reauthentication is looked at
+ * (R129, SEC-10).
  */
 final readonly class CheckPermission
 {
     /** The declaration's value for a public operation. */
     public const string PUBLIC = 'public';
-
-    /** The declaration's second value for an operation that acts only on the caller's own records. */
-    public const string OWN_RECORDS = 'ownRecords';
-
-    /** The relationships whose permission an operation may declare for the caller's own records alone. */
-    public const array OWN_RECORD_RELATIONSHIPS = [Relationship::Own, Relationship::QueueRole, Relationship::Audience, Relationship::ScopeSubject, Relationship::Student];
-
-    /** The declaration's second value for an operation about the person its path names. */
-    public const string NAMES_PERSON = 'namesPerson';
-
-    /** The declaration's second value for an operation whose own code asks each record its body names. */
-    public const string EACH_RECORD = 'eachRecord';
-
-    /** The declaration's second value for an operation where only a role gives the permission. */
-    public const string BY_ROLE_ALONE = 'byRoleAlone';
 
     /**
      * @param  PermissionAnswer  $permissions  The permission function.
@@ -199,64 +166,6 @@ final readonly class CheckPermission
     }
 
     /**
-     * The declaration of the permission a route requires.
-     *
-     * @param  Permission  $permission  The permission.
-     */
-    public static function using(Permission $permission): string
-    {
-        return self::class.':'.$permission->value;
-    }
-
-    /**
-     * The declaration of the permission a route requires, for an operation whose path names no record
-     * because it acts only on the caller's own: the token in use, the caller's own sign-in session.
-     *
-     * @param  Permission  $permission  The permission, one a relationship of {@see self::OWN_RECORD_RELATIONSHIPS} gives.
-     */
-    public static function ownRecords(Permission $permission): string
-    {
-        return self::class.':'.$permission->value.','.self::OWN_RECORDS;
-    }
-
-    /**
-     * The declaration of the permission a route requires, for an operation about the person its path
-     * names whose answer is not that person's record, given only to a caller who may see that person's
-     * name (R129), or, where it names them, the classes of that person's fields the operation lists or
-     * acts on, so that its list and its act reach the same people.
-     *
-     * @param  Permission  $permission  The permission.
-     * @param  VisibilityClass  ...$classes  What the caller must see of the person; their name when none.
-     */
-    public static function namingPerson(Permission $permission, VisibilityClass ...$classes): string
-    {
-        return self::class.':'.implode(',', [$permission->value, self::NAMES_PERSON, ...array_map(static fn (VisibilityClass $class): string => $class->value, $classes)]);
-    }
-
-    /**
-     * The declaration of the permission a route requires, for an operation whose path names no record and
-     * whose own code asks the permission function of each record its body names, for a permission a
-     * holding may be limited for (PRM-5).
-     *
-     * @param  Permission  $permission  The permission, one {@see Permission::mayBeLimitedTo()} names a type for.
-     */
-    public static function eachRecord(Permission $permission): string
-    {
-        return self::class.':'.$permission->value.','.self::EACH_RECORD;
-    }
-
-    /**
-     * The declaration of the permission a route requires, for an operation where only a role, or a key's
-     * grant, gives it, though a relationship gives it on other operations.
-     *
-     * @param  Permission  $permission  The permission, one a relationship gives elsewhere.
-     */
-    public static function byRoleAlone(Permission $permission): string
-    {
-        return self::class.':'.$permission->value.','.self::BY_ROLE_ALONE;
-    }
-
-    /**
      * The declaration of a public operation.
      */
     public static function public(): string
@@ -269,12 +178,10 @@ final readonly class CheckPermission
      *
      * @param  Request  $request  The request.
      * @param  Closure(Request): Response  $next  The rest of the layer.
-     * @param  string  $permission  The permission's key, `public`, or the word of a form that names no key.
-     * @param  string  ...$rest  After a key: `ownRecords` for an operation on the caller's own records alone,
-     *                           `namesPerson` and the classes of the person's fields it needs for one about the
-     *                           person its path names, or `eachRecord` for one whose own code asks each record,
-     *                           each read by the step for records; `byRoleAlone` for one where only a role gives
-     *                           the permission, read here. After a form's word: its parts.
+     * @param  string  $permission  `public`, or the word of a form that names no key.
+     * @param  string  ...$rest  The form's parts.
+     *
+     * @throws \LogicException When the route declares its permission in no form of the rule.
      */
     public function handle(Request $request, Closure $next, string $permission, string ...$rest): Response
     {
@@ -285,11 +192,10 @@ final readonly class CheckPermission
         if ($caller->isNobody()) {
             return new RefusalResponse(StandardRefusals::noCredential());
         }
-        $answer = match (true) {
-            in_array($permission, PermissionRoute::FORMS, true) => $this->byForm($request, $caller, PermissionRoute::parse([$permission, ...array_values($rest)])),
-            ($rest[0] ?? '') === self::BY_ROLE_ALONE => $this->permissions->holdsForEveryRecord($caller, Permission::from($permission)),
-            default => $this->permissions->forOperation($caller, Permission::from($permission)),
-        };
+        if (! in_array($permission, PermissionRoute::FORMS, true)) {
+            throw new \LogicException("A route declares its permission in no form of the rule: {$permission}.");
+        }
+        $answer = $this->byForm($request, $caller, PermissionRoute::parse([$permission, ...array_values($rest)]));
         if ($answer instanceof Refusal) {
             $this->refusals->refusedPermission($caller->logName());
 
@@ -323,6 +229,6 @@ final readonly class CheckPermission
         // An operation built in as well is open to the mine key beside its every-record key, either one answering.
         $mine = $form->has(PermissionRoute::ALSO_FOR) || $form->has(PermissionRoute::ALSO_FOR_EACH) ? Permission::tryFrom(RoutePermission::mineKeyOf($key)) : null;
 
-        return $this->permissions->forOperation($caller, ...array_values(array_filter([$case, $mine])));
+        return $this->permissions->forOperation($caller, ...array_filter([$case, $mine]));
     }
 }

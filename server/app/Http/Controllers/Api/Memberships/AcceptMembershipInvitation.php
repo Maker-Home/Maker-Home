@@ -4,16 +4,16 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Memberships;
 
-use App\Http\Requests\Memberships\SetMembershipInvitationResponseRequest;
+use App\Http\Requests\Memberships\AcceptMembershipInvitationRequest;
 use App\Http\Resources\Memberships\MembershipInvitation;
 use App\Models\Memberships\MembershipInvitation as InvitationRecord;
 use App\Services\Memberships\MembershipInvitations;
 use App\Support\Refusal;
 
 /**
- * Accept or decline an invitation to take a place on a plan (docs/design.md MEM-2, D271, AGE-1, PRM-10): the
- * page the invitation's link opens calls it, with the link's token, when the person invited presses Accept or
- * Decline. To accept they give their date of birth, which is held to the age group they were invited in on the
+ * Accept an invitation to take a place on a plan, `POST /membershipInvitations/{membershipInvitationId}/accept`
+ * (docs/design.md MEM-2, D271, AGE-1, PRM-10): the page the invitation's link opens calls it, with the link's
+ * token, when the person invited presses Accept. They give their date of birth, which is held to the age group they were invited in on the
  * day they were invited, and to the date on their record. Accepting gives the place to the person who signs in
  * with the address invited, or else to a new person made from the names given, whose address is then confirmed
  * and who is sent the link to set up their sign-in. A person already on a plan with others is refused. A
@@ -27,7 +27,7 @@ use App\Support\Refusal;
  * refused as answered. The answer is the invitation as it now stands, with `ownMembership` saying what
  * accepting ended and refunded.
  */
-final readonly class SetMembershipInvitationResponse
+final readonly class AcceptMembershipInvitation
 {
     /**
      * @param  MembershipInvitations  $invitations  Answers it.
@@ -35,9 +35,9 @@ final readonly class SetMembershipInvitationResponse
     public function __construct(private MembershipInvitations $invitations) {}
 
     /**
-     * Answer it.
+     * Accept it.
      *
-     * @param  SetMembershipInvitationResponseRequest  $request  The answer, to accept the date of birth, and the refund shown.
+     * @param  AcceptMembershipInvitationRequest  $request  The date of birth, and the refund shown.
      * @param  InvitationRecord  $membershipInvitationId  The invitation the path named.
      * @return MembershipInvitation|Refusal A refusal with code `malformed`, `linkRefused`, `ageBandMismatch`,
      *                                      `dateOfBirthConflict`, `householdConflict`, `alreadyMember`,
@@ -46,9 +46,9 @@ final readonly class SetMembershipInvitationResponse
      *                                      `paymentDisputed`, `partRefundNotOffered`, `pluginNotOffered` or
      *                                      `notFound`.
      */
-    public function __invoke(SetMembershipInvitationResponseRequest $request, InvitationRecord $membershipInvitationId): MembershipInvitation|Refusal
+    public function __invoke(AcceptMembershipInvitationRequest $request, InvitationRecord $membershipInvitationId): MembershipInvitation|Refusal
     {
-        $answered = $this->invitations->respond($membershipInvitationId, $request->answer(), $request->dateOfBirth(), $request->refundAmount());
+        $answered = $this->invitations->acceptInvitation($membershipInvitationId, $request->dateOfBirth(), $request->refundAmount());
 
         return $answered instanceof Refusal ? $answered : MembershipInvitation::of($answered);
     }

@@ -48,6 +48,6 @@ final readonly class CreateRole
         $definition = $request->definition();
         $role = $this->roles->createAs($definition, $by, $request->needsCertifications() ?? []);
 
-        return $role instanceof Refusal ? $role : Role::of($role, $definition->permissionsApart, $this->needs->of([$role])[$role->id] ?? []);
+        return $role instanceof Refusal ? $role : Role::of($role, $definition->permissions, $this->needs->of([$role])[$role->id] ?? []);
     }
 }

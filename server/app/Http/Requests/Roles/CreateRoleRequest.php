@@ -4,22 +4,17 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Roles;
 
-use App\Enums\Catalogue\Permission;
 use App\Http\Requests\ApiRequest;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
-use App\Support\Contract\NamedInput;
 use App\Support\Permissions\RoleDefinition;
-use Illuminate\Validation\Rule;
 
 /**
- * The input of creating a role (docs/design.md PRM-3): its name, its level in every area, and the
- * permissions apart it carries.
+ * The input of creating a role (docs/design.md PRM-1, PRM-3): its name, and the permissions it holds.
  */
-#[NamedInput('levels', 'roleLevelsInput')]
-#[Describes('The permissions that stand apart from the levels that the role carries by name. A permission that sits at a level is refused here: a role holds it by its level.', field: 'permissionsApart', checkedBeyondRules: true)]
+#[Describes('The permissions the role holds, the whole list, each for every record. A permission that is built in, which only a relationship or good standing gives, is refused. A role that holds the global admin permission lists beside it only the two marks of a frontend\'s key.', field: 'permissions', checkedBeyondRules: true)]
 #[Describes('The ids of the certifications the role needs, set whole: a holding of the role counts only while each counts for its holder. A role that carries the global admin permission keeps working past a lapse. A certification deleted or never made is refused.', field: 'needsCertifications')]
-#[Example(['name' => 'Role A', 'levels' => ['members' => 'manage', 'money' => 'edit', 'events' => 'view', 'certifications' => 'view', 'access' => 'view', 'messages' => 'edit', 'reports' => 'view', 'system' => 'none'], 'permissionsApart' => ['members.person.changeSignInAddress']])]
+#[Example(['name' => 'Role A', 'permissions' => ['members.person.view', 'members.person.edit', 'members.person.changeSignInAddress']])]
 final class CreateRoleRequest extends ApiRequest
 {
     use ReadsRole;
@@ -34,10 +29,7 @@ final class CreateRoleRequest extends ApiRequest
     {
         return [
             'name' => ['required', 'string', 'min:1', 'max:100'],
-            'levels' => ['required', 'array'],
-            ...self::levelRules('required'),
-            'permissionsApart' => ['present', 'list', 'max:100'],
-            'permissionsApart.*' => [Rule::enum(Permission::class)],
+            ...self::permissionRules('present'),
             ...self::needsRules('sometimes'),
         ];
     }
@@ -50,12 +42,11 @@ final class CreateRoleRequest extends ApiRequest
     public function definition(): RoleDefinition
     {
         $name = $this->name();
-        $levels = $this->levels();
-        $apart = $this->permissionsApart();
-        if ($name === null || $levels === null || $apart === null) {
+        $permissions = $this->permissions();
+        if ($name === null || $permissions === null) {
             throw new \LogicException('A role is read once the input has been checked.');
         }
 
-        return new RoleDefinition($name, $levels, $apart);
+        return new RoleDefinition($name, $permissions);
     }
 }

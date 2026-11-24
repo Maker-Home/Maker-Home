@@ -34,7 +34,6 @@ use App\Contracts\ActorContext;
 use App\Enums\ActorOrigin;
 use App\Enums\ActorType;
 use App\Enums\Catalogue\HardwareType;
-use App\Enums\Catalogue\Permission;
 use App\Enums\CredentialType;
 use App\Models\Hardware\Hardware;
 use App\Models\IntegrationKeys\IntegrationKey;
@@ -47,6 +46,9 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
+    /** The key a reader's integration key held when this ran. */
+    private const string CHECKING = 'access.check.start';
+
     /** What the trail names as the cause. */
     private const string CAUSE = 'migration:readersAsHardware';
 
@@ -88,7 +90,7 @@ return new class extends Migration
 
         $system = new Actor(origin: ActorOrigin::Job, type: ActorType::System, credentialType: CredentialType::None, requestId: null, cause: self::CAUSE);
         app(ActorContext::class)->actingAs($system, function (): void {
-            $rows = DB::table('integration_keys')->whereNull('revoked_at')->whereRaw('permissions @> ?::jsonb', [json_encode([Permission::AccessCheckStart->value])])->orderBy('id')
+            $rows = DB::table('integration_keys')->whereNull('revoked_at')->whereRaw('permissions @> ?::jsonb', [json_encode([self::CHECKING])])->orderBy('id')
                 ->get(['id', 'screen_layout', 'screen_values', 'demonstration_name', 'demonstration_ends_at']);
             foreach ($rows as $row) {
                 /** @var object{id: int|string, screen_layout: ?string, screen_values: ?string, demonstration_name: ?string, demonstration_ends_at: ?string} $row */
@@ -128,7 +130,7 @@ return new class extends Migration
         ]);
         $hardware->save();
         $key->hardware_id = $hardware->id;
-        $key->permissions = array_map(static fn (Permission $permission): string => $permission->value, HardwareType::Reader->permissions());
+        $key->permissions = [self::CHECKING];
         $key->save();
     }
 };

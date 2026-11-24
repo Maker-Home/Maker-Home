@@ -7,26 +7,24 @@ namespace App\Support\Permissions;
 use App\Enums\Catalogue\Permission;
 
 /**
- * What a role says (docs/design.md PRM-3): its name, its level in each area, and the permissions that
- * stand apart which it carries.
+ * What a role says (docs/design.md PRM-1, PRM-3): its name and the permissions it holds, one by one, each for
+ * every record.
  */
 final readonly class RoleDefinition
 {
     /**
      * @param  string  $name  What people call it.
-     * @param  AreaLevels  $levels  Its level in each area.
-     * @param  list<Permission>  $permissionsApart  The permissions apart it carries, each one that stands apart.
+     * @param  list<Permission>  $permissions  The permissions it holds, each one a role may hold.
      *
-     * @throws \InvalidArgumentException When a permission given as apart sits at a level.
+     * @throws \InvalidArgumentException When a permission is one no role may hold, a mine key or one built in.
      */
     public function __construct(
         public string $name,
-        public AreaLevels $levels,
-        public array $permissionsApart,
+        public array $permissions,
     ) {
-        foreach ($permissionsApart as $permission) {
-            if (! LevelPermissions::standsApart($permission)) {
-                throw new \InvalidArgumentException("{$permission->value} sits at a level, so a role holds it by its level and never by name.");
+        foreach ($permissions as $permission) {
+            if (! $permission->roleMayHold()) {
+                throw new \InvalidArgumentException("{$permission->value} is built in: a relationship or good standing gives it, and no role holds it.");
             }
         }
     }
@@ -38,6 +36,6 @@ final readonly class RoleDefinition
      */
     public function gives(): array
     {
-        return LevelPermissions::givenBy($this->levels, $this->permissionsApart);
+        return GivenPermissions::givenBy($this->permissions);
     }
 }

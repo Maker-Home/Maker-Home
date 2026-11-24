@@ -136,7 +136,7 @@ final readonly class HolderOfCertificationMoment implements NotificationReceiver
         foreach ($this->sources->givingsOfEach([$certification])[$certification->id] ?? [] as $giving) {
             $carried[$giving->permission->value] = $giving->permission;
         }
-        $lines = array_values(array_map(static fn (Permission $permission): string => $permission->summary(), array_filter(Permission::cases(), static fn (Permission $permission): bool => isset($carried[$permission->value]))));
+        $lines = array_values(array_map(static fn (Permission $permission): string => $permission->words(), array_filter(Permission::cases(), static fn (Permission $permission): bool => isset($carried[$permission->value]))));
         if ($lines === []) {
             return '';
         }

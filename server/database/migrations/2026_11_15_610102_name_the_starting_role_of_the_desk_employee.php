@@ -11,47 +11,13 @@
 
 declare(strict_types=1);
 
-use App\Contracts\ActorContext;
-use App\Enums\ActorOrigin;
-use App\Enums\ActorType;
-use App\Enums\CredentialType;
-use App\Services\Permissions\RoleHoldings;
-use App\Services\Permissions\RoleService;
-use App\Support\ActedBy;
-use App\Support\Audit\Actor;
-use App\Support\Refusal;
 use Illuminate\Database\Migrations\Migration;
 
 return new class extends Migration
 {
-    /** What the trail names as the cause. */
-    private const string CAUSE = 'install:startingRoles';
-
-    /** The key the role was made with, which does not change. */
-    private const string KEY = 'frontDesk';
-
-    /** The name the role started with. */
-    private const string OLD_NAME = 'Front desk';
-
-    /** The name it has now. */
-    private const string NEW_NAME = 'Employee';
-
     /**
-     * Rename the starting role of the desk, where it still has its old name.
-     *
-     * @throws LogicException When the roles' service refuses the change.
+     * Nothing now: the overhaul's migration, `2026_11_19_799701_hold_permissions_one_by_one`, gives each starting
+     * role its list of permissions.
      */
-    public function up(): void
-    {
-        $system = new Actor(origin: ActorOrigin::Job, type: ActorType::System, credentialType: CredentialType::None, requestId: null, cause: self::CAUSE);
-        app(ActorContext::class)->actingAs($system, static function (): void {
-            $roles = app(RoleService::class);
-            foreach (app(RoleHoldings::class)->inUse()->where('starting_key', self::KEY)->where('name', self::OLD_NAME)->orderBy('id')->get() as $role) {
-                $changed = $roles->change($role, self::NEW_NAME, null, null, ActedBy::system());
-                if ($changed instanceof Refusal) {
-                    throw new LogicException("The starting role of the desk was not renamed: {$changed->devMessage}");
-                }
-            }
-        });
-    }
+    public function up(): void {}
 };

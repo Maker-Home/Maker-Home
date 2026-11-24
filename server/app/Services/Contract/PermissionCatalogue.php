@@ -266,7 +266,8 @@ final readonly class PermissionCatalogue
 
     /**
      * The group of each resource some declared key is of, by `area.resource` (docs/design.md API-10): the tag of
-     * the routes that name it by the rule at its own collection or record, whatever order the routes are in; where
+     * the routes that declare it, by their path's last word or by naming it, a part's route among them, whatever
+     * order the routes are in, the custom methods apart; where
      * none does, the group the facts give it; where none is given, the tag of the custom methods that name it by
      * their path. Routes of two tags that name one resource at its collection or record, custom methods of two
      * tags with no group given, a resource with no group, a group the facts give a resource its routes place
@@ -292,7 +293,7 @@ final readonly class PermissionCatalogue
                 }
             }
             $resource = $operation->permissionKey === null ? null : self::resourceOf($operation->permissionKey);
-            if ($resource !== null && $operation->permissionForm === PermissionRoute::BY_PATH && explode('.', $resource)[1] === RoutePermission::ruleResource($operation->method, $operation->path)) {
+            if ($resource !== null && in_array($operation->permissionForm, [PermissionRoute::BY_PATH, PermissionRoute::PART_OF], true)) {
                 $tag = RoutePermission::tagOf($operation->controller);
                 if (RoutePermission::verbOf($operation->method, $operation->path) === null) {
                     $byRecord[$resource][$tag] = true;

@@ -33,10 +33,8 @@ use App\Enums\AuditAction;
 use App\Enums\Catalogue\HardwareType;
 use App\Enums\CredentialType;
 use App\Models\Access\AccessRecord;
-use App\Models\Certifications\CertificationPermissionApart;
 use App\Models\Hardware\Hardware;
 use App\Models\IntegrationKeys\IntegrationKey;
-use App\Models\Permissions\RolePermissionApart;
 use App\Models\Registrations\EventCheckIn;
 use App\Models\Registrations\SignatureRequest;
 use App\Services\Audit\AuditedConnection;
@@ -83,10 +81,8 @@ return new class extends Migration
             foreach ((new Hardware)->newQuery()->whereRaw('credential_types @> ?::jsonb', [json_encode([self::TYPE], JSON_THROW_ON_ERROR)])->orderBy('id')->get() as $piece) {
                 $this->stopReading($piece);
             }
-            foreach ([new RolePermissionApart, new CertificationPermissionApart] as $model) {
-                foreach ($model->newQuery()->whereIn('permission', self::PERMISSIONS)->orderBy('id')->get() as $held) {
-                    $held->delete();
-                }
+            foreach (['role_permissions_apart', 'certification_permissions_apart'] as $table) {
+                DB::table($table)->whereIn('permission', self::PERMISSIONS)->delete();
             }
             foreach ((new IntegrationKey)->newQuery()->orderBy('id')->get() as $key) {
                 /** @var list<string> $permissions */

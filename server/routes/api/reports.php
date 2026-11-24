@@ -62,6 +62,7 @@ Route::get('/reports/{reportKey}', [ReadReport::class, '__invoke'])->middleware(
 ]);
 Route::post('/reports/{reportKey}/runs', [RunReport::class, '__invoke'])->middleware([
     ...$admin(CheckPermission::byPath(resource: 'reportRun')),
+    AlsoAsks::using('members.dateOfBirth.view', 'money.accountingExport.view', 'money.outsideSale.view', 'money.reconciliation.view'),
     DeclareRefusals::using(RefusalCode::ExportPermissionNeeded),
     // A light report's run is done when it is answered; a heavy one's is read later (REP-8).
     AnswerStatus::using(202),

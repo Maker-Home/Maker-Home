@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Database\Fixtures\Samples;
 
+use Database\Fixtures\AreaPermissions;
 use App\Contracts\Certifications\HeldCertifications;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\HoldingLimitType;
-use App\Enums\Catalogue\Level;
 use App\Enums\Items\IncludedUnitType;
 use App\Models\Items\Item;
 use App\Models\Permissions\Role;
@@ -22,7 +22,6 @@ use App\Support\Api\PageRequest;
 use App\Support\Items\IncludedUnitInput;
 use App\Support\Items\IncludedWith;
 use App\Support\Items\ItemChange;
-use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\HoldingLimit;
 use App\Support\Permissions\RoleDefinition;
 use App\Support\Refusal;
@@ -151,11 +150,7 @@ final readonly class IncludedSourceSamples
         }
         $made = 0;
         if (! $role instanceof Role) {
-            $levels = [];
-            foreach (Area::cases() as $area) {
-                $levels[$area->value] = $area === Area::Certifications ? Level::Manage : Level::None;
-            }
-            $role = $this->roles->create(new RoleDefinition(self::STEWARD_ROLE, new AreaLevels($levels), []));
+            $role = $this->roles->create(new RoleDefinition(self::STEWARD_ROLE, AreaPermissions::every(Area::Certifications)));
             $made++;
         }
         $member = $context->people[self::STEWARD] ?? null;

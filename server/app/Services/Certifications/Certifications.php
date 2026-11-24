@@ -6,8 +6,6 @@ namespace App\Services\Certifications;
 
 use App\Contracts\Permissions\HoldingsCache;
 use App\Contracts\Permissions\NeededByRoles;
-use App\Enums\Catalogue\Area as PermissionArea;
-use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Certifications\PermissionsWithin;
 use App\Enums\Certifications\RenewalMethod;
@@ -46,7 +44,7 @@ use Illuminate\Database\Eloquent\Model;
  * deleted certification is kept, since its holdings name it: it is still read and listed, takes no change
  * and is granted to nobody. Each change takes the certification's row for update, so two changes of one
  * take turns, and writes nothing where nothing changes. Whether it removes people from its course's channel is written
- * likewise only once its migration has run ({@see CourseChannelRemovalColumn}) (SLK-12). A certification is made carrying no permission, at no level and
+ * likewise only once its migration has run ({@see CourseChannelRemovalColumn}) (SLK-12). A certification is made holding no permission, and
  * everywhere, once the migration that lets it carry them has run ({@see PermissionsColumns}); what it
  * carries is set by {@see CertificationPermissions} alone.
  *
@@ -121,10 +119,7 @@ final readonly class Certifications
                 $certification->removes_from_course_channel = $facts->removesFromCourseChannel;
             }
             if ($withPermissions) {
-                // It carries nothing until a system admin gives it permissions.
-                foreach (PermissionArea::cases() as $area) {
-                    $certification->setAttribute(Certification::levelColumn($area), Level::None->value);
-                }
+                // It holds nothing until a system admin gives it permissions.
                 $certification->permissions_within = null;
             }
             $certification->save();

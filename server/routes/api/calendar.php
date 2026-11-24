@@ -12,11 +12,13 @@ declare(strict_types=1);
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Catalogue\Relationship;
 use App\Http\Controllers\Api\Calendar\ListAreaBusyTimes;
 use App\Http\Controllers\Api\Calendar\ListEvents;
 use App\Http\Controllers\Api\Calendar\ReadEvent;
 use App\Http\Controllers\Api\Calendar\ReadEventInstructorPhoto;
 use App\Http\Controllers\Api\Calendar\ReadEventPicture;
+use App\Http\Middleware\AlsoAsks;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
@@ -25,7 +27,7 @@ use App\Http\Middleware\RateLimit;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/events', [ListEvents::class, '__invoke'])->middleware([
-    CheckPermission::public(),
+    CheckPermission::public(), AlsoAsks::using(AlsoAsks::builtIn('events.event.mine.view', Relationship::Audience)),
     RateLimit::using(RateLimitClass::PublicReading),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),
@@ -40,7 +42,7 @@ Route::get('/areaBusyTimes', [ListAreaBusyTimes::class, '__invoke'])->middleware
     CheckScope::none(),
 ]);
 Route::get('/events/{eventId}', [ReadEvent::class, '__invoke'])->middleware([
-    CheckPermission::public(),
+    CheckPermission::public(), AlsoAsks::using(AlsoAsks::builtIn('events.event.mine.view', Relationship::Audience)),
     RateLimit::using(RateLimitClass::PublicReading),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),

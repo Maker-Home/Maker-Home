@@ -40,7 +40,6 @@ use App\Models\Areas\Area;
 use App\Models\Hardware\Hardware;
 use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\Permissions\RoleGrant;
-use App\Models\Permissions\RolePermissionApart;
 use App\Models\Tools\Tool;
 use App\Support\Audit\Actor;
 use Illuminate\Database\Migrations\Migration;
@@ -217,15 +216,15 @@ return new class extends Migration
             $key->permissions = array_values(array_unique(array_map(static fn (string $permission): string => self::PERMISSIONS[$permission] ?? $permission, $key->permissions)));
             $key->save();
         }
-        foreach ((new RolePermissionApart)->newQuery()->whereIn('permission', $shopPermissions)->orderBy('id')->get() as $apart) {
+        foreach (DB::table('role_permissions_apart')->whereIn('permission', $shopPermissions)->orderBy('id')->get(['id', 'role_id', 'permission']) as $apart) {
+            /** @var object{id: int, role_id: int, permission: string} $apart */
             $area = self::PERMISSIONS[$apart->permission];
-            if ((new RolePermissionApart)->newQuery()->where('role_id', $apart->role_id)->where('permission', $area)->exists()) {
-                $apart->delete();
+            if (DB::table('role_permissions_apart')->where('role_id', $apart->role_id)->where('permission', $area)->exists()) {
+                DB::table('role_permissions_apart')->where('id', $apart->id)->delete();
 
                 continue;
             }
-            $apart->permission = $area;
-            $apart->save();
+            DB::table('role_permissions_apart')->where('id', $apart->id)->update(['permission' => $area]);
         }
     }
 };
