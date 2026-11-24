@@ -9,8 +9,8 @@ use App\Services\Contract\PermissionCatalogue;
 /**
  * The facts about the permissions that no operation's route can state (docs/design.md PRM-1, PRM-5, API-10),
  * written by hand and kept small: the marks of a key, its meaning and words where the default would mislead,
- * the group of a resource no route names, and the grid a screen draws, its second rows, extra ticks, minor
- * verbs and sentences. The generator of the permissions' catalogue reads them beside what the routes declare
+ * the group of a resource no route names, and the grid a screen draws, its second rows, extra ticks and
+ * sentences. The generator of the permissions' catalogue reads them beside what the routes declare
  * ({@see PermissionCatalogue}), and fails a fact for a key no operation declares.
  *
  * A key is named by its string, never by a case of the catalogue, since these are read before the case
@@ -696,21 +696,31 @@ final readonly class PermissionFacts
         ['tag' => 'people', 'label' => 'Merge', 'permissions' => ['members.person.merge'], 'sentence' => ''],
         ['tag' => 'people', 'label' => 'Merge with sign-in', 'permissions' => ['members.person.mergeWithSignIn'], 'sentence' => 'Joins two records where either person can sign in. One sign-in is kept.'],
         ['tag' => 'people', 'label' => 'Suspend', 'permissions' => ['members.person.suspend', 'members.person.reinstate'], 'sentence' => ''],
+        ['tag' => 'people', 'label' => 'Identify', 'permissions' => ['members.person.identify'], 'sentence' => ''],
+        ['tag' => 'people', 'label' => 'Send email confirmation link', 'permissions' => ['members.person.sendEmailConfirmationLink'], 'sentence' => ''],
         ['tag' => 'signIn', 'label' => 'Reset second factor', 'permissions' => ['members.secondFactor.reset'], 'sentence' => ''],
         ['tag' => 'signIn', 'label' => 'Change sign-in address', 'permissions' => ['members.person.changeSignInAddress'], 'sentence' => ''],
         ['tag' => 'memberships', 'label' => 'Assign', 'permissions' => ['members.membership.create', 'members.freeMonthGrant.create', 'members.freeMonthGrant.delete'], 'sentence' => ''],
         ['tag' => 'memberships', 'label' => 'Cancel', 'permissions' => ['members.membership.cancel', 'members.membership.reactivate'], 'sentence' => ''],
         ['tag' => 'memberships', 'label' => 'End', 'permissions' => ['members.membership.end'], 'sentence' => ''],
+        ['tag' => 'memberships', 'label' => 'Preview', 'permissions' => ['members.membershipPlanChange.preview'], 'sentence' => ''],
+        ['tag' => 'memberships', 'label' => 'Send set up link', 'permissions' => ['members.membershipPerson.sendSetUpLink'], 'sentence' => ''],
+        ['tag' => 'items', 'label' => 'Confirm empty', 'permissions' => ['members.itemUnit.confirmEmpty'], 'sentence' => ''],
         ['tag' => 'payments', 'label' => 'Release credit', 'permissions' => ['money.payment.releaseCredit'], 'sentence' => ''],
         ['tag' => 'creditPayouts', 'label' => 'Confirm payout', 'permissions' => ['money.creditPayoutOrder.confirm'], 'sentence' => ''],
         ['tag' => 'charges', 'label' => 'Charge saved method', 'permissions' => ['money.invoice.pay'], 'sentence' => ''],
         ['tag' => 'charges', 'label' => 'Settle by hand', 'permissions' => ['money.charge.settle'], 'sentence' => 'For a charge that is stuck: records what the payment company\'s own records show, taken or not taken.'],
         ['tag' => 'billing', 'label' => 'Charge now', 'permissions' => ['money.account.chargeDue'], 'sentence' => ''],
+        ['tag' => 'recovery', 'label' => 'Hold', 'permissions' => ['money.recoveryCase.hold', 'money.recoveryCase.release'], 'sentence' => ''],
+        ['tag' => 'recovery', 'label' => 'Close', 'permissions' => ['money.recoveryCase.close'], 'sentence' => ''],
+        ['tag' => 'recovery', 'label' => 'Send reminder', 'permissions' => ['money.recoveryCase.sendReminder'], 'sentence' => ''],
         ['tag' => 'refunds', 'label' => 'Confirm refund', 'permissions' => ['money.refundOrder.confirm'], 'sentence' => ''],
         ['tag' => 'refunds', 'label' => 'Settle refund', 'permissions' => ['money.refundOrder.settle'], 'sentence' => ''],
         ['tag' => 'paymentReports', 'label' => 'Accounting export', 'permissions' => ['money.accountingExport.view'], 'sentence' => ''],
         ['tag' => 'legacySubscriptions', 'label' => 'Assign held payment', 'permissions' => ['money.heldPayment.assign'], 'sentence' => 'Records a payment that matched no membership as paid toward the membership it was for.'],
         ['tag' => 'legacySubscriptions', 'label' => 'End', 'permissions' => ['money.legacySubscription.end'], 'sentence' => ''],
+        ['tag' => 'billingSwitch', 'label' => 'Record handed over methods', 'permissions' => ['money.billerSwitch.recordHandedOverMethods'], 'sentence' => ''],
+        ['tag' => 'billingSwitch', 'label' => 'Switch biller', 'permissions' => ['money.billerSwitch.switchBiller'], 'sentence' => ''],
         ['tag' => 'instructorPay', 'label' => 'Approve earnings', 'permissions' => ['money.instructorEarning.approve', 'money.instructorEarning.correct'], 'sentence' => ''],
         ['tag' => 'instructorPay', 'label' => 'Correct time', 'permissions' => ['money.timeEntry.correct'], 'sentence' => ''],
         ['tag' => 'instructorPay', 'label' => 'Void payment', 'permissions' => ['money.instructorPayment.void'], 'sentence' => ''],
@@ -718,6 +728,7 @@ final readonly class PermissionFacts
         ['tag' => 'events', 'label' => 'Cancel', 'permissions' => ['events.event.cancel'], 'sentence' => ''],
         ['tag' => 'events', 'label' => 'Message', 'permissions' => ['events.event.message'], 'sentence' => ''],
         ['tag' => 'events', 'label' => 'Repeat', 'permissions' => ['events.event.repeat'], 'sentence' => ''],
+        ['tag' => 'eventListings', 'label' => 'Mark posted', 'permissions' => ['events.event.markPosted'], 'sentence' => ''],
         ['tag' => 'registrations', 'label' => 'Cancel', 'permissions' => ['events.eventRegistration.cancel'], 'sentence' => ''],
         ['tag' => 'registrations', 'label' => 'Reissue pass', 'permissions' => ['events.eventRegistration.reissuePass'], 'sentence' => ''],
         ['tag' => 'registrations', 'label' => 'Submit attendance', 'permissions' => ['events.event.submitAttendance'], 'sentence' => ''],
@@ -733,44 +744,23 @@ final readonly class PermissionFacts
         ['tag' => 'hardware', 'label' => 'Demonstration', 'permissions' => ['access.hardware.startDemonstration', 'access.hardware.endDemonstration'], 'sentence' => 'While it lasts, a reader lets nobody in.'],
         ['tag' => 'tools', 'label' => 'Out of service', 'permissions' => ['access.tool.takeOutOfService', 'access.tool.returnToService'], 'sentence' => ''],
         ['tag' => 'areas', 'label' => 'Out of service', 'permissions' => ['access.area.takeOutOfService', 'access.area.returnToService'], 'sentence' => ''],
+        ['tag' => 'messages', 'label' => 'Preview', 'permissions' => ['messages.notification.preview'], 'sentence' => ''],
+        ['tag' => 'messages', 'label' => 'Send test', 'permissions' => ['messages.notification.sendTest'], 'sentence' => ''],
         ['tag' => 'documents', 'label' => 'Signing', 'permissions' => ['messages.documentSigning.edit', 'messages.documentSigning.delete'], 'sentence' => ''],
         ['tag' => 'broadcasts', 'label' => 'Send', 'permissions' => ['messages.broadcast.send', 'messages.broadcast.cancelSend'], 'sentence' => ''],
+        ['tag' => 'broadcasts', 'label' => 'Preview', 'permissions' => ['messages.broadcast.preview'], 'sentence' => ''],
+        ['tag' => 'broadcasts', 'label' => 'Send test', 'permissions' => ['messages.broadcast.sendTest'], 'sentence' => ''],
         ['tag' => 'reports', 'label' => 'Export personal data', 'permissions' => ['reports.reportRun.exportPersonalData'], 'sentence' => 'Also needed to make a key, a scheduled report or a webhook that carries personal data.'],
         ['tag' => 'integrationKeys', 'label' => 'Replace', 'permissions' => ['system.integrationKey.replace'], 'sentence' => ''],
         ['tag' => 'plugins', 'label' => 'Change settings', 'permissions' => ['system.pluginSetting.edit'], 'sentence' => ''],
+        ['tag' => 'plugins', 'label' => 'Enable', 'permissions' => ['system.plugin.enable', 'system.plugin.disable'], 'sentence' => ''],
+        ['tag' => 'plugins', 'label' => 'Test', 'permissions' => ['system.plugin.test'], 'sentence' => ''],
         ['tag' => 'hooks', 'label' => 'Replay', 'permissions' => ['system.incomingWebhook.replay', 'system.webhookDelivery.replay'], 'sentence' => ''],
+        ['tag' => 'hooks', 'label' => 'Refuse', 'permissions' => ['system.incomingWebhook.refuse'], 'sentence' => ''],
         ['tag' => 'system', 'label' => 'Retry jobs', 'permissions' => ['system.jobQueueItem.retry'], 'sentence' => ''],
         ['tag' => 'imports', 'label' => 'Settle gone record', 'permissions' => ['system.importRun.settleGoneRecord'], 'sentence' => 'Marks as dealt with a record the old member system no longer gives. Its link ends.'],
         ['tag' => 'checkoutGuard', 'label' => 'Pause checkout', 'permissions' => ['system.checkoutState.pause', 'system.checkoutState.resume'], 'sentence' => ''],
         ['tag' => 'search', 'label' => 'Rebuild', 'permissions' => ['system.searchState.rebuild'], 'sentence' => ''],
-    ];
-
-    /**
-     * The minor verbs, by key: the column of its row each is drawn in, and why it is minor.
-     *
-     * @var array<string, array{column: string, reason: string}>
-     */
-    public const array MINOR_VERBS = [
-        'members.person.identify' => ['column' => 'view', 'reason' => 'It finds one person from a scanned code and changes no record an admin sees'],
-        'members.person.sendEmailConfirmationLink' => ['column' => 'edit', 'reason' => 'One message to the person themselves, at the address on their record. Nothing else changes'],
-        'members.membershipPerson.sendSetUpLink' => ['column' => 'edit', 'reason' => 'One message to the one person on the plan, at the address on record. Nothing of the membership changes'],
-        'members.membershipPlanChange.preview' => ['column' => 'create', 'reason' => 'It answers what a change of plan would charge and writes nothing'],
-        'members.itemUnit.confirmEmpty' => ['column' => 'edit', 'reason' => 'It marks a unit free whose holding has ended already'],
-        'money.billerSwitch.recordHandedOverMethods' => ['column' => 'edit', 'reason' => 'It records the new references of saved methods a payment company handed over. Nothing is charged, and no member\'s method is taken away'],
-        'money.billerSwitch.switchBiller' => ['column' => 'edit', 'reason' => 'The row\'s own act. Nothing is charged at the switch, which is made so that a thing is never billed by both sides or by neither'],
-        'money.recoveryCase.close' => ['column' => 'edit', 'reason' => 'It stops the case\'s own messages and retries. No money moves: what is owed stays owed'],
-        'money.recoveryCase.hold' => ['column' => 'edit', 'reason' => 'It stops the case\'s own messages and retries for a while'],
-        'money.recoveryCase.release' => ['column' => 'edit', 'reason' => 'It starts them again'],
-        'money.recoveryCase.sendReminder' => ['column' => 'edit', 'reason' => 'One notice to the payer the case is about, with no words of the admin\'s own'],
-        'events.event.markPosted' => ['column' => 'edit', 'reason' => 'A mark on one listing, that an admin posted it by hand'],
-        'messages.notification.preview' => ['column' => 'edit', 'reason' => 'It answers what a notification would say and writes nothing'],
-        'messages.notification.sendTest' => ['column' => 'edit', 'reason' => 'One test message, marked as a test, to the caller or to one person the caller may see'],
-        'messages.broadcast.preview' => ['column' => 'edit', 'reason' => 'It answers what a broadcast would say and writes nothing'],
-        'messages.broadcast.sendTest' => ['column' => 'edit', 'reason' => 'One test message to the caller. To another person it also asks Send'],
-        'system.plugin.enable' => ['column' => 'edit', 'reason' => 'A plugin is on or off. Turning one on sends it no work by itself: a setting or a record does'],
-        'system.plugin.disable' => ['column' => 'edit', 'reason' => 'It is refused while anything depends on the plugin, so it ends nothing for anyone'],
-        'system.plugin.test' => ['column' => 'edit', 'reason' => 'It asks the plugin\'s outside system whether the saved settings work, and records a fault where they do not'],
-        'system.incomingWebhook.refuse' => ['column' => 'edit', 'reason' => 'It marks one stored webhook that failed as dismissed. Nothing is sent'],
     ];
 
     /**
@@ -793,6 +783,7 @@ final readonly class PermissionFacts
      */
     public const array CELL_SENTENCES = [
         'registrations.view' => 'The roster shows each person\'s photo. A private photo is shown only with See private photo.',
+        'closures.create' => 'Declares a closure: cancels the events marked in the period and refunds everyone registered.',
     ];
 
     /**
@@ -857,7 +848,6 @@ final readonly class PermissionFacts
      * @param  array<string, string>  $groups  {@see self::GROUPS}
      * @param  array<string, array{title: string, resources: list<string>, permissions: list<string>}>  $secondRows  {@see self::SECOND_ROWS}
      * @param  list<array{tag: string, label: string, permissions: list<string>, sentence: string}>  $ticks  {@see self::TICKS}
-     * @param  array<string, array{column: string, reason: string}>  $minorVerbs  {@see self::MINOR_VERBS}
      * @param  array<string, string>  $columns  {@see self::COLUMNS}
      * @param  array<string, string>  $cellSentences  {@see self::CELL_SENTENCES}
      * @param  array<string, string>  $permissionSentences  {@see self::PERMISSION_SENTENCES}
@@ -872,7 +862,6 @@ final readonly class PermissionFacts
         public array $groups = self::GROUPS,
         public array $secondRows = self::SECOND_ROWS,
         public array $ticks = self::TICKS,
-        public array $minorVerbs = self::MINOR_VERBS,
         public array $columns = self::COLUMNS,
         public array $cellSentences = self::CELL_SENTENCES,
         public array $permissionSentences = self::PERMISSION_SENTENCES,

@@ -11,6 +11,7 @@ use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
+use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\InvoiceAdjustments\CreateInvoiceAdjustment;
 use App\Http\Middleware\AnswerStatus;
@@ -25,7 +26,8 @@ use App\Http\Middleware\RequireIfMatch;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/invoices/{invoiceId}/adjustments', [CreateInvoiceAdjustment::class, '__invoke'])->middleware([
-    CheckPermission::byPath(resource: 'invoiceAdjustment'),
+    // Its answer is the adjustment, which names nobody, so it names the payer of the invoice the caller must see.
+    CheckPermission::byPath(resource: 'invoiceAdjustment', namingPerson: [VisibilityClass::Money, VisibilityClass::Name]),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),

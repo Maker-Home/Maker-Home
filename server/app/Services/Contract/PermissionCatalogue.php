@@ -24,13 +24,14 @@ use App\Support\Permissions\RoutePermission;
  * for a record that is the caller's, built in for the people its operations name. An operation built in as
  * well declares both; one built in alone declares the mine key alone. A resource's group is the tag of the
  * route that names it by the rule, or the group the facts give it; a verb's permission is drawn in the group of
- * its own operation. The grid a screen draws (rows, cells, extra ticks and minor verbs) is read from the facts
- * ({@see PermissionFacts}).
+ * its own operation. The grid a screen draws (rows, cells and extra ticks) is read from the facts
+ * ({@see PermissionFacts}): a cell holds only the standard permissions of its column, and every verb a role can
+ * be given is a tick of its row.
  *
  * The generation fails, naming each: a fact for a key no operation declares, for a resource no key is of, or
  * for a tag that is none of the API's; a tick whose permissions are of two rows, or of another group than its
- * tag; a tick or a second row that names a built-in permission; a verb's permission a role can be given with
- * neither a tick nor a line among the minor verbs, or both; a permission a role can be given in no cell and on
+ * tag; a tick or a second row that names a built-in permission; a verb's permission a role can be given on no
+ * tick; a permission a role can be given in no cell and on
  * no tick, or in two; a second row that names a resource of another group; a row with nothing under it; a
  * sentence for a cell that is not drawn; a resource with no group, or named at its collection or record under
  * two tags; a key whose action is neither a standard one nor a verb; a key built in for nobody; and two
@@ -417,7 +418,6 @@ final readonly class PermissionCatalogue
             'marks' => array_keys($this->facts->marks),
             'meanings' => array_keys($this->facts->meanings),
             'words' => array_keys($this->facts->words),
-            'minor verbs' => array_keys($this->facts->minorVerbs),
             'columns' => array_keys($this->facts->columns),
             'permission sentences' => array_keys($this->facts->permissionSentences),
             'ticks' => array_merge([], ...array_map(static fn (array $tick): array => $tick['permissions'], $this->facts->ticks)),
@@ -552,14 +552,11 @@ final readonly class PermissionCatalogue
                 continue;
             }
             $verb = Verb::tryFrom((string) $entry['action']) !== null;
-            $minor = $this->facts->minorVerbs[$key]['column'] ?? null;
-            if ($verb && $entry['tick'] === null && $minor === null) {
-                $problems[] = "{$key} is a verb a role can be given, with neither a tick nor a line among the minor verbs";
-            } elseif ($verb && $entry['tick'] !== null && $minor !== null) {
-                $problems[] = "{$key} is a verb a role can be given, with both a tick and a line among the minor verbs";
+            if ($verb && $entry['tick'] === null) {
+                $problems[] = "{$key} is a verb a role can be given, on no tick of its row";
             }
-            $column = $minor ?? $this->facts->columns[$key] ?? ($verb ? null : $entry['action']);
-            if ($entry['tick'] !== null && ! $verb && ($minor !== null || isset($this->facts->columns[$key]))) {
+            $column = $this->facts->columns[$key] ?? ($verb ? null : $entry['action']);
+            if ($entry['tick'] !== null && ! $verb && isset($this->facts->columns[$key])) {
                 $problems[] = "{$key} is drawn in two places: on the tick {$entry['tick']} and in a cell";
             }
             if ($entry['tick'] === null && $column !== null && ! in_array($column, self::COLUMNS, true)) {
