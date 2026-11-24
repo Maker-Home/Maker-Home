@@ -457,13 +457,35 @@ final readonly class CourseCertifications
      */
     public function missingFor(int $courseKey, Person $person): array
     {
-        $required = $this->requiredOf([$courseKey])[$courseKey] ?? [];
-        if ($required === []) {
+        return $this->missingOfEach([$courseKey], $person)[$courseKey] ?? [];
+    }
+
+    /**
+     * What each of some courses requires that a person does not hold, as {@see missingFor()} answers it for
+     * one, in the same statements for them all: whether a holding counts is judged of each certification
+     * alone, so their holdings of everything the courses require are read once.
+     *
+     * @param  list<int>  $courseKeys  The courses' row keys.
+     * @param  Person  $person  The person, judged by their own holdings alone.
+     * @return array<int, list<Certification>> By the course's row key; a course they lack nothing of is left out.
+     */
+    public function missingOfEach(array $courseKeys, Person $person): array
+    {
+        $required = $courseKeys === [] ? [] : $this->requiredOf($courseKeys);
+        $wanted = array_values(array_unique(array_map(static fn (Certification $certification): int => $certification->id, array_merge([], ...array_values($required)))));
+        if ($wanted === []) {
             return [];
         }
-        $held = $this->holdings->countingOf($person, array_map(static fn (Certification $certification): int => $certification->id, $required));
+        $held = $this->holdings->countingOf($person, $wanted);
+        $missing = [];
+        foreach ($required as $courseKey => $certifications) {
+            $lacks = array_values(array_filter($certifications, static fn (Certification $certification): bool => ! in_array($certification->id, $held, true)));
+            if ($lacks !== []) {
+                $missing[$courseKey] = $lacks;
+            }
+        }
 
-        return array_values(array_filter($required, static fn (Certification $certification): bool => ! in_array($certification->id, $held, true)));
+        return $missing;
     }
 
     /**

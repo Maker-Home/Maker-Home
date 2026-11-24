@@ -61,26 +61,49 @@ final readonly class CertificationsOnTheWay
      */
     public function missingFor(Event $event, Person $person, bool $lock = false): array
     {
-        if ($event->course_id === null) {
-            return [];
+        return $this->missingForEach([$event], $person, $lock)[$event->id];
+    }
+
+    /**
+     * What each of some classes' courses requires that a person neither holds nor has on its way, as
+     * {@see missingFor()} answers it for one, read for them all at once in statements that do not grow with
+     * them: what the courses require and which of it the person holds, their seats in the classes that
+     * grant any of it, and when each class first meets. A seat in a class of another course gives nothing a
+     * course requires, so the seats of every granting course read at once answer each class as its own did.
+     *
+     * @param  list<Event>  $events  The later classes; a general event requires nothing.
+     * @param  Person  $person  The person, judged by their own registrations alone.
+     * @param  bool  $lock  Whether to take the earlier registrations that give it for share.
+     * @return array<int, list<Certification>> By the events' row keys, every event given among them.
+     */
+    public function missingForEach(array $events, Person $person, bool $lock = false): array
+    {
+        $missing = array_fill_keys(array_map(static fn (Event $event): int => $event->id, $events), []);
+        $lackedOf = $this->certifications->missingOfEach(array_values(array_unique(array_filter(array_map(static fn (Event $event): ?int => $event->course_id, $events)))), $person);
+        $lacking = [];
+        foreach ($events as $event) {
+            if ($event->course_id !== null && isset($lackedOf[$event->course_id])) {
+                $lacking[$event->id] = $event;
+                $missing[$event->id] = $lackedOf[$event->course_id];
+            }
         }
-        $missing = $this->certifications->missingFor($event->course_id, $person);
-        if ($missing === []) {
-            return [];
-        }
-        $courseKeys = array_values(array_filter(array_map(static fn (Certification $certification): ?int => $certification->course_id, $missing)));
-        if ($courseKeys === []) {
+        $givers = array_values(array_unique(array_filter(array_map(static fn (Certification $certification): ?int => $certification->course_id, array_merge([], ...array_values(array_intersect_key($missing, $lacking)))))));
+        if ($givers === []) {
             return $missing;
         }
         $query = $this->registrationsOf([$person->id])->whereNotNull('confirmed_at')->whereNull('canceled_at')
-            ->whereIn('event_id', Event::query()->select('id')->whereIn('course_id', $courseKeys)->whereNull('canceled_at'));
+            ->whereIn('event_id', Event::query()->select('id')->whereIn('course_id', $givers)->whereNull('canceled_at'));
         if ($lock) {
             $query->sharedLock();
         }
         $seats = $this->seatsOf(array_values($query->get()->all()));
-        $later = $this->wanted($event);
+        $firsts = $this->firstStartsOf(array_keys($lacking));
+        foreach ($lacking as $eventKey => $event) {
+            $later = new ClassSeat(new Registration, $event, $firsts[$eventKey] ?? null, null, [], false);
+            $missing[$eventKey] = array_values(array_filter($missing[$eventKey], fn (Certification $certification): bool => $this->giversOf($certification, $later, $seats) === []));
+        }
 
-        return array_values(array_filter($missing, fn (Certification $certification): bool => $this->giversOf($certification, $later, $seats) === []));
+        return $missing;
     }
 
     /**
@@ -418,15 +441,25 @@ final readonly class CertificationsOnTheWay
     }
 
     /**
-     * The seat a person asks for in a class, not yet made.
+     * When each of some classes first meets, the start of the seat a person asks for there, not yet made.
      *
-     * @param  Event  $event  The class.
+     * @param  list<int>  $eventKeys  The classes' row keys.
+     * @return array<int, \DateTimeImmutable> By the class's row key; one with no meeting is left out.
      */
-    private function wanted(Event $event): ClassSeat
+    private function firstStartsOf(array $eventKeys): array
     {
-        $first = EventMeeting::query()->where('event_id', $event->id)->min('starts_at');
+        $firsts = [];
+        if ($eventKeys === []) {
+            return $firsts;
+        }
+        foreach (EventMeeting::query()->whereIn('event_id', $eventKeys)->groupBy('event_id')->selectRaw('event_id, min(starts_at) as first_start')->toBase()->get()->all() as $row) {
+            $row = (array) $row;
+            if (is_string($row['first_start'])) {
+                $firsts[(int) $row['event_id']] = new \DateTimeImmutable($row['first_start']);
+            }
+        }
 
-        return new ClassSeat(new Registration, $event, is_string($first) ? new \DateTimeImmutable($first) : null, null, [], false);
+        return $firsts;
     }
 
     /**

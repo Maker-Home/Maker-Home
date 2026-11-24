@@ -30,12 +30,14 @@ use App\Services\EventGround\EventTermsReader;
 use App\Services\Events\EventBook;
 use App\Services\Events\EventDays;
 use App\Services\Memberships\MembershipDays;
+use App\Support\EventGround\AgeLines;
 use App\Support\Events\EventRuleSet;
 use App\Support\Events\EventsForMembers;
 use App\Support\Events\GuestRule;
 use App\Support\Events\SeatsTaken;
 use App\Support\PeopleSets\PeopleSets;
 use App\Support\Refusal;
+use App\Support\Registrations\RegistrationCheckReads;
 use App\Support\Registrations\SeatCharge;
 use App\Support\Registrations\TypedAttendee;
 
@@ -72,7 +74,10 @@ use App\Support\Registrations\TypedAttendee;
  * then or later and checked when they arrive.
  *
  * It writes nothing. Its answers are relied on only inside the transaction that holds the event's lock,
- * where the seats cannot change under them; the calendar asks them outside one, as a forecast.
+ * where the seats cannot change under them; the calendar asks them outside one, as a forecast. What the
+ * checks read is read once for a call, through {@see RegistrationCheckReads}: for the one event a call
+ * checks, or, given one, for every event of a page the calendar asks them of for one person, so a page
+ * costs the statements of one event and every event is answered by the same checks.
  */
 final readonly class RegistrationChecks
 {
@@ -130,33 +135,35 @@ final readonly class RegistrationChecks
      * @param  bool  $lock  Whether the earlier registrations that give a certification on its way are taken for share, as they are where a seat is given; false for a read, which locks nothing.
      * @param  bool  $walkIn  Whether an event walk-in code that works lets the person in, lifting what it lifts.
      * @param  bool  $offerOfPerson  Whether the offer the seats may take is the one the person the call names holds, as where an admin or a key registers them; false for the registrar's own.
+     * @param  ?RegistrationCheckReads  $reads  What is read for a page of events the event is among, read once for them all; null to read it for this event alone.
      * @return ?Refusal `registrationNotHere`, `eventCanceled`, `eventEnded` or `registrationClosed` for
      *                  the event; `registrationBlocked`, `audienceExcludes`, `ageLineExcludes`, `guardianNeeded` or
      *                  `certificationRequired` naming the person; `guestsNotAllowed` naming `guestCount` for more guests than it takes;
      *                  `alreadyRegistered`; `eventFull` for the people and the guests together.
      */
-    public function firstRefusal(Event $event, array $people, ?Person $registrar, int $guestCount = 0, bool $certificationsAsked = true, bool $lock = false, bool $walkIn = false, bool $offerOfPerson = false): ?Refusal
+    public function firstRefusal(Event $event, array $people, ?Person $registrar, int $guestCount = 0, bool $certificationsAsked = true, bool $lock = false, bool $walkIn = false, bool $offerOfPerson = false, ?RegistrationCheckReads $reads = null): ?Refusal
     {
-        $meetings = $this->events->meetingsOf([$event])[$event->id] ?? [];
-        $refusal = $this->open($event, $meetings, $walkIn) ?? $this->blockedRefusal($people, $registrar, ! $certificationsAsked);
+        $reads = self::readsOf($event, $reads);
+        $meetings = $this->meetingsIn($reads, $event);
+        $refusal = $this->open($event, $meetings, $walkIn) ?? $this->blockedRefusal($people, $registrar, ! $certificationsAsked, reads: $reads);
         if ($refusal !== null) {
             return $refusal;
         }
         foreach ($walkIn ? [] : $people as $place => $person) {
-            $refusal = $this->audience($event, $person, $registrar, $place);
+            $refusal = $this->audience($event, $person, $registrar, $place, $reads);
             if ($refusal !== null) {
                 return $refusal;
             }
         }
-        $lines = $this->events->rulesOf($event)->whoCanCome->ageLines;
+        $lines = $this->rulesIn($reads, $event)->whoCanCome->ageLines;
         foreach ($people as $place => $person) {
-            $refusal = $this->ageLine($lines->lineFor($this->bandStart($person, $meetings) ?? -1), $person, $registrar, $people, $place, $meetings);
+            $refusal = $this->ageLine($lines, $lines->lineFor($this->bandStart($person, $meetings) ?? -1), $person, $registrar, $people, $place, $meetings);
             if ($refusal !== null) {
                 return $refusal;
             }
         }
         if ($certificationsAsked && ! $walkIn) {
-            $refusal = $this->certificationsRefusal($event, $people, $registrar, $lock);
+            $refusal = $this->certificationsRefusal($event, $people, $registrar, $lock, $reads);
             if ($refusal !== null) {
                 return $refusal;
             }
@@ -168,7 +175,62 @@ final readonly class RegistrationChecks
 
         $waiting = $offerOfPerson ? ($people[0] ?? null) : $registrar;
 
-        return $this->twiceOrFull($event, $people, $registrar, $guestCount, $waiting === null ? null : $this->waitlist->liveOfferOf($event, $waiting), $walkIn);
+        return $this->twiceOrFull($event, $people, $registrar, $guestCount, $waiting === null ? null : $this->liveOfferIn($reads, $event, $waiting), $walkIn, $reads);
+    }
+
+    /**
+     * The reads of a call: those given, where the event is among their events, and otherwise new ones for
+     * the event alone.
+     *
+     * @param  Event  $event  The event the call checks.
+     * @param  ?RegistrationCheckReads  $reads  The reads given; null for none.
+     */
+    private static function readsOf(Event $event, ?RegistrationCheckReads $reads): RegistrationCheckReads
+    {
+        return $reads !== null && in_array($event->id, $reads->eventKeys(), true) ? $reads : new RegistrationCheckReads([$event]);
+    }
+
+    /**
+     * An event's meetings, the first first, read for every event of the reads the first time.
+     *
+     * @param  RegistrationCheckReads  $reads  The reads of the call.
+     * @param  Event  $event  The event, among them.
+     * @return list<EventMeeting>
+     */
+    private function meetingsIn(RegistrationCheckReads $reads, Event $event): array
+    {
+        $reads->meetings ??= $this->events->meetingsOf($reads->events);
+
+        return $reads->meetings[$event->id] ?? [];
+    }
+
+    /**
+     * What an event is and who can come, read for every event of the reads the first time.
+     *
+     * @param  RegistrationCheckReads  $reads  The reads of the call.
+     * @param  Event  $event  The event, among them.
+     */
+    private function rulesIn(RegistrationCheckReads $reads, Event $event): EventRuleSet
+    {
+        $reads->rules ??= $this->events->rulesOfEach($reads->events);
+
+        return $reads->rules[$event->id];
+    }
+
+    /**
+     * The place a person holds at an event with an offer whose time is ahead, as {@see WaitlistReader::liveOfferOf()}
+     * answers it, their places at every event of the reads read the first time; null for none.
+     *
+     * @param  RegistrationCheckReads  $reads  The reads of the call.
+     * @param  Event  $event  The event, among them.
+     * @param  Person  $person  The person.
+     */
+    private function liveOfferIn(RegistrationCheckReads $reads, Event $event, Person $person): ?EventWaitlistEntry
+    {
+        $reads->standing[$person->id] ??= $this->waitlist->standingOfEach($reads->eventKeys(), $person);
+        $entry = $reads->standing[$person->id][$event->id] ?? null;
+
+        return $entry !== null && $this->waitlist->offerLive($entry) ? $entry : null;
     }
 
     /**
@@ -205,7 +267,7 @@ final readonly class RegistrationChecks
         foreach ($attendees as $attendee) {
             $typed = $attendee->asTyped();
             $line = $lines->lineFor($this->bandStart($typed, $meetings) ?? -1);
-            $refusal = $this->ageRefusal($line, $typed, $attendee->isBuyer, ! $attendee->isBuyer && $buyerAttends, [$attendee->field => self::why($line)], $meetings);
+            $refusal = $this->ageRefusal($lines, $line, $typed, $attendee->isBuyer, ! $attendee->isBuyer && $buyerAttends, [$attendee->field => self::why($line)], $meetings);
             if ($refusal !== null) {
                 return $refusal;
             }
@@ -238,21 +300,23 @@ final readonly class RegistrationChecks
      * @param  array<int, ?Person>  $people  Who would hold a seat, by their place; null for one typed, who holds none.
      * @param  ?Person  $registrar  Who registers them; null for a buyer typed.
      * @param  bool  $lock  Whether the earlier registrations that give a certification on its way are taken for share, as they are where a seat is given; false for a read.
+     * @param  ?RegistrationCheckReads  $reads  What is read for a page of events the event is among; null to read it for this event alone.
      * @return ?Refusal `certificationRequired` naming the first person who lacks one, and what they lack.
      */
-    public function certificationsRefusal(Event $event, array $people, ?Person $registrar, bool $lock): ?Refusal
+    public function certificationsRefusal(Event $event, array $people, ?Person $registrar, bool $lock, ?RegistrationCheckReads $reads = null): ?Refusal
     {
         if ($event->course_id === null) {
             return null;
         }
+        $reads = self::readsOf($event, $reads);
         foreach ($people as $place => $person) {
             $missing = $person === null
                 ? ($this->certifications->requiredOf([$event->course_id])[$event->course_id] ?? [])
-                : $this->onItsWay->missingFor($event, $person, $lock);
+                : ($reads->missing[$person->id] ??= $this->onItsWay->missingForEach($reads->events, $person, $lock))[$event->id];
             if ($missing !== []) {
                 return self::certificationRequired($missing, $person === null || $person->id === $registrar?->id ? null : $person->display_name, self::field($place, self::lacks($missing)));
             }
-            $refusal = $this->refresherRefusal($event, $person, $person === null || $person->id === $registrar?->id ? null : $person->display_name, self::field($place, 'Does not hold the certification this refreshes.'));
+            $refusal = $this->refresherRefusal($event, $person, $person === null || $person->id === $registrar?->id ? null : $person->display_name, self::field($place, 'Does not hold the certification this refreshes.'), $reads);
             if ($refusal !== null) {
                 return $refusal;
             }
@@ -300,7 +364,7 @@ final readonly class RegistrationChecks
             return new Refusal(RefusalCode::AudienceExcludes, "This event is for {$audience->key->words()}. A membership in good standing opens it.", "A caller nobody signed in is not in the set {$audience->key->value}.", [], audience: $audience);
         }
         if ($person !== null) {
-            $refusal = $this->audience($event, $person, $person, 0);
+            $refusal = $this->audience($event, $person, $person, 0, new RegistrationCheckReads([$event]));
             if ($refusal !== null) {
                 return $refusal;
             }
@@ -509,16 +573,21 @@ final readonly class RegistrationChecks
      * @param  ?Person  $registrar  Who registers them; null for an integration key.
      * @param  bool  $byAdmin  Whether an admin registers them, who is told to end the block first.
      * @param  bool  $named  Whether the refusal names the person's field; false where the call has none.
+     * @param  ?RegistrationCheckReads  $reads  The reads of the call, which keep each person's block once read; null to read them here.
      * @return ?Refusal `registrationBlocked`, carrying when the block ends.
      */
-    private function blockedRefusal(array $people, ?Person $registrar, bool $byAdmin, bool $named = true): ?Refusal
+    private function blockedRefusal(array $people, ?Person $registrar, bool $byAdmin, bool $named = true, ?RegistrationCheckReads $reads = null): ?Refusal
     {
-        $holding = $this->blocks->holdingOf(array_map(static fn (Person $person): int => $person->id, $people), $this->days->now());
-        if ($holding === []) {
-            return null;
+        $reads ??= new RegistrationCheckReads([]);
+        $unread = array_values(array_filter(array_map(static fn (Person $person): int => $person->id, $people), static fn (int $key): bool => ! array_key_exists($key, $reads->blocks)));
+        if ($unread !== []) {
+            $holding = $this->blocks->holdingOf($unread, $this->days->now());
+            foreach ($unread as $key) {
+                $reads->blocks[$key] = $holding[$key] ?? null;
+            }
         }
         foreach ($people as $place => $person) {
-            $block = $holding[$person->id] ?? null;
+            $block = $reads->blocks[$person->id] ?? null;
             if ($block === null) {
                 continue;
             }
@@ -610,10 +679,11 @@ final readonly class RegistrationChecks
      * @param  Person  $person  The person.
      * @param  ?Person  $registrar  Who registers them; null for an integration key.
      * @param  int  $place  The person's place among those registered together.
+     * @param  RegistrationCheckReads  $reads  The reads of the call, which keep whether the person is a member once asked.
      */
-    private function audience(Event $event, Person $person, ?Person $registrar, int $place): ?Refusal
+    private function audience(Event $event, Person $person, ?Person $registrar, int $place, RegistrationCheckReads $reads): ?Refusal
     {
-        if ($this->events->rulesOf($event)->whoCanCome->audience !== EventAudience::Members || $this->priceFor($person) === EventPriceFor::Member) {
+        if ($this->rulesIn($reads, $event)->whoCanCome->audience !== EventAudience::Members || ($reads->members[$person->id] ??= $this->priceFor($person) === EventPriceFor::Member)) {
             return null;
         }
         $audience = (new EventsForMembers)->audience();
@@ -626,6 +696,7 @@ final readonly class RegistrationChecks
      * Whether a person's age line lets them come: alone, with a guardian registered in the same call, or
      * not at all; a person whose age is not known is refused where the event asks an age.
      *
+     * @param  AgeLines  $lines  The event's age lines.
      * @param  AgeLine  $line  The line of the person's band on the day of the first meeting, or the line of an unknown age.
      * @param  Person  $person  The person.
      * @param  ?Person  $registrar  Who registers them; null for an integration key.
@@ -633,7 +704,7 @@ final readonly class RegistrationChecks
      * @param  int  $place  The person's place among them.
      * @param  list<EventMeeting>  $meetings  The event's meetings, the first first.
      */
-    private function ageLine(AgeLine $line, Person $person, ?Person $registrar, array $people, int $place, array $meetings): ?Refusal
+    private function ageLine(AgeLines $lines, AgeLine $line, Person $person, ?Person $registrar, array $people, int $place, array $meetings): ?Refusal
     {
         $guardianComes = false;
         if ($line === AgeLine::WithGuardian) {
@@ -643,13 +714,14 @@ final readonly class RegistrationChecks
             }
         }
 
-        return $this->ageRefusal($line, $person, $person->id === $registrar?->id, $guardianComes, self::field($place, self::why($line)), $meetings);
+        return $this->ageRefusal($lines, $line, $person, $person->id === $registrar?->id, $guardianComes, self::field($place, self::why($line)), $meetings);
     }
 
     /**
      * The refusal of a person's age line, where it refuses: an age not known where the event asks one; a
      * line that does not let them come; a line that asks a guardian, where none comes with them.
      *
+     * @param  AgeLines  $lines  The event's age lines.
      * @param  AgeLine  $line  The line of the person's band on the day of the first meeting, or the line of an unknown age.
      * @param  Person  $person  The person, on record or as typed.
      * @param  bool  $self  Whether the person is the one who registers.
@@ -657,11 +729,11 @@ final readonly class RegistrationChecks
      * @param  array<string, string>  $field  The field the refusal names.
      * @param  list<EventMeeting>  $meetings  The event's meetings, the first first.
      */
-    private function ageRefusal(AgeLine $line, Person $person, bool $self, bool $guardianComes, array $field, array $meetings): ?Refusal
+    private function ageRefusal(AgeLines $lines, AgeLine $line, Person $person, bool $self, bool $guardianComes, array $field, array $meetings): ?Refusal
     {
         $start = $meetings[0]->starts_at->toDateTimeImmutable();
         if ($this->ages->ageOn($person, $start) === null) {
-            if ($this->everyBandAlone($meetings)) {
+            if ($this->everyBandAlone($lines)) {
                 return null;
             }
 
@@ -718,18 +790,23 @@ final readonly class RegistrationChecks
      * @param  ?Person  $person  Who would hold the seat; null for one typed or not signed in, who holds none.
      * @param  ?string  $name  The person's name where another registers them; null for the one who registers.
      * @param  array<string, string>  $field  The field the refusal names.
+     * @param  ?RegistrationCheckReads  $reads  The reads of the call, which keep what the courses of its events refresh and what the person holds of it; null to read it for this event alone.
      * @return ?Refusal `certificationRequired` naming the first certification not held, by name.
      */
-    private function refresherRefusal(Event $event, ?Person $person, ?string $name, array $field): ?Refusal
+    private function refresherRefusal(Event $event, ?Person $person, ?string $name, array $field, ?RegistrationCheckReads $reads = null): ?Refusal
     {
         if ($event->course_id === null) {
             return null;
         }
-        $refreshed = array_values(Certification::query()->with('course')->where('refresher_course_id', $event->course_id)->where('renews_by_refresher_course', true)->whereNull('retired_at')->orderBy('name')->orderBy('id')->get()->all());
+        $reads = self::readsOf($event, $reads);
+        $reads->refreshed ??= self::refreshedBy(array_values(array_unique(array_filter(array_map(static fn (Event $one): ?int => $one->course_id, $reads->events)))));
+        $refreshed = $reads->refreshed[$event->course_id] ?? [];
         if ($refreshed === []) {
             return null;
         }
-        $held = $person === null ? [] : $this->holdings->renewableAt($this->holdings->recordsOf([$person->id], array_map(static fn (Certification $certification): int => $certification->id, $refreshed))[$person->id] ?? [], $this->days->now());
+        // Whether a holding can still be renewed is judged of each certification alone, so what the person
+        // holds of everything the courses of the reads refresh is read once.
+        $held = $person === null ? [] : ($reads->renewable[$person->id] ??= $this->holdings->renewableAt($this->holdings->recordsOf([$person->id], array_map(static fn (Certification $certification): int => $certification->id, array_merge([], ...array_values($reads->refreshed))))[$person->id] ?? [], $this->days->now()));
         foreach ($refreshed as $certification) {
             if (in_array($certification->id, $held, true)) {
                 continue;
@@ -750,6 +827,27 @@ final readonly class RegistrationChecks
         }
 
         return null;
+    }
+
+    /**
+     * The certifications each of some courses refreshes, as a grant on completion of a class of it reads
+     * them: each names the course as its refresher, is renewed by it, and is not retired; by name, in one
+     * statement for every course.
+     *
+     * @param  list<int>  $courseKeys  The courses' row keys.
+     * @return array<int, list<Certification>> By the course's row key, each by name; a course that refreshes none is left out.
+     */
+    private static function refreshedBy(array $courseKeys): array
+    {
+        $refreshed = [];
+        if ($courseKeys === []) {
+            return $refreshed;
+        }
+        foreach (Certification::query()->with('course')->whereIn('refresher_course_id', $courseKeys)->where('renews_by_refresher_course', true)->whereNull('retired_at')->orderBy('name')->orderBy('id')->get()->all() as $certification) {
+            $refreshed[(int) $certification->refresher_course_id][] = $certification;
+        }
+
+        return $refreshed;
     }
 
     /**
@@ -795,19 +893,26 @@ final readonly class RegistrationChecks
      * @param  int  $guestCount  How many guests come with them.
      * @param  ?EventWaitlistEntry  $offer  The place on the waitlist with an offer the seats may take; null for none.
      * @param  bool  $walkIn  Whether an event walk-in code lets the person in.
+     * @param  RegistrationCheckReads  $reads  The reads of the call, which keep each person's registrations at its events once read.
      */
-    private function twiceOrFull(Event $event, array $people, ?Person $registrar, int $guestCount, ?EventWaitlistEntry $offer, bool $walkIn): ?Refusal
+    private function twiceOrFull(Event $event, array $people, ?Person $registrar, int $guestCount, ?EventWaitlistEntry $offer, bool $walkIn, RegistrationCheckReads $reads): ?Refusal
     {
-        $live = $this->registrations->liveOfPeople($event->id, array_map(static fn (Person $person): int => $person->id, $people));
+        $unread = array_values(array_filter(array_map(static fn (Person $person): int => $person->id, $people), static fn (int $key): bool => ! isset($reads->live[$key])));
+        if ($unread !== []) {
+            $held = $this->registrations->liveEventKeysOfEach($unread, $reads->eventKeys());
+            foreach ($unread as $key) {
+                $reads->live[$key] = array_fill_keys($held[$key] ?? [], true);
+            }
+        }
         foreach ($people as $place => $person) {
-            if (isset($live[$person->id])) {
+            if (isset($reads->live[$person->id][$event->id])) {
                 return new Refusal(RefusalCode::AlreadyRegistered, $person->id === $registrar?->id
                     ? 'You are registered for this event already.'
                     : "{$person->display_name} is registered for this event already.", 'The person holds a registration for the event that was not canceled.', self::field($place, 'Registered already.'));
             }
         }
 
-        return $walkIn ? null : $this->full($event, count($people) + $guestCount, $offer);
+        return $walkIn ? null : $this->full($event, count($people) + $guestCount, $offer, $reads);
     }
 
     /**
@@ -852,16 +957,18 @@ final readonly class RegistrationChecks
      * @param  ?EventWaitlistEntry  $offer  A place on the waitlist with an offer, which may take the limit less
      *                                      what is taken but the waitlist's seats and the other places'
      *                                      offers not shared, and never more than it asks; null for none.
+     * @param  ?RegistrationCheckReads  $reads  The reads of the call, which keep the seats taken at its events once read; null to read them for this event alone.
      */
-    private function full(Event $event, int $asked, ?EventWaitlistEntry $offer = null): ?Refusal
+    private function full(Event $event, int $asked, ?EventWaitlistEntry $offer = null, ?RegistrationCheckReads $reads = null): ?Refusal
     {
+        $reads = self::readsOf($event, $reads);
         // The limit as it is read now: a class's is its course's, and may be lower than what is taken.
-        $limit = $this->events->rulesOf($event)->seats;
+        $limit = $this->rulesIn($reads, $event)->seats;
         if ($limit === null) {
             return null;
         }
         $left = $offer === null
-            ? $limit - ($this->seats->of([$event->id])[$event->id] ?? 0)
+            ? $limit - (($reads->seatsTaken ??= $this->seats->of($reads->eventKeys()))[$event->id] ?? 0)
             : min($offer->quantity, $limit - ($this->seats->without([self::WAITLIST_SEATS], [$event->id])[$event->id] ?? 0) - $this->waitlist->offeredSeats($event, $offer));
         if ($left >= $asked) {
             return null;
@@ -886,12 +993,10 @@ final readonly class RegistrationChecks
     /**
      * Whether no band of the event's has a line but alone, so its age is never asked.
      *
-     * @param  list<EventMeeting>  $meetings  The event's meetings; the event is the first's.
+     * @param  AgeLines  $lines  The event's age lines.
      */
-    private function everyBandAlone(array $meetings): bool
+    private function everyBandAlone(AgeLines $lines): bool
     {
-        $event = $this->events->byKeys([$meetings[0]->event_id])[0];
-        $lines = $this->events->rulesOf($event)->whoCanCome->ageLines;
         foreach ($this->ages->bands() as $band) {
             if ($lines->lineFor($band->from) !== AgeLine::Alone) {
                 return false;

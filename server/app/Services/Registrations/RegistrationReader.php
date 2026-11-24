@@ -104,6 +104,28 @@ final readonly class RegistrationReader
     }
 
     /**
+     * The events among some that each of some people holds a registration for that is not canceled, in one
+     * statement for them all.
+     *
+     * @param  list<int>  $personKeys  The people's row keys.
+     * @param  list<int>  $eventKeys  The events' row keys.
+     * @return array<int, list<int>> By the person's row key, the events' row keys, each once; a person who holds none is left out.
+     */
+    public function liveEventKeysOfEach(array $personKeys, array $eventKeys): array
+    {
+        $held = [];
+        if ($personKeys === [] || $eventKeys === []) {
+            return $held;
+        }
+        foreach (Registration::query()->whereIn('person_id', $personKeys)->whereIn('event_id', $eventKeys)->whereNull('canceled_at')->toBase()->get(['person_id', 'event_id'])->all() as $row) {
+            $row = (array) $row;
+            $held[(int) $row['person_id']][(int) $row['event_id']] = (int) $row['event_id'];
+        }
+
+        return array_map(array_values(...), $held);
+    }
+
+    /**
      * The registrations not canceled that one person holds for some events.
      *
      * @param  int  $personKey  The person's row key.

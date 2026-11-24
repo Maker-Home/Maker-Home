@@ -189,6 +189,27 @@ final readonly class WaitlistReader
     }
 
     /**
+     * The place not ended a person holds at each of some events, as {@see standingOf()} reads one, in one
+     * statement for them all: a person holds at most one such place at an event.
+     *
+     * @param  list<int>  $eventKeys  The events' row keys.
+     * @param  Person  $person  The person.
+     * @return array<int, EventWaitlistEntry> By the event's row key; an event where they hold none is left out.
+     */
+    public function standingOfEach(array $eventKeys, Person $person): array
+    {
+        $standing = [];
+        if ($eventKeys === []) {
+            return $standing;
+        }
+        foreach (EventWaitlistEntry::query()->where('person_id', $person->id)->whereNull('ended_at')->whereIn('event_id', $eventKeys)->get()->all() as $entry) {
+            $standing[$entry->event_id] = $entry;
+        }
+
+        return $standing;
+    }
+
+    /**
      * The place not ended an address alone holds at an event, made without signing in; null for none, and
      * for no address.
      *
