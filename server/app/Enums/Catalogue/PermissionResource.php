@@ -244,6 +244,8 @@ enum PermissionResource: string
 
     case MoneyInvoice = 'money.invoice';
 
+    case MoneyInvoiceAdjustment = 'money.invoiceAdjustment';
+
     case MoneyLegacySubscription = 'money.legacySubscription';
 
     case MoneyMembershipRenewal = 'money.membershipRenewal';
@@ -259,6 +261,8 @@ enum PermissionResource: string
     case MoneyReconciliation = 'money.reconciliation';
 
     case MoneyRecoveryCase = 'money.recoveryCase';
+
+    case MoneyRefund = 'money.refund';
 
     case MoneyRefundOrder = 'money.refundOrder';
 
@@ -441,9 +445,9 @@ enum PermissionResource: string
             self::MoneyAccountingExport => 'paymentReports',
             self::MoneyBillerSwitch => 'billingSwitch',
             self::MoneyBillingRun => 'billing',
-            self::MoneyCharge => 'payments',
+            self::MoneyCharge => 'charges',
             self::MoneyCheckout => 'checkouts',
-            self::MoneyCreditPayoutOrder => 'ledger',
+            self::MoneyCreditPayoutOrder => 'creditPayouts',
             self::MoneyDiscountCode => 'pricing',
             self::MoneyDiscountCodeClaim => 'pricing',
             self::MoneyDispute => 'paymentReports',
@@ -451,16 +455,18 @@ enum PermissionResource: string
             self::MoneyHeldPayment => 'legacySubscriptions',
             self::MoneyInstructorEarning => 'instructorPay',
             self::MoneyInstructorPayment => 'instructorPay',
-            self::MoneyInvoice => 'ledger',
+            self::MoneyInvoice => 'invoices',
+            self::MoneyInvoiceAdjustment => 'invoiceAdjustments',
             self::MoneyLegacySubscription => 'legacySubscriptions',
             self::MoneyMembershipRenewal => 'billing',
             self::MoneyOutsideSale => 'paymentReports',
             self::MoneyPayArrangement => 'instructorPay',
-            self::MoneyPayment => 'ledger',
-            self::MoneyPaymentMethod => 'payments',
+            self::MoneyPayment => 'payments',
+            self::MoneyPaymentMethod => 'charges',
             self::MoneyReconciliation => 'paymentReports',
             self::MoneyRecoveryCase => 'recovery',
-            self::MoneyRefundOrder => 'paymentReports',
+            self::MoneyRefund => 'refunds',
+            self::MoneyRefundOrder => 'refunds',
             self::MoneyTaxClass => 'pricing',
             self::MoneyTaxTable => 'pricing',
             self::MoneyTimeEntry => 'instructorPay',

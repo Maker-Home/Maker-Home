@@ -1,10 +1,8 @@
 <?php
 
 /*
- * The operations of the payment reports tag (docs/design.md PAY-10, PAY-11, PAY-16, SEC-59): the payment
- * company's id for the charge of a payment the old system took, given and checked; a refund of a payment ordered, then confirmed with a reauthentication, read until it settles, listed with those stuck,
- * and settled by hand where it is stuck; and the disputes payment companies reported, listed, read and noted. Loaded under /api/v1 in
- * the api group.
+ * The operations of the payment reports tag (docs/design.md PAY-11, PAY-14): the disputes payment companies
+ * reported, listed, read and noted. Loaded under /api/v1 in the api group.
  */
 
 declare(strict_types=1);
@@ -12,17 +10,11 @@ declare(strict_types=1);
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\PaymentReports\AddDisputeNote;
-use App\Http\Controllers\Api\PaymentReports\ConfirmRefundOrder;
 use App\Http\Controllers\Api\PaymentReports\ListDisputes;
-use App\Http\Controllers\Api\PaymentReports\ListRefundOrders;
-use App\Http\Controllers\Api\PaymentReports\OrderRefund;
 use App\Http\Controllers\Api\PaymentReports\ReadDispute;
-use App\Http\Controllers\Api\PaymentReports\ReadRefundOrder;
-use App\Http\Controllers\Api\PaymentReports\SettleRefundByHand;
 use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
@@ -34,53 +26,6 @@ use App\Http\Middleware\RequireIdempotencyKey;
 use App\Http\Middleware\RequireIfMatch;
 use Illuminate\Support\Facades\Route;
 
-Route::post('/payments/{paymentId}/refund', [OrderRefund::class, '__invoke'])->middleware([
-    CheckPermission::byPath(),
-    RateLimit::using(RateLimitClass::Admin),
-    CheckReauthentication::using(Reauthentication::None),
-    CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::NotRefundableHere, RefusalCode::PluginNotOffered, RefusalCode::CurrencyRefused, RefusalCode::UnknownReference, RefusalCode::RefundTooLarge, RefusalCode::PartRefundNotOffered, RefusalCode::PaidThroughStays, RefusalCode::PaymentDisputed, RefusalCode::Unavailable),
-    KeepIdempotency::class,
-    // A repeat sent without a key would order the refund twice (PAY-16).
-    RequireIdempotencyKey::class,
-    AnswerStatus::using(201),
-    RequireIfMatch::none(NoIfMatch::MakesRecord),
-]);
-Route::get('/refundOrders', [ListRefundOrders::class, '__invoke'])->middleware([
-    CheckPermission::byPath(),
-    RateLimit::using(RateLimitClass::Admin),
-    CheckReauthentication::using(Reauthentication::None),
-    CheckScope::using(TokenScope::Everything),
-]);
-Route::get('/refundOrders/{refundOrderId}', [ReadRefundOrder::class, '__invoke'])->middleware([
-    CheckPermission::byPath(alsoFor: [Relationship::HouseholdAdult, Relationship::Own, Relationship::Payer]),
-    RateLimit::using(RateLimitClass::SignedInMember),
-    CheckReauthentication::using(Reauthentication::None),
-    CheckScope::using(TokenScope::Everything),
-]);
-Route::post('/refundOrders/{refundOrderId}/confirm', [ConfirmRefundOrder::class, '__invoke'])->middleware([
-    CheckPermission::byPath(),
-    RateLimit::using(RateLimitClass::Admin),
-    CheckReauthentication::using(Reauthentication::Recent),
-    CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::RefundOrderLapsed, RefusalCode::RefundTooLarge, RefusalCode::PaymentDisputed, RefusalCode::Unavailable),
-    KeepIdempotency::class,
-    // A repeat sent without a key would be asked of the payment company again (PAY-16).
-    RequireIdempotencyKey::class,
-    AnswerStatus::using(202),
-    RequireIfMatch::of('refundOrderId'),
-]);
-Route::post('/refundOrders/{refundOrderId}/settle', [SettleRefundByHand::class, '__invoke'])->middleware([
-    CheckPermission::byPath(),
-    RateLimit::using(RateLimitClass::Admin),
-    CheckReauthentication::using(Reauthentication::Recent),
-    CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::RefundNotStuck),
-    KeepIdempotency::class,
-    // A repeat sent without a key could record the money twice (PAY-16).
-    RequireIdempotencyKey::class,
-    RequireIfMatch::of('refundOrderId'),
-]);
 Route::get('/disputes', [ListDisputes::class, '__invoke'])->middleware([
     CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),

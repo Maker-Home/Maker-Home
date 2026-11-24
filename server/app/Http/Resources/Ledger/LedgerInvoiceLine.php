@@ -65,9 +65,10 @@ final readonly class LedgerInvoiceLine
      * The answer for a line as read.
      *
      * @param  LineView  $view  The line with what it comes to.
+     * @param  PublicId  $invoiceId  Its invoice's id.
      * @param  string  $currency  The invoice's currency.
      */
-    public static function of(LineView $view, string $currency): self
+    public static function of(LineView $view, PublicId $invoiceId, string $currency): self
     {
         $line = $view->line;
         $figures = $view->figures;
@@ -85,7 +86,7 @@ final readonly class LedgerInvoiceLine
             $line->term_ends_on,
             $money($figures->total),
             $money($figures->adjusted),
-            array_map(static fn (InvoiceAdjustment $adjustment): LedgerAdjustment => LedgerAdjustment::of($adjustment, $currency), $view->adjustments),
+            array_map(static fn (InvoiceAdjustment $adjustment): LedgerAdjustment => LedgerAdjustment::of($adjustment, $invoiceId, $line->publicId(), $currency), $view->adjustments),
             $money($figures->paid),
             $money($figures->refunded),
             $money($figures->owed()),

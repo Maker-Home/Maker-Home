@@ -1,0 +1,64 @@
+<?php
+
+/*
+ * The operations of the credit payouts tag (docs/design.md PAY-41, P7): a payout of a person's credit ordered,
+ * then confirmed, and read back with where it stands. Loaded under /api/v1 in the api group.
+ */
+
+declare(strict_types=1);
+
+use App\Enums\Catalogue\RateLimitClass;
+use App\Enums\Catalogue\Reauthentication;
+use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Catalogue\TokenScope;
+use App\Enums\Contract\NoIfMatch;
+use App\Http\Controllers\Api\CreditPayouts\ConfirmCreditPayout;
+use App\Http\Controllers\Api\CreditPayouts\ListPersonCreditPayoutOrders;
+use App\Http\Controllers\Api\CreditPayouts\OrderCreditPayout;
+use App\Http\Controllers\Api\CreditPayouts\ReadCreditPayoutOrder;
+use App\Http\Middleware\AnswerStatus;
+use App\Http\Middleware\CheckPermission;
+use App\Http\Middleware\CheckReauthentication;
+use App\Http\Middleware\CheckScope;
+use App\Http\Middleware\DeclareRefusals;
+use App\Http\Middleware\KeepIdempotency;
+use App\Http\Middleware\RateLimit;
+use App\Http\Middleware\RequireIdempotencyKey;
+use App\Http\Middleware\RequireIfMatch;
+use Illuminate\Support\Facades\Route;
+
+Route::post('/people/{personId}/creditPayoutOrders', [OrderCreditPayout::class, '__invoke'])->middleware([
+    CheckPermission::byPath(),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::NotEnoughCredit, RefusalCode::CurrencyRefused, RefusalCode::Unavailable),
+    KeepIdempotency::class,
+    // A repeat sent without a key would move the money twice (PAY-16).
+    RequireIdempotencyKey::class,
+    AnswerStatus::using(201),
+    RequireIfMatch::none(NoIfMatch::MakesRecord),
+]);
+// A person whose name the caller may not see is answered not found, as an id that names nobody (R129).
+Route::get('/people/{personId}/creditPayoutOrders', [ListPersonCreditPayoutOrders::class, '__invoke'])->middleware([
+    CheckPermission::byPath(namingPerson: []),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+]);
+Route::get('/creditPayoutOrders/{creditPayoutOrderId}', [ReadCreditPayoutOrder::class, '__invoke'])->middleware([
+    CheckPermission::byPath(),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+]);
+Route::post('/creditPayoutOrders/{creditPayoutOrderId}/confirm', [ConfirmCreditPayout::class, '__invoke'])->middleware([
+    CheckPermission::byPath(),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::Recent),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::NotEnoughCredit, RefusalCode::PayoutOrderLapsed, RefusalCode::Unavailable),
+    KeepIdempotency::class,
+    AnswerStatus::using(201),
+    RequireIfMatch::none(NoIfMatch::MakesRecord),
+]);

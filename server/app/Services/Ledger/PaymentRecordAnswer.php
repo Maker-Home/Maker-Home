@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Services\Ledger;
 
 use App\Contracts\PathRecordAnswer;
-use App\Http\Controllers\Api\Ledger\ReadPayment;
-use App\Http\Controllers\Api\Ledger\SetPaymentCompanyReference;
+use App\Http\Controllers\Api\Payments\ReadPayment;
+use App\Http\Controllers\Api\Payments\SetPaymentCompanyReference;
 use App\Http\Resources\Ledger\LedgerPayment;
 use App\Models\Ledger\Payment;
 use App\Services\PaymentReports\PaymentAnswers;

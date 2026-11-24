@@ -17,6 +17,8 @@ final readonly class LedgerAdjustment
 {
     /**
      * @param  PublicId  $id  The adjustment's id.
+     * @param  PublicId  $invoiceId  The invoice whose line it adjusts.
+     * @param  PublicId  $lineId  The line it adjusts.
      * @param  LedgerAdjustmentType  $type  A void, or an amount waived.
      * @param  Money  $amount  How much of what the line charges it took off.
      * @param  string  $reason  Why.
@@ -24,6 +26,8 @@ final readonly class LedgerAdjustment
      */
     public function __construct(
         public PublicId $id,
+        public PublicId $invoiceId,
+        public PublicId $lineId,
         public LedgerAdjustmentType $type,
         public Money $amount,
         public string $reason,
@@ -34,10 +38,12 @@ final readonly class LedgerAdjustment
      * The answer for an adjustment.
      *
      * @param  InvoiceAdjustment  $adjustment  The adjustment.
+     * @param  PublicId  $invoiceId  The invoice's id.
+     * @param  PublicId  $lineId  The id of the line it adjusts.
      * @param  string  $currency  The invoice's currency.
      */
-    public static function of(InvoiceAdjustment $adjustment, string $currency): self
+    public static function of(InvoiceAdjustment $adjustment, PublicId $invoiceId, PublicId $lineId, string $currency): self
     {
-        return new self($adjustment->publicId(), $adjustment->type, new Money($adjustment->amount, $currency), $adjustment->reason, $adjustment->created_at);
+        return new self($adjustment->publicId(), $invoiceId, $lineId, $adjustment->type, new Money($adjustment->amount, $currency), $adjustment->reason, $adjustment->created_at);
     }
 }

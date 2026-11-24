@@ -6,12 +6,12 @@ namespace App\Http\Requests\IntegrationKeys;
 
 use App\Enums\Catalogue\Permission;
 use App\Http\Requests\ApiRequest;
+use App\Http\Requests\PermissionListFields;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 use App\Support\IntegrationKeys\AllowedNetworks;
 use App\Support\IntegrationKeys\IntegrationKeyFields;
 use Carbon\CarbonImmutable;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 use Psr\Clock\ClockInterface;
 
@@ -49,7 +49,7 @@ final class MakeIntegrationKeyRequest extends ApiRequest
         return [
             'name' => ['required', 'string', 'min:1', 'max:'.IntegrationKeyFields::NAME_LENGTH],
             'permissions' => ['required', 'list', 'min:1', 'max:'.IntegrationKeyFields::MOST_PERMISSIONS],
-            'permissions.*' => [Rule::enum(Permission::class)],
+            'permissions.*' => PermissionListFields::itemRules(),
             'expiresAt' => ['sometimes', 'nullable', 'string', 'date_format:'.IntegrationKeyFields::MOMENT_FORMATS],
             'heartbeatIntervalSeconds' => ['sometimes', 'nullable', 'integer:strict', 'min:'.IntegrationKeyFields::FEWEST_EXPECTED_SECONDS, 'max:'.IntegrationKeyFields::MOST_EXPECTED_SECONDS],
             'clientId' => ['sometimes', 'string', self::CLIENT_ID_PATTERN],

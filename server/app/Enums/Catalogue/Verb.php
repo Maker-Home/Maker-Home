@@ -76,15 +76,7 @@ enum Verb: string
 
     case Confirm = 'confirm';
 
-    case Adjust = 'adjust';
-
-    case RecordOutsidePayment = 'recordOutsidePayment';
-
     case ReleaseCredit = 'releaseCredit';
-
-    case RecordOutsideRefund = 'recordOutsideRefund';
-
-    case PayOutCredit = 'payOutCredit';
 
     case Settle = 'settle';
 
@@ -123,8 +115,6 @@ enum Verb: string
     case Hold = 'hold';
 
     case SendReminder = 'sendReminder';
-
-    case Refund = 'refund';
 
     case Assign = 'assign';
 

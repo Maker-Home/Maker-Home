@@ -59,7 +59,7 @@ Route::get('/billingRuns', [ListBillingRuns::class, '__invoke'])->middleware([
 ]);
 // A person whose name the caller may not see is answered not found, as an id that names nobody (R129).
 Route::post('/people/{personId}/account/chargeDue', [ChargeAccountNow::class, '__invoke'])->middleware([
-    CheckPermission::byPath(namingPerson: []), AlsoAsks::using('money.invoice.adjust', 'money.invoice.pay'),
+    CheckPermission::byPath(namingPerson: []), AlsoAsks::using('money.invoiceAdjustment.create', 'money.invoice.pay'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),

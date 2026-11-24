@@ -12,7 +12,7 @@ use App\Enums\Ledger\LedgerInvoiceState;
 use App\Enums\Ledger\LedgerInvoiceType;
 use App\Enums\Reports\ReportColumnType;
 use App\Enums\Reports\ReportPeriodType;
-use App\Http\Requests\Ledger\ListInvoicesRequest;
+use App\Http\Requests\Invoices\ListInvoicesRequest;
 use App\Models\Ledger\Invoice;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Ledger\PayerLegalNames;

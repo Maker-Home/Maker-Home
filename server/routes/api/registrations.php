@@ -75,7 +75,7 @@ use Illuminate\Support\Facades\Route;
 
 // A person the caller may not be given is answered not found, as an id that names nobody (R129).
 Route::post('/people/{personId}/eventRegistrations', [RegisterForEvent::class, '__invoke'])->middleware([
-    CheckPermission::byPath(onlyFor: [Relationship::Guardian, Relationship::Own], namingPerson: []), AlsoAsks::using('money.invoice.adjust', 'money.invoice.pay'),
+    CheckPermission::byPath(onlyFor: [Relationship::Guardian, Relationship::Own], namingPerson: []), AlsoAsks::using('money.invoiceAdjustment.create', 'money.invoice.pay'),
     // Its callers are always signed in, so each is counted as the person, never by the address (SEC-7).
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),

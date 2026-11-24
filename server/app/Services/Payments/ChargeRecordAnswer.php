@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Services\Payments;
 
 use App\Contracts\PathRecordAnswer;
-use App\Http\Controllers\Api\Payments\ReadCharge;
-use App\Http\Requests\Payments\SettleChargeByHandRequest;
+use App\Http\Controllers\Api\Charges\ReadCharge;
+use App\Http\Requests\Charges\SettleChargeByHandRequest;
 use App\Http\Resources\Payments\PaymentsCharge;
 use App\Models\Payments\Charge;
 use App\Support\Api\Caller;

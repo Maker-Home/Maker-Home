@@ -6,7 +6,7 @@ namespace Tests\Feature\Payments;
 
 use App\Enums\Catalogue\Permission;
 use App\Enums\Payments\PaymentsChargeState;
-use App\Http\Requests\Payments\ListChargesRequest;
+use App\Http\Requests\Charges\ListChargesRequest;
 use App\Models\Payments\Charge;
 use App\Support\Payments\PaymentsSettings;
 use Illuminate\Testing\TestResponse;

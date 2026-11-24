@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Ledger;
 
 use App\Enums\Catalogue\Permission;
-use App\Http\Requests\Ledger\RecordOutsideRefundRequest;
+use App\Http\Requests\Refunds\RecordOutsideRefundRequest;
 use App\Models\Ledger\Invoice;
 use App\Models\Ledger\Payment;
 use App\Models\Ledger\Refund;

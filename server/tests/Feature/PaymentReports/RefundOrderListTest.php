@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\PaymentReports;
 
 use App\Enums\Catalogue\Permission;
-use App\Http\Requests\PaymentReports\ListRefundOrdersRequest;
+use App\Http\Requests\Refunds\ListRefundOrdersRequest;
 use App\Models\PaymentReports\RefundOrder;
 use App\Support\PaymentReports\PaymentReportsSettings;
 use App\Support\Payments\PaymentsSettings;

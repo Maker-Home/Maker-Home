@@ -43,7 +43,7 @@ Route::get('/recurringItems', [ListRecurringItems::class, '__invoke'])->middlewa
     DeclareRefusals::using(RefusalCode::UnknownReference),
 ]);
 Route::post('/recurringItems', [AssignItem::class, '__invoke'])->middleware([
-    CheckPermission::byPath(), AlsoAsks::using('money.invoice.adjust', 'money.invoice.pay'),
+    CheckPermission::byPath(), AlsoAsks::using('money.invoiceAdjustment.create', 'money.invoice.pay'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
@@ -103,7 +103,7 @@ Route::post('/people/{personId}/recurringItems/previewTake', [PreviewItemTake::c
     RequireIfMatch::none(NoIfMatch::SafeToRepeat),
 ]);
 Route::post('/people/{personId}/recurringItems/take', [TakeItem::class, '__invoke'])->middleware([
-    CheckPermission::byPath(onlyFor: [Relationship::Own, Relationship::Payer, Relationship::ScopeSubject], namingPerson: []), AlsoAsks::using('money.invoice.adjust', 'money.invoice.pay'),
+    CheckPermission::byPath(onlyFor: [Relationship::Own, Relationship::Payer, Relationship::ScopeSubject], namingPerson: []), AlsoAsks::using('money.invoiceAdjustment.create', 'money.invoice.pay'),
     // Its callers are always signed in, so each is counted as the person, never by the address (SEC-7).
     RateLimit::using(RateLimitClass::SignedInMember),
     // Only a caller who is not the holder and does not pay for them is asked a recent reauthentication.

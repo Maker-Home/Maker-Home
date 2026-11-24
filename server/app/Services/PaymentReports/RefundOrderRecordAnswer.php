@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\PaymentReports;
 
 use App\Contracts\PathRecordAnswer;
-use App\Http\Controllers\Api\PaymentReports\ReadRefundOrder;
+use App\Http\Controllers\Api\Refunds\ReadRefundOrder;
 use App\Http\Resources\PaymentReports\PaymentReportsRefundOrder;
 use App\Models\Ledger\Payment;
 use App\Models\PaymentReports\RefundOrder;

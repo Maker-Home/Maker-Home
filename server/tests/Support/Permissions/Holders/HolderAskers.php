@@ -32,6 +32,7 @@ final readonly class HolderAskers
         'declineMembershipInvitation' => 'setMembershipInvitationResponse',
         'enablePlugin' => 'changePluginState',
         'disablePlugin' => 'changePluginState',
+        'createInvoiceAdjustment' => 'adjustInvoice',
     ];
 
     /** The methods of an operation in the contract. */

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Ledger;
 
 use App\Contracts\PathRecordAnswer;
-use App\Http\Controllers\Api\Ledger\ReadInvoice;
+use App\Http\Controllers\Api\Invoices\ReadInvoice;
 use App\Http\Resources\Ledger\LedgerInvoice;
 use App\Models\Ledger\Invoice;
 use App\Services\Payments\CreditFirstCharges;

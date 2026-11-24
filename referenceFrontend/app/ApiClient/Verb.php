@@ -41,11 +41,7 @@ enum Verb: string
     case Retry = 'retry';
     case SettleGoneRecord = 'settleGoneRecord';
     case Confirm = 'confirm';
-    case Adjust = 'adjust';
-    case RecordOutsidePayment = 'recordOutsidePayment';
     case ReleaseCredit = 'releaseCredit';
-    case RecordOutsideRefund = 'recordOutsideRefund';
-    case PayOutCredit = 'payOutCredit';
     case Settle = 'settle';
     case Pay = 'pay';
     case RecordHandedOverMethods = 'recordHandedOverMethods';
@@ -65,7 +61,6 @@ enum Verb: string
     case Close = 'close';
     case Hold = 'hold';
     case SendReminder = 'sendReminder';
-    case Refund = 'refund';
     case Assign = 'assign';
     case Send = 'send';
     case CancelSend = 'cancelSend';
@@ -130,11 +125,7 @@ enum Verb: string
             self::Retry => 'Retry',
             self::SettleGoneRecord => 'Settle gone record',
             self::Confirm => 'Confirm',
-            self::Adjust => 'Adjust',
-            self::RecordOutsidePayment => 'Record outside payment',
             self::ReleaseCredit => 'Release credit',
-            self::RecordOutsideRefund => 'Record outside refund',
-            self::PayOutCredit => 'Pay out credit',
             self::Settle => 'Settle',
             self::Pay => 'Pay',
             self::RecordHandedOverMethods => 'Record handed over methods',
@@ -154,7 +145,6 @@ enum Verb: string
             self::Close => 'Close',
             self::Hold => 'Hold',
             self::SendReminder => 'Send reminder',
-            self::Refund => 'Refund',
             self::Assign => 'Assign',
             self::Send => 'Send',
             self::CancelSend => 'Cancel send',

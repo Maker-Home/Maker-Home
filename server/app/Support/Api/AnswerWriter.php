@@ -219,6 +219,28 @@ final readonly class AnswerWriter
     }
 
     /**
+     * Whether a resource is given to the caller at all, written as an answer is and recording nothing. A record
+     * whose every field the caller may not see is not given, and is answered as one that does not exist.
+     *
+     * @param  object  $resource  The record, as its read or its list's row builds it.
+     * @param  Caller  $caller  Who is calling.
+     * @param  bool  $row  Whether to write it as a row of a page of a list, without its fields read alone.
+     *
+     * @throws \LogicException When the resource breaks the rules above.
+     */
+    public function gives(object $resource, Caller $caller, bool $row): bool
+    {
+        $people = [];
+        $this->seen->forget();
+        $reached = [];
+        $print = [];
+        $given = $this->given($resource, $caller, $people, $reached, $print, $row) !== null;
+        $this->seen->forget();
+
+        return $given;
+    }
+
+    /**
      * A record's version tag as the caller would be given it, in the shape named, or null where the record is
      * not given to the caller or its class carries no tag (docs/design.md API-26). It is written as an answer
      * is, and records nothing: no person counted as answered, no role stamped as having shown a field.

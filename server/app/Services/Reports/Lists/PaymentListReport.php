@@ -10,7 +10,7 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Reports\ReportColumnType;
 use App\Enums\Reports\ReportPeriodType;
-use App\Http\Requests\Ledger\ListPaymentsRequest;
+use App\Http\Requests\Payments\ListPaymentsRequest;
 use App\Models\Ledger\Payment;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Ledger\PayerLegalNames;

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Reports;
 
 use App\Enums\Catalogue\Permission;
-use App\Http\Requests\Ledger\ListInvoicesRequest;
+use App\Http\Requests\Invoices\ListInvoicesRequest;
 use App\Jobs\Reports\SendReportSchedules;
 use App\Models\Reports\ReportSchedule;
 use App\Services\Ledger\Ledger;

@@ -106,7 +106,7 @@ final readonly class AssignItem
         if ($price instanceof Refusal) {
             return $price;
         }
-        $asked = $request->withoutCharge() ? Permission::MoneyInvoiceAdjust : ($price->charges() ? Permission::MoneyInvoicePay : null);
+        $asked = $request->withoutCharge() ? Permission::MoneyInvoiceAdjustmentCreate : ($price->charges() ? Permission::MoneyInvoicePay : null);
         if ($asked !== null) {
             // A personal token its person narrowed charges or waives only where it was given money's changing (API-18).
             $everyRecord = TokenChoice::refusal($caller, $asked, true) ?? $this->permissions->holdsForEveryRecord($caller, $asked);

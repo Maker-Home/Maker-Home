@@ -133,7 +133,7 @@ final readonly class ChangeMembershipPlan
         $refundAmount = $request->refundAmount();
         if ($refundAmount !== null && $refundAmount->amount > 0) {
             // A refund is the refunds part's act: its permission, and a recent reauthentication, an admin's own membership included.
-            $mayRefund = TokenChoice::refusal($caller, Permission::MoneyPaymentRefund, true) ?? $this->permissions->holdsForEveryRecord($caller, Permission::MoneyPaymentRefund);
+            $mayRefund = TokenChoice::refusal($caller, Permission::MoneyRefundOrderCreate, true) ?? $this->permissions->holdsForEveryRecord($caller, Permission::MoneyRefundOrderCreate);
             if ($mayRefund !== true) {
                 return $mayRefund;
             }

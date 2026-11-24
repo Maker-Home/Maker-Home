@@ -353,7 +353,6 @@ enum PermissionKey: string
     case MessagesTextConsentView = 'messages.textConsent.view';
     case MoneyAccountChargeDue = 'money.account.chargeDue';
     case MoneyAccountMineView = 'money.account.mine.view';
-    case MoneyAccountPayOutCredit = 'money.account.payOutCredit';
     case MoneyAccountView = 'money.account.view';
     case MoneyAccountingExportView = 'money.accountingExport.view';
     case MoneyBillerSwitchRecordHandedOverMethods = 'money.billerSwitch.recordHandedOverMethods';
@@ -366,6 +365,7 @@ enum PermissionKey: string
     case MoneyCheckoutCreate = 'money.checkout.create';
     case MoneyCheckoutMineCreate = 'money.checkout.mine.create';
     case MoneyCreditPayoutOrderConfirm = 'money.creditPayoutOrder.confirm';
+    case MoneyCreditPayoutOrderCreate = 'money.creditPayoutOrder.create';
     case MoneyCreditPayoutOrderView = 'money.creditPayoutOrder.view';
     case MoneyDiscountCodeCreate = 'money.discountCode.create';
     case MoneyDiscountCodeEdit = 'money.discountCode.edit';
@@ -386,13 +386,12 @@ enum PermissionKey: string
     case MoneyInstructorPaymentMineView = 'money.instructorPayment.mine.view';
     case MoneyInstructorPaymentView = 'money.instructorPayment.view';
     case MoneyInstructorPaymentVoid = 'money.instructorPayment.void';
-    case MoneyInvoiceAdjust = 'money.invoice.adjust';
     case MoneyInvoiceCreate = 'money.invoice.create';
     case MoneyInvoiceMinePay = 'money.invoice.mine.pay';
     case MoneyInvoiceMineView = 'money.invoice.mine.view';
     case MoneyInvoicePay = 'money.invoice.pay';
-    case MoneyInvoiceRecordOutsidePayment = 'money.invoice.recordOutsidePayment';
     case MoneyInvoiceView = 'money.invoice.view';
+    case MoneyInvoiceAdjustmentCreate = 'money.invoiceAdjustment.create';
     case MoneyLegacySubscriptionCreate = 'money.legacySubscription.create';
     case MoneyLegacySubscriptionEdit = 'money.legacySubscription.edit';
     case MoneyLegacySubscriptionEnd = 'money.legacySubscription.end';
@@ -403,10 +402,9 @@ enum PermissionKey: string
     case MoneyOutsideSaleView = 'money.outsideSale.view';
     case MoneyPayArrangementDelete = 'money.payArrangement.delete';
     case MoneyPayArrangementEdit = 'money.payArrangement.edit';
+    case MoneyPaymentCreate = 'money.payment.create';
     case MoneyPaymentEdit = 'money.payment.edit';
     case MoneyPaymentMineView = 'money.payment.mine.view';
-    case MoneyPaymentRecordOutsideRefund = 'money.payment.recordOutsideRefund';
-    case MoneyPaymentRefund = 'money.payment.refund';
     case MoneyPaymentReleaseCredit = 'money.payment.releaseCredit';
     case MoneyPaymentView = 'money.payment.view';
     case MoneyPaymentMethodMineDelete = 'money.paymentMethod.mine.delete';
@@ -422,7 +420,9 @@ enum PermissionKey: string
     case MoneyRecoveryCaseRelease = 'money.recoveryCase.release';
     case MoneyRecoveryCaseSendReminder = 'money.recoveryCase.sendReminder';
     case MoneyRecoveryCaseView = 'money.recoveryCase.view';
+    case MoneyRefundCreate = 'money.refund.create';
     case MoneyRefundOrderConfirm = 'money.refundOrder.confirm';
+    case MoneyRefundOrderCreate = 'money.refundOrder.create';
     case MoneyRefundOrderMineView = 'money.refundOrder.mine.view';
     case MoneyRefundOrderSettle = 'money.refundOrder.settle';
     case MoneyRefundOrderView = 'money.refundOrder.view';

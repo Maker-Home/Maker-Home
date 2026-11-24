@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Requests\Roles;
 
 use App\Enums\Catalogue\Permission;
+use App\Http\Requests\PermissionListFields;
 use App\Support\Permissions\PermissionSetRules;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 /**
@@ -30,7 +30,7 @@ trait ReadsRole
     {
         return [
             'permissions' => [$presence, 'list', 'max:'.self::MOST_PERMISSIONS],
-            'permissions.*' => [Rule::enum(Permission::class)],
+            'permissions.*' => PermissionListFields::itemRules(),
         ];
     }
 

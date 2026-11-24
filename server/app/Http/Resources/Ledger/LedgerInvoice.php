@@ -113,7 +113,7 @@ final readonly class LedgerInvoice implements PersonRecordAnswer
             $invoice->raised_at,
             $invoice->due_on,
             $view->overdue(),
-            array_map(static fn (LineView $line): LedgerInvoiceLine => LedgerInvoiceLine::of($line, $currency), $view->lines),
+            array_map(static fn (LineView $line): LedgerInvoiceLine => LedgerInvoiceLine::of($line, $invoice->publicId(), $currency), $view->lines),
             new Money($view->total(), $currency),
             new Money($view->tax(), $currency),
             new Money($view->paid(), $currency),

@@ -1043,9 +1043,6 @@ enum Permission: string
     /** View accounts. */
     case MoneyAccountMineView = 'money.account.mine.view';
 
-    /** Order a person's credit paid out. */
-    case MoneyAccountPayOutCredit = 'money.account.payOutCredit';
-
     /** View accounts. */
     case MoneyAccountView = 'money.account.view';
 
@@ -1081,6 +1078,9 @@ enum Permission: string
 
     /** Confirm a credit payout. */
     case MoneyCreditPayoutOrderConfirm = 'money.creditPayoutOrder.confirm';
+
+    /** Order a person's credit paid out. */
+    case MoneyCreditPayoutOrderCreate = 'money.creditPayoutOrder.create';
 
     /** View credit payout orders. */
     case MoneyCreditPayoutOrderView = 'money.creditPayoutOrder.view';
@@ -1142,9 +1142,6 @@ enum Permission: string
     /** Void a payment to an instructor. */
     case MoneyInstructorPaymentVoid = 'money.instructorPayment.void';
 
-    /** Adjust an invoice. */
-    case MoneyInvoiceAdjust = 'money.invoice.adjust';
-
     /** Raise an invoice. */
     case MoneyInvoiceCreate = 'money.invoice.create';
 
@@ -1157,11 +1154,11 @@ enum Permission: string
     /** Charge an invoice to a saved method. */
     case MoneyInvoicePay = 'money.invoice.pay';
 
-    /** Record a payment made outside. */
-    case MoneyInvoiceRecordOutsidePayment = 'money.invoice.recordOutsidePayment';
-
     /** View invoices. */
     case MoneyInvoiceView = 'money.invoice.view';
+
+    /** Adjust an invoice. */
+    case MoneyInvoiceAdjustmentCreate = 'money.invoiceAdjustment.create';
 
     /** Create legacy subscriptions. */
     case MoneyLegacySubscriptionCreate = 'money.legacySubscription.create';
@@ -1193,17 +1190,14 @@ enum Permission: string
     /** Set what instructors are paid. */
     case MoneyPayArrangementEdit = 'money.payArrangement.edit';
 
+    /** Record a payment made outside. */
+    case MoneyPaymentCreate = 'money.payment.create';
+
     /** Set a payment's company reference. */
     case MoneyPaymentEdit = 'money.payment.edit';
 
     /** View payments. */
     case MoneyPaymentMineView = 'money.payment.mine.view';
-
-    /** Record a refund made outside. */
-    case MoneyPaymentRecordOutsideRefund = 'money.payment.recordOutsideRefund';
-
-    /** Order a refund. */
-    case MoneyPaymentRefund = 'money.payment.refund';
 
     /** Release credit held for a decision. */
     case MoneyPaymentReleaseCredit = 'money.payment.releaseCredit';
@@ -1250,8 +1244,14 @@ enum Permission: string
     /** View recovery cases. */
     case MoneyRecoveryCaseView = 'money.recoveryCase.view';
 
+    /** Record a refund made outside. */
+    case MoneyRefundCreate = 'money.refund.create';
+
     /** Confirm a refund order. */
     case MoneyRefundOrderConfirm = 'money.refundOrder.confirm';
+
+    /** Order a refund. */
+    case MoneyRefundOrderCreate = 'money.refundOrder.create';
 
     /** View refund orders. */
     case MoneyRefundOrderMineView = 'money.refundOrder.mine.view';

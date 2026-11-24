@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Database\Fixtures;
 
-use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\QueueKey;
 use App\Enums\Events\EventAudience;
@@ -82,7 +81,7 @@ final readonly class AdminScreensFixture
 
     /**
      * An admin who signs in with a password and an authenticator app, holding a role of their own that
-     * gives every permission, with the guardian missing queue given to that role beside the roles it had.
+     * gives All permissions, with the guardian missing queue given to that role beside the roles it had.
      * The app's secret and the recovery codes are answered so a spec can give the second factor.
      *
      * @param  string  $password  Their password, long enough for any account.
@@ -93,7 +92,7 @@ final readonly class AdminScreensFixture
     public function admin(string $password): array
     {
         $signIn = $this->signIns->withPassword($password);
-        $role = $this->roles->create(new RoleDefinition('Admin screens '.$signIn['person']->public_id, AreaPermissions::every(...Area::cases())));
+        $role = $this->roles->create(new RoleDefinition('Admin screens '.$signIn['person']->public_id, [Permission::SystemGlobalAdmin]));
         if ($this->grants->give($signIn['person'], $role, null, ActedBy::system()) instanceof Refusal) {
             throw new \LogicException('A new role is given to a new person.');
         }

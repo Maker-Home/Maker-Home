@@ -104,6 +104,10 @@ final class PathCensus
         'signSignatureRequestAgreement' => ['path' => '/signatureRequests/{signatureRequestId}/agreementSignatures', 'reason' => 'It makes an agreement signature, read with the person\'s signed agreements.'],
         'appealNoShow' => ['path' => '/eventRegistrations/{eventRegistrationId}/noShowAppeals', 'reason' => 'It makes a no-show appeal, read at /noShowAppeals.'],
         'createCertificationDocument' => ['path' => '/certifications/{certificationId}/documents', 'reason' => 'It makes a document, read at /documents.'],
+        'createInvoiceAdjustment' => ['path' => '/invoices/{invoiceId}/adjustments', 'reason' => 'It makes an adjustment of a line, read with its invoice.'],
+        'recordOutsidePayment' => ['path' => '/invoices/{invoiceId}/payments', 'reason' => 'It makes a payment made outside, read at /payments.'],
+        'recordOutsideRefund' => ['path' => '/payments/{paymentId}/refunds', 'reason' => 'It makes a refund made outside, read with its payment.'],
+        'orderRefund' => ['path' => '/payments/{paymentId}/refundOrders', 'reason' => 'It makes a refund order, read at /refundOrders.'],
     ];
 
     /**

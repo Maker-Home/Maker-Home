@@ -6,6 +6,7 @@ namespace App\Http\Requests\Certifications;
 
 use App\Enums\Catalogue\Permission;
 use App\Enums\Permissions\GivenWithin;
+use App\Http\Requests\PermissionListFields;
 use App\Support\Certifications\CertificationPermissionSet;
 use App\Support\Permissions\PermissionSetRules;
 use Illuminate\Validation\Rule;
@@ -28,7 +29,7 @@ trait ReadsCertificationPermissions
     {
         return [
             'permissions' => ['present', 'list', 'max:600'],
-            'permissions.*' => [Rule::enum(Permission::class)],
+            'permissions.*' => PermissionListFields::itemRules(),
             'within' => ['required', Rule::enum(GivenWithin::class)],
         ];
     }

@@ -69,8 +69,10 @@ $member = static fn (string $permission): array => [
 ];
 
 // A caller who lists every person reads the roll; an instructor, through the relationship student, their students alone.
+// The roll is read by one who also sees every person's name: its code asks members.person.view, and a caller without
+// it is answered as an instructor is, their students alone, or refused naming it.
 Route::get('/people', [ListPeople::class, '__invoke'])->middleware([
-    CheckPermission::byPath(resource: 'personList', alsoFor: [Relationship::Student], ownRecords: true),
+    CheckPermission::byPath(resource: 'personList', alsoFor: [Relationship::Student], ownRecords: true), AlsoAsks::using('members.person.view'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),

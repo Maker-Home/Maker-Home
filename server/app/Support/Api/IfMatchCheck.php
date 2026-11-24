@@ -77,6 +77,11 @@ final readonly class IfMatchCheck
             return null;
         }
         $tag = $this->writer->tagOf($answer, $caller, $row);
+        // A record the answer writer withholds from the caller whole (every field of a class they do not see) is
+        // not given to them: they drew no version, so nothing is asked, and the write's own answer is withheld.
+        if ($tag === null && ! $this->writer->gives($answer, $caller, $row)) {
+            return null;
+        }
         if ($tag === null) {
             throw new \LogicException("{$this->operationOf($request)} takes the tag of {$sent->of}, and the answer of it given to the caller, ".$answer::class.', carries none.');
         }
