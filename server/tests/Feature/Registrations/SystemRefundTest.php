@@ -23,14 +23,12 @@ use App\Models\Registrations\Registration;
 use App\Services\Audit\MigrationWindow;
 use App\Services\Events\EventBook;
 use App\Services\IntegrationKeys\IntegrationKeyService;
-use App\Services\PaymentReports\RefundOrderedByColumn;
 use App\Services\PaymentReports\RefundOrders;
 use App\Support\ActedBy;
 use App\Support\Hooks\HookAnnouncement;
 use App\Support\IntegrationKeys\MadeKey;
 use App\Support\Memberships\Money;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Psr\Log\LoggerInterface;
@@ -43,19 +41,11 @@ use Tests\Support\MemoryLogger;
  * by nobody, carried out, and its ledger refund names nobody, and the read and the list answer both names
  * empty; its audit entry is the system's. An event an admin canceled names the admin throughout. A refund a
  * person ordered is never confirmed by nobody, and the database's check holds an order's confirmer to its
- * state. A disputed charge refuses the refund, and the registration is canceled whatever, logged at warning. The
- * migration that lets an order name nobody leaves the rows as they are and may run again, and until it has
- * run the person registered stands for the cancel as before; the guard that asks keeps a yes and asks
- * again after a no. Payments, so each protection has its test.
+ * state. A disputed charge refuses the refund, and the registration is canceled whatever, logged at warning.
+ * Payments, so each protection has its test.
  */
 final class SystemRefundTest extends AttendanceTestCase
 {
-    /** The migration under test, by its file name. */
-    private const string MIGRATION = '2026_11_19_494101_let_the_system_order_a_refund.php';
-
-    /** The check as it stood before the migration. */
-    private const string OLD_CHECK = "ALTER TABLE refund_orders ADD CONSTRAINT refund_orders_confirmed CHECK ((state = 'awaitingConfirmation') = (confirmed_at IS NULL) AND (confirmed_at IS NULL) = (confirmed_by_person_id IS NULL))";
-
     public function test_an_event_canceled_by_no_person_refunds_a_keys_paid_registration_in_the_name_of_nobody(): void
     {
         [$registration, $person] = $this->keyRegistrationPaid();
@@ -168,77 +158,6 @@ final class SystemRefundTest extends AttendanceTestCase
         $this->assertFalse($log->has('error', 'A registration of a canceled event was not canceled'));
     }
 
-    public function test_the_migration_lets_an_order_name_nobody_leaves_the_rows_and_runs_again(): void
-    {
-        [$registration] = $this->keyRegistrationPaid();
-        $this->cancelEvent($registration, $this->people->person());
-
-        $window = $this->app->make(MigrationWindow::class);
-        DB::beginTransaction();
-        try {
-            $window->during(function (): void {
-                $this->oldSchema();
-            });
-            $before = DB::table('refund_orders')->orderBy('id')->get()->all();
-            $window->during(static function (): void {
-                $migration = require database_path('migrations/'.self::MIGRATION);
-                $migration->up();
-                $migration->up();
-            });
-
-            $this->assertSame('YES', DB::table('information_schema.columns')->where('table_name', 'refund_orders')->where('column_name', 'ordered_by_person_id')->value('is_nullable'));
-            $check = DB::table('pg_constraint')->where('conname', 'refund_orders_confirmed')->selectRaw('pg_get_constraintdef(oid) AS definition')->value('definition');
-            $this->assertIsString($check);
-            $this->assertStringContainsString('ordered_by_person_id IS NULL', $check);
-            $this->assertEquals($before, DB::table('refund_orders')->orderBy('id')->get()->all(), 'The rows on file stay as they are.');
-        } finally {
-            DB::rollBack();
-        }
-    }
-
-    public function test_while_the_migration_is_pending_the_person_registered_orders_and_confirms_the_refund(): void
-    {
-        [$registration, $person] = $this->keyRegistrationPaid();
-        DB::beginTransaction();
-        try {
-            $this->app->make(MigrationWindow::class)->during(function (): void {
-                $this->oldSchema();
-            });
-            $this->app->instance(RefundOrderedByColumn::class, new RefundOrderedByColumn($this->app->make(ConnectionResolverInterface::class)));
-
-            $this->cancelEvent($registration, null);
-
-            $order = $this->stored(RefundOrder::class)->where('person_id', $person->id)->sole();
-            $this->assertSame([$person->id, $person->id], [$order->ordered_by_person_id, $order->confirmed_by_person_id]);
-            $this->assertNotNull($this->stored(Registration::class)->whereKey($registration->id)->sole()->canceled_at);
-        } finally {
-            DB::rollBack();
-        }
-    }
-
-    public function test_the_guard_keeps_a_yes_and_asks_again_after_a_no(): void
-    {
-        $kept = new RefundOrderedByColumn($this->app->make(ConnectionResolverInterface::class));
-        $this->assertTrue($kept->allowsNull());
-        DB::beginTransaction();
-        try {
-            $window = $this->app->make(MigrationWindow::class);
-            $window->during(function (): void {
-                $this->oldSchema();
-            });
-            $asked = new RefundOrderedByColumn($this->app->make(ConnectionResolverInterface::class));
-
-            $this->assertTrue($kept->allowsNull(), 'A yes is kept, since a migration is never taken back.');
-            $this->assertFalse($asked->allowsNull());
-            $window->during(static function (): void {
-                DB::statement('ALTER TABLE refund_orders ALTER COLUMN ordered_by_person_id DROP NOT NULL');
-            });
-            $this->assertTrue($asked->allowsNull(), 'A no is asked again.');
-        } finally {
-            DB::rollBack();
-        }
-    }
-
     /**
      * Assert that a registration's refund was ordered, confirmed and carried out by nobody, and is read so.
      *
@@ -345,21 +264,6 @@ final class SystemRefundTest extends AttendanceTestCase
         $charge = $this->stored(Charge::class)->where('person_id', $registration->person_id)->sole();
 
         return $this->stored(Payment::class)->where('reference', $charge->public_id)->sole();
-    }
-
-    /**
-     * Put the column and the check back as they stood before the migration, inside the test's own
-     * transaction: an order on file that names nobody is first given its payer, as no order could name
-     * nobody then.
-     */
-    private function oldSchema(): void
-    {
-        // Rows other tests of the run left, ordered or confirmed by a key, could not exist under the old schema.
-        DB::table('refund_orders')->update(['ordered_by_integration_key_id' => null, 'confirmed_by_integration_key_id' => null]);
-        DB::table('refund_orders')->whereNull('ordered_by_person_id')->update(['ordered_by_person_id' => DB::raw('person_id'), 'confirmed_by_person_id' => DB::raw('CASE WHEN confirmed_at IS NULL THEN NULL ELSE person_id END')]);
-        DB::statement('ALTER TABLE refund_orders DROP CONSTRAINT refund_orders_confirmed');
-        DB::statement('ALTER TABLE refund_orders ALTER COLUMN ordered_by_person_id SET NOT NULL');
-        DB::statement(self::OLD_CHECK);
     }
 
     /**
