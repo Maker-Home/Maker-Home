@@ -19,6 +19,12 @@
 // mh:parts, for the part that holds the panel), or after WAIT_MS and the quiet time, nothing is read for
 // QUIET_MS. Where the device can, it buzzes once for a code accepted and twice for any other answer.
 //
+// A panel drawn on a device people share may ask for its camera to be released sooner: where it is
+// marked data-mh-scan-close-on-send, the camera stops as soon as the page's scan form is sent, by the
+// camera or by a desk scanner, and where it is marked data-mh-scan-idle, in seconds, it stops once the
+// page has had nothing typed, pressed or touched for that long while the camera is open. A panel with
+// neither keeps the camera as below.
+//
 // The camera stays open across every redraw of the panel: the panel, its form, its field, its button and
 // its view are found again by their ids each time they are used, and once the panel is redrawn the
 // camera's video element, which this file keeps, is put back into the new panel's view, which is shown
@@ -342,6 +348,7 @@
         const mine = opening;
         viewOpen = true;
         showView();
+        waitIdle();
         let granted = null;
         try {
             granted = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
@@ -423,6 +430,29 @@
         }
     });
     window.addEventListener('pagehide', close);
+
+    // Released sooner where the panel asks: once its form is sent, and after its idle seconds.
+    document.addEventListener('submit', (event) => {
+        if (event.target === form() && panel()?.hasAttribute('data-mh-scan-close-on-send') && viewOpen) {
+            window.setTimeout(close, 0);
+        }
+    }, true);
+    let idleTimer = 0;
+    const idleSeconds = () => Number(panel()?.getAttribute('data-mh-scan-idle') || 0);
+    const waitIdle = () => {
+        window.clearTimeout(idleTimer);
+        const seconds = idleSeconds();
+        if (seconds > 0 && viewOpen) {
+            idleTimer = window.setTimeout(() => {
+                if (viewOpen) {
+                    close();
+                }
+            }, seconds * 1000);
+        }
+    };
+    ['keydown', 'pointerdown', 'input', 'wheel'].forEach((type) => {
+        document.addEventListener(type, () => window.setTimeout(waitIdle, 0), { capture: true, passive: true });
+    });
     document.addEventListener('mh:parts', redrawn);
     drawn.hidden = false;
 })();

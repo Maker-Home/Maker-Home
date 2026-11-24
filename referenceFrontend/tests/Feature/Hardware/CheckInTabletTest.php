@@ -29,8 +29,8 @@ use Tests\TestCase;
 /**
  * A check-in tablet's screen at the door (docs/design.md HW-11, EVT-9, AGR-6, HW-7), with the client
  * faked and the clock stopped. It is access, on a device left unattended, so what it may show and send
- * is tested in full: idle and pointed, each with nothing a touch could follow and nothing of a person;
- * the read again that turns it idle, and the one that leads it to its class; the search from the third
+ * is tested in full: pointed, with nothing a touch could follow but the way to sign an agreement and
+ * nothing of a person; the read again that leaves the class, and the one that leads it to its class; the search from the third
  * letter, none under it, the line for no match, each match a button with the name alone; a check-in by
  * scan and by name at the meeting of today, never with allowEarly, and its answer for its seconds; too
  * early; refusals in the server's words; Sign {title}, which makes a code request and opens the
@@ -81,22 +81,6 @@ final class CheckInTabletTest extends TestCase
         $this->get('/hardware')->assertRedirect('/hardware/tablet');
     }
 
-    public function test_an_idle_tablet_says_it_is_not_pointed_and_how_and_draws_nothing_a_touch_could_follow(): void
-    {
-        $this->api->answer('GET', '/api/v1/integrationKeys/current', 200, self::current(null));
-
-        $page = $this->get('/hardware/tablet')->assertOk();
-
-        $page->assertSeeInOrder([TabletWords::IDLE, TabletWords::IDLE_HOW]);
-        self::assertKiosk($page);
-        $page->assertHeader('Cache-Control', 'no-cache, private');
-        $status = self::document($page)->getElementById(ShowTabletClass::STATUS);
-        $this->assertNotNull($status);
-        $this->assertSame('30', $status->getAttribute('data-mh-read-again'), 'It reads again every half of the pace the server answered.');
-        $this->assertSame((string) ShowTabletClass::STALE_SECONDS, $status->getAttribute('data-mh-good-for'));
-        $this->assertSame([], array_values(array_filter($this->api->callsBesideTheOrganization(), static fn (array $call): bool => $call['path'] !== '/api/v1/integrationKeys/current')), 'An idle tablet reads nothing but itself.');
-    }
-
     public function test_a_pointed_tablet_leads_to_its_class_whose_title_is_the_heading_with_the_scan_and_the_name_and_nothing_of_its_people(): void
     {
         $this->api->answer('GET', '/api/v1/integrationKeys/current', 200, self::current(self::pointedAt()));
@@ -113,13 +97,14 @@ final class CheckInTabletTest extends TestCase
         $this->assertTrue((bool) $document->getElementById('scanPanel')?->hasAttribute('hidden'), 'The camera is drawn hidden, for the script to show.');
         $this->assertSame(self::screen(), $document->getElementById('tabletSearchForm')?->getAttribute('action'));
         $this->assertSame('', trim((string) $document->getElementById(ShowTabletClass::MATCHES)?->textContent));
-        self::assertKiosk($page);
+        self::assertKiosk($page, [self::screen().'/agreements']);
+        $page->assertHeader('Cache-Control', 'no-store, private');
         $page->assertSee('/assets/hardware/tablet.js', false)->assertSee('/assets/portal/scan.js', false);
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/events/'.A::id(self::CLASS_WORD).'/registrations'), 'No roster is read.');
         $this->assertSame(['GET /api/v1/integrationKeys/current', 'GET /api/v1/integrationKeys/current'], array_map(static fn (array $call): string => $call['method'].' '.$call['path'], $this->api->callsBesideTheOrganization()));
     }
 
-    public function test_a_read_again_turns_the_tablet_idle_once_it_is_not_pointed_at_this_class_and_an_idle_one_leads_to_its_class(): void
+    public function test_a_read_again_goes_to_the_tablets_own_page_once_it_is_not_pointed_at_this_class_which_leads_to_its_class(): void
     {
         $this->api->answer('GET', '/api/v1/integrationKeys/current', 200, self::current(null));
         $this->api->answer('GET', '/api/v1/integrationKeys/current', 200, self::current(['eventId' => A::id('otherClass'), 'title' => 'Another class']));

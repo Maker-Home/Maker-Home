@@ -8,8 +8,8 @@ use App\ApiClient\HardwareState;
 use App\Support\Admin\Words;
 
 /**
- * The words of a check-in tablet (docs/design.md HW-11, EVT-9, AGR-6): its screen at the door, idle or
- * pointed at a class, its answers and its signing step, and the card "Check-in tablets" on a class's
+ * The words of a check-in tablet (docs/design.md HW-11, HW-12, EVT-9, AGR-6): its screen at the door,
+ * "Sign an agreement" or pointed at a class, its answers and its signing step, and the card "Check-in tablets" on a class's
  * page, from which an instructor or an admin points one. Short, and the usual words; a refusal is the
  * server's own.
  */
@@ -24,11 +24,23 @@ final class TabletWords
     /** The page's title. */
     public const string TITLE = 'Check-in';
 
-    /** What an idle tablet says first. */
-    public const string IDLE = 'This tablet is not pointed at a class.';
+    /** The title and the heading of the screen where a person scans to sign what the tablet's place asks. */
+    public const string SIGN_AN_AGREEMENT = 'Sign an agreement';
 
-    /** What an idle tablet says under it. */
-    public const string IDLE_HOW = 'An instructor points it from their class\'s page.';
+    /** What that screen says where the camera could not be opened. */
+    public const string NO_CAMERA = 'The camera could not be opened. Scan with the scanner.';
+
+    /** The line under the scan on that screen. */
+    public const string NO_BADGE = 'No badge or pass? Ask an admin.';
+
+    /** What that screen says where the tablet's key may not make a request to sign. */
+    public const string NO_SIGNATURES = 'This tablet doesn\'t take signatures. Ask an admin.';
+
+    /** What that screen says once it has not been answered for a while. */
+    public const string SIGNING_STALE = 'Signing is not working right now. Ask an admin.';
+
+    /** What the screen says once the last part of a request made by a scan to sign is signed, and nothing is left. */
+    public const string SIGNED_THANKS = 'Signed. Thank you.';
 
     /** The heading over the scan. */
     public const string SCAN = 'Scan your badge or pass';
@@ -56,6 +68,12 @@ final class TabletWords
 
     /** The line under the document, whose page goes back to check-in by itself. */
     public const string GOES_BACK = 'This page goes back to check-in after a minute with nothing typed or pressed.';
+
+    /** The line under the document signed by a scan to sign, whose page goes back by itself. */
+    public const string CLOSES = 'This page closes after a minute with nothing typed or pressed.';
+
+    /** What the signing page says at a tablet where a request made by a scan to sign no longer works. */
+    public const string SIGNING_ENDED = 'This no longer works. Scan your badge or pass again.';
 
     /** The card's title, on a class's page. */
     public const string CARD_TITLE = 'Check-in tablets';
@@ -140,6 +158,38 @@ final class TabletWords
         return $opens->format('Y-m-d') === $now->setTimezone($zone)->format('Y-m-d')
             ? 'Check-in opens at '.$time.'.'
             : 'Check-in opens '.$opens->format(self::DAY).' at '.$time.'.';
+    }
+
+    /**
+     * The line on a class's screen over the way to "Sign an agreement": "Not here for Woodshop basics?".
+     *
+     * @param  string  $class  The class's title.
+     */
+    public static function notHereFor(string $class): string
+    {
+        return 'Not here for '.$class.'?';
+    }
+
+    /**
+     * The button that goes back from "Sign an agreement" to the class's screen: "Back to Woodshop basics",
+     * or "Back" where the class's title is not known.
+     *
+     * @param  ?string  $class  The class's title; null where it is not known.
+     */
+    public static function backTo(?string $class): string
+    {
+        return $class === null || $class === '' ? 'Back' : 'Back to '.$class;
+    }
+
+    /**
+     * What the screen says once a part is signed and the tablet's place asks another agreement: "Signed.
+     * Scan again to sign Shop rules."
+     *
+     * @param  string  $title  The title of the next agreement left.
+     */
+    public static function scanAgain(string $title): string
+    {
+        return 'Signed. Scan again to sign '.$title.'.';
     }
 
     /**

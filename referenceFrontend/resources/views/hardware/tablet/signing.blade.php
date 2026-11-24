@@ -11,7 +11,9 @@
     the script sends $hiddenMark once (data-mh-idle-hidden-mark), which keeps the code $hiddenSeconds from
     the first mark of that stretch. Last the line that the page goes back by itself, which reads the page
     again every $readAgain seconds (TabletSigningPlace::WAIT): each read keeps the code, and once the code
-    is forgotten the read is answered with check-in's address, which the browser then loads whole.
+    is forgotten the read is answered with check-in's address, which the browser then loads whole. The
+    line's words ($goesBack) say where the page goes: back to check-in, or, for a scan to sign, that it
+    closes.
 --}}
 @use('App\Support\Hardware\TabletWords')
 <x-layouts.page :title="$heading['title']" :site-name="$siteName" width="reading" kiosk>
@@ -21,5 +23,5 @@
         @method('DELETE')
         <button type="submit" class="btn btn-outline-secondary btn-lg w-100">{{ TabletWords::CANCEL }}</button>
     </form>
-    <p id="tabletSigningWait" class="text-secondary mt-3 mb-0" data-mh-part data-mh-read-again="{{ $readAgain }}" data-testid="tabletSigningWait">{{ TabletWords::GOES_BACK }}</p>
+    <p id="tabletSigningWait" class="text-secondary mt-3 mb-0" data-mh-part data-mh-read-again="{{ $readAgain }}" data-testid="tabletSigningWait">{{ $goesBack }}</p>
 </x-layouts.page>

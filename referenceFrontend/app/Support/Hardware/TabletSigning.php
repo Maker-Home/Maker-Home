@@ -15,8 +15,10 @@ use Psr\Clock\ClockInterface;
  * HW-11, AGR-6, SEC-18): the request's id and its secret, kept in the browser's session, on the
  * frontend's own server and encrypted, apart from the codes a person's own phone keeps, and used only
  * by the tablet's signing page. Beside them are kept when the request runs out, the class it was made
- * at, which the tablet goes back to, the check-in it was made for, which a line that offers Sign names, the moment the code is forgotten, and when the page was last said
- * to be hidden. The code is forgotten {@see WAIT_SECONDS} after it was made, after the last press of
+ * at, if any, which the tablet goes back to, the check-in it was made for, if any, which a line that
+ * offers Sign names, the moment the code is forgotten, and when the page was last said to be hidden. A
+ * request made by a scan at "Sign an agreement" keeps no check-in, and keeps no class where the tablet
+ * is not pointed at one. The code is forgotten {@see WAIT_SECONDS} after it was made, after the last press of
  * Sign, or after the last read the signing page made of itself while shown
  * ({@see TabletSigningPlace::WAIT}, every {@see TabletSigningPlace::READ_AGAIN_SECONDS}), so it lives
  * while the page is shown and says the person is still there, and the page's own wait sends Cancel
@@ -51,15 +53,15 @@ final readonly class TabletSigning implements SigningKeeper
     ) {}
 
     /**
-     * Keep the code a press of Sign made, in place of any kept before.
+     * Keep the code a press of Sign or a scan to sign made, in place of any kept before.
      *
      * @param  string  $signatureRequestId  The request's id.
      * @param  string  $secret  The code's secret, which only the press that made it is answered with.
      * @param  \DateTimeImmutable  $expiresAt  When the request runs out.
-     * @param  string  $eventId  The class the tablet checks people in to.
-     * @param  string  $checkInId  The check-in that waits to sign, which the request was made for.
+     * @param  ?string  $eventId  The class the tablet checks people in to; null where it was made at a tablet not pointed at one.
+     * @param  ?string  $checkInId  The check-in that waits to sign, which the request was made for; null for a scan to sign.
      */
-    public function keep(string $signatureRequestId, #[\SensitiveParameter] string $secret, \DateTimeImmutable $expiresAt, string $eventId, string $checkInId): void
+    public function keep(string $signatureRequestId, #[\SensitiveParameter] string $secret, \DateTimeImmutable $expiresAt, ?string $eventId, ?string $checkInId): void
     {
         $this->session->put(self::SESSION, [
             'id' => $signatureRequestId,
@@ -132,7 +134,7 @@ final readonly class TabletSigning implements SigningKeeper
      * The class the code was made at, which the tablet goes back to.
      *
      * @param  string  $signatureRequestId  The request's id.
-     * @return ?string Null where none is kept for it.
+     * @return ?string Null where none is kept for it, or it was made at a tablet not pointed at a class.
      */
     public function eventOf(string $signatureRequestId): ?string
     {
@@ -178,7 +180,7 @@ final readonly class TabletSigning implements SigningKeeper
      * What is kept for a request, where it is still a credential.
      *
      * @param  string  $signatureRequestId  The request's id.
-     * @return ?array{id: string, secret: string, expiresAt: int, eventId: string, checkInId: ?string, until: int, hiddenSince: ?int}
+     * @return ?array{id: string, secret: string, expiresAt: int, eventId: ?string, checkInId: ?string, until: int, hiddenSince: ?int}
      */
     private function live(string $signatureRequestId): ?array
     {
@@ -194,20 +196,20 @@ final readonly class TabletSigning implements SigningKeeper
     /**
      * What the session holds, where it is of the form kept.
      *
-     * @return ?array{id: string, secret: string, expiresAt: int, eventId: string, checkInId: ?string, until: int, hiddenSince: ?int}
+     * @return ?array{id: string, secret: string, expiresAt: int, eventId: ?string, checkInId: ?string, until: int, hiddenSince: ?int}
      */
     private function stored(): ?array
     {
         $kept = $this->session->get(self::SESSION);
         if (! is_array($kept) || ! is_string($kept['id'] ?? null) || ! is_string($kept['secret'] ?? null) || ! is_int($kept['expiresAt'] ?? null)
-            || ! is_string($kept['eventId'] ?? null) || ! is_int($kept['until'] ?? null)) {
+            || ! is_int($kept['until'] ?? null)) {
             return null;
         }
         $hiddenSince = $kept['hiddenSince'] ?? null;
-
+        $eventId = $kept['eventId'] ?? null;
         $checkInId = $kept['checkInId'] ?? null;
 
-        return ['id' => $kept['id'], 'secret' => $kept['secret'], 'expiresAt' => $kept['expiresAt'], 'eventId' => $kept['eventId'], 'checkInId' => is_string($checkInId) ? $checkInId : null,
+        return ['id' => $kept['id'], 'secret' => $kept['secret'], 'expiresAt' => $kept['expiresAt'], 'eventId' => is_string($eventId) ? $eventId : null, 'checkInId' => is_string($checkInId) ? $checkInId : null,
             'until' => $kept['until'], 'hiddenSince' => is_int($hiddenSince) ? $hiddenSince : null];
     }
 

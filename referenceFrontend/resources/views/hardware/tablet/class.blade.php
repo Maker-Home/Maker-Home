@@ -23,6 +23,9 @@
 
     A check-in, by a scan or by a name, redraws the answer, the scan panel, and the name's field and its
     matches, emptied (ShowTabletClass::ANSWERED).
+
+    Last, "Not here for {class}?" with the link "Sign an agreement" ($agreements), the class's own
+    screen to sign what the tablet's place asks, which the browser loads whole.
 --}}
 @use('App\Enums\ScanTone')
 @use('App\Http\Controllers\Hardware\Tablet\ShowTabletClass')
@@ -105,5 +108,12 @@
             @endif
         </div>
         <template data-mh-stale-for="tabletMatches"></template>
+
+        <p class="h4 mt-4 mb-0" data-testid="tabletNotHere">
+            @if ($title !== null)
+                {{ TabletWords::notHereFor($title) }}
+            @endif
+            <a href="{{ $agreements }}" data-testid="tabletAgreements">{{ TabletWords::SIGN_AN_AGREEMENT }}</a>
+        </p>
     </div>
 </x-layouts.page>

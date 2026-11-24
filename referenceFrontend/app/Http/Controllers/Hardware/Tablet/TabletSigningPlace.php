@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Hardware\Tablet;
 use App\ApiClient\ApiClient;
 use App\ApiClient\SignatureRequest;
 use App\Enums\ScanTone;
+use App\Http\Controllers\Public\Signing\ShowSignatureRequest;
 use App\Http\Controllers\Public\Signing\SigningPlace;
 use App\Services\Admin\OrganizationTime;
 use App\Support\Hardware\TabletAnswers;
@@ -23,10 +24,20 @@ use Illuminate\Http\RedirectResponse;
  * itself. Every call the page makes is the tablet's: the
  * request's read and its Sign carry the tablet's key with the code's secret ({@see TabletSigning}), and
  * the organization's name and time zone are read on the tablet's client, never on a person's. A link in
- * the document's text is drawn as its text alone, so no touch leaves the kiosk. A request the tablet keeps
- * nothing for, or keeps no longer, leads back to check-in. Once the last part is signed, the class's
- * screen says "Signed. You are checked in." where the class asks nothing more of the person, and otherwise
- * names the next document left and offers Sign {title}, as a scan does.
+ * the document's text is drawn as its text alone, so no touch leaves the kiosk, and the name is drawn
+ * with `autocomplete="off"`, so the next person is offered no name typed before. A request made by a scan
+ * to sign, with no check-in, says the page closes by itself, not that it goes back to check-in, and
+ * where it no longer works says to scan again, not to ask an instructor. The page goes back to
+ * where the request was made: the class's screen for a check-in's request, that class's "Sign an
+ * agreement" for a scan to sign at a pointed tablet, and the tablet's own page otherwise, which a request
+ * the tablet keeps nothing for, or keeps no longer, leads to as well.
+ *
+ * Once the last part of a check-in's request is signed, the class's screen says "Signed. You are checked
+ * in." where the class asks nothing more of the person, and otherwise names the next document left and
+ * offers Sign {title}, as a scan does. Once the last part of a request made by a scan to sign is signed
+ * (its `place` answered), the screen says "Signed. Thank you." where the place asks nothing more, and
+ * otherwise "Signed. Scan again to sign {title}.", naming the next agreement left: each agreement takes a
+ * scan of its own, and no code is kept past the end of a request.
  */
 final readonly class TabletSigningPlace
 {
@@ -54,8 +65,8 @@ final readonly class TabletSigningPlace
 
     /**
      * @param  TabletSigning  $signing  The code the tablet keeps.
-     * @param  TabletAnswers  $answers  The answer the class's screen shows once it is signed.
-     * @param  UrlGenerator  $urls  The signing page's addresses and the class's screen.
+     * @param  TabletAnswers  $answers  The answer the screen shows once it is signed.
+     * @param  UrlGenerator  $urls  The signing page's addresses and the screens it goes back to.
      */
     public function __construct(
         private TabletSigning $signing,
@@ -90,8 +101,19 @@ final readonly class TabletSigningPlace
                 'hiddenMark' => $this->urls->route('hardware.sign.hidden', ['signatureRequestId' => $signatureRequestId], false),
                 'siteName' => $time->name(),
                 'textLinks' => false,
+                ShowSignatureRequest::NAME_AUTOCOMPLETE => 'off',
+                'goesBack' => $checkInId === null ? TabletWords::CLOSES : TabletWords::GOES_BACK,
+                ...($checkInId === null ? [ShowSignatureRequest::ENDED_WORDS => TabletWords::SIGNING_ENDED] : []),
             ],
             function (SignatureRequest $signed) use ($back, $checkInId): RedirectResponse {
+                if ($signed->place !== null) {
+                    $left = $signed->place->toSign[0] ?? null;
+                    $left === null
+                        ? $this->answers->keep(TabletWords::SIGNED_THANKS, ScanTone::Accepted)
+                        : $this->answers->keep(TabletWords::scanAgain($left->title), ScanTone::Warning, null, $left->title);
+
+                    return new RedirectResponse($back, 303);
+                }
                 $next = $signed->event?->toSign[0] ?? null;
                 $next !== null && $checkInId !== null
                     ? $this->answers->keep(TabletWords::toSign($signed->forName, $next->title), ScanTone::Warning, $checkInId, $next->title)
@@ -103,15 +125,21 @@ final readonly class TabletSigningPlace
     }
 
     /**
-     * Where the signing page goes back to: the class's screen the code was made at, or the hardware's
-     * page where no code is kept, which leads there.
+     * Where the signing page goes back to: the class's screen where the code was made for a check-in;
+     * that class's "Sign an agreement" where it was made by a scan at a tablet pointed at the class; and
+     * the tablet's own page where neither is kept, which leads on to the class it is pointed at.
      *
      * @param  string  $signatureRequestId  The request.
      */
     public function back(string $signatureRequestId): string
     {
         $eventId = $this->signing->eventOf($signatureRequestId);
+        if ($eventId === null) {
+            return $this->urls->route('hardware.tablet', [], false);
+        }
 
-        return $eventId === null ? $this->urls->route('hardware.show', [], false) : $this->urls->route('hardware.tablet.class', ['eventId' => $eventId], false);
+        return $this->signing->checkInOf($signatureRequestId) === null
+            ? $this->urls->route('hardware.tablet.agreements', ['eventId' => $eventId], false)
+            : $this->urls->route('hardware.tablet.class', ['eventId' => $eventId], false);
     }
 }

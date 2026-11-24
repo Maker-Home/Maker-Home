@@ -75,6 +75,21 @@ final class TabletCallsTest extends TestCase
         $this->assertEveryCallIsTheTablets(array_keys($this->answers), ['GET /tokens/current']);
     }
 
+    public function test_every_call_of_sign_an_agreement_carries_the_hardwares_key_and_the_frontends_key_and_no_persons_token(): void
+    {
+        $this->answers['POST /hardware/current/signatureRequests'] = [201, TabletSignScreenTest::made()];
+        $this->answers['GET /integrationKeys/current'] = [200, TabletSignScreenTest::current(null)];
+        $agreements = '/hardware/tablet/'.A::id(self::CLASS_WORD).'/agreements';
+
+        $this->get('/hardware/tablet')->assertOk();
+        $this->post('/hardware/tablet/scan', ['credential' => 'MHB1.aBadgesCodeAsScanned'])->assertRedirect('/hardware/sign/'.A::id('request'));
+        $this->answers['GET /integrationKeys/current'] = [200, TabletSignScreenTest::current(CheckInTabletTest::pointedAt())];
+        $this->get($agreements)->assertOk();
+        $this->post($agreements.'/scan', ['credential' => 'MHB1.aBadgesCodeAsScanned'])->assertRedirect('/hardware/sign/'.A::id('request'));
+
+        $this->assertEveryCallIsTheTablets(['GET /integrationKeys/current', 'GET /organization', 'POST /hardware/current/signatureRequests'], []);
+    }
+
     public function test_the_signing_page_reads_the_organization_and_the_request_on_the_tablets_client(): void
     {
         $this->withSession([TabletSigning::SESSION => ['id' => A::id('request'), 'secret' => CheckInTabletTest::requestSecret(), 'expiresAt' => CarbonImmutable::now()->getTimestamp() + 600, 'eventId' => A::id(self::CLASS_WORD), 'until' => CarbonImmutable::now()->getTimestamp() + TabletSigning::WAIT_SECONDS]]);

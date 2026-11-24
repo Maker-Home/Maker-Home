@@ -28,8 +28,10 @@ use Tests\TestCase;
  *   (`{{ \App\…::NAME }}`, or `:target="\App\…::NAME"` on a kit part), whose value the check reads. Any
  *   other expression names no part the check can see, and is refused as no target.
  * - A form the page sends by itself when it has been idle (data-mh-idle-send) is sent as DELETE
- *   (`@method('DELETE')`): nobody pressed it, so it may cancel or remove and never save, charge or sign.
- *   The view alone cannot say what a route's action does, so the method is what the check reads.
+ *   (`@method('DELETE')`), or is a GET written `method="get"` with no field at all and nothing written
+ *   into its tag but its address and its seconds, which only goes to a page: nobody pressed it, so it may cancel, remove
+ *   or go back, and never save, charge, sign or send anything of a person. The view alone cannot say
+ *   what a route's action does, so the method is what the check reads.
  * - No form is itself a part: the script leaves a sent form that its answer did not replace switched
  *   off where it carries a key, and a form that is a part keeps its own element when it is redrawn.
  * - Every part a target names by its literal id, or by a constant of a class of the frontend, is drawn
@@ -221,19 +223,19 @@ final class InPlaceDeclaredTest extends TestCase
         $this->assertSame([], $found, 'Each of these registers, pays, gives money back or ends a charge: it is a page of its own, sent once by the person\'s own press, and names no part.');
     }
 
-    public function test_every_form_sent_when_the_page_is_idle_deletes(): void
+    public function test_every_form_sent_when_the_page_is_idle_deletes_or_only_goes_back(): void
     {
         $found = [];
         $marked = 0;
         foreach ($this->views() as $path => $source) {
             $marked += preg_match_all(self::IDLE_SEND, self::markup($source));
-            foreach (self::idleSendsThatDoNotDelete($source) as $form) {
+            foreach (self::idleSendsThatDoNotDeleteOrGoBack($source) as $form) {
                 $found[] = $path.': '.$form;
             }
         }
 
         $this->assertGreaterThan(0, $marked, 'The forms sent when the page is idle are read.');
-        $this->assertSame([], $found, 'A form the page sends by itself when nobody is using it is sent as DELETE (@method(\'DELETE\')), so it can only cancel or remove, never save, charge or sign.');
+        $this->assertSame([], $found, 'A form the page sends by itself when nobody is using it is sent as DELETE (@method(\'DELETE\')) or is a GET with no field, so it can only cancel, remove or go back, never save, charge or sign.');
     }
 
     public function test_the_check_finds_a_form_sent_when_idle_that_does_not_delete(): void
@@ -241,14 +243,20 @@ final class InPlaceDeclaredTest extends TestCase
         $deletes = <<<'BLADE'
             <form method="post" action="{{ $cancel }}" data-mh-page data-mh-idle-send="{{ $idleSeconds }}">@csrf @method('DELETE')<button type="submit">Cancel</button></form>
             <form method="post" action="/sign" data-mh-page>@csrf<button type="submit">Sign</button></form>
+            <form method="get" action="{{ $back }}" data-mh-page data-mh-idle-send="60"><button type="submit">Back</button></form>
             BLADE;
         $saves = <<<'BLADE'
             {{-- @method('DELETE') --}}
             <form method="post" action="{{ $sign }}" data-mh-page data-mh-idle-send="60">@csrf @method('PATCH')<button type="submit">Sign</button></form>
+            <form method="{{ $how }}" action="{{ $back }}" data-mh-page data-mh-idle-send="60"><button type="submit">Back</button></form>
+            <form action="{{ $back }}" data-mh-page data-mh-idle-send="60"><button type="submit">Back</button></form>
+            <form method="get" action="{{ $back }}" {{ $attributes }} data-mh-idle-send="60"><button type="submit">Back</button></form>
+            <form method="get" action="{{ $back }}" data-mh-page data-mh-idle-send="60"><input type="hidden" name="name" value="{{ $name }}"><button type="submit">Back</button></form>
+            <form method="get" action="{{ $back }}" data-mh-page data-mh-idle-send="60">@csrf<button type="submit">Back</button></form>
             BLADE;
 
-        $this->assertSame([], self::idleSendsThatDoNotDelete($deletes), 'A form sent when idle as DELETE passes, and a form not sent when idle is not read.');
-        $this->assertCount(1, self::idleSendsThatDoNotDelete($saves), 'A form sent when idle that is not a DELETE is found, a DELETE in a comment not counted.');
+        $this->assertSame([], self::idleSendsThatDoNotDeleteOrGoBack($deletes), 'A form sent when idle as DELETE or as a GET with no field passes, and a form not sent when idle is not read.');
+        $this->assertCount(6, self::idleSendsThatDoNotDeleteOrGoBack($saves), 'A form sent when idle that is not a DELETE is found, a DELETE in a comment not counted, and so is a GET whose method is not written as get, whose tag carries more than its address, or that sends a field.');
     }
 
     public function test_no_form_is_itself_a_part(): void
@@ -763,26 +771,44 @@ final class InPlaceDeclaredTest extends TestCase
     }
 
     /**
-     * The forms of a view that the page sends by itself when it is idle (data-mh-idle-send) and that are
-     * not sent as DELETE, each as written. A form is sent as DELETE by `@method('DELETE')` or by the
-     * hidden `_method` field it writes.
+     * The forms of a view that the page sends by itself when it is idle (data-mh-idle-send) and that
+     * neither delete nor only go back, each as written. A form deletes by `@method('DELETE')` or by the
+     * hidden `_method` field it writes. It only goes back where its tag says `method="get"` as written,
+     * holds nothing written in by an echo but its address and its idle seconds, and its body holds no field (no `name`, no
+     * `@csrf`, no kit part), so it sends nothing of a person.
      *
      * @param  string  $source  The view.
      * @return list<string>
      */
-    private static function idleSendsThatDoNotDelete(string $source): array
+    private static function idleSendsThatDoNotDeleteOrGoBack(string $source): array
     {
         $deleteField = '<input type="hidden" name="_method" value="DELETE">';
         $source = (string) preg_replace('/\{\{--.*?--\}\}/s', '', $source);
         $source = (string) preg_replace('/@method\(\s*([\'"])DELETE\1\s*\)/i', $deleteField, $source);
         $found = [];
         foreach (self::forms(self::markup($source)) as [$tag, $body]) {
-            if (preg_match(self::IDLE_SEND, $tag) === 1 && ! str_contains($body, $deleteField)) {
+            if (preg_match(self::IDLE_SEND, $tag) === 1 && ! str_contains($body, $deleteField) && ! self::onlyGoesBack($tag, $body)) {
                 $found[] = self::shown($tag);
             }
         }
 
         return $found;
+    }
+
+    /**
+     * Whether a form only goes to a page and sends nothing: its tag says `method="get"` as written and
+     * holds nothing written in by an echo but its address and its idle seconds, and its body holds no field, no `@csrf` and no
+     * kit part.
+     *
+     * @param  string  $tag  The form's tag, as markup.
+     * @param  string  $body  What it holds, as markup.
+     */
+    private static function onlyGoesBack(string $tag, string $body): bool
+    {
+        $rest = (string) preg_replace('/\s(?:action|data-mh-idle-send)="[^"]*"/', '', $tag);
+
+        return preg_match('/\smethod="get"(?=[\s>])/', $rest) === 1 && ! str_contains($rest, self::BLANK)
+            && preg_match('/\sname\s*=|@csrf|<x-|<(?:input|select|textarea)\b/i', $body) !== 1;
     }
 
     /**

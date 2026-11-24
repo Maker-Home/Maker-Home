@@ -172,7 +172,7 @@ final class TabletSigningTest extends SigningTestCase
 
         $this->at(30);
         $this->post('/hardware/sign/'.$other.'/hidden')->assertNoContent();
-        $this->get('/hardware/sign/'.$other, ['MH-Read-Again' => TabletSigningPlace::WAIT, 'Accept' => 'text/html'])->assertRedirect('/hardware');
+        $this->get('/hardware/sign/'.$other, ['MH-Read-Again' => TabletSigningPlace::WAIT, 'Accept' => 'text/html'])->assertRedirect('/hardware/tablet');
         $this->withSession([HardwareKeys::SESSION => null]);
         $this->mark()->assertNoContent();
         $this->read()->assertRedirect('/hardware/setUp');
@@ -181,7 +181,7 @@ final class TabletSigningTest extends SigningTestCase
 
         $this->at(60);
         $this->mark()->assertNoContent();
-        $this->read()->assertRedirect('/hardware');
+        $this->read()->assertRedirect('/hardware/tablet');
         $this->at(61);
         $this->assertFalse($this->live(), 'A code that ran out is not brought back.');
     }
@@ -212,7 +212,7 @@ final class TabletSigningTest extends SigningTestCase
         $this->at(600);
         $this->assertFalse($this->live(), 'The request ran out at 600 seconds.');
         $this->mark()->assertNoContent();
-        $this->read()->assertRedirect('/hardware');
+        $this->read()->assertRedirect('/hardware/tablet');
     }
 
     public function test_a_person_under_18_is_drawn_with_their_own_part_and_a_parent_or_guardians_from_signers(): void
@@ -257,6 +257,91 @@ final class TabletSigningTest extends SigningTestCase
         $this->assertStringContainsString('/checkIns/'.A::id('checkIn').'/signatureRequests', $page, 'Sign makes a request for the same check-in.');
     }
 
+    public function test_the_last_part_of_a_scan_to_sign_with_nothing_left_says_thank_you_on_the_tablets_own_page_and_forgets_the_code(): void
+    {
+        $this->withSession([TabletSigning::SESSION => $this->code(600, null, null)]);
+        $this->api->answer('POST', '/api/v1/signatureRequests/'.$this->requestId.'/agreementSignatures', 200, $this->request('signed', 'person', ['place' => ['toSign' => []]]));
+        $this->api->answer('GET', '/api/v1/integrationKeys/current', 200, TabletSignScreenTest::current(null));
+
+        $this->post(self::page().'/signature', self::press())->assertStatus(303)->assertRedirect('/hardware/tablet');
+
+        $this->assertNull(session(TabletSigning::SESSION), 'The code is forgotten.');
+        $html = (string) $this->get('/hardware/tablet')->assertOk()->getContent();
+        $answer = InPlace::part($html, ShowTabletClass::ANSWER);
+        $this->assertStringContainsString(TabletWords::SIGNED_THANKS, $answer);
+        $this->assertStringContainsString('alert-success', $answer);
+        $this->assertStringNotContainsString('Sample Person', $html, 'Nothing of the person.');
+    }
+
+    public function test_the_last_part_of_a_scan_to_sign_with_another_agreement_left_says_to_scan_again_for_fifteen_seconds_with_no_button(): void
+    {
+        $this->withSession([TabletSigning::SESSION => $this->code(600, self::CLASS_WORD, null)]);
+        $left = [['documentId' => A::id('shopRules'), 'title' => 'Shop rules', 'stillToSign' => ['person'], 'signers' => ['person']]];
+        $this->api->answer('POST', '/api/v1/signatureRequests/'.$this->requestId.'/agreementSignatures', 200, $this->request('signed', 'person', ['place' => ['toSign' => $left]]));
+        $this->api->answer('GET', '/api/v1/integrationKeys/current', 200, TabletSignScreenTest::current(CheckInTabletTest::pointedAt()));
+
+        $this->post(self::page().'/signature', self::press())->assertStatus(303)->assertRedirect('/hardware/tablet/'.A::id(self::CLASS_WORD).'/agreements');
+
+        $this->assertNull(session(TabletSigning::SESSION), 'Each agreement takes a scan of its own.');
+        $html = (string) $this->get('/hardware/tablet/'.A::id(self::CLASS_WORD).'/agreements')->assertOk()->getContent();
+        $answer = HTMLDocument::createFromString($html, LIBXML_NOERROR)->getElementById(ShowTabletClass::ANSWER);
+        $this->assertSame(TabletWords::scanAgain('Shop rules'), trim(str_replace('Warning:', '', preg_replace('/\s+/', ' ', (string) $answer?->textContent) ?? '')));
+        $this->assertStringContainsString('alert-warning', (string) $answer?->innerHTML);
+        $this->assertSame('15', $answer?->getAttribute('data-mh-good-for'));
+        $this->assertNull($answer->querySelector('form'), 'No button: the next agreement takes a scan.');
+    }
+
+    public function test_cancel_of_a_scan_to_sign_forgets_the_code_and_goes_back_to_where_it_was_scanned_showing_nothing_of_the_person(): void
+    {
+        $this->scriptRequest('open');
+        $this->withSession([TabletSigning::SESSION => $this->code(600, self::CLASS_WORD, null)]);
+        $this->delete(self::page())->assertStatus(303)->assertRedirect('/hardware/tablet/'.A::id(self::CLASS_WORD).'/agreements');
+        $this->assertNull(session(TabletSigning::SESSION));
+        $this->assertStringNotContainsString('Sample Person', (string) $this->get('/hardware/tablet/'.A::id(self::CLASS_WORD).'/agreements')->assertOk()->getContent());
+
+        $this->withSession([TabletSigning::SESSION => $this->code(600, null, null)]);
+        $this->delete(self::page())->assertStatus(303)->assertRedirect('/hardware/tablet');
+        $this->assertNull(session(TabletSigning::SESSION));
+    }
+
+    public function test_the_tablet_draws_the_name_with_no_autocomplete_and_the_phone_keeps_its_own(): void
+    {
+        $this->scriptRequest('open', 'guardian');
+
+        $tablet = HTMLDocument::createFromString((string) $this->get(self::page())->assertOk()->getContent(), LIBXML_NOERROR);
+        $this->withSession([SigningCodes::SESSION => [$this->requestId => ['secret' => self::SECRET, 'expiresAt' => $this->now->getTimestamp() + 600]]]);
+        $phone = HTMLDocument::createFromString((string) $this->get('/sign/'.$this->requestId)->assertOk()->getContent(), LIBXML_NOERROR);
+
+        $tabletFields = iterator_to_array($tablet->querySelectorAll('[data-testid="signingForm"] input:not([type="hidden"]):not([type="checkbox"])'));
+        $this->assertCount(2, $tabletFields, 'The person\'s name and the parent or guardian\'s.');
+        foreach ($tabletFields as $field) {
+            $this->assertSame('off', $field->getAttribute('autocomplete'), 'A device people share offers no name typed before.');
+        }
+        foreach ($phone->querySelectorAll('[data-testid="signingForm"] input:not([type="hidden"]):not([type="checkbox"])') as $field) {
+            $this->assertSame('name', $field->getAttribute('autocomplete'), 'The person\'s own phone is unchanged.');
+        }
+    }
+
+    public function test_a_scan_to_sign_says_the_page_closes_and_to_scan_again_where_it_no_longer_works(): void
+    {
+        $this->withSession([TabletSigning::SESSION => $this->code(600, null, null)]);
+        $this->scriptRequest('open');
+        $open = (string) $this->get(self::page())->assertOk()->getContent();
+        $this->assertStringContainsString(TabletWords::CLOSES, $open);
+        $this->assertStringNotContainsString(TabletWords::GOES_BACK, $open);
+
+        $this->scriptRequest('ended');
+        $ended = (string) $this->get(self::page())->assertOk()->getContent();
+        $this->assertStringContainsString(TabletWords::SIGNING_ENDED, $ended);
+        $this->assertStringNotContainsString('instructor', $ended);
+
+        $this->api->answer('POST', '/api/v1/signatureRequests/'.$this->requestId.'/agreementSignatures', 422, A::refusal('signatureRequestRefused', 'This no longer works. Ask your instructor for a new code.'));
+        $this->post(self::page().'/signature', self::press())->assertStatus(303);
+        $refused = (string) $this->get(self::page())->assertOk()->getContent();
+        $this->assertStringContainsString(TabletWords::SIGNING_ENDED, $refused);
+        $this->assertStringNotContainsString('instructor', $refused, 'Neither the page nor the server\'s refusal asks for an instructor.');
+    }
+
     public function test_a_minors_first_part_comes_back_to_the_tablets_page_and_keeps_the_code_for_its_wait_again(): void
     {
         $this->travelTo($this->now->addSeconds(30));
@@ -280,8 +365,8 @@ final class TabletSigningTest extends SigningTestCase
         $this->scriptRequest('open');
         $this->travelTo($this->now->addSeconds(TabletSigning::WAIT_SECONDS));
 
-        $this->get(self::page(), ['MH-Read-Again' => TabletSigningPlace::WAIT, 'Accept' => 'text/html'])->assertStatus(303)->assertRedirect('/hardware');
-        $this->get(self::page())->assertStatus(303)->assertRedirect('/hardware');
+        $this->get(self::page(), ['MH-Read-Again' => TabletSigningPlace::WAIT, 'Accept' => 'text/html'])->assertStatus(303)->assertRedirect('/hardware/tablet');
+        $this->get(self::page())->assertStatus(303)->assertRedirect('/hardware/tablet');
         $this->get('/hardware/tablet/'.A::id(self::CLASS_WORD))->assertOk();
 
         $this->assertNull(session(TabletSigning::SESSION), 'The class\'s screen drops the code left too long.');
@@ -368,10 +453,13 @@ final class TabletSigningTest extends SigningTestCase
      * The code the tablet keeps for the request, as its press made it.
      *
      * @param  int  $runsOut  The seconds after now its request runs out.
+     * @param  ?string  $eventId  The word of the class it was made at; null for a tablet not pointed at one.
+     * @param  ?string  $checkInId  The word of the check-in it was made for; null for a scan to sign.
      * @return array<string, mixed>
      */
-    private function code(int $runsOut = 600): array
+    private function code(int $runsOut = 600, ?string $eventId = self::CLASS_WORD, ?string $checkInId = 'checkIn'): array
     {
-        return ['id' => $this->requestId, 'etag' => '"r87ea7587d34c83d8534c2bb68fc3fd96"', 'secret' => self::SECRET, 'expiresAt' => $this->now->getTimestamp() + $runsOut, 'eventId' => A::id(self::CLASS_WORD), 'checkInId' => A::id('checkIn'), 'until' => $this->now->getTimestamp() + TabletSigning::WAIT_SECONDS];
+        return ['id' => $this->requestId, 'etag' => '"r87ea7587d34c83d8534c2bb68fc3fd96"', 'secret' => self::SECRET, 'expiresAt' => $this->now->getTimestamp() + $runsOut,
+            'eventId' => $eventId === null ? null : A::id($eventId), 'checkInId' => $checkInId === null ? null : A::id($checkInId), 'until' => $this->now->getTimestamp() + TabletSigning::WAIT_SECONDS];
     }
 }

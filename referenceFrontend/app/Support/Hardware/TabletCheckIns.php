@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Hardware;
 
 use App\ApiClient\CheckInRegistrationRequest;
+use App\ApiClient\CreateHardwareSignatureRequestRequest;
 use App\ApiClient\CreateSignatureRequestRequest;
 use App\ApiClient\EventCheckIn;
 use App\ApiClient\Omitted;
@@ -29,7 +30,7 @@ use Psr\Clock\ClockInterface;
  * A check-in is made at the meeting the tablet's own read of itself names (`pointedAt.checkIn`), read at
  * each press, so the server chooses the meeting on now or next, a private class's as any other, and a
  * tablet left on the screen across two days checks in at the right one. A tablet no longer pointed at the
- * class goes back to its idle page. It is never sent with `allowEarly`: nobody stands behind the tablet
+ * class goes back to its own page. It is never sent with `allowEarly`: nobody stands behind the tablet
  * to confirm. Taken, the screen says "Checked in. Welcome, {name}."; where something is still to sign,
  * "{name}, sign {title} to finish checking in." with Sign {title}, the first document left. Too early, it says when check-in
  * opens, from the refusal's `opensAt`, with the day where it is not today. A check-in that may have gone through and
@@ -39,6 +40,13 @@ use Psr\Clock\ClockInterface;
  * Sign {title} makes a request to sign by a code (`delivery: code`), which asks the first document left, keeps the code for the tablet's
  * signing page alone ({@see TabletSigning}) and opens that page. A key the server no longer takes is
  * forgotten, and the browser goes to the set-up page.
+ *
+ * A scan at "Sign an agreement" (docs/design.md HW-12, AGR-5) makes a request from the badge or the class
+ * pass scanned, which asks the first agreement the tablet's place requires that the person has not
+ * signed, keeps its code the same way, with no check-in, and opens the signing page. A person with
+ * nothing left is told so in the server's words, as good news; any other refusal is the server's words,
+ * refused. The code scanned is passed on in the call's body and kept nowhere, and the call's idempotency
+ * key is made for that one scan.
  */
 final readonly class TabletCheckIns
 {
@@ -55,7 +63,7 @@ final readonly class TabletCheckIns
      * @param  RefusalsForPeople  $refusals  A refusal as a person reads it, the developer's message logged.
      * @param  ClockInterface  $clock  Today, against which the day check-in opens is written.
      * @param  RandomSource  $random  Where a scan's idempotency key comes from.
-     * @param  UrlGenerator  $urls  The screen and the signing page.
+     * @param  UrlGenerator  $urls  The screens and the signing page.
      */
     public function __construct(
         private TabletState $state,
@@ -120,6 +128,40 @@ final readonly class TabletCheckIns
             return $this->back($eventId);
         }
         $this->signing->keep($made->id, $made->secret, $made->expiresAt, $eventId, $checkInId);
+
+        return new RedirectResponse($this->urls->route('hardware.sign', ['signatureRequestId' => $made->id]), 303);
+    }
+
+    /**
+     * Make a request to sign from the code a person scanned at "Sign an agreement", and open the tablet's
+     * signing page for it; or keep the answer for the screen and go back to it.
+     *
+     * @param  ?string  $eventId  The class whose "Sign an agreement" it was scanned at; null for the tablet's own page.
+     * @param  string  $credential  The code, as scanned.
+     */
+    public function scanToSign(?string $eventId, #[\SensitiveParameter] string $credential): RedirectResponse
+    {
+        $api = $this->state->client();
+        if ($api === null) {
+            return $this->state->setUp();
+        }
+        $made = $api->createHardwareSignatureRequest(new CreateHardwareSignatureRequestRequest($credential), bin2hex($this->random->bytes(self::KEY_BYTES)));
+        if ($made instanceof Refusal) {
+            $forgotten = $this->state->forgottenOn($made);
+            if ($forgotten !== null) {
+                return $forgotten;
+            }
+            $shown = $this->refusals->forPerson($made, 'createHardwareSignatureRequest');
+            $this->answers->keep($shown->message, $shown->knownCode() === RefusalCode::AlreadySigned ? ScanTone::Accepted : ScanTone::Refused);
+
+            return $this->backToSign($eventId);
+        }
+        if ($made->secret === null) {
+            $this->answers->keep(TabletWords::SIGNING_STALE, ScanTone::Refused);
+
+            return $this->backToSign($eventId);
+        }
+        $this->signing->keep($made->id, $made->secret, $made->expiresAt, $eventId, null);
 
         return new RedirectResponse($this->urls->route('hardware.sign', ['signatureRequestId' => $made->id]), 303);
     }
@@ -215,6 +257,16 @@ final readonly class TabletCheckIns
         }
 
         return [$shown->message, in_array($code, self::WARNINGS, true) ? ScanTone::Warning : ScanTone::Refused];
+    }
+
+    /**
+     * Back to "Sign an agreement": the class's, or the tablet's own page.
+     *
+     * @param  ?string  $eventId  The class; null for the tablet's own page.
+     */
+    private function backToSign(?string $eventId): RedirectResponse
+    {
+        return new RedirectResponse($eventId === null ? $this->urls->route('hardware.tablet') : $this->urls->route('hardware.tablet.agreements', ['eventId' => $eventId]), 303);
     }
 
     /**

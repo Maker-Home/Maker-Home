@@ -1,11 +1,12 @@
 // A check-in tablet at the door (docs/design.md HW-11, HW-13, HW-4, EVT-9): the bench's sample tablet is
 // given its key on the Hardware page, by Set up, or by Replace key where an earlier run set it up, and the
 // key is pasted with the server's address, as its QR code holds them, on the set-up page of a second
-// browser with nobody signed in; it says it is not pointed at a class. An admin who teaches an open night, with a person registered,
-// points it from the class's teaching card, and the tablet, by its own reading again, shows the class.
-// Three letters of the person's name typed there draw their name as a button, which checks them in;
-// the tablet says so and clears the field. Released from the card, the tablet goes back to idle by
-// itself. The tablet's browser holds no key, and nothing it can read carries the name typed.
+// browser with nobody signed in; it shows "Sign an agreement", with the scan. An admin who teaches an
+// open night, with a person registered, points it from the class's teaching card, and the tablet, by its
+// own reading again, shows the class. Three letters of the person's name typed there draw their name as
+// a button, which checks them in; the tablet says so and clears the field. The class's "Sign an
+// agreement" has Back to the class. Released from the card, the tablet goes back to "Sign an agreement"
+// by itself. The tablet's browser holds no key, and nothing it can read carries the name typed.
 //
 // The specs share one database, so each names what it adds with a word of its own.
 
@@ -17,7 +18,7 @@ import { answerReauthentication, openAdminPage, signInAsAdmin } from '../admin/a
 /** The bench's sample tablet, as the bench's samples name it. */
 const TABLET_NAME = 'Sample check-in tablet';
 
-test('a tablet set up in a second browser is pointed from the teaching card, checks a person in by name, and is idle once released', async ({ page, request, browser }) => {
+test('a tablet set up in a second browser is pointed from the teaching card, checks a person in by name, and shows Sign an agreement once released', async ({ page, request, browser }) => {
     test.setTimeout(180_000);
     await runFixture(request, 'accessBench', 'bench');
     const night = await runFixture(request, 'adminEventsScreens', 'openNight');
@@ -53,7 +54,9 @@ test('a tablet set up in a second browser is pointed from the teaching card, che
     await tablet.getByLabel('The key').fill(`${key} ${address}`);
     await tablet.getByRole('button', { name: 'Set up' }).click();
     await expect(tablet).toHaveURL(/\/hardware\/tablet$/);
-    await expect(tablet.getByRole('heading', { name: 'This tablet is not pointed at a class.', level: 1 })).toBeVisible();
+    await expect(tablet.getByRole('heading', { name: 'Sign an agreement', level: 1 })).toBeVisible();
+    await expect(tablet.getByLabel('Badge or pass')).toHaveValue('');
+    await expect(tablet.getByText('No badge or pass? Ask an admin.')).toBeVisible();
     await expect(tablet.locator('main a[href], header a[href]')).toHaveCount(0);
 
     await openPage(page, `/portal/teaching/${night.event.publicId}`);
@@ -76,12 +79,18 @@ test('a tablet set up in a second browser is pointed from the teaching card, che
     expect(held).not.toContain('mhk_');
     expect(held).not.toContain(registered.slice(0, 3));
 
+    await tablet.getByTestId('tabletAgreements').click();
+    await expect(tablet).toHaveURL(/\/hardware\/tablet\/[A-Za-z0-9]+\/agreements$/);
+    await expect(tablet.getByRole('heading', { name: 'Sign an agreement', level: 1 })).toBeVisible();
+    await tablet.getByTestId('tabletBack').getByRole('button').click();
+    await expect(tablet).toHaveURL(/\/hardware\/tablet\/[A-Za-z0-9]+$/);
+
     const pointed = card.getByTestId('checkInTablet').filter({ hasText: TABLET_NAME });
     await pointed.getByTestId('releaseTablet').getByText('Release').first().click();
     await page.getByRole('dialog').getByRole('button', { name: 'Release' }).click();
     await expect(card.getByTestId('checkInTablet').filter({ hasText: TABLET_NAME }).getByRole('button', { name: 'Point here' })).toBeVisible();
 
     await expect(tablet).toHaveURL(/\/hardware\/tablet$/, { timeout: 60_000 });
-    await expect(tablet.getByRole('heading', { name: 'This tablet is not pointed at a class.', level: 1 })).toBeVisible();
+    await expect(tablet.getByRole('heading', { name: 'Sign an agreement', level: 1 })).toBeVisible();
     await tabletBrowser.close();
 });

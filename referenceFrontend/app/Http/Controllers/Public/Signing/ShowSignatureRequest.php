@@ -58,6 +58,16 @@ final readonly class ShowSignatureRequest
     /** What the page says where the request no longer works. */
     public const string ENDED = 'This no longer works. Ask your instructor for a new code.';
 
+    /**
+     * The key of a place's values that holds its own words for a request that no longer works, said in
+     * place of {@see ENDED} and of the server's refusal of a Sign on such a request: at a tablet's
+     * entrance there is no instructor, and the way on is to scan again.
+     */
+    public const string ENDED_WORDS = 'endedWords';
+
+    /** The key of a place's values that says how the browser may fill the name: `off` on a device people share. */
+    public const string NAME_AUTOCOMPLETE = 'nameAutocomplete';
+
     /** What the box says. */
     public const string AGREE = 'I have read this agreement and I agree to it';
 
@@ -141,7 +151,7 @@ final readonly class ShowSignatureRequest
             return $this->page([...$values, 'state' => self::SIGNED_ALREADY], $faults, $place);
         }
         if ($read->status !== SignatureRequestStatus::Open || $agreement === null) {
-            return $this->page([...$values, 'state' => self::ENDED], $faults, $place);
+            return $this->page([...$values, 'state' => self::endedWords($place) ?? self::ENDED], $faults, $place);
         }
 
         return $this->page([
@@ -286,6 +296,33 @@ final readonly class ShowSignatureRequest
     }
 
     /**
+     * A place's own words for a request that no longer works.
+     *
+     * @param  SigningPlace  $place  Where it is signed.
+     * @return ?string Null where the place has none.
+     */
+    private static function endedWords(SigningPlace $place): ?string
+    {
+        $words = $place->values[self::ENDED_WORDS] ?? null;
+
+        return is_string($words) && $words !== '' ? $words : null;
+    }
+
+    /**
+     * A refusal of a Sign as the place says it: the server's refusal of a request that no longer works in
+     * the place's own words where it has them, and any other as it came.
+     *
+     * @param  ShownRefusal  $refusal  The refusal.
+     * @param  SigningPlace  $place  Where it is signed.
+     */
+    private static function inPlaceWords(ShownRefusal $refusal, SigningPlace $place): ShownRefusal
+    {
+        $words = self::endedWords($place);
+
+        return $words === null || $refusal->knownCode() !== RefusalCode::SignatureRequestRefused ? $refusal : new ShownRefusal($refusal->code, $words);
+    }
+
+    /**
      * The page, which keeps nothing.
      *
      * @param  array<string, mixed>  $values  What the view draws.
@@ -309,8 +346,9 @@ final readonly class ShowSignatureRequest
             'text' => null,
             'signForm' => null,
             'textLinks' => true,
+            self::NAME_AUTOCOMPLETE => 'name',
             'faults' => $faults,
-            'topRefusal' => $refusal === null || self::atFieldsAlone($refusal) ? null : $refusal->withoutFields([AgreementTick::FIELD, SignSignatureRequest::NAME_FIELD]),
+            'topRefusal' => $refusal === null || self::atFieldsAlone($refusal) ? null : self::inPlaceWords($refusal->withoutFields([AgreementTick::FIELD, SignSignatureRequest::NAME_FIELD]), $place),
             ...$place->values,
             ...$values,
         ])->render(), 200, ['Cache-Control' => 'no-store, private']);

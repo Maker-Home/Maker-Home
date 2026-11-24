@@ -41,9 +41,13 @@ use Illuminate\Http\Response;
  * The answer of the last press ({@see TabletAnswers}) stands in its own part, which the page clears after
  * its seconds (data-mh-good-for). The line under the heading reads the page again every half of the
  * tablet's pace as the server answers it, the tablet's heartbeat; once the tablet is no longer pointed
- * at this class (its window ended, or it was released), the read is answered with the idle page's
- * address, which the browser then loads whole. A read that is refused is said in the server's words in
- * that line, and one not answered for {@see STALE_SECONDS} says check-in is not working.
+ * at this class (its window ended, or it was released), the read is answered with the tablet's own
+ * page's address, which the browser then loads whole. A read that is refused is said in the server's
+ * words in that line, and one not answered for {@see STALE_SECONDS} says check-in is not working.
+ *
+ * Under the matches, "Not here for {class}?" leads to the class's "Sign an agreement"
+ * ({@see ShowTabletAgreements}), for a person who came to sign and not for the class. The page is never
+ * stored.
  */
 final readonly class ShowTabletClass
 {
@@ -89,7 +93,7 @@ final readonly class ShowTabletClass
      * @param  TabletSigning  $signing  A code to sign left too long, dropped.
      * @param  RefusalsForPeople  $refusals  A refusal as a person reads it.
      * @param  IdempotencyKeys  $keys  The key each name's press carries.
-     * @param  UrlGenerator  $urls  The presses' addresses, and the idle page.
+     * @param  UrlGenerator  $urls  The presses' addresses, the tablet's own page and the class's "Sign an agreement".
      * @param  Factory  $views  Blade.
      */
     public function __construct(
@@ -158,8 +162,9 @@ final readonly class ShowTabletClass
             'scanAction' => $this->urls->route('hardware.tablet.scan', ['eventId' => $eventId]),
             'searchAction' => $this->urls->route('hardware.tablet.class', ['eventId' => $eventId]),
             'matches' => $matches,
+            'agreements' => $this->urls->route('hardware.tablet.agreements', ['eventId' => $eventId]),
             'siteName' => (new OrganizationTime($api))->name(),
-        ])->render());
+        ])->render(), 200, ['Cache-Control' => ShowTablet::NOT_KEPT]);
     }
 
     /**

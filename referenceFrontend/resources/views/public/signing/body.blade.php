@@ -3,7 +3,8 @@
     and at a check-in tablet (hardware.tablet.signing), each in its own frame
     (App\Http\Controllers\Public\Signing\ShowSignatureRequest, SigningPlace). What it draws is said in
     public/signing/show.blade.php. Where $textLinks is false, as at a tablet, a link in the text is drawn
-    as its text alone.
+    as its text alone; $nameAutocomplete says how the browser may fill the name, `off` at a tablet, so a
+    device people share offers no name typed before.
 --}}
 @use('App\Http\Controllers\Public\Signing\ShowSignatureRequest')
 @use('App\Http\Controllers\Public\Signing\SignSignatureRequest')
@@ -57,7 +58,7 @@
                             <div data-testid="signingFormRefused"><x-refusal :refusal="$refusal->withoutFields([AgreementTick::FIELD, SignSignatureRequest::NAME_FIELD])" /></div>
                         @endif
                         @include('portal.shared.agreeBox', ['agreeLabel' => ShowSignatureRequest::AGREE])
-                        @include('portal.shared.field', ['field' => SignSignatureRequest::NAME_FIELD, 'name' => SignSignatureRequest::NAME_FIELD, 'label' => $part['label'], 'autocomplete' => 'name'])
+                        @include('portal.shared.field', ['field' => SignSignatureRequest::NAME_FIELD, 'name' => SignSignatureRequest::NAME_FIELD, 'label' => $part['label'], 'autocomplete' => $nameAutocomplete])
                         <button type="submit" class="btn btn-primary w-100" data-testid="signingButton">Sign</button>
                     </div>
                 </form>
