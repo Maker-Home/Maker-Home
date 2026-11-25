@@ -27,6 +27,15 @@ interface AccessCertifications
     public function askedAt(Tool|Area $place): PlaceCertifications;
 
     /**
+     * What each of some places asks for, as {@see askedAt()} answers for one, in the same reads for them
+     * all.
+     *
+     * @param  list<Tool|Area>  $places  The tools and the areas.
+     * @return list<PlaceCertifications> One for each place, in the order given.
+     */
+    public function askedAtEach(array $places): array;
+
+    /**
      * Where a person's holdings of some certifications stand on the organization's day of a moment, each
      * as the one place that works it out says. A certification the person holds no holding of that is not
      * revoked is left out.

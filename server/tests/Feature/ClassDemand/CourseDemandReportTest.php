@@ -5,8 +5,12 @@ declare(strict_types=1);
 namespace Tests\Feature\ClassDemand;
 
 use App\Enums\Catalogue\Permission;
+use App\Enums\Imports\ImportLinkType;
+use App\Enums\Integrations\PluginState;
 use App\Models\Courses\Course;
 use App\Models\Events\Event;
+use App\Models\Imports\ImportLink;
+use App\Models\Integrations\PluginRecord;
 use App\Services\ClassDemand\ClassDemand;
 use App\Services\Events\EventBook;
 use App\Services\Memberships\MembershipDays;
@@ -14,13 +18,14 @@ use App\Services\Reports\ReportDefinitions;
 use App\Support\ClassDemand\ClassDemandSettings;
 use App\Support\Reports\ReportQuery;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
 use Tests\ApiTestCase;
 
 /**
  * The report of the demand for each course over a span of days (docs/design.md REP-10, REP-1, REP-2):
  * for a course, the classes that started in the span, how many were full when they started, the median
  * hours from publishing to full, the places still waiting at the start, the offers that ran out, and the
- * requests made while no class was coming, and whether it was meeting demand at the moment the run is
+ * requests made while no class was coming, a class brought in by an import left out of the hours, and whether it was meeting demand at the moment the run is
  * for, by the demand board's rule. A canceled class and one that has not started are not counted, and the
  * report is in the catalogue for a caller who reads every event.
  */
@@ -67,6 +72,28 @@ final class CourseDemandReportTest extends ClassDemandTestCase
             'requests' => 2,
             'notMeetingDemand' => true,
         ], ApiTestCase::withoutTags(array_diff_key($row, ['course' => true])));
+    }
+
+    public function test_a_class_brought_in_by_an_import_is_left_out_of_the_hours_to_full(): void
+    {
+        $start = CarbonImmutable::now();
+        $course = $this->demandCourse();
+        $brought = $this->classIn($course, 100);
+        $made = $this->classIn($course, 102);
+        $this->travel(5)->hours();
+        $this->registrations->registered($brought, $this->member());
+        $this->travel(4)->hours();
+        $this->registrations->registered($made, $this->member());
+        DB::transaction(static function () use ($brought): void {
+            $source = new PluginRecord(['name' => 'Source'.bin2hex(random_bytes(4)), 'state' => PluginState::InUse, 'manifest_version' => '1.0.0', 'manifest_hash' => str_repeat('a', 64)]);
+            $source->save();
+            (new ImportLink(['plugin_id' => $source->id, 'type' => ImportLinkType::Event, 'source_reference' => 'e-'.bin2hex(random_bytes(5)), 'event_id' => $brought->id]))->save();
+        });
+        $this->travelTo($start->addHours(110));
+
+        $row = $this->rowOf($course, $start);
+
+        $this->assertSame([2, 2, 9], [$row['classes'], $row['fullClasses'], $row['medianHoursToFull']], 'Both count and are full; only the class made here gives its hours.');
     }
 
     public function test_whether_it_meets_demand_at_a_moment_leaves_out_a_class_published_started_or_canceled_after_it(): void

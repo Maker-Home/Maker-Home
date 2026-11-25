@@ -48,11 +48,63 @@ final readonly class AccessCertificationReader implements AccessCertifications
     #[\Override]
     public function askedAt(Tool|Area $place): PlaceCertifications
     {
-        $start = $place instanceof Tool ? ($place->area_id === null ? null : $place->area) : $place;
-        $chain = $start === null ? new AreaChain([]) : $start->chain();
-        $areas = array_reverse($chain->areas);
-        $areaKeys = array_map(static fn (Area $area): int => $area->id, $areas);
-        $toolKeys = $place instanceof Tool ? ToolCertification::query()->where('tool_id', $place->id)->pluck('certification_id')->map(static fn (mixed $key): int => (int) $key)->all() : [];
+        return $this->askedAtEach([$place])[0];
+    }
+
+    /**
+     * What each of some places asks for, in the same statements however many there are: the areas the
+     * tools are in, every area above them, what the tools list, what the areas mark as required, what is
+     * attached inside each area, and the certifications named, each read once for them all.
+     *
+     * @param  list<Tool|Area>  $places  The tools and the areas.
+     * @return list<PlaceCertifications> One for each place, in the order given.
+     */
+    #[\Override]
+    public function askedAtEach(array $places): array
+    {
+        if ($places === []) {
+            return [];
+        }
+        $toolAreaKeys = [];
+        $toolAreas = [];
+        $toolKeys = [];
+        foreach ($places as $place) {
+            if ($place instanceof Tool) {
+                $toolKeys[] = $place->id;
+                // A tool whose area was read already is not read again.
+                $loaded = $place->relationLoaded('area') ? $place->getRelation('area') : null;
+                if ($loaded instanceof Area) {
+                    $toolAreas[$loaded->id] = $loaded;
+                } elseif ($place->area_id !== null) {
+                    $toolAreaKeys[] = $place->area_id;
+                }
+            }
+        }
+        $toolAreaKeys = array_values(array_diff(array_unique($toolAreaKeys), array_keys($toolAreas)));
+        if ($toolAreaKeys !== []) {
+            foreach (Area::query()->whereIn('id', $toolAreaKeys)->get() as $area) {
+                $toolAreas[$area->id] = $area;
+            }
+        }
+        /** @var list<?Area> $starts */
+        $starts = array_map(static fn (Tool|Area $place): ?Area => $place instanceof Tool ? ($place->area_id === null ? null : ($toolAreas[$place->area_id] ?? null)) : $place, $places);
+        $present = array_values(array_filter($starts, static fn (?Area $start): bool => $start !== null));
+        $above = Area::above($present);
+        /** @var list<list<Area>> $chains */
+        $chains = array_map(static fn (?Area $start): array => $start === null ? [] : array_reverse(AreaChain::of($start, $above)->areas), $starts);
+        $areaKeys = [];
+        foreach ($chains as $areas) {
+            foreach ($areas as $area) {
+                $areaKeys[$area->id] = $area->id;
+            }
+        }
+        $areaKeys = array_values($areaKeys);
+        $listed = [];
+        if ($toolKeys !== []) {
+            foreach (ToolCertification::query()->whereIn('tool_id', $toolKeys)->orderBy('id')->get(['tool_id', 'certification_id']) as $row) {
+                $listed[$row->tool_id][] = $row->certification_id;
+            }
+        }
         $required = [];
         $inside = [];
         if ($areaKeys !== []) {
@@ -71,7 +123,10 @@ final readonly class AccessCertificationReader implements AccessCertifications
                 $inside[(int) $row->root][] = (int) $row->certification;
             }
         }
-        $wanted = $toolKeys;
+        $wanted = [];
+        foreach ($listed as $keys) {
+            array_push($wanted, ...$keys);
+        }
         foreach ($areaKeys as $key) {
             array_push($wanted, ...($required[$key] ?? []), ...(isset($required[$key]) ? [] : ($inside[$key] ?? [])));
         }
@@ -82,13 +137,17 @@ final readonly class AccessCertificationReader implements AccessCertifications
             }
         }
         $pick = static fn (array $keys): array => array_values(array_filter($certifications, static fn (Certification $certification): bool => in_array($certification->id, $keys, true)));
-        $levels = [];
-        foreach ($areas as $area) {
-            $own = $required[$area->id] ?? [];
-            $levels[] = new AreaCertifications($area, $pick($own), array_values(array_unique($inside[$area->id] ?? [])), $own === [] ? array_slice($pick($inside[$area->id] ?? []), 0, PlaceCertifications::MOST_CHOICES) : []);
+        $answer = [];
+        foreach ($places as $at => $place) {
+            $levels = [];
+            foreach ($chains[$at] as $area) {
+                $own = $required[$area->id] ?? [];
+                $levels[] = new AreaCertifications($area, $pick($own), array_values(array_unique($inside[$area->id] ?? [])), $own === [] ? array_slice($pick($inside[$area->id] ?? []), 0, PlaceCertifications::MOST_CHOICES) : []);
+            }
+            $answer[] = new PlaceCertifications($pick($place instanceof Tool ? ($listed[$place->id] ?? []) : []), $levels);
         }
 
-        return new PlaceCertifications($pick($toolKeys), $levels);
+        return $answer;
     }
 
     /**

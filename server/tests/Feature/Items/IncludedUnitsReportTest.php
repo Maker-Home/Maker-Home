@@ -8,6 +8,7 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Items\IncludedUnitType;
 use App\Models\Items\Item;
 use App\Models\Items\RecurringItem;
+use App\Models\Items\UnitRelease;
 use App\Services\Items\Items;
 use App\Services\Items\Reports\IncludedUnitsReport;
 use App\Services\Memberships\MembershipDays;
@@ -15,13 +16,15 @@ use App\Support\Items\IncludedUnitInput;
 use App\Support\Items\ItemChange;
 use App\Support\Refusal;
 use App\Support\Reports\ReportQuery;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 /**
  * The units included by plan, role and certification (docs/design.md SVC-11, REP-1, REP-2, REP-4): one
  * row for each row of an item's included units, by type and then name, each with its units and the
- * holdings held under it on the day, as they stood at that day's end; a row taken off is listed only for a
- * day something was held under it; a row with nothing held is listed with nought; it is run only with the
+ * holdings held under it on the day, as they stood at that day's end, a holding whose unit was found empty
+ * no more; a row taken off is listed only for a day something was held under it, and a row only from the
+ * day it was added; a row with nothing held is listed with nought; it is run only with the
  * permission that manages items, its rows name nobody, and its statements do not grow with its rows.
  *
  * The run's database keeps what other tests left, so each test reads the rows of its own items alone.
@@ -63,7 +66,7 @@ final class IncludedUnitsReportTest extends IncludedSourcesTestCase
         $this->assertInstanceOf(RecurringItem::class, $this->take($member, $item)->holding);
 
         $this->assertSame([['Plan', $plan->name, 1, 1]], $this->rowsFor($item, $this->dayOf(0)), 'Today.');
-        $this->assertSame([['Plan', $plan->name, 1, 0]], $this->rowsFor($item, $this->dayOf(-1)), 'The day before it was made.');
+        $this->assertSame([], $this->rowsFor($item, $this->dayOf(-1)), 'The day before it was made, the row was not there.');
         $this->onDay(21);
         $this->assertSame([['Plan', $plan->name, 1, 0]], $this->rowsFor($item, $this->dayOf(21)), 'Its term ended the day before.');
         $this->assertSame([['Plan', $plan->name, 1, 1]], $this->rowsFor($item, $this->dayOf(20)), 'A past day its term covered.');
@@ -80,7 +83,27 @@ final class IncludedUnitsReportTest extends IncludedSourcesTestCase
         $this->setRows($item, [new IncludedUnitInput(IncludedUnitType::Role, $other->public_id, 1)]);
 
         $this->assertSame(self::byName([['Role', $other->name, 1, 0], ['Role', $role->name, 1, 1]]), $this->rowsFor($item, $this->dayOf(0)), 'Taken off, it is listed while held under, by name; the row offered with nothing held shows nought.');
-        $this->assertSame([['Role', $other->name, 1, 0]], $this->rowsFor($item, $this->dayOf(-1)), 'On a day nothing was held under it, it is not listed.');
+        $this->assertSame([], $this->rowsFor($item, $this->dayOf(-1)), 'On a day nothing was held under it, it is not listed, nor the row added after that day.');
+    }
+
+    public function test_a_holding_whose_unit_was_found_empty_is_not_held_from_then_on(): void
+    {
+        $role = $this->role();
+        $item = $this->numberedItem([new IncludedUnitInput(IncludedUnitType::Role, $role->public_id, 1)]);
+        $steward = $this->member();
+        $this->holds($steward, $role);
+        $holding = $this->take($steward, $item)->holding;
+        $this->assertInstanceOf(RecurringItem::class, $holding);
+        $this->onDay(1);
+        $this->assertSame([['Role', $role->name, 1, 1]], $this->rowsFor($item, $this->dayOf(1)), 'Its term covers the day.');
+
+        // An admin confirms the unit empty only once every term of its holding has passed, so the release is
+        // written here as a row, to hold the report to the one decider's rule alone: a released holding is
+        // counted against no row.
+        DB::transaction(static fn (): bool => (new UnitRelease(['item_unit_id' => $holding->item_unit_id, 'recurring_item_id' => $holding->id, 'confirmed_at' => CarbonImmutable::now()]))->save());
+
+        $this->assertSame([['Role', $role->name, 1, 0]], $this->rowsFor($item, $this->dayOf(1)), 'Found empty, it holds nothing.');
+        $this->assertSame([['Role', $role->name, 1, 1]], $this->rowsFor($item, $this->dayOf(0)), 'A day before it was found empty, it was held.');
     }
 
     public function test_it_is_run_only_with_the_permission_that_manages_items_and_its_rows_name_nobody(): void

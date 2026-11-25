@@ -9,6 +9,7 @@ use App\Models\Ledger\CreditPayout;
 use App\Models\Ledger\CreditPayoutOrder;
 use App\Models\Ledger\Refund;
 use App\Models\PaymentReports\RefundOrder;
+use App\Services\Ledger\LedgerPeriods;
 use App\Services\Memberships\MembershipDays;
 use App\Services\PaymentReports\RefundWorker;
 use App\Services\Reports\Money\IncomeByTypeReport;
@@ -30,7 +31,8 @@ use Tests\Feature\PaymentReports\PaymentReportsTestCase;
  * the clock stopped at each moment a test needs, in a time zone behind UTC that changes its clocks: a
  * payment counts on the day it was received, a refund on the day an admin recorded, else the day the
  * payment company gave, else the day it was recorded, whole, of lines, of credit and of what nothing could
- * take, and a payout of credit on the day it was confirmed, each in its month and not the one beside. Money
+ * take, and a payout of credit on the day it was confirmed, each in its month and not the one beside; the
+ * ledger's refunds and its months give each refund the same day in each of the three cases. Money
  * of another currency is left out, the value before is the month before's, the value is the net income by
  * type gives for the same days, and a reading runs no more statements than the source states.
  *
@@ -109,6 +111,50 @@ final class PaymentsCollectedMetricTest extends PaymentReportsTestCase
         $this->assertSame($next, $this->app->make(MembershipDays::class)->dayOf($refund->created_at), 'Recorded in the next month.');
 
         $this->assertSame([1800 - 700, 0], [$this->collected($last)->value - $before[0], $this->collected($next)->value - $before[1]]);
+    }
+
+    public function test_the_ledgers_refunds_and_its_months_give_a_refund_the_same_day_in_each_case(): void
+    {
+        [$first, $last, $next] = $this->month();
+        $periods = $this->app->make(LedgerPeriods::class);
+        $before = $periods->totalsByMonth($first, $next);
+
+        // Ordered here and given back by the payment company on the last day, recorded in the next month.
+        $this->at($first.' 00:30:00');
+        $paid = $this->paid([1800], refunds: 'pending');
+        $order = $this->confirmed($paid['payment'], 700);
+        $this->work();
+        $this->at($first.' 01:00:00');
+        $payment = $this->ledgerRows->pay($this->ledgerRows->invoice(amounts: [5000]), 6000);
+        // Recorded at the last day's last moment, with no day given.
+        $this->at($last.' 23:59:59');
+        $onLast = $this->ledger()->refund(new NewRefund($payment, 'refund.'.$this->unknownId()->value, 'Credit back.', [], fromCredit: 300));
+        // Recorded at the next month's first moment: one with the last day an admin gave, one with no day.
+        $this->at($next.' 00:00:00');
+        $byHand = $this->ledger()->recordOutsideRefund($payment, $this->ledgerRows->money(400), $last, 'Cash handed back.', null, ActedBy::system());
+        $onNext = $this->ledger()->refund(new NewRefund($payment, 'refund.'.$this->unknownId()->value, 'More credit back.', [], fromCredit: 200));
+        $this->at($next.' 01:00:00');
+        $this->assertInstanceOf(RefundOrder::class, DB::transaction(fn (): RefundOrder|Refusal => $this->app->make(RefundWorker::class)->settleByHand($this->fresh($order), 'fake-re-'.$this->unknownId()->value, $last)));
+        $ordered = $this->stored(Refund::class)->where('reference', $order->public_id)->sole();
+        $this->assertInstanceOf(Refund::class, $onLast);
+        $this->assertInstanceOf(Refund::class, $byHand);
+        $this->assertInstanceOf(Refund::class, $onNext);
+
+        $days = [];
+        foreach ($periods->refunds($first, $next) as $given) {
+            $days[$given['refund']->id] = $given['day'];
+        }
+        $ours = [$ordered->id => 700, $onLast->id => 300, $byHand->id => 400, $onNext->id => 200];
+        $this->assertSame([$last, $last, $last, $next], array_map(static fn (int $id): ?string => $days[$id] ?? null, array_keys($ours)));
+        $byMonth = [];
+        foreach ($ours as $id => $amount) {
+            $month = substr($days[$id], 0, 7);
+            $byMonth[$month] = ($byMonth[$month] ?? 0) + $amount;
+        }
+        $after = $periods->totalsByMonth($first, $next);
+        foreach ([substr($first, 0, 7), substr($next, 0, 7)] as $month) {
+            $this->assertSame($byMonth[$month] ?? 0, ($after[$month][self::CURRENCY]['refunded'] ?? 0) - ($before[$month][self::CURRENCY]['refunded'] ?? 0), "The month {$month}.");
+        }
     }
 
     public function test_what_nothing_could_take_is_refunded_with_the_rest(): void

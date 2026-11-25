@@ -202,11 +202,13 @@ final readonly class LedgerPeriods
             ->leftJoin('refund_orders', 'refund_orders.public_id', '=', 'refunds.reference')
             ->whereNested(self::givenBackWithin($from, $to, $after, $until))
             ->orderBy('refunds.id')
-            ->get(['refunds.*', 'refund_orders.given_back_on as order_given_back_on']);
+            ->select('refunds.*')
+            ->selectRaw(self::refundDay('null').' as given_back_day')
+            ->get();
         $answer = [];
         foreach ($rows as $refund) {
-            $ordered = $refund->getAttribute('order_given_back_on');
-            $answer[] = ['refund' => $refund, 'day' => $refund->given_back_on ?? (is_string($ordered) ? $ordered : $this->days->dayOf($refund->created_at))];
+            $given = $refund->getAttribute('given_back_day');
+            $answer[] = ['refund' => $refund, 'day' => is_string($given) ? $given : $this->days->dayOf($refund->created_at)];
         }
         usort($answer, static fn (array $one, array $other): int => [$one['day'], $one['refund']->id] <=> [$other['day'], $other['refund']->id]);
 
@@ -244,6 +246,24 @@ final readonly class LedgerPeriods
         }
 
         return ['sales' => $sales, 'refunds' => $refunds];
+    }
+
+    /**
+     * The one rule of the day a refund went back, as an expression on `refunds` joined to `refund_orders` by
+     * its reference (D310): the day an admin recorded by hand, or else the day the payment company said for
+     * one ordered here, `Y-m-d`, or else what the caller gives for the moment it was recorded. Both
+     * {@see refunds()} and {@see totalsByMonth()} read a refund's day from it, so the two never part.
+     *
+     * @param  literal-string  $recorded  An expression of the refund's recorded moment: `null` where the day of
+     *                                    `refunds.created_at` is worked out after the read, or one that begins
+     *                                    with its month, `Y-m`, where only the month is read.
+     * @return literal-string
+     */
+    private static function refundDay(string $recorded): string
+    {
+        return "case when refunds.given_back_on is not null then to_char(refunds.given_back_on, 'YYYY-MM-DD')"
+            .' when refund_orders.given_back_on is not null then refund_orders.given_back_on'
+            ." else {$recorded} end";
     }
 
     /**
@@ -321,9 +341,7 @@ final readonly class LedgerPeriods
             ->leftJoinSub($lines, 'refunded_lines', 'refunded_lines.refund_id', '=', 'refunds.id')
             ->leftJoinSub($credits, 'refunded_credits', 'refunded_credits.refund_id', '=', 'refunds.id')
             ->whereNested(self::givenBackWithin($from, $to, $after, $until))
-            ->selectRaw("case when refunds.given_back_on is not null then to_char(refunds.given_back_on, 'YYYY-MM')"
-                .' when refund_orders.given_back_on is not null then left(refund_orders.given_back_on, 7)'
-                .' else (select bounds.month from unnest(?::timestamptz[], ?::text[]) as bounds(ends, month) where refunds.created_at < bounds.ends order by bounds.ends limit 1) end as month,'
+            ->selectRaw('left('.self::refundDay('(select bounds.month from unnest(?::timestamptz[], ?::text[]) as bounds(ends, month) where refunds.created_at < bounds.ends order by bounds.ends limit 1)').', 7) as month,'
                 .' payments.currency as currency,'
                 .' sum(refunds.unapplied_amount + coalesce(refunded_lines.amount, 0) + coalesce(refunded_credits.amount, 0)) as amount', $monthBounds)
             ->groupByRaw('1, 2')->get(), 'refunded');

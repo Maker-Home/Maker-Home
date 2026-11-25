@@ -215,9 +215,9 @@ final readonly class ToolCertifiedMembersReport implements WholeReport
         }
         $asked = [];
         $counts = [];
-        foreach ($tools as $tool) {
-            $asked[$tool->id] = $this->certifications->askedAt($tool);
-            $counts[$tool->id] = 0;
+        foreach ($this->certifications->askedAtEach($tools) as $at => $asks) {
+            $asked[$tools[$at]->id] = $asks;
+            $counts[$tools[$at]->id] = 0;
         }
         $people = Person::query()->whereNull('merged_into_person_id')->orderBy('id');
         foreach ($people->lazy(self::BATCH)->chunk(self::BATCH) as $chunk) {

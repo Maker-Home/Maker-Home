@@ -14,6 +14,7 @@ use App\Models\Certifications\Certification;
 use App\Models\Items\ItemIncludedUnit;
 use App\Models\Items\RecurringItem;
 use App\Models\Items\RecurringItemPeriod;
+use App\Models\Items\UnitRelease;
 use App\Models\Memberships\Plan;
 use App\Models\Permissions\Role;
 use App\Support\Memberships\Money;
@@ -26,8 +27,9 @@ use Illuminate\Database\Eloquent\Builder;
 
 /**
  * The units included by plan, role and certification (docs/design.md SVC-11, REP-1, REP-2, REP-4): for a
- * day, one row for each row of an item's included units, offered now or held under on the day, with how
- * many units it gives and how many holdings had a term under it covering the day, totaled. A row is about
+ * day, one row for each row of an item's included units, offered now and there by the day or held under on
+ * the day, with how many units it gives and how many holdings had a term under it covering the day and
+ * their unit not yet found empty, totaled. A row is about
  * an item and names nobody, so the report holds no personal data; it needs the permission under which an
  * item's included units are shown, so it shows nothing of a row the item's own answer would not.
  */
@@ -177,7 +179,8 @@ final readonly class IncludedUnitsReport implements ReportDefinition
     }
 
     /**
-     * One row for each row of included units offered now, or taken off and held under on the day, by
+     * One row for each row of included units offered now and there by the day's end, or held under on the
+     * day, a holding counted until its unit is found empty as the one decider counts it, by
      * item name, then plan, role and certification, then name, in at most five statements whatever the
      * number of rows: the holdings counted by row, the rows with their item, and the names of the plans,
      * the roles and the certifications they name, each once.
@@ -198,6 +201,7 @@ final readonly class IncludedUnitsReport implements ReportDefinition
             ->where('created_at', '<=', $at)
             ->whereIn('recurring_item_id', RecurringItem::query()->where('created_at', '<=', $at)
                 ->where(static fn (Builder $running): Builder => $running->whereNull('undone_at')->orWhere('undone_at', '>', $at))
+                ->whereNotIn('id', UnitRelease::query()->where('created_at', '<=', $at)->select('recurring_item_id'))
                 ->select('id'))
             ->groupBy('item_included_unit_id')->selectRaw('item_included_unit_id, count(distinct recurring_item_id) as held')->toBase()->get() as $row) {
             $held[(int) $row->item_included_unit_id] = (int) $row->held;
@@ -205,7 +209,9 @@ final readonly class IncludedUnitsReport implements ReportDefinition
         /** @var list<ItemIncludedUnit> $included */
         $included = array_values(ItemIncludedUnit::query()
             ->join('items', 'items.id', '=', 'item_included_units.item_id')
-            ->where(static fn (Builder $listed): Builder => $listed->where('item_included_units.offered', true)->orWhereIn('item_included_units.id', array_keys($held)))
+            ->where(static fn (Builder $listed): Builder => $listed
+                ->where(static fn (Builder $offered): Builder => $offered->where('item_included_units.offered', true)->where('item_included_units.created_at', '<=', $at))
+                ->orWhereIn('item_included_units.id', array_keys($held)))
             ->orderBy('items.name')->orderBy('items.id')
             ->get(['item_included_units.*', 'items.name as item_name'])->all());
         $names = $this->namesOf($included);

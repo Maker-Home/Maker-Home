@@ -48,6 +48,20 @@ final class ScriptedAccessCertifications implements AccessCertifications
     }
 
     /**
+     * What each place asks for: what the test said, for every one.
+     *
+     * @param  list<Tool|Area>  $places  The places.
+     * @return list<PlaceCertifications>
+     */
+    #[\Override]
+    public function askedAtEach(array $places): array
+    {
+        $this->questions[] = 'askedAtEach';
+
+        return array_map(fn (Tool|Area $place): PlaceCertifications => $this->asked, $places);
+    }
+
+    /**
      * Where the holdings stand: what the test said, of the certifications asked about.
      *
      * @param  Person  $person  The person.

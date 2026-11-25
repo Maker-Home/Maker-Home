@@ -23,7 +23,7 @@ use Illuminate\Database\ConnectionResolverInterface;
  * The demand for each course over a span of days (docs/design.md REP-10, REP-1, REP-2): for each course
  * with a class that started in the span, or a request made in it while no class of it was coming, how
  * many of its classes started, how many were full when they started, the median hours from publishing
- * to full, how many places were still on the waiting list at the start, how many offers from a waiting
+ * to full of those not brought in by an import (whose publishing is the import's), how many places were still on the waiting list at the start, how many offers from a waiting
  * list ran out unanswered, how many requests were made while no class was coming, and whether it was
  * meeting demand at the period's end, by the demand board's own rule ({@see ClassDemand::unmetAt()}).
  * A row is about a course and names nobody, so the report holds no personal data. It is read from what
@@ -57,7 +57,7 @@ final readonly class CourseDemandReport implements ReportDefinition
             LEFT JOIN LATERAL (
                 SELECT count(*) AS classes,
                     count(*) FILTER (WHERE filled.is_full) AS full_classes,
-                    round(percentile_cont(0.5) WITHIN GROUP (ORDER BY extract(epoch FROM filled.filled_at - filled.published_at) / 3600) FILTER (WHERE filled.is_full)) AS median_hours,
+                    round(percentile_cont(0.5) WITHIN GROUP (ORDER BY extract(epoch FROM filled.filled_at - filled.published_at) / 3600) FILTER (WHERE filled.is_full AND NOT filled.imported)) AS median_hours,
                     sum(filled.waiting) AS waiting,
                     sum(filled.missed) AS missed
                 FROM (
@@ -76,7 +76,8 @@ final readonly class CourseDemandReport implements ReportDefinition
                                 WHERE place.event_id = class_starts.id AND place.created_at <= class_starts.first_start AND (place.ended_at IS NULL OR place.ended_at > class_starts.first_start)) AS waiting,
                             (SELECT coalesce(sum(place.offers_missed), 0) FROM event_waitlist_entries place WHERE place.event_id = class_starts.id) AS missed
                         FROM (
-                            SELECT events.id, events.published_at, min(event_meetings.starts_at) AS first_start
+                            SELECT events.id, events.published_at, min(event_meetings.starts_at) AS first_start,
+                                EXISTS (SELECT 1 FROM import_links brought WHERE brought.event_id = events.id AND brought.type = 'event') AS imported
                             FROM events JOIN event_meetings ON event_meetings.event_id = events.id
                             WHERE events.course_id = courses.id AND events.published_at IS NOT NULL AND events.published_at <= ?
                             AND (events.canceled_at IS NULL OR events.canceled_at > ?) AND NOT events.private
@@ -142,7 +143,7 @@ final readonly class CourseDemandReport implements ReportDefinition
             new ReportNumber('Course', 'The course, named as it is now.'),
             new ReportNumber('Classes', 'Its classes published, not private and not canceled by the end of the period, whose first meeting started in it.'),
             new ReportNumber('Full', 'Of those classes, how many had every seat taken when they started: the registrations made by then and not canceled by then, each with its guests, as many as the course\'s seats are now. A course with no limit on seats is never full.'),
-            new ReportNumber('Median hours to full', 'Of the full classes, the middle of the hours from publishing to the registration that took the last seat, rounded to the hour. Empty where none was full.'),
+            new ReportNumber('Median hours to full', 'Of the full classes, the middle of the hours from publishing to the registration that took the last seat, rounded to the hour. A class brought in by an import is left out, since it was published when it was brought in. Empty where none was full.'),
             new ReportNumber('Waiting at start', 'Of those classes, the places joined on a waiting list by the start of the first meeting and not ended by then.'),
             new ReportNumber('Offers ran out', 'Of those classes, the offers from a waiting list that ran out without an answer.'),
             new ReportNumber('Interested', 'The people who became interested in the course in the period, at a moment when no class of it was coming: published, not private, not canceled and not started.'),
