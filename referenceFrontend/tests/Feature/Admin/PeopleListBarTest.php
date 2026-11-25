@@ -512,7 +512,7 @@ final class PeopleListBarTest extends AdminTestCase
             'nonmemberPrice' => ['amount' => 3500, 'currency' => 'USD'], 'materialsFee' => null, 'lengthSeconds' => 7200, 'seats' => 6,
             'categories' => [], 'whoCanCome' => ['audience' => 'everyone', 'ageLines' => [['fromAge' => 0, 'untilAge' => null, 'line' => 'alone']]], 'agreementsAsked' => true,
             'access' => ['areas' => [], 'tools' => [], 'startsBeforeSeconds' => 900, 'endsAfterSeconds' => 900, 'instructorFirstAtOutsideDoors' => true, 'unlockAreas' => []],
-            'grantedCertifications' => [], 'refreshedCertifications' => [], 'requiredCertifications' => [], 'instructorCertification' => null, 'rosterType' => 'standard', 'rosterTypeDeclared' => true, 'rosterScope' => 'notCompleted', 'instructorEditableFields' => [], 'documents' => [], 'needsMoreInstructors' => false,
+            'grantedCertifications' => [], 'refreshedCertifications' => [], 'requiredCertifications' => [], 'instructorCertification' => null, 'rosterType' => 'standard', 'rosterTypeDeclared' => true, 'rosterScope' => 'notCompleted', 'instructorEditableFields' => [], 'documents' => [], 'needsMoreInstructors' => false, 'lastClass' => null,
             'nextClass' => null, 'yours' => null, 'retiredAt' => null, 'createdAt' => self::at('-30 days'), 'updatedAt' => self::at('-30 days'),
         ];
     }

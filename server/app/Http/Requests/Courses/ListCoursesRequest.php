@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests\Courses;
 
 use App\Enums\Catalogue\Permission;
+use App\Enums\Courses\CourseSort;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\Events\EventFields;
 use App\Http\Requests\PagedRequest;
@@ -12,12 +13,14 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\Filter;
 use App\Support\Contract\QueryBoolean;
 use App\Support\Contract\ShownWith;
+use Illuminate\Validation\Rule;
 
 /**
  * The input of listing the courses (docs/design.md EVT-17, EVT-18, REP-10, EVT-41, CERT-11, ADM-1): words
  * to search for in the name; only those with a class coming, or only those with none; only those that need a teacher, or not; only those not
  * meeting demand, or not; only those that need more instructors, or not; only those a person is on the
- * list of instructors of; a page at a time. The two filters on demand are taken only from a caller who
+ * list of instructors of; in the order asked, by name or by the last class, by name where none is sent;
+ * a page at a time. The two filters on demand are taken only from a caller who
  * reads the demand for every course, and a person other than the caller's own only from one who sees the
  * instructors of every course.
  */
@@ -27,6 +30,7 @@ use App\Support\Contract\ShownWith;
 #[Describes('`true` for only the courses not meeting demand, `false` for only those that are. Left out for both. Taken only from a caller who reads the demand for every course.', field: 'notMeetingDemand')]
 #[Describes('`true` for only the courses that need more instructors, `false` for only those that do not. Left out for both.', field: 'needsMoreInstructors')]
 #[Describes('Only the courses this person is on the list of instructors of. The caller\'s own person is taken from anyone; another person only from a caller who sees the instructors of every course.', field: 'instructorId')]
+#[Describes('The field to sort on: `name`, or `lastClass`, when its last class started. A leading minus sorts from last to first. A course never offered stands as the oldest. By name where left out.', field: 'sort')]
 #[Filter('search', reads: 'name')]
 #[Filter('scheduled', reads: 'nextClass')]
 #[Filter('needsTeacher', reads: 'demand')]
@@ -52,6 +56,7 @@ final class ListCoursesRequest extends ApiRequest
             'notMeetingDemand' => ['sometimes', new QueryBoolean],
             'needsMoreInstructors' => ['sometimes', new QueryBoolean],
             'instructorId' => ['sometimes', 'string', EventFields::ID_PATTERN],
+            'sort' => ['sometimes', Rule::enum(CourseSort::class)],
             ...$this->pageRules(),
         ];
     }
@@ -109,6 +114,16 @@ final class ListCoursesRequest extends ApiRequest
         $id = $this->validated('instructorId');
 
         return is_string($id) ? $id : null;
+    }
+
+    /**
+     * The order asked for; by name where none is sent.
+     */
+    public function sort(): CourseSort
+    {
+        $sort = $this->validated('sort');
+
+        return is_string($sort) ? CourseSort::from($sort) : CourseSort::Name;
     }
 
     /**

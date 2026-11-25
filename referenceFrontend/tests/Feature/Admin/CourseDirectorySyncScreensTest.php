@@ -308,7 +308,7 @@ final class CourseDirectorySyncScreensTest extends AdminScreenTestCase
             'agreementsAsked' => false, 'rosterType' => 'standard', 'rosterTypeDeclared' => true, 'rosterScope' => 'registered', 'instructorEditableFields' => [], 'documents' => [],
             'access' => ['areas' => [], 'tools' => [], 'startsBeforeSeconds' => 900, 'endsAfterSeconds' => 900, 'instructorFirstAtOutsideDoors' => true, 'unlockAreas' => []],
             'grantedCertifications' => [], 'refreshedCertifications' => [], 'requiredCertifications' => [], 'instructorCertification' => null,
-            'needsMoreInstructors' => false, 'nextClass' => null, 'yours' => null, 'retiredAt' => null, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT,
+            'needsMoreInstructors' => false, 'lastClass' => null, 'nextClass' => null, 'yours' => null, 'retiredAt' => null, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT,
         ];
     }
 

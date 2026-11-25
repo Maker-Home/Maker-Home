@@ -64,9 +64,19 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
     {
         return [
             'total' => 7, 'requestCount' => 5, 'expiringCount' => 3, 'weekdays' => ['monday' => 5], 'timesOfDay' => ['evening' => 5], 'waitlistCount' => 4,
-            'recentClassCount' => 3, 'recentClassesWaiting' => 2, 'lastTaughtAt' => self::at('-40 days'), 'openOfferCount' => 1,
+            'recentClassCount' => 3, 'recentClassesWaiting' => 2, 'openOfferCount' => 1,
             'needsTeacher' => true, 'notMeetingDemand' => true, ...$fields,
         ];
+    }
+
+    /**
+     * The course's last class, which started forty days ago.
+     *
+     * @return array<string, mixed>
+     */
+    private static function lastClass(): array
+    {
+        return ['id' => 'EventEventEventEvent40', 'etag' => '"r0000000000000000000000000000ff40"', 'title' => 'Sample course', 'startsAt' => self::at('-40 days')];
     }
 
     /**
@@ -158,9 +168,9 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
         $this->holding(...self::EVERY);
         $next = ['id' => self::EVENT, 'etag' => '"r5c141daad4a4c378e807588fe13f9e92"', 'title' => 'Safety class one', 'startsAt' => self::at('+2 days')];
         $this->api->answer('GET', '/api/v1/courses', 200, A::list([
-            ['etag' => '"rfc998e1e5d19dd79ae6da556e9002fa8"', ...self::course(self::COURSE, 'Sample course'), 'demand' => self::demand(['weekdays' => ['monday' => 1, 'saturday' => 4, 'sunday' => 3]]), 'nextClass' => $next],
+            ['etag' => '"rfc998e1e5d19dd79ae6da556e9002fa8"', ...self::course(self::COURSE, 'Sample course'), 'demand' => self::demand(['weekdays' => ['monday' => 1, 'saturday' => 4, 'sunday' => 3]]), 'lastClass' => self::lastClass(), 'nextClass' => $next],
             ['etag' => '"r832e36e3437ba910fa9ab2a0b25c6f7f"', ...self::course('CourseCourseCourseCo02', 'Quiet course'), 'needsMoreInstructors' => true,
-                'demand' => self::demand(['requestCount' => 0, 'weekdays' => ['monday' => 0], 'timesOfDay' => ['evening' => 0], 'recentClassCount' => 0, 'lastTaughtAt' => null, 'needsTeacher' => false, 'notMeetingDemand' => false])],
+                'demand' => self::demand(['requestCount' => 0, 'weekdays' => ['monday' => 0], 'timesOfDay' => ['evening' => 0], 'recentClassCount' => 0, 'needsTeacher' => false, 'notMeetingDemand' => false])],
             ['etag' => '"r832e36e3437ba910fa9ab2a0b25c6f03"', ...self::course('CourseCourseCourseCo03', 'Open course'),
                 'demand' => self::demand(['requestCount' => 2, 'weekdays' => array_fill_keys(['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'], 2), 'timesOfDay' => ['morning' => 2, 'afternoon' => 2, 'evening' => 2], 'needsTeacher' => false, 'notMeetingDemand' => false])],
         ]));
@@ -881,7 +891,7 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
     public function test_a_courses_page_shows_its_demand_and_its_interested_fact_leads_to_its_people(): void
     {
         $this->holding(PermissionKey::EventsCourseView, PermissionKey::EventsCourseMineView, PermissionKey::EventsDemandView, PermissionKey::EventsDemandMineView, PermissionKey::EventsClassRequestView, PermissionKey::EventsClassRequestMineView);
-        $this->api->answer('GET', '/api/v1/courses/'.self::COURSE, 200, ['etag' => '"rfc998e1e5d19dd79ae6da556e9002fa8"', ...self::course(self::COURSE, 'Sample course'), 'demand' => self::demand(['openOfferCount' => 2])]);
+        $this->api->answer('GET', '/api/v1/courses/'.self::COURSE, 200, ['etag' => '"rfc998e1e5d19dd79ae6da556e9002fa8"', ...self::course(self::COURSE, 'Sample course'), 'demand' => self::demand(['openOfferCount' => 2]), 'lastClass' => self::lastClass()]);
 
         $page = $this->get('/admin/courses/'.self::COURSE);
 

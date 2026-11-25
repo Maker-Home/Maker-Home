@@ -49,7 +49,7 @@ final class CourseAnswers
             'refreshedCertifications' => [],
             'requiredCertifications' => [],
             'instructorCertification' => null,
-            'needsMoreInstructors' => false,
+            'needsMoreInstructors' => false, 'lastClass' => null,
             'nextClass' => null,
             'yours' => null,
             'retiredAt' => null,

@@ -33,8 +33,10 @@ use App\Support\PublicId;
  * who reads it as one who can come to it is given every one it grants and requires, as a class of it
  * names them to anyone, and those it refreshes that they may see. Its instructors are the people who hold the certification
  * it names for its teachers (CERT-11), and it needs more of them while few are active (EVT-41), which
- * every reader is given. A course is read by the admins who hold the permission for every
- * course, and by the people who can come to it (EVT-17), who are given its next class and what it is to
+ * every reader is given. How many instructors it has is given to a caller who reads the instructors of
+ * every course, counting those on its list whom that caller may be shown by name, so it tells of nobody
+ * hidden. A course is read by the admins who hold the permission for every
+ * course, and by the people who can come to it (EVT-17), who are given its last class, its next class and what it is to
  * them, and not what a class's registrations open or the certification its instructors hold, which an
  * admin who manages every course is given too. Its demand, in numbers, is given to an admin who reads
  * the demand for every course and to a person who teaches it (EVT-20, REP-10). How the instructors of its
@@ -43,7 +45,7 @@ use App\Support\PublicId;
  * it: a key that is not declared is kept as stored, and its classes use the standard roster. Its roster
  * scope, whom those instructors see, is given to every reader too. The permission of a field
  * shown with one is asked of the course itself, which the answers name only to a caller who reads every
- * course, the demand for every course or the pay of instructors, or who is on its list of instructors,
+ * course, the demand for every course, the instructors of every course or the pay of instructors, or who is on its list of instructors,
  * so for anyone else such a field is left out without asking. Its picture, which every class of it shows
  * as its own, is given to every reader, and left out where it has none. The documents it carries, such as a
  * handout of its classes, are given in its order, those the caller may read, and every one to whoever manages
@@ -79,6 +81,8 @@ final readonly class Course implements ShownForRecord
      * @param  list<CertificationSummary>  $requiredCertifications  The certifications a person must hold, current or due for renewal, before registering for a class of it, by name.
      * @param  ?CertificationSummary  $instructorCertification  The certification its instructors hold, made with its first instructor; null until then (CERT-11); given only to a caller who holds the permission to read or to manage every course.
      * @param  bool  $needsMoreInstructors  Whether it needs more instructors: it is not retired, and the people active for it number the setting `needsMoreInstructorsThreshold` or fewer (EVT-41).
+     * @param  ?int  $instructorCount  How many people are on its list of instructors whom the caller may be shown by name, as listCourseInstructors gives them, active or not; given only to a caller who holds the permission to read the instructors of every course (CERT-11).
+     * @param  ?ClassSummary  $lastClass  Its last class: a published class of it, not canceled and not private, whose first meeting has started, the one that started last; null where none has.
      * @param  ?ClassSummary  $nextClass  Its next class: a published class of it, not canceled and not private, whose first meeting has not started, the one that starts first; null where none is.
      * @param  ?CourseYours  $yours  What it is to the caller's own person; null for a caller with no person.
      * @param  ?CourseDemand  $demand  The demand for it, in numbers; given only to a caller who holds the permission to read the demand for every course, or who teaches it.
@@ -114,6 +118,8 @@ final readonly class Course implements ShownForRecord
         public array $requiredCertifications,
         #[ShownWith(Permission::EventsCourseView, Permission::EventsCourseEdit)] public ?CertificationSummary $instructorCertification,
         #[Derived] public bool $needsMoreInstructors,
+        #[ShownWith(Permission::EventsCourseInstructorView)] #[Derived] public ?int $instructorCount,
+        #[Derived] public ?ClassSummary $lastClass,
         #[Derived] public ?ClassSummary $nextClass,
         #[Derived] public ?CourseYours $yours,
         #[ShownWith(Permission::EventsDemandView, Permission::EventsDemandMineView)] #[Derived] public ?CourseDemand $demand,

@@ -21,11 +21,13 @@ use App\Http\Resources\Pricing\LineTypeTaxClass;
 use App\Models\Courses\Course;
 use App\Services\ClassDemand\ClassDemand;
 use App\Services\ClassRequests\CourseAsks;
+use App\Services\ClassRequests\LastClasses;
 use App\Services\ClassRequests\NextClasses;
 use App\Services\Documents\AttachedDocumentAnswers;
 use App\Services\EventGround\AgeLineCheck;
 use App\Services\EventGround\EventAccessPlaces;
 use App\Services\InstructorPay\PayArrangementReader;
+use App\Services\People\PersonViews;
 use App\Support\Api\Caller;
 use App\Support\Api\TokenChoice;
 use App\Support\EventGround\EventAccess;
@@ -40,8 +42,10 @@ use App\Support\Memberships\Money as MoneyValue;
  * neither the permission to read nor to manage every course reads it as one who can come to it, and is
  * given what it grants and requires as a class of it names them to anyone (CERT-3, CERT-5). A page is read
  * together, one query for its lines, one for the fields each lets its instructors set, one for its categories, four for the places its classes open, two for
- * its certifications and two more for such a reader, two for its next classes and a few for the caller's
- * requests, however many courses it holds. The demand for each is worked out in one statement more, and
+ * its certifications and two more for such a reader, two for its next classes, one for its last classes and a few for the caller's
+ * requests, however many courses it holds. How many instructors each has is read only for a caller who
+ * reads the instructors of every course: one statement for the holders of every course's certification
+ * for its teachers, and the check of whose names the caller may see, asked once for them all (CERT-11). The demand for each is worked out in one statement more, and
  * only for the courses the caller may be given it of: every one, to a caller who reads the demand for
  * every course, and those they teach to anyone else, which are read in one statement (EVT-20). How the
  * instructors of each are paid is read in one statement more (INS-3). Whether each needs more instructors
@@ -61,6 +65,7 @@ final readonly class CourseAnswers
      * @param  EventAccessPlaces  $places  What each course's classes' registrations open, each place by its summary.
      * @param  CourseCertifications  $certifications  What each grants, refreshes and requires, and the certification it names for its teachers.
      * @param  NextClasses  $next  Each one's next class.
+     * @param  LastClasses  $last  Each one's last class.
      * @param  CourseAsks  $asks  What each is to the caller's own person.
      * @param  PermissionAnswer  $permissions  Whether the caller reads or manages every course, or reads the demand for every one.
      * @param  ClassDemand  $demand  The demand for each.
@@ -73,6 +78,8 @@ final readonly class CourseAnswers
      * @param  CoursePictures  $pictures  Each one's picture.
      * @param  CourseEditableFields  $editable  The fields each lets its instructors set.
      * @param  AttachedDocumentAnswers  $documents  The documents each carries.
+     * @param  CourseInstructors  $courseInstructors  How many instructors each has.
+     * @param  PersonViews  $views  Whose names the caller may see.
      */
     public function __construct(
         private Courses $courses,
@@ -81,6 +88,7 @@ final readonly class CourseAnswers
         private EventAccessPlaces $places,
         private CourseCertifications $certifications,
         private NextClasses $next,
+        private LastClasses $last,
         private CourseAsks $asks,
         private PermissionAnswer $permissions,
         private ClassDemand $demand,
@@ -93,6 +101,8 @@ final readonly class CourseAnswers
         private CoursePictures $pictures,
         private CourseEditableFields $editable,
         private AttachedDocumentAnswers $documents,
+        private CourseInstructors $courseInstructors,
+        private PersonViews $views,
     ) {}
 
     /**
@@ -116,6 +126,10 @@ final readonly class CourseAnswers
         $stored = $this->courses->accessOf($courses);
         $access = $this->places->answers(array_map(static fn (Course $course): EventAccess => $stored[$course->id], $courses));
         $next = $this->next->of($courses);
+        $last = $this->last->of($courses);
+        // How many instructors each has counts only the people the caller may be shown by name, as the list of them does (CERT-11).
+        $instructorsShown = $this->permissions->holdsForEveryRecord($caller, Permission::EventsCourseInstructorView) === true;
+        $instructorCounts = $instructorsShown ? $this->courseInstructors->countsOf($courses, fn (array $people): array => $this->views->nameable($people, $caller)) : [];
         $needsMore = $this->needs->of($courses);
         $yours = $this->asks->of($courses, $caller, $next, $this->instructing($courses, $caller));
         $taught = $this->demandShownFor($caller);
@@ -166,6 +180,8 @@ final readonly class CourseAnswers
                 array_map(CertificationSummary::of(...), $toAnyone === null ? $certifications[$course->id]['required'] : $toAnyone[1][$course->id] ?? []),
                 $certifications[$course->id]['teachers'] === null ? null : CertificationSummary::of($certifications[$course->id]['teachers']),
                 $needsMore[$course->id] ?? false,
+                $instructorCounts[$course->id] ?? null,
+                $last[$course->id] ?? null,
                 $next[$course->id] ?? null,
                 $yours[$course->id] ?? null,
                 $demand[$course->id] ?? null,
@@ -175,7 +191,7 @@ final readonly class CourseAnswers
                 $course->updated_at,
                 isset($pictures[$course->id]) ? CoursePicture::of(...$pictures[$course->id]) : null,
                 $documents[$course->id] ?? [],
-                $everyCourse || $taught === null || $paysShown || $taxShown || in_array($course->id, $taught, true) ? $course : null,
+                $everyCourse || $taught === null || $paysShown || $taxShown || $instructorsShown || in_array($course->id, $taught, true) ? $course : null,
                 taxClasses: LineTypeTaxClass::setApart($course->seat_tax_class_key, $course->materials_fee_tax_class_key),
             );
         }

@@ -203,16 +203,18 @@ final class ClassDemandNumbersTest extends ClassDemandTestCase
 
     /**
      * Of a course's last classes, how many are looked at, how many began with a place waiting, when the
-     * last began, and whether it is not meeting demand.
+     * last began as the course's last class says, and whether it is not meeting demand.
      *
      * @param  Course  $course  The course.
      * @return array{0: mixed, 1: mixed, 2: mixed, 3: mixed}
      */
     private function recentOf(Course $course): array
     {
-        $demand = $this->demandOf($course);
+        $read = (array) $this->callOperation('GET', '/api/v1/courses/'.$course->public_id, headers: $this->demandAdmin())->assertStatus(200)->json();
+        $demand = (array) $read['demand'];
+        $last = $read['lastClass'];
 
-        return [$demand['recentClassCount'], $demand['recentClassesWaiting'], $demand['lastTaughtAt'], $demand['notMeetingDemand']];
+        return [$demand['recentClassCount'], $demand['recentClassesWaiting'], is_array($last) ? $last['startsAt'] : null, $demand['notMeetingDemand']];
     }
 
     /**

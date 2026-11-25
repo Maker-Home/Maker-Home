@@ -36,6 +36,8 @@ final readonly class Course
      * @param  list<CertificationSummary>  $requiredCertifications  The certifications a person must hold, current or due for renewal, before registering for a class of it, by name.
      * @param  CertificationSummary|null  $instructorCertification  The certification its instructors hold, made with its first instructor; null until then (CERT-11); given only to a caller who holds the permission to read or to manage every course.
      * @param  bool  $needsMoreInstructors  Whether it needs more instructors: it is not retired, and the people active for it number the setting `needsMoreInstructorsThreshold` or fewer (EVT-41).
+     * @param  int|null  $instructorCount  How many people are on its list of instructors whom the caller may be shown by name, as listCourseInstructors gives them, active or not; given only to a caller who holds the permission to read the instructors of every course (CERT-11).
+     * @param  ClassSummary|null  $lastClass  Its last class: a published class of it, not canceled and not private, whose first meeting has started, the one that started last; null where none has.
      * @param  ClassSummary|null  $nextClass  Its next class: a published class of it, not canceled and not private, whose first meeting has not started, the one that starts first; null where none is.
      * @param  CourseYours|null  $yours  What it is to the caller's own person; null for a caller with no person.
      * @param  CourseDemand|null  $demand  The demand for it, in numbers; given only to a caller who holds the permission to read the demand for every course, or who teaches it.
@@ -70,6 +72,8 @@ final readonly class Course
         public array $requiredCertifications,
         public ?CertificationSummary $instructorCertification,
         public bool $needsMoreInstructors,
+        public ?int $instructorCount,
+        public ?ClassSummary $lastClass,
         public ?ClassSummary $nextClass,
         public ?CourseYours $yours,
         public ?CourseDemand $demand,
@@ -114,6 +118,8 @@ final readonly class Course
             requiredCertifications: array_map(static fn (mixed $item): CertificationSummary => CertificationSummary::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'requiredCertifications'))),
             instructorCertification: ($data['instructorCertification'] ?? null) === null ? null : CertificationSummary::fromArray(Decode::asObject($data['instructorCertification'] ?? null)),
             needsMoreInstructors: Decode::asBool(Decode::field($data, 'needsMoreInstructors')),
+            instructorCount: ($data['instructorCount'] ?? null) === null ? null : Decode::asInt($data['instructorCount'] ?? null),
+            lastClass: (Decode::field($data, 'lastClass')) === null ? null : ClassSummary::fromArray(Decode::asObject(Decode::field($data, 'lastClass'))),
             nextClass: (Decode::field($data, 'nextClass')) === null ? null : ClassSummary::fromArray(Decode::asObject(Decode::field($data, 'nextClass'))),
             yours: (Decode::field($data, 'yours')) === null ? null : CourseYours::fromArray(Decode::asObject(Decode::field($data, 'yours'))),
             demand: ($data['demand'] ?? null) === null ? null : CourseDemand::fromArray(Decode::asObject($data['demand'] ?? null)),
@@ -157,6 +163,8 @@ final readonly class Course
         $fields['requiredCertifications'] = array_map(static fn (CertificationSummary $item): array => $item->toArray(), $this->requiredCertifications);
         $fields['instructorCertification'] = $this->instructorCertification === null ? null : $this->instructorCertification->toArray();
         $fields['needsMoreInstructors'] = $this->needsMoreInstructors;
+        $fields['instructorCount'] = $this->instructorCount;
+        $fields['lastClass'] = $this->lastClass === null ? null : $this->lastClass->toArray();
         $fields['nextClass'] = $this->nextClass === null ? null : $this->nextClass->toArray();
         $fields['yours'] = $this->yours === null ? null : $this->yours->toArray();
         $fields['demand'] = $this->demand === null ? null : $this->demand->toArray();

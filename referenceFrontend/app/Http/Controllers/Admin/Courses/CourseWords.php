@@ -14,10 +14,14 @@ use App\Support\Admin\Words;
  * the course does not set reads "Not set", which is never the same as zero: a price of zero reads "Free".
  * A materials fee not set, or of zero, reads "None", and seats not set "No limit". An age band is said from the ages readCourse answers for it, and its line
  * as a plain answer to whether a person of that band may attend; a line a newer server sends that this
- * frontend does not know reads as its own words.
+ * frontend does not know reads as its own words. The list of courses writes the day a class starts, and
+ * draws a count of instructors of one or none in the warning tone (CERT-11).
  */
 final class CourseWords
 {
+    /** How the list of courses writes the day a class starts. */
+    private const string DAY_SHOWN = 'j M Y';
+
     /** What a price or a duration the course does not set reads. */
     public const string NOT_SET = 'Not set';
 
@@ -82,6 +86,27 @@ final class CourseWords
     public static function seats(?int $seats): string
     {
         return $seats === null ? 'No limit' : (string) $seats;
+    }
+
+    /**
+     * The day a class starts where the organization is, as the list of courses shows it: the day of the month, the month in short and the year.
+     *
+     * @param  \DateTimeInterface  $startsAt  When it starts, as the API gave it.
+     * @param  \DateTimeZone  $zone  The organization's time zone.
+     */
+    public static function day(\DateTimeInterface $startsAt, \DateTimeZone $zone): string
+    {
+        return \DateTimeImmutable::createFromInterface($startsAt)->setTimezone($zone)->format(self::DAY_SHOWN);
+    }
+
+    /**
+     * Whether a course's count of instructors is drawn in the warning tone: at one or none.
+     *
+     * @param  int  $count  How many instructors it has.
+     */
+    public static function fewInstructors(int $count): bool
+    {
+        return $count <= 1;
     }
 
     /**

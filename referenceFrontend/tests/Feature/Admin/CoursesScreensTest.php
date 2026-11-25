@@ -14,6 +14,7 @@ use App\Support\Admin\AdminMenuEntry;
 use App\Support\Admin\AdminMenuGroup;
 use App\Support\Kit\NoPermission;
 use App\Support\SignIn\TokenGrant;
+use Carbon\CarbonImmutable;
 use Tests\Feature\Admin\Events\EventsScreenTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
@@ -75,7 +76,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
             'refreshedCertifications' => [],
             'requiredCertifications' => [],
             'instructorCertification' => null,
-            'needsMoreInstructors' => false,
+            'needsMoreInstructors' => false, 'lastClass' => null,
             'nextClass' => null,
             'yours' => null,
             'retiredAt' => null,
@@ -478,6 +479,45 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $page->assertSee('href="http://localhost/admin/courses/new" data-mh-modal data-mh-page data-testid="newCourse">New course</a>', false);
         $page->assertSee('href="http://localhost/admin/courses?cursor=coursesNext"', false);
         $page->assertDontSee('minor units')->assertDontSee('notAtAll');
+    }
+
+    public function test_the_list_shows_when_each_was_last_offered_its_next_class_and_its_instructors_in_the_warning_tone_at_one_or_none(): void
+    {
+        $this->signInHolding([self::VIEW, 'events.courseInstructor.view', 'events.event.view']);
+        $last = CarbonImmutable::now('UTC')->subDays(40)->setTime(12, 0);
+        $next = CarbonImmutable::now('UTC')->addDays(9)->setTime(12, 0);
+        $class = static fn (string $word, CarbonImmutable $at): array => ['id' => A::id($word), 'etag' => '"r0000000000000000000000000000c1a5"', 'title' => 'Make and take class', 'startsAt' => $at->format('Y-m-d\TH:i:s\Z')];
+        $this->api->answer('GET', '/api/v1/courses', 200, A::list([
+            self::course('members', ['instructorCount' => 0]),
+            ['etag' => '"r71f5fae0e14f14ec0b69fbd0a635ee2e"', ...self::twoPrices('one'), 'instructorCount' => 1, 'lastClass' => $class('last', $last), 'nextClass' => $class('next', $next)],
+            ['etag' => '"r3db048a626795ff6b24aecf2e593449a"', ...self::twoPrices('two'), 'name' => 'Laser cutting', 'instructorCount' => 2],
+        ]));
+
+        $page = self::squeezed((string) $this->get('/admin/courses')->assertOk()->getContent());
+
+        $this->assertMatchesRegularExpression('#'.implode('.*', array_map(static fn (string $part): string => preg_quote($part, '#'), ['<th scope="col">Name</th>', '<th scope="col">Last offered</th>', '<th scope="col">Next class</th>', '<th scope="col">Instructors</th>', '<th scope="col">A member&#039;s price</th>'])).'#s', $page);
+        $this->assertStringContainsString('<td data-testid="lastOffered" data-label="Last offered"><span class="text-secondary">Never</span></td>', $page);
+        $this->assertStringContainsString('<td data-testid="nextClass" data-label="Next class"><span class="text-secondary">None scheduled</span></td>', $page);
+        $this->assertStringContainsString('<a href="http://localhost/admin/events/'.A::id('last').'">'.$last->format('j M Y').'</a>', $page);
+        $this->assertStringContainsString('<a href="http://localhost/admin/events/'.A::id('next').'">'.$next->format('j M Y').'</a>', $page);
+        $this->assertStringContainsString('<td data-testid="instructorCount" data-label="Instructors"><span class="badge bg-warning-lt" title="One instructor or none">0</span></td>', $page);
+        $this->assertStringContainsString('<td data-testid="instructorCount" data-label="Instructors"><span class="badge bg-warning-lt" title="One instructor or none">1</span></td>', $page);
+        $this->assertStringContainsString('<td data-testid="instructorCount" data-label="Instructors">2</td>', $page);
+    }
+
+    public function test_the_list_draws_no_instructors_column_where_the_api_gives_no_count_and_no_link_to_a_class_the_person_may_not_open(): void
+    {
+        $this->signInHolding([self::VIEW]);
+        $last = CarbonImmutable::now('UTC')->subDays(40)->setTime(12, 0);
+        $this->api->answer('GET', '/api/v1/courses', 200, A::list([
+            ['etag' => '"red0d4bb842c9e194e3cb73ce03e253ed"', ...self::course('members'), 'lastClass' => ['id' => A::id('last'), 'etag' => '"r0000000000000000000000000000c1a5"', 'title' => 'Safety class one', 'startsAt' => $last->format('Y-m-d\TH:i:s\Z')]],
+        ]));
+
+        $page = self::squeezed((string) $this->get('/admin/courses')->assertOk()->getContent());
+
+        $this->assertStringNotContainsString('Instructors</th>', $page);
+        $this->assertStringNotContainsString('data-testid="instructorCount"', $page);
+        $this->assertStringContainsString('<td data-testid="lastOffered" data-label="Last offered">'.$last->format('j M Y').'</td>', $page);
     }
 
     public function test_a_person_who_may_only_see_courses_is_offered_no_way_to_change_one(): void
@@ -1145,5 +1185,15 @@ final class CoursesScreensTest extends AdminScreenTestCase
         self::assertIsInt($end, 'The page draws '.$until.' after '.$from.'.');
 
         return substr($html, $start, $end - $start);
+    }
+
+    /**
+     * A page's HTML with the white space between its tags and their text taken out.
+     *
+     * @param  string  $html  The page.
+     */
+    private static function squeezed(string $html): string
+    {
+        return (string) preg_replace(['/>\s+/', '/\s+</'], ['>', '<'], $html);
     }
 }

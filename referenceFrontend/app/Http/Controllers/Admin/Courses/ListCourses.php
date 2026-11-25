@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Courses;
 
+use App\ApiClient\Course;
 use App\ApiClient\Refusal;
+use App\Http\Controllers\Admin\ClassDemand\ClassDemandLinks;
 use App\Services\Admin\AdminAnswers;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\Lists\ListBars;
@@ -17,9 +19,10 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/courses`: the courses not retired, by name (docs/design.md EVT-1, ADM-1, listCourses),
- * paged by the API's cursor, each with the defaults it gives its classes, and the way to make one for a
- * person who may call `createCourse`. Over the list stands the list's bar ({@see ListBars}), drawn from what
+ * `GET /admin/courses`: the courses not retired, by name or by when each was last offered (docs/design.md
+ * EVT-1, ADM-1, listCourses), paged by the API's cursor, each with its last and next class, each a link to
+ * the class's page where the person may open it, how many instructors it has where the API gives that,
+ * and the defaults it gives its classes, and the way to make one for a person who may call `createCourse`. Over the list stands the list's bar ({@see ListBars}), drawn from what
  * the list declares ({@see CourseList}): its address is read by the list's reader, which keeps what the
  * operation allows, and an address it had to mend is answered with a redirect to the address as mended.
  * Its Views holds the saved views of the report `courseList`, and the open one is kept from the address
@@ -34,6 +37,7 @@ final readonly class ListCourses
      * @param  ListBars  $bars  The list's bar.
      * @param  AdminAnswers  $pages  The page for a refusal.
      * @param  Factory  $views  Blade.
+     * @param  ClassDemandLinks  $links  The address of each class's page the person may open.
      */
     public function __construct(
         private CourseList $courses,
@@ -41,6 +45,7 @@ final readonly class ListCourses
         private ListBars $bars,
         private AdminAnswers $pages,
         private Factory $views,
+        private ClassDemandLinks $links,
     ) {}
 
     /**
@@ -73,6 +78,11 @@ final readonly class ListCourses
 
         return new Response($this->views->make('admin.courses.index', [
             'courses' => $courses,
+            'classLinks' => $this->links->classes(array_merge(
+                array_map(static fn (Course $course): ?string => $course->lastClass?->id, $courses->items),
+                array_map(static fn (Course $course): ?string => $course->nextClass?->id, $courses->items),
+            )),
+            'countsInstructors' => array_filter($courses->items, static fn (Course $course): bool => $course->instructorCount !== null) !== [],
             'bar' => $bar,
             'filtered' => $query->withoutPage() !== [],
             'cursor' => $query->get(ListDeclaration::CURSOR),

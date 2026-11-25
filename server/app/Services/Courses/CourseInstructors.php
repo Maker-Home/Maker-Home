@@ -73,6 +73,40 @@ final readonly class CourseInstructors
     }
 
     /**
+     * How many instructors each of some courses has of those a caller may be shown, as the page of them
+     * would give them over every page, so the number tells of nobody left out (CERT-11): the holders of
+     * every course's certification for its teachers are read in one statement, and asked about together.
+     *
+     * @param  list<Course>  $courses  The courses.
+     * @param  \Closure(list<Person>): list<Person>  $shown  Of some people, those the caller may be shown.
+     * @return array<int, int> By the courses' row keys; 0 for a course with none.
+     */
+    public function countsOf(array $courses, \Closure $shown): array
+    {
+        $certifications = [];
+        foreach ($courses as $course) {
+            if ($course->instructor_certification_id !== null) {
+                $certifications[] = $course->instructor_certification_id;
+            }
+        }
+        $holders = $this->grants->holdersOfEach($certifications);
+        $everyone = [];
+        foreach ($holders as $people) {
+            foreach ($people as $person) {
+                $everyone[$person->id] = $person;
+            }
+        }
+        $kept = array_map(static fn (Person $person): int => $person->id, $shown(array_values($everyone)));
+        $counts = [];
+        foreach ($courses as $course) {
+            $listed = $course->instructor_certification_id === null ? [] : $holders[$course->instructor_certification_id] ?? [];
+            $counts[$course->id] = count(array_filter($listed, static fn (Person $person): bool => in_array($person->id, $kept, true)));
+        }
+
+        return $counts;
+    }
+
+    /**
      * Add a person to a course's instructors, granting them its certification by hand and making the
      * certification first where the course names none, and makes them active for the course, a renewal of
      * a holding that had ended among them. A person on the list already is left as they are, active or not.

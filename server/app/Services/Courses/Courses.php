@@ -8,6 +8,7 @@ use App\Contracts\EventGround\CourseBook;
 use App\Contracts\EventGround\EventCategoryBook;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Courses\CourseSort;
 use App\Enums\Courses\RosterScope;
 use App\Enums\Events\EventAudience;
 use App\Enums\Events\EventRegistration;
@@ -342,8 +343,8 @@ final readonly class Courses implements CourseBook
     }
 
     /**
-     * One page of the courses not retired, by name, filtered in the query, so a page is whole whatever it
-     * leaves out (EVT-17, API-5).
+     * One page of the courses not retired, in the order asked, filtered in the query, so a page is whole
+     * whatever it leaves out (EVT-17, API-5, ADM-1).
      *
      * @param  PageRequest  $page  The page asked for.
      * @param  ?list<EventAudience>  $audiences  Only the courses for these audiences; null for every one.
@@ -353,21 +354,28 @@ final readonly class Courses implements CourseBook
      * @param  ?bool  $needsMoreInstructors  Only the courses that need more instructors, or only those that do not; null for both (EVT-41).
      * @param  ?int  $instructorKey  Only the courses on whose list of instructors the person of this row key is; null for any (CERT-11).
      * @param  list<string>  $words  Words each found in the name, case ignored; none for any name (ADM-1).
-     * @return Page<Course>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @param  CourseSort  $sort  The order (ADM-1).
+     * @return Page<Course>|Refusal A refusal with code `malformed` for a cursor this list did not give,
+     *                              one of another order's among them.
      */
-    public function page(PageRequest $page, ?array $audiences = null, ?bool $scheduled = null, ?bool $needsTeacher = null, ?bool $notMeetingDemand = null, ?bool $needsMoreInstructors = null, ?int $instructorKey = null, array $words = []): Page|Refusal
+    public function page(PageRequest $page, ?array $audiences = null, ?bool $scheduled = null, ?bool $needsTeacher = null, ?bool $notMeetingDemand = null, ?bool $needsMoreInstructors = null, ?int $instructorKey = null, array $words = [], CourseSort $sort = CourseSort::Name): Page|Refusal
     {
         /** @var Builder<Model> $query The pager takes any model's query. */
-        $query = $this->listQuery($audiences, $scheduled, $needsTeacher, $notMeetingDemand, $needsMoreInstructors, $instructorKey, $words);
+        $query = $this->listQuery($audiences, $scheduled, $needsTeacher, $notMeetingDemand, $needsMoreInstructors, $instructorKey, $words, $sort);
 
         /** @var Page<Course>|Refusal */
         return $this->pager->page($query, $page);
     }
 
     /**
-     * The query of every course not retired that the list's filters keep, by name and then by row key, so
-     * the order is total. The list pages it, and the courses' report reads its rows through it
+     * The query of every course not retired that the list's filters keep, in the order asked and then by
+     * row key, so the order is total. The list pages it, and the courses' report reads its rows through it
      * (docs/design.md REP-3), so a view of the list keeps to what the list does.
+     *
+     * An order by the last class (ADM-1) joins one derived table: the start of each course's last class
+     * that has started, as {@see ClassRequestReader::startedClasses()} reads them, a course with none
+     * standing at the earliest moment there is. It reads every class on record once, so its cost grows with
+     * the classes ever held and not with the page; an order by name adds nothing.
      *
      * @param  ?list<EventAudience>  $audiences  Only the courses for these audiences; null for every one.
      * @param  ?bool  $scheduled  Only the courses with a class coming, or only those with none; null for both.
@@ -376,11 +384,12 @@ final readonly class Courses implements CourseBook
      * @param  ?bool  $needsMoreInstructors  Only the courses that need more instructors, or only those that do not; null for both (EVT-41).
      * @param  ?int  $instructorKey  Only the courses on whose list of instructors the person of this row key is; null for any (CERT-11).
      * @param  list<string>  $words  Words each found in the name, case ignored; none for any name (ADM-1).
+     * @param  CourseSort  $sort  The order (ADM-1).
      * @return Builder<Course>
      */
-    public function listQuery(?array $audiences = null, ?bool $scheduled = null, ?bool $needsTeacher = null, ?bool $notMeetingDemand = null, ?bool $needsMoreInstructors = null, ?int $instructorKey = null, array $words = []): Builder
+    public function listQuery(?array $audiences = null, ?bool $scheduled = null, ?bool $needsTeacher = null, ?bool $notMeetingDemand = null, ?bool $needsMoreInstructors = null, ?int $instructorKey = null, array $words = [], CourseSort $sort = CourseSort::Name): Builder
     {
-        $query = Course::query()->whereNull('retired_at')->orderBy('name')->orderBy('id');
+        $query = Course::query()->whereNull('courses.retired_at');
         foreach ($words as $word) {
             $query->where('courses.name', 'ilike', '%'.addcslashes($word, '\\%_').'%');
         }
@@ -396,8 +405,17 @@ final readonly class Courses implements CourseBook
         if ($instructorKey !== null) {
             $this->instructors->narrowToListedOn($query, $instructorKey);
         }
+        if ($sort->byLastClass()) {
+            $lastStarts = $this->classes->startedClasses()->toBase()->select('events.course_id')
+                ->selectRaw('max(first_meetings.first_start) AS last_start')->groupBy('events.course_id');
+            $query->select('courses.*')->leftJoinSub($lastStarts, 'last_classes', 'last_classes.course_id', '=', 'courses.id')
+                ->selectRaw("COALESCE(last_classes.last_start, '-infinity'::timestamptz) AS last_class_order");
+            $query = Course::query()->fromSub($query, 'courses');
+        }
+        $direction = $sort->isDescending() ? 'desc' : 'asc';
+        [$column, $row] = $sort->columns();
 
-        return $query;
+        return $query->orderBy($column, $direction)->orderBy($row, $direction);
     }
 
     /**

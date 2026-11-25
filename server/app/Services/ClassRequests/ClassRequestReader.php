@@ -148,6 +148,23 @@ final readonly class ClassRequestReader
     }
 
     /**
+     * The started classes, as a query a list of courses can also read the last of: published classes of
+     * a course, not canceled and not private, whose first meeting has started, each with that start as
+     * `first_meetings.first_start` (EVT-17).
+     *
+     * @return Builder<Event>
+     */
+    public function startedClasses(): Builder
+    {
+        $now = $this->days->now()->format(self::MOMENT_FORMAT);
+        $starts = EventMeeting::query()->selectRaw('event_id, min(starts_at) as first_start')->groupBy('event_id');
+
+        return Event::query()->whereNotNull('events.course_id')->whereNotNull('events.published_at')->whereNull('events.canceled_at')->where('events.private', false)
+            ->joinSub($starts, 'first_meetings', 'first_meetings.event_id', '=', 'events.id')
+            ->where('first_meetings.first_start', '<=', $now);
+    }
+
+    /**
      * Whether an event is a coming class: published, not canceled, not private, a class of a course, and
      * not started.
      *

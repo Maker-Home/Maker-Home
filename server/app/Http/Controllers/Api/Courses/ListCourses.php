@@ -19,9 +19,10 @@ use App\Support\Courses\CoursesFor;
 use App\Support\Refusal;
 
 /**
- * List the courses (docs/design.md EVT-1, EVT-17, ADM-1): the courses not retired, by name, each with its prices
- * and seats, a line for every age band as the bands are set now, its next class and what it is to the
- * caller. A retired course is listed no more, and is read by its id. A caller who holds the permission for
+ * List the courses (docs/design.md EVT-1, EVT-17, ADM-1): the courses not retired, by name or by when their
+ * last class started, as asked, each with its prices and seats, a line for every age band as the bands are
+ * set now, its last class and its next class and what it is to the caller. The order is taken from anyone,
+ * since every reader is given both classes. A retired course is listed no more, and is read by its id. A caller who holds the permission for
  * every course lists them all; anyone else lists the courses they can come to, as the permission function
  * answers once for each audience, and the filter is in the query, so a page is whole whatever it leaves out.
  * A search keeps to the courses whose name holds every word, taken from anyone.
@@ -93,7 +94,7 @@ final readonly class ListCourses
         if ($instructorId !== null && $instructor === null) {
             return new CourseList([], null);
         }
-        $page = $this->courses->page($request->page(), $this->audiencesOf($caller), $request->scheduled(), $needsTeacher, $notMeetingDemand, $request->needsMoreInstructors(), $instructor?->id, $request->words());
+        $page = $this->courses->page($request->page(), $this->audiencesOf($caller), $request->scheduled(), $needsTeacher, $notMeetingDemand, $request->needsMoreInstructors(), $instructor?->id, $request->words(), $request->sort());
         if ($page instanceof Refusal) {
             return $page;
         }

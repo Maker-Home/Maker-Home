@@ -26,7 +26,6 @@ final readonly class CourseDemand
      * @param  int  $waitlistCount  The places standing on the waiting lists of its coming classes.
      * @param  int  $recentClassCount  How many of its last classes that have started are looked at: as many as the setting says, or fewer where it has had fewer.
      * @param  int  $recentClassesWaiting  How many of those began with a place still on the waiting list.
-     * @param  ?\DateTimeInterface  $lastTaughtAt  When its last class to start began; null where none has.
      * @param  int  $openOfferCount  The open offers to teach the course itself, from its instructors, and not those for a class of it (EVT-18).
      * @param  bool  $needsTeacher  Whether it needs a teacher.
      * @param  bool  $notMeetingDemand  Whether it is not meeting demand.
@@ -40,7 +39,6 @@ final readonly class CourseDemand
         public int $waitlistCount,
         public int $recentClassCount,
         public int $recentClassesWaiting,
-        public ?\DateTimeInterface $lastTaughtAt,
         public int $openOfferCount,
         public bool $needsTeacher,
         public bool $notMeetingDemand,

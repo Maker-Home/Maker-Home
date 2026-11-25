@@ -2256,11 +2256,12 @@ final class ApiPool
      * @param  bool|null  $notMeetingDemand  `true` for only the courses not meeting demand, `false` for only those that are. Left out for both. Taken only from a caller who reads the demand for every course.
      * @param  bool|null  $needsMoreInstructors  `true` for only the courses that need more instructors, `false` for only those that do not. Left out for both.
      * @param  string|null  $instructorId  Only the courses this person is on the list of instructors of. The caller's own person is taken from anyone; another person only from a caller who sees the instructors of every course.
+     * @param  CourseSort|null  $sort  The field to sort on: `name`, or `lastClass`, when its last class started. A leading minus sorts from last to first. A course never offered stands as the oldest. By name where left out.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @return PendingCall<CourseList>
      */
-    public function listCourses(?string $search = null, ?bool $scheduled = null, ?bool $needsTeacher = null, ?bool $notMeetingDemand = null, ?bool $needsMoreInstructors = null, ?string $instructorId = null, ?string $cursor = null, ?int $limit = null): PendingCall
+    public function listCourses(?string $search = null, ?bool $scheduled = null, ?bool $needsTeacher = null, ?bool $notMeetingDemand = null, ?bool $needsMoreInstructors = null, ?string $instructorId = null, ?CourseSort $sort = null, ?string $cursor = null, ?int $limit = null): PendingCall
     {
         $query = [];
         if ($search !== null) {
@@ -2280,6 +2281,9 @@ final class ApiPool
         }
         if ($instructorId !== null) {
             $query['instructorId'] = $instructorId;
+        }
+        if ($sort !== null) {
+            $query['sort'] = $sort->value;
         }
         if ($cursor !== null) {
             $query['cursor'] = $cursor;

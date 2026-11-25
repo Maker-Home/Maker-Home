@@ -383,7 +383,7 @@ final readonly class ClassDemand
     /**
      * One row of the numbers as the API gives it.
      *
-     * @param  \stdClass  $row  The row of `demand`: each number, the two objects of counts as text, the last start, and the two flags.
+     * @param  \stdClass  $row  The row of `demand`: each number, the two objects of counts as text, and the two flags.
      */
     private static function answer(\stdClass $row): CourseDemand
     {
@@ -396,7 +396,6 @@ final readonly class ClassDemand
             (int) $row->waitlist_count,
             (int) $row->recent_class_count,
             (int) $row->recent_classes_waiting,
-            self::moment($row->last_taught_at === null ? null : (string) $row->last_taught_at),
             (int) $row->open_offer_count,
             (bool) $row->needs_teacher,
             (bool) $row->not_meeting_demand,

@@ -207,6 +207,34 @@ final readonly class HandGrants implements CertificationGrants
     }
 
     /**
+     * Every holder of each certification, read with their holdings in one statement.
+     *
+     * @param  list<int>  $certificationKeys  The certifications' row keys.
+     * @return array<int, list<Person>>
+     */
+    #[\Override]
+    public function holdersOfEach(array $certificationKeys): array
+    {
+        if ($certificationKeys === []) {
+            return [];
+        }
+        $today = $this->holdings->today();
+        [$counting, $countingBindings] = $this->standings->countingCondition($today);
+        $rows = Person::query()->join('certification_holdings', 'certification_holdings.person_id', '=', 'people.id')
+            ->join('certifications', 'certifications.id', '=', 'certification_holdings.certification_id')
+            ->whereIn('certification_holdings.certification_id', array_values(array_unique($certificationKeys)))
+            ->whereRaw($counting, $countingBindings)
+            ->select('people.*')->selectRaw('certification_holdings.certification_id AS held_certification_id')
+            ->orderBy('people.id')->get()->all();
+        $holders = [];
+        foreach ($rows as $person) {
+            $holders[(int) $person->getAttribute('held_certification_id')][$person->id] = $person;
+        }
+
+        return array_map(static fn (array $people): array => array_values($people), $holders);
+    }
+
+    /**
      * The certifications.
      *
      * @param  list<int>  $keys  The row keys.

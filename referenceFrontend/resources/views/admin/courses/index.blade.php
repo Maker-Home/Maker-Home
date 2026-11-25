@@ -1,7 +1,10 @@
 {{--
-    The courses not retired, by name (App\Http\Controllers\Admin\Courses\ListCourses, EVT-1), paged by the
-    API's cursor: each with the defaults it gives its classes, a default it does not give told apart from
-    zero. Over the list stands the list's bar (<x-list-bar>, $bar), drawn from what the list declares
+    The courses not retired, by name or by when each was last offered, as the list's Sort asks
+    (App\Http\Controllers\Admin\Courses\ListCourses, EVT-1, ADM-1), paged by the API's cursor: each with
+    the day of its last class and of its next class, each a link to the class where $classLinks has its
+    address, "Never" and "None scheduled" muted where it has none; how many instructors it has, in the
+    warning tone at one or none, a column drawn only where the API gives the count ($countsInstructors,
+    CERT-11); and the defaults it gives its classes, a default it does not give told apart from zero. Over the list stands the list's bar (<x-list-bar>, $bar), drawn from what the list declares
     (App\Http\Controllers\Admin\Courses\CourseList): the search, then one form with Scheduled and Needs a
     teacher, the rest under Add filter, sent by its one Apply, which redraws the bar and the results in
     place; then Clear all. Views holds the saved views of the list's report; a refusal of a saved
@@ -11,8 +14,11 @@
     of its own, and is drawn disabled for a person who may not call createCourse.
 --}}
 @use('App\Http\Controllers\Admin\Courses\CourseWords')
+@inject('organization', 'App\Services\Admin\OrganizationTime')
 @php
     $firstPage = $cursor !== null ? route('admin.courses.index', $kept) : null;
+    $zone = $organization->zone();
+    $headings = ['Name', 'Last offered', 'Next class', ...($countsInstructors ? ['Instructors'] : []), 'A member\'s price', 'A nonmember\'s price', 'Materials fee', 'Duration', 'Seats'];
 @endphp
 <x-layouts.admin title="Courses">
     <x-slot:scripts>
@@ -52,10 +58,30 @@
                     </x-empty>
                 </div>
             @else
-                <x-table label="The courses" :headings="['Name', 'A member\'s price', 'A nonmember\'s price', 'Materials fee', 'Duration', 'Seats']" data-testid="courses">
+                <x-table label="The courses" :headings="$headings" data-testid="courses">
                     @foreach ($courses->items as $course)
                         <tr>
                             <td><a href="{{ route('admin.courses.show', ['courseId' => $course->id]) }}">{{ $course->name }}</a></td>
+                            @foreach ([[$course->lastClass, 'Never', 'lastOffered'], [$course->nextClass, 'None scheduled', 'nextClass']] as [$class, $none, $testid])
+                                <td data-testid="{{ $testid }}">
+                                    @if ($class === null || $class->startsAt === null)
+                                        <span class="text-secondary">{{ $none }}</span>
+                                    @elseif (isset($classLinks[$class->id]))
+                                        <a href="{{ $classLinks[$class->id] }}">{{ CourseWords::day($class->startsAt, $zone) }}</a>
+                                    @else
+                                        {{ CourseWords::day($class->startsAt, $zone) }}
+                                    @endif
+                                </td>
+                            @endforeach
+                            @if ($countsInstructors)
+                                <td data-testid="instructorCount">
+                                    @if ($course->instructorCount !== null && CourseWords::fewInstructors($course->instructorCount))
+                                        <span class="badge bg-warning-lt" title="One instructor or none">{{ $course->instructorCount }}</span>
+                                    @else
+                                        {{ $course->instructorCount }}
+                                    @endif
+                                </td>
+                            @endif
                             <td>{{ CourseWords::price($course->memberPrice) }}</td>
                             <td>{{ CourseWords::price($course->nonmemberPrice) }}</td>
                             <td>{{ CourseWords::fee($course->materialsFee) }}</td>

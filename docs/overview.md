@@ -25,7 +25,7 @@
 
 The Requirement column gives the requirement, decision, section or question in `design.md`. The tables use the words its section 4 defines: the portal is the member page, a tool is a machine, hardware is what the hackerspace attaches to a tool or places in the building, a certification is a sign-off, and a slice is a part of a phase that can be built and used before the rest of the phase.
 
-In the whole section, built: 305 of 350. Partly built: 12. Not started: 33.
+In the whole section, built: 306 of 351. Partly built: 12. Not started: 33.
 
 ### Members and plans
 Built: 30 of 33.
@@ -216,7 +216,7 @@ Built: 27 of 36.
 | Billing by use: laser time, printer filament | Future | Asked | `design.md` section 22.3 | |
 
 ### Events and classes
-Built: 28 of 33.
+Built: 29 of 34.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -224,6 +224,7 @@ Built: 28 of 33.
 | A course has a roster type, which chooses the page its classes' instructors use for their people: Standard roster, or Onboarding, whose roster says who is already onboarded and opens a person's onboarding steps. Everything else is as for any class, and a plugin may declare another type | Launch | Asked | EVT-1, POR-12, MEM-22 | ✓ |
 | A course says whom its instructors see: the people registered for their classes, or members who have not completed the course. Every instructor sees and searches their students, by name and photo, and nothing else of the member roll. A course lists the personal fields its instructors may set for their students: the private photo, date of birth, emergency contact and the organization's own fields; an instructor reads and sets only those, for their students | Launch | Asked | EVT-1, POR-12, PRM-5, PRM-15, MEM-13 | ✓ |
 | A course has one picture, shown for every class of it on its page and the calendar and handed to each place it is posted; a general event has its own | Launch | Asked | EVT-1, EVT-38 | ✓ |
+| The admin's list of courses shows when each course was last offered, and can be ordered by it, its next class, and how many instructors it has, in the warning color at one or none | Launch | Asked | ADM-1, EVT-17, CERT-11 | ✓ |
 | Member registration at member prices, for themselves and anyone on their family account, adults and children, paid once | Launch | WA | EVT-3 | | ✓ |
 | One or several instructors recorded on each class, with the right to edit its course's description and picture, add links to the class, see its roster and run its check-in | Launch | Asked | EVT-11 | ✓ |
 | A fixed QR code in the confirmation of a registered person who is not a member, which grants limited access on the day: named doors and tools, inside set times. An outside door waits for an instructor of the class unless the class is set otherwise, and a tool set to wait opens once an instructor of the class has started a session on it or checked the person in; a door opens only once the registration's email address is proven. A registered member is given no such code: their own badge is let through the same doors and tools, in the same times, under the same limits | Launch | Asked | EVT-33 to EVT-37 | ✓ |

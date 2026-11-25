@@ -22,7 +22,6 @@ final readonly class CourseDemand
      * @param  int  $waitlistCount  The places standing on the waiting lists of its coming classes.
      * @param  int  $recentClassCount  How many of its last classes that have started are looked at: as many as the setting says, or fewer where it has had fewer.
      * @param  int  $recentClassesWaiting  How many of those began with a place still on the waiting list.
-     * @param  \DateTimeImmutable|null  $lastTaughtAt  When its last class to start began; null where none has.
      * @param  int  $openOfferCount  The open offers to teach the course itself, from its instructors, and not those for a class of it (EVT-18).
      * @param  bool  $needsTeacher  Whether it needs a teacher.
      * @param  bool  $notMeetingDemand  Whether it is not meeting demand.
@@ -36,7 +35,6 @@ final readonly class CourseDemand
         public int $waitlistCount,
         public int $recentClassCount,
         public int $recentClassesWaiting,
-        public ?\DateTimeImmutable $lastTaughtAt,
         public int $openOfferCount,
         public bool $needsTeacher,
         public bool $notMeetingDemand,
@@ -60,7 +58,6 @@ final readonly class CourseDemand
             waitlistCount: Decode::asInt(Decode::field($data, 'waitlistCount')),
             recentClassCount: Decode::asInt(Decode::field($data, 'recentClassCount')),
             recentClassesWaiting: Decode::asInt(Decode::field($data, 'recentClassesWaiting')),
-            lastTaughtAt: (Decode::field($data, 'lastTaughtAt')) === null ? null : Decode::asMoment(Decode::field($data, 'lastTaughtAt')),
             openOfferCount: Decode::asInt(Decode::field($data, 'openOfferCount')),
             needsTeacher: Decode::asBool(Decode::field($data, 'needsTeacher')),
             notMeetingDemand: Decode::asBool(Decode::field($data, 'notMeetingDemand')),
@@ -83,7 +80,6 @@ final readonly class CourseDemand
         $fields['waitlistCount'] = $this->waitlistCount;
         $fields['recentClassCount'] = $this->recentClassCount;
         $fields['recentClassesWaiting'] = $this->recentClassesWaiting;
-        $fields['lastTaughtAt'] = $this->lastTaughtAt === null ? null : Decode::moment($this->lastTaughtAt);
         $fields['openOfferCount'] = $this->openOfferCount;
         $fields['needsTeacher'] = $this->needsTeacher;
         $fields['notMeetingDemand'] = $this->notMeetingDemand;

@@ -1,6 +1,7 @@
 {{--
     A course's demand, on its page (App\Http\Controllers\Admin\Courses\ShowCourse, EVT-20, REP-10), as
-    readCourse answers it ($demand): the numbers Class demand shows in the kit's facts, "Certifications
+    readCourse answers it ($demand): the numbers Class demand shows in the kit's facts, Last taught from the
+    course's last class ($lastClass), "Certifications
     expiring" among them only while the setting that counts them is on ($expiring, ExpiringDemand), and its
     status. The fact Interested leads to the people interested in the course where the page gives its
     address ($requestsLink), and under the facts its open offers to teach are counted, leading to the
@@ -29,7 +30,7 @@
         @endif
         <x-facts.fact label="Waitlist" :value="(string) $demand->waitlistCount" />
         <x-facts.fact label="Recent classes" :value="ClassDemandWords::recent($demand)" />
-        <x-facts.fact label="Last taught" :value="$organization->show($demand->lastTaughtAt)" />
+        <x-facts.fact label="Last taught" :value="$organization->show($lastClass?->startsAt)" />
         <x-facts.fact label="Status" :value="$status === [] ? 'None' : implode(', ', $status)" :attention="$status !== []" />
     </x-facts>
     <ul class="list-inline mb-0 mt-3">

@@ -92,6 +92,15 @@ interface CertificationGrants
     public function holdersPage(int $certificationKey, PageRequest $page, \Closure $shown): Page|Refusal;
 
     /**
+     * The people who hold each of some certifications in a state that counts today, every one of them, in
+     * one statement: a caller keeps to those it may show.
+     *
+     * @param  list<int>  $certificationKeys  The certifications' row keys.
+     * @return array<int, list<Person>> By the certifications' row keys, each holder once; a certification no one holds is left out.
+     */
+    public function holdersOfEach(array $certificationKeys): array;
+
+    /**
      * Some certifications by their row keys, deleted or not.
      *
      * @param  list<int>  $keys  The row keys.

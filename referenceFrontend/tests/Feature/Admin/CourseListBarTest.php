@@ -11,8 +11,8 @@ use Tests\Support\InPlace;
 /**
  * The Courses page's list bar (docs/design.md ADM-1, EVT-1), with the client faked: the search, Scheduled
  * and Needs a teacher from the start and Not meeting demand and Needs more instructors under Add filter,
- * with no Sort (its Views and Export are ListReportsOnScreensTest's); the search and each filter sent to
- * listCourses by its name from the address; the two of demand kept only for a person shown them; and Apply
+ * and Sort with its four orders after Apply (its Views and Export are ListReportsOnScreensTest's); the
+ * search, each filter and the order sent to listCourses by its name from the address; the two of demand kept only for a person shown them; and Apply
  * redrawing the bar and the results in place.
  */
 final class CourseListBarTest extends AdminScreenTestCase
@@ -23,7 +23,7 @@ final class CourseListBarTest extends AdminScreenTestCase
     /** Who sees every field of the list. */
     private const array SEES_ALL = ['events.course.view', 'events.demand.view'];
 
-    public function test_the_bar_offers_the_search_and_the_filters_with_no_sort_and_sends_nothing_unset(): void
+    public function test_the_bar_offers_the_search_the_filters_and_the_sort_and_sends_nothing_unset(): void
     {
         $this->signInHolding(self::SEES_ALL);
         $this->api->answer('GET', '/api/v1/courses', 200, A::list([]));
@@ -39,21 +39,22 @@ final class CourseListBarTest extends AdminScreenTestCase
         $this->assertLessThan(strpos($form, 'pill-needsTeacher'), strpos($form, 'pill-scheduled'));
         $more = self::between($form, 'data-testid="addFilter"', 'data-testid="apply"');
         $this->assertLessThan(strpos($more, 'more-needsMoreInstructors'), strpos($more, 'more-notMeetingDemand'));
-        foreach (['data-testid="sort"', 'data-testid="clearAll"'] as $none) {
-            $this->assertStringNotContainsString($none, $html);
-        }
+        $this->assertStringNotContainsString('data-testid="clearAll"', $html);
+        $sort = self::between($html, 'data-testid="sort"', '</details>');
+        $this->assertLessThan(strpos($html, 'data-testid="sort"'), strpos($html, 'data-testid="apply"'), 'Sort stands after Apply.');
+        $this->assertMatchesRegularExpression('#value="name"\s*>\s*<span>Name, A to Z</span>.*value="-name"\s*>\s*<span>Name, Z to A</span>.*value="lastClass"\s*>\s*<span>Last offered, oldest first</span>.*value="-lastClass"\s*>\s*<span>Last offered, newest first</span>#s', $sort);
         $this->assertStringContainsString('data-testid="noCourses"', $html);
     }
 
-    public function test_the_search_and_each_filter_are_sent_by_their_names_from_the_address(): void
+    public function test_the_search_each_filter_and_the_order_are_sent_by_their_names_from_the_address(): void
     {
         $this->signInHolding(self::SEES_ALL);
         $this->api->answer('GET', '/api/v1/courses', 200, A::list([]));
 
-        $html = (string) $this->get('/admin/courses?search=laser&scheduled=yes&needsTeacher=no&notMeetingDemand=yes&needsMoreInstructors=yes')->assertOk()->getContent();
+        $html = (string) $this->get('/admin/courses?search=laser&scheduled=yes&needsTeacher=no&notMeetingDemand=yes&needsMoreInstructors=yes&sort=-lastClass')->assertOk()->getContent();
 
         $this->assertSame(
-            ['search' => 'laser', 'scheduled' => 'true', 'needsTeacher' => 'false', 'notMeetingDemand' => 'true', 'needsMoreInstructors' => 'true'],
+            ['search' => 'laser', 'scheduled' => 'true', 'needsTeacher' => 'false', 'notMeetingDemand' => 'true', 'needsMoreInstructors' => 'true', 'sort' => '-lastClass'],
             $this->api->callsTo('GET', '/api/v1/courses')[0]['query'],
         );
         $this->assertStringContainsString('>Needs more instructors: Yes', self::between($html, 'data-testid="pill-needsMoreInstructors"', '</details>'));

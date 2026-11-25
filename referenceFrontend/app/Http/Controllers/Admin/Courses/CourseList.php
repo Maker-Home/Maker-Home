@@ -6,10 +6,12 @@ namespace App\Http\Controllers\Admin\Courses;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\CourseList as Courses;
+use App\ApiClient\CourseSort;
 use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Support\Admin\Lists\ListDeclaration;
 use App\Support\Admin\Lists\ListFilter;
+use App\Support\Admin\Lists\ListOrder;
 use App\Support\Admin\Lists\ListQuery;
 
 /**
@@ -18,9 +20,10 @@ use App\Support\Admin\Lists\ListQuery;
  * it is not meeting demand and whether it needs more instructors, each yes or no, and its instructor, a
  * person, under Add filter. The two of demand and the instructor are shown with the permission the
  * contract names for their fields; the API takes the caller's own person as the instructor from anyone,
- * and another person only from a caller who sees the instructors of every course. It has no orders, since
- * the operation takes no `sort`, no built-in views and no stepping. Its report, `courseList`, takes its
- * search and its filters by the same names, so its Views menu holds the person's own saved views and those
+ * and another person only from a caller who sees the instructors of every course. Its orders are by name
+ * and by when each was last offered, each either way, which every reader may ask for; it has no built-in
+ * views and no stepping. Its report, `courseList`, takes its
+ * search, its filters and its order by the same names, so its Views menu holds the person's own saved views and those
  * others share; a saved view that holds a filter the person may not use
  * is refused by the API, and the page draws the refusal above the bar. It asks the API for a page of the
  * list with the query as the list's reader kept it.
@@ -30,7 +33,7 @@ final readonly class CourseList
     /** The named route of the list. */
     public const string ROUTE = 'admin.courses.index';
 
-    /** The report of this list, which takes its search and its filters by the same names. */
+    /** The report of this list, which takes its search, its filters and its order by the same names. */
     public const string REPORT = 'courseList';
 
     /**
@@ -59,6 +62,12 @@ final readonly class CourseList
                 ListFilter::yesOrNo('needsMoreInstructors', 'Needs more instructors'),
                 ListFilter::person('instructorId', 'Instructor', 'listCourseInstructors'),
             ],
+            orders: [
+                new ListOrder(CourseSort::Name->value, 'Name, A to Z'),
+                new ListOrder(CourseSort::MinusName->value, 'Name, Z to A'),
+                new ListOrder(CourseSort::LastClass->value, 'Last offered, oldest first'),
+                new ListOrder(CourseSort::MinusLastClass->value, 'Last offered, newest first'),
+            ],
         );
     }
 
@@ -76,6 +85,7 @@ final readonly class CourseList
             notMeetingDemand: $query->bool('notMeetingDemand'),
             needsMoreInstructors: $query->bool('needsMoreInstructors'),
             instructorId: $query->get('instructorId'),
+            sort: CourseSort::tryFrom($query->get(ListDeclaration::SORT) ?? ''),
             cursor: $query->get(ListDeclaration::CURSOR),
         );
     }

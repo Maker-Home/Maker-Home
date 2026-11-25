@@ -138,7 +138,7 @@
                 @endif
             </x-card>
             @if ($course->demand !== null)
-                @include('admin.courses.demand', ['demand' => $course->demand])
+                @include('admin.courses.demand', ['demand' => $course->demand, 'lastClass' => $course->lastClass])
             @endif
             <x-card title="Its rules, for every class of it" id="rulesTitle" testid="rules" class="mt-3">
                 <dl class="row">
