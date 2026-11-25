@@ -6,7 +6,9 @@
     among the terms the item offers so, which sends that term's price, and Give, which sends the item. An
     item with a
     monthly price says when it is charged. With no donation offered it says so in one line and offers
-    nothing. A refusal of the last press is at the top, in the server's words, with what was typed put back.
+    nothing. A refusal of the last press is at the top, in the server's words, with what was typed put back;
+    where the address is on file (accountExists), it adds the way to sign in, which comes back here, and the
+    way to the forgotten password page, as joining's page does.
     While public checkout asks a visitor a check, the form draws it (<x-challenge>) and every button that
     gives is disabled until it answers. Where more than one payment plugin is offered for what a gift
     pays, the top of the form draws the ways to pay ($payChoice, <x-pay-with>): one set for the gifts paid
@@ -15,6 +17,7 @@
     each price it sends back which set pays it, so Give checks that set's choice before it opens the gift.
     Works with script off, but for the check.
 --}}
+@use('App\ApiClient\RefusalCode')
 @use('App\Http\Controllers\Public\Donations\GiveDonation')
 @use('App\Http\Controllers\Public\Donations\ShowDonate')
 @use('App\Support\Admin\IdempotencyKeys')
@@ -28,6 +31,15 @@
     <x-page-header :title="ShowDonate::TITLE" />
     @if ($refusal !== null)
         <x-refusal :refusal="$refusal" />
+        @if ($refusal->knownCode() === RefusalCode::AccountExists)
+            <div class="mb-3" data-testid="donateSignInWay">
+                <p>Sign in with your password and you come back here to give as yourself. No password yet, or forgot it? Ask for a link to set one, sent to that address.</p>
+                <div class="d-flex flex-wrap gap-2">
+                    <a class="btn btn-primary" href="{{ route('signIn.start', ['returnTo' => route('donate', [], false)], false) }}" data-testid="donateSignIn">Sign in</a>
+                    <a class="btn mh-btn--soft" href="{{ route('signIn.reset', [], false) }}" data-testid="donateForgotPassword">Forgot your password?</a>
+                </div>
+            </div>
+        @endif
     @endif
     @if ($itemsRefused !== null)
         <x-refusal :refusal="$itemsRefused" />

@@ -113,7 +113,6 @@ abstract class HoldersTable extends ApiTestCase
         'payOverdue' => 'recovery_cases',
         'confirmSubscription' => 'list_subscription_requests',
         'manageSubscriptions' => 'message_addresses',
-        'stopDonation' => 'recurring_items',
         'manageRegistration' => 'event_registrations',
         'confirmRegistrationAddress' => 'event_registrations',
         'waitlistEntry' => 'event_waitlist_entries',

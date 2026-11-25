@@ -72,7 +72,7 @@ final class CheckoutWords
         return match ($code) {
             RefusalCode::PurchaseExpired => 'Nothing was charged. Go back to start again.',
             RefusalCode::AgreementNeeded => 'Nothing was charged. Go back to read and sign it, then pay.',
-            RefusalCode::AccountExists => 'Nothing was charged. Sign in, then join as yourself from your home page.',
+            RefusalCode::AccountExists => 'Nothing was charged. Sign in, then continue as yourself.',
             RefusalCode::AlreadyMember, RefusalCode::StillDependedOn => 'Nothing was charged.',
             RefusalCode::PaymentUnderWay => 'Do not pay again. Wait a few minutes, then go back and look.',
             RefusalCode::CodeRefused => 'Nothing was charged. Go back and remove the discount code, then pay.',

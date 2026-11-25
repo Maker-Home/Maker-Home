@@ -72,7 +72,7 @@ final class PurchaseCheckoutTest extends CheckoutTestCase
         return [
             'run out' => ['purchaseExpired', 409, 'Go back to start again.'],
             'an agreement unsigned' => ['agreementNeeded', 422, 'Go back to read and sign it, then pay.'],
-            'an account on file' => ['accountExists', 409, 'Sign in, then join as yourself from your home page.'],
+            'an account on file' => ['accountExists', 409, 'Sign in, then continue as yourself.'],
             'being paid already' => ['paymentUnderWay', 409, 'Do not pay again.'],
             'a discount code no longer held' => ['codeRefused', 422, 'Go back and remove the discount code, then pay.'],
             'what it costs changed' => ['nothingOwed', 409, 'Go back to see what it costs now, then pay.'],

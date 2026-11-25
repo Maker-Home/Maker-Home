@@ -338,6 +338,22 @@ final class DonateTest extends CheckoutTestCase
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/purchases/'.$this->purchaseId.'/checkouts'));
     }
 
+    public function test_a_monthly_gift_refused_as_an_account_exists_offers_to_sign_in_and_come_back_or_to_ask_for_a_link(): void
+    {
+        $this->listing([self::donation('fund', 'Space fund', [self::price('fundMonthly', 'monthly', 900)])]);
+        $words = 'An account with this email address exists already. Sign in, with your password or a link sent to that address, and continue as yourself.';
+        $this->api->answer('POST', '/api/v1/items/'.A::id('fund').'/purchases', 409, A::refusal('accountExists', $words));
+
+        $this->post('/donate', ['idempotencyKey' => str_repeat('cd', 16), 'price' => A::id('fund').':'.A::id('fundMonthly'), 'name' => 'Sample Giver', 'email' => 'giver@example.org'])->assertRedirect('/donate');
+        $html = (string) $this->get('/donate')->getContent();
+
+        $this->assertStringContainsString($words, $html);
+        $this->assertStringContainsString('data-testid="donateSignIn"', $html);
+        $this->assertStringContainsString('href="/signIn?returnTo=%2Fdonate"', $html);
+        $this->assertStringContainsString('data-testid="donateForgotPassword"', $html);
+        $this->assertStringContainsString('value="giver@example.org"', $html);
+    }
+
     public function test_the_page_after_a_completed_donation_thanks_the_giver(): void
     {
         $this->keepPurchase();

@@ -172,7 +172,7 @@ final class ItemPurchaseTest extends ItemPurchasesTestCase
         $receipts = $this->runReceipts();
         $this->assertCount(1, $receipts, 'A donation sends its receipt and no notice of an item taken.');
         $this->assertSame('$18.00', $receipts[0]->parameters['amount']);
-        $this->assertSame(DonationReceipts::STOP_WORDS['monthly'].' at '.self::FRONTEND.RecurringItemStopSentences::STORE_PATH.'.', $receipts[0]->parameters[DonationReceipts::STOP], 'A monthly gift\'s receipt says it is stopped by signing in.');
+        $this->assertSame(DonationReceipts::STOP_WORDS['monthly'].' by signing in at '.self::FRONTEND.RecurringItemStopSentences::STORE_PATH.'.', $receipts[0]->parameters[DonationReceipts::STOP], 'A monthly gift\'s receipt says it is stopped by signing in.');
     }
 
     public function test_an_item_not_open_to_anyone_is_answered_as_one_that_does_not_exist_and_one_not_offered_is_refused(): void

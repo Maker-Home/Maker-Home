@@ -176,6 +176,19 @@ final readonly class SignInLinks
     }
 
     /**
+     * Whether a person's set-up link is still on its way or can still be used: none was made for them yet,
+     * or one is neither used nor run out.
+     *
+     * @param  Person  $person  The person.
+     */
+    public function setUpOutstanding(Person $person): bool
+    {
+        $links = SignInLink::query()->where('person_id', $person->id)->where('type', LinkType::SetUp->value);
+
+        return ! (clone $links)->exists() || $links->whereNull('used_at')->where('expires_at', '>', $this->now())->exists();
+    }
+
+    /**
      * The link a browser opened, kept in its session, while it can still be used and is of one of the
      * types a page takes; null otherwise.
      *

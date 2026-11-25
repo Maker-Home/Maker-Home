@@ -29,7 +29,8 @@ use App\Support\System\SystemSettings;
 /**
  * The ledger's five notices to a payer (docs/design.md PAY-13, PAY-19, PAY-24, PAY-32, MSG-2, MIG-27), each
  * sent by a job the ledger pushes in the transaction that wrote its row, so a change rolled back tells
- * nobody: a payment received, with the receipt's reference; an invoice its payer's credit paid in full with
+ * nobody: a payment received, with the receipt's reference and what the part that owns each line it paid
+ * says about it ({@see ReceiptSentences}); an invoice its payer's credit paid in full with
  * no payment, as a purchase their credit covers is, the same receipt saying it was paid with their credit,
  * with the invoice's reference; an invoice raised here and not paid in that transaction,
  * with its reference and the way to pay; a refund made; and a payment of which some could be applied to
@@ -59,8 +60,12 @@ final readonly class LedgerNotices
     /** A payment of which some could be applied to nothing. */
     public const string PAYMENT_UNAPPLIED = 'payment.unapplied';
 
+    /** The name of the value that holds what the receipt of a payment says about the lines it paid. */
+    public const string NOTES = 'notes';
+
     /** The made-up values a preview and a test send are filled with. */
     private const array SAMPLES = ['name' => 'Sample Person', 'organization' => 'Organization name', 'reference' => 'K7MZX2NV', 'amount' => '$25.00', 'dueOn' => 'the day it is due', 'payAt' => 'the portal\'s address',
+        self::NOTES => 'You can stop it at any time by signing in.',
         'reason' => 'Class seat was already paid or is no longer owed.', 'outcome' => '$25.00 is held as credit until an admin decides whether to refund it or let you spend it.'];
 
     /**
@@ -68,12 +73,14 @@ final readonly class LedgerNotices
      * @param  LedgerReader  $reader  What an invoice still owes.
      * @param  SettingsReader  $settings  The organization's name and the frontend's address.
      * @param  RefundsUnderWay  $underWay  Whether the system's refund of a payment's credit is under way.
+     * @param  ReceiptSentences  $sentences  What a payment's receipt says about each type of line it paid.
      */
     public function __construct(
         private Notifier $notifier,
         private LedgerReader $reader,
         private SettingsReader $settings,
         private RefundsUnderWay $underWay,
+        private ReceiptSentences $sentences,
     ) {}
 
     /**
@@ -87,7 +94,7 @@ final readonly class LedgerNotices
             self::entry(self::INVOICE_RAISED, 'An invoice from {organization}',
                 'Hello {name}. {organization} has created invoice {reference} for {amount}, due on {dueOn}. You can pay it at {payAt}.'),
             self::entry(self::PAYMENT_RECEIVED, 'Your payment to {organization}',
-                'Hello {name}. {organization} has received your payment of {amount}, receipt {reference}. Thank you.'),
+                'Hello {name}. {organization} has received your payment of {amount}, receipt {reference}. Thank you. {notes}', [self::NOTES]),
             self::entry(self::PAID_WITH_CREDIT, 'Your payment to {organization}',
                 'Hello {name}. {organization} has received your payment of {amount}, paid with your credit, receipt {reference}. Thank you.'),
             self::entry(self::REFUND_MADE, 'A refund from {organization}',
@@ -171,7 +178,29 @@ final readonly class LedgerNotices
         return $payer === null ? null : [$payer, [
             'reference' => LedgerReferences::of($payment->public_id),
             'amount' => LedgerAmounts::words(new Money($payment->amount, $payment->currency)),
+            self::NOTES => $this->notes($payment, $payer),
         ]];
+    }
+
+    /**
+     * What the receipt of a payment says about the lines it paid something of, in their order, each
+     * sentence once: what the part that owns each line's type answers ({@see ReceiptSentences}).
+     *
+     * @param  Payment  $payment  The payment.
+     * @param  Person  $payer  Whom the receipt goes to.
+     */
+    private function notes(Payment $payment, Person $payer): string
+    {
+        $lines = InvoiceLine::query()->whereIn('id', PaymentAllocation::query()->where('payment_id', $payment->id)->select('invoice_line_id'))->orderBy('id')->get();
+        $said = [];
+        foreach ($lines as $line) {
+            $sentence = $this->sentences->of($line->type)?->forLine($line, $payer) ?? '';
+            if ($sentence !== '') {
+                $said[$sentence] = true;
+            }
+        }
+
+        return implode(' ', array_keys($said));
     }
 
     /**
@@ -256,8 +285,9 @@ final readonly class LedgerNotices
      * @param  string  $key  Its key.
      * @param  string  $subject  Its email's subject.
      * @param  string  $body  Its words.
+     * @param  list<string>  $carried  The parameters every message of it carries, whatever its wording.
      */
-    private static function entry(string $key, string $subject, string $body): NotificationEntry
+    private static function entry(string $key, string $subject, string $body, array $carried = []): NotificationEntry
     {
         $samples = self::SAMPLES;
         $named = [];
@@ -276,6 +306,7 @@ final readonly class LedgerNotices
             defaults: [Wording::long($subject, $body), Wording::short($body)],
             samples: $samples,
             typedParameters: ['name' => 'there'],
+            alwaysCarried: $carried,
         );
     }
 }

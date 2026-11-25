@@ -164,7 +164,7 @@ final class ItemPurchaseFixesTest extends ItemPurchasesTestCase
 
         $receipts = $this->runReceipts();
         $this->assertCount(1, $receipts);
-        $this->assertStringStartsWith(DonationReceipts::STOP_WORDS['yearly'].' at '.self::FRONTEND.RecurringItemStopSentences::STORE_PATH.'.', $receipts[0]->parameters[DonationReceipts::STOP]);
+        $this->assertStringStartsWith(DonationReceipts::STOP_WORDS['yearly'].' by signing in at '.self::FRONTEND.RecurringItemStopSentences::STORE_PATH.'.', $receipts[0]->parameters[DonationReceipts::STOP]);
     }
 
     public function test_a_payment_reported_twice_makes_one_recurring_item_and_one_saved_card(): void

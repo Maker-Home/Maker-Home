@@ -7,6 +7,7 @@ namespace App\Providers;
 use App\Contracts\Billing\DueItemSource;
 use App\Contracts\Items\UnitOccupancy;
 use App\Contracts\Ledger\PaidLineHandler;
+use App\Contracts\Ledger\ReceiptSentence;
 use App\Contracts\PathRecordAnswer;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\People\PersonReferenceHolder;
@@ -26,10 +27,12 @@ use App\Services\Items\RecurringItemNotices;
 use App\Services\Items\RecurringItemPaidLines;
 use App\Services\Items\RecurringItemPathResolver;
 use App\Services\Items\RecurringItemReader;
+use App\Services\Items\RecurringItemReceiptSentence;
 use App\Services\Items\RecurringItemRecordAnswer;
 use App\Services\Items\RecurringItems;
 use App\Services\Items\RecurringItemsReferenceHolder;
 use App\Services\Ledger\PaidLineHandlers;
+use App\Services\Ledger\ReceiptSentences;
 use App\Support\Api\PathRecords;
 use App\Support\Items\RecurringItemSettings;
 use App\Support\Notifications\NotificationCatalogue;
@@ -52,7 +55,7 @@ use Illuminate\Support\ServiceProvider;
  * It fulfils the items part's seam {@see UnitOccupancy} with {@see HeldUnits}, bound with `singleton()`,
  * so it stands over the default whichever service provider runs first. It registers the holdings as the
  * source of the types of line `itemTerm` and `donation` for the billing schedule, the handler of both that
- * records a paid span,
+ * records a paid span, what a payment's receipt says about a line `itemTerm` (how it is stopped),
  * who bills a holding for the charger, and what follows a charge of the origin `itemTaken`: a take whose
  * charge failed or was dropped is undone, and no recovery case is opened. It resolves the path parameter
  * `recurringItemId`, registers its holder of references to people for a merge, declares its setting, its
@@ -83,6 +86,7 @@ final class RecurringItemsServiceProvider extends ServiceProvider
         foreach ([InvoiceLineType::ItemTerm, InvoiceLineType::Donation] as $type) {
             $this->app->make(PaidLineHandlers::class)->register($type, fn (): PaidLineHandler => $this->app->make(RecurringItemPaidLines::class));
         }
+        $this->app->make(ReceiptSentences::class)->register(InvoiceLineType::ItemTerm, fn (): ReceiptSentence => $this->app->make(RecurringItemReceiptSentence::class));
         $this->app->make(BilledElsewhere::class)->add(InvoiceLineType::ItemTerm, fn (string $holdingId): bool => $this->app->make(RecurringItemReader::class)->find($holdingId)?->billed_by === MembershipBiller::ImportSource);
         $this->app->make(ChargeFollowUps::class)->add(PaymentsChargeOrigin::ItemTaken, function (Charge $charge): void {
             $this->app->make(RecurringItems::class)->undoFailedTakes($charge);

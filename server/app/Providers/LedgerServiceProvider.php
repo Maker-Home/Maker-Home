@@ -33,6 +33,7 @@ use App\Services\Ledger\PaymentRecordAnswer;
 use App\Services\Ledger\PaymentsAwaitingDecision;
 use App\Services\Ledger\PaymentSearchSource;
 use App\Services\Ledger\PayoutReauthenticationWords;
+use App\Services\Ledger\ReceiptSentences;
 use App\Services\SignInPages\ReauthenticationWords;
 use App\Support\Api\Caller;
 use App\Support\Api\PathRecords;
@@ -70,6 +71,7 @@ final class LedgerServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(PaidLineHandlers::class);
+        $this->app->singleton(ReceiptSentences::class);
         $this->app->singleton(LedgerReader::class);
         $this->app->singleton(Ledger::class);
         $this->app->singleton(LedgerNotices::class);

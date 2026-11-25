@@ -26,8 +26,8 @@ use App\Support\System\SystemSettings;
 /**
  * The notices of holdings of extra items (docs/design.md MSG-2, SVC-2, SVC-6): to the holder, a
  * item taken, or taken with its unit assigned, which says which unit and where, and, for one the holder
- * took or bought themselves and that is included with nothing, that it is stopped at any time by signing
- * in ({@see RecurringItemStopSentences}); a holding that will
+ * took or bought themselves and that is included with nothing, how it is stopped at any time
+ * ({@see RecurringItemStopSentences}); a holding that will
  * expire soon and will not renew; one that expired; and one that is no longer included with what it was
  * included with (SVC-11), so it is the holder's until its grace ends. Each is sent by a job the part pushes in the
  * transaction that caused it, so a change rolled back tells nobody, and checks when it is sent that its
@@ -68,11 +68,11 @@ final readonly class RecurringItemNotices
     /** The name of the value that says how a holding is stopped. */
     public const string STOP = 'stop';
 
-    /** The words before the Store's address, saying how a holding is stopped. */
-    public const string STOP_LEAD = 'You can stop it at any time by signing in';
+    /** The words before the way a holding is stopped. */
+    public const string STOP_LEAD = 'You can stop it at any time';
 
     /** The made-up values a preview and a test send are filled with. */
-    private const array SAMPLES = [self::STOP => self::STOP_LEAD.' at https://members.example.org'.RecurringItemStopSentences::STORE_PATH.'.', 'name' => 'Sample Person', 'organization' => 'Organization name', 'service' => 'Sample service, by the year', 'unit' => 'T-12', 'location' => 'the tote rack', 'paidThrough' => 'the last day paid for', 'includedWith' => 'Sample plan', 'graceEndsOn' => 'the last day of its grace'];
+    private const array SAMPLES = [self::STOP => self::STOP_LEAD.' by signing in at https://members.example.org'.RecurringItemStopSentences::STORE_PATH.'.', 'name' => 'Sample Person', 'organization' => 'Organization name', 'service' => 'Sample service, by the year', 'unit' => 'T-12', 'location' => 'the tote rack', 'paidThrough' => 'the last day paid for', 'includedWith' => 'Sample plan', 'graceEndsOn' => 'the last day of its grace'];
 
     /**
      * @param  Notifier  $notifier  Sends them.

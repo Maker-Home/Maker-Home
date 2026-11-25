@@ -34,9 +34,8 @@ use Psr\Log\LoggerInterface;
  * where a card was entered, as a line added to another purchase, or as a month of a monthly donation. Its
  * starting words give the organization's name, the amount, what it went toward, the day, and that nothing
  * was given in return; the treasurer replaces them on the notifications page. A recurring donation's
- * receipt, monthly or yearly, while it runs, says that it can be stopped at any time by signing in, at the
- * address of the portal's Store, where recurring items are stopped; where the payer has not set up their
- * sign-in yet, it says that a separate email lets them set it up. That sentence is carried at the end of a
+ * receipt, monthly or yearly, while it runs, says how it is stopped at any time, by the one rule of
+ * {@see RecurringItemStopSentences}, true for whoever pays it. That sentence is carried at the end of a
  * wording that leaves it out, and it holds no link that signs anybody in. It is the donation's one notice: no notice
  * of an item taken goes with it. It may not be switched off, since it is about the person's own money
  * (NTF-3), and the notifier sends nothing twice for one line. Nothing a person typed goes to an address
@@ -52,8 +51,8 @@ final readonly class DonationReceipts
 
     /** The words saying how a recurring donation is stopped, before the Store's address, by its term. */
     public const array STOP_WORDS = [
-        'monthly' => 'You can stop your monthly donation at any time by signing in',
-        'yearly' => 'You can stop your yearly donation at any time by signing in',
+        'monthly' => 'You can stop your monthly donation at any time',
+        'yearly' => 'You can stop your yearly donation at any time',
     ];
 
     /** The made-up values a preview and a test send are filled with. */
@@ -63,7 +62,7 @@ final readonly class DonationReceipts
         'amount' => '$25.00',
         'item' => 'Snacks for the space',
         'day' => 'the day it was given',
-        self::STOP => self::STOP_WORDS['monthly'].' at https://members.example.org'.RecurringItemStopSentences::STORE_PATH.'.',
+        self::STOP => self::STOP_WORDS['monthly'].' by signing in at https://members.example.org'.RecurringItemStopSentences::STORE_PATH.'.',
     ];
 
     /**
