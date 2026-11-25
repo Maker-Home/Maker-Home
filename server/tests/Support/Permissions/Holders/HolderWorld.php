@@ -394,6 +394,34 @@ final class HolderWorld
     }
 
     /**
+     * The first certification, in the world's natural order, that a person holds no unrevoked holding of, so a
+     * grant to them is judged as a grant and never refused as one they hold already; null where they hold every
+     * one, or the person is none.
+     *
+     * @param  string  $personId  The person's public id.
+     */
+    public function certificationNotHeldBy(string $personId): ?string
+    {
+        $key = $this->db->table('people')->where('public_id', $personId)->value('id');
+        if ($key === null) {
+            return null;
+        }
+        $query = $this->db->table('certifications as c')->select(['c.public_id'])
+            ->whereNotExists(static fn (Builder $held): Builder => $held->from('certification_holdings as h')->whereColumn('h.certification_id', 'c.id')->where('h.person_id', $key)->whereNull('h.revoked_at'));
+        $columns = $this->columnsOf('certifications');
+        foreach (self::NATURAL as $column) {
+            if (in_array($column, $columns, true)) {
+                $query->orderBy('c.'.$column);
+
+                break;
+            }
+        }
+        $found = $query->orderBy('c.id')->value('c.public_id');
+
+        return $found === null ? null : (string) $found;
+    }
+
+    /**
      * The public id of a person by key.
      *
      * @param  int  $key  The person's key.

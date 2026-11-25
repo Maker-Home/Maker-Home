@@ -26,7 +26,7 @@ final readonly class CalendarEvent
      * @param  EventType|string|null  $type  A class of a course, or a general event; left out of the short answer.
      * @param  CalendarNamed|null  $course  The course a class teaches; left out for a general event, and of the short answer.
      * @param  list<CalendarNamed>|null  $categories  Its categories, one or more; left out of the short answer.
-     * @param  CalendarPlace|null  $place  Where it is; left out only for a draft with no place yet. The short answer gives no address and no words.
+     * @param  CalendarPlace|null  $place  Where it is; left out for a draft with no place yet, and of the short answer.
      * @param  EventRegistration|string|null  $registration  How a person comes: registration none is a thing to simply come to, and free; left out of the short answer.
      * @param  CalendarSeats|null  $seats  How its seats stand; left out of the short answer.
      * @param  CalendarPrices|null  $prices  Its prices, the member's and the nonmember's both; left out of the short answer.

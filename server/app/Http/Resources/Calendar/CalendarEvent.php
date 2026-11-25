@@ -41,9 +41,8 @@ use App\Support\PublicId;
  *
  * To a caller outside the audience of an event for members, the same answer is short (docs/design.md
  * EVT-2, R402, SEC-6, EVT-33): its id, its title, who can come, its meetings, its canceling where it is
- * canceled, whether it is over, where it is held without the area's address or the words of a place
- * elsewhere, when it last moved without why and, read by its id, the words that say who it is for, with
- * `whole` false, so that a class pass's page can say the class is over or moved; every other field is left
+ * canceled, whether it is over, when it last moved without why and, read by its id, the words that say
+ * who it is for, with `whole` false, so that a class pass's page can say the class is over or moved; every other field is left
  * out, so nothing of its seats, price, text, terms or registering is given, but to a caller who
  * teaches it: they are told `yours`, what concerns teaching it and, of registering, what is so for them as
  * for any person outside its audience (EVT-11), and, where they may set its links, whether it is one of a run. Every field left out of the short answer is one the
@@ -76,7 +75,7 @@ final readonly class CalendarEvent
      * @param  ?EventType  $type  A class of a course, or a general event; left out of the short answer.
      * @param  ?CalendarNamed  $course  The course a class teaches; left out for a general event, and of the short answer.
      * @param  ?list<CalendarNamed>  $categories  Its categories, one or more; left out of the short answer.
-     * @param  ?CalendarPlace  $place  Where it is; left out only for a draft with no place yet. The short answer gives no address and no words.
+     * @param  ?CalendarPlace  $place  Where it is; left out for a draft with no place yet, and of the short answer.
      * @param  ?EventRegistration  $registration  How a person comes: registration none is a thing to simply come to, and free; left out of the short answer.
      * @param  ?CalendarSeats  $seats  How its seats stand; left out of the short answer.
      * @param  ?CalendarPrices  $prices  Its prices, the member's and the nonmember's both; left out of the short answer.

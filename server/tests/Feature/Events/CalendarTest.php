@@ -125,10 +125,10 @@ final class CalendarTest extends EventsTestCase
         $read = $this->callOperation('GET', '/api/v1/events/'.$social->public_id)->assertStatus(200);
 
         $read->assertJsonPath('whole', false)->assertJsonPath('cancellation.reason', 'The room is flooded.');
-        $this->assertSame(['id', 'etag', 'title', 'whoCanCome', 'meetings', 'whole', 'cancellation', 'forWhom', 'place', 'over'], array_keys((array) $read->json()));
+        $this->assertSame(['id', 'etag', 'title', 'whoCanCome', 'meetings', 'whole', 'cancellation', 'forWhom', 'over'], array_keys((array) $read->json()));
     }
 
-    public function test_the_short_form_says_where_an_event_is_held_whether_it_is_over_and_when_it_moved_without_the_address_the_words_or_the_reason(): void
+    public function test_the_short_form_says_whether_an_event_is_over_and_when_it_moved_and_nothing_of_where_it_is_held_or_why_it_moved(): void
     {
         $area = $this->app->make(AreaFixture::class)->area('Area with address', address: new PostalAddress(['1 Sample Street'], 'Sample City', 'Sample Region', '00000', 'US'));
         $category = $this->ground->category();
@@ -142,15 +142,21 @@ final class CalendarTest extends EventsTestCase
             $this->callOperationFromRead('PUT', '/api/v1/events/'.$event->public_id.'/meetings', $later, $admin)->assertStatus(200);
         }
         [, $member] = $this->memberSignedIn(fn (): Membership => $this->fixture->inGoodStanding());
+        [, $outsider] = $this->signedIn();
 
-        foreach (['visitor' => [], 'member' => $member, 'admin' => $admin] as $who => $headers) {
-            $whole = $who !== 'visitor';
+        foreach (['visitor' => [], 'member outside the audience' => $outsider, 'member' => $member, 'admin' => $admin] as $who => $headers) {
+            $whole = $who === 'member' || $who === 'admin';
             $read = $this->callOperation('GET', '/api/v1/events/'.$social->public_id, headers: $headers)->assertStatus(200);
-            $read->assertJsonPath('whole', $whole)->assertJsonPath('over', false)->assertJsonPath('place.area.id', $area->id);
+            $read->assertJsonPath('whole', $whole)->assertJsonPath('over', false);
             $this->assertNotNull($read->json('move.movedAt'), $who.': when it moved is given to every caller.');
+            $this->assertSame($whole ? $area->id : null, $read->json('place.area.id'), $who.': the area only with the whole answer.');
             $this->assertSame($whole ? '1 Sample Street' : null, $read->json('place.address.lines.0'), $who.': the address only with the whole answer.');
             $this->assertSame($whole ? 'The room is being painted.' : null, $read->json('move.reason'), $who.': the reason only with the whole answer.');
-            $this->assertSame($whole ? 'The parking lot' : null, $this->callOperation('GET', '/api/v1/events/'.$away->public_id, headers: $headers)->assertStatus(200)->json('place.words'), $who.': the words only with the whole answer.');
+            $listed = $this->listedWhole($social, $headers);
+            $this->assertSame($whole ? $area->id : null, $listed['place']['area']['id'] ?? null, $who.': the list gives the area only with the whole answer.');
+            $elsewhere = $this->callOperation('GET', '/api/v1/events/'.$away->public_id, headers: $headers)->assertStatus(200);
+            $this->assertSame($whole ? 'elsewhere' : null, $elsewhere->json('place.type'), $who.': a place elsewhere only with the whole answer.');
+            $this->assertSame($whole ? 'The parking lot' : null, $elsewhere->json('place.words'), $who.': the words only with the whole answer.');
             $public = $this->callOperation('GET', '/api/v1/events/'.$open->public_id, headers: $headers)->assertStatus(200);
             $public->assertJsonPath('whole', true)->assertJsonPath('place.address.lines.0', '1 Sample Street')->assertJsonPath('move.reason', 'The room is being painted.');
         }
@@ -375,5 +381,29 @@ final class CalendarTest extends EventsTestCase
         ], $admin)->assertStatus(201)->json('key');
 
         return ['MH-Integration-Key' => (string) $key];
+    }
+
+    /**
+     * One event as the calendar's list answers it to a caller, every page followed until it is found.
+     *
+     * @param  Event  $event  The event, which the list holds in the days around now.
+     * @param  array<string, string>  $headers  Headers to send.
+     * @return array<string, mixed>
+     */
+    private function listedWhole(Event $event, array $headers): array
+    {
+        $today = CarbonImmutable::now()->utc();
+        $query = 'from='.$today->subDay()->format('Y-m-d').'&until='.$today->addDays(10)->format('Y-m-d');
+        $cursor = null;
+        do {
+            $response = $this->callOperation('GET', '/api/v1/events?'.$query.($cursor === null ? '' : '&cursor='.$cursor), headers: $headers)->assertStatus(200);
+            foreach ((array) $response->json('items') as $item) {
+                if ($item['id'] === $event->public_id) {
+                    return $item;
+                }
+            }
+            $cursor = $response->json('nextCursor');
+        } while (is_string($cursor));
+        $this->fail('The list does not hold the event.');
     }
 }

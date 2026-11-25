@@ -369,7 +369,14 @@ abstract class HoldersTable extends ApiTestCase
      */
     protected function bodies(): array
     {
-        return (array) json_decode((string) file_get_contents(self::BODIES), true, flags: JSON_THROW_ON_ERROR);
+        $bodies = (array) json_decode((string) file_get_contents(self::BODIES), true, flags: JSON_THROW_ON_ERROR);
+        // A grant names a certification its person does not hold, so it is judged as the table measured it
+        // whichever certifications the sample set gives that person.
+        if (is_array($bodies['grantCertification'] ?? null)) {
+            $bodies['grantCertification']['certificationId'] = '@certificationNotHeld';
+        }
+
+        return $bodies;
     }
 
     /**
@@ -990,7 +997,8 @@ abstract class HoldersTable extends ApiTestCase
      * `@personId` by the path's record where the path names it and the world's choice for everyone
      * otherwise, `@personId.2` by the world's second record of the type, `@date+30` and `@date-30` by the
      * day so many days from now, `@time+30:2` by the moment so many days and hours from now, on the hour,
-     * and `@{}` by an empty object.
+     * `@certificationNotHeld` by the first certification the path's person does not hold, and `@{}` by an
+     * empty object.
      *
      * @param  array<string, mixed>  $body  The body.
      * @param  array<string, string>  $values  The path's values.
@@ -1031,6 +1039,11 @@ abstract class HoldersTable extends ApiTestCase
         }
         if (preg_match('/^\w+$/', $name) !== 1) {
             return null;
+        }
+        if ($name === 'certificationNotHeld') {
+            $held = isset($values['personId']) ? $this->world->certificationNotHeldBy($values['personId']) : null;
+
+            return $held ?? ($this->world->choose(['certificationId'], [], $this->listed(...))['certificationId'] ?? null);
         }
 
         return $values[$name] ?? ($this->world->choose([$name], [], $this->listed(...))[$name] ?? null);

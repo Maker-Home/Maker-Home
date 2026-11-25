@@ -123,6 +123,15 @@ final class MissingTableTest extends MissingTable
      */
     private const array SWITCHED_OFF = ['changeWebsiteDirectoryListing', 'readWebsiteDirectoryEntry', 'readWebsiteDirectoryListing', 'readWebsiteDirectoryPhoto', 'searchWebsiteDirectory'];
 
+    /**
+     * The operations missing.tsv has no measured rows of, each with why: they are neither held to the rule nor
+     * compared. Ending a tool session is a gap of the measuring: the world held no tool session when the table was
+     * written, and the table of holders allows its cells by SEC-10.
+     *
+     * @var array<string, string>
+     */
+    private const array NOT_MEASURED = ['endToolSession' => 'the world held no tool session when missing.tsv was written'];
+
     /** The operations whose shared record refuses its reader with its own words (the design's section 6). */
     private const array SHARED_RECORD = ['changeSavedView', 'removeSavedView'];
 
@@ -148,7 +157,7 @@ final class MissingTableTest extends MissingTable
         $wrong = [];
         foreach ($rows as $name => $cells) {
             [$asker, $parameter, $type] = explode("\t", $name);
-            if ($type === self::BASE || $type === self::HIDDEN) {
+            if ($type === self::BASE || $type === self::HIDDEN || isset(self::NOT_MEASURED[$asker])) {
                 continue;
             }
             $none = $rows[self::rowName($asker, $parameter, self::NONE)] ?? [];
@@ -187,7 +196,7 @@ final class MissingTableTest extends MissingTable
         if (getenv('MH_HOLDERS_ONLY') === false) {
             $written = $this->missingTable();
             foreach ($rows + $written as $name => $cells) {
-                if (in_array(explode("\t", $name, 2)[0], self::SWITCHED_OFF, true)) {
+                if (in_array(explode("\t", $name, 2)[0], self::SWITCHED_OFF, true) || isset(self::NOT_MEASURED[explode("\t", $name, 2)[0]])) {
                     continue;
                 }
                 foreach (array_diff_assoc($cells, $written[$name] ?? []) + array_diff_assoc($written[$name] ?? [], $cells) as $column => $cell) {

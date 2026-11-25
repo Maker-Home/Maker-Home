@@ -125,6 +125,27 @@ final class HoldersTableTest extends HoldersTable
     private const array SWITCHED_OFF = ['changeWebsiteDirectoryListing', 'readWebsiteDirectoryEntry', 'readWebsiteDirectoryListing', 'readWebsiteDirectoryPhoto', 'searchWebsiteDirectory'];
 
     /**
+     * The callers that hold `access.toolSession.end`: the reader's key, the system admin, and a token of theirs with
+     * access change and the role's powers. The table has a gap (`-`) for ending a tool session, since the world held
+     * none when it was measured; each is asked now about a session another key opened.
+     *
+     * @var list<string>
+     */
+    private const array ENDS_TOOL_SESSIONS = ['reader', 'systemAdmin', 'token:accessChange+rolePowers'];
+
+    /**
+     * The askers of operations the API no longer has, each with why it was removed: their rows stay in the table
+     * as it was measured, and they are neither asked nor compared, so no cell of theirs is allowed.
+     *
+     * @var array<string, string>
+     */
+    private const array REMOVED = [
+        'listManagedEvents' => 'the admins\' own list of events was removed; its rows are read through listEvents',
+        'field:managedEvent.payArrangement' => 'the admins\' own list of events was removed; its rows are read through listEvents',
+        'field:managedEvent.taxClasses' => 'the admins\' own list of events was removed; its rows are read through listEvents',
+    ];
+
+    /**
      * The cells that stay `404:notFound` by name, though their caller is no starting role holding the key and no
      * relationship the operation is built in for: a member in good standing holds the directory's key for every
      * record (DIR-1), and asked for a person not listed, or one with no photo, is answered as the record is.
@@ -283,7 +304,7 @@ final class HoldersTableTest extends HoldersTable
      * answers: (a) a starting role whose list holds the operation's `x-permission`, the system admin where that is
      * a key a role can be given, or a token of the system admin's with the role's powers where the system admin is
      * permitted; (b) a relationship named in the operation's `x-builtIn.for`, never one of `forEach` alone. A
-     * field's or an include's row follows the operation it reads. The cells of {@see self::STAY_BY_NAME} stay,
+     * field's or an include's row follows the operation it reads, and the rows of {@see self::REMOVED} are left out. The cells of {@see self::STAY_BY_NAME} stay,
      * and those of {@see self::DECIDED} are expected as written there. A pair's cell is permitted where one of
      * its relationships is of `for`.
      *
@@ -293,6 +314,7 @@ final class HoldersTableTest extends HoldersTable
     protected function table(): array
     {
         $table = parent::table();
+        $table['rows'] = array_diff_key($table['rows'], self::REMOVED);
         $contract = (array) json_decode((string) file_get_contents(dirname(base_path()).'/api/openapi.json'), true, flags: JSON_THROW_ON_ERROR);
         $operations = self::operationsOf($contract);
         $readBy = [];
@@ -407,6 +429,14 @@ final class HoldersTableTest extends HoldersTable
             return 'design 3 and the ruling on review S5: the one added moved from the path to the body, so no caller is made through it';
         }
 
+        if ($cell['asker'] === 'endToolSession' && $cell['table'] === '-') {
+            $holds = in_array($cell['caller'], self::ENDS_TOOL_SESSIONS, true);
+            if ($holds ? $cell['now'] === '404:notFound' : preg_match('/^403:/', $cell['now']) === 1) {
+                return $holds
+                    ? 'SEC-10, a gap of the measuring: the samples now hold tool sessions, and a holder of access.toolSession.end asking to end one another key opened is answered as an id of none'
+                    : 'SEC-10, a gap of the measuring: the samples now hold tool sessions, and a caller without access.toolSession.end is refused for the permission or the token\'s scope';
+            }
+        }
         if ($cell['asker'] === 'pointCheckInTablet' && $cell['caller'] === 'rel:instructor' && $cell['table'] === '-' && $cell['now'] === '200') {
             return 'HW-11, an instructor of a class points a tablet at their own class: the table made no such caller while the tablet was in the path, a gap of the measuring';
         }
