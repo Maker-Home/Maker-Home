@@ -723,15 +723,17 @@ final readonly class RecurringItems
         if ($credit instanceof Refusal) {
             throw new TakeRefused($credit);
         }
-        // The amount shown first, so a renewal shown free that would now charge is told its price.
-        $refusal = ShownTotal::refusal($shown, $charges ? $line->total()->amount - $credit : 0, $line->total()->currency);
+        // Who may charge is asked of the payer read under the locks, never of one read before them.
+        $notAllowed = $charges ? $notToCharge($view) : null;
+        // The amount shown first, so a renewal shown free that would now charge is told its price. A caller
+        // who may not charge is held to the price before the payer's credit, which no read shows them, so
+        // the refusal tells them nothing of that credit.
+        $refusal = ShownTotal::refusal($shown, $charges ? $line->total()->amount - ($notAllowed === null ? $credit : 0) : 0, $line->total()->currency);
         if ($refusal !== null) {
             throw new TakeRefused($refusal);
         }
-        // Who may charge is asked of the payer read under the locks, never of one read before them.
-        $refusal = $charges ? $notToCharge($view) : null;
-        if ($refusal !== null) {
-            throw new TakeRefused($refusal);
+        if ($notAllowed !== null) {
+            throw new TakeRefused($notAllowed);
         }
         if (! $charges) {
             $this->addPeriod($stored, $days, null, $cover);

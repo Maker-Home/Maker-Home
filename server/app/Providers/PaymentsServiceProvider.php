@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Contracts\Ledger\ChargesUnderWay;
+use App\Contracts\Ledger\PayableLines;
 use App\Contracts\Memberships\Memberships;
 use App\Contracts\PathRecordAnswer;
 use App\Contracts\PathRecordResolver;
@@ -16,6 +17,8 @@ use App\Enums\SettingType;
 use App\Jobs\Payments\SettlePendingCharges;
 use App\Models\Payments\PaymentMethod;
 use App\Services\Integrations\PluginDependents;
+use App\Services\Ledger\Ledger;
+use App\Services\Payments\ChargeableLines;
 use App\Services\Payments\ChargeHolds;
 use App\Services\Payments\ChargePathResolver;
 use App\Services\Payments\Charger;
@@ -42,6 +45,7 @@ use App\Support\SettingDeclarations;
 use App\Support\Settings\ReencryptableStores;
 use App\Support\Settings\SettingChecks;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\ServiceProvider;
 
 /**
@@ -73,6 +77,11 @@ final class PaymentsServiceProvider extends ServiceProvider
         $this->app->singleton(PaymentMethods::class);
         $this->app->singleton(Charger::class);
         $this->app->singleton(ChargesUnderWay::class, ChargeHolds::class);
+        $this->app->singleton(PayableLines::class, ChargeableLines::class);
+        // The ledger's writer asks which lines may be paid, whose decider reads standings that reach the
+        // writer again: it is given a proxy made at its first use, which breaks the loop.
+        $this->app->when(Ledger::class)->needs(PayableLines::class)->give(static fn (Application $app): PayableLines => (new \ReflectionClass(ChargeableLines::class))
+            ->newLazyProxy(static fn (): ChargeableLines => $app->make(ChargeableLines::class)));
         $this->app->singleton(ChargeWorker::class);
         $this->app->singleton(MethodWorker::class);
         $this->app->singleton(ChargeSettling::class);

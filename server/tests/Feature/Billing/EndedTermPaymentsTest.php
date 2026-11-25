@@ -9,8 +9,10 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Items\ItemPriceTerm;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Ledger\LedgerInvoiceType;
+use App\Enums\Ledger\LedgerPaymentMethod;
 use App\Enums\Payments\PaymentsChargeState;
 use App\Enums\Payments\PaymentsDropReason;
+use App\Models\Ledger\CreditRelease;
 use App\Models\Ledger\Invoice;
 use App\Models\Ledger\Payment;
 use App\Models\Memberships\Membership;
@@ -22,9 +24,11 @@ use App\Services\Billing\MembershipTermPaid;
 use App\Services\Items\RecurringItems;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Ledger\PaidLineHandlers;
+use App\Support\ActedBy;
 use App\Support\Ledger\DueItem;
 use App\Support\Ledger\LineTerm;
 use App\Support\Ledger\NewInvoice;
+use App\Support\Ledger\NewPayment;
 use App\Support\Ledger\PricedLine;
 use App\Support\Memberships\Money;
 use App\Support\Memberships\NewMembership;
@@ -38,7 +42,8 @@ use Tests\Feature\Checkouts\CheckoutsTestCase;
  * member's old invoice is refused by the saved method, at a checkout as it starts and as cash recorded
  * by an admin, each as `termEnded`, and nothing is charged; an invoice with an ended line and a live one
  * is charged for the live one, the ended one left to its void; a checkout begun before the membership lapsed
- * is refused as it completes after; a charge ordered before the lapse and sent after it is dropped unsent; and a membership in good standing, or pending its first term, still pays.
+ * is refused as it completes after; a charge ordered before the lapse and sent after it is dropped unsent; credit the treasurer releases
+ * leaves a lapsed membership's line, and a line another system bills, owing; and a membership in good standing, or pending its first term, still pays.
  */
 final class EndedTermPaymentsTest extends CheckoutsTestCase
 {
@@ -137,6 +142,42 @@ final class EndedTermPaymentsTest extends CheckoutsTestCase
             ->assertStatus(409)->assertJsonPath('error.code', 'termEnded');
     }
 
+    public function test_credit_released_leaves_a_lapsed_membership_s_line_owing_and_pays_a_live_one(): void
+    {
+        $membership = $this->fixture->lapsed();
+        $holder = $this->holderOf($membership);
+        $tote = $this->app->make(RecurringItemFixture::class)->given($holder, $this->app->make(ItemFixture::class)->term($this->app->make(ItemFixture::class)->item(monthly: 900, numbered: false), ItemPriceTerm::Monthly), $this->people->person());
+        $invoice = $this->ledger()->raise(new NewInvoice($holder, LedgerInvoiceType::Renewal, [
+            new PricedLine(new DueItem(InvoiceLineType::MembershipTerm, $membership->public_id, 'A term', new Money(2500, self::CURRENCY), new LineTerm($this->ledgerRows->day(-29), $this->ledgerRows->day(0)))),
+            new PricedLine(new DueItem(InvoiceLineType::ItemTerm, $tote->public_id, 'A tote', new Money(900, self::CURRENCY), new LineTerm($this->ledgerRows->day(0), $this->ledgerRows->day(29)))),
+        ], $this->ledgerRows->day(-29)));
+        $this->assertInstanceOf(Invoice::class, $invoice);
+        [$termLine, $toteLine] = $this->linesOf($invoice);
+
+        $this->released($holder, 3000);
+
+        $reader = $this->app->make(LedgerReader::class);
+        $figures = $reader->figures([$termLine->id, $toteLine->id]);
+        $this->assertSame([2500, 0, 2100], [$figures[$termLine->id]->owed(), $figures[$toteLine->id]->owed(), $reader->spendableTotal($holder)], 'The ended term is left to its void, the live tote is paid, and the rest stays to spend.');
+    }
+
+    public function test_credit_released_leaves_a_line_another_system_bills_owing(): void
+    {
+        $holder = $this->people->person();
+        $items = $this->app->make(ItemFixture::class);
+        $item = $items->item(monthly: 900, numbered: false);
+        $tote = $this->app->make(RecurringItemFixture::class)->brought($holder, $items->term($item, ItemPriceTerm::Monthly), null);
+        $invoice = $this->ledger()->raise(new NewInvoice($holder, LedgerInvoiceType::Renewal, [
+            new PricedLine(new DueItem(InvoiceLineType::ItemTerm, $tote->public_id, 'A tote', new Money(900, self::CURRENCY), new LineTerm($this->ledgerRows->day(0), $this->ledgerRows->day(29)))),
+        ], $this->ledgerRows->day(0)));
+        $this->assertInstanceOf(Invoice::class, $invoice);
+
+        $this->released($holder, 1000);
+
+        $reader = $this->app->make(LedgerReader::class);
+        $this->assertSame([900, 1000], [$reader->view($invoice)->owed(), $reader->spendableTotal($holder)], 'The source still bills the tote, so the credit stays to spend.');
+    }
+
     public function test_a_checkout_begun_before_the_membership_lapsed_is_refused_as_it_completes_after(): void
     {
         $plugin = $this->fakePlugin();
@@ -215,6 +256,19 @@ final class EndedTermPaymentsTest extends CheckoutsTestCase
     private function holderOf(Membership $membership): Person
     {
         return $this->stored(Person::class)->whereKey($membership->payer_person_id)->sole();
+    }
+
+    /**
+     * Keep a payment of the payer's whole as credit awaiting a decision, and release it, as the treasurer does.
+     *
+     * @param  Person  $payer  The payer.
+     * @param  int  $amount  How much, in minor units.
+     */
+    private function released(Person $payer, int $amount): void
+    {
+        $payment = $this->ledger()->recordAwaitingDecision(new NewPayment($payer, new Money($amount, self::CURRENCY), LedgerPaymentMethod::Cash, 'outside.'.$this->unknownId()->value, $this->ledgerRows->day(0), []), 'What it paid for could not be given.');
+        $this->assertInstanceOf(Payment::class, $payment);
+        $this->assertInstanceOf(CreditRelease::class, $this->ledger()->releaseCredit($payment, 'The payer may spend it.', ActedBy::person($this->people->person())));
     }
 
     /**

@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace App\Services\Payments;
 
 use App\Contracts\Ledger\ChargesUnderWay;
+use App\Contracts\Ledger\PayableLines;
 use App\Models\Ledger\Invoice;
 use App\Models\Ledger\InvoiceLine;
 use App\Models\Payments\Charge;
 use App\Models\People\Person;
-use App\Services\Billing\EndedTerms;
 use App\Services\Ledger\Ledger;
 use App\Services\Ledger\LedgerReader;
 use App\Support\Ledger\InvoiceView;
@@ -27,7 +27,7 @@ use Illuminate\Database\ConnectionResolverInterface;
  * every line, nothing is charged.
  *
  * The lines credit pays are those the charge would charge: of an invoice in the currency the organization
- * charges in, billed here, and for a term that has not ended, as {@see Charger} asks. An order a charge was
+ * charges in, billed here, and for a term that has not ended, as {@see PayableLines} answers. An order a charge was
  * made for before, under its origin key, or one whose lines a charge not yet settled pays, is answered as the
  * charger answers it, and nothing is spent, so a repeat never spends credit beside a charge on its way.
  */
@@ -38,7 +38,7 @@ final readonly class CreditFirstCharges
      * @param  Ledger  $ledger  The payer's lock, what comes off, and the spender.
      * @param  LedgerReader  $reader  What each line owes, and the organization's currency.
      * @param  Charger  $charger  Orders the charge of what is left.
-     * @param  EndedTerms  $endedTerms  Whether a line's term has ended, which is not paid.
+     * @param  PayableLines  $payable  Which lines may be paid here now.
      * @param  ChargesUnderWay  $underWay  Whether a charge not yet settled pays a line already.
      */
     public function __construct(
@@ -46,7 +46,7 @@ final readonly class CreditFirstCharges
         private Ledger $ledger,
         private LedgerReader $reader,
         private Charger $charger,
-        private EndedTerms $endedTerms,
+        private PayableLines $payable,
         private ChargesUnderWay $underWay,
     ) {}
 
@@ -192,12 +192,7 @@ final readonly class CreditFirstCharges
      */
     private function chargeable(array $lines): array
     {
-        $currency = $this->reader->currency();
-        $ended = $this->endedTerms->endedAmong($lines);
-        $currencies = Invoice::query()->whereIn('id', array_map(static fn (InvoiceLine $line): int => $line->invoice_id, $lines))->pluck('currency', 'id')->all();
-
-        return array_values(array_filter($lines, fn (InvoiceLine $line): bool => $line->amount > 0 && ($currencies[$line->invoice_id] ?? null) === $currency
-            && ! ($ended[$line->id] ?? false) && ! $this->charger->isBilledElsewhere($line)));
+        return $this->payable->payableAmong($lines);
     }
 
     /**

@@ -20,6 +20,7 @@ use App\Support\Api\PageRequest;
 use App\Support\Refusal;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
  * The waitlists of extra items as they stand (docs/design.md SVC-10): where each entry stands and its
@@ -148,7 +149,8 @@ final readonly class ItemWaitlistReader
 
     /**
      * The units the waitlists of some items ask: one for each entry not ended whose person is in good
-     * standing now, at an item that is offered.
+     * standing now, at an item that is offered. An entry whose person took the item since it was made, its
+     * charge not settled yet, asks none: that unit is held already ({@see notTaken()}).
      *
      * @param  list<Item>  $items  The items.
      * @return array<int, int> By the items' row keys; an item that asks none is left out.
@@ -164,7 +166,7 @@ final readonly class ItemWaitlistReader
         if ($offered === []) {
             return [];
         }
-        $entries = ItemWaitlistEntry::query()->whereIn('item_id', $offered)->whereNull('ended_at')->orderBy('id')->get(['id', 'item_id', 'person_id']);
+        $entries = self::notTaken(ItemWaitlistEntry::query()->whereIn('item_id', $offered)->whereNull('ended_at'))->orderBy('id')->get(['id', 'item_id', 'person_id']);
         if ($entries->isEmpty()) {
             return [];
         }
@@ -220,16 +222,34 @@ final readonly class ItemWaitlistReader
     }
 
     /**
-     * How many units of an item the live offers of its entries hold, leaving one entry out.
+     * How many units of an item the live offers of its entries hold, leaving one entry out. An entry whose
+     * person took the item since it was made holds none: that unit is held already ({@see notTaken()}).
      *
      * @param  Item  $item  The item.
      * @param  ?ItemWaitlistEntry  $except  An entry left out; null for none.
      */
     public function offeredUnits(Item $item, ?ItemWaitlistEntry $except = null): int
     {
-        return ItemWaitlistEntry::query()->where('item_id', $item->id)->whereNull('ended_at')
+        return self::notTaken(ItemWaitlistEntry::query()->where('item_id', $item->id)->whereNull('ended_at'))
             ->where('offer_expires_at', '>', $this->days->now()->format(self::MOMENT_FORMAT))
             ->when($except !== null, static fn (Builder $others): Builder => $others->whereKeyNot($except?->id))->count();
+    }
+
+    /**
+     * Leave out of entries those whose person holds a holding of the item, not undone, made since the
+     * entry: a take whose charge is not settled yet leaves its entry open, and its unit is counted once,
+     * as held, never again as offered or asked.
+     *
+     * @param  Builder<ItemWaitlistEntry>  $entries  The entries.
+     * @return Builder<ItemWaitlistEntry>
+     */
+    private static function notTaken(Builder $entries): Builder
+    {
+        return $entries->whereNotExists(static fn (QueryBuilder $taken): QueryBuilder => $taken->selectRaw('1')->from('recurring_items')
+            ->whereColumn('recurring_items.item_id', 'item_waitlist_entries.item_id')
+            ->whereColumn('recurring_items.holder_person_id', 'item_waitlist_entries.person_id')
+            ->whereNull('recurring_items.undone_at')
+            ->whereColumn('recurring_items.created_at', '>=', 'item_waitlist_entries.created_at'));
     }
 
     /**

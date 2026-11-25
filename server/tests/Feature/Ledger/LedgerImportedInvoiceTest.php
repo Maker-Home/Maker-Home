@@ -15,7 +15,9 @@ use App\Enums\Ledger\LedgerAdjustmentType;
 use App\Enums\Ledger\LedgerInvoiceType;
 use App\Enums\Ledger\LedgerLineState;
 use App\Enums\Ledger\LedgerOutsideMethod;
+use App\Enums\Ledger\LedgerPaymentMethod;
 use App\Models\Ledger\Credit;
+use App\Models\Ledger\CreditRelease;
 use App\Models\Ledger\Invoice;
 use App\Models\Ledger\InvoiceAdjustment;
 use App\Models\Ledger\InvoiceLine;
@@ -32,6 +34,7 @@ use App\Support\Audit\Actor;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Ledger\DueItem;
 use App\Support\Ledger\NewInvoice;
+use App\Support\Ledger\NewPayment;
 use App\Support\Ledger\PricedLine;
 use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
@@ -96,6 +99,20 @@ final class LedgerImportedInvoiceTest extends LedgerTestCase
         $body = ['method' => 'cash', 'amount' => ['amount' => 5000, 'currency' => self::CURRENCY], 'receivedOn' => $this->ledgerRows->day(0)];
         $this->callOperationFromRead('POST', '/api/v1/invoices/'.$invoice->public_id.'/payments', $body, $as)->assertStatus(422)->assertJsonPath('error.code', 'inChargeElsewhere');
         $this->assertSame(0, $payments());
+    }
+
+    public function test_credit_released_passes_over_an_imported_invoice_its_source_bills(): void
+    {
+        $source = $this->source();
+        $payer = $this->people->person();
+        $invoice = $this->imported($source, $payer);
+        $payment = $this->ledger()->recordAwaitingDecision(new NewPayment($payer, $this->ledgerRows->money(1000), LedgerPaymentMethod::Cash, 'outside.'.$this->unknownId()->value, $this->ledgerRows->day(0), []), 'What it paid for could not be given.');
+        $this->assertInstanceOf(Payment::class, $payment);
+
+        $this->assertInstanceOf(CreditRelease::class, $this->ledger()->releaseCredit($payment, 'The payer may spend it.', ActedBy::person($this->people->person())));
+
+        $reader = $this->app->make(LedgerReader::class);
+        $this->assertSame([5000, 1000], [$reader->view($invoice)->owed(), $reader->spendableTotal($payer)], 'Its source bills it, so the credit stays to spend.');
     }
 
     public function test_once_its_source_is_off_an_imported_line_paid_in_full_here_runs_no_handler(): void

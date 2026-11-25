@@ -9,17 +9,20 @@ use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Memberships\PlanTerm;
 use App\Models\Items\Item;
 use App\Models\Items\RecurringItem;
+use App\Models\Ledger\Credit;
 use App\Models\Ledger\Invoice;
 use App\Models\Ledger\InvoiceLine;
 use App\Models\Memberships\Plan;
 use App\Models\Payments\Charge;
 use App\Models\People\Person;
+use App\Services\Ledger\Ledger;
 use App\Services\Memberships\MembershipDays;
 use App\Support\Billing\BillingDay;
 use App\Support\Billing\Proration;
 use App\Support\Billing\Term;
 use App\Support\Memberships\Money;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\ApiTestCase;
@@ -180,6 +183,30 @@ final class ShownTotalTest extends IncludedUnitsTestCase
         $this->setIncluded($item, [$plan->public_id => 2]);
         $this->read($holding, $asAdult)->assertJsonPath('yours.renewal.charges', false)->assertJsonPath('yours.renewal.total.amount', 0);
         $this->renew($holding, $asAdult, $this->shownRenewal($holding->public_id, $asAdult))->assertStatus(202)->assertJsonPath('charge', null)->assertJsonPath('recurringItem.state', 'active');
+        $this->assertSame(0, $this->stored(Charge::class)->where('person_id', $payer->id)->count());
+    }
+
+    public function test_a_holder_who_may_not_charge_is_told_the_price_before_the_payer_s_credit_and_the_payer_the_amount_after_it(): void
+    {
+        $plan = $this->fixture->plan(3);
+        $item = $this->including($plan, 2);
+        $family = $this->family($plan);
+        [$payer, $adult] = [$family['payer'], $family['adult']];
+        $holding = $this->holdings->taken($adult, $this->yearly($item), $payer)->holding;
+        $this->assertInstanceOf(RecurringItem::class, $holding);
+        $this->paidAgain($family['membership'], 50, 21);
+        $this->setIncluded($item, []);
+        $this->onDay(25);
+        [, $asAdult] = $this->signedIn(person: $adult);
+        [, $asPayer] = $this->signedIn(person: $payer);
+        $cost = $this->cost($holding);
+        $credit = intdiv($cost, 2);
+        $this->assertGreaterThan(0, $credit);
+        $this->assertInstanceOf(Credit::class, DB::transaction(fn (): mixed => $this->app->make(Ledger::class)->giveCredit($payer, new Money($credit, 'USD'), 'Goodwill.')));
+
+        $this->renew($holding, $asAdult, $this->total(0))->assertStatus(409)->assertJsonPath('error.code', 'priceChanged')->assertJsonPath('error.total.amount', $cost);
+        $this->renew($holding, $asAdult, $this->total($cost - $credit))->assertStatus(409)->assertJsonPath('error.code', 'priceChanged')->assertJsonPath('error.total.amount', $cost);
+        $this->renew($holding, $asPayer, $this->total(0))->assertStatus(409)->assertJsonPath('error.code', 'priceChanged')->assertJsonPath('error.total.amount', $cost - $credit);
         $this->assertSame(0, $this->stored(Charge::class)->where('person_id', $payer->id)->count());
     }
 

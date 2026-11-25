@@ -8,6 +8,7 @@ use App\Contracts\Memberships\Memberships;
 use App\Contracts\Notifications\Notifier;
 use App\Enums\Items\ItemPriceTerm;
 use App\Enums\Ledger\InvoiceLineType;
+use App\Enums\Ledger\LedgerOutsideMethod;
 use App\Enums\Memberships\MembershipWriter;
 use App\Enums\Memberships\Standing;
 use App\Enums\Payments\PaymentsChargeOrigin;
@@ -25,9 +26,11 @@ use App\Services\Billing\BillingSchedule;
 use App\Services\Billing\RenewalCases;
 use App\Services\Items\DonationReceipts;
 use App\Services\Items\RecurringItemReader;
+use App\Services\Ledger\Ledger;
 use App\Services\Ledger\LedgerNotices;
 use App\Services\Memberships\StandingService;
 use App\Services\Notifications\CatalogueNotifier;
+use App\Support\ActedBy;
 use App\Support\Payments\ChargeFollowUps;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
@@ -68,6 +71,17 @@ final class DonationMessagesTest extends RecurringItemsTestCase
         }
 
         $this->assertSame(1, (new Message)->newQuery()->where('person_id', $giver->id)->where('notification_key', DonationReceipts::RECEIVED)->count(), 'Run twice, the receipt is one message.');
+    }
+
+    public function test_a_payment_of_part_of_a_donation_sends_its_own_receipt(): void
+    {
+        $giver = $this->member();
+        $invoice = $this->ledgerRows->invoice($giver, [2000], type: InvoiceLineType::Donation, forId: 'SampleDonation'.substr($this->unknownId()->value, 0, 9));
+
+        $payment = $this->app->make(Ledger::class)->recordOutsidePayment($invoice, $this->ledgerRows->money(500), LedgerOutsideMethod::Cash, $this->ledgerRows->day(0), null, ActedBy::person($this->people->person()));
+
+        $this->assertInstanceOf(Payment::class, $payment);
+        $this->assertContains(LedgerNotices::PAYMENT_RECEIVED, $this->noticesQueued($payment->public_id), 'No donation\'s receipt goes for a line paid in part, so the payment sends its own.');
     }
 
     public function test_a_declined_donation_renewal_opens_its_own_case_and_leaves_the_membership_s_standing_as_it_was(): void

@@ -11,9 +11,13 @@ use App\Models\Items\Item;
 use App\Models\Items\ItemUnit;
 use App\Models\Items\ItemWaitlistEntry;
 use App\Models\Items\RecurringItem;
+use App\Models\Ledger\Credit;
+use App\Models\Payments\Charge;
 use App\Models\People\Person;
 use App\Services\Items\ItemUnits;
 use App\Services\Items\ItemWaitlistNotices;
+use App\Services\Ledger\Ledger;
+use App\Services\Ledger\LedgerReader;
 use App\Services\Payments\PaymentMethods;
 use App\Support\ActedBy;
 use App\Support\Items\ItemTake;
@@ -89,6 +93,7 @@ final class ItemWaitlistTest extends ItemWaitlistsTestCase
         $made = KeysAlone::make($this->app, $this->people, [Permission::MembersRecurringItemCreate, Permission::MoneyInvoicePay, Permission::MoneyCheckoutCreate, Permission::MembersPersonView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MoneyAccountView]);
 
         $this->callOperation('POST', '/api/v1/recurringItems', ['personId' => $member->public_id, 'itemPriceId' => $this->yearly($item)->public_id], KeysAlone::headers($made))->assertStatus(202);
+        $this->assertNull($this->fresh($entry)->ended_at, 'While the assignment\'s charge is on its way the entry stands.');
         $this->work();
         $this->runJob();
 
@@ -212,6 +217,44 @@ final class ItemWaitlistTest extends ItemWaitlistsTestCase
         $held = $this->fresh($early);
         $this->assertSame([null, 0], [$held->ended_at, $held->offers_missed], 'The charge decides it, not the clock.');
         $this->assertSame([ItemWaitlistNotices::OFFERED], $this->noticesOf($early), 'Nobody is told the offer passed.');
+    }
+
+    public function test_a_unit_taken_with_its_charge_on_its_way_is_counted_once_so_a_second_offer_is_still_taken(): void
+    {
+        $item = $this->fullItem();
+        $first = $this->member();
+        $second = $this->member();
+        $early = $this->joined($item, $first);
+        $late = $this->joined($item, $second);
+        $this->items->unit($item);
+        $this->items->unit($item);
+        $this->assertNotNull($this->fresh($early)->offer_expires_at);
+        $this->assertNotNull($this->fresh($late)->offer_expires_at, 'Two units, two offers.');
+
+        $this->holdings->taken($first, $this->yearly($item));
+        $this->assertNull($this->fresh($early)->ended_at, 'The first take\'s charge is still on its way.');
+        $taken = $this->writer()->take(new ItemTake($second, $this->yearly($item), $second));
+
+        $this->assertNotInstanceOf(Refusal::class, $taken, 'The second person takes the unit offered to them.');
+        $this->assertSame(0, $this->callOperation('GET', '/api/v1/items/'.$item->public_id)->json('freeUnits'));
+    }
+
+    public function test_a_take_paid_part_by_credit_and_part_by_a_charge_ends_the_entry_once_the_charge_has_paid(): void
+    {
+        $item = $this->fullItem();
+        $member = $this->member();
+        $this->assertInstanceOf(Credit::class, DB::transaction(fn (): mixed => $this->app->make(Ledger::class)->giveCredit($member, $this->ledgerRows->money(1000), 'A sample credit.')));
+        $early = $this->joined($item, $member);
+        $this->items->unit($item);
+
+        $taken = $this->holdings->taken($member, $this->yearly($item));
+        $this->assertInstanceOf(Charge::class, $taken->charge);
+        $this->assertNull($this->fresh($early)->ended_at, 'The credit came off, and the rest is still on its way.');
+        $this->work();
+        $this->runJob();
+
+        $this->assertSame(['accepted', $taken->holding?->id], [$this->fresh($early)->ended_as?->value, $this->fresh($early)->recurring_item_id]);
+        $this->assertSame(0, $this->app->make(LedgerReader::class)->spendableTotal($member), 'The credit was spent on the take.');
     }
 
     public function test_a_dropped_take_keeps_the_entry_and_its_offer(): void

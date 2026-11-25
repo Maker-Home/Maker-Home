@@ -110,6 +110,38 @@ final class CreditAwaitingDecisionTest extends PaymentReportsTestCase
         $this->assertSame(0, $this->ledger()->spendCredit($next), 'Nothing is left to spend twice.');
     }
 
+    public function test_the_release_repeated_under_one_key_answers_the_first_and_spends_once(): void
+    {
+        $awaiting = $this->awaiting();
+        $payment = $awaiting['payment'];
+        $later = $this->ledgerRows->invoice($awaiting['payer'], [1000], dueInDays: 5);
+        [, $as] = $this->releaser();
+        $key = $this->key();
+        $releases = $this->stored(CreditRelease::class)->count();
+
+        $first = $this->callOperationFromRead('POST', $this->releasePath($payment), ['reason' => 'Kept for the next term.'], [...$as, ...$key])->assertStatus(200);
+        $again = $this->callOperationFromRead('POST', $this->releasePath($payment), ['reason' => 'Kept for the next term.'], [...$as, ...$key])->assertStatus(200);
+
+        $this->assertSame($first->json(), $again->json(), 'The repeat answers the first.');
+        $this->assertSame($releases + 1, $this->stored(CreditRelease::class)->count());
+        $reader = $this->app->make(LedgerReader::class);
+        $this->assertSame([0, 1000, 0], [$reader->view($awaiting['invoice'])->owed(), $reader->view($later)->owed(), $reader->spendableTotal($awaiting['payer'])], 'The credit was spent once, on the line it could not pay.');
+    }
+
+    public function test_released_credit_leaves_a_line_a_charge_on_its_way_pays_to_that_charge(): void
+    {
+        $awaiting = $this->awaiting();
+        $sooner = $this->ledgerRows->invoice($awaiting['payer'], [1000], dueInDays: -5);
+        $charge = $this->payments->charge($sooner);
+        [, $as] = $this->releaser();
+
+        $this->callOperationFromRead('POST', $this->releasePath($awaiting['payment']), ['reason' => 'Kept for the next term.'], [...$as, ...$this->key()])->assertStatus(200);
+
+        $reader = $this->app->make(LedgerReader::class);
+        $this->assertSame([1000, 0, 0], [$reader->view($sooner)->owed(), $reader->view($awaiting['invoice'])->owed(), $reader->spendableTotal($awaiting['payer'])], 'The invoice due first is left to its charge, and the credit pays the next.');
+        $this->assertSame(PaymentsChargeState::Ordered, $this->stored(Charge::class)->whereKey($charge->id)->sole()->state);
+    }
+
     public function test_a_credit_is_not_released_while_a_refund_of_it_is_under_way_nor_refunded_once_released(): void
     {
         $awaiting = $this->awaiting(refunds: 'pending');

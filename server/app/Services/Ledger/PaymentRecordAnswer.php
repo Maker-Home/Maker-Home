@@ -6,6 +6,7 @@ namespace App\Services\Ledger;
 
 use App\Contracts\PathRecordAnswer;
 use App\Http\Controllers\Api\Payments\ReadPayment;
+use App\Http\Controllers\Api\Payments\ReleasePaymentCredit;
 use App\Http\Controllers\Api\Payments\SetPaymentCompanyReference;
 use App\Http\Resources\Ledger\LedgerPayment;
 use App\Models\Ledger\Payment;
@@ -51,7 +52,8 @@ final readonly class PaymentRecordAnswer implements PathRecordAnswer
 
     /**
      * Take the payer's ledger lock, or the payment's own row for giving the company's id, and answer the
-     * payment as its read would.
+     * payment as its read would. For a release of its credit the payer's payment-methods lock is taken
+     * first, as the release takes it.
      *
      * @param  ResolvedPath  $path  The path's records, the payment among them.
      * @param  Caller  $caller  Who is calling.
@@ -70,6 +72,11 @@ final readonly class PaymentRecordAnswer implements PathRecordAnswer
             $locked = Payment::query()->whereKey($named->id)->lock('for no key update')->first();
 
             return $locked instanceof Payment ? $this->answers->read($locked) : null;
+        }
+        if ($route instanceof Route && $route->getControllerClass() === ReleasePaymentCredit::class) {
+            // The release spends the credit on lines a charge may be ordered for, so it takes the payer's
+            // payment-methods lock before their ledger lock, the one order ({@see Ledger::releaseCredit()}).
+            $this->ledger->lockToCharge($named->payer_person_id);
         }
         $this->ledger->lockLedgersOf([], [$named->payer_person_id]);
 

@@ -146,6 +146,26 @@ final class TakeItemTest extends RecurringItemsTestCase
         $this->assertSame(0, $this->stored(Charge::class)->where('person_id', $member->id)->count(), 'Nothing is charged.');
     }
 
+    public function test_who_may_charge_a_gift_given_once_is_asked_of_the_payer_read_under_the_take_s_lock(): void
+    {
+        $member = $this->member();
+        $donation = $this->items->donation(once: 500, monthly: 1500);
+        $asked = [];
+        $checkedFor = $this->people->person();
+        $notToCharge = static function (Person $payer) use (&$asked, $checkedFor): ?Refusal {
+            $asked[] = $payer->id;
+
+            return $payer->id === $checkedFor->id ? null : StandardRefusals::permissionMissing(Permission::MoneyInvoicePay);
+        };
+
+        $taken = $this->writer()->take(new ItemTake($member, $this->items->term($donation, ItemPriceTerm::Once), $checkedFor, notToCharge: $notToCharge));
+
+        $this->assertInstanceOf(Refusal::class, $taken);
+        $this->assertSame('permissionMissing', $taken->code->value);
+        $this->assertSame([$member->id], $asked, 'The check is asked of the payer read under the lock.');
+        $this->assertSame(0, $this->stored(Charge::class)->where('person_id', $member->id)->count(), 'Nothing is charged.');
+    }
+
     public function test_a_charge_that_fails_undoes_the_take_frees_the_unit_and_voids_its_line(): void
     {
         $member = $this->member('neverWorks');

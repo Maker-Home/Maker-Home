@@ -12,6 +12,7 @@ use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Ledger\LedgerInvoiceType;
 use App\Enums\Ledger\LedgerPaymentMethod;
 use App\Models\Ledger\CreditPayout;
+use App\Models\Ledger\CreditRelease;
 use App\Models\Ledger\Invoice;
 use App\Models\Ledger\InvoiceLine;
 use App\Models\Ledger\Payment;
@@ -51,6 +52,8 @@ use Tests\Support\StaticSettings;
  *   refusal's code.
  * - `merge` (kept, merged): merges the second person into the first, and prints `merged`, or the
  *   refusal's code.
+ * - `release` (payment, admin): releases the payment's credit awaiting a decision, and prints the
+ *   release's public id, the refusal's code, or `nothing` where nothing awaited.
  */
 final class ConcurrentLedgerWrite
 {
@@ -103,6 +106,7 @@ final class ConcurrentLedgerWrite
             'pay' => self::paying($ledger, $reader, self::person($values[0]), $values[1], $values[2], $values[3], (int) $values[4], $currency, $handler),
             'confirm' => self::confirming($ledger, $reader, $values[0], self::person($values[1])),
             'merge' => self::merging($app->make(PersonMerger::class), self::person($values[0]), self::person($values[1])),
+            'release' => self::releasing($ledger, $values[0], self::person($values[1])),
             default => throw new \LogicException("No such write: {$write}."),
         };
 
@@ -201,6 +205,31 @@ final class ConcurrentLedgerWrite
             $answer = $merger->merge($kept, $merged);
 
             return $answer instanceof Refusal ? $answer->code->value : 'merged';
+        };
+    }
+
+    /**
+     * Release a payment's credit awaiting a decision.
+     *
+     * @param  Ledger  $ledger  The writer.
+     * @param  string  $paymentId  The payment's public id.
+     * @param  Person  $admin  Who releases it.
+     * @return \Closure(): string The write, answering what it prints.
+     *
+     * @throws \RuntimeException When the payment is not there.
+     */
+    private static function releasing(Ledger $ledger, string $paymentId, Person $admin): \Closure
+    {
+        $payment = (new Payment)->newQuery()->where('public_id', $paymentId)->first() ?? throw new \RuntimeException('No such payment.');
+
+        return static function () use ($ledger, $payment, $admin): string {
+            $release = $ledger->releaseCredit($payment, 'The payer may spend it.', ActedBy::person($admin));
+
+            return match (true) {
+                $release instanceof CreditRelease => $release->public_id,
+                $release instanceof Refusal => $release->code->value,
+                default => 'nothing',
+            };
         };
     }
 

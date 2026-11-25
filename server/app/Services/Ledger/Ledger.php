@@ -7,6 +7,7 @@ namespace App\Services\Ledger;
 use App\Contracts\ActorContext;
 use App\Contracts\HookAnnouncer;
 use App\Contracts\Ledger\ChargesUnderWay;
+use App\Contracts\Ledger\PayableLines;
 use App\Contracts\Ledger\RefundsUnderWay;
 use App\Contracts\NamedLock;
 use App\Contracts\SettingsReader;
@@ -159,6 +160,7 @@ final readonly class Ledger
      * @param  SettingsReader  $settings  How long a payout order can be confirmed in.
      * @param  RefundsUnderWay  $underWay  What refunds on their way hold of a line or a payment's credit.
      * @param  ChargesUnderWay  $charges  Whether a charge on its way pays a line.
+     * @param  PayableLines  $payable  Which lines may be paid here now: what released credit is spent on.
      * @param  PayerLegalNames  $legalNames  The payer's legal name each new invoice and payment keeps.
      * @param  KeyColumns  $keyColumns  Writes who did it, the integration key's column once it is there.
      */
@@ -176,6 +178,7 @@ final readonly class Ledger
         private SettingsReader $settings,
         private RefundsUnderWay $underWay,
         private ChargesUnderWay $charges,
+        private PayableLines $payable,
         private PayerLegalNames $legalNames,
         private KeyColumns $keyColumns,
     ) {}
@@ -610,8 +613,8 @@ final readonly class Ledger
     /**
      * Release the credit a payment left awaiting a decision, as credit its payer may spend (PAY-41): a row
      * that names the credit, why and the admin. A credit is released once; one with nothing awaiting is
-     * left as it stands. In the same transaction the credit released comes off what the payer already
-     * owes ({@see spendReleased()}), so a term left unpaid is paid by it at once and its case is recovered
+     * left as it stands. It takes the payer's payment-methods lock, then their ledger lock. In the same
+     * transaction the credit released comes off what the payer already owes ({@see spendReleased()}), so a term left unpaid is paid by it at once and its case is recovered
      * as a payment would recover it.
      *
      * @param  Payment  $payment  The payment whose credit awaits a decision.
@@ -635,6 +638,10 @@ final readonly class Ledger
 
         try {
             return $this->connections->connection()->transaction(function () use ($payment, $payer, $reason, $by): CreditRelease|Refusal|null {
+                // The payer's payment-methods lock before their ledger lock, the one order (see the class's
+                // comment): the credit is spent on lines a charge may be ordered for, so an order of one
+                // waits for the release, or the release finds the order's charge on its way.
+                $this->lockToCharge($payer->id);
                 $this->lock($payer);
                 $awaiting = array_values(array_filter($this->reader->creditsOf($payment), static fn (array $credit): bool => $credit['awaiting']));
                 if ($awaiting === []) {
@@ -658,8 +665,10 @@ final readonly class Ledger
      * Spend credit just released on what its payer already owes, under the payer's ledger lock the release
      * holds (PAY-41): the credit comes off their dues automatically. The invoices that still owe something
      * are taken the one due first first, each by {@see spendCredit()}, until the amount released is spent or
-     * nothing is left owing. A line a charge on its way pays is left to that charge, and an invoice its
-     * import's source still bills is left as it stands. An invoice the spend leaves paid in full sends its
+     * nothing is left owing. Only a line that may be paid here now is paid ({@see PayableLines}): one for a
+     * term that has ended (PAY-29), one another system bills and one in another currency are left as they
+     * stand, as every other payer of an older line leaves them. A line a charge on its way pays is left to
+     * that charge. An invoice the spend leaves paid in full sends its
      * receipt, paid with credit ({@see tellPaidWithCredit()}).
      *
      * @param  Person  $payer  The payer, whose ledger lock the caller holds.
@@ -672,10 +681,7 @@ final readonly class Ledger
             if ($left <= 0) {
                 return;
             }
-            if ($this->reader->billedAtSource($invoice)) {
-                continue;
-            }
-            $lines = array_values(array_filter($this->charging($invoice), fn (InvoiceLine $line): bool => ! $this->charges->paysAnyOf([$line])));
+            $lines = array_values(array_filter($this->payable->payableAmong($this->charging($invoice)), fn (InvoiceLine $line): bool => ! $this->charges->paysAnyOf([$line])));
             if ($lines === []) {
                 continue;
             }
@@ -1660,8 +1666,8 @@ final readonly class Ledger
 
     /**
      * Announce a payment and, where its payer is sent a receipt, push the job that tells them. A payment
-     * that paid donation lines and nothing else sends no receipt of its own: the donation's receipt is its
-     * one message ({@see InvoiceLineType::Donation}).
+     * that paid donation lines in full and nothing else, with nothing left as credit, sends no receipt of
+     * its own: the donation's receipt is its one message ({@see InvoiceLineType::Donation}).
      *
      * @param  Payment  $payment  The payment.
      * @param  bool  $receipt  Whether its payer is sent the receipt.
@@ -1676,16 +1682,39 @@ final readonly class Ledger
     }
 
     /**
-     * Whether every line a payment paid is a donation's, and it paid at least one.
+     * Whether the donation's own receipt is the payment's one message: every line it paid is a donation's,
+     * it paid at least one, each is paid in full now (the donation's receipt goes only for a line paid in
+     * full), and none of the payment was left as credit, which its own receipt tells of.
      *
      * @param  Payment  $payment  The payment.
      */
     private function paidDonationsAlone(Payment $payment): bool
     {
-        $types = $this->connections->connection()->table('payment_allocations')->join('invoice_lines', 'invoice_lines.id', '=', 'payment_allocations.invoice_line_id')
-            ->where('payment_allocations.payment_id', $payment->id)->distinct()->pluck('invoice_lines.type')->all();
+        $allocations = $this->connections->connection()->table('payment_allocations')->join('invoice_lines', 'invoice_lines.id', '=', 'payment_allocations.invoice_line_id')
+            ->where('payment_allocations.payment_id', $payment->id)->orderBy('payment_allocations.id')
+            ->get(['payment_allocations.invoice_line_id', 'payment_allocations.amount', 'invoice_lines.type']);
+        if ($allocations->isEmpty()) {
+            return false;
+        }
+        $lineKeys = [];
+        $allocated = 0;
+        foreach ($allocations as $allocation) {
+            if ($allocation->type !== InvoiceLineType::Donation->value) {
+                return false;
+            }
+            $lineKeys[] = (int) $allocation->invoice_line_id;
+            $allocated += (int) $allocation->amount;
+        }
+        if ($allocated !== $payment->amount) {
+            return false;
+        }
+        foreach ($this->reader->figures(array_values(array_unique($lineKeys))) as $figures) {
+            if ($figures->owed() !== 0) {
+                return false;
+            }
+        }
 
-        return $types === [InvoiceLineType::Donation->value];
+        return true;
     }
 
     /**
