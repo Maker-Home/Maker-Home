@@ -28,7 +28,7 @@ use Tests\ApiTestCase;
  * nothing: the same, since it is no holding. An admin: the person, their holdings, their role and its
  * list, then whether their powers are live (the session, its last use, the person, a suspension now, the
  * last suspension, the last change of sign-in address, a second factor set up, the last use again), and
- * the stamp of the holding's use. A key: the key, whether its maker was merged, the maker, a suspension
+ * the stamp of the holding's use, read first and, never stamped before, written. A key: the key, whether its maker was merged, the maker, a suspension
  * now, and the maker's holdings, roles and lists, which a key never outgrows. A narrowed token: nothing,
  * since its scope refuses it before anything is read.
  */
@@ -66,7 +66,7 @@ final class PermissionStatementsTest extends CertificationSourcesTestCase
             $counts[$name] = $this->statementsOf(fn (): mixed => $this->app->make(PermissionFunction::class)->forOperation($caller, $permission));
         }
 
-        $this->assertSame(['member' => 6, 'certified' => 6, 'admin' => 13, 'key' => 7, 'narrowed' => 0], ApiTestCase::withoutTags($counts), 'The statements each answer runs, as the class comment counts them.');
+        $this->assertSame(['member' => 6, 'certified' => 6, 'admin' => 14, 'key' => 7, 'narrowed' => 0], ApiTestCase::withoutTags($counts), 'The statements each answer runs, as the class comment counts them.');
     }
 
     /**

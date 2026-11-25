@@ -13,6 +13,7 @@ use App\Models\Permissions\RoleGrant;
 use App\Services\Audit\MigrationWindow;
 use App\Services\Audit\WorkingStore;
 use App\Services\Permissions\HoldingUses;
+use App\Services\RateLimits\AfterTransactions;
 use App\Support\Api\AnswerWriter;
 use App\Support\Api\SeenClasses;
 use App\Support\Contract\ShownWith;
@@ -21,9 +22,11 @@ use App\Support\PublicIdGenerator;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Facades\DB;
 use Psr\Clock\ClockInterface;
+use Psr\Log\LoggerInterface;
 use Tests\Support\Audit\AuditedThing;
 use Tests\Support\Audit\AuditTestTables;
 use Tests\Support\Audit\Things;
+use Tests\Support\MemoryLogger;
 
 /**
  * When a given role was last used (docs/design.md PRM-8): each yes the permission function gives because
@@ -82,21 +85,83 @@ final class RoleUsesTest extends PermissionsTestCase
         $window = $this->app->make(MigrationWindow::class);
         $uses = $this->freshUses();
 
-        $thing = $this->asSomeone(static fn (): AuditedThing => DB::transaction(static function () use ($window, $aside, $uses, $holder, $grant, $tag): AuditedThing {
-            $window->during(static fn (): bool => DB::statement('ALTER TABLE role_grant_uses RENAME TO '.$aside));
-            $uses->stamp($holder->publicId(), [HoldingRef::roleGrant($grant->id)]);
-            $read = $uses->lastUsedAt(HoldingType::RoleGrant, [$grant->id]);
-            $uses->carry($grant->id, $grant->id);
-            $thing = Things::create(['name' => 'kept '.$tag, 'contact_email' => 'kept-'.$tag.'@example.org', 'secret_hash' => 'hash-'.$tag]);
-            $window->during(static fn (): bool => DB::statement('ALTER TABLE '.$aside.' RENAME TO role_grant_uses'));
-            self::assertSame([], $read);
+        try {
+            // The stamp is written once the transaction commits, so the table is still missing then.
+            $thing = $this->asSomeone(static fn (): AuditedThing => DB::transaction(static function () use ($window, $aside, $uses, $holder, $grant, $tag): AuditedThing {
+                $window->during(static fn (): bool => DB::statement('ALTER TABLE role_grant_uses RENAME TO '.$aside));
+                $uses->stamp($holder->publicId(), [HoldingRef::roleGrant($grant->id)]);
+                $read = $uses->lastUsedAt(HoldingType::RoleGrant, [$grant->id]);
+                $uses->carry($grant->id, $grant->id);
+                $thing = Things::create(['name' => 'kept '.$tag, 'contact_email' => 'kept-'.$tag.'@example.org', 'secret_hash' => 'hash-'.$tag]);
+                self::assertSame([], $read);
 
-            return $thing;
-        }));
+                return $thing;
+            }));
+        } finally {
+            $window->during(static fn (): bool => DB::statement('ALTER TABLE IF EXISTS '.$aside.' RENAME TO role_grant_uses'));
+        }
 
         $this->assertSame(1, DB::table('audit_entries')->where('record_public_id', $thing->getAttribute('public_id'))->count());
+        $uses->stamp($holder->publicId(), [HoldingRef::roleGrant($grant->id)]);
         $this->assertSame([], $uses->lastUsedAt(HoldingType::RoleGrant, [$grant->id]), 'Once missing, this process asks no more.');
         $this->assertNull($this->lastUsed($grant));
+    }
+
+    public function test_a_yes_inside_a_transaction_is_stamped_once_it_commits_and_never_where_it_is_rolled_back(): void
+    {
+        $holder = $this->person();
+        $grant = $this->give($holder, $this->role([Permission::MembersPersonView, Permission::MembersPersonListView]));
+        $caller = $this->callerOf($holder);
+        $answers = $this->app->make(PermissionAnswer::class);
+
+        try {
+            DB::transaction(static function () use ($answers, $caller): never {
+                self::assertTrue($answers->forOperation($caller, Permission::MembersPersonListView));
+
+                throw new \RuntimeException('The call failed after it was let in.');
+            });
+        } catch (\RuntimeException) {
+        }
+        $this->assertNull($this->lastUsed($grant), 'A call rolled back stamps nothing.');
+
+        DB::transaction(function () use ($answers, $caller, $grant): void {
+            self::assertTrue($answers->forOperation($caller, Permission::MembersPersonListView));
+            $this->assertSame(0, DB::table('role_grant_uses')->where('role_grant_id', $grant->id)->count(), 'Nothing is written while the call is open.');
+        });
+        $this->assertNotNull($this->lastUsed($grant), 'A call that commits is stamped, though this process asked within the hour.');
+    }
+
+    public function test_a_stamp_that_fails_after_the_commit_leaves_the_call_as_it_was_and_what_waits_behind_it_runs(): void
+    {
+        $holder = $this->person();
+        $log = new MemoryLogger;
+        $uses = $this->freshUses($log);
+        $ranBehind = false;
+
+        // A holding of no record: its stamp fails at the database once the transaction has committed.
+        $answered = DB::transaction(static function () use ($uses, $holder, &$ranBehind): string {
+            $uses->stamp($holder->publicId(), [HoldingRef::certificationHolding(PHP_INT_MAX)]);
+            DB::afterCommit(static function () use (&$ranBehind): void {
+                $ranBehind = true;
+            });
+
+            return 'answered';
+        });
+
+        $this->assertSame('answered', $answered);
+        $this->assertTrue($ranBehind, 'What waits for the commit behind the stamp still runs.');
+        $this->assertTrue($log->has('warning', 'When a role or certification was last used could not be written'));
+    }
+
+    public function test_a_call_the_operation_s_permission_lets_in_is_stamped_though_its_input_is_then_refused(): void
+    {
+        $holder = $this->person();
+        $grant = $this->give($holder, $this->role([Permission::MembersPersonView, Permission::MembersPersonListView]));
+
+        // The operation's permission is asked before its transaction opens: the role let the call in.
+        $this->callOperation('GET', '/api/v1/people?limit=0', headers: $this->signedIn($holder))->assertStatus(400);
+
+        $this->assertNotNull($this->lastUsed($grant));
     }
 
     public function test_a_yes_a_relationship_gives_and_a_refusal_stamp_nothing(): void
@@ -188,10 +253,18 @@ final class RoleUsesTest extends PermissionsTestCase
 
     /**
      * A use stamp as a new process has it: nothing remembered of what this one stamped.
+     *
+     * @param  ?LoggerInterface  $log  Where it logs; null for the application's log.
      */
-    private function freshUses(): HoldingUses
+    private function freshUses(?LoggerInterface $log = null): HoldingUses
     {
-        return new HoldingUses($this->app->make(WorkingStore::class), $this->app->make(ClockInterface::class), $this->app->make(ConnectionResolverInterface::class));
+        return new HoldingUses(
+            $this->app->make(WorkingStore::class),
+            $this->app->make(ClockInterface::class),
+            $this->app->make(ConnectionResolverInterface::class),
+            $this->app->make(AfterTransactions::class),
+            $log ?? $this->app->make(LoggerInterface::class),
+        );
     }
 
     /**

@@ -9,13 +9,14 @@ use App\Contracts\People\PersonMerger;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Permissions\HoldingType;
+use App\Enums\WorkingTable;
 use App\Models\People\Person;
 use App\Models\Permissions\RoleGrant;
+use App\Services\Audit\WorkingStore;
 use App\Services\Permissions\HoldingUses;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleHoldings;
 use App\Support\ActedBy;
-use App\Support\Permissions\HoldingRef;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -64,12 +65,11 @@ final class RolesMergeTest extends PermissionsTestCase
             $keptHolding = $this->stored(RoleGrant::class)->where('person_id', $kept->id)->firstOrFail();
             $mergedHolding = $this->stored(RoleGrant::class)->where('person_id', $merged->id)->where('role_id', $keptHolding->role_id)->whereNull('ends_at')->firstOrFail();
             $uses = $this->app->make(HoldingUses::class);
-            $this->travelTo(CarbonImmutable::now()->subHours(2));
-            $uses->stamp($kept->publicId(), [HoldingRef::roleGrant($keptHolding->id)]);
-            $this->travelBack();
+            // A stamp asked inside a transaction is written once it commits, and this one is rolled back, so the
+            // stamps of earlier calls are written as those calls left them.
             $mergedUse = CarbonImmutable::now()->startOfSecond();
-            $this->travelTo($mergedUse);
-            $this->app->make(HoldingUses::class)->stamp($merged->publicId(), [HoldingRef::roleGrant($mergedHolding->id)]);
+            $this->stampedAt($keptHolding, $mergedUse->subHours(2));
+            $this->stampedAt($mergedHolding, $mergedUse);
 
             $result = $this->asSomeone(fn (): Person|Refusal => $this->app->make(PersonMerger::class)->merge($kept, $merged));
 
@@ -138,5 +138,21 @@ final class RolesMergeTest extends PermissionsTestCase
         }
 
         return $granted;
+    }
+
+    /**
+     * Stamp a role given as used at a moment, as an earlier call left it.
+     *
+     * @param  RoleGrant  $grant  The holding.
+     * @param  CarbonImmutable  $at  When.
+     */
+    private function stampedAt(RoleGrant $grant, CarbonImmutable $at): void
+    {
+        $this->app->make(WorkingStore::class)->statement(
+            WorkingTable::RoleGrantUses,
+            'INSERT INTO role_grant_uses (role_grant_id, last_used_at) VALUES (?, ?::timestamptz) '
+            .'ON CONFLICT (role_grant_id) DO UPDATE SET last_used_at = EXCLUDED.last_used_at',
+            [$grant->id, $at->utc()->format('Y-m-d H:i:s.uP')],
+        );
     }
 }
