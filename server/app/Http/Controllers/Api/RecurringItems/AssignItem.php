@@ -8,6 +8,7 @@ use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Http\Requests\RecurringItems\AssignItemRequest;
 use App\Http\Resources\RecurringItems\ItemTaken;
+use App\Models\People\Person;
 use App\Services\IntegrationKeys\ActedByCaller;
 use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\Items\ItemAssignments;
@@ -93,7 +94,8 @@ final readonly class AssignItem
         }
         [$holder, $term, $price] = $priced;
         $shownPayerKey = in_array(VisibilityClass::Name, $this->permissions->visibleClasses($caller, $price->payer->publicId()), true) ? $price->payer->id : null;
-        $taken = $this->holdings->take(new ItemTake($holder, $term, $actor->person, $request->expectedTotal(), true, $request->withoutCharge(), $request->reason(), shownPayerKey: $shownPayerKey, byKey: $actor->key));
+        // The permission to charge is asked again under the item's lock, where the assignment comes to charge there.
+        $taken = $this->holdings->take(new ItemTake($holder, $term, $actor->person, $request->expectedTotal(), true, $request->withoutCharge(), $request->reason(), shownPayerKey: $shownPayerKey, byKey: $actor->key, notToCharge: fn (Person $payer): ?Refusal => $this->assignments->notToCharge($caller)));
 
         return $taken instanceof Refusal ? $taken : $this->answers->taken($taken, $caller);
     }

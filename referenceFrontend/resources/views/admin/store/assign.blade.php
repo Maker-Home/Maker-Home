@@ -14,7 +14,9 @@
     the price, the tax, the credit that comes off and what the saved card will be charged, or that it is given
     without charge, or included; the choices are carried in hidden fields. Where no unit is free, Confirm is drawn
     disabled with the reason. An assignment refused because the price changed draws it again, from a fresh
-    preview, with the server's words.
+    preview, with the server's words. $keyFor names the assignment the key was last sent for: the confirm's own,
+    and on the form the one a sending whose outcome is not known left, so Assign keeps the key for the same
+    assignment and makes a new one for another.
 --}}
 @use('App\ApiClient\ItemPriceTerm')
 @use('App\Http\Controllers\Admin\Store\AssignItem')
@@ -41,6 +43,7 @@
                   :refusal="$refusal" :save-disabled="$noneFree ? StoreWords::NONE_FREE : null">
         <x-slot:line>For {{ $person->displayName }}</x-slot:line>
         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
+        <input type="hidden" name="{{ ShowAssignItem::KEY_FOR }}" value="{{ $keyFor }}">
         <input type="hidden" name="itemPriceId" value="{{ $chosen }}">
         @if ($free)
             <input type="hidden" name="withoutCharge" value="1">
@@ -88,6 +91,7 @@
             <x-refusal :refusal="$itemsRefusal" />
         @endif
         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
+        <input type="hidden" name="{{ ShowAssignItem::KEY_FOR }}" value="{{ $keyFor }}">
         <fieldset class="mb-3">
             <legend class="form-label required">Item</legend>
             @forelse ($items as $item)

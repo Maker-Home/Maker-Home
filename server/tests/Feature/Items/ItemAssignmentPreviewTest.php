@@ -14,6 +14,11 @@ use App\Models\Ledger\Invoice;
 use App\Models\Payments\Charge;
 use App\Models\People\Person;
 use App\Services\Ledger\Ledger;
+use App\Services\Ledger\LedgerReader;
+use App\Support\Api\StandardRefusals;
+use App\Support\Items\ItemTake;
+use App\Support\Refusal;
+use Database\Fixtures\RecurringItemFixture;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -186,6 +191,33 @@ final class ItemAssignmentPreviewTest extends IncludedUnitsTestCase
 
         $last = $this->shownAssignment($request, $as);
         $this->assign($last, $as)->assertStatus(202)->assertJsonPath('charge.amount.amount', $last['expectedTotal']['amount']);
+    }
+
+    public function test_an_assignment_shown_included_that_comes_to_charge_under_the_lock_asks_who_acts_and_spends_no_credit(): void
+    {
+        $plan = $this->fixture->plan();
+        $item = $this->including($plan, 1);
+        [$member] = $this->onPlan($plan);
+        $this->credit($member, 10000);
+        $term = $this->yearly($item);
+        $shown = RecurringItemFixture::shown($this->writer(), $member, $term, true);
+        $this->assertSame(0, $shown->amount, 'Shown free, included with the plan.');
+        $this->setIncluded($item, []);
+        $asked = [];
+        $notToCharge = static function (Person $payer) use (&$asked): Refusal {
+            $asked[] = $payer->id;
+
+            return StandardRefusals::permissionMissing(Permission::MoneyInvoicePay);
+        };
+
+        $taken = $this->writer()->take(new ItemTake($member, $term, $this->people->person(), $shown, true, notToCharge: $notToCharge));
+
+        $this->assertInstanceOf(Refusal::class, $taken);
+        $this->assertSame('permissionMissing', $taken->code->value, 'Priced to charge under the lock, it asks who acts before the credit pays it.');
+        $this->assertSame([$member->id], $asked);
+        $this->assertSame(0, $this->stored(RecurringItem::class)->where('holder_person_id', $member->id)->count(), 'Nothing is assigned.');
+        $this->assertSame(0, $this->stored(Invoice::class)->where('payer_person_id', $member->id)->count(), 'Nothing is raised.');
+        $this->assertSame(10000, $this->app->make(LedgerReader::class)->spendableTotal($member), 'No credit is spent.');
     }
 
     public function test_a_key_previews_and_assigns(): void

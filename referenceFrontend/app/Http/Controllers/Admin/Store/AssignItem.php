@@ -28,7 +28,7 @@ use Illuminate\Http\Request;
  * holding (API-4). Back to the person's page, which shows the recurring item and its unit.
  *
  * Assign, a form that carries no amount shown, calls nothing: the form is sent back to its page with what
- * was chosen, and the page draws the confirm from a fresh preview ({@see ShowAssignItem}). Confirm sends the
+ * was chosen and its key, a new key where the one it carries was last sent for another assignment, and the page draws the confirm from a fresh preview ({@see ShowAssignItem}). Confirm sends the
  * amount the confirm drew as `expectedTotal` ({@see AmountShown}), which the server charges or refuses
  * `priceChanged`; that refusal draws the confirm again from a fresh preview, with the server's words.
  */
@@ -64,8 +64,13 @@ final readonly class AssignItem
         $backTo = $this->urls->route('admin.people.items.create', ['personId' => $personId]);
         $shown = AmountShown::sent(FormInput::filled($request, ShowAssignItem::SHOWN));
         if ($shown === null) {
+            // A key last sent for another assignment is not sent for this one.
+            $keyFor = FormInput::filled($request, ShowAssignItem::KEY_FOR);
+            if ($keyFor !== null && $keyFor !== ShowAssignItem::choice(FormInput::text($request, 'itemPriceId'), FormInput::ticked($request, 'withoutCharge'))) {
+                $request->merge([IdempotencyKeys::FIELD => $this->keys->fresh()]);
+            }
             $this->feedback->sentBack(self::FORM);
-            $request->flashExcept(['_token']);
+            $request->flashExcept(['_token', ShowAssignItem::KEY_FOR]);
 
             return new RedirectResponse($backTo, 303);
         }

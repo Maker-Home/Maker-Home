@@ -50,6 +50,14 @@ final readonly class IdempotencyKeys
             return $sent;
         }
 
+        return $this->fresh();
+    }
+
+    /**
+     * A new key, for a form that sends something new.
+     */
+    public function fresh(): string
+    {
         return bin2hex($this->random->bytes(self::BYTES));
     }
 

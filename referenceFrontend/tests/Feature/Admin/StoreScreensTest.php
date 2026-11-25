@@ -914,6 +914,88 @@ final class StoreScreensTest extends AdminScreenTestCase
         $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/recurringItems/preview'));
     }
 
+    public function test_a_confirm_whose_outcome_is_not_known_is_sent_again_with_its_key_and_another_assignment_with_a_new_one(): void
+    {
+        $this->signInHolding(['members.recurringItem.create', 'members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view']);
+        $personId = A::id('member');
+        $form = '/admin/people/'.$personId.'/recurringItems/new';
+        $action = '/admin/people/'.$personId.'/recurringItems';
+        $this->api->fallback('GET', '/api/v1/people/'.$personId, 200, A::person('member', 'Sample Member'));
+        $this->api->fallback('GET', '/api/v1/items', 200, A::list([S::item('tote', 'Storage bin', ['prices' => [S::term('toteM', 'monthly', 500), S::term('toteY', 'yearly', 5000)]])]));
+        $this->api->fallback('POST', '/api/v1/recurringItems/preview', 200, S::preview(500));
+        $this->api->answer('POST', '/api/v1/recurringItems', 503, A::refusal('unavailable', 'This is not available right now. Try again in a minute.'));
+        $this->api->answer('POST', '/api/v1/recurringItems', 202, ['recurringItem' => S::holding('holding', 'member', 'Sample Member'), 'charge' => S::charge('ordered', 'member')]);
+        $this->api->answer('POST', '/api/v1/recurringItems', 503, A::refusal('unavailable', 'This is not available right now. Try again in a minute.'));
+
+        $confirm = $this->confirmOf($form, $action, ['itemPriceId' => A::id('toteM'), 'idempotencyKey' => (string) $this->keyOn($this->get($form))]);
+        $first = $this->keyOn($confirm);
+        $this->from($form)->post($action, $this->confirmFields($confirm))->assertRedirect($form);
+        $refused = $this->get($form)->assertOk()->assertSee('data-testid="assignItemForm"', false)->assertDontSee('data-testid="assignItemConfirm"', false);
+
+        $again = $this->confirmOf($form, $action, ['itemPriceId' => A::id('toteM'), 'idempotencyKey' => (string) $this->keyOn($refused), 'keyFor' => $this->keyForOn($refused)]);
+        $this->assertSame($first, $this->keyOn($again), 'The same assignment carries the key its first Confirm sent.');
+        $this->from($form)->post($action, $this->confirmFields($again))->assertRedirect('/admin/people/'.$personId);
+        $calls = $this->api->callsTo('POST', '/api/v1/recurringItems');
+        $this->assertSame([$first, $first], [$calls[0]['headers']['Idempotency-Key'], $calls[1]['headers']['Idempotency-Key']]);
+
+        $this->from($form)->post($action, $this->confirmFields($again))->assertRedirect($form);
+        $refusedAgain = $this->get($form)->assertOk();
+        $other = $this->confirmOf($form, $action, ['itemPriceId' => A::id('toteY'), 'idempotencyKey' => (string) $this->keyOn($refusedAgain), 'keyFor' => $this->keyForOn($refusedAgain)]);
+        $this->assertNotSame($first, $this->keyOn($other), 'Another price is another assignment, with a key of its own.');
+    }
+
+    /**
+     * Press Assign with the form's fields, and draw the confirm it leads to.
+     *
+     * @param  string  $form  The form's page.
+     * @param  string  $action  The form's address.
+     * @param  array<string, string>  $fields  What the form sends.
+     * @return TestResponse<Response>
+     */
+    private function confirmOf(string $form, string $action, array $fields): TestResponse
+    {
+        $this->from($form)->post($action, $fields)->assertRedirect($form);
+
+        return $this->get($form)->assertOk()->assertSee('data-testid="assignItemConfirm"', false);
+    }
+
+    /**
+     * What a drawn confirm's Confirm sends: its hidden fields.
+     *
+     * @param  TestResponse<Response>  $confirm  The confirm.
+     * @return array<string, string>
+     */
+    private function confirmFields(TestResponse $confirm): array
+    {
+        preg_match_all('#<input type="hidden" name="([A-Za-z]+)" value="([^"]*)">#', (string) $confirm->getContent(), $found, PREG_SET_ORDER);
+        $fields = [];
+        foreach ($found as [, $name, $value]) {
+            $fields[$name] = html_entity_decode($value);
+        }
+
+        return $fields;
+    }
+
+    /**
+     * The idempotency key a drawn form carries.
+     *
+     * @param  TestResponse<Response>  $page  The page.
+     */
+    private function keyOn(TestResponse $page): ?string
+    {
+        return $this->confirmFields($page)['idempotencyKey'] ?? null;
+    }
+
+    /**
+     * The assignment a drawn form's key was last sent for.
+     *
+     * @param  TestResponse<Response>  $page  The page.
+     */
+    private function keyForOn(TestResponse $page): string
+    {
+        return $this->confirmFields($page)['keyFor'] ?? '';
+    }
+
     public function test_the_list_shows_each_items_first_picture_small_beside_its_name(): void
     {
         $this->signInHolding(['members.item.create', 'members.item.edit']);

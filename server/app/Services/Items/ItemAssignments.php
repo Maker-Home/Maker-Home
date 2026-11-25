@@ -72,15 +72,35 @@ final readonly class ItemAssignments
             return $price;
         }
         $asked = $withoutCharge ? Permission::MoneyInvoiceAdjustmentCreate : ($price->charges() ? Permission::MoneyInvoicePay : null);
-        if ($asked !== null) {
-            // A personal token its person narrowed charges or waives only where it was given money's changing (API-18).
-            $everyRecord = TokenChoice::refusal($caller, $asked, true) ?? $this->permissions->holdsForEveryRecord($caller, $asked);
-            if ($everyRecord !== true) {
-                return $everyRecord;
-            }
-        }
+        $refusal = $asked === null ? null : $this->notAllowed($caller, $asked);
 
-        return [$holder, $found[0], $price];
+        return $refusal ?? [$holder, $found[0], $price];
+    }
+
+    /**
+     * Why the caller may not order an assignment's charge, or null where they may: asked again under the
+     * item's lock where the assignment comes to charge there, so one read here as charging nothing, as an
+     * included one, never charges, nor spends the payer's credit, for a caller who may not charge.
+     *
+     * @param  Caller  $caller  Who is calling.
+     */
+    public function notToCharge(Caller $caller): ?Refusal
+    {
+        return $this->notAllowed($caller, Permission::MoneyInvoicePay);
+    }
+
+    /**
+     * Why the caller may not charge, or waive, for every record, or null where they may.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  Permission  $asked  The permission to charge, or to waive an amount.
+     */
+    private function notAllowed(Caller $caller, Permission $asked): ?Refusal
+    {
+        // A personal token its person narrowed charges or waives only where it was given money's changing (API-18).
+        $everyRecord = TokenChoice::refusal($caller, $asked, true) ?? $this->permissions->holdsForEveryRecord($caller, $asked);
+
+        return $everyRecord === true ? null : $everyRecord;
     }
 
     /**

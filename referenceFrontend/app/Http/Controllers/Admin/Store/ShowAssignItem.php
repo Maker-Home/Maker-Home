@@ -36,6 +36,9 @@ use Illuminate\Http\Response;
  * is drawn disabled with the reason. A refusal of the preview is drawn beside the form in place of the
  * confirm; an assignment refused `priceChanged` draws the confirm again, from a fresh preview, with the
  * server's words. In a modal the confirm is drawn in the same modal; with script off it is this page.
+ * The confirm carries the key its Assign sent, and names the assignment it is for ({@see KEY_FOR}); after
+ * a sending whose outcome is not known the form keeps both, so pressing Assign and Confirm again sends the
+ * same key for the same assignment, and a new key for another price or for a change to without charge.
  */
 final readonly class ShowAssignItem
 {
@@ -44,6 +47,12 @@ final readonly class ShowAssignItem
 
     /** The form's field that carries back the amount the confirm drew from the preview ({@see AmountShown}). */
     public const string SHOWN = 'shownTotal';
+
+    /**
+     * The form's field that names the assignment its key was last sent for, as {@see choice()} writes it, so
+     * the key is kept for that same assignment and a new one is made for another.
+     */
+    public const string KEY_FOR = 'keyFor';
 
     /** How many items are offered: the largest page the API gives. */
     private const int ITEMS_READ = 200;
@@ -92,16 +101,36 @@ final readonly class ShowAssignItem
             }
         }
 
+        // The key is the form's own, kept where the outcome of its last sending is not known, and the confirm
+        // carries the key its Assign sent, so every retry of one assignment sends one key.
+        $sent = $request->old(IdempotencyKeys::FIELD);
+        $kept = $this->keys->forForm($request, AssignItem::FORM);
+        $key = $preview !== null && is_string($sent) && preg_match('/^[0-9a-f]{32}$/', $sent) === 1 ? $sent : $kept;
+        $keyFor = $request->old(self::KEY_FOR);
+
         return new Response($this->views->make('admin.store.assign', [
             'person' => $person,
             'items' => $offered,
             'itemsRefusal' => $items instanceof Refusal ? $this->refusals->forPerson($items, 'listItems') : null,
-            'idempotencyKey' => $this->keys->forForm($request, AssignItem::FORM),
+            'idempotencyKey' => $key,
+            'keyFor' => $preview !== null ? self::choice((string) $chosen, $request->old('withoutCharge') === '1') : ($key === $sent && is_string($keyFor) ? $keyFor : ''),
             'refusal' => $refusal,
             'preview' => $preview,
             'shown' => $preview === null ? null : AmountShown::field($preview->amountDue),
             'chosenPrice' => $preview === null ? null : self::priceOf($offered, (string) $chosen),
         ])->render());
+    }
+
+    /**
+     * The assignment a key is sent for, as the form names it: the price and whether it is without charge.
+     * The person is the page's own.
+     *
+     * @param  string  $itemPriceId  The price chosen.
+     * @param  bool  $withoutCharge  Whether it is given without charge.
+     */
+    public static function choice(string $itemPriceId, bool $withoutCharge): string
+    {
+        return $itemPriceId.($withoutCharge ? ' free' : ' charged');
     }
 
     /**
