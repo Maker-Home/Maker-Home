@@ -80,12 +80,12 @@ A development site uses no plugin that reaches a real outside system. One that h
 | File | What it is |
 |---|---|
 | `Dockerfile` | The one PHP image, in three stages: `base`, used everywhere; `composer`, production's tool that installs packages; and `development`, which adds the debugger and Composer |
-| `phpIni.ini` | PHP's settings in every stage: no call's arguments in a trace, no version in a header, errors logged and never shown |
+| `phpIni.ini` | PHP's settings in every stage: no call's arguments in a trace, no version in a header, errors logged and never shown, and PHP's code cache sized for the server's files. It is copied into the image, so a change takes `docker compose up -d --build` |
 | `phpFpm.conf` | PHP-FPM's pool settings for every PHP service |
 | `phpFpmRequestTemp.conf` | The same for the two services that answer requests: a request's temporary files are kept in memory, and five workers, which the frontend keeps |
 | `phpFpmServer.conf` | The same for the server alone: ten workers kept ready, and no body is read into files. The memory folders in the compose files are sized from both numbers |
 | `xdebug.ini` | The debugger, in the development stage only. It is off unless `MH_DEV_DEBUGGER=debug` is set when the containers start, and then starts on request |
-| `phpEntrypoint.sh` | Every PHP service: prepares Laravel's storage on the service's own volume, then runs its command |
+| `phpEntrypoint.sh` | Every PHP service: prepares Laravel's storage on the service's own volume, removes any route or configuration cache built there by hand, then runs its command. Development builds neither, so a route added is served at once |
 | `serverEntrypoint.sh` | `mh-server`: installs both `vendor/` folders on a fresh checkout, then runs PHP-FPM |
 | `schedulerEntrypoint.sh` | `mh-scheduler`: runs Laravel's scheduler, `artisan schedule:work` |
 | `workerEntrypoint.sh` | The copies of the worker, on the default connection's three queues, and the long worker: runs `artisan queue:work` with the arguments it is given |

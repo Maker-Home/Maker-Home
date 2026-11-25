@@ -12,7 +12,7 @@ use Psr\Clock\ClockInterface;
 /**
  * `mh update`: pull the code, install the packages, apply the pending migrations and restart what does
  * not pick new code up by itself (docs/design.md OPS-5), and in production first take a backup and
- * record the version it leaves, so the previous version can be restored.
+ * record the version it leaves, so the previous version can be restored, and build the routes and views.
  *
  * Each step stops the update when it fails, leaving the steps before it done. Whether this is production
  * is read by the one reader of `MH_ENVIRONMENT` ({@see EnvironmentName}), so an unset or unknown value is
@@ -68,19 +68,26 @@ use Psr\Clock\ClockInterface;
  * on, the PHP the services will run. Packages are installed without the development ones, in the
  * Composer tool service, with Composer's scripts off (the tool holds no secret, and a script would boot
  * artisan), the server's trim of Amazon's kit run by name; then each running app finds its packages
- * again (`artisan package:discover`, since each keeps its own manifest). Once the migrations have run,
- * every service but the tunnel's connector, which stays under its profile, is brought up on the new code
- * and images, with as many workers as there were, and then the connector, where the update stopped it.
+ * again (`artisan package:discover`, since each keeps its own manifest). Then, in production wherever it
+ * runs, each app's routes and compiled views are built (`route:cache`, `view:cache`), before the
+ * migrations; never its configuration ({@see CACHES}). Once the migrations have run, the server and the
+ * frontend are restarted while the door is still stopped, since production's PHP code cache never looks
+ * for a changed file (production/opcache.ini) and would otherwise run the old code on the new schema;
+ * then every service but the tunnel's connector, which stays under its profile, is brought up on the new
+ * code and images, with as many workers as there were, and then the connector, where the update stopped it.
  * Where that last bringing up fails part way, the writers are stopped again, so the state is the one a
  * rerun resumes. A failure before the pull starts the stopped services again, since nothing changed; a
  * failure at or after it leaves them stopped, and says so with the version left.
  *
- * On a host that runs the server's PHP itself, packages are installed here, and the workers are told to
- * restart (`queue:restart`; each exits after its job and its restart rule starts it again). PHP-FPM
- * reads the new files on its next request, and the scheduler starts each minute's run as a new process.
+ * On a host that runs the server's PHP itself, packages are installed and the routes and views built
+ * here, and the workers are told to restart (`queue:restart`; each exits after its job and its restart
+ * rule starts it again). PHP-FPM there reads the new files on its next request, since only production's
+ * containers take production/opcache.ini, and the scheduler starts each minute's run as a new process.
  *
  * On a developer's machine packages are installed where each app's PHP runs, and the worker containers
  * are brought up, which makes one that is missing, and restarted. The migrations run through `mh db upgrade`, which adds the deferred steps.
+ * No route, view or configuration cache is built there: the code changes under the running site, and a
+ * route added and not built again would answer 404.
  *
  *     mh update --for=<person id>        In production
  *     mh update                          On a developer's machine
@@ -110,6 +117,13 @@ final readonly class UpdateCommand
 
     /** The worker services a developer's machine brings up and restarts on the new code. */
     private const array DEVELOPMENT_WORKERS = ['mh-worker', 'mh-long-worker'];
+
+    /**
+     * The framework's caches production builds for each app once its packages are found: the routes and
+     * the compiled views. The configuration is never cached, since `env()` then answers null and a restart
+     * would no longer take a changed environment, and the events are not, since discovery is off.
+     */
+    private const array CACHES = ['route:cache', 'view:cache'];
 
     /** The worker service run several times, whose number of containers is kept through an update. */
     private const string WORKER_SERVICE = 'mh-worker';
@@ -255,9 +269,9 @@ final readonly class UpdateCommand
 
     /**
      * The update in production: check what can be checked, record the update, stop what writes on a
-     * production host, back up, pull, build, install the packages without the development ones, migrate,
-     * and bring every service up on the new code; or, where the server's PHP runs here, tell the workers
-     * to restart.
+     * production host, back up, pull, build, install the packages without the development ones, build the
+     * routes and views, migrate, restart the server and the frontend and bring every service up on the new
+     * code; or, where the server's PHP runs here, tell the workers to restart.
      *
      * @param  string  $forPerson  The id of the person the update, and so its backup, is made for.
      */
@@ -352,6 +366,10 @@ final readonly class UpdateCommand
                 return $this->failedAfterPull('artisan package:discover failed; the migrations were not run.', $left);
             }
         }
+        $built = $this->buildCaches();
+        if ($built !== null) {
+            return $this->failedAfterPull("The routes and views of {$built}/ could not be built; the migrations were not run.", $left);
+        }
         if (! $this->upgrade()) {
             return $this->failedAfterPull('The migrations failed; the services were not started on the new code.', $left);
         }
@@ -359,6 +377,12 @@ final readonly class UpdateCommand
         $this->showWaitingSeams();
 
         if ($this->workplace->productionHost) {
+            // PHP's code cache in production never looks for a changed file (production/opcache.ini), so
+            // the two PHP-FPMs read the new code, routes and views only once restarted, before the door opens.
+            $this->terminal->line('Restarting the server and the frontend on the new code.');
+            if ($this->compose(['restart', ...self::STEP_SERVICES]) !== 0) {
+                return $this->failedAfterPull('The migrations applied, and the server and the frontend could not be restarted; no other service was started.', $left);
+            }
             $this->terminal->line('Bringing every service up on the new code.');
             // The number compose.yml sets is brought back where docker compose could not say how many there were.
             $scale = $workers > 0 ? ['--scale', self::WORKER_SERVICE.'='.$workers] : [];
@@ -437,6 +461,30 @@ final readonly class UpdateCommand
         }
 
         return $project !== 'server' || $this->workplace->composer(['run-script', 'pre-autoload-dump'], $project) === 0;
+    }
+
+    /**
+     * Build the routes and the compiled views of each app, where its PHP runs, once its packages are
+     * installed and found ({@see CACHES}). Each is written into that app's own storage
+     * (`APP_ROUTES_CACHE` in compose.yml), never into the checkout.
+     *
+     * @return ?string The folder of the app whose cache could not be built; null when every one was.
+     */
+    private function buildCaches(): ?string
+    {
+        foreach ($this->projects() as $project) {
+            $this->terminal->line("Building the routes and views of {$project}/.");
+            foreach (self::CACHES as $cache) {
+                $built = $project === 'server'
+                    ? $this->workplace->artisan([$cache])
+                    : $this->workplace->run(['php', 'artisan', $cache], $project);
+                if ($built !== 0) {
+                    return $project;
+                }
+            }
+        }
+
+        return null;
     }
 
     /**

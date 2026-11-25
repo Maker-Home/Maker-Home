@@ -567,6 +567,65 @@ final class ProductionFilesTest extends TestCase
         $this->assertSame(self::sorted($taking), self::sorted($named[1]), 'Step 2 makes again every service that takes server.env, and no other, so none still encrypts under the old key.');
     }
 
+    public function test_production_alone_stops_the_code_cache_of_the_server_and_the_frontend_looking_for_changed_files(): void
+    {
+        $mount = '- ./production/opcache.ini:/usr/local/etc/php/conf.d/zz-makerhome-production.ini:ro';
+        $services = self::services(self::production());
+
+        $this->assertSame(['opcache.validate_timestamps' => '0'], self::iniSettings('production/opcache.ini'));
+        foreach (['mh-server', 'mh-frontend'] as $service) {
+            $this->assertStringContainsString($mount, $services[$service], "{$service}'s PHP-FPM runs the code it read at its start until mh update restarts it.");
+        }
+        $this->assertSame(2, substr_count(self::production(), 'production/opcache.ini:'), 'The command line\'s services run without the cache.');
+        foreach (['compose.yml', 'compose.override.yml'] as $file) {
+            $this->assertStringNotContainsString('opcache', self::composeFiles()[$file], "{$file}: development sees an edit at once.");
+        }
+    }
+
+    public function test_the_code_cache_holds_every_file_of_the_server_with_preloading_and_the_jit_left_off(): void
+    {
+        $settings = self::iniSettings('dev/phpIni.ini');
+
+        $this->assertSame('384', $settings['opcache.memory_consumption'] ?? null);
+        $this->assertSame('96', $settings['opcache.interned_strings_buffer'] ?? null);
+        $this->assertSame('32531', $settings['opcache.max_accelerated_files'] ?? null, 'One of PHP\'s primes, so the table is the size set.');
+        foreach (['opcache.validate_timestamps', 'opcache.preload', 'opcache.jit', 'opcache.jit_buffer_size', 'opcache.enable_cli'] as $left) {
+            $this->assertArrayNotHasKey($left, $settings, "{$left} stays at PHP's default everywhere but where production's own file says.");
+        }
+    }
+
+    public function test_the_install_and_going_back_build_both_apps_routes_and_views_and_development_builds_none(): void
+    {
+        $compose = 'docker compose -f compose.yml -f production/compose.yml exec --user "$(id -u):$(id -g)" ';
+        $builds = [
+            $compose.'mh-server php server/artisan route:cache',
+            $compose.'mh-server php server/artisan view:cache',
+            $compose.'mh-frontend php artisan route:cache',
+            $compose.'mh-frontend php artisan view:cache',
+        ];
+        $install = (string) file_get_contents(self::root().'/production/README.md');
+        $back = (string) file_get_contents(self::root().'/production/goingBack.md');
+
+        foreach (['The install' => [$install, $compose.'mh-server php server/artisan package:discover'], 'Going back' => [$back, $compose.'mh-frontend php artisan package:discover']] as $name => [$steps, $discover]) {
+            $after = (int) strpos($steps, $discover);
+            $this->assertGreaterThan(0, $after, "{$name} finds the packages.");
+            foreach ($builds as $build) {
+                $this->assertGreaterThan($after, (int) strpos($steps, $build), "{$name}: {$build}, once the packages are found.");
+            }
+            foreach (['artisan config:cache', 'artisan event:cache', 'artisan optimize'] as $never) {
+                $this->assertStringNotContainsString($never, $steps, "{$name} never runs {$never}: a cached configuration would stop a restart taking a changed environment, and optimize:clear empties the cache of sign-in waits.");
+            }
+        }
+        $this->assertStringContainsString('env()` answers null', $install, 'The install says why the configuration is not cached.');
+
+        $development = [...array_values(array_diff_key(self::composeFiles(), ['production/compose.yml' => true])), ...array_map(static fn (string $file): string => (string) file_get_contents($file), glob(self::root().'/dev/*.sh') ?: [])];
+        foreach (['route:cache', 'view:cache', 'config:cache', 'event:cache', 'optimize'] as $cache) {
+            $this->assertStringNotContainsString($cache, implode("\n", $development), "Development builds no {$cache}: a route added and not built again would answer 404.");
+        }
+        $this->assertStringContainsString('APP_ROUTES_CACHE: /var/lib/makerhome/storage/bootstrapCache/routes.php', self::shared(), 'The route cache is kept in each service\'s storage volume, never in the checkout.');
+        $this->assertStringContainsString('rm -f "$storage/bootstrapCache/routes.php"', (string) file_get_contents(self::root().'/dev/phpEntrypoint.sh'), 'One built in development by hand goes at the next start.');
+    }
+
     /**
      * The three compose files, by name.
      *
@@ -682,6 +741,23 @@ final class ProductionFilesTest extends TestCase
         }
 
         return $assigned;
+    }
+
+    /**
+     * The settings a PHP settings file of the checkout makes, by name, its comments left out.
+     *
+     * @param  string  $file  The file's path from the repository's root.
+     * @return array<string, string>
+     */
+    private static function iniSettings(string $file): array
+    {
+        preg_match_all('/^([a-z_.]+)\s*=\s*(\S+)\s*$/m', (string) file_get_contents(self::root().'/'.$file), $lines, PREG_SET_ORDER);
+        $settings = [];
+        foreach ($lines as $line) {
+            $settings[$line[1]] = $line[2];
+        }
+
+        return $settings;
     }
 
     /**

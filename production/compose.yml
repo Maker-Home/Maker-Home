@@ -17,6 +17,9 @@
 # - Every PHP service starts through production/phpEntrypoint.sh, which prepares Laravel's storage and
 #   runs the service's command as the account that owns the checkout, so mh (run by that account) and the
 #   services read and write the same files.
+# - The server's and the frontend's PHP-FPM take production/opcache.ini, so PHP's code cache never looks
+#   for a changed file: mh update restarts both on the new code, and builds both apps' routes and views
+#   first. Laravel's configuration is not cached, so a restart still takes a changed environment.
 # - The server's services (mh-server, mh-scheduler, the copies of mh-worker and of mh-long-worker)
 #   share one storage volume, so the token signing pair and the package manifest are one copy for all of
 #   them; they run as one account, so nothing needs a folder of its own.
@@ -129,6 +132,7 @@ services:
                   mode: 01777
             - ./dev/phpFpmRequestTemp.conf:/usr/local/etc/php-fpm.d/zz-makerhome-requestTemp.conf:ro
             - ./dev/phpFpmServer.conf:/usr/local/etc/php-fpm.d/zz-makerhome-server.conf:ro
+            - ./production/opcache.ini:/usr/local/etc/php/conf.d/zz-makerhome-production.ini:ro
         logging: *journal
 
     # The reference frontend under PHP-FPM: its own folder and the entrypoint, nothing of the server's.
@@ -154,6 +158,7 @@ services:
                   size: 335544320
                   mode: 01777
             - ./dev/phpFpmRequestTemp.conf:/usr/local/etc/php-fpm.d/zz-makerhome-requestTemp.conf:ro
+            - ./production/opcache.ini:/usr/local/etc/php/conf.d/zz-makerhome-production.ini:ro
         logging: *journal
 
     # The scheduler: artisan schedule:work, which starts each minute's schedule:run as a new process, so

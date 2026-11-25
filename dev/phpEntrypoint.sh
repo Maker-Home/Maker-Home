@@ -23,6 +23,11 @@ for folder in app/private framework/cache/data framework/sessions framework/view
 done
 chmod -R a+rwX "$storage" 2>/dev/null || chmod -R a+rwX "$storage"
 
+# Development builds no route, configuration or event cache: the code changes under the site, and a cached
+# route list would answer 404 for a route added since. Only production's install and mh update build the
+# routes (production/README.md). One built here by hand would outlive every change, so it goes at each start.
+rm -f "$storage/bootstrapCache/routes.php" "$storage/bootstrapCache/config.php" "$storage/bootstrapCache/events.php"
+
 if [ "$#" -gt 0 ]; then
     exec "$@"
 fi
