@@ -118,7 +118,7 @@ final class PersonWholeFieldsTest extends LedgerTestCase
         $this->assertSame(self::wholeOf(['nameFields', 'profileFields', 'household', 'memberships', 'roles', 'balance']), $this->wholeFieldsOf($this->read($minor, $asMinor)->assertStatus(200)));
         // A child reads who their guardian is, and not the guardian's record; nor does someone with no relationship, as an instructor has none to a record.
         foreach ([[$asMinor, $payer], [$asMinor, $outside], [$asStranger, $adult], [$asGuardian, $payer]] as [$as, $subject]) {
-            $this->assertSame($this->unknown($as)->getContent(), $this->read($subject, $as)->assertStatus(404)->getContent());
+            $this->assertSame($this->unknown($as)->getContent(), $this->read($subject, $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->getContent());
         }
     }
 
@@ -151,7 +151,7 @@ final class PersonWholeFieldsTest extends LedgerTestCase
         $read = $this->read($person, $token)->assertStatus(200);
 
         $read->assertJsonCount(1, 'roles')->assertJsonPath('balance.owed.amount', 400)->assertJsonPath('household', null)->assertJsonPath('memberships', []);
-        $this->assertSame($this->unknown($token)->getContent(), $this->read($this->people->person(), $token)->assertStatus(404)->getContent());
+        $this->assertSame($this->unknown($token)->getContent(), $this->read($this->people->person(), $token)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->getContent());
     }
 
     public function test_a_personal_token_its_person_narrowed_reads_their_money_and_roles_only_with_those_areas_and_one_of_everything_reads_them_whole(): void
@@ -277,14 +277,14 @@ final class PersonWholeFieldsTest extends LedgerTestCase
     }
 
     /**
-     * Read a person nobody has.
+     * Read a person nobody has, as a caller who holds no permission to read every person.
      *
      * @param  array<string, string>  $headers  Who reads it.
      * @return TestResponse<Response>
      */
     private function unknown(array $headers): TestResponse
     {
-        return $this->callOperation('GET', '/api/v1/people/'.$this->ids->next()->value, headers: $headers)->assertStatus(404);
+        return $this->callOperation('GET', '/api/v1/people/'.$this->ids->next()->value, headers: $headers)->assertStatus(403);
     }
 
     /**

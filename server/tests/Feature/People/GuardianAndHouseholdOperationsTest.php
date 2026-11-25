@@ -15,7 +15,7 @@ use Tests\ApiTestCase;
  * addGuardian, removeGuardian and readHousehold (docs/design.md AGE-8, MEM-2, PRM-15, D142, D187): a
  * guardian is an adult tied to a child under 18, by a members worker; a household is read by every person
  * on its account, a person under 18 or of unknown age among them, and by a holder of the permission for
- * every account, and is not found by anyone else.
+ * every account, and is refused to anyone else as one that does not exist is.
  */
 final class GuardianAndHouseholdOperationsTest extends PeopleOperationsTestCase
 {
@@ -83,15 +83,15 @@ final class GuardianAndHouseholdOperationsTest extends PeopleOperationsTestCase
         $this->callOperation('GET', $path, headers: $this->signedIn($this->staff([Permission::MembersPersonView, Permission::MembersMembershipView])))->assertStatus(200)->assertJsonCount(3, 'people');
     }
 
-    public function test_a_household_is_not_found_by_anyone_off_its_account_exactly_as_one_that_does_not_exist(): void
+    public function test_a_household_is_refused_to_anyone_off_its_account_exactly_as_one_that_does_not_exist(): void
     {
         ['household' => $household] = $this->asSomeone(fn (): array => $this->fixture->household());
         ['guardian' => $guardian] = $this->asSomeone(fn (): array => $this->fixture->guardianAndMinor());
         $stranger = $this->person();
 
-        $missing = $this->callOperation('GET', '/api/v1/households/'.$this->unknownId(), headers: $this->signedIn($stranger))->assertStatus(404);
+        $missing = $this->callOperation('GET', '/api/v1/households/'.$this->unknownId(), headers: $this->signedIn($stranger))->assertStatus(403);
         foreach (['a stranger' => $stranger, 'a guardian of someone else' => $guardian] as $case => $caller) {
-            $other = $this->callOperation('GET', '/api/v1/households/'.$household->public_id, headers: $this->signedIn($caller))->assertStatus(404);
+            $other = $this->callOperation('GET', '/api/v1/households/'.$household->public_id, headers: $this->signedIn($caller))->assertStatus(403);
             $this->assertSame($missing->json(), $other->json(), "For {$case}, the household answers as one that does not exist.");
         }
         $this->callOperation('GET', '/api/v1/households/'.$household->public_id.'?full=1', headers: $this->signedIn($this->staff([Permission::MembersPersonView, Permission::MembersMembershipView])))->assertStatus(400);
@@ -109,11 +109,11 @@ final class GuardianAndHouseholdOperationsTest extends PeopleOperationsTestCase
             $this->assertEqualsCanonicalizing([$payer->public_id, $adult->public_id, $minor->public_id], $read->json('people.*.id'), $case);
             $other = $caller->id === $minor->id ? $adult : $minor;
             foreach ([$payer, $other] as $subject) {
-                $this->callOperation('GET', '/api/v1/people/'.$subject->public_id, headers: $as)->assertStatus(404);
-                $this->callOperation('GET', '/api/v1/people/'.$subject->public_id.'/memberships', headers: $as)->assertStatus(404);
+                $this->callOperation('GET', '/api/v1/people/'.$subject->public_id, headers: $as)->assertStatus(403);
+                $this->callOperation('GET', '/api/v1/people/'.$subject->public_id.'/memberships', headers: $as)->assertStatus(403);
             }
         }
         // A person of unknown age is no household adult to a child on the account.
-        $this->callOperation('GET', '/api/v1/people/'.$minor->public_id, headers: $this->signedIn($adult))->assertStatus(404);
+        $this->callOperation('GET', '/api/v1/people/'.$minor->public_id, headers: $this->signedIn($adult))->assertStatus(403);
     }
 }

@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Api\Purchases;
 use App\Contracts\People\PersonRecords;
 use App\Contracts\RateLimits\FailureLimit;
 use App\Contracts\RateLimits\TargetLimit;
+use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Purchases\PurchaseSubjectType;
 use App\Enums\Purchases\PurchaseType;
@@ -14,7 +15,9 @@ use App\Http\Requests\Purchases\StartItemPurchaseRequest;
 use App\Http\Resources\Purchases\PurchaseStarted;
 use App\Models\Items\Item;
 use App\Models\Purchases\Purchase;
+use App\Services\Items\ItemAnswers;
 use App\Services\Items\ItemPurchases;
+use App\Services\Permissions\RecordPermissions;
 use App\Services\Purchases\PurchaseCallers;
 use App\Services\Purchases\Purchases;
 use App\Services\SignInPages\AddressFingerprints;
@@ -35,8 +38,11 @@ use App\Support\Refusal;
  * payment, and a monthly one's carries the link that stops it.
  *
  * A caller nobody signed in types a name and an email; a caller signed in types neither and buys as
- * themselves. An item that is not offered, that not everyone may take, or that hands out numbered units is
- * answered as an item that does not exist, so nothing of an item for members is told to a visitor. A price
+ * themselves. The item is judged first, as its read judges it: a caller who may not manage items is refused
+ * an item that is not offered naming `members.item.edit`. An item
+ * offered that not everyone may take, or that hands out numbered units, and to a caller who manages items
+ * one not offered, is answered as an item that does not exist, so nothing of an item for members is told
+ * to a visitor. A price
  * that is not the item's, or is not offered, is refused `unknownReference`. The answer and its time are the same whatever
  * is on file: no address typed is looked up. The email typed is counted under the one count every message
  * to a typed address shares.
@@ -59,6 +65,7 @@ final readonly class StartItemPurchase
      * @param  PurchaseCallers  $callers  The earlier purchase's secret, and the caller's address.
      * @param  Purchases  $records  The earlier purchase named.
      * @param  FailureLimit  $failures  Records an earlier purchase named that does not exist.
+     * @param  ItemAnswers  $items  Whether the caller manages items, as the item's read asks it.
      */
     public function __construct(
         private ItemPurchases $purchases,
@@ -68,6 +75,7 @@ final readonly class StartItemPurchase
         private PurchaseCallers $callers,
         private Purchases $records,
         private FailureLimit $failures,
+        private ItemAnswers $items,
     ) {}
 
     /**
@@ -75,7 +83,9 @@ final readonly class StartItemPurchase
      *
      * @param  StartItemPurchaseRequest  $request  The price, the amount, and who buys.
      * @param  Item  $itemId  The item the path names.
-     * @return PurchaseStarted|Refusal A refusal with code `notFound` for an item not bought so, or for an
+     * @return PurchaseStarted|Refusal A refusal with code `permissionMissing` naming `members.item.edit` for an
+     *                                 item not offered, to a caller who may not manage items; `notFound` for
+     *                                 any other item not bought so, or for an
      *                                 earlier purchase named with a secret not its own; `unknownReference`
      *                                 naming `itemPriceId` for a price not the item's or not offered; `malformed` for
      *                                 what a caller signed in types, what a caller nobody signed in leaves
@@ -87,6 +97,9 @@ final readonly class StartItemPurchase
      */
     public function __invoke(StartItemPurchaseRequest $request, Item $itemId): PurchaseStarted|Refusal
     {
+        if (! $itemId->offered && ! $this->items->wholeFor(Caller::of($request))) {
+            return RecordPermissions::notPermitted($request, Permission::MembersItemEdit);
+        }
         if (! ItemPurchases::sold($itemId)) {
             return StandardRefusals::notFound();
         }

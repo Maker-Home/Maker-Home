@@ -131,7 +131,7 @@ final class NextChargeTaxesTest extends BillingTestCase
 
         $this->account($payer->public_id, $own)->assertJsonPath('nextCharge.taxes.0.name', 'Sales tax');
         $this->account($payer->public_id, $admin)->assertJsonPath('nextCharge.taxes.0.name', 'Sales tax')->assertJsonPath('nextCharge.lines.0.taxes.0.name', 'Sales tax');
-        $refused = $this->callOperation('GET', '/api/v1/people/'.$payer->public_id.'/account', headers: $other)->assertStatus(404);
+        $refused = $this->callOperation('GET', '/api/v1/people/'.$payer->public_id.'/account', headers: $other)->assertStatus(403);
         $this->assertStringNotContainsString('Sales tax', (string) $refused->getContent());
     }
 

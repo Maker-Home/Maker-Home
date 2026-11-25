@@ -16,7 +16,7 @@ use App\Support\Refusal;
  * the person's ID was checked, and the person's own Sign-in and security page shows it to them, each
  * going on from the first page that the person's read gives in its include `identityChecks`. Each check's
  * type of document, who checked it, where the caller may see their name, and when; the newest first.
- * A person the caller may not see is answered not found, exactly as an id that names nobody (R129).
+ * A person the caller may not see is refused, exactly as an id that names nobody is (R129).
  */
 final readonly class ListIdentityChecks
 {

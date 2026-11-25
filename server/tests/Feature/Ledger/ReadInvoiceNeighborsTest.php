@@ -4,13 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Ledger;
 
-use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\VisibilityClass;
-use App\Services\Permissions\PermissionFunction;
 use App\Support\Ledger\LedgerReferences;
 use Illuminate\Support\Facades\DB;
-use Tests\Support\Api\HidingPermissionAnswer;
 
 /**
  * readInvoiceNeighbors (docs/design.md ADM-1, R526, PAY-5, SEC-10, R129): an invoice's place in a list of
@@ -62,21 +58,19 @@ final class ReadInvoiceNeighborsTest extends LedgerTestCase
         $this->assertSame([null, null, false, 0], [$nobody->json('previous'), $nobody->json('next'), $nobody->json('inList'), $nobody->json('total')]);
     }
 
-    public function test_an_invoice_whose_payer_the_caller_may_not_name_is_answered_as_an_id_that_names_nothing(): void
+    public function test_an_invoice_whose_payer_the_caller_may_not_name_is_refused_as_an_id_that_names_nothing_is(): void
     {
-        [, $as] = $this->signedIn(self::LISTS);
+        [, $as] = $this->signedIn([Permission::MoneyInvoiceView, Permission::MoneyAccountView]);
         $payer = $this->people->person();
         $invoice = $this->ledgerRows->invoice($payer, [500]);
-        $hiding = new HidingPermissionAnswer($this->app->make(PermissionFunction::class));
-        $this->app->instance(PermissionAnswer::class, $hiding);
-        $hiding->hide($payer->publicId(), VisibilityClass::Name);
 
         $badInput = $this->callOperation('GET', "/api/v1/invoices/{$invoice->public_id}/neighbors?undeclared=1", headers: $as);
         $read = $this->callOperation('GET', "/api/v1/invoices/{$invoice->public_id}/neighbors", headers: $as);
         $unknown = $this->callOperation('GET', '/api/v1/invoices/'.$this->unknownId()->value.'/neighbors?undeclared=1', headers: $as);
 
-        $this->assertSame($unknown->assertStatus(404)->getContent(), $badInput->getContent());
-        $this->assertSame($unknown->getContent(), $read->getContent());
+        $read->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'members.person.view');
+        $this->assertSame($read->getContent(), $badInput->getContent());
+        $this->assertSame($read->getContent(), $unknown->getContent());
     }
 
     public function test_the_call_refuses_what_the_list_refuses(): void
@@ -91,7 +85,7 @@ final class ReadInvoiceNeighborsTest extends LedgerTestCase
 
         $this->callOperation('GET', $path)->assertStatus(401);
         $this->callOperation('GET', $path, headers: $own)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('GET', $path, headers: $moneyOnly)->assertStatus(404);
+        $this->callOperation('GET', $path, headers: $moneyOnly)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->assertGreaterThan($countedBefore, (int) DB::table('security_events')->where('type', 'permissionRefused')->sum('count'), 'A refusal is counted as a security event.');
         $this->callOperation('GET', $path.'?state=owing', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['state']]]);
         $this->callOperation('GET', $path.'?limit=2', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['limit']]]);

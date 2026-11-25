@@ -68,7 +68,7 @@ final readonly class ChargeWait
     {
         $read = $this->api->readCharge($chargeId);
         if ($read instanceof Refusal) {
-            return $read->error->code === RefusalCode::NotFound->value ? ChargeOutcome::gone() : ChargeOutcome::waitingOn($chargeId);
+            return in_array($read->error->code, [RefusalCode::NotFound->value, RefusalCode::PermissionMissing->value], true) ? ChargeOutcome::gone() : ChargeOutcome::waitingOn($chargeId);
         }
 
         return self::outcomeOf($read);

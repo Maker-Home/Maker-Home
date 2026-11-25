@@ -16,10 +16,10 @@ enum RefusalType: string
     /** No credential came with a request that needs one, or the credential is not valid. */
     case NoCredential = 'noCredential';
 
-    /** The caller may not use this operation. */
+    /** The caller may not use this operation, or may not be given a record it names, whether or not it exists (SEC-10). */
     case Forbidden = 'forbidden';
 
-    /** The record does not exist, or it is not the caller's: the two are answered alike (SEC-10). */
+    /** The record does not exist, and the caller would be given it if it did (SEC-10). */
     case NotFound = 'notFound';
 
     /** The request clashes with the state of the record, such as a repeated key with a different body. */

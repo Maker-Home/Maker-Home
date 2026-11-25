@@ -11,7 +11,6 @@ use App\Services\Integrations\PluginPageSources;
 use App\Services\Integrations\PluginRegistry;
 use App\Services\Integrations\PluginSettingValues;
 use App\Support\Api\Caller;
-use App\Support\Api\StandardRefusals;
 use App\Support\Integrations\IncomingWebhookAddresses;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Refusal;
@@ -21,7 +20,7 @@ use App\Support\Refusal;
  * page as one caller may be shown it. The settings section, and the lines the plugin says of itself, are
  * shown to a caller who may view plugins; what the part that owns its capability adds ({@see PluginPageSources})
  * is shown to a caller who holds that part's permission. A plugin of which the caller may be shown no
- * section is not found, and is left out of a list.
+ * section has no page for that caller, and is left out of a list.
  *
  * The operation's own permission has let the caller reach the plugin, or every plugin for a list; each
  * section's permission is one no relationship gives, so whether the caller holds it is asked once, as an
@@ -51,15 +50,15 @@ final readonly class PluginAnswers
      *
      * @param  InstalledPlugin  $plugin  The plugin, which the caller reached.
      * @param  Caller  $caller  Who is calling.
-     * @return Plugin|Refusal A refusal with code `notFound` where the caller may be shown no section of it.
+     * @return ?Plugin Null where the caller may be shown no section of it.
      */
-    public function one(InstalledPlugin $plugin, Caller $caller): Plugin|Refusal
+    public function one(InstalledPlugin $plugin, Caller $caller): ?Plugin
     {
         $source = $this->sources->sourceOf($plugin->manifest->capability);
         $seesSettings = $this->permissions->forOperation($caller, Permission::SystemPluginSettingView) === true;
         $seesSource = $source !== null && $this->permissions->forOperation($caller, ...$source->permissions()) === true;
         if (! $seesSettings && ! $seesSource) {
-            return StandardRefusals::notFound();
+            return null;
         }
         $sections = $seesSettings ? [$this->settingsSection($plugin, $this->faults->recentCounts())] : [];
         $facts = $seesSource ? $source->facts($plugin) : [];

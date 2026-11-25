@@ -194,8 +194,8 @@ final class ClearSettingTest extends SystemTestCase
         $notReached = $this->callOperation('DELETE', '/api/v1/settings/'.$setting->name, headers: $this->withTagOf('/api/v1/settings/'.$setting->name, $other));
         $missing = $this->callOperation('DELETE', '/api/v1/settings/noSuchSetting'.$this->ids->next()->value, headers: $other);
 
-        $notReached->assertStatus(404);
-        $this->assertSame($missing->assertStatus(404)->getContent(), $notReached->getContent());
+        $notReached->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->assertSame($missing->assertStatus(403)->getContent(), $notReached->getContent());
         $this->assertSame('"stored"', DB::table('settings')->where('name', $setting->name)->value('value'));
     }
 

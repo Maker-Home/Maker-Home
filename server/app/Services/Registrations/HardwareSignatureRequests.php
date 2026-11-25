@@ -89,8 +89,8 @@ final readonly class HardwareSignatureRequests
      * @param  string  $presented  The text as it was scanned, a secret.
      * @param  ActedBy  $by  The tablet's key.
      * @return MadeSignatureRequest|Refusal A refusal: `credentialNotAccepted` with its reason; `alreadySigned`
-     *                                      for a person with nothing left to sign there; `notFound` as
-     *                                      {@see SignatureRequests::makeHardwareCode()} gives it.
+     *                                      for a person with nothing left to sign there; `permissionMissing`
+     *                                      and `notFound` as {@see SignatureRequests::makeHardwareCode()} gives them.
      */
     public function make(Hardware $tablet, #[\SensitiveParameter] string $presented, ActedBy $by): MadeSignatureRequest|Refusal
     {

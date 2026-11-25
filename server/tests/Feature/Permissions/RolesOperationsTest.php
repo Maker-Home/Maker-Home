@@ -269,16 +269,16 @@ final class RolesOperationsTest extends PermissionsTestCase
         $this->assertSame(['created', 'updated'], DB::table('audit_entries')->where('record_type', 'role')->where('record_public_id', $role->public_id)->orderBy('sequence')->pluck('action')->all());
     }
 
-    public function test_a_person_with_no_role_is_answered_not_found_for_a_role_and_a_permission_s_holders(): void
+    public function test_a_person_with_no_role_is_refused_a_role_and_a_permission_s_holders(): void
     {
         $as = $this->signedIn($this->person());
         $role = $this->role([Permission::EventsEventView]);
 
-        $role = $this->callOperation('GET', '/api/v1/roles/'.$role->public_id, headers: $as)->assertStatus(404);
-        $missing = $this->callOperation('GET', '/api/v1/roles/'.$this->ids->next()->value, headers: $as)->assertStatus(404);
+        $role = $this->callOperation('GET', '/api/v1/roles/'.$role->public_id, headers: $as)->assertStatus(403);
+        $missing = $this->callOperation('GET', '/api/v1/roles/'.$this->ids->next()->value, headers: $as)->assertStatus(403);
         $this->assertSame($missing->getContent(), $role->getContent());
-        $holders = $this->callOperation('GET', '/api/v1/permissions/members.personList.view/holders', headers: $as)->assertStatus(404);
-        $unknown = $this->callOperation('GET', '/api/v1/permissions/members.person.nothing/holders', headers: $as)->assertStatus(404);
+        $holders = $this->callOperation('GET', '/api/v1/permissions/members.personList.view/holders', headers: $as)->assertStatus(403);
+        $unknown = $this->callOperation('GET', '/api/v1/permissions/members.person.nothing/holders', headers: $as)->assertStatus(403);
         $this->assertSame($unknown->getContent(), $holders->getContent());
     }
 }

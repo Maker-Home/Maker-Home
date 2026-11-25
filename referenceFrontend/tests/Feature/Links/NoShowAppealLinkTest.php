@@ -140,6 +140,16 @@ final class NoShowAppealLinkTest extends PortalTestCase
         $this->assertNull(session(LinkTokens::SESSION.'.noShowAppeal '.$this->registrationId));
     }
 
+    public function test_a_send_refused_at_the_records_is_drawn_as_the_page_that_says_the_link_cannot_be_used(): void
+    {
+        $this->holdToken();
+        $this->api->answer('POST', $this->appeals(), 403, A::refusal('permissionMissing', 'You can\'t do that, or it doesn\'t exist.', [], 'events.noShowAppeal.create'));
+
+        $this->post('/noShowAppeals/'.$this->registrationId, ['reason' => 'My car broke down.', 'idempotencyKey' => str_repeat('c', 32)])->assertRedirect('/noShowAppeals/notWorking');
+
+        $this->assertNull(session(LinkTokens::SESSION.'.noShowAppeal '.$this->registrationId));
+    }
+
     /**
      * The appeals of the registration at the API.
      */

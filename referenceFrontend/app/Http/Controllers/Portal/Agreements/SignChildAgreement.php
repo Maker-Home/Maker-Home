@@ -29,7 +29,7 @@ use Illuminate\Http\Response;
  * sent. Signed, it goes back to where the page was opened from ({@see ChildAgreementReturn}): the child's
  * registrations where the form names them, and otherwise the child's page, which shows it signed; refused,
  * back to the page, with the server's words, the name typed and the way back put back. A person the guardian's record does not name among
- * their children is answered as not found, and the API is not asked.
+ * their children is refused as the API refuses a person not reached, and the API is not asked.
  *
  * Refused because the document no longer asks to be signed ({@see NoLongerAsked}), it goes on to the
  * same place, with the server's words drawn as a refusal.

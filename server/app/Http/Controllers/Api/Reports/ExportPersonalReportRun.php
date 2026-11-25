@@ -5,8 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\Reports;
 
 use App\Services\Reports\ReportRunAnswers;
-use App\Support\Api\AddressFacts;
-use App\Support\Api\Caller;
 use App\Support\Files\StoredFileDownload;
 use App\Support\Refusal;
 use App\Support\Reports\KeptReportRun;
@@ -31,12 +29,12 @@ final readonly class ExportPersonalReportRun
      *
      * @param  Request  $request  The request, which names the caller.
      * @param  KeptReportRun  $reportRunId  The run the path names.
-     * @return StoredFileDownload|Refusal `notFound` for another caller's run or a run of a report not
-     *                                    given as a file, `unavailable` for a run not done or where no
+     * @return StoredFileDownload|Refusal What an id of no run is answered the caller, for another caller's
+     *                                    run; `notFound` for a run of a report gone or not given as a file, `unavailable` for a run not done or where no
      *                                    file can be kept now.
      */
     public function __invoke(Request $request, KeptReportRun $reportRunId): StoredFileDownload|Refusal
     {
-        return $this->answers->export(Caller::of($request), $reportRunId, AddressFacts::of($request)->callerAddress());
+        return $this->answers->export($request, $reportRunId);
     }
 }

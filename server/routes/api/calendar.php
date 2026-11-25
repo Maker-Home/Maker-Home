@@ -42,10 +42,11 @@ Route::get('/areaBusyTimes', [ListAreaBusyTimes::class, '__invoke'])->middleware
     CheckScope::none(),
 ]);
 Route::get('/events/{eventId}', [ReadEvent::class, '__invoke'])->middleware([
-    CheckPermission::public(), AlsoAsks::using(AlsoAsks::builtIn('events.event.mine.view', Relationship::Audience)),
+    CheckPermission::public(), AlsoAsks::using('events.event.view', AlsoAsks::builtIn('events.event.mine.view', Relationship::Audience)),
     RateLimit::using(RateLimitClass::PublicReading),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),
+    DeclareRefusals::using(RefusalCode::PermissionMissing),
 ]);
 // Counted against the address as every public read of a file is.
 Route::get('/events/{eventId}/instructors/{personId}/photo', [ReadEventInstructorPhoto::class, '__invoke'])->middleware([

@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\DB;
  * its type read from its bytes and its width and height from its own header, encrypted, one at a time,
  * the one before removed with it; read back as an attachment nothing may store, by whoever sees the
  * person's profile and nobody else; removed with its file before its record; refused for a file of
- * another type, too large, too wide or with no header to read; and not found for another person, with
+ * another type, too large, too wide or with no header to read; and refused for another person, with
  * nothing kept for them. A key's pull of a photo is one export, and a role's read of another person's
  * photo one sensitive read.
  */
@@ -107,15 +107,15 @@ final class PersonPhotoTest extends PersonProfileTestCase
         $this->callOperation('GET', $path, headers: $as)->assertStatus(404);
     }
 
-    public function test_another_persons_photo_is_not_found_and_nothing_is_kept_or_removed_for_them(): void
+    public function test_another_persons_photo_is_refused_and_nothing_is_kept_or_removed_for_them(): void
     {
         [, $as] = $this->signedIn();
         $other = $this->people->person();
         $theirs = $this->photo($other);
 
-        $this->callOperation('GET', $this->personPath($other, 'photo'), headers: $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        $this->callOperationWithBody('PUT', $this->personPath($other, 'photo'), self::png(2, 2), 'image/png', $this->withTagOf('/api/v1/people/'.$other->public_id, $as))->assertStatus(404);
-        $this->callOperation('DELETE', $this->personPath($other, 'photo'), headers: $this->withTagOf('/api/v1/people/'.$other->public_id, $as))->assertStatus(404);
+        $this->callOperation('GET', $this->personPath($other, 'photo'), headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperationWithBody('PUT', $this->personPath($other, 'photo'), self::png(2, 2), 'image/png', $this->withTagOf('/api/v1/people/'.$other->public_id, $as))->assertStatus(403);
+        $this->callOperation('DELETE', $this->personPath($other, 'photo'), headers: $this->withTagOf('/api/v1/people/'.$other->public_id, $as))->assertStatus(403);
 
         $this->assertTheirs($other, $theirs);
     }
@@ -131,10 +131,10 @@ final class PersonPhotoTest extends PersonProfileTestCase
 
         foreach (['the payer' => [$asPayer, $adult, $ofAdult], 'another adult' => [$asAdult, $payer, $ofPayer], 'a person under 18' => [$asMinor, $adult, $ofAdult]] as $who => [$as, $person, $theirs]) {
             $unknown = $this->callOperation('GET', '/api/v1/people/'.$this->unknownId()->value.'/photo', headers: $as);
-            $read = $this->callOperation('GET', $this->personPath($person, 'photo'), headers: $as)->assertStatus(404);
+            $read = $this->callOperation('GET', $this->personPath($person, 'photo'), headers: $as)->assertStatus(403);
             $this->assertSame($unknown->getContent(), $read->getContent(), "{$who} is answered as for an id that names nobody.");
-            $this->callOperationWithBody('PUT', $this->personPath($person, 'photo'), self::png(2, 2), 'image/png', $this->withTagOf('/api/v1/people/'.$person->public_id, $as))->assertStatus(404);
-            $this->callOperation('DELETE', $this->personPath($person, 'photo'), headers: $this->withTagOf('/api/v1/people/'.$person->public_id, $as))->assertStatus(404);
+            $this->callOperationWithBody('PUT', $this->personPath($person, 'photo'), self::png(2, 2), 'image/png', $this->withTagOf('/api/v1/people/'.$person->public_id, $as))->assertStatus(403);
+            $this->callOperation('DELETE', $this->personPath($person, 'photo'), headers: $this->withTagOf('/api/v1/people/'.$person->public_id, $as))->assertStatus(403);
             $this->assertTheirs($person, $theirs);
         }
     }

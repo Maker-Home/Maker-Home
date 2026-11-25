@@ -248,8 +248,8 @@ final class PlanPeopleTest extends PlanPeopleTestCase
         $this->assertContains([HookName::PersonUpdated, $family['adult']->public_id], array_map(static fn (array $hook): array => [$hook[0], $hook[1]['personId'] ?? null], $this->hooks->announced));
         $this->assertSame($ledger, $this->ledgerRows(), 'Taking a person off moves no money.');
 
-        $this->callOperationFromRead('DELETE', $path, null, $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        $this->callOperationFromRead('DELETE', $this->peoplePath($membership).'/'.$family['payer']->public_id, null, $as)->assertStatus(404);
+        $this->callOperationFromRead('DELETE', $path, null, $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperationFromRead('DELETE', $this->peoplePath($membership).'/'.$family['payer']->public_id, null, $as)->assertStatus(403);
         [, $asAdmin] = $this->signedIn(self::ADMIN);
         $this->callOperationFromRead('DELETE', $this->peoplePath($membership).'/'.$family['payer']->public_id, null, $asAdmin)->assertStatus(409)->assertJsonPath('error.code', 'stillDependedOn');
     }
@@ -275,7 +275,7 @@ final class PlanPeopleTest extends PlanPeopleTestCase
         $this->callers->signedIn($child);
         $this->callOperationFromRead('POST', $path, [], $as)->assertStatus(200)->assertJsonPath('people.0.state', 'signedIn');
         $this->assertCount(2, array_filter($this->setUpLinksQueued(), static fn (string $person): bool => $person === $id), 'A person who has signed in is sent nothing.');
-        $this->callOperationFromRead('POST', $this->peoplePath($membership).'/'.$this->stored(Person::class)->whereKey($membership->person_id)->sole()->public_id.'/sendSetUpLink', [], $as)->assertStatus(404);
+        $this->callOperationFromRead('POST', $this->peoplePath($membership).'/'.$this->stored(Person::class)->whereKey($membership->person_id)->sole()->public_id.'/sendSetUpLink', [], $as)->assertStatus(403);
     }
 
     public function test_an_invitation_is_canceled_its_place_is_free_again_and_its_link_stops(): void
@@ -342,7 +342,7 @@ final class PlanPeopleTest extends PlanPeopleTestCase
         }
     }
 
-    public function test_every_operation_with_another_person_s_membership_and_by_another_adult_on_the_account_is_not_found(): void
+    public function test_every_operation_with_another_person_s_membership_and_by_another_adult_on_the_account_is_refused(): void
     {
         $family = $this->fixture->family();
         $membership = $family['membership'];
@@ -352,18 +352,18 @@ final class PlanPeopleTest extends PlanPeopleTestCase
         [, $asStranger] = $this->signedIn();
         $minor = $family['minor']->public_id;
         $other = $this->fixture->inGoodStanding($this->fixture->plan(4));
-        $unknown = $this->callOperationFromRead('POST', '/api/v1/memberships/'.$this->unknownId()->value.'/people', $this->person(), $asStranger)->assertStatus(404)->getContent();
+        $unknown = $this->callOperationFromRead('POST', '/api/v1/memberships/'.$this->unknownId()->value.'/people', $this->person(), $asStranger)->assertStatus(403)->getContent();
 
         foreach ([$asAdult, $asStranger] as $caller) {
-            $this->assertSame($unknown, $this->add($membership, $this->person(), $caller)->assertStatus(404)->getContent());
-            $this->callOperationFromRead('DELETE', $this->peoplePath($membership).'/'.$minor, null, $caller)->assertStatus(404);
-            $this->callOperationFromRead('DELETE', $this->peoplePath($membership).'/'.$family['adult']->public_id, null, $caller)->assertStatus(404);
-            $this->callOperationFromRead('POST', $this->peoplePath($membership).'/'.$minor.'/sendSetUpLink', [], $caller)->assertStatus(404);
-            $this->cancelInvitation($invitation, $caller)->assertStatus(404);
+            $this->assertSame($unknown, $this->add($membership, $this->person(), $caller)->assertStatus(403)->getContent());
+            $this->callOperationFromRead('DELETE', $this->peoplePath($membership).'/'.$minor, null, $caller)->assertStatus(403);
+            $this->callOperationFromRead('DELETE', $this->peoplePath($membership).'/'.$family['adult']->public_id, null, $caller)->assertStatus(403);
+            $this->callOperationFromRead('POST', $this->peoplePath($membership).'/'.$minor.'/sendSetUpLink', [], $caller)->assertStatus(403);
+            $this->cancelInvitation($invitation, $caller)->assertStatus(403);
             $this->callOperation('GET', $this->invitationPath($invitation), headers: $caller)->assertStatus(403);
         }
-        $this->callOperationFromRead('DELETE', $this->peoplePath($other).'/'.$minor, null, $asPayer)->assertStatus(404);
-        $this->callOperationFromRead('DELETE', $this->peoplePath($membership).'/'.$this->people->person()->public_id, null, $asPayer)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->callOperationFromRead('DELETE', $this->peoplePath($other).'/'.$minor, null, $asPayer)->assertStatus(403);
+        $this->callOperationFromRead('DELETE', $this->peoplePath($membership).'/'.$this->people->person()->public_id, null, $asPayer)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->assertSame(3, DB::table('household_members')->where('household_id', $family['household']->id)->whereNull('last_day')->count(), 'Nothing refused is written.');
         $this->assertNull($this->invitation($invitation)->canceled_at);
     }

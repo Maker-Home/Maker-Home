@@ -8,6 +8,7 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\Person;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
+use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\Portal\PortalPerson;
@@ -31,7 +32,8 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * the way to sign in and come back here. A person signed in whose record holds no date of birth is asked
  * it, read from their own record, and nothing else. A visitor who pressed "Change it" on the purchase's
  * page finds the address they typed put back. A plan that needs an admin's approval, or that the public
- * cannot buy, says so and draws no form. A plan the server does not give the caller is the not-found page.
+ * cannot buy, says so and draws no form. A plan the server does not have is the not-found page; one it
+ * refuses the caller, such as a plan not sold online to a visitor, draws the refusal in the server's words.
  * While the organization offers referrals the form holds the field "Referral code (optional)", filled with
  * the code a member's link carried here ({@see JoinReferral}); while it does not, no field is drawn.
  */
@@ -74,7 +76,7 @@ final readonly class ShowPlan
      * @param  Request  $request  The request, for the key of a form refused.
      * @param  string  $planId  The plan's id.
      *
-     * @throws NotFoundHttpException When the server gives the caller no such plan.
+     * @throws NotFoundHttpException When the server has no such plan.
      */
     public function __invoke(Request $request, string $planId): Response
     {
@@ -102,6 +104,6 @@ final readonly class ShowPlan
             'returnTo' => $request->getPathInfo(),
             'referralsOn' => JoinReferral::offered($this->organization),
             'referralCode' => JoinReferral::fromAddress($request, $this->organization),
-        ])->render(), 200, ['Cache-Control' => 'no-store, private']);
+        ])->render(), $refusal === null ? 200 : AdminAnswers::statusOf($refusal), ['Cache-Control' => 'no-store, private']);
     }
 }

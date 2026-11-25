@@ -103,7 +103,7 @@ final class AnnouncementOperationsTest extends AnnouncementsTestCase
         $this->announce($viewer)->assertStatus(403)->assertJsonPath('error.permission', 'messages.announcement.create');
         $this->announce($limited)->assertStatus(403)->assertJsonPath('error.permission', 'messages.announcement.create');
         $this->callOperationFromRead('PATCH', $path, ['title' => 'Notice changed'], $viewer)->assertStatus(403);
-        $this->callOperationFromRead('DELETE', $path, headers: $limited)->assertStatus(404);
+        $this->callOperationFromRead('DELETE', $path, headers: $limited)->assertStatus(403);
         $this->reauthentications->given = false;
         $this->announce($admin)->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
         // A change may write the broadcast again and order its send, so it asks what a broadcast's send asks.

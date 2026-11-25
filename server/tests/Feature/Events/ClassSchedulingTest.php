@@ -110,7 +110,7 @@ final class ClassSchedulingTest extends ClassSchedulingTestCase
         $this->assertSame(0, $event->guest_limit);
     }
 
-    public function test_a_person_on_another_course_s_list_or_on_none_is_answered_as_if_the_course_were_not_there(): void
+    public function test_a_person_on_another_course_s_list_or_on_none_is_refused_naming_the_permission(): void
     {
         $course = $this->course();
         $area = $this->ground->area();
@@ -119,7 +119,7 @@ final class ClassSchedulingTest extends ClassSchedulingTestCase
         $before = $this->stored(Event::class)->count();
 
         foreach ([$onAnother, $nobody] as $as) {
-            $this->schedule($course, ['meetings' => [['startsAt' => self::iso($this->at(5))]], 'areaId' => $area->id], $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+            $this->schedule($course, ['meetings' => [['startsAt' => self::iso($this->at(5))]], 'areaId' => $area->id], $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', Permission::EventsEventMineCreate->value);
         }
         $this->assertSame($before, $this->stored(Event::class)->count());
     }
@@ -137,13 +137,13 @@ final class ClassSchedulingTest extends ClassSchedulingTestCase
         $this->app->make(CertificationHoldings::class)->revoke($holding, ActedBy::system(), 'Unsafe at the machine.');
         $body = ['meetings' => [['startsAt' => self::iso($this->at(20))]], 'areaId' => $area->id];
 
-        $this->schedule($course, $body, $asTakenOff)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        $this->schedule($course, $body, $asRevoked)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->schedule($course, $body, $asTakenOff)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', Permission::EventsEventMineCreate->value);
+        $this->schedule($course, $body, $asRevoked)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', Permission::EventsEventMineCreate->value);
 
         $this->callOperationFromRead('PATCH', '/api/v1/certifications/'.$this->certificationOf($course)->public_id, ['validityDays' => 10, 'renewalOpensDays' => 0], $admin)->assertStatus(200);
         $this->schedule($course, $body, $asExpired)->assertStatus(201);
         $this->travelTo(CarbonImmutable::now()->addDays(12));
-        $this->schedule($course, $body, $asExpired)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->schedule($course, $body, $asExpired)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', Permission::EventsEventMineCreate->value);
         $this->travelBack();
     }
 
@@ -173,7 +173,7 @@ final class ClassSchedulingTest extends ClassSchedulingTestCase
         $course = $this->course();
         [, $admin] = $this->signedIn([...self::everyPermissionOf([Area::Events]), Permission::SystemGlobalAdmin]);
 
-        $this->schedule($course, ['meetings' => [['startsAt' => self::iso($this->at(5))]], 'areaId' => $this->ground->area()->id], $admin)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->schedule($course, ['meetings' => [['startsAt' => self::iso($this->at(5))]], 'areaId' => $this->ground->area()->id], $admin)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', Permission::EventsEventMineCreate->value);
     }
 
     public function test_the_relationship_reaches_nothing_but_scheduling(): void
@@ -194,7 +194,7 @@ final class ClassSchedulingTest extends ClassSchedulingTestCase
         foreach ([Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete, Permission::EventsCourseView] as $permission) {
             $this->assertNotTrue($answers->forRecord($caller, $permission, $this->courseRecord($course)), "{$permission->value} of the course");
         }
-        $this->callOperation('GET', '/api/v1/events/'.$others->public_id.'/registrations', headers: $as)->assertStatus(404);
+        $this->callOperation('GET', '/api/v1/events/'.$others->public_id.'/registrations', headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('PATCH', '/api/v1/events/'.$others->public_id, ['note' => 'Changed.'], $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('POST', '/api/v1/events', ['courseId' => $course->id], [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
     }

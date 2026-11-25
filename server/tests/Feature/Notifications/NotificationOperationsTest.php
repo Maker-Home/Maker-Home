@@ -61,6 +61,7 @@ final class NotificationOperationsTest extends NotificationsTestCase
     public function test_a_notification_is_read_with_what_its_part_declares_and_an_unknown_key_is_not_found(): void
     {
         [, $as] = $this->signedIn([Permission::MessagesNotificationView]);
+        $this->reachFromTheDouble();
 
         $response = $this->callOperation('GET', '/api/v1/notifications/security.signInAddressChanged', headers: $as);
 
@@ -74,8 +75,8 @@ final class NotificationOperationsTest extends NotificationsTestCase
         $this->callOperation('GET', '/api/v1/notifications/board.systemAdminMade', headers: $as)->assertStatus(200)
             ->assertJsonPath('audience', 'role')->assertJsonPath('roleIds', $board);
         $this->assertNotSame([], $board, 'The board\'s starting role is the one told.');
-        $this->callOperation('GET', '/api/v1/notifications/security.noSuchNotice', headers: $as)->assertStatus(404);
-        $this->callOperation('GET', '/api/v1/notifications/Not-A-Key', headers: $as)->assertStatus(404);
+        $this->callOperation('GET', '/api/v1/notifications/security.noSuchNotice', headers: $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->callOperation('GET', '/api/v1/notifications/Not-A-Key', headers: $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
     }
 
     public function test_a_notice_by_email_alone_answers_no_short_version_and_one_posted_to_a_shared_place_no_long_one(): void

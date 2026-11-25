@@ -65,8 +65,8 @@ final class AddByBodyTest extends RegistrationsTestCase
         $unseen = $this->people->person();
         $path = '/api/v1/courses/'.$course->public_id.'/instructors';
 
-        $refused = $this->callOperationFromRead('POST', $path, ['personId' => $unseen->public_id], [...$as, 'Idempotency-Key' => 'unseen-'.bin2hex(random_bytes(6))])->assertStatus(404);
-        $nobody = $this->callOperationFromRead('POST', $path, ['personId' => $this->unknownId()->value], [...$as, 'Idempotency-Key' => 'nobody-'.bin2hex(random_bytes(6))])->assertStatus(404);
+        $refused = $this->callOperationFromRead('POST', $path, ['personId' => $unseen->public_id], [...$as, 'Idempotency-Key' => 'unseen-'.bin2hex(random_bytes(6))])->assertStatus(403);
+        $nobody = $this->callOperationFromRead('POST', $path, ['personId' => $this->unknownId()->value], [...$as, 'Idempotency-Key' => 'nobody-'.bin2hex(random_bytes(6))])->assertStatus(403);
 
         $this->assertSame($nobody->json('error'), $refused->json('error'));
         $this->assertFalse($this->stored(CertificationHolding::class)->where('person_id', $unseen->id)->exists());

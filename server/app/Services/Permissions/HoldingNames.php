@@ -15,7 +15,7 @@ use App\Support\PublicId;
  * Whose holdings of roles a caller may be told of (docs/design.md SEC-10, SEC-11, R129). A holding names
  * its person whole, so it is an answer about that person, given only to a caller who may see the person's
  * name, as the permission function answers for that person. A caller always sees their own. An operation
- * whose path names such a person answers as not found, in the API layer's step for records; a list keeps
+ * whose path names such a person refuses it, in the API layer's step for records; a list keeps
  * to the holdings of the people the caller may name before it is paged, so its pages and its cursors
  * count nobody else. A person named beside an answer's subject by their id alone, such as who started a
  * run, is named only to a caller who may see their name, by the same question ({@see self::idsShownTo()}).

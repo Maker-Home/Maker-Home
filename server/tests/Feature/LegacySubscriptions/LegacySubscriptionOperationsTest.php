@@ -33,7 +33,7 @@ use Tests\Support\Integrations\TestPluginFolders;
  */
 final class LegacySubscriptionOperationsTest extends LegacySubscriptionsTestCase
 {
-    public function test_a_member_reads_their_own_subscription_as_declared_and_another_person_s_is_not_found(): void
+    public function test_a_member_reads_their_own_subscription_as_declared_and_another_person_s_is_refused(): void
     {
         ['person' => $person, 'membership' => $membership, 'email' => $email] = $this->member();
         $this->send($this->paymentReport('I-SUB-READ', 'PAY-READ-1', 2500, $email));
@@ -52,8 +52,8 @@ final class LegacySubscriptionOperationsTest extends LegacySubscriptionsTestCase
             ->assertJsonPath('cancelUrl', TestPluginFolders::CANCEL_URL)->assertJsonPath('cancelInstructions', TestPluginFolders::CANCEL_INSTRUCTIONS)
             ->assertJsonMissingPath('endNote');
         $this->assertSame($today, MembershipTermDays::monthBefore((string) $read->json('nextPaymentExpectedOn')), 'The next payment is expected one interval after the last.');
-        $this->callOperation('GET', $path, headers: $other)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        $this->callOperation('GET', '/api/v1/legacySubscriptions/'.$this->unknownId()->value, headers: $own)->assertStatus(404);
+        $this->callOperation('GET', $path, headers: $other)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperation('GET', '/api/v1/legacySubscriptions/'.$this->unknownId()->value, headers: $own)->assertStatus(403);
         $this->callOperation('GET', $path.'?moved=1', headers: $own)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
         [, $token] = $this->signedInWithPersonalToken(person: $person);
         $this->callOperation('GET', $path, headers: $token)->assertStatus(200)->assertJsonPath('id', $subscription->public_id);
@@ -125,7 +125,7 @@ final class LegacySubscriptionOperationsTest extends LegacySubscriptionsTestCase
         $this->callOperation('GET', $mine.'&paymentLate=true', headers: $admin)->assertStatus(200)->assertJsonCount(1, 'items')->assertJsonPath('items.0.paymentLate', true);
     }
 
-    public function test_a_subscription_s_history_is_listed_newest_first_and_another_person_s_is_not_found(): void
+    public function test_a_subscription_s_history_is_listed_newest_first_and_another_person_s_is_refused(): void
     {
         ['person' => $person, 'email' => $email] = $this->member();
         $now = $this->app->make(ClockInterface::class)->now();
@@ -140,7 +140,7 @@ final class LegacySubscriptionOperationsTest extends LegacySubscriptionsTestCase
             ->assertJsonPath('items.0.paymentReference', 'PAY-HISTORY-2')->assertJsonPath('items.1.paymentReference', 'PAY-HISTORY-1')
             ->assertJsonPath('items.0.type', 'paymentReceived')->assertJsonPath('items.0.amount.amount', 2500);
         $this->callOperation('GET', $path.'?limit=1', headers: $own)->assertStatus(200)->assertJsonCount(1, 'items')->assertJsonPath('items.0.paymentReference', 'PAY-HISTORY-2');
-        $this->callOperation('GET', $path, headers: $other)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->callOperation('GET', $path, headers: $other)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('GET', $path.'?type=paymentReceived', headers: $own)->assertStatus(400);
     }
 

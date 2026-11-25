@@ -73,7 +73,7 @@ final class InvoicePayerChangeTest extends LedgerTestCase
         $this->assertSame([self::AMOUNT, 0], [$reader->balance($family['new'])->owed->amount, $reader->balance($family['former'])->owed->amount]);
     }
 
-    public function test_a_former_payer_who_left_the_household_is_answered_not_found_on_the_invoice_that_passed(): void
+    public function test_a_former_payer_who_left_the_household_is_refused_the_invoice_that_passed(): void
     {
         $family = $this->family();
         $moved = $this->invoiceOf($family);
@@ -83,7 +83,7 @@ final class InvoicePayerChangeTest extends LedgerTestCase
         $this->assertTrue($this->app->make(Households::class)->remove($family['household'], $family['former']));
         [, $asFormer] = $this->signedIn(person: $family['former']);
 
-        $this->callOperation('GET', '/api/v1/invoices/'.$moved->public_id, headers: $asFormer)->assertStatus(404);
+        $this->callOperation('GET', '/api/v1/invoices/'.$moved->public_id, headers: $asFormer)->assertStatus(403);
         $this->callOperation('GET', '/api/v1/invoices/'.$kept->public_id, headers: $asFormer)->assertStatus(200)->assertJsonPath('payer.id', $family['former']->public_id);
     }
 
@@ -240,7 +240,7 @@ final class InvoicePayerChangeTest extends LedgerTestCase
         $this->callOperation('GET', $path, headers: $people)->assertStatus(200)->assertJsonPath('payer.id', $whose->public_id)
             ->assertJsonPath('reassigned', $reassigned)->assertJsonPath('raisedFor.id', $family['former']->public_id)->assertJsonPath('raisedFor.legalName', $formerName);
         [, $money] = $this->signedIn([Permission::MoneyInvoiceView]);
-        $this->callOperation('GET', $path, headers: $money)->assertStatus(404);
+        $this->callOperation('GET', $path, headers: $money)->assertStatus(403);
         foreach (array_filter([$family['former'], $family['new'], $family['other']], static fn (Person $person): bool => $person->id !== $whose->id) as $adult) {
             [, $asAdult] = $this->signedIn(person: $adult);
             $read = $this->callOperation('GET', $path, headers: $asAdult)->assertStatus(200)->assertJsonPath('payer.id', $whose->public_id);

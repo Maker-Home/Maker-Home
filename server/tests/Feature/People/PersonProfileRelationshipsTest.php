@@ -35,9 +35,9 @@ final class PersonProfileRelationshipsTest extends PersonProfileTestCase
             [, $as] = $this->signedIn(person: $caller);
             $path = $this->personPath($person, 'websiteDirectoryListing');
             $unknown = $this->callOperation('GET', '/api/v1/people/'.$this->unknownId()->value.'/websiteDirectoryListing', headers: $as);
-            $read = $this->callOperation('GET', $path, headers: $as)->assertStatus(404);
+            $read = $this->callOperation('GET', $path, headers: $as)->assertStatus(403);
             $this->assertSame($unknown->getContent(), $read->getContent(), "{$who} is answered as for an id that names nobody.");
-            $this->callOperation('PUT', $path, ['listed' => true], $this->withTagOf('/api/v1/people/'.$person->public_id, $as))->assertStatus(404);
+            $this->callOperation('PUT', $path, ['listed' => true], $this->withTagOf('/api/v1/people/'.$person->public_id, $as))->assertStatus(403);
             $this->assertSame(0, $this->stored(WebsiteDirectoryListing::class)->where('person_id', $person->id)->count(), "{$who} lists nobody.");
         }
     }
@@ -56,7 +56,7 @@ final class PersonProfileRelationshipsTest extends PersonProfileTestCase
 
         foreach (['the payer, of another adult' => [$payer, $adult], 'another adult, of the payer' => [$adult, $payer], 'a person under 18, of another adult' => [$minor, $adult]] as $who => [$caller, $person]) {
             [, $as] = $this->signedIn(person: $caller);
-            $this->callOperation('PUT', $this->personPath($person, 'profileFields'), ['values' => [['fieldKey' => $pronouns->key, 'value' => 'set by another']]], $this->withTagOf('/api/v1/people/'.$person->public_id, $as))->assertStatus(404);
+            $this->callOperation('PUT', $this->personPath($person, 'profileFields'), ['values' => [['fieldKey' => $pronouns->key, 'value' => 'set by another']]], $this->withTagOf('/api/v1/people/'.$person->public_id, $as))->assertStatus(403);
             $this->assertNoValues($person, "{$who} sets nothing.");
         }
     }

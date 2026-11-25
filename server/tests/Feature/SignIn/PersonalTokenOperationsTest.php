@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\DB;
  * The operations listPersonalTokens, makePersonalToken and revokePersonalToken (docs/design.md API-18,
  * D128, R52, PRM-14): a member makes a token for their own scripts, sees it once, lists and revokes it.
  * It carries the scope everything, as its person's own sign-in does, and it ends when the setting says. Making one asks a standing reauthentication (SEC-59).
- * Another person's are answered as not found.
+ * Another person's are refused under their path, and not found under the caller's.
  */
 final class PersonalTokenOperationsTest extends SignInTestCase
 {
@@ -102,15 +102,15 @@ final class PersonalTokenOperationsTest extends SignInTestCase
         $this->callOperation('DELETE', '/api/v1/people/'.$signedIn['person']->public_id.'/personalTokens/'.$personal['session']->public_id, headers: $signedIn['headers'])->assertStatus(404);
     }
 
-    public function test_another_persons_tokens_are_answered_as_not_found(): void
+    public function test_another_persons_tokens_are_refused_under_their_path_and_not_found_under_the_callers(): void
     {
         $signedIn = $this->callers->signedIn();
         $other = $this->callers->withPersonalToken();
         $theirs = '/api/v1/people/'.$other['person']->public_id.'/personalTokens';
 
-        $this->callOperation('GET', $theirs, headers: $signedIn['headers'])->assertStatus(404);
-        $this->callOperation('POST', $theirs, ['name' => 'Mine now'], $signedIn['headers'])->assertStatus(404);
-        $this->callOperation('DELETE', $theirs.'/'.$other['session']->public_id, headers: $signedIn['headers'])->assertStatus(404);
+        $this->callOperation('GET', $theirs, headers: $signedIn['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperation('POST', $theirs, ['name' => 'Mine now'], $signedIn['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperation('DELETE', $theirs.'/'.$other['session']->public_id, headers: $signedIn['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $notTheirs = $this->callOperation('DELETE', '/api/v1/people/'.$signedIn['person']->public_id.'/personalTokens/'.$other['session']->public_id, headers: $signedIn['headers']);
         $missing = $this->callOperation('DELETE', '/api/v1/people/'.$signedIn['person']->public_id.'/personalTokens/'.$signedIn['session']->public_id, headers: $signedIn['headers']);
 

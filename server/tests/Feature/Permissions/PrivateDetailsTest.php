@@ -186,7 +186,7 @@ final class PrivateDetailsTest extends RegistrationsTestCase
 
         foreach ([[$payer, $minor], [$adult, $minor], [$guardian, $ward]] as [$related, $whose]) {
             [, $as] = $this->holding($allBut, $related);
-            $this->readPrivatePhoto($whose, $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+            $this->readPrivatePhoto($whose, $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         }
     }
 
@@ -200,7 +200,7 @@ final class PrivateDetailsTest extends RegistrationsTestCase
         foreach ([[$payer, $minor], [$adult, $minor], [$guardian, $ward]] as [$related, $whose]) {
             [, $as] = $this->holding([], $related);
             $before = $this->stored(PersonPrivatePhoto::class)->where('person_id', $whose->id)->count();
-            $this->readPrivatePhoto($whose, $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+            $this->readPrivatePhoto($whose, $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
             $this->callOperation('GET', '/api/v1/people/'.$whose->public_id, headers: $as)->assertStatus(200)->assertJsonMissingPath('privatePhoto');
             $this->assertContains($this->setPrivatePhoto($whose, $as)->status(), [403, 404]);
             $this->assertSame($before, $this->stored(PersonPrivatePhoto::class)->where('person_id', $whose->id)->count());
@@ -269,7 +269,7 @@ final class PrivateDetailsTest extends RegistrationsTestCase
         $this->privatePhoto($person);
         [, $as] = $this->holding([Permission::MembersPersonView]);
 
-        $this->readPrivatePhoto($person, $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->readPrivatePhoto($person, $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('GET', '/api/v1/people/'.$person->public_id, headers: $as)->assertStatus(200)->assertJsonMissingPath('privatePhoto');
     }
 

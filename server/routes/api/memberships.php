@@ -75,13 +75,14 @@ Route::post('/plans', [CreatePlan::class, '__invoke'])->middleware([
     AnswerStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
-// One read for every audience (R581): to a caller without members.plan.view, a plan not joined online is
-// answered as one that does not exist.
+// One read for every audience (R581): a caller without members.plan.view is refused a plan not joined online,
+// naming that permission.
 Route::get('/plans/{planId}', [ReadPlan::class, '__invoke'])->middleware([
     CheckPermission::public(), AlsoAsks::using('members.plan.view'),
     RateLimit::using(RateLimitClass::PublicReading),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),
+    DeclareRefusals::using(RefusalCode::PermissionMissing),
 ]);
 // Joining online (MEM-4, D224). Public: a visitor with no record calls it, and a person on record, signed in
 // or on a screen handed over to them, is the buyer and is asked members.joining.mine.create for their own record by
@@ -89,12 +90,12 @@ Route::get('/plans/{planId}', [ReadPlan::class, '__invoke'])->middleware([
 // one caller tries few addresses; the email typed is counted by the operation, under the count every mail
 // to a typed address shares (SEC-14).
 Route::post('/plans/{planId}/purchases', [StartMembershipPurchase::class, '__invoke'])->middleware([
-    CheckPermission::public(), AlsoAsks::using(AlsoAsks::builtIn('members.joining.mine.create', Relationship::Own, Relationship::ScopeSubject)),
+    CheckPermission::public(), AlsoAsks::using('members.plan.view', AlsoAsks::builtIn('members.joining.mine.create', Relationship::Own, Relationship::ScopeSubject)),
     RateLimit::using(RateLimitClass::PublicWriting),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),
     CountTarget::caller(JoiningSettings::PURCHASES_PER_MINUTE),
-    DeclareRefusals::using(RefusalCode::AccountExists, RefusalCode::AlreadyMember, RefusalCode::GuardianNeeded, RefusalCode::StillDependedOn, RefusalCode::PriceUnavailable, RefusalCode::CurrencyRefused, RefusalCode::NotFound, RefusalCode::PaymentUnderWay),
+    DeclareRefusals::using(RefusalCode::AccountExists, RefusalCode::AlreadyMember, RefusalCode::GuardianNeeded, RefusalCode::StillDependedOn, RefusalCode::PriceUnavailable, RefusalCode::CurrencyRefused, RefusalCode::NotFound, RefusalCode::PermissionMissing, RefusalCode::PaymentUnderWay),
     KeepIdempotency::class,
     AnswerStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
@@ -134,7 +135,7 @@ Route::get('/memberships/{membershipId}', [ReadMembership::class, '__invoke'])->
     CheckScope::using(TokenScope::Everything),
 ]);
 // A membership's place in the list of memberships, read as the list is; one whose holder the caller may not
-// name is answered not found, as an id that names nothing (R129).
+// name is refused, as an id that names nothing is (R129).
 Route::get('/memberships/{membershipId}/neighbors', [ReadMembershipNeighbors::class, '__invoke'])->middleware([
     CheckPermission::byPath(resource: 'membership', namingPerson: []),
     RateLimit::using(RateLimitClass::Admin),
@@ -164,7 +165,7 @@ Route::post('/memberships/{membershipId}/freeMonthGrants', [GiveFreeMonths::clas
     AnswerStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
-// A membership whose holder the caller may not name is answered not found, as an id that names nothing (R129).
+// A membership whose holder the caller may not name is refused, as an id that names nothing is (R129).
 Route::get('/memberships/{membershipId}/freeMonthGrants', [ListFreeMonthGrants::class, '__invoke'])->middleware([
     CheckPermission::byPath(alsoFor: [Relationship::HouseholdAdult, Relationship::Own, Relationship::Payer], namingPerson: []),
     RateLimit::using(RateLimitClass::SignedInMember),
@@ -180,7 +181,7 @@ Route::delete('/freeMonthGrants/{freeMonthGrantId}', [RevokeFreeMonthGrant::clas
     RequireIfMatch::of('freeMonthGrantId'),
 ]);
 // Canceling and keeping a membership (MEM-9): its payer, or an admin acting for them, who alone is asked a
-// recent reauthentication. Another adult on the account reaches it not, and is answered not found (PRM-15).
+// recent reauthentication. Another adult on the account reaches it not, and is refused (PRM-15).
 Route::post('/memberships/{membershipId}/cancel', [CancelMembership::class, '__invoke'])->middleware([
     CheckPermission::byPath(alsoFor: [Relationship::Own, Relationship::Payer]),
     RateLimit::using(RateLimitClass::SignedInMember),
@@ -202,7 +203,7 @@ Route::post('/memberships/{membershipId}/reactivate', [ReactivateMembership::cla
 // refunds anything to a payment method asks the permission to refund a payment and a recent reauthentication,
 // of an admin moving their own membership as well, which the operation asks itself. A move down is refused
 // permissionMissing to a caller who may not change another person's membership. A change waiting is removed
-// by whoever may ask for one. Another adult on the account reaches none of it, and is answered not found (PRM-15).
+// by whoever may ask for one. Another adult on the account reaches none of it, and is refused (PRM-15).
 Route::post('/memberships/{membershipId}/planChanges/preview', [PreviewMembershipPlanChange::class, '__invoke'])->middleware([
     CheckPermission::preview('changeMembershipPlan', alsoFor: [Relationship::Own, Relationship::Payer], namingPerson: []), AlsoAsks::using('members.membership.create', 'money.invoice.pay', 'money.refundOrder.create'),
     RateLimit::using(RateLimitClass::SignedInMember),
@@ -236,7 +237,7 @@ Route::delete('/memberships/{membershipId}/planChanges/{planChangeId}', [RemoveM
 ]);
 // A plan's other people (MEM-2, D271): its payer, or an admin acting for them, who alone is asked a recent
 // reauthentication, adds a child, invites an adult, asks for a set-up link again and takes a person off.
-// Another adult on the account reaches none of it, and is answered not found (PRM-15). An address typed is
+// Another adult on the account reaches none of it, and is refused (PRM-15). An address typed is
 // counted against its own limit by the operation, under the count every mail to a typed address shares (SEC-14).
 Route::post('/memberships/{membershipId}/people', [AddMembershipPerson::class, '__invoke'])->middleware([
     CheckPermission::byPath(resource: 'membershipPerson', alsoFor: [Relationship::Payer]),
@@ -298,7 +299,7 @@ Route::post('/membershipInvitations/{membershipInvitationId}/decline', [DeclineM
     DeclareRefusals::using(RefusalCode::LinkRefused, RefusalCode::MembershipEnded, RefusalCode::InChargeElsewhere, RefusalCode::NotFound),
     RequireIfMatch::of('membershipInvitationId'),
 ]);
-// A person whose name the caller may not see is answered not found, as an id that names nobody (R129).
+// A person whose name the caller may not see is refused, as an id that names nobody is (R129).
 Route::get('/people/{personId}/memberships', [ListPersonMemberships::class, '__invoke'])->middleware([
     CheckPermission::byPath(alsoFor: [Relationship::HouseholdAdult, Relationship::Own, Relationship::Payer], namingPerson: []),
     RateLimit::using(RateLimitClass::SignedInMember),

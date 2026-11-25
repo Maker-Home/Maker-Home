@@ -21,8 +21,8 @@ enum RefusalCode: string
     case NoCredential = 'noCredential';
 
     /**
-     * The caller does not hold the permission the operation requires. devMessage names the permission
-     * (PRM-8).
+     * The caller does not hold the permission the operation requires, or a record it names, which may not
+     * exist. devMessage names the permission (PRM-8).
      */
     case PermissionMissing = 'permissionMissing';
 
@@ -38,7 +38,7 @@ enum RefusalCode: string
     /** The operation asks for a reauthentication and the token carries none that counts (SEC-59). */
     case ReauthenticationNeeded = 'reauthenticationNeeded';
 
-    /** The record does not exist, or is not the caller's (SEC-10). */
+    /** The record does not exist, for a caller permitted to reach it (SEC-10). */
     case NotFound = 'notFound';
 
     /** The caller is over a rate limit. Retry-After gives the time to wait (SEC-7). */

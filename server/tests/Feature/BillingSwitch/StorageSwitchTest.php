@@ -230,14 +230,14 @@ final class StorageSwitchTest extends StorageSwitchTestCase
         $this->assertSame([$owner->public_id, null], [$entry->actor_person_id, $entry->actor_integration_key_id]);
     }
 
-    public function test_a_holder_the_caller_may_not_see_is_answered_as_a_holding_that_does_not_exist(): void
+    public function test_a_holder_the_caller_may_not_see_is_refused_as_a_holding_that_does_not_exist_is(): void
     {
         $today = $this->billingToday();
         $tote = $this->broughtTote($this->payer(), MembershipFacts::addDays($today, 4));
         [, $as] = $this->signedIn([Permission::MoneyBillerSwitchRecordHandedOverMethods, Permission::MoneyBillerSwitchSwitchBiller]);
 
-        $hidden = $this->switchStorage($tote, $as)->assertStatus(404);
-        $missing = $this->callOperationFromRead('POST', '/api/v1/recurringItems/'.str_repeat('A', 22).'/switchBiller', ['billedBy' => 'here'], $as)->assertStatus(404);
+        $hidden = $this->switchStorage($tote, $as)->assertStatus(403);
+        $missing = $this->callOperationFromRead('POST', '/api/v1/recurringItems/'.str_repeat('A', 22).'/switchBiller', ['billedBy' => 'here'], $as)->assertStatus(403);
 
         $this->assertSame($missing->json('error'), $hidden->json('error'));
         $this->assertSame(MembershipBiller::ImportSource, $this->rereadHolding($tote)->billed_by);

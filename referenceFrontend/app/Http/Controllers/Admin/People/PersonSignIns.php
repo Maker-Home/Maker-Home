@@ -22,8 +22,8 @@ use App\Support\SignIn\TokenChoiceWords;
  * (listPersonalTokens), each by its own cursor, with what each token can do in the words of the server's
  * list of the choices, read for the admin reading and only where a token on the page is limited. Each read
  * is its refusal, as the card shows it, where it was refused, so that the rest of the card is still drawn.
- * The API answers not found where the admin is not shown the person's sign-in, and then nothing of the
- * person's sign-ins is drawn.
+ * The API refuses the reads at the records where the admin is not shown the person's sign-in, and then
+ * nothing of the person's sign-ins is drawn.
  */
 final readonly class PersonSignIns
 {
@@ -91,12 +91,12 @@ final readonly class PersonSignIns
     }
 
     /**
-     * Whether a read was answered not found: the admin is not shown the person's sign-in.
+     * Whether a read was answered not found or refused at the records: the admin is not shown the person's sign-in.
      *
      * @param  object  $answer  The API's answer.
      */
     private static function notShown(object $answer): bool
     {
-        return $answer instanceof Refusal && $answer->error->code === RefusalCode::NotFound->value;
+        return $answer instanceof Refusal && in_array($answer->error->code, [RefusalCode::NotFound->value, RefusalCode::PermissionMissing->value], true);
     }
 }

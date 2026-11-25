@@ -10,6 +10,7 @@ use App\Enums\Scheduling\Schedule;
 use App\Models\Scheduling\ScheduledJob;
 use App\Services\Scheduling\ScheduledJobs;
 use App\Support\ActedBy;
+use App\Support\Api\Caller;
 use App\Support\Imports\ImportFields;
 use App\Support\People\NewPerson;
 use Carbon\CarbonImmutable;
@@ -103,17 +104,18 @@ final class ImportSourcePageTest extends ImportsTestCase
         $page->assertStatus(200)->assertJsonCount(1, 'sections')->assertJsonPath('sections.0.type', 'settings')->assertJsonPath('sections.0.settings.state', 'inUse');
     }
 
-    public function test_a_caller_who_may_view_neither_is_answered_as_for_a_plugin_that_does_not_exist_and_is_listed_none(): void
+    public function test_a_caller_who_may_view_neither_is_refused_naming_the_permission_to_see_its_settings_and_is_listed_none(): void
     {
         $source = $this->source();
         [, $as] = $this->signedIn([Permission::SystemPluginView]);
+        $this->reachFromTheDouble();
 
         $page = $this->callOperation('GET', '/api/v1/plugins/'.$source->id->value, headers: $as);
         $missing = $this->callOperation('GET', '/api/v1/plugins/'.$this->ids->next()->value, headers: $as);
         $listed = $this->callOperation('GET', '/api/v1/plugins?capability=importSourceInterface&limit=200', headers: $as);
 
-        $page->assertStatus(404);
-        $this->assertSame($missing->getContent(), $page->getContent());
+        $page->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', Permission::SystemPluginSettingView->value);
+        $missing->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $listed->assertStatus(200)->assertJsonPath('items', []);
     }
 

@@ -8,6 +8,7 @@ use App\Contracts\People\PersonRecords;
 use App\Http\Requests\TeachingOffers\WithdrawTeachingOfferRequest;
 use App\Http\Resources\TeachingOffers\TeachingOffer;
 use App\Models\TeachingOffers\TeachingOffer as TeachingOfferRecord;
+use App\Services\Permissions\RecordPermissions;
 use App\Services\TeachingOffers\TeachingOfferAnswers;
 use App\Services\TeachingOffers\TeachingOffers;
 use App\Support\Api\Caller;
@@ -23,11 +24,13 @@ final readonly class WithdrawTeachingOffer
      * @param  TeachingOffers  $offers  Withdraws it.
      * @param  TeachingOfferAnswers  $answers  The answer.
      * @param  PersonRecords  $people  Who withdraws it.
+     * @param  RecordPermissions  $records  Refuses another person's offer as one that does not exist.
      */
     public function __construct(
         private TeachingOffers $offers,
         private TeachingOfferAnswers $answers,
         private PersonRecords $people,
+        private RecordPermissions $records,
     ) {}
 
     /**
@@ -35,7 +38,8 @@ final readonly class WithdrawTeachingOffer
      *
      * @param  WithdrawTeachingOfferRequest  $request  Nothing more.
      * @param  TeachingOfferRecord  $teachingOfferId  The offer the path names.
-     * @return TeachingOffer|Refusal A refusal with code `notFound` for another person's offer.
+     * @return TeachingOffer|Refusal A refusal with code `permissionMissing` for another person's offer, as for
+     *                               an id of none.
      *
      * @throws \LogicException When no person calls, which the permission step never lets through.
      */
@@ -44,8 +48,10 @@ final readonly class WithdrawTeachingOffer
         $signedIn = Caller::of($request)->signedInPersonId();
         $by = ($signedIn === null ? null : $this->people->find($signedIn->value))
             ?? throw new \LogicException('events.teachingOffer.mine.delete is for a person: the permission step refuses a call without one.');
-        $withdrawn = $this->offers->withdraw($teachingOfferId, $by);
+        if ($teachingOfferId->person_id !== $by->id) {
+            return $this->records->asMissing($request, 'teachingOfferId');
+        }
 
-        return $withdrawn instanceof Refusal ? $withdrawn : $this->answers->of([$withdrawn])[0];
+        return $this->answers->of([$this->offers->withdraw($teachingOfferId, $by)])[0];
     }
 }

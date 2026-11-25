@@ -390,10 +390,10 @@ final class PermissionFunctionTest extends PermissionsTestCase
         $this->give($everyone, $this->role([Permission::SystemRoleView]));
 
         $this->assertTrue($this->answers->forOperation($this->callerOf($byOwn), Permission::SystemRoleView, Permission::SystemRoleMineView), 'Their own role is reached through own.');
-        $this->assertRefused('notFound', $this->answers->forRecord($this->callerOf($byOwn), Permission::ReportsSavedViewMineView, $record), 'Holding it through a relationship alone tells nothing of a record shared with its holders.');
+        $this->assertRefused('permissionMissing', $this->answers->forRecord($this->callerOf($byOwn), Permission::ReportsSavedViewMineView, $record), 'Holding it through a relationship alone tells nothing of a record shared with its holders.');
         $this->assertRefused('permissionMissing', $this->answers->forRecord($this->callerOf($everyone), Permission::ReportsSavedViewMineView, $record));
         $this->assertTrue($this->answers->forRecord($this->callerOf($maker), Permission::ReportsSavedViewMineView, $record));
-        $this->assertRefused('notFound', $this->answers->forRecord($this->callerOf($everyone), Permission::ReportsSavedViewMineView, new SharedOwnRecord($maker->id, null)));
+        $this->assertRefused('permissionMissing', $this->answers->forRecord($this->callerOf($everyone), Permission::ReportsSavedViewMineView, new SharedOwnRecord($maker->id, null)));
     }
 
     public function test_a_change_of_role_takes_effect_on_the_next_request(): void

@@ -5,10 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Middleware;
 
 use App\Contracts\PermissionAnswer;
-use App\Contracts\Permissions\KeyPermissions;
 use App\Contracts\RateLimits\RefusedPermissions;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Permissions\BuiltInHolder;
@@ -51,9 +49,9 @@ use Symfony\Component\HttpFoundation\Response;
  * An operation whose answer is one person's record is about the person its path names by its answer's
  * type, and declares nothing more. One that is about that person and answers with no such record, such as
  * a list of the roles a person holds, says so with `namingPerson`, naming the classes of that person's fields
- * it lists or acts on where their name is not enough. Either way the step for records answers a person the
- * caller may not see exactly as one that does not exist, before the input or a reauthentication is looked at
- * (R129, SEC-10).
+ * it lists or acts on where their name is not enough. Either way the step for records refuses a caller who
+ * may not see the person exactly as it refuses one for an id that names nobody, before the input or a
+ * reauthentication is looked at (R129, SEC-10).
  */
 final readonly class CheckPermission
 {
@@ -64,13 +62,11 @@ final readonly class CheckPermission
      * @param  PermissionAnswer  $permissions  The permission function.
      * @param  RefusedPermissions  $refusals  Counts each refusal as a security event.
      * @param  RoutePermission  $routes  Works out the key a form of the route asks.
-     * @param  KeyPermissions  $keys  What an integration key holds, and where.
      */
     public function __construct(
         private PermissionAnswer $permissions,
         private RefusedPermissions $refusals,
         private RoutePermission $routes,
-        private KeyPermissions $keys,
     ) {}
 
     /**
@@ -100,8 +96,6 @@ final readonly class CheckPermission
      * @param  ?list<VisibilityClass>  $namingPerson  Today's mark: it is about the person its path names
      *                                                ({@see self::namingPerson()}), with what the caller must see of
      *                                                them; their name when empty.
-     * @param  ?list<Relationship>  $notFoundTo  The relationships, each one the mine twin is built in for, whose
-     *                                           caller is refused the operation as for a record that does not exist.
      */
     public static function byPath(
         ?string $resource = null,
@@ -114,7 +108,6 @@ final readonly class CheckPermission
         bool $ownRecords = false,
         bool $eachRecord = false,
         ?array $namingPerson = null,
-        ?array $notFoundTo = null,
     ): string {
         $parts = [
             ...($resource === null ? [] : [PermissionRoute::RESOURCE => [$resource]]),
@@ -122,7 +115,7 @@ final readonly class CheckPermission
         ];
 
         return PermissionRoute::declare(PermissionRoute::BY_PATH, $parts,
-            $alsoFor, $onlyFor, $alsoForEach, $onlyForEach, $inGoodStanding, $ownRecords, $eachRecord, $namingPerson, $notFoundTo)->middleware();
+            $alsoFor, $onlyFor, $alsoForEach, $onlyForEach, $inGoodStanding, $ownRecords, $eachRecord, $namingPerson)->middleware();
     }
 
     /**
@@ -139,7 +132,6 @@ final readonly class CheckPermission
      * @param  bool  $ownRecords  Today's mark of an operation on the caller's own records alone.
      * @param  bool  $eachRecord  Today's mark of an operation whose own code asks each record.
      * @param  ?list<VisibilityClass>  $namingPerson  Today's mark of an operation about its path's person.
-     * @param  ?list<Relationship>  $notFoundTo  The relationships whose caller, refused, is answered not found.
      */
     public static function partOf(
         string $record,
@@ -151,10 +143,9 @@ final readonly class CheckPermission
         bool $ownRecords = false,
         bool $eachRecord = false,
         ?array $namingPerson = null,
-        ?array $notFoundTo = null,
     ): string {
         return PermissionRoute::declare(PermissionRoute::PART_OF, [PermissionRoute::RECORD => [$record]],
-            $alsoFor, $onlyFor, $alsoForEach, $onlyForEach, $inGoodStanding, $ownRecords, $eachRecord, $namingPerson, $notFoundTo)->middleware();
+            $alsoFor, $onlyFor, $alsoForEach, $onlyForEach, $inGoodStanding, $ownRecords, $eachRecord, $namingPerson)->middleware();
     }
 
     /**
@@ -258,33 +249,7 @@ final readonly class CheckPermission
         }
         // An operation built in as well is open to the mine key beside its every-record key, either one answering.
         $mine = $form->has(PermissionRoute::ALSO_FOR) || $form->has(PermissionRoute::ALSO_FOR_EACH) ? Permission::tryFrom(RoutePermission::mineKeyOf($key)) : null;
-        $answer = $this->permissions->forOperation($caller, ...array_filter([$case, $mine]));
-        if (! $answer instanceof Refusal || $answer->code !== RefusalCode::PermissionMissing || $form->notFoundTo() === []) {
-            return $answer;
-        }
 
-        return $this->standsIn($caller, $case, $form->notFoundTo()) ? true : $answer;
-    }
-
-    /**
-     * Whether a caller refused an operation stands in one of the relationships it answers not found to: a person
-     * the key's mine twin gives by one of them, or a device whose key is held at the class it is pointed at, which
-     * stands as its instructor, pointed now or not.
-     * Let on, the caller meets the step for records, which asks the operation's own keys and answers a record
-     * none of them gives as one that does not exist (R129): nobody is given anything by it.
-     *
-     * @param  Caller  $caller  The caller, refused.
-     * @param  Permission  $permission  The every-record key the operation asks.
-     * @param  list<string>  $relationships  The relationships named, each a relationship's value.
-     */
-    private function standsIn(Caller $caller, Permission $permission, array $relationships): bool
-    {
-        if (! $caller->hasToken()) {
-            return $caller->integrationKeyId !== null && in_array(Relationship::Instructor->value, $relationships, true)
-                && ! $this->keys->holdingOf($caller->integrationKeyId)->everyRecord;
-        }
-        $twin = Permission::tryFrom(RoutePermission::mineKeyOf($permission->value));
-
-        return $twin !== null && array_intersect($relationships, array_filter($twin->builtInFor(), is_string(...))) !== [] && $this->permissions->forOperation($caller, $twin) === true;
+        return $this->permissions->forOperation($caller, ...array_filter([$case, $mine]));
     }
 }

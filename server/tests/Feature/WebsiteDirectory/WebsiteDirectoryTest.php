@@ -269,8 +269,8 @@ final class WebsiteDirectoryTest extends PersonProfileTestCase
         $this->callOperation('PUT', $path, ['showPhoto' => true], $this->withTagOf($path, $as))->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['listed']]]);
 
         [, $other] = $this->member();
-        $this->callOperation('GET', $path, headers: $other)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        $this->callOperation('PUT', $path, ['listed' => false], $this->withTagOf($path, $other))->assertStatus(404);
+        $this->callOperation('GET', $path, headers: $other)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperation('PUT', $path, ['listed' => false], $this->withTagOf($path, $other))->assertStatus(403);
         $this->assertSame([$skills->key], $this->websiteDirectory->choicesOf($person)->shownFields);
         $this->assertTrue($this->websiteDirectory->choicesOf($person)->listed);
     }

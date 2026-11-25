@@ -69,10 +69,10 @@ final class AttendancePermissionsTest extends AttendanceTestCase
         $before = $this->stored(EventCheckIn::class)->count();
 
         foreach ($operations as $name => [$call]) {
-            $this->answered($call($asOther), 404, $name)->assertJsonPath('error.code', 'notFound');
+            $this->answered($call($asOther), 403, $name)->assertJsonPath('error.code', 'permissionMissing');
             $this->answered($call($lapsed), 403, $name)->assertJsonPath('error.code', 'secondFactorNeeded');
         }
-        $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/submitAttendance', headers: $asOther)->assertStatus(404);
+        $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/submitAttendance', headers: $asOther)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->assertSame($before, $this->stored(EventCheckIn::class)->count());
         $this->assertNull($this->stored(Event::class)->whereKey($event->id)->sole()->attendance_submitted_at);
     }
@@ -95,7 +95,7 @@ final class AttendancePermissionsTest extends AttendanceTestCase
         [, $asTeacher] = $this->signedIn(person: $teacher);
         [, $manager] = $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventSubmitAttendance, Permission::EventsEventAttendanceEdit, Permission::EventsEventCheckInDelete, Permission::EventsEventCheckInEdit, Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::EventsEventCheckInCreate, Permission::EventsEventRegistrationSearchView, Permission::EventsEventRosterView, Permission::EventsEventView, Permission::EventsCheckInSignatureRequestCreate], person: $this->member(null));
         foreach ($this->operations($event) as $name => [$call, $status]) {
-            $this->answered($call($asTeacher), 404, $name.': the class is done with, so the relationship holds no more');
+            $this->answered($call($asTeacher), 403, $name.': the class is done with, so the relationship holds no more')->assertJsonPath('error.code', 'permissionMissing');
             $this->answered($call($manager), $status, $name);
         }
         $this->assertSame($first->event_id, $event->id);
@@ -108,7 +108,7 @@ final class AttendancePermissionsTest extends AttendanceTestCase
         $operations = $this->operations($event);
         [, $blind] = $this->signedIn([Permission::EventsEventSubmitAttendance, Permission::EventsEventAttendanceEdit, Permission::EventsEventCheckInDelete, Permission::EventsEventCheckInEdit, Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView, Permission::EventsEventCheckInCreate, Permission::EventsEventRegistrationSearchView, Permission::EventsEventRosterView, Permission::EventsEventView, Permission::EventsCheckInSignatureRequestCreate], person: $this->member(null));
         $checkIns = $this->stored(EventCheckIn::class)->count();
-        $unknown = $this->callOperationFromRead('PUT', '/api/v1/eventRegistrations/'.$this->unknownId()->value.'/noShows/'.$this->meetings($event)[0]->public_id, headers: $blind)->assertStatus(404);
+        $unknown = $this->callOperationFromRead('PUT', '/api/v1/eventRegistrations/'.$this->unknownId()->value.'/noShows/'.$this->meetings($event)[0]->public_id, headers: $blind)->assertStatus(403);
 
         $this->callOperation('GET', '/api/v1/events/'.$event->public_id.'/registrations', headers: $blind)->assertStatus(200)->assertJsonCount(0, 'items');
         $this->callOperation('GET', '/api/v1/events/'.$event->public_id.'/checkIns', headers: $blind)->assertStatus(200)->assertJsonCount(0, 'items');
@@ -122,7 +122,8 @@ final class AttendancePermissionsTest extends AttendanceTestCase
 
                 continue;
             }
-            $this->assertSame($unknown->getContent(), $this->answered($answer, 404, $name)->getContent(), "{$name} answers a person not given as an id that names nobody.");
+            $this->answered($answer, 403, $name)->assertJsonPath('error.code', 'permissionMissing');
+            $this->assertSame(array_diff_key((array) $unknown->json('error'), ['requestId' => true]), array_diff_key((array) $answer->json('error'), ['requestId' => true]), "{$name} refuses a person not given exactly as an id that names nobody.");
         }
         $this->assertSame($checkIns, $this->stored(EventCheckIn::class)->count());
         $this->assertSame(0, $this->stored(Registration::class)->where('event_id', $event->id)->whereNotNull('completed_at')->count(), 'Nothing is marked.');

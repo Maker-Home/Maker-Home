@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Models\Certifications;
 
 use App\Contracts\AuditedRecord;
-use App\Contracts\Permissions\HiddenOutsideLimits;
+use App\Contracts\Permissions\LimitedRecord;
 use App\Enums\AuditClass;
 use App\Enums\Catalogue\HoldingLimitType;
 use App\Enums\Certifications\PermissionsWithin;
@@ -68,7 +68,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 #[Table('certifications')]
 #[Fillable(['name', 'description', 'area_id', 'validity_days', 'validity_applies_from', 'renewal_opens_days', 'renewable_days_after_expiry', 'renews_by_refresher_course', 'renews_by_course', 'renews_by_grant', 'course_id', 'refresher_course_id', 'granted_by_hand', 'removes_from_course_channel', 'retired_at', 'permissions_within'])]
-final class Certification extends Model implements AuditedRecord, HiddenOutsideLimits
+final class Certification extends Model implements AuditedRecord, LimitedRecord
 {
     use Audited;
     use HasPublicId;

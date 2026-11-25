@@ -19,6 +19,7 @@ use App\Providers\IntegrationsServiceProvider;
 use App\Services\Audit\MigrationWindow;
 use App\Services\Integrations\PluginFolders;
 use App\Services\Integrations\PluginRegistry;
+use App\Services\Memberships\MembershipDays;
 use App\Services\Payments\Charger;
 use App\Services\Payments\PaymentMethods;
 use App\Services\SignIn\SinglePurposeLinkService;
@@ -135,6 +136,9 @@ abstract class HoldersTable extends ApiTestCase
     /** @var array<string, mixed> The error of the refusal the last call was answered, decoded; empty after an answer of success. */
     private array $lastError = [];
 
+    /** @var array<string, array<string, mixed>> The error each caller of the last row asked was answered, by column; empty after a success. */
+    protected array $rowErrors = [];
+
     /**
      * The table needs the run's database, wherever the test that extends it stands.
      */
@@ -249,7 +253,9 @@ abstract class HoldersTable extends ApiTestCase
         $this->world = new HolderWorld($db, $this->app->make(PathRecords::class), $subject);
         $this->callers = new HolderCallers($this->app, $this->identifier, $db);
         $this->callers->make($goodStanding, fn (string $operationId, array $params, ?array $body): array => $this->asAdmin($operationId, $params, $body), $this->contract, $this->world);
-        $this->uncalled = [...$this->uncalled, ...(new HolderMakings($this->app, $db, $this->world, $this->callers))->make(fn (string $operationId, array $params, ?array $body, ?string $token = null): array => $this->asAdmin($operationId, $params, $body, $token))];
+        $makings = new HolderMakings($this->app, $db, $this->world, $this->callers);
+        $call = fn (string $operationId, array $params, ?array $body, ?string $token = null): array => $this->asAdmin($operationId, $params, $body, $token);
+        $this->uncalled = [...$this->uncalled, ...$makings->make($call), ...$this->madeBeyond($makings, $call)];
         $askers = (new HolderAskers($this->contract, $bodies))->all();
         $only = (string) getenv('MH_HOLDERS_ONLY');
         if ($only !== '') {
@@ -317,6 +323,27 @@ abstract class HoldersTable extends ApiTestCase
     protected function callers(): HolderCallers
     {
         return $this->callers;
+    }
+
+    /**
+     * What a table that extends this one makes beyond the world, once the world is made; nothing for the table of
+     * holders, whose world stays the sample set's.
+     *
+     * @param  HolderMakings  $makings  Makes records as an admin would.
+     * @param  \Closure(string, array<string, string>, ?array<string, mixed>, ?string=): array<string, mixed>  $call  Calls an operation as All permissions.
+     * @return list<string> What could not be made, with the reason.
+     */
+    protected function madeBeyond(HolderMakings $makings, \Closure $call): array
+    {
+        return [];
+    }
+
+    /**
+     * The world of the run, made by {@see self::world()}.
+     */
+    protected function holderWorld(): HolderWorld
+    {
+        return $this->world;
     }
 
     /**
@@ -455,7 +482,7 @@ abstract class HoldersTable extends ApiTestCase
      * @param  HolderAsker  $asker  The asker.
      * @return array<string, string>
      */
-    private function row(HolderAsker $asker): array
+    protected function row(HolderAsker $asker): array
     {
         $this->askerPath = $asker->path;
         $parameters = $asker->parameters();
@@ -470,37 +497,65 @@ abstract class HoldersTable extends ApiTestCase
             fwrite(STDERR, $asker->name.' '.json_encode($everyone).' reach '.json_encode($reach)."\n");
         }
         $cells = [];
+        $this->rowErrors = [];
         foreach (HolderCallers::columns() as $column) {
-            if (str_starts_with($column, 'rel:')) {
-                $cells[$column] = $this->relationshipCell($asker, substr($column, 4), $parameters, $reach);
-
-                continue;
-            }
-            $prepare = null;
-            if (str_starts_with($column, 'limit:')) {
-                [, $limit, $side] = explode(':', $column);
-                $target = $this->limitTarget($limit, $everyone, $side === 'in');
-                if ($target === null) {
-                    $cells[$column] = '-';
-
-                    continue;
-                }
-                $prepare = function () use ($limit, $target): ?string {
-                    $this->callers->limitTo($limit, $target);
-
-                    return null;
-                };
-            } elseif ($column === 'checkInTablet') {
-                $prepare = function () use ($everyone): ?string {
-                    $this->pointTablet($everyone);
-
-                    return null;
-                };
-            }
-            $cells[$column] = $this->cell($asker, $everyone, $this->callers->tokenOf($column), $prepare);
+            $this->lastError = [];
+            $cells[$column] = $this->columnCell($asker, $column, $parameters, $everyone, $reach);
+            $this->rowErrors[$column] = $this->lastError;
         }
 
         return $cells;
+    }
+
+    /**
+     * One caller's cell of an asker's row.
+     *
+     * @param  HolderAsker  $asker  The asker.
+     * @param  string  $column  The caller's column.
+     * @param  list<string>  $parameters  The path's parameters.
+     * @param  array<string, string>  $everyone  The path's values the world chose for everyone.
+     * @param  array<string, list<string>>  $reach  The relationships that reach each parameter's record.
+     */
+    private function columnCell(HolderAsker $asker, string $column, array $parameters, array $everyone, array $reach): string
+    {
+        if (str_starts_with($column, 'rel:')) {
+            return $this->relationshipCell($asker, substr($column, 4), $parameters, $reach);
+        }
+        $prepare = null;
+        if (str_starts_with($column, 'limit:')) {
+            [, $limit, $side] = explode(':', $column);
+            $target = $this->limitTarget($limit, $everyone, $side === 'in');
+            if ($target === null) {
+                return '-';
+            }
+            $prepare = function () use ($limit, $target): ?string {
+                $this->callers->limitTo($limit, $target);
+
+                return null;
+            };
+        } elseif ($column === 'checkInTablet') {
+            $prepare = function () use ($everyone): ?string {
+                $this->pointTablet($everyone);
+
+                return null;
+            };
+        }
+
+        return $this->cell($asker, $everyone, $this->callers->tokenOf($column), $prepare);
+    }
+
+    /**
+     * The path's values and the body a call is made with, from those the world chose: as chosen here. A test
+     * that measures what an id of none is answered replaces one of them.
+     *
+     * @param  HolderAsker  $asker  The asker.
+     * @param  array<string, string>  $values  The path's values.
+     * @param  ?array<string, mixed>  $body  The body, its placeholders filled.
+     * @return array{0: array<string, string>, 1: ?array<string, mixed>}
+     */
+    protected function varied(HolderAsker $asker, array $values, ?array $body): array
+    {
+        return [$values, $body];
     }
 
     /**
@@ -549,11 +604,51 @@ abstract class HoldersTable extends ApiTestCase
             if ($values === null || array_diff($reached, $filtered) !== []) {
                 continue;
             }
+            if (getenv('MH_HOLDERS_DEBUG') !== false) {
+                fwrite(STDERR, $asker->name.' rel:'.$relationship.' caller '.$caller.' '.json_encode($values).' stands in '.json_encode($this->standsIn($caller, $values))."\n");
+            }
 
             return $this->cell($asker, $values, $this->callers->personToken($caller), null);
         }
 
         return '-';
+    }
+
+    /**
+     * For `MH_HOLDERS_DEBUG`: what the caller is to each of the path's records, by parameter, read from the
+     * records: each relationship of a person they stand in to the record's person (the record where it is a
+     * person, else the person its row names), as the world's filters reach people; `pays` where the record
+     * names them as its payer (`payer_person_id`); and `teaches` where they teach the event the record is of.
+     *
+     * @param  int  $caller  The caller's person, by key.
+     * @param  array<string, string>  $values  The path's values.
+     * @return array<string, list<string>>
+     */
+    private function standsIn(int $caller, array $values): array
+    {
+        $db = $this->app->make(ConnectionInterface::class);
+        $found = [];
+        foreach ($values as $parameter => $value) {
+            $table = $this->world->tableOf($parameter);
+            $row = $table === null ? null : $db->table($table)->where('public_id', $value)->first();
+            $row = $row === null ? [] : (array) $row;
+            $person = $table === 'people' ? (int) $row['id'] : (isset($row['person_id']) ? (int) $row['person_id'] : null);
+            foreach ($person === null ? [] : HolderWorld::OF_PERSON as $relationship) {
+                if (in_array($person, $this->world->filterOf($relationship, $caller)['people.id'], true)) {
+                    $found[$parameter][] = $relationship;
+                }
+            }
+            $household = isset($row['household_id']) ? $db->table('households')->where('id', $row['household_id'])->value('payer_person_id') : null;
+            if ((isset($row['payer_person_id']) && (int) $row['payer_person_id'] === $caller) || ($household !== null && (int) $household === $caller)) {
+                $found[$parameter][] = 'pays';
+            }
+            $event = $table === 'events' ? ($row['id'] ?? null) : ($row['event_id'] ?? null);
+            if ($event !== null && $db->table('event_instructors')->where('event_id', $event)->where('person_id', $caller)->exists()) {
+                $found[$parameter][] = 'teaches';
+            }
+        }
+
+        return $found;
     }
 
     /**
@@ -778,6 +873,7 @@ abstract class HoldersTable extends ApiTestCase
         $body = $asker->body === null ? null : $this->filled($asker->body, $values);
         $query = (string) ($body[self::QUERY] ?? '');
         $values = [...$values, ...(array) ($body[self::PATH] ?? [])];
+        [$values, $body] = $this->varied($asker, $values, $body);
         $binary = isset($body[self::BINARY]) ? $this->binary((string) $body[self::BINARY]) : null;
         unset($body[self::QUERY], $body[self::PATH], $body[self::BINARY]);
         if ($body === [] && ($asker->method === 'GET' || $asker->method === 'DELETE' || $binary !== null)) {
@@ -919,7 +1015,8 @@ abstract class HoldersTable extends ApiTestCase
             return new \stdClass;
         }
         if (preg_match('/^date([+-]\d+)$/', $name, $match) === 1) {
-            return $now->addDays((int) $match[1])->toDateString();
+            // A day is the organization's: today in its time zone, which is not the clock's day near midnight.
+            return CarbonImmutable::parse($this->app->make(MembershipDays::class)->today())->addDays((int) $match[1])->toDateString();
         }
         if (preg_match('/^time([+-]\d+):(\d+)$/', $name, $match) === 1) {
             return $now->startOfDay()->addDays((int) $match[1])->addHours((int) $match[2])->utc()->toIso8601ZuluString();
@@ -1064,7 +1161,7 @@ abstract class HoldersTable extends ApiTestCase
      *
      * @throws \LogicException When it is refused.
      */
-    private function asAdmin(string $operationId, array $params, ?array $body, ?string $token = null): array
+    protected function asAdmin(string $operationId, array $params, ?array $body, ?string $token = null): array
     {
         $answer = $this->callOperationAsAdmin($operationId, $params, $body, $token);
         if (isset($answer['error'])) {
@@ -1125,7 +1222,7 @@ abstract class HoldersTable extends ApiTestCase
      *
      * @param  HolderAsker  $asker  The asker.
      */
-    private function keepsOwnTransactions(HolderAsker $asker): bool
+    protected function keepsOwnTransactions(HolderAsker $asker): bool
     {
         try {
             $route = $this->app->make('router')->getRoutes()->match(Request::create(preg_replace('/\{\w+\}/', 'x', $asker->path) ?? $asker->path, $asker->method));

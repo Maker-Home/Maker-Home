@@ -137,6 +137,7 @@ final readonly class WrapInTransaction
         $actor = $this->actorFor($request);
         $route = $request->route();
         if ($route instanceof Route && KeepsOwnTransactions::isDeclaredOn($route)) {
+            AnswerWithheld::begin($request);
             $response = $this->actors->actingAs($actor, static fn (): Response => $next($request));
             $this->countWithheld($request);
 
@@ -149,6 +150,7 @@ final readonly class WrapInTransaction
                 if ($try > 1) {
                     $this->startClean($request, $attributes, $records);
                 }
+                AnswerWithheld::begin($request);
                 $this->tries->begin($try);
                 $response = $this->attempt($request, $next, $actor);
                 if ($response !== null) {

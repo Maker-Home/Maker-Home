@@ -20,7 +20,7 @@ use Illuminate\Testing\TestResponse;
  * decides nothing; approving, declining and ending a block are given to the board's role, and to the system
  * admin through All permissions; a key given the view permission alone reads and decides nothing, and a
  * decision names who made it. A block is its person's record: one whose
- * person the caller may not name is answered not found, decided or ended by nobody, and is on no page of
+ * person the caller may not name is refused, decided or ended by nobody, and is on no page of
  * the list; who decided and ended it are left out for a caller who may not name that admin.
  */
 final class RegistrationBlockPermissionsTest extends RegistrationBlocksTestCase
@@ -93,16 +93,16 @@ final class RegistrationBlockPermissionsTest extends RegistrationBlocksTestCase
         $this->assertSame($admin->id, $this->fresh($block)->decided_by_person_id);
     }
 
-    public function test_a_block_of_a_person_the_caller_may_not_name_is_not_found_and_on_no_page(): void
+    public function test_a_block_of_a_person_the_caller_may_not_name_is_refused_and_on_no_page(): void
     {
         [$person, $block, $missed] = $this->waitingBlock();
         $this->waitingBlock();
         [, $blind] = $this->signedIn([Permission::EventsRegistrationBlockView, Permission::EventsNoShowAppealView, Permission::EventsEventRegistrationClearNoShowExcuse, Permission::EventsEventRegistrationExcuseNoShow, Permission::EventsNoShowAppealDecline, Permission::EventsRegistrationBlockApprove, Permission::EventsRegistrationBlockDecline, Permission::EventsRegistrationBlockEnd]);
         $before = $this->fresh($block)->updated_at;
 
-        $this->read($block, $blind)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        $this->approve($block, $blind)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        $this->excuseThrough($missed[1], $blind)->assertStatus(404);
+        $this->read($block, $blind)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->approve($block, $blind)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->excuseThrough($missed[1], $blind)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->read($this->unknownId()->value, $this->reader())->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->assertNotContains($block->public_id, $this->listed('', $blind));
         $this->assertSame([], $this->listed('personId='.$person->public_id, $blind));
@@ -110,9 +110,9 @@ final class RegistrationBlockPermissionsTest extends RegistrationBlocksTestCase
         $this->assertSame([[], null], [$page->json('items'), $page->json('nextCursor')], 'Left out before the page is cut, so no page tells of them.');
         $this->assertEquals($before, $this->fresh($block)->updated_at);
         $this->assertSame('pending', $this->fresh($block)->state->value);
-        $this->decline($block, $blind)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->decline($block, $blind)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->approve($block, $this->decider())->assertStatus(200);
-        $this->end($block, $blind)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->end($block, $blind)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->assertSame([null, null], [$this->fresh($block)->decline_reason, $this->fresh($block)->ended_by_person_id]);
 
         $seen = $this->read($block, $this->reader())->assertStatus(200)->assertJsonPath('person.id', $person->public_id);

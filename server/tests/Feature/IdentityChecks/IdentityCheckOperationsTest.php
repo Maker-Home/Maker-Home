@@ -146,10 +146,10 @@ final class IdentityCheckOperationsTest extends IdentityChecksTestCase
         foreach ([$payer, $adult, $minor, $ward] as $subject) {
             $this->checkOf($subject, $checker);
         }
-        $missing = $this->callOperation('GET', $this->checksOf($this->unknownId()), headers: $this->signedIn($stranger))->assertStatus(404);
+        $missing = $this->callOperation('GET', $this->checksOf($this->unknownId()), headers: $this->signedIn($stranger))->assertStatus(403);
 
         foreach (['a stranger' => [$stranger, $payer], 'the payer of the household' => [$payer, $adult], 'another adult of the household' => [$adult, $payer], 'a young person of the household' => [$minor, $payer], 'a guardian' => [$guardian, $ward]] as $case => [$caller, $subject]) {
-            $hidden = $this->callOperation('GET', $this->checksOf($subject), headers: $this->signedIn($caller))->assertStatus(404);
+            $hidden = $this->callOperation('GET', $this->checksOf($subject), headers: $this->signedIn($caller))->assertStatus(403);
             $this->assertSame($missing->json(), $hidden->json(), $case);
         }
         $this->callOperation('GET', $this->checksOf($payer), headers: $this->key([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]))

@@ -136,7 +136,7 @@ final class MembershipOperationsTest extends MembershipsTestCase
         $this->assertSame($before, DB::table('memberships')->count());
     }
 
-    public function test_a_member_reads_their_own_membership_and_another_persons_is_not_found(): void
+    public function test_a_member_reads_their_own_membership_and_another_persons_is_refused(): void
     {
         $membership = $this->fixture->inGrace();
         $holder = $this->holderOf($membership);
@@ -151,8 +151,8 @@ final class MembershipOperationsTest extends MembershipsTestCase
             ->assertJsonPath('assignment', null)->assertJsonPath('person.id', $holder->public_id);
         $notTheirs = $this->callOperation('GET', '/api/v1/memberships/'.$membership->public_id, headers: $other);
         $missing = $this->callOperation('GET', '/api/v1/memberships/'.$this->unknownId()->value, headers: $other);
-        $notTheirs->assertStatus(404);
-        $missing->assertStatus(404);
+        $notTheirs->assertStatus(403);
+        $missing->assertStatus(403);
         $this->assertSame($missing->getContent(), $notTheirs->getContent());
         $this->callOperation('GET', '/api/v1/memberships/'.$membership->public_id.'?fields=all', headers: $own)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['fields']]]);
     }
@@ -188,9 +188,9 @@ final class MembershipOperationsTest extends MembershipsTestCase
         $this->assertSame(['reason' => 'Sponsored for the family.', 'assignedByPersonId' => $admin->public_id], ApiTestCase::withoutTags($asAdminRead->json('assignment')));
         $asAdminRead->assertJsonPath('endReason', null);
 
-        $missing = $this->callOperation('GET', '/api/v1/memberships/'.$this->unknownId()->value, headers: $asStranger)->assertStatus(404);
+        $missing = $this->callOperation('GET', '/api/v1/memberships/'.$this->unknownId()->value, headers: $asStranger)->assertStatus(403);
         foreach (['a minor of the household' => [$asMinor, $path], 'a stranger' => [$asStranger, $path], 'a guardian' => [$asGuardian, '/api/v1/memberships/'.$minorsOwn->public_id]] as $relationship => [$as, $read]) {
-            $this->assertSame($missing->getContent(), $this->callOperation('GET', $read, headers: $as)->assertStatus(404)->getContent(), $relationship);
+            $this->assertSame($missing->getContent(), $this->callOperation('GET', $read, headers: $as)->assertStatus(403)->getContent(), $relationship);
         }
     }
 
@@ -213,9 +213,9 @@ final class MembershipOperationsTest extends MembershipsTestCase
         $this->assertSame([$family->public_id], array_column((array) $payers->json('items'), 'id'), 'Another adult of the household reads the holder\'s.');
         $this->assertSame(self::FIELDS, array_keys((array) $payers->json('items.0')));
 
-        $missing = $this->callOperation('GET', '/api/v1/people/'.$this->unknownId()->value.'/memberships', headers: $asHolder)->assertStatus(404);
-        $this->assertSame($missing->getContent(), $this->callOperation('GET', '/api/v1/people/'.$minor->public_id.'/memberships', headers: $asHolder)->assertStatus(404)->getContent());
-        $this->assertSame($missing->getContent(), $this->callOperation('GET', '/api/v1/people/'.$payer->public_id.'/memberships', headers: $asMinor)->assertStatus(404)->getContent(), 'A minor reads nothing of the payer\'s account.');
+        $missing = $this->callOperation('GET', '/api/v1/people/'.$this->unknownId()->value.'/memberships', headers: $asHolder)->assertStatus(403);
+        $this->assertSame($missing->getContent(), $this->callOperation('GET', '/api/v1/people/'.$minor->public_id.'/memberships', headers: $asHolder)->assertStatus(403)->getContent());
+        $this->assertSame($missing->getContent(), $this->callOperation('GET', '/api/v1/people/'.$payer->public_id.'/memberships', headers: $asMinor)->assertStatus(403)->getContent(), 'A minor reads nothing of the payer\'s account.');
         $this->callOperation('GET', '/api/v1/people/'.$holder->public_id.'/memberships?standing=good', headers: $asHolder)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['standing']]]);
     }
 

@@ -32,7 +32,7 @@ use Illuminate\Database\ConnectionResolverInterface;
  * What its registrations open (EVT-34, EVT-39, D122, D285), where sent, replaces each event's whole, as a
  * course's does: the areas whose readers it opens and the tools, the window around each meeting, whether an
  * outside door waits for an instructor and the doors kept unlocked. Each area and tool is one the caller may
- * see; another is refused as one that does not exist, before anything is written. It follows the range as
+ * see; another is refused exactly as one that does not exist is refused the caller, before anything is written. It follows the range as
  * the other facts do, and its change is written apart from theirs, so it is a line of the audit trail of its
  * own. It announces nothing. It stores what was set and decides nothing: whether a reader lets a person in is
  * the access decision's. The facts and the access are one change: a refusal of either changes neither.

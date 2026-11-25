@@ -78,7 +78,7 @@ final class CertificationSourceAnswersTest extends CertificationSourcesTestCase
         [, $roles] = $this->signedIn([Permission::SystemRoleView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         [, $holdings] = $this->signedIn([Permission::SystemRoleView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::CertificationsCertificationHoldingView]);
 
-        $this->callOperation('GET', '/api/v1/people/'.$holder->public_id.'/permissions', headers: $blind)->assertStatus(404);
+        $this->callOperation('GET', '/api/v1/people/'.$holder->public_id.'/permissions', headers: $blind)->assertStatus(403);
         $this->assertArrayNotHasKey($holder->public_id, $this->holdersOf(Permission::MembersPersonListView, $blind));
         $unnamed = $this->rowsOf($this->callOperation('GET', '/api/v1/people/'.$holder->public_id.'/permissions?limit=200', headers: $roles)->assertStatus(200));
         $this->assertNull($unnamed[Permission::MembersPersonIdentify->value]['certifications'][0]['name'], 'A caller who sees the roles and not the holding is told the source without its name.');

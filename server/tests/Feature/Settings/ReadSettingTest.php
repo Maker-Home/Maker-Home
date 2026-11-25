@@ -73,9 +73,9 @@ final class ReadSettingTest extends SystemTestCase
         $missing = $this->callOperation('GET', '/api/v1/settings/noSuchSetting'.$this->ids->next()->value, headers: $as);
         $malformed = $this->callOperation('GET', '/api/v1/settings/Not-A-Key', headers: $as);
 
-        $notReached->assertStatus(404);
-        $malformed->assertStatus(404);
-        $this->assertSame($missing->assertStatus(404)->getContent(), $notReached->getContent());
+        $notReached->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->assertSame($missing->assertStatus(403)->getContent(), $notReached->getContent());
+        $this->assertSame($malformed->assertStatus(403)->getContent(), $notReached->getContent());
     }
 
     public function test_an_undeclared_input_field_is_refused(): void

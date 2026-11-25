@@ -48,4 +48,13 @@ final readonly class BroadcastChangedAfterRead implements PathRecordResolver
 
         return $broadcast;
     }
+
+    /**
+     * None: its id is judged as a first record.
+     */
+    #[\Override]
+    public function partOf(): ?string
+    {
+        return null;
+    }
 }

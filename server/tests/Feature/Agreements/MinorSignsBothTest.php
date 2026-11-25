@@ -187,7 +187,7 @@ final class MinorSignsBothTest extends AgreementsTestCase
         $this->assertSame(['stillToSign' => [], 'signers' => ['person', 'guardian']], ApiTestCase::withoutTags($this->listed($minor, $agreement, $asGuardian)));
         $this->assertSame(['stillToSign' => [], 'signers' => ['person', 'guardian']], ApiTestCase::withoutTags($this->listed($minor, $agreement, $admin)));
         $this->assertSame(['stillToSign' => [], 'signers' => ['person']], ApiTestCase::withoutTags($this->listed($adult, $agreement, $asAdult)));
-        $hidden = $this->callOperation('GET', "/api/v1/people/{$minor->public_id}/agreements", headers: $stranger)->assertStatus(404);
+        $hidden = $this->callOperation('GET', "/api/v1/people/{$minor->public_id}/agreements", headers: $stranger)->assertStatus(403);
         $this->assertStringNotContainsString('stillToSign', (string) $hidden->getContent());
     }
 

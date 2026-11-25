@@ -70,16 +70,16 @@ final class ReadPersonIncludesTest extends PeopleOperationsTestCase
         $this->assertSame(0, $statements, 'Nothing of the messages or the agreements is read without include.');
     }
 
-    public function test_a_name_not_declared_a_repeat_a_blank_and_a_trailing_comma_are_malformed_and_not_found_from_a_caller_who_may_not_see_the_person(): void
+    public function test_a_name_not_declared_a_repeat_a_blank_and_a_trailing_comma_are_malformed_and_refused_to_a_caller_who_may_not_see_the_person(): void
     {
         $person = $this->person();
         $own = $this->signedIn($person);
         $stranger = $this->signedIn($this->person());
-        $missing = $this->callOperation('GET', '/api/v1/people/'.$this->unknownId().'?include=messages', headers: $stranger)->assertStatus(404);
+        $missing = $this->callOperation('GET', '/api/v1/people/'.$this->unknownId().'?include=messages', headers: $stranger)->assertStatus(403);
 
         foreach (['photos', 'possibleDuplicates', 'messages,possibleDuplicates', 'messages,messages', '', 'messages,', 'messages,,agreements', 'Messages'] as $bad) {
             $this->read($person, $own, $bad)->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['include']]]);
-            $hidden = $this->read($person, $stranger, $bad)->assertStatus(404);
+            $hidden = $this->read($person, $stranger, $bad)->assertStatus(403);
             $this->assertSame($missing->json(), $hidden->json(), "A stranger who sends include={$bad} is answered as for nobody.");
         }
         $this->assertSame([], $this->read($person, $own, 'agreements,messages')->assertStatus(200)->json('includeWaiting'), 'Names in any order are taken.');
@@ -114,16 +114,16 @@ final class ReadPersonIncludesTest extends PeopleOperationsTestCase
         $this->assertSame(['agreements'], array_keys((array) $byGuardian->json('included')));
     }
 
-    public function test_a_caller_who_may_not_see_the_person_is_answered_not_found_with_or_without_include(): void
+    public function test_a_caller_who_may_not_see_the_person_is_refused_with_or_without_include(): void
     {
         ['payer' => $payer, 'adult' => $adult, 'minor' => $minor] = $this->asSomeone(fn (): array => $this->fixture->household());
         ['guardian' => $guardian] = $this->asSomeone(fn (): array => $this->fixture->guardianAndMinor());
         $stranger = $this->person();
-        $missing = $this->callOperation('GET', '/api/v1/people/'.$this->unknownId().'?include='.self::ALL, headers: $this->signedIn($stranger))->assertStatus(404);
+        $missing = $this->callOperation('GET', '/api/v1/people/'.$this->unknownId().'?include='.self::ALL, headers: $this->signedIn($stranger))->assertStatus(403);
 
         foreach (['a stranger' => [$stranger, $payer], 'a young person of the household' => [$minor, $adult], 'their child' => [$minor, $payer], 'a guardian of another' => [$guardian, $minor]] as $case => [$caller, $subject]) {
-            $this->assertSame($missing->json(), $this->read($subject, $this->signedIn($caller), self::ALL)->assertStatus(404)->json(), $case);
-            $this->read($subject, $this->signedIn($caller))->assertStatus(404);
+            $this->assertSame($missing->json(), $this->read($subject, $this->signedIn($caller), self::ALL)->assertStatus(403)->json(), $case);
+            $this->read($subject, $this->signedIn($caller))->assertStatus(403);
         }
     }
 

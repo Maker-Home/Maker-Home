@@ -8,6 +8,8 @@ use App\Contracts\Reports\DownloadableReport;
 use App\Contracts\Reports\ReportDefinition;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Reports\ReportRunState;
+use App\Services\Permissions\RecordPermissions;
+use App\Support\Api\AddressFacts;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
 use App\Support\Files\StoredFileDownload;
@@ -16,11 +18,13 @@ use App\Support\Reports\KeptReportRun;
 use App\Support\Reports\ReportRunInput;
 use App\Support\Reports\ReportView;
 use App\Support\Reports\RunRead;
+use Illuminate\Http\Request;
 
 /**
  * What the operations on runs answer (docs/design.md REP-6, REP-7, REP-8, AUD-2), in one place so each
  * operation holds no rule: a run begun, a run read, a run exported. A run is its caller's own, and
- * another caller's is not found; the caller must still be able to run its report, and to be given what
+ * another caller's is refused exactly as an id of no run is refused the caller (SEC-10), asked first; a
+ * run whose report the catalogue no longer holds is not found; the caller must still be able to run its report, and to be given what
  * the run was asked ({@see ReportEngine::mayRead()}); a done run's result is the caller's view of it, and
  * answering that view records its reading, as a sensitive read for a person and as an export for a key,
  * in the operation's transaction. Only a report given as a file is exported ({@see DownloadableReport}). A
@@ -33,11 +37,13 @@ final readonly class ReportRunAnswers
      * @param  ReportEngine  $engine  Runs and reads.
      * @param  ReportDefinitions  $definitions  The catalogue.
      * @param  ReportExports  $exports  Records and writes exports.
+     * @param  RecordPermissions  $records  Refuses another caller's run as one that does not exist.
      */
     public function __construct(
         private ReportEngine $engine,
         private ReportDefinitions $definitions,
         private ReportExports $exports,
+        private RecordPermissions $records,
     ) {}
 
     /**
@@ -62,33 +68,34 @@ final readonly class ReportRunAnswers
     /**
      * Read a run.
      *
-     * @param  Caller  $caller  Who reads.
-     * @param  KeptReportRun  $run  The run.
-     * @param  string  $sentTo  The caller's address.
-     * @return RunRead|Refusal `notFound` for another caller's run, or for one whose report the
-     *                         catalogue no longer holds; as {@see ReportEngine::mayRead()}.
+     * @param  Request  $request  The call, which names who reads and from where.
+     * @param  KeptReportRun  $run  The run the path names, as `reportRunId`.
+     * @return RunRead|Refusal What an id of no run is answered the caller, for another caller's run;
+     *                         `notFound` for one whose report the catalogue no longer holds; as
+     *                         {@see ReportEngine::mayRead()}.
      */
-    public function read(Caller $caller, KeptReportRun $run, string $sentTo): RunRead|Refusal
+    public function read(Request $request, KeptReportRun $run): RunRead|Refusal
     {
-        $definition = $this->ownRunsReport($caller, $run);
+        $caller = Caller::of($request);
+        $definition = $this->ownRunsReport($request, $run);
 
-        return $definition instanceof Refusal ? $definition : $this->answer($caller, $definition, $run, $sentTo);
+        return $definition instanceof Refusal ? $definition : $this->answer($caller, $definition, $run, AddressFacts::of($request)->callerAddress());
     }
 
     /**
      * Export a done run as a file, of a report given as one ({@see DownloadableReport}), the personal
      * data it holds included.
      *
-     * @param  Caller  $caller  Who exports.
-     * @param  KeptReportRun  $run  The run.
-     * @param  string  $sentTo  The caller's address.
+     * @param  Request  $request  The call, which names who exports and from where.
+     * @param  KeptReportRun  $run  The run the path names, as `reportRunId`.
      * @return StoredFileDownload|Refusal As {@see read()}; `notFound` for a run of a report not given as
      *                                    a file; `unavailable` for a run not done; `runTruncated` for a
      *                                    run cut at the row limit; as {@see ReportExports::download()}.
      */
-    public function export(Caller $caller, KeptReportRun $run, string $sentTo): StoredFileDownload|Refusal
+    public function export(Request $request, KeptReportRun $run): StoredFileDownload|Refusal
     {
-        $definition = $this->ownRunsReport($caller, $run);
+        $caller = Caller::of($request);
+        $definition = $this->ownRunsReport($request, $run);
         if ($definition instanceof Refusal) {
             return $definition;
         }
@@ -102,7 +109,7 @@ final readonly class ReportRunAnswers
             return self::truncated();
         }
 
-        return $this->exports->download($caller, $definition, $run, $this->engine->view($caller, $definition, $run), $sentTo);
+        return $this->exports->download($caller, $definition, $run, $this->engine->view($caller, $definition, $run), AddressFacts::of($request)->callerAddress());
     }
 
     /**
@@ -118,14 +125,20 @@ final readonly class ReportRunAnswers
     }
 
     /**
-     * A run's report, where the run is the caller's and the caller may still read it.
+     * A run's report, where the run is the caller's and the caller may still read it: the caller asked
+     * first, a run that is not theirs refused as an id of no run is ({@see RecordPermissions::asMissing()});
+     * then the record, a run whose report the catalogue no longer holds not found.
      *
-     * @param  Caller  $caller  Who asks.
-     * @param  KeptReportRun  $run  The run.
+     * @param  Request  $request  The call, which names who asks.
+     * @param  KeptReportRun  $run  The run the path names, as `reportRunId`.
      */
-    private function ownRunsReport(Caller $caller, KeptReportRun $run): ReportDefinition|Refusal
+    private function ownRunsReport(Request $request, KeptReportRun $run): ReportDefinition|Refusal
     {
-        $definition = $this->engine->isFor($caller, $run) ? $this->definitions->find($run->reportKey) : null;
+        $caller = Caller::of($request);
+        if (! $this->engine->isFor($caller, $run)) {
+            return $this->records->asMissing($request, 'reportRunId');
+        }
+        $definition = $this->definitions->find($run->reportKey);
         if ($definition === null) {
             return StandardRefusals::notFound();
         }

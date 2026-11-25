@@ -43,7 +43,7 @@ Route::get('/permissions', [ListPermissions::class, '__invoke'])->middleware([
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::get('/permissions/{permissionKey}/holders', [ListPermissionHolders::class, '__invoke'])->middleware([
-    CheckPermission::byPath(resource: 'role', notFoundTo: [Relationship::Own]),
+    CheckPermission::byPath(resource: 'role'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -64,7 +64,7 @@ Route::post('/roles', [CreateRole::class, '__invoke'])->middleware([
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::get('/roles/{roleId}', [ReadRole::class, '__invoke'])->middleware([
-    CheckPermission::byPath(notFoundTo: [Relationship::Own]),
+    CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),

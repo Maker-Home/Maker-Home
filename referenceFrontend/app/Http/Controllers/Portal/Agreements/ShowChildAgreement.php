@@ -42,10 +42,11 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * newer version has taken effect, it opens that one.
  *
  * The page is offered only for a person the guardian's own record names among their children: anyone
- * else is answered as not found, and the API is not asked (SEC-10). A link sent before agreements were
+ * else is refused as the API refuses a person not reached, and the API is not asked (SEC-10). A link sent before agreements were
  * documents names a key in place of the document's id: an address that names no document the server
- * gives, or one that need not be signed, goes to the child's page, which lists their agreements, with
- * the notice {@see ShowSignAgreement::MOVED}. A version that is not there is the not-found page. The page is one element marked data-mh-modal-body, so the child's page
+ * has, or one that need not be signed, goes to the child's page, which lists their agreements, with
+ * the notice {@see ShowSignAgreement::MOVED}. A version that is not there is the not-found page; any other refusal, a document or version the person
+ * may not view among them, is drawn in the server's words. The page is one element marked data-mh-modal-body, so the child's page
  * shows it in a modal, and signing redraws that page's card of agreements.
  */
 final readonly class ShowChildAgreement

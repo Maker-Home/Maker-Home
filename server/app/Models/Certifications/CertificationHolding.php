@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Models\Certifications;
 
 use App\Contracts\AuditedRecord;
-use App\Contracts\Permissions\HiddenOutsideLimits;
+use App\Contracts\Permissions\LimitedRecord;
 use App\Contracts\Permissions\RecordOfPerson;
 use App\Enums\AuditClass;
 use App\Models\Concerns\Audited;
@@ -47,7 +47,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 #[Table('certification_holdings')]
 #[Fillable(['person_id', 'certification_id', 'revoked_at', 'revoked_by_person_id', 'revoked_by_integration_key_id', 'revocation_reason'])]
-final class CertificationHolding extends Model implements AuditedRecord, HiddenOutsideLimits, RecordOfPerson
+final class CertificationHolding extends Model implements AuditedRecord, LimitedRecord, RecordOfPerson
 {
     use Audited;
     use HasPublicId;

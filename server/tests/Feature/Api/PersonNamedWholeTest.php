@@ -16,8 +16,8 @@ use Tests\Feature\IntegrationKeys\IntegrationKeysTestCase;
  * A person is named in an answer whole or not at all (docs/design.md R129, SEC-10, REP-7, AUD-2), for
  * each answer that names a person beside its subject, with a key given the answer's own permission and
  * not the view of names: a record whose person it may not name is left out of a list, with no page and
- * no cursor left for it; a whole answer that would name them is not found, exactly as an id that names
- * nothing, and a write behind it is rolled back; and the record of a key's export counts only the
+ * no cursor left for it; a whole answer that would name them is refused, exactly as an id that names
+ * nothing is, and a write behind it is rolled back; and the record of a key's export counts only the
  * people whose records left.
  */
 final class PersonNamedWholeTest extends IntegrationKeysTestCase
@@ -29,8 +29,8 @@ final class PersonNamedWholeTest extends IntegrationKeysTestCase
 
         $this->app->make(MembershipFixture::class)->inGoodStanding();
         $list = $this->callOperation('GET', '/api/v1/memberships?limit=1', headers: $this->withKey($key['key']))->assertStatus(200);
-        $one = $this->callOperation('GET', '/api/v1/memberships/'.$membership->public_id, headers: $this->withKey($key['key']))->assertStatus(404);
-        $missing = $this->callOperation('GET', '/api/v1/memberships/'.$this->ids->next()->value, headers: $this->withKey($key['key']))->assertStatus(404);
+        $one = $this->callOperation('GET', '/api/v1/memberships/'.$membership->public_id, headers: $this->withKey($key['key']))->assertStatus(403)->assertJsonPath('error.permission', 'members.person.view');
+        $missing = $this->callOperation('GET', '/api/v1/memberships/'.$this->ids->next()->value, headers: $this->withKey($key['key']))->assertStatus(403);
 
         $this->assertSame([], $list->json('items'));
         $this->assertNull($list->json('nextCursor'), 'No page is left for memberships whose holders the key may not name.');
@@ -59,8 +59,8 @@ final class PersonNamedWholeTest extends IntegrationKeysTestCase
         $key = $this->key(['members.membership.view', 'members.freeMonthGrant.view']);
         $named = $this->key(['members.membership.view', 'members.freeMonthGrant.view', 'members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view']);
 
-        $hidden = $this->callOperation('GET', '/api/v1/households/'.$household->public_id, headers: $this->withKey($key['key']))->assertStatus(404);
-        $missing = $this->callOperation('GET', '/api/v1/households/'.$this->ids->next()->value, headers: $this->withKey($key['key']))->assertStatus(404);
+        $hidden = $this->callOperation('GET', '/api/v1/households/'.$household->public_id, headers: $this->withKey($key['key']))->assertStatus(403)->assertJsonPath('error.permission', 'members.person.view');
+        $missing = $this->callOperation('GET', '/api/v1/households/'.$this->ids->next()->value, headers: $this->withKey($key['key']))->assertStatus(403);
         $shown = $this->callOperation('GET', '/api/v1/households/'.$household->public_id, headers: $this->withKey($named['key']))->assertStatus(200);
 
         $this->assertSame($missing->getContent(), $hidden->getContent());
@@ -70,12 +70,12 @@ final class PersonNamedWholeTest extends IntegrationKeysTestCase
         $this->assertSame(1, $this->exports($named['id']));
     }
 
-    public function test_a_key_that_may_create_people_and_not_see_names_is_answered_not_found_and_nobody_is_kept(): void
+    public function test_a_key_that_may_create_people_and_not_see_names_is_refused_and_nobody_is_kept(): void
     {
         $key = $this->key(['members.person.create']);
         $name = 'Made '.$this->ids->next()->value;
 
-        $this->callOperation('POST', '/api/v1/people', ['legalName' => $name], $this->withKey($key['key']))->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->callOperation('POST', '/api/v1/people', ['legalName' => $name], $this->withKey($key['key']))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'members.person.view');
 
         $this->assertSame(0, DB::table('people')->where('display_name', $name)->count(), 'The write behind an answer not given is rolled back, so a retry makes nobody twice.');
         $this->assertSame(0, DB::table('audit_entries')->where('record_type', 'person')->where('actor_integration_key_id', $key['id'])->count());

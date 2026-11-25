@@ -33,4 +33,13 @@ final readonly class SecurityEventPathResolver implements PathRecordResolver
 
         return $id instanceof PublicId ? $this->alerts->fold($id) : null;
     }
+
+    /**
+     * None: its id is judged as a first record.
+     */
+    #[\Override]
+    public function partOf(): ?string
+    {
+        return null;
+    }
 }

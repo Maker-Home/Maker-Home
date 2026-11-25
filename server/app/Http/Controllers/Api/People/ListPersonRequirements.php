@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Api\People;
 
 use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Requirements\RequirementHolderType;
 use App\Http\Requests\People\ListPersonRequirementsRequest;
 use App\Http\Resources\Certifications\CertificationSummary;
@@ -21,6 +22,7 @@ use App\Services\Certifications\CertificationAnswers;
 use App\Services\Certifications\CertificationReferences;
 use App\Services\Certifications\CertificationRequirements;
 use App\Services\Certifications\OnboardingReads;
+use App\Services\Permissions\RecordPermissions;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
 use App\Support\Requirements\JoinedRequirement;
@@ -44,7 +46,7 @@ use Psr\Clock\ClockInterface;
  * certifications whose lists hold it, and whether it is met is left out for a caller who reaches the person only
  * through a course and may not act on its step.
  *
- * Either way a person the caller may not see is answered as one that does not exist, and the answer names the
+ * Either way a person the caller may not see is refused as one that does not exist is, and the answer names the
  * certifications read.
  */
 final readonly class ListPersonRequirements
@@ -56,6 +58,7 @@ final readonly class ListPersonRequirements
      * @param  CertificationRequirements  $requirements  Each certification's list, and whether the person meets each.
      * @param  CertificationAnswers  $answers  Each requirement, as its certification's answer names it.
      * @param  ClockInterface  $clock  The moment the person's records are read at.
+     * @param  RecordPermissions  $records  The refusal of a caller who reached the person and may do neither, made equal to an id of none's.
      */
     public function __construct(
         private PermissionAnswer $permissions,
@@ -64,6 +67,7 @@ final readonly class ListPersonRequirements
         private CertificationRequirements $requirements,
         private CertificationAnswers $answers,
         private ClockInterface $clock,
+        private RecordPermissions $records,
     ) {}
 
     /**
@@ -83,11 +87,11 @@ final readonly class ListPersonRequirements
         $caller = Caller::of($request);
         $ids = $request->certificationIds();
         if ($ids !== null) {
-            return $this->named($caller, $personId, $ids);
+            return $this->asAtRecords($request, $this->named($caller, $personId, $ids));
         }
         $everyone = $this->onboarding->opener($caller, $personId);
         if ($everyone instanceof Refusal) {
-            return $everyone;
+            return $this->asAtRecords($request, $everyone);
         }
         $certifications = $this->onboarding->granted($caller, $personId, $request->courseId(), ListPersonRequirementsRequest::COURSE, $everyone);
         if ($certifications instanceof Refusal) {
@@ -112,6 +116,23 @@ final readonly class ListPersonRequirements
         }
 
         return new PersonRequirementList(PersonSummary::of($personId), $summaries, $items);
+    }
+
+    /**
+     * A refusal of a caller who reached the person and may do neither read, answered as an id of none is answered
+     * them ({@see RecordPermissions::notPermittedAt()}), so the person and nobody are told apart by nothing; any
+     * other answer as it is.
+     *
+     * @param  ListPersonRequirementsRequest  $request  The call.
+     * @param  PersonRequirementList|Refusal  $answer  The read's answer, or the tool's refusal to open.
+     */
+    private function asAtRecords(ListPersonRequirementsRequest $request, PersonRequirementList|Refusal $answer): PersonRequirementList|Refusal
+    {
+        if (! $answer instanceof Refusal || $answer->code !== RefusalCode::PermissionMissing || ! $answer->permission instanceof Permission) {
+            return $answer;
+        }
+
+        return $this->records->notPermittedAt($request, 'personId', $answer->permission);
     }
 
     /**

@@ -38,8 +38,9 @@ final class RosterBadBodyTest extends AttendanceTestCase
         ];
 
         foreach ($calls as $which => [$real, $call]) {
-            $unknown = $this->answered($call($this->unknownId()->value), 404, $which.', an unknown id');
-            $this->assertSame($unknown->getContent(), $this->answered($call($real), 404, $which.', a real id')->getContent(), "{$which} tells nobody that the record exists.");
+            $unknown = $this->answered($call($this->unknownId()->value), 403, $which.', an unknown id');
+            $refused = $this->answered($call($real), 403, $which.', a real id')->assertJsonPath('error.code', 'permissionMissing');
+            $this->assertSame(array_diff_key((array) $unknown->json('error'), ['requestId' => true]), array_diff_key((array) $refused->json('error'), ['requestId' => true]), "{$which} tells nobody that the record exists.");
         }
         $this->travelBack();
     }

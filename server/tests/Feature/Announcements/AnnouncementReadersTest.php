@@ -20,7 +20,7 @@ use Tests\Support\IntegrationKeys\KeysAlone;
 /**
  * Who reads which announcement (docs/design.md MSG-12, SEC-10, SEC-28): a visitor a current one shown to
  * everyone; anyone signed in, a person or an integration key, every current one; a reader of every broadcast
- * every one, scheduled and ended among them. Any other is not found by the read and left off the list, the
+ * every one, scheduled and ended among them. Any other is refused by the read and left off the list, the
  * scheduled or the ended ones alone are refused as a missing permission and counted as one, the If-Match
  * answer of a change agrees with the read, and the list is ordered by start, each filter agreeing with the
  * status the read gives.
@@ -62,7 +62,7 @@ final class AnnouncementReadersTest extends AnnouncementsTestCase
                 if (in_array($name, $readable, true)) {
                     $this->assertSame(200, $read->status(), "{$who} reads {$name}");
                 } else {
-                    $read->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+                    $read->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
                 }
             }
             $this->assertSame($this->ordered($made, $readable), $this->listed($headers, '', $made), "The list {$who} is given.");
@@ -123,7 +123,7 @@ final class AnnouncementReadersTest extends AnnouncementsTestCase
                 $listed = in_array($id, $this->listed($admin, '&status='.$filter, ['it' => $id]), true);
                 $this->assertSame($filter === $status, $listed, "The {$filter} filter, when it is {$status}.");
             }
-            $this->callOperation('GET', '/api/v1/announcements/'.$id)->assertStatus($status === 'current' ? 200 : 404);
+            $this->callOperation('GET', '/api/v1/announcements/'.$id)->assertStatus($status === 'current' ? 200 : 403);
             $this->assertSame($status === 'current', $this->listed($member, '', ['it' => $id]) === [$id]);
         };
 

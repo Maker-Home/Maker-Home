@@ -62,7 +62,7 @@ final class ClassSchedulingFormTest extends ClassSchedulingTestCase
         $other = $this->people->withSignIn();
         $asOther = $this->live($other);
         $this->callOperation('GET', '/api/v1/people/'.$other->public_id.'/classScheduling', headers: $asOther)->assertStatus(200)->assertJsonPath('courses', [])->assertJsonPath('areas', []);
-        $this->callOperation('GET', '/api/v1/people/'.$teacher->public_id.'/classScheduling', headers: $asOther)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->callOperation('GET', '/api/v1/people/'.$teacher->public_id.'/classScheduling', headers: $asOther)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
     }
 
     public function test_the_read_of_who_is_calling_says_whether_the_person_may_schedule_a_class(): void

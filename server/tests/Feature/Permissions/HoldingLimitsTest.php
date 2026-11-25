@@ -87,7 +87,7 @@ final class HoldingLimitsTest extends PermissionsTestCase
         $this->assertSame(Permission::MessagesBroadcastSend, $outside->permission, 'The refusal names the permission missing.');
         $this->assertRefused('permissionMissing', $answers->forRecord($caller, Permission::MessagesBroadcastSend, new SentToLists([$this->lists[0], $this->lists[1]])), 'A broadcast to two lists is not under one list\'s limit.');
         $this->assertRefused('permissionMissing', $answers->holdsForEveryRecord($caller, Permission::MessagesBroadcastSend), 'A limited holding never gives a permission for every record.');
-        $this->assertRefused('notFound', $answers->forRecord($caller, Permission::MessagesBroadcastSend, new \stdClass), 'A record that answers no limit is under none, and may be a person\'s.');
+        $this->assertRefused('permissionMissing', $answers->forRecord($caller, Permission::MessagesBroadcastSend, new \stdClass), 'A record that answers no limit is under none, and may be a person\'s.');
         $this->assertRefused('permissionMissing', $answers->forOperation($caller, Permission::MessagesBroadcastView), 'A limited holding gives nothing of its role that may not be limited.');
         $this->assertRefused('permissionMissing', $answers->holdsForEveryRecord($caller, Permission::MessagesBroadcastView));
     }
@@ -206,7 +206,7 @@ final class HoldingLimitsTest extends PermissionsTestCase
         $answers = $this->answers();
 
         $this->assertRefused('permissionMissing', $answers->forOperation($this->callerOf($other), Permission::MessagesBroadcastSend));
-        $this->assertRefused('notFound', $answers->forRecord($this->callerOf($other), Permission::MessagesBroadcastSend, new SentToLists([$this->lists[0]])));
+        $this->assertRefused('permissionMissing', $answers->forRecord($this->callerOf($other), Permission::MessagesBroadcastSend, new SentToLists([$this->lists[0]])));
         $this->assertSame([], $this->app->make(RoleHoldings::class)->of($person->id)->rolesGiving(Permission::MessagesBroadcastSend), 'A limited holding is not merged into what the person holds everywhere.');
 
         $this->give($person, $this->sender());
@@ -246,7 +246,7 @@ final class HoldingLimitsTest extends PermissionsTestCase
             $this->app->make(HoldingsMemo::class)->forget();
 
             $this->assertRefused('permissionMissing', $this->answers()->forOperation($caller, Permission::MessagesBroadcastView), 'Not even the role\'s permissions that are never limited: a rename never widens a holding.');
-            $this->assertRefused('notFound', $this->answers()->forRecord($caller, Permission::MessagesBroadcastSend, new SentToLists([$this->lists[0]])), 'A holding of a dead type gives nothing, not even under its old limit.');
+            $this->assertRefused('permissionMissing', $this->answers()->forRecord($caller, Permission::MessagesBroadcastSend, new SentToLists([$this->lists[0]])), 'A holding of a dead type gives nothing, not even under its old limit.');
         } finally {
             DB::rollBack();
             $this->app->make(HoldingsMemo::class)->forget();

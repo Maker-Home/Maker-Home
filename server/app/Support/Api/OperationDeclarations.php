@@ -35,6 +35,7 @@ use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIdempotencyKey;
 use App\Http\Middleware\RequireIfMatch;
 use App\Http\Requests\ApiRequest;
+use App\Models\People\Household;
 use App\Models\People\Person;
 use App\Support\Contract\FieldPresence;
 use App\Support\Contract\InputDefault;
@@ -649,8 +650,8 @@ final readonly class OperationDeclarations
     }
 
     /**
-     * Whether the operation's controller is given a person, or a record of one person
-     * ({@see RecordOfPerson}), for a parameter of its path.
+     * Whether the operation's controller is given a person, a record of one person ({@see RecordOfPerson}) or a
+     * household, whose answer names its people, for a parameter of its path.
      *
      * @param  Route  $route  The route.
      */
@@ -663,7 +664,7 @@ final readonly class OperationDeclarations
         foreach ((new \ReflectionMethod($controller, '__invoke'))->getParameters() as $parameter) {
             $type = $parameter->getType();
             if (in_array($parameter->getName(), $route->parameterNames(), true) && $type instanceof \ReflectionNamedType
-                && (is_a($type->getName(), Person::class, true) || is_a($type->getName(), RecordOfPerson::class, true))) {
+                && (is_a($type->getName(), Person::class, true) || is_a($type->getName(), RecordOfPerson::class, true) || is_a($type->getName(), Household::class, true))) {
                 return true;
             }
         }
@@ -673,8 +674,8 @@ final readonly class OperationDeclarations
 
     /**
      * The classes of one person's record that the operation's controller answers with, beside a refusal,
-     * read from the return type of `__invoke`, where the controller is given a person or a record of one
-     * person ({@see RecordOfPerson}) for a parameter of its path; none for any other.
+     * read from the return type of `__invoke`, where the controller is given a person, a record of one
+     * person ({@see RecordOfPerson}) or a household for a parameter of its path; none for any other.
      *
      * @param  Route  $route  The route.
      * @return list<class-string<PersonRecordAnswer>>
@@ -770,42 +771,12 @@ final readonly class OperationDeclarations
             return [false, null, false, false, false, [], null, null, [], [], false, false];
         }
         $permission = Permission::tryFrom($key);
-        $problems = [...$problems, ...self::notFoundProblems($route, $permission, $form)];
         $eachRecord = $form->has(PermissionRoute::EACH_RECORD);
         if ($eachRecord && $permission !== null && $permission->mayBeLimitedTo() === []) {
             $problems[] = "declares that its own code asks each record of {$permission->value}, which no holding may be limited for";
         }
 
         return [true, $permission, $form->has(PermissionRoute::OWN_RECORDS), $form->has(PermissionRoute::NAMING_PERSON), $eachRecord, $classes, $key, $form->form, $form->builtInFor(), $form->builtInForEach(), $form->isBuiltInAlone(), $form->heldInGoodStanding()];
-    }
-
-    /**
-     * What is wrong with the relationships a form answers not found to (`notFoundTo`): each must be a
-     * relationship that the key's mine twin is built in for, so the operation answers its caller as every
-     * operation of the key's resource answers a record not theirs, and the path must name a record to be found.
-     *
-     * @param  Route  $route  The operation's route.
-     * @param  ?Permission  $permission  The key it asks; null where it is no case of the catalogue.
-     * @param  PermissionRoute  $form  Its form.
-     * @return list<string>
-     */
-    private static function notFoundProblems(Route $route, ?Permission $permission, PermissionRoute $form): array
-    {
-        if ($form->notFoundTo() === []) {
-            return [];
-        }
-        if ($route->parameterNames() === []) {
-            return ['answers not found to a relationship, and its path names no record'];
-        }
-        $twin = $permission === null || $permission->isMine() ? null : Permission::tryFrom(RoutePermission::mineKeyOf($permission->value));
-        $problems = [];
-        foreach ($form->notFoundTo() as $relationship) {
-            if (Relationship::tryFrom($relationship) === null || $twin === null || ! in_array($relationship, $twin->builtInFor(), true)) {
-                $problems[] = "answers not found to '{$relationship}', which is no relationship the mine twin of its permission is built in for";
-            }
-        }
-
-        return $problems;
     }
 
     /**

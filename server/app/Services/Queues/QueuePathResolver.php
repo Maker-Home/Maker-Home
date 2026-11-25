@@ -40,4 +40,13 @@ final readonly class QueuePathResolver implements PathRecordResolver
 
         return $declaration === null ? null : $this->settings->of($declaration);
     }
+
+    /**
+     * None: its id is judged as a first record.
+     */
+    #[\Override]
+    public function partOf(): ?string
+    {
+        return null;
+    }
 }

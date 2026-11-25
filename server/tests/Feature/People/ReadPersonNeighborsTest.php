@@ -10,7 +10,6 @@ use App\Contracts\PermissionAnswer;
 use App\Contracts\Permissions\KeyPermissions;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\CredentialType;
 use App\Models\People\Person;
 use App\Models\People\Suspension;
@@ -20,7 +19,6 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 use Database\Fixtures\MembershipFixture;
 use Illuminate\Support\Facades\DB;
-use Tests\Support\Api\HidingPermissionAnswer;
 use Tests\Support\Api\RecordingKeyVerifier;
 use Tests\Support\Permissions\FixedKeyPermissions;
 
@@ -107,7 +105,7 @@ final class ReadPersonNeighborsTest extends PeopleOperationsTestCase
         $this->callOperation('GET', $path.'?standing=good', headers: $narrow)->assertStatus(403)
             ->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.devMessage', fn (string $message): bool => str_contains($message, 'members.membership.view'));
         $this->callOperation('GET', $path.'?hasSignIn=true&sort=-createdAt', headers: $narrow)->assertStatus(200);
-        $this->callOperation('GET', $path, headers: $listOnly)->assertStatus(404);
+        $this->callOperation('GET', $path, headers: $listOnly)->assertStatus(403);
         $this->assertSame($countedBefore + 2, (int) DB::table('security_events')->where('type', 'permissionRefused')->sum('count'), 'Each refusal is counted as a security event.');
         $this->callOperation('GET', $path.'?sort=standing', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['sort']]]);
         $this->callOperation('GET', $path.'?cursor=abc', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['cursor']]]);
@@ -116,17 +114,14 @@ final class ReadPersonNeighborsTest extends PeopleOperationsTestCase
 
     public function test_a_person_the_caller_may_not_name_is_answered_as_an_id_that_names_nobody(): void
     {
-        $as = $this->signedIn($this->staff([Permission::MembersPersonListView, Permission::MembersPersonView]));
+        $as = $this->signedIn($this->staff([Permission::MembersPersonListView]));
         $hidden = $this->person();
-        $hiding = new HidingPermissionAnswer($this->app->make(PermissionFunction::class));
-        $this->app->instance(PermissionAnswer::class, $hiding);
-        $hiding->hide($hidden->publicId(), VisibilityClass::Name);
 
         $badInput = $this->callOperation('GET', "/api/v1/people/{$hidden->public_id}/neighbors?undeclared=1", headers: $as);
         $read = $this->callOperation('GET', "/api/v1/people/{$hidden->public_id}/neighbors", headers: $as);
         $unknown = $this->callOperation('GET', '/api/v1/people/'.$this->unknownId().'/neighbors?undeclared=1', headers: $as);
 
-        $this->assertSame($unknown->assertStatus(404)->getContent(), $badInput->getContent());
+        $this->assertSame($unknown->assertStatus(403)->assertJsonPath('error.permission', 'members.person.view')->getContent(), $badInput->getContent());
         $this->assertSame($unknown->getContent(), $read->getContent());
     }
 

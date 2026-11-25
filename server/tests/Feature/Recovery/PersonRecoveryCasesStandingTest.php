@@ -17,11 +17,11 @@ use Symfony\Component\HttpFoundation\Response;
  * A person's cases kept to standings (docs/design.md PAY-22, POR-6), as the portal's banner reads them:
  * one standing, several, none for every case, each page whole with the cases between skipped and its
  * cursor carried with the standings, a standing the list does not know refused, and another person's
- * cases still answered as an id that names nobody.
+ * cases still refused as an id that names nobody is.
  */
 final class PersonRecoveryCasesStandingTest extends RecoveryTestCase
 {
-    public function test_a_person_s_cases_are_kept_to_the_standings_asked_in_whole_pages_and_another_s_are_not_found(): void
+    public function test_a_person_s_cases_are_kept_to_the_standings_asked_in_whole_pages_and_another_s_are_refused(): void
     {
         [$payer, $own] = $this->signedIn();
         $withAdmins = $this->caseOf($payer, 'tryAgainLater');
@@ -48,9 +48,9 @@ final class PersonRecoveryCasesStandingTest extends RecoveryTestCase
         $this->assertSame([$retrying->public_id, $ended->public_id], $this->idsOf($first), 'The page is whole, the recovered case between skipped.');
         $this->assertSame([$withAdmins->public_id], $this->idsOf($second));
         $this->assertNull($second->json('nextCursor'));
-        $hidden = $this->callOperation('GET', $path.'?standing=retrying', headers: $other)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        $unknown = $this->callOperation('GET', '/api/v1/people/'.$this->unknownId()->value.'/recoveryCases?standing=retrying', headers: $other)->assertStatus(404);
-        $this->assertSame($unknown->getContent(), $hidden->getContent(), 'Another person\'s cases are answered as an id that names nobody.');
+        $hidden = $this->callOperation('GET', $path.'?standing=retrying', headers: $other)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $unknown = $this->callOperation('GET', '/api/v1/people/'.$this->unknownId()->value.'/recoveryCases?standing=retrying', headers: $other)->assertStatus(403);
+        $this->assertSame($unknown->getContent(), $hidden->getContent(), 'Another person\'s cases are refused as an id that names nobody is.');
         $this->callOperation('GET', $path.'?standing=open', headers: $own)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
     }
 

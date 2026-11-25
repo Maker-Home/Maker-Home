@@ -10,8 +10,8 @@ use App\Services\NoShows\NoShowAppealAnswers;
 
 /**
  * Read one appeal of a no-show (docs/design.md EVT-22), for the admin who reads blocks from registering.
- * It is its person's record: one whose person the caller may not name is answered not found, as an id
- * that names nothing (SEC-10).
+ * It is its person's record: one whose person the caller may not name is refused exactly as an id that
+ * names nothing is refused them (SEC-10).
  */
 final readonly class ReadNoShowAppeal
 {

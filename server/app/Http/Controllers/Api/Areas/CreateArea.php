@@ -16,7 +16,7 @@ use App\Support\Refusal;
 /**
  * Make an area (docs/design.md ACC-29, D284, D285): its name, the area it goes inside if wanted, and its
  * own address if wanted. An admin presses Add area on the Areas page. An area's steward makes areas
- * inside their own area alone: an area they may not reach is answered as one that does not exist, and an
+ * inside their own area alone: an area they may not reach is refused exactly as one that does not exist is refused them, and an
  * area at the top, a building or a site, is a system admin's to make. A repeat with the same idempotency
  * key is answered with the first answer and makes nothing. The new area starts with each age band's
  * default line, the setting ageBandDefaultLines.

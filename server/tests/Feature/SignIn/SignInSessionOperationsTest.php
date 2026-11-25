@@ -20,7 +20,7 @@ use Tests\Support\Badges\PhoneKey;
  * SEC-10, D177, ACC-28, R30): a person sees where they are signed in, ends one session or all of them,
  * and every token under each ends at once; ending all of them revokes every phone of their badge, and
  * ending one revokes none; ending the session the call is made in is signing out. Another
- * person's sessions are answered as not found, whatever relationship of PRM-15 the caller has to them.
+ * person's sessions are refused, whatever relationship of PRM-15 the caller has to them.
  */
 final class SignInSessionOperationsTest extends SignInTestCase
 {
@@ -56,7 +56,7 @@ final class SignInSessionOperationsTest extends SignInTestCase
         $this->assertSame($first['session']->public_id, $next->json('items.0.id'));
     }
 
-    public function test_another_persons_sessions_are_answered_as_not_found(): void
+    public function test_another_persons_sessions_are_refused_under_their_path_and_not_found_under_the_callers(): void
     {
         $signedIn = $this->callers->signedIn();
         $other = $this->callers->signedIn();
@@ -68,7 +68,10 @@ final class SignInSessionOperationsTest extends SignInTestCase
         $underOwn = $this->callOperation('DELETE', '/api/v1/people/'.$signedIn['person']->public_id.'/signInSessions/'.$other['session']->public_id, headers: $signedIn['headers']);
         $missing = $this->callOperation('DELETE', '/api/v1/people/'.$signedIn['person']->public_id.'/signInSessions/'.$this->callers->client()['client']->public_id, headers: $signedIn['headers']);
 
-        foreach ([$list, $all, $one, $underOwn, $missing] as $response) {
+        foreach ([$list, $all, $one] as $response) {
+            $response->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        }
+        foreach ([$underOwn, $missing] as $response) {
             $response->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         }
         $this->assertSame($missing->getContent(), $underOwn->getContent());
@@ -127,7 +130,7 @@ final class SignInSessionOperationsTest extends SignInTestCase
             $session = $this->callers->signedIn($subject)['session'];
             $personal = $this->callers->withPersonalToken($subject)['session'];
             foreach ($this->operationsOn($subject, $session, $personal) as [$method, $path, $body]) {
-                $this->callOperation($method, $path, $body, $caller['headers'])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+                $this->callOperation($method, $path, $body, $caller['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
             }
             $this->assertNull($this->stored($session)->ended_at, $relationship);
             $this->assertNull($this->stored($personal)->ended_at, $relationship);

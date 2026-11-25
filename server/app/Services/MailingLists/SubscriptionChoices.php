@@ -120,6 +120,24 @@ final readonly class SubscriptionChoices
     }
 
     /**
+     * Whether a list is shown to an address, as {@see of()} shows it: one that is not concerns it in no way.
+     *
+     * @param  ?MessageAddress  $address  The address; null where it has no record yet.
+     * @param  MailingList  $list  The list.
+     * @param  list<Person>  $people  The people the address is for.
+     */
+    public function shows(?MessageAddress $address, MailingList $list, array $people): bool
+    {
+        foreach ($this->of($address, $people) as $choice) {
+            if ($choice->list->is($list)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * Choose one list for an address, or leave it.
      *
      * @param  MessageAddress  $address  The address.
@@ -128,9 +146,10 @@ final readonly class SubscriptionChoices
      * @param  ListSubscriptionWay  $chose  How a list is chosen.
      * @param  ListUnsubscribeWay  $left  How a list is left.
      * @param  list<Person>  $people  The people the address is for.
-     * @return MailingListChoice|Refusal The list as shown after; a refusal with code `notFound` for a list not
-     *                                   shown to the address, and `inChargeElsewhere` for a change of a list
-     *                                   the import source is in charge of.
+     * @return MailingListChoice|Refusal The list as shown after; a refusal with code `notFound` for a list no
+     *                                   longer shown to the address when its lock is held (the operation asks
+     *                                   {@see shows()} of its caller first), and `inChargeElsewhere` for a
+     *                                   change of a list the import source is in charge of.
      */
     public function chooseOne(MessageAddress $address, MailingList $list, bool $wanted, ListSubscriptionWay $chose, ListUnsubscribeWay $left, array $people): MailingListChoice|Refusal
     {

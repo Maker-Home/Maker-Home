@@ -23,8 +23,8 @@ use Tests\ApiTestCase;
  * own record, a payer and another adult of the household the account, a guardian their child's profile
  * until the child's eighteenth birthday, a child their guardians' names and contact details on their own
  * record, and a holder of a role who can look a person up every class of everyone's fields but the date of birth, which keeps
- * its own permission (D219, SEC-6); any other record is not
- * found, exactly as one that does not exist. A holder of a role opening another person's record, with no
+ * its own permission (D219, SEC-6); any other record is
+ * refused, exactly as one that does not exist is. A holder of a role opening another person's record, with no
  * relationship to them, is recorded as a sensitive read (AUD-2).
  */
 final class ReadPersonTest extends PeopleOperationsTestCase
@@ -124,7 +124,7 @@ final class ReadPersonTest extends PeopleOperationsTestCase
         $this->assertSame([['id' => $guardian->public_id, 'name' => $guardian->display_name, 'email' => $this->emailOf($guardian), 'phone' => null]], ApiTestCase::withoutTags($child->json('guardians')));
 
         $this->travelTo($birthday);
-        $this->callOperation('GET', '/api/v1/people/'.$minor->public_id, headers: $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->callOperation('GET', '/api/v1/people/'.$minor->public_id, headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
     }
 
     public function test_the_guardian_s_own_record_names_their_child_and_the_child_s_own_names_their_guardian_with_contact_details(): void
@@ -135,7 +135,7 @@ final class ReadPersonTest extends PeopleOperationsTestCase
             ->assertStatus(200)->assertJsonPath('guardianOf', [['id' => $minor->public_id, 'name' => $minor->display_name]]);
         $this->callOperation('GET', '/api/v1/people/'.$minor->public_id, headers: $this->signedIn($minor))
             ->assertStatus(200)->assertJsonPath('guardians', [['id' => $guardian->public_id, 'name' => $guardian->display_name, 'email' => $this->emailOf($guardian), 'phone' => null]]);
-        $this->callOperation('GET', '/api/v1/people/'.$guardian->public_id, headers: $this->signedIn($minor))->assertStatus(404);
+        $this->callOperation('GET', '/api/v1/people/'.$guardian->public_id, headers: $this->signedIn($minor))->assertStatus(403);
         $secondGuardian = $this->person(45);
         $this->asSomeone(fn (): true|Refusal => $this->app->make(Guardianships::class)->add($secondGuardian, $minor));
         $this->assertSame([$guardian->public_id], $this->callOperation('GET', '/api/v1/people/'.$minor->public_id, headers: $this->signedIn($guardian))->json('guardians.*.id'), 'A guardian names no other guardian they share nothing with.');
@@ -156,20 +156,20 @@ final class ReadPersonTest extends PeopleOperationsTestCase
         $this->callOperation('GET', '/api/v1/people/'.$minor->public_id, headers: $this->signedIn($minor))->assertStatus(200)->assertJsonPath('guardians', []);
     }
 
-    public function test_another_person_s_record_is_not_found_exactly_as_one_that_does_not_exist(): void
+    public function test_another_person_s_record_is_refused_exactly_as_one_that_does_not_exist(): void
     {
         ['payer' => $payer, 'adult' => $adult, 'minor' => $minor] = $this->asSomeone(fn (): array => $this->fixture->household());
         ['guardian' => $guardian] = $this->asSomeone(fn (): array => $this->fixture->guardianAndMinor());
         $stranger = $this->person();
 
-        $missing = $this->callOperation('GET', '/api/v1/people/'.$this->unknownId(), headers: $this->signedIn($stranger))->assertStatus(404);
+        $missing = $this->callOperation('GET', '/api/v1/people/'.$this->unknownId(), headers: $this->signedIn($stranger))->assertStatus(403);
         $cases = [
             'a stranger' => [$stranger, $payer],
             'a young person of the household' => [$minor, $adult],
             'a guardian of another young person' => [$guardian, $minor],
         ];
         foreach ($cases as $case => [$caller, $subject]) {
-            $other = $this->callOperation('GET', '/api/v1/people/'.$subject->public_id, headers: $this->signedIn($caller))->assertStatus(404);
+            $other = $this->callOperation('GET', '/api/v1/people/'.$subject->public_id, headers: $this->signedIn($caller))->assertStatus(403);
             $this->assertSame($missing->json(), $other->json(), "For {$case}, another person's record answers as one that does not exist.");
         }
     }

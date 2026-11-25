@@ -61,7 +61,7 @@ final readonly class ShowJoiningAgreement
      * @param  string  $documentId  The agreement's document id.
      * @param  string  $versionNumber  The version's number.
      *
-     * @throws NotFoundHttpException When the purchase asks no such agreement, or the server has no such version.
+     * @throws NotFoundHttpException When the purchase asks no such agreement, or the server has no such version or refuses it.
      */
     public function __invoke(Request $request, string $purchaseId, string $documentId, string $versionNumber): Response|RedirectResponse
     {
@@ -79,7 +79,7 @@ final readonly class ShowJoiningAgreement
         }
         $version = $this->api->readDocumentVersion($documentId, $versionNumber);
         $refusal = $version instanceof Refusal ? $this->refusals->forPerson($version, 'readDocumentVersion') : null;
-        if ($refusal?->knownCode() === RefusalCode::NotFound) {
+        if (in_array($refusal?->knownCode(), [RefusalCode::NotFound, RefusalCode::PermissionMissing], true)) {
             throw new NotFoundHttpException;
         }
 

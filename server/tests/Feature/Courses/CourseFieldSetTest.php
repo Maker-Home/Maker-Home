@@ -95,8 +95,8 @@ final class CourseFieldSetTest extends CourseFieldsTestCase
         $this->setPhoto($student, $as)->assertStatus(403)->assertJsonPath('error.permission', Permission::MembersPrivatePhotoEdit->value);
         $this->setFields($student, $other, ['dateOfBirth' => '1990-04-05'], $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->setFields($student, $this->unknownId()->value, ['dateOfBirth' => '1990-04-05'], $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->setFields($stranger, $course, ['dateOfBirth' => '1990-04-05'], $as)->assertStatus(404);
-        $this->setPhoto($stranger, $as)->assertStatus(404);
+        $this->setFields($stranger, $course, ['dateOfBirth' => '1990-04-05'], $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->setPhoto($stranger, $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         // The caller is never their own student, so the step for records refuses their own before the operation is reached.
         $this->setFields($guide, $course, ['dateOfBirth' => '1990-04-05'], $as)->assertStatus(403)->assertJsonPath('error.permission', Permission::MembersCourseFieldEdit->value);
 

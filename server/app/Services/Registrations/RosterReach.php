@@ -14,10 +14,9 @@ use App\Enums\Catalogue\VisibilityClass;
 use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
-use App\Support\Api\AnswerWithheld;
+use App\Services\Permissions\RecordPermissions;
 use App\Support\Api\Caller;
 use App\Support\Api\ReachedPerson;
-use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 use Illuminate\Http\Request;
 
@@ -74,7 +73,7 @@ final readonly class RosterReach implements PersonReach
      * names they may see. A tablet's key never holds what lists the roster, so it is given a person only
      * one at a time, by a scan or a name typed. A
      * list asks it before its page is cut, so neither a count nor an empty page tells of a person left out;
-     * a mark or the photo asks it of its one registration and answers one left out as not found.
+     * a mark or the photo asks it of its one registration and refuses one left out at the records.
      *
      * @param  Caller  $caller  Who is calling.
      * @param  Event  $event  The event whose roster it is.
@@ -176,8 +175,9 @@ final readonly class RosterReach implements PersonReach
 
     /**
      * The refusal of a mark, or of the roster's photo, of a registration whose person the caller is not
-     * given, as {@see shown()} decides it: not found, exactly as an id that names nothing, the request
-     * marked so the refusal is counted as one is. Null where the caller is given them.
+     * given, as {@see shown()} decides it: the refusal at the records naming the key that shows a person's
+     * name to its holder for every person ({@see RecordPermissions::notPermitted()}), the request marked so the
+     * refusal is counted as one is. Null where the caller is given them.
      *
      * @param  Request  $request  The request, which names the caller.
      * @param  Event  $event  The event whose roster it is.
@@ -188,8 +188,7 @@ final readonly class RosterReach implements PersonReach
         if ($this->shown(Caller::of($request), $event, [$registration]) !== []) {
             return null;
         }
-        AnswerWithheld::mark($request);
 
-        return StandardRefusals::notFound();
+        return RecordPermissions::notPermitted($request, VisibilityClass::Name);
     }
 }

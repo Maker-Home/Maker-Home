@@ -12,13 +12,13 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * Nobody reads or changes another person's authenticator apps or recovery codes through the frontend
  * (docs/design.md SEC-10, PRM-15, R129): whatever the caller's relationship to the person the path names,
- * with every reauthentication given, each of the tag's operations is answered as not found, exactly as an id
- * that names nobody, and the other person's factors are as they were. One of another person's apps named
- * under the caller's own path is not found either.
+ * with every reauthentication given, each of the tag's operations is refused as not permitted, as an id that
+ * names nobody is, and the other person's factors are as they were. One of another person's apps named under
+ * the caller's own path is not found: the caller reaches the path's person, and the app is not theirs.
  */
 final class AnotherPersonTest extends FrontendAuthenticatorsTestCase
 {
-    public function test_each_operation_on_another_persons_factors_is_not_found_whatever_the_relationship(): void
+    public function test_each_operation_on_another_persons_factors_is_refused_whatever_the_relationship(): void
     {
         ['payer' => $payer, 'adult' => $adult, 'minor' => $minor] = $this->people->household();
         $stranger = $this->people->withSignIn();
@@ -47,7 +47,7 @@ final class AnotherPersonTest extends FrontendAuthenticatorsTestCase
             ];
 
             foreach ($answers as $operation => $answer) {
-                $this->assertNotFound($answer, "{$operation}, by {$relationship}");
+                $this->assertRefused($answer, "{$operation}, by {$relationship}");
             }
             $this->assertSame($apps, $this->appIdsOf($subject), $relationship);
             $this->assertSame($codes, $this->factors->unusedRecoveryCodes($subject), $relationship);
@@ -96,6 +96,18 @@ final class AnotherPersonTest extends FrontendAuthenticatorsTestCase
         $this->assertNotSame([], $apps);
 
         return $apps[0];
+    }
+
+    /**
+     * Assert an answer is refused as not permitted, in the one envelope.
+     *
+     * @param  TestResponse<Response>  $answer  The answer.
+     * @param  string  $case  Which call it was.
+     */
+    private function assertRefused(TestResponse $answer, string $case): void
+    {
+        $this->assertSame(403, $answer->getStatusCode(), $case);
+        $this->assertSame('permissionMissing', $answer->json('error.code'), $case);
     }
 
     /**

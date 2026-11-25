@@ -23,7 +23,7 @@ use Tests\ApiTestCase;
  * members by a nonmember, and past the open suggestions one person may have; listing one's own and every
  * one; changing the days and times, and an admin putting a suggestion under a course; withdrawing one's
  * own, and an admin closing one with a reason the person is told. Another person's id, and another
- * person's request, are answered as one that names nothing.
+ * person's request, are refused as one that names nothing.
  */
 final class ClassRequestOperationsTest extends ClassRequestsTestCase
 {
@@ -46,7 +46,7 @@ final class ClassRequestOperationsTest extends ClassRequestsTestCase
         $this->assertSame([['classRequestId' => $id, 'personId' => $person->public_id, 'courseId' => $course->id, 'suggestion' => false]], $this->hooksAbout(HookName::ClassRequestCreated, $id));
     }
 
-    public function test_another_persons_id_is_answered_as_one_that_names_nobody(): void
+    public function test_another_persons_id_is_refused_as_one_that_names_nobody(): void
     {
         $course = $this->course();
         [, $as] = $this->signedIn();
@@ -55,11 +55,11 @@ final class ClassRequestOperationsTest extends ClassRequestsTestCase
 
         $theirs = $this->ask($other, ['courseId' => $course->id], $as);
 
-        $theirs->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        $unknown->assertStatus(404);
+        $theirs->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $unknown->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->assertSame($unknown->json('error'), $theirs->json('error'));
         $this->assertSame(0, $this->stored(ClassRequest::class)->where('person_id', $other->id)->count());
-        $this->callOperation('GET', '/api/v1/people/'.$other->public_id.'/classRequests', headers: $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->callOperation('GET', '/api/v1/people/'.$other->public_id.'/classRequests', headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
     }
 
     public function test_a_field_not_declared_both_a_course_and_a_suggestion_neither_and_a_day_given_twice_are_refused(): void
@@ -188,8 +188,8 @@ final class ClassRequestOperationsTest extends ClassRequestsTestCase
         $changed = $this->callOperationFromRead('PATCH', '/api/v1/classRequests/'.$asked, ['weekdays' => ['sunday', 'friday'], 'timesOfDay' => []], $as)->assertStatus(200);
         $this->assertAnswersAsDeclared($changed);
         $changed->assertJsonPath('weekdays', ['friday', 'sunday'])->assertJsonPath('timesOfDay', []);
-        $this->callOperationFromRead('PATCH', '/api/v1/classRequests/'.$asked, ['weekdays' => ['monday']], $asOther)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        $this->callOperationFromRead('PATCH', '/api/v1/classRequests/'.$this->unknownId()->value, ['weekdays' => ['monday']], $as)->assertStatus(404);
+        $this->callOperationFromRead('PATCH', '/api/v1/classRequests/'.$asked, ['weekdays' => ['monday']], $asOther)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperationFromRead('PATCH', '/api/v1/classRequests/'.$this->unknownId()->value, ['weekdays' => ['monday']], $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperationFromRead('PATCH', '/api/v1/classRequests/'.$suggested, ['courseId' => $course->id], $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperationFromRead('PATCH', '/api/v1/classRequests/'.$asked, ['courseId' => $course->id], $asAdmin)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
         $this->callOperationFromRead('PATCH', '/api/v1/classRequests/'.$suggested, ['courseId' => $course->id], $asAdmin)->assertStatus(409)->assertJsonPath('error.code', 'alreadyRequested');

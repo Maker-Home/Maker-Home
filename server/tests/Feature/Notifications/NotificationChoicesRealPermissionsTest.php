@@ -66,7 +66,7 @@ final class NotificationChoicesRealPermissionsTest extends ApiTestCase
         return $response;
     }
 
-    public function test_a_member_changes_their_own_choice_and_reads_their_consent_and_another_members_are_not_found(): void
+    public function test_a_member_changes_their_own_choice_and_reads_their_consent_and_another_members_are_refused(): void
     {
         $key = 'test.realChoice'.ucfirst(strtr(bin2hex(random_bytes(6)), '0123456789', 'ghijklmnop'));
         $this->app->make(NotificationCatalogue::class)->declare(new NotificationEntry(
@@ -95,7 +95,7 @@ final class NotificationChoicesRealPermissionsTest extends ApiTestCase
         $changed->assertStatus(200)->assertJsonPath('chosenChannels', ['chatDirectMessage']);
         $this->assertSame(['chatDirectMessage'], array_column((array) $listed->assertStatus(200)->json('items'), 'chosenChannels', 'notificationKey')[$key]);
         $consent->assertStatus(200)->assertJsonPath('consented', false);
-        $notTheirs->assertStatus(404);
-        $notTheirsConsent->assertStatus(404);
+        $notTheirs->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $notTheirsConsent->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
     }
 }

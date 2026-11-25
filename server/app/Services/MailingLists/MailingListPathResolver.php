@@ -36,4 +36,13 @@ final readonly class MailingListPathResolver implements PathRecordResolver
 
         return $list === null || ! $person instanceof Person ? $list : new PersonMailingList($person, $list);
     }
+
+    /**
+     * None: it reads the record before it only to join its own to it, so its id is judged as a first record.
+     */
+    #[\Override]
+    public function partOf(): ?string
+    {
+        return null;
+    }
 }

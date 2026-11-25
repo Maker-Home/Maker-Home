@@ -40,7 +40,7 @@ final class CourseFieldReadTest extends CourseFieldsTestCase
         }
     }
 
-    public function test_a_field_not_listed_is_not_given_a_non_student_is_not_found_and_an_admins_read_is_unchanged(): void
+    public function test_a_field_not_listed_is_not_given_a_non_student_is_refused_and_an_admins_read_is_unchanged(): void
     {
         [, , $guide, $student] = $this->guided([self::item(InstructorEditableField::EmergencyContact)]);
         $stranger = $this->member(null);
@@ -49,7 +49,7 @@ final class CourseFieldReadTest extends CourseFieldsTestCase
         $read = (array) $this->readPerson($student, $as)->assertStatus(200)->json();
         $this->assertArrayHasKey('emergencyContact', $read, 'The listed field is given.');
         $this->assertArrayNotHasKey('dateOfBirth', $read, 'The course does not list it.');
-        $this->readPerson($stranger, $as)->assertStatus(404);
+        $this->readPerson($stranger, $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
 
         [, $admin] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersDateOfBirthView]);
         $whole = (array) $this->readPerson($student, $admin)->assertStatus(200)->json();

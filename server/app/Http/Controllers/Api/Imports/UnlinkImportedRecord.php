@@ -22,7 +22,7 @@ use App\Support\Refusal;
  * names it as theirs still, until a run gives it another payer and takes them out. A chat account the
  * import tied to them from those records is untied; one tied by hand stays theirs. The memberships no
  * record of the source leads to now stay as they are and are answered, for an admin to settle. A person
- * the caller may not reach, or one no record of the source leads to, is answered as not found. While the
+ * the caller may not reach is refused; one no record of the source leads to is answered as not found. While the
  * server's upgrade has not yet let a link end or follow its person, it is refused as unavailable.
  */
 final readonly class UnlinkImportedRecord

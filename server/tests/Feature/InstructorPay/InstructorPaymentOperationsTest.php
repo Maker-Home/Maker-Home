@@ -201,10 +201,10 @@ final class InstructorPaymentOperationsTest extends InstructorPaymentsTestCase
         $this->assertSame([$own], array_column((array) $listed->json('items'), 'id'));
         $this->assertStringContainsString('no-store', (string) $listed->headers->get('Cache-Control'));
         $this->callOperation('GET', '/api/v1/instructorPayments/'.$own, headers: $self)->assertStatus(200)->assertJsonPath('instructor.id', $teacher->public_id);
-        $this->callOperation('GET', '/api/v1/people/'.$other->public_id.'/instructorPayments', headers: $self)->assertStatus(404);
-        $this->callOperation('GET', '/api/v1/people/'.$this->unknownId()->value.'/instructorPayments', headers: $self)->assertStatus(404);
-        $this->callOperation('GET', '/api/v1/instructorPayments/'.$another, headers: $self)->assertStatus(404);
-        $this->callOperation('GET', '/api/v1/instructorPayments/'.$this->unknownId()->value, headers: $self)->assertStatus(404);
+        $this->callOperation('GET', '/api/v1/people/'.$other->public_id.'/instructorPayments', headers: $self)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperation('GET', '/api/v1/people/'.$this->unknownId()->value.'/instructorPayments', headers: $self)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperation('GET', '/api/v1/instructorPayments/'.$another, headers: $self)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperation('GET', '/api/v1/instructorPayments/'.$this->unknownId()->value, headers: $self)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         [, $token] = $this->signedInWithPersonalToken(person: $teacher);
         $this->callOperation('GET', '/api/v1/people/'.$teacher->public_id.'/instructorPayments', headers: $token)->assertStatus(200)->assertJsonCount(1, 'items');
     }
@@ -219,8 +219,8 @@ final class InstructorPaymentOperationsTest extends InstructorPaymentsTestCase
 
         $this->callOperation('GET', '/api/v1/instructorPayments', headers: $member)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('GET', '/api/v1/instructorPaymentsDue', headers: $member)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('GET', '/api/v1/instructorPayments/'.$paymentId, headers: $member)->assertStatus(404);
-        $this->callOperation('GET', '/api/v1/people/'.$teacher->public_id.'/instructorPayments', headers: $member)->assertStatus(404);
+        $this->callOperation('GET', '/api/v1/instructorPayments/'.$paymentId, headers: $member)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperation('GET', '/api/v1/people/'.$teacher->public_id.'/instructorPayments', headers: $member)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
     }
 
     public function test_a_page_of_payments_and_what_is_owed_are_read_in_as_many_statements_however_many(): void

@@ -25,7 +25,7 @@ use App\Support\SignIn\SignInSettings;
  * proven, for a set time after it and a shorter time idle, and for a personal token while its person has a
  * second factor set up, with no timer, read at each call. Where only a role would give the
  * permission and its powers are not live, the answer is that the second factor is needed, on an
- * operation and on a record alike; what a person may do as a member is untouched.
+ * operation, on a record and on an id of nobody alike; what a person may do as a member is untouched.
  */
 final class RolePowersTest extends SecondFactorTestCase
 {
@@ -43,7 +43,8 @@ final class RolePowersTest extends SecondFactorTestCase
         $list->assertStatus(403)->assertJsonPath('error.code', 'secondFactorNeeded');
         $record->assertStatus(403)->assertJsonPath('error.code', 'secondFactorNeeded');
         $own->assertStatus(200)->assertJsonPath('id', $admin->public_id);
-        $this->callOperation('GET', '/api/v1/people/'.$this->ids->next()->value, headers: $signedIn['headers'])->assertStatus(404);
+        $nobody = $this->callOperation('GET', '/api/v1/people/'.$this->ids->next()->value, headers: $signedIn['headers'])->assertStatus(403)->assertJsonPath('error.code', 'secondFactorNeeded');
+        $this->assertSame($record->json('error'), $nobody->json('error'), 'A record and an id of nobody are answered alike.');
 
         $this->callers->proveSecondFactor($signedIn['session']);
 
@@ -58,7 +59,7 @@ final class RolePowersTest extends SecondFactorTestCase
         $signedIn = $this->callers->signedIn($member, secondFactor: false);
 
         $this->callOperation('GET', '/api/v1/people', headers: $signedIn['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('GET', '/api/v1/people/'.$other->public_id, headers: $signedIn['headers'])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->callOperation('GET', '/api/v1/people/'.$other->public_id, headers: $signedIn['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('GET', '/api/v1/people/'.$member->public_id, headers: $signedIn['headers'])->assertStatus(200);
         $this->callOperation('GET', '/api/v1/tokens/current', headers: $signedIn['headers'])->assertStatus(200);
     }

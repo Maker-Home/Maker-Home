@@ -91,7 +91,7 @@ final class PersonalTokenChoiceTest extends RegistrationsTestCase
         $this->assertSame(['everything'], json_decode((string) DB::table('sign_in_sessions')->where('public_id', $made->json('personalToken.id'))->value('scopes'), true));
     }
 
-    public function test_a_roles_operation_needs_the_admin_work_and_without_it_another_persons_record_is_not_found(): void
+    public function test_a_roles_operation_needs_the_admin_work_and_without_it_another_persons_record_is_refused_as_nobody(): void
     {
         $admin = $this->admin([Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $other = $this->people->withSignIn();
@@ -102,8 +102,8 @@ final class PersonalTokenChoiceTest extends RegistrationsTestCase
         $this->callOperation('GET', '/api/v1/people', headers: $area)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes')
             ->assertJsonPath('error.message', 'This token was not given your admin work. Make a new token that includes it.')
             ->assertJsonPath('error.devMessage', "The token's scopes do not include rolePowers, which this operation needs beside membersRead (API-24).");
-        $unknown = $this->callOperation('GET', '/api/v1/people/'.$this->unknownId()->value, headers: $area)->assertStatus(404);
-        $this->assertSame($unknown->getContent(), $this->callOperation('GET', '/api/v1/people/'.$other->public_id, headers: $area)->assertStatus(404)->getContent(), 'Another person reached only by a role is answered as nobody.');
+        $unknown = $this->callOperation('GET', '/api/v1/people/'.$this->unknownId()->value, headers: $area)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->assertSame($unknown->getContent(), $this->callOperation('GET', '/api/v1/people/'.$other->public_id, headers: $area)->assertStatus(403)->getContent(), 'Another person reached only by a role is answered as nobody.');
         $this->callOperation('GET', '/api/v1/people/'.$admin->public_id, headers: $area)->assertStatus(200);
         $this->callOperation('GET', '/api/v1/tokens/current', headers: $area)->assertStatus(200)->assertJsonPath('permissionsHeld', [])->assertJsonPath('scopes', ['membersRead']);
 
@@ -228,8 +228,8 @@ final class PersonalTokenChoiceTest extends RegistrationsTestCase
         $theirs = array_column((array) $this->callOperation('GET', '/api/v1/people/'.$admin->public_id.'/personalTokenScopes', headers: $asAdmin)->assertStatus(200)->json('items'), 'usable', 'scope');
         $this->assertTrue($theirs['certificationsChange'] && $theirs['rolePowers']);
 
-        $unknown = $this->callOperation('GET', '/api/v1/people/'.$this->unknownId()->value.'/personalTokenScopes', headers: $browser)->assertStatus(404);
-        $this->assertSame($unknown->getContent(), $this->callOperation('GET', '/api/v1/people/'.$admin->public_id.'/personalTokenScopes', headers: $browser)->assertStatus(404)->getContent());
+        $unknown = $this->callOperation('GET', '/api/v1/people/'.$this->unknownId()->value.'/personalTokenScopes', headers: $browser)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->assertSame($unknown->getContent(), $this->callOperation('GET', '/api/v1/people/'.$admin->public_id.'/personalTokenScopes', headers: $browser)->assertStatus(403)->getContent());
     }
 
     public function test_a_token_whose_record_keeps_no_choice_is_everything_and_the_tokens_own_copy_altered_or_stale_loses_to_the_record(): void

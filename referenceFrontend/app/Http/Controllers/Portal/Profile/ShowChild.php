@@ -27,8 +27,8 @@ use Illuminate\Http\Response;
  * `GET /portal/profile/children/{personId}`: a child's contact details and emergency contact, which their
  * guardian keeps up to date from the guardian's own sign-in (docs/design.md W-87, PRM-15, `readPerson`).
  * The page is offered only for a person the guardian's own record names among their children: anyone
- * else, a household adult the API would let the person read among them, is answered as not found, and the
- * API is not asked (SEC-10). Edit their details opens in the modal, and saving redraws the page's head,
+ * else, a household adult the API would let the person read among them, is refused as the API refuses a
+ * person not reached, and the API is not asked (SEC-10). Edit their details opens in the modal, and saving redraws the page's head,
  * which names the child, and the two cards of details in place ({@see self::DETAILS}).
  *
  * Agreements (AGR-8, `listPersonAgreements`): each agreement the child stands in, with who has signed its

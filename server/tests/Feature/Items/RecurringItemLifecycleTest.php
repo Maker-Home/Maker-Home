@@ -95,7 +95,7 @@ final class RecurringItemLifecycleTest extends RecurringItemsTestCase
         $this->callOperation('GET', '/api/v1/itemUnits/'.$this->unknownId()->value, headers: $viewer)->assertStatus(404);
     }
 
-    public function test_another_person_s_holdings_are_not_found_and_a_member_reads_their_own_with_a_personal_token(): void
+    public function test_another_person_s_holdings_are_refused_and_a_member_reads_their_own_with_a_personal_token(): void
     {
         $member = $this->member();
         $item = $this->items->item(numbered: false);
@@ -104,10 +104,10 @@ final class RecurringItemLifecycleTest extends RecurringItemsTestCase
         [, $personal] = $this->signedInWithPersonalToken(person: $member);
         $entries = $this->auditEntries();
 
-        $notFound = $this->callOperation('GET', '/api/v1/recurringItems/'.$holding->public_id, headers: $other)->assertStatus(404);
-        $this->assertSame($notFound->getContent(), $this->callOperation('GET', '/api/v1/recurringItems/'.$this->unknownId()->value, headers: $other)->assertStatus(404)->getContent());
-        $this->callOperation('GET', '/api/v1/people/'.$member->public_id.'/recurringItems', headers: $other)->assertStatus(404);
-        $this->callOperationFromRead('POST', '/api/v1/recurringItems/'.$holding->public_id.'/end', null, $other)->assertStatus(404);
+        $refused = $this->callOperation('GET', '/api/v1/recurringItems/'.$holding->public_id, headers: $other)->assertStatus(403);
+        $this->assertSame($refused->getContent(), $this->callOperation('GET', '/api/v1/recurringItems/'.$this->unknownId()->value, headers: $other)->assertStatus(403)->getContent());
+        $this->callOperation('GET', '/api/v1/people/'.$member->public_id.'/recurringItems', headers: $other)->assertStatus(403);
+        $this->callOperationFromRead('POST', '/api/v1/recurringItems/'.$holding->public_id.'/end', null, $other)->assertStatus(403);
         $this->assertNull($this->stored(RecurringItem::class)->whereKey($holding->id)->value('ending_asked_at'));
 
         $this->callOperation('GET', '/api/v1/recurringItems/'.$holding->public_id, headers: $personal)->assertStatus(200)->assertJsonPath('holder.id', $member->public_id);

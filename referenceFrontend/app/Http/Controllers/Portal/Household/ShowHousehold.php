@@ -25,9 +25,9 @@ use Illuminate\Http\Response;
  * people on it. The payer's account is then asked for (`readAccount`). Where the API answers it, the caller
  * is an adult on the account, the payer or another: the page adds the household's standing and last paid
  * day, from the household's membership that the person's own record carries, what is owed and the next
- * charge, and each name leads to that person's page ({@see ShowHouseholdPerson}). Where the API answers
- * that there is no such account for this caller, as it does a person under 18 or one with no date of birth
- * on record, the page shows the three facts and the names alone: it decides nothing the API did not. Any
+ * charge, and each name leads to that person's page ({@see ShowHouseholdPerson}). Where the API refuses
+ * the account at the records, or answers that there is none, as it does a person under 18 or one with no
+ * date of birth on record, the page shows the three facts and the names alone: it decides nothing the API did not. Any
  * other refusal is shown where the account's facts would stand. A person on no family account is told so.
  */
 final readonly class ShowHousehold
@@ -66,7 +66,7 @@ final readonly class ShowHousehold
         return new Response($this->views->make('portal.household.show', [
             'household' => $household,
             'account' => $adult ? $account : null,
-            'accountRefused' => $account instanceof Refusal && $account->error->code !== RefusalCode::NotFound->value ? $this->refusals->forPerson($account, 'readAccount') : null,
+            'accountRefused' => $account instanceof Refusal && ! in_array($account->error->code, [RefusalCode::NotFound->value, RefusalCode::PermissionMissing->value], true) ? $this->refusals->forPerson($account, 'readAccount') : null,
             'membership' => $adult ? self::membershipOf($record, $household) : null,
         ])->render());
     }

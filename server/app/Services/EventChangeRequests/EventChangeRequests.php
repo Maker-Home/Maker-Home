@@ -7,6 +7,7 @@ namespace App\Services\EventChangeRequests;
 use App\Contracts\EventGround\AreaBook;
 use App\Contracts\Events\Teaching;
 use App\Contracts\RateLimits\MadeLimit;
+use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\EventChangeRequests\EventChangeRequestState;
@@ -101,8 +102,9 @@ final readonly class EventChangeRequests
      * @param  Person  $by  Who asks.
      * @param  EventChangeRequestAsk  $ask  What they ask, and why.
      * @param  ?\Closure(): bool  $readsEveryEvent  Whether the person may read every event, asked only of a double booking with an event they may not otherwise read, whose title is then named; null to name every event.
-     * @return EventChangeRequest|Refusal|RefusalResponse A refusal: `notFound` for a person who no longer
-     *                                                    teaches it, as the permission step answers one;
+     * @return EventChangeRequest|Refusal|RefusalResponse A refusal: `permissionMissing` at the records for a
+     *                                                    person who no longer teaches it, as the permission
+     *                                                    step answers one, which the operation marks;
      *                                                    `changeRequestPending`, carrying the request
      *                                                    waiting, while somebody is signed up; `eventCanceled`;
      *                                                    `eventEnded` for a class that is over; `malformed` for
@@ -123,7 +125,7 @@ final readonly class EventChangeRequests
                 $locked = Event::query()->whereKey($event->id)->lockForUpdate()->firstOrFail();
                 // Asked again under the lock, so a person taken off the class meanwhile asks nothing.
                 if (! $this->teaching->teachesEvent($by->id, $locked->id)) {
-                    return StandardRefusals::notFound();
+                    return StandardRefusals::recordRefused(Permission::EventsEventChangeRequestMineCreate);
                 }
                 // Asked under the lock that signing up takes, so nobody signs up between this and the change.
                 $atOnce = ! $this->signUps->any($locked->id);
@@ -236,13 +238,14 @@ final readonly class EventChangeRequests
      *
      * @param  EventChangeRequest  $request  The request.
      * @param  Person  $by  Who withdraws it.
-     * @return EventChangeRequest|Refusal A refusal: `notFound` for a request someone else asked, exactly
-     *                                    as one that is not there; `changeRequestDecided`.
+     * @return EventChangeRequest|Refusal A refusal: `changeRequestDecided`.
+     *
+     * @throws \LogicException For a person who did not ask it, whom the operation refuses first.
      */
     public function withdraw(EventChangeRequest $request, Person $by): EventChangeRequest|Refusal
     {
         if ($request->requested_by_person_id !== $by->id) {
-            return StandardRefusals::notFound();
+            throw new \LogicException('Only the person who asked a request withdraws it: the operation refuses anyone else first.');
         }
 
         return $this->connections->connection()->transaction(function () use ($request, $by): EventChangeRequest|Refusal {

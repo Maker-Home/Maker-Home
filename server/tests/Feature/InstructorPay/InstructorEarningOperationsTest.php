@@ -48,11 +48,11 @@ final class InstructorEarningOperationsTest extends EarningsTestCase
         $own = $this->callOperation('GET', '/api/v1/people/'.$first->public_id.'/instructorEarnings', headers: $mine)->assertStatus(200);
         $this->assertSame([$first->public_id], array_column(array_column((array) $own->json('items'), 'instructor'), 'id'));
         $this->assertStringContainsString('no-store', (string) $own->headers->get('Cache-Control'));
-        $this->callOperation('GET', '/api/v1/people/'.$second->public_id.'/instructorEarnings', headers: $mine)->assertStatus(404);
-        $this->callOperation('GET', '/api/v1/people/'.$this->unknownId()->value.'/instructorEarnings', headers: $mine)->assertStatus(404);
+        $this->callOperation('GET', '/api/v1/people/'.$second->public_id.'/instructorEarnings', headers: $mine)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperation('GET', '/api/v1/people/'.$this->unknownId()->value.'/instructorEarnings', headers: $mine)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('GET', '/api/v1/instructorEarnings?eventId='.$event->public_id, headers: $mine)->assertStatus(403);
         [, $member] = $this->signedIn(person: $this->member(null));
-        $this->callOperation('GET', '/api/v1/people/'.$first->public_id.'/instructorEarnings', headers: $member)->assertStatus(404);
+        $this->callOperation('GET', '/api/v1/people/'.$first->public_id.'/instructorEarnings', headers: $member)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         [, $token] = $this->signedInWithPersonalToken(person: $first);
         $this->callOperation('GET', '/api/v1/people/'.$first->public_id.'/instructorEarnings', headers: $token)->assertStatus(200)->assertJsonCount(1, 'items');
         $this->callOperation('GET', '/api/v1/instructorEarnings', headers: $token)->assertStatus(403);

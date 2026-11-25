@@ -40,4 +40,13 @@ final readonly class NotificationPathResolver implements PathRecordResolver
 
         return $entry->audience->isPersonal() ? new PersonNotification($person, $entry) : null;
     }
+
+    /**
+     * None: it reads the record before it only to join its own to it, so its id is judged as a first record.
+     */
+    #[\Override]
+    public function partOf(): ?string
+    {
+        return null;
+    }
 }

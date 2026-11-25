@@ -10,6 +10,7 @@ use App\Models\Memberships\Membership;
 use App\Services\BillingSwitch\BillerSwitches;
 use App\Services\BillingSwitch\BillerSwitchList;
 use App\Services\IntegrationKeys\ActedByCaller;
+use App\Services\Permissions\RecordPermissions;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
@@ -46,8 +47,9 @@ final readonly class SwitchMembershipBiller
      *
      * @param  SwitchMembershipBillerRequest  $request  Who bills it from today, and why.
      * @param  Membership  $membershipId  The membership the path named.
-     * @return BillerSwitch|Refusal A refusal: `notFound` for a membership whose payer or holder the caller
-     *                              may not see, as for one that does not exist; `unavailable` while a billing
+     * @return BillerSwitch|Refusal A refusal: `permissionMissing` naming the permission that shows the first
+     *                              class the caller may not see of its payer's name and money or its
+     *                              holder's name; `notFound` for a membership gone meanwhile; `unavailable` while a billing
      *                              run of the payer holds it; `sourceRecordStale`, `runInProgress`,
      *                              `sourceStillRenews`, `noSavedMethod` or `malformed` naming `membership`
      *                              to this system; `malformed` naming `reason` or `membership`,
@@ -59,8 +61,9 @@ final readonly class SwitchMembershipBiller
         if ($this->actors->of($caller) === null) {
             return StandardRefusals::noCredential();
         }
-        if (! $this->list->showsMembership($caller, $membershipId)) {
-            return StandardRefusals::notFound();
+        $hidden = $this->list->hiddenOfMembership($caller, $membershipId);
+        if ($hidden !== null) {
+            return RecordPermissions::notPermitted($request, $hidden);
         }
         $switched = $this->switches->set($membershipId, $request->billedBy(), $request->reason());
         if ($switched instanceof Refusal) {

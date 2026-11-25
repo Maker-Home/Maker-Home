@@ -23,7 +23,7 @@ use App\Support\Refusal;
  * define one where it is yet to be made. A person added is active for the course at once. A person on
  * the list already is answered as they stand, active or not, and nothing changes. The person is named in the
  * body and asked as a record of the path is, and given only to a caller who may see their name: any other is
- * answered not found, as an id that names nobody (R129). A retired course takes no new instructor. It asks a recent reauthentication, as any
+ * refused exactly as an id that names nobody is refused them (SEC-10, R129). A retired course takes no new instructor. It asks a recent reauthentication, as any
  * grant does.
  */
 final readonly class AddCourseInstructor
@@ -43,7 +43,9 @@ final readonly class AddCourseInstructor
      * @param  AddCourseInstructorRequest  $request  The person.
      * @param  Course|CourseForAudience  $courseId  The course the path names.
      * @return CourseInstructor|Refusal The person as the list answers them, or a refusal with code
-     *                                  `notFound` for a person the caller may not reach,
+     *                                  `permissionMissing` for a person the caller may not reach, and for an
+     *                                  id of no person to a caller who may not reach every person, `notFound`
+     *                                  for an id of no person to one who may,
      *                                  `permissionMissing` for a caller who may not grant the certification or
      *                                  define it, `notGrantedByHand`, `renewalMethodNotAllowed`, `ownRecord`
      *                                  or `permissionNotHeld` for a certification that carries permissions

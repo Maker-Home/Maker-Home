@@ -41,13 +41,13 @@ final class MakeRecoveryCodesTest extends FrontendAuthenticatorsTestCase
         $this->assertSame(0, (new RecoveryCode)->newQuery()->where('person_id', $as['person']->id)->count());
     }
 
-    public function test_another_persons_set_is_not_found_a_body_is_refused_and_a_reauthentication_is_asked(): void
+    public function test_another_persons_set_is_refused_a_body_is_refused_and_a_reauthentication_is_asked(): void
     {
         $as = $this->signedIn();
         $theirs = $this->signedIn();
         $their = $this->factors->newRecoveryCodes($theirs['person']);
 
-        $this->as('POST', $this->of($theirs['person'], 'recoveryCodeSets'), $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->as('POST', $this->of($theirs['person'], 'recoveryCodeSets'), $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->as('POST', $this->of($as['person'], 'recoveryCodeSets'), $as, ['count' => 5])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['count']]]);
         $this->reauthentications->given = false;
         $this->as('POST', $this->of($as['person'], 'recoveryCodeSets'), $as)->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');

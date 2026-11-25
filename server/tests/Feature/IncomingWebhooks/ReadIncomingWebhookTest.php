@@ -40,7 +40,7 @@ final class ReadIncomingWebhookTest extends IncomingWebhooksTestCase
         $notTheirs = $this->callOperation('GET', '/api/v1/incomingWebhooks/'.$id->value, headers: $other);
         $missing = $this->callOperation('GET', '/api/v1/incomingWebhooks/'.$this->ids->next()->value, headers: $other);
 
-        $notTheirs->assertStatus(404);
+        $notTheirs->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->assertSame($missing->getContent(), $notTheirs->getContent());
         $this->callOperation('GET', '/api/v1/incomingWebhooks/'.$id->value.'?raw=1', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['raw']]]);
     }

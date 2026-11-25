@@ -3,7 +3,7 @@
     an adult on the account ($account is the payer's account, null where the API did not answer it), its
     standing, last paid day, what is owed and the next charge; then the people on it, each name a link to
     that person's page for an adult and plain words otherwise. A refusal of the account other than "not
-    found" is shown under the facts ($accountRefused). A person on no family account is told so.
+    found" or one at the records is shown under the facts ($accountRefused). A person on no family account is told so.
 --}}
 @use('App\Http\Controllers\Portal\Household\ShowHousehold')
 @use('App\Support\Admin\MembershipWords')

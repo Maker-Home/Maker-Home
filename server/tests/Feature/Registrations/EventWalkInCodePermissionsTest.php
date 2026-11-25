@@ -56,8 +56,8 @@ final class EventWalkInCodePermissionsTest extends EventWalkInCodesTestCase
         $lapsed = $this->callers->signedIn($teacher, secondFactor: false)['headers'];
         $before = $this->stored(EventWalkInCode::class)->count();
 
-        $this->answered($this->press($event, $asOther), 404, 'an instructor of another class')->assertJsonPath('error.code', 'notFound');
-        $this->answered($this->press($event, $admin), 404, 'an admin with a role alone')->assertJsonPath('error.code', 'notFound');
+        $this->answered($this->press($event, $asOther), 403, 'an instructor of another class')->assertJsonPath('error.code', 'permissionMissing');
+        $this->answered($this->press($event, $admin), 403, 'an admin with a role alone')->assertJsonPath('error.code', 'permissionMissing');
         $this->answered($this->press($event, $lapsed), 403, 'no live second factor')->assertJsonPath('error.code', 'secondFactorNeeded');
         $this->assertStringContainsString('add a walk-in to an event you teach', (string) $this->press($event, $lapsed)->json('error.message'));
         $key = new Caller(CredentialType::IntegrationKey, integrationKeyId: $this->unknownId());
@@ -75,8 +75,8 @@ final class EventWalkInCodePermissionsTest extends EventWalkInCodesTestCase
 
         $this->assertTrue($this->app->make(EventInstructors::class)->set($event, [$other]));
 
-        $this->answered($this->press($event, $as), 404, 'taken off the class')->assertJsonPath('error.code', 'notFound');
-        $this->answered($this->listed($event, $as), 404, 'taken off, listing');
+        $this->answered($this->press($event, $as), 403, 'taken off the class')->assertJsonPath('error.code', 'permissionMissing');
+        $this->answered($this->listed($event, $as), 403, 'taken off, listing')->assertJsonPath('error.code', 'permissionMissing');
         $this->assertSame(1, $this->stored(EventWalkInCode::class)->where('event_id', $event->id)->count());
     }
 
@@ -96,7 +96,7 @@ final class EventWalkInCodePermissionsTest extends EventWalkInCodesTestCase
         foreach ($cases as $what => $make) {
             [$event, $teacher] = $this->taughtClass();
             $make($event->id);
-            $this->answered($this->press($event, $this->signedIn(person: $teacher)[1]), 404, $what);
+            $this->answered($this->press($event, $this->signedIn(person: $teacher)[1]), 403, $what)->assertJsonPath('error.code', 'permissionMissing');
             $this->assertSame(0, $this->stored(EventWalkInCode::class)->where('event_id', $event->id)->count(), $what);
         }
 
@@ -116,7 +116,7 @@ final class EventWalkInCodePermissionsTest extends EventWalkInCodesTestCase
 
         $this->answered($this->press($event, $as), 409, 'submitted while the meeting runs')->assertJsonPath('error.code', 'attendanceSubmitted');
         $this->travelTo($meeting->ends_at->addMinute());
-        $this->answered($this->press($event, $this->signedIn(person: $teacher)[1]), 404, 'submitted and over');
+        $this->answered($this->press($event, $this->signedIn(person: $teacher)[1]), 403, 'submitted and over')->assertJsonPath('error.code', 'permissionMissing');
         $this->assertSame(0, $this->stored(EventWalkInCode::class)->where('event_id', $event->id)->count());
         $this->travelBack();
     }

@@ -40,7 +40,7 @@ use Tests\Support\IntegrationKeys\KeysAlone;
  * An event's one picture through the operations (docs/design.md EVT-38, EVT-2, EVT-15, SEC-17): set in
  * place of the one it had, each time under a new id, the earlier one's file and record gone; removed; read
  * back byte for byte by exactly those who read the event whole, and by the admins who read every event;
- * an old id not found as one that never was; given on every answer of the event but the short one and a
+ * an old id not found as one that never was, and a draft's or a private event's not found alike, whether or not it is there; given on every answer of the event but the short one and a
  * walk-in code's; set no more once the event is canceled, though still removed; a change of a published event's picture announced as a change that
  * tells nobody registered; and copied to each repeat and to an event started from another. Until the
  * migration that adds its table has run, events are answered, made and repeated with none. Who may see or
@@ -105,7 +105,7 @@ final class EventPictureTest extends EventsTestCase
         $this->read($open, $membersId)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
     }
 
-    public function test_a_draft_a_private_event_a_replaced_picture_and_a_removed_one_are_not_found_alike(): void
+    public function test_a_draft_a_private_event_a_replaced_picture_and_a_removed_one_are_all_not_found_alike(): void
     {
         $this->freezeTime();
         $draft = $this->event('Draft night', publish: false);
@@ -124,10 +124,10 @@ final class EventPictureTest extends EventsTestCase
         foreach ([[$draft, $draftId], [$private, $privateId], [$open, $replaced], [$gone, $removed]] as [$event, $id]) {
             foreach ([[], $member] as $headers) {
                 $answer = $this->read($event, $id, $headers)->assertStatus(404);
-                $answers[] = $answer->json();
+                $answers[] = array_diff_key((array) $answer->json('error'), ['requestId' => true]);
             }
         }
-        $this->assertCount(1, array_unique(array_map(static fn (mixed $answer): string => (string) json_encode($answer), $answers)), 'Every case is answered the same.');
+        $this->assertCount(1, array_unique(array_map(static fn (array $answer): string => (string) json_encode($answer), $answers)), 'Every case is answered not found, the same.');
         $this->read($open, $now)->assertStatus(200);
         $this->read($open, $this->unknownId()->value)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
     }
@@ -162,7 +162,9 @@ final class EventPictureTest extends EventsTestCase
             $this->callOperation('GET', '/api/v1/events/'.$draft->public_id, headers: $headers)->assertStatus(200)->assertJsonPath('picture.id', $id);
             $this->assertSame(self::png(2, 2), $this->read($draft, $id, $headers)->assertStatus(200)->streamedContent(), $who);
         }
-        $this->assertSame($this->read($draft, $this->unknownId()->value, $member)->json(), $this->read($draft, $id, $member)->assertStatus(404)->json(), 'A member is refused in the same words as a picture that is not there.');
+        $none = $this->read($draft, $this->unknownId()->value, $member)->assertStatus(404);
+        $refused = $this->read($draft, $id, $member)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->assertSame(array_diff_key((array) $none->json('error'), ['requestId' => true]), array_diff_key((array) $refused->json('error'), ['requestId' => true]), 'A member is answered in the same words as for a picture that is not there.');
     }
 
     public function test_both_writes_need_the_permission_to_change_the_events_text_and_change_nothing_without_it(): void
@@ -174,9 +176,9 @@ final class EventPictureTest extends EventsTestCase
         $unable = KeysAlone::make($this->app, $this->people, [Permission::EventsEventView, Permission::EventsEventPublisherView]);
         [, $token] = $this->signedInWithPersonalToken([Permission::EventsEventView, Permission::EventsEventPublisherView]);
 
-        // A person who neither teaches the event nor holds the permission is answered as for an event that
-        // does not exist, since teaching it would give it; a key, which teaches nothing, is told it is missing.
-        foreach (['a reader' => [$reader, 404, 'notFound'], 'a key' => [KeysAlone::headers($unable), 403, 'permissionMissing'], 'a personal token' => [$token, 404, 'notFound']] as $who => [$headers, $status, $code]) {
+        // A person who neither teaches the event nor holds the permission, a key and a personal token are
+        // each refused naming the permission.
+        foreach (['a reader' => [$reader, 403, 'permissionMissing'], 'a key' => [KeysAlone::headers($unable), 403, 'permissionMissing'], 'a personal token' => [$token, 403, 'permissionMissing']] as $who => [$headers, $status, $code]) {
             $this->assertSame([$status, $code], [$this->set($event, self::png(5, 5), $headers)->getStatusCode(), $this->set($event, self::png(5, 5), $headers)->json('error.code')], $who);
             $this->assertSame([$status, $code], [$this->remove($event, $headers)->getStatusCode(), $this->remove($event, $headers)->json('error.code')], $who);
         }

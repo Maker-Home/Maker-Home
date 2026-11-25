@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
+use App\Support\Api\AnswerWithheld;
 use App\Support\Api\FileBodyRequest;
 use App\Support\Api\FormBodyRequest;
 use App\Support\Api\RefusalResponse;
@@ -121,6 +122,8 @@ final readonly class CheckInput
         }
         // A form request bound by an earlier call in the same application would carry that call's input.
         $this->container->forgetInstance($formRequest);
+        // The form request copies the request's attributes: it must hold the request's own mark of a withheld answer.
+        AnswerWithheld::begin($request);
         // A file's body stays the stream PHP gives: Laravel's own copy of a request would read it whole into a string.
         $made = is_a($formRequest, FileBodyRequest::class, true) ? $formRequest::taken($request, $this->container) : $this->container->make($formRequest);
         $this->container->instance($formRequest, $made);

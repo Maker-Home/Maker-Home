@@ -267,7 +267,7 @@ final readonly class PermissionFacts
         'system.integrationKey.view' => 'Read the API keys and the health of each.',
         'system.jobQueueItem.retry' => 'Try a failed item of the job queue again.',
         'system.logEntry.view' => 'Search the logs.',
-        'system.plugin.view' => 'Open the list of plugins and a plugin\'s page. It shows nothing by itself: each section of the page needs its own permission as well, and a plugin of which the person may see no section is not found.',
+        'system.plugin.view' => 'Open the list of plugins and a plugin\'s page. It shows nothing by itself: each section of the page needs its own permission as well, and a plugin of which the person may see no section is refused.',
         'system.pluginSetting.edit' => 'Change a plugin\'s keys and settings.',
         'system.role.view' => 'Read the roles, who has each, and what a person may do and which role gives it.',
         'system.search.mine.view' => 'Search across the system for what one may read. It gives no record by itself: each type is searched only for a caller who may list it, and each result is read as that record\'s own page reads it.',

@@ -79,15 +79,15 @@ final class QueueItemOperationsTest extends QueuesTestCase
         $this->assertSame([], $this->itemsOf(QueueKey::GuardianMissing, $noMembers['headers']));
         $this->assertSame(0, $count($noMembers['headers']));
         foreach ([$namesOnly, $noMembers] as $caller) {
-            $this->callOperationFromRead('POST', $item.'/take', headers: $caller['headers'])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-            $this->callOperationFromRead('POST', $item.'/release', headers: $caller['headers'])->assertStatus(404);
-            $this->callOperation('POST', $item.'/notes', ['text' => 'Called the family.'], $caller['headers'])->assertStatus(404);
-            $this->callOperation('POST', $item.'/notes', [], $caller['headers'])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-            $this->callOperationFromRead('POST', $item.'/take?unasked=1', headers: $caller['headers'])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+            $this->callOperationFromRead('POST', $item.'/take', headers: $caller['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+            $this->callOperationFromRead('POST', $item.'/release', headers: $caller['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+            $this->callOperation('POST', $item.'/notes', ['text' => 'Called the family.'], $caller['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+            $this->callOperation('POST', $item.'/notes', [], $caller['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+            $this->callOperationFromRead('POST', $item.'/take?unasked=1', headers: $caller['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         }
     }
 
-    public function test_the_items_of_a_queue_the_caller_holds_no_role_of_are_answered_as_not_found(): void
+    public function test_the_items_of_a_queue_the_caller_holds_no_role_of_are_refused(): void
     {
         $manager = $this->manager();
         $worker = $this->worker();
@@ -100,11 +100,12 @@ final class QueueItemOperationsTest extends QueuesTestCase
         $notTheirs = $this->callOperation('GET', '/api/v1/queues/guardianMissing/items', headers: $outsider['headers']);
         $undeclared = $this->callOperation('GET', '/api/v1/queues/notAQueue/items', headers: $outsider['headers']);
 
-        $notTheirs->assertStatus(404);
-        $this->assertSame($undeclared->getContent(), $notTheirs->getContent());
-        $this->callOperationFromRead('POST', $item.'/take', headers: $outsider['headers'])->assertStatus(404);
-        $this->callOperationFromRead('POST', $item.'/release', headers: $outsider['headers'])->assertStatus(404);
-        $this->callOperation('POST', $item.'/notes', ['text' => 'Called the family.'], $outsider['headers'])->assertStatus(404);
+        $notTheirs->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $undeclared->assertStatus(403);
+        $this->assertSame(array_diff_key((array) $undeclared->json('error'), ['requestId' => true]), array_diff_key((array) $notTheirs->json('error'), ['requestId' => true]), 'A queue not theirs is refused exactly as a queue that does not exist.');
+        $this->callOperationFromRead('POST', $item.'/take', headers: $outsider['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperationFromRead('POST', $item.'/release', headers: $outsider['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperation('POST', $item.'/notes', ['text' => 'Called the family.'], $outsider['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperationFromRead('POST', '/api/v1/queues/unreachable/items/'.$minor->public_id.'/take', headers: $outsider['headers'])
             ->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->callOperationFromRead('POST', '/api/v1/queues/guardianMissing/items/'.$this->ids->next()->value.'/take', headers: $worker['headers'])->assertStatus(404);

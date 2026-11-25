@@ -127,13 +127,14 @@ final class ItemOperationsTest extends ItemsTestCase
         $this->callOperationFromRead('PATCH', '/api/v1/items/'.$offered->public_id, ['prices' => [['term' => 'yearly', 'price' => 6000]]], $admin)->assertStatus(200);
         $this->callOperationFromRead('PATCH', '/api/v1/items/'.$withdrawn->public_id, ['offered' => false], $admin)->assertStatus(200);
         [, $member] = $this->signedIn();
-        $notFound = (string) $this->callOperation('GET', '/api/v1/items/'.$this->unknownId()->value)->assertStatus(404)->getContent();
+        $this->callOperation('GET', '/api/v1/items/'.$this->unknownId()->value)->assertStatus(404);
 
         foreach ([[], $member] as $as) {
             $read = $this->callOperation('GET', '/api/v1/items/'.$offered->public_id, headers: $as)->assertStatus(200);
             $this->assertArrayNotHasKey('taxClassKey', (array) $read->json());
             $this->assertSame([$yearly->public_id], collect((array) $read->json('prices'))->pluck('id')->all());
-            $this->assertSame($notFound, $this->callOperation('GET', '/api/v1/items/'.$withdrawn->public_id, headers: $as)->assertStatus(404)->getContent());
+            $this->callOperation('GET', '/api/v1/items/'.$withdrawn->public_id, headers: $as)->assertStatus(403)
+                ->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'members.item.edit');
             $items = collect((array) $this->callOperation('GET', '/api/v1/items?limit=200', headers: $as)->assertStatus(200)->json('items'));
             $this->assertNotContains($withdrawn->public_id, $items->pluck('id')->all());
             $listed = $items->firstWhere('id', $offered->public_id);

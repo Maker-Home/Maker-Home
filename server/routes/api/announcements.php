@@ -65,7 +65,11 @@ Route::post('/announcements', [PostAnnouncement::class, '__invoke'])->middleware
     AnswerStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
-Route::get('/announcements/{announcementId}', [ReadAnnouncement::class, '__invoke'])->middleware($read);
+Route::get('/announcements/{announcementId}', [ReadAnnouncement::class, '__invoke'])->middleware([
+    ...$read, AlsoAsks::using('messages.broadcast.view'),
+    // One the caller may not read is refused naming the permission to read every broadcast.
+    DeclareRefusals::using(RefusalCode::PermissionMissing),
+]);
 Route::patch('/announcements/{announcementId}', [ChangeAnnouncement::class, '__invoke'])->middleware([
     CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),

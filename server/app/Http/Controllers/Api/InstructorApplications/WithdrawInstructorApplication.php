@@ -10,6 +10,7 @@ use App\Http\Resources\InstructorApplications\InstructorApplication;
 use App\Models\InstructorApplications\InstructorApplication as InstructorApplicationRecord;
 use App\Services\InstructorApplications\InstructorApplicationAnswers;
 use App\Services\InstructorApplications\InstructorApplications;
+use App\Services\Permissions\RecordPermissions;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
 
@@ -23,11 +24,13 @@ final readonly class WithdrawInstructorApplication
      * @param  InstructorApplications  $applications  Withdraws it.
      * @param  InstructorApplicationAnswers  $answers  The answer.
      * @param  PersonRecords  $people  Who withdraws it.
+     * @param  RecordPermissions  $records  Refuses another person's application as one that does not exist.
      */
     public function __construct(
         private InstructorApplications $applications,
         private InstructorApplicationAnswers $answers,
         private PersonRecords $people,
+        private RecordPermissions $records,
     ) {}
 
     /**
@@ -35,7 +38,8 @@ final readonly class WithdrawInstructorApplication
      *
      * @param  WithdrawInstructorApplicationRequest  $request  Nothing more.
      * @param  InstructorApplicationRecord  $instructorApplicationId  The application the path names.
-     * @return InstructorApplication|Refusal A refusal with code `notFound` for another person's application.
+     * @return InstructorApplication|Refusal A refusal with code `permissionMissing` for another person's
+     *                                       application, as for an id of none.
      *
      * @throws \LogicException When no person calls, which the permission step never lets through.
      */
@@ -44,8 +48,10 @@ final readonly class WithdrawInstructorApplication
         $signedIn = Caller::of($request)->signedInPersonId();
         $by = ($signedIn === null ? null : $this->people->find($signedIn->value))
             ?? throw new \LogicException('events.instructorApplication.mine.delete is for a person: the permission step refuses a call without one.');
-        $withdrawn = $this->applications->withdraw($instructorApplicationId, $by);
+        if ($instructorApplicationId->person_id !== $by->id) {
+            return $this->records->asMissing($request, 'instructorApplicationId');
+        }
 
-        return $withdrawn instanceof Refusal ? $withdrawn : $this->answers->of([$withdrawn])[0];
+        return $this->answers->of([$this->applications->withdraw($instructorApplicationId, $by)])[0];
     }
 }

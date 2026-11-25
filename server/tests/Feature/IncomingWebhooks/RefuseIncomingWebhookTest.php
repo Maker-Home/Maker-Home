@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\DB;
  * its plugin from being switched off; a proven one keeps what was kept of it whatever its size, names
  * who gave it up, is kept the days of the setting from when it was given up, and can be replayed, while
  * one never proven keeps nothing and cannot (the job's tests); a call left waiting by a plugin that has no address can be
- * given up too; only those can; another person's call is not found.
+ * given up too; only those can; another person's call is refused.
  */
 final class RefuseIncomingWebhookTest extends IncomingWebhooksTestCase
 {
@@ -135,7 +135,7 @@ final class RefuseIncomingWebhookTest extends IncomingWebhooksTestCase
         $this->assertSame('processed', $this->rows($plugin)[0]->state);
     }
 
-    public function test_it_needs_the_permission_another_persons_call_is_not_found_and_an_undeclared_field_is_refused(): void
+    public function test_it_needs_the_permission_another_persons_call_is_refused_and_an_undeclared_field_is_refused(): void
     {
         $plugin = $this->receiver();
         $this->script->misbehave($plugin->name(), 'process', 'throw');
@@ -149,8 +149,8 @@ final class RefuseIncomingWebhookTest extends IncomingWebhooksTestCase
 
         $this->callOperation('POST', '/api/v1/incomingWebhooks/'.$id->value.'/refuse')->assertStatus(401);
         $this->callOperation('POST', '/api/v1/incomingWebhooks/'.$id->value.'/refuse', headers: $viewer)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('POST', '/api/v1/incomingWebhooks/'.$id->value.'/refuse', headers: $other)->assertStatus(404);
-        $this->callOperation('POST', '/api/v1/incomingWebhooks/'.$this->ids->next()->value.'/refuse', headers: $as)->assertStatus(404);
+        $this->callOperation('POST', '/api/v1/incomingWebhooks/'.$id->value.'/refuse', headers: $other)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperation('POST', '/api/v1/incomingWebhooks/'.$this->ids->next()->value.'/refuse', headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('POST', '/api/v1/incomingWebhooks/'.$id->value.'/refuse', ['why' => 'broken'], $as)
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['why']]]);
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Portal;
 
+use App\Support\Portal\PortalRefusals;
 use Carbon\CarbonImmutable;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\ItemAnswers as S;
@@ -131,7 +132,7 @@ final class HouseholdTest extends PortalTestCase
     public function test_a_person_under_18_sees_who_is_on_the_account_who_pays_and_the_plan_and_nothing_more(): void
     {
         $this->signInAsMember(['householdId' => A::id('household'), 'household' => self::household('payer'), 'dateOfBirth' => self::day('-14 years')], [self::householdMembership()]);
-        $this->api->answer('GET', '/api/v1/people/'.A::id('payer').'/account', 404, A::refusal('notFound', 'There is no such person.'));
+        $this->api->answer('GET', '/api/v1/people/'.A::id('payer').'/account', 403, A::refusal('permissionMissing', 'You can\'t do that, or it doesn\'t exist.', [], 'money.account.view'));
 
         $page = $this->get('/portal/household');
 
@@ -208,14 +209,14 @@ final class HouseholdTest extends PortalTestCase
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people/'.A::id('adult').'/recurringItems'));
     }
 
-    public function test_a_person_not_on_the_account_is_answered_as_not_found_and_the_api_is_not_asked(): void
+    public function test_a_person_not_on_the_account_is_refused_and_the_api_is_not_asked(): void
     {
         $this->signInAsMember(['householdId' => A::id('household'), 'household' => self::household('payer')], [self::householdMembership()]);
 
         $page = $this->get('/portal/household/people/'.A::id('stranger'));
 
-        self::assertPortalPage($page, 404);
-        $page->assertSeeText('There is no such person on your family account.');
+        self::assertPortalPage($page, 403);
+        $page->assertSeeText(PortalRefusals::NOT_REACHED);
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people/'.A::id('stranger')));
     }
 

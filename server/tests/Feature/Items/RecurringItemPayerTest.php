@@ -48,17 +48,17 @@ final class RecurringItemPayerTest extends RecurringItemsTestCase
         $ownItem = $this->holdings->brought($adult, $this->items->term($this->items->item(monthly: 700, numbered: false), ItemPriceTerm::Monthly), null);
         $this->assertSame($adult->id, $ownItem->payer_person_id, 'The adult pays for this one themselves.');
         $this->assertNotContains($ownItem->public_id, array_column((array) $list->json('items'), 'id'));
-        $unknownPerson = $this->callOperation('GET', '/api/v1/people/'.$this->unknownId()->value, headers: $asPayer)->assertStatus(404)->getContent();
-        $this->assertSame($unknownPerson, $this->callOperation('GET', '/api/v1/people/'.$adult->public_id, headers: $asPayer)->assertStatus(404)->getContent(), 'The payer is not given the holder\'s own record.');
-        $this->callOperation('GET', '/api/v1/people/'.$adult->public_id.'/recurringItems', headers: $asPayer)->assertStatus(404);
-        $this->callOperation('GET', '/api/v1/recurringItems/'.$ownItem->public_id, headers: $asPayer)->assertStatus(404);
-        $this->callOperationFromRead('POST', '/api/v1/recurringItems/'.$ownItem->public_id.'/end', null, $asPayer)->assertStatus(404);
+        $unknownPerson = $this->callOperation('GET', '/api/v1/people/'.$this->unknownId()->value, headers: $asPayer)->assertStatus(403)->getContent();
+        $this->assertSame($unknownPerson, $this->callOperation('GET', '/api/v1/people/'.$adult->public_id, headers: $asPayer)->assertStatus(403)->getContent(), 'The payer is not given the holder\'s own record.');
+        $this->callOperation('GET', '/api/v1/people/'.$adult->public_id.'/recurringItems', headers: $asPayer)->assertStatus(403);
+        $this->callOperation('GET', '/api/v1/recurringItems/'.$ownItem->public_id, headers: $asPayer)->assertStatus(403);
+        $this->callOperationFromRead('POST', '/api/v1/recurringItems/'.$ownItem->public_id.'/end', null, $asPayer)->assertStatus(403);
         $this->assertNull($this->stored(RecurringItem::class)->whereKey($ownItem->id)->sole()->ending_asked_at);
 
         [, $asOther] = $this->signedIn();
-        $notFound = $this->callOperation('GET', $path, headers: $asOther)->assertStatus(404)->getContent();
-        $this->assertSame($notFound, $this->callOperation('GET', '/api/v1/recurringItems/'.$this->unknownId()->value, headers: $asOther)->assertStatus(404)->getContent());
-        $this->callOperationFromRead('POST', $path.'/end', null, $asOther)->assertStatus(404);
+        $refused = $this->callOperation('GET', $path, headers: $asOther)->assertStatus(403)->getContent();
+        $this->assertSame($refused, $this->callOperation('GET', '/api/v1/recurringItems/'.$this->unknownId()->value, headers: $asOther)->assertStatus(403)->getContent());
+        $this->callOperationFromRead('POST', $path.'/end', null, $asOther)->assertStatus(403);
         $this->assertNull($this->stored(RecurringItem::class)->whereKey($holding->id)->sole()->ending_asked_at, 'Nobody else ends it.');
 
         $this->callOperationFromRead('POST', $path.'/end', null, $asPayer)->assertStatus(200)->assertJsonPath('id', $holding->public_id);

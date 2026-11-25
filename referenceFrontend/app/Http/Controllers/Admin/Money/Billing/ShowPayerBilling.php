@@ -35,8 +35,8 @@ use Illuminate\Http\Response;
  * Where the recurring items, the invoices or the payments have more than that page, the card says so: the
  * invoices and the payments with a link to the admin's list of them for this person, drawn disabled for a
  * caller who may not list them, and the recurring items, which have no such list, in one line. Every figure is the server's. A list the API refuses is drawn in its card's place in the server's words,
- * and one answered not found, which the person's own read rules out as anyone but a caller who may not see
- * it, says that the caller can't see it ({@see self::listed()}); the rest of the tab stands. A membership offers Bill by invoice, one press, or Charge the saved
+ * and one answered not found or refused at the records, which the person's own read rules out as anyone but
+ * a caller who may not see it, says that the caller can't see it ({@see self::listed()}); the rest of the tab stands. A membership offers Bill by invoice, one press, or Charge the saved
  * method, behind an "are you sure", and one whose renewal is on hold because its last term was refunded or
  * voided says so and offers Resume renewal, which asks a reauthentication; each is drawn disabled for a
  * person who may not run billing. A membership with free months left says how many, leading to its page,
@@ -151,8 +151,8 @@ final readonly class ShowPayerBilling
 
     /**
      * What a card draws in place of a list the API refused: null where it was answered; the sentence that
-     * the caller can't see it, where it was answered not found, since the person was read, so only a caller
-     * who may not see their money is answered so; otherwise the server's refusal as a person reads it.
+     * the caller can't see it, where it was answered not found or refused at the
+     * records, since the person was read, so only a caller who may not see their money is answered so; otherwise the server's refusal as a person reads it.
      *
      * @param  object  $answer  The list's answer, or its refusal.
      * @param  string  $operation  The operation that was called, for the log.
@@ -165,6 +165,6 @@ final readonly class ShowPayerBilling
         }
         $shown = $this->refusals->forPerson($answer, $operation);
 
-        return $shown->code === RefusalCode::NotFound->value ? 'You can\'t see their '.$what.'.' : $shown;
+        return in_array($shown->knownCode(), [RefusalCode::NotFound, RefusalCode::PermissionMissing], true) ? 'You can\'t see their '.$what.'.' : $shown;
     }
 }

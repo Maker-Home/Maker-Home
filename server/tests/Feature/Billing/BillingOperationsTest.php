@@ -49,8 +49,8 @@ final class BillingOperationsTest extends BillingTestCase
             ->assertJsonPath('inCredit.amount', 0);
         $this->assertGreaterThan(0, $response->json('nextCharge.total.amount'));
 
-        $this->callOperation('GET', '/api/v1/people/'.$payer->public_id.'/account', headers: $other)->assertStatus(404);
-        $this->callOperation('GET', '/api/v1/people/'.$this->unknownId()->value.'/account', headers: $other)->assertStatus(404);
+        $this->callOperation('GET', '/api/v1/people/'.$payer->public_id.'/account', headers: $other)->assertStatus(403);
+        $this->callOperation('GET', '/api/v1/people/'.$this->unknownId()->value.'/account', headers: $other)->assertStatus(403);
         $this->callOperation('GET', '/api/v1/people/'.$payer->public_id.'/account?full=1', headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
     }
 
@@ -193,7 +193,7 @@ final class BillingOperationsTest extends BillingTestCase
         $this->freshKeyForEachWrite = false;
 
         $this->callOperationFromRead('POST', '/api/v1/people/'.$payer->public_id.'/account/chargeDue', null, $as)->assertStatus(400)->assertJsonPath('error.code', 'idempotencyKeyNeeded');
-        $this->callOperationFromRead('POST', '/api/v1/people/'.$payer->public_id.'/account/chargeDue', null, [...$blind, 'Idempotency-Key' => 'bill-'.$this->unknownId()->value])->assertStatus(404);
+        $this->callOperationFromRead('POST', '/api/v1/people/'.$payer->public_id.'/account/chargeDue', null, [...$blind, 'Idempotency-Key' => 'bill-'.$this->unknownId()->value])->assertStatus(403);
         $this->callOperationFromRead('POST', '/api/v1/people/'.$this->unknownId()->value.'/account/chargeDue', null, [...$as, 'Idempotency-Key' => 'bill-'.$this->unknownId()->value])->assertStatus(404);
         $this->callOperationFromRead('POST', '/api/v1/people/'.$payer->public_id.'/account/chargeDue', ['amount' => 1], [...$as, 'Idempotency-Key' => 'bill-'.$this->unknownId()->value])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
         $this->reauthentications->given = false;

@@ -134,7 +134,7 @@ final class ImportHouseholdMembershipsTest extends ImportsTestCase
         $asPayer = $this->as($payer);
         $this->callOperation('GET', '/api/v1/memberships/'.$shared->public_id, headers: $asPayer)->assertStatus(200)
             ->assertJsonPath('id', $shared->public_id)->assertJsonPath('person.id', $payer->public_id)->assertJsonPath('standing', Standing::Good->value);
-        $this->callOperation('GET', '/api/v1/memberships/'.$shared->public_id, headers: $asLeaver)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->callOperation('GET', '/api/v1/memberships/'.$shared->public_id, headers: $asLeaver)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('GET', '/api/v1/people/'.$payer->public_id.'/memberships', headers: $asPayer)->assertStatus(200)->assertJsonPath('items.0.id', $shared->public_id);
         $this->callOperation('GET', '/api/v1/people/'.$leaver->public_id.'/memberships', headers: $asLeaver)->assertStatus(200)->assertJsonCount(0, 'items');
 

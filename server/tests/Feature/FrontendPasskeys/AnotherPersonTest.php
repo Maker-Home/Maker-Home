@@ -13,13 +13,13 @@ use Tests\Support\SecondFactor\SoftwareAuthenticator;
 /**
  * Nobody sets up or removes another person's passkeys through the frontend (docs/design.md SEC-10, PRM-15,
  * R129): whatever the caller's relationship to the person the path names, with every reauthentication given,
- * each of the tag's operations is answered as not found, exactly as an id that names nobody, and the other
+ * each of the tag's operations is refused as not permitted, as an id that names nobody is, and the other
  * person's passkeys are as they were. One of another person's passkeys named under the caller's own path is
- * not found either.
+ * not found: the caller reaches the path's person, and the passkey is not theirs.
  */
 final class AnotherPersonTest extends FrontendPasskeysTestCase
 {
-    public function test_each_operation_on_another_persons_passkeys_is_not_found_whatever_the_relationship(): void
+    public function test_each_operation_on_another_persons_passkeys_is_refused_whatever_the_relationship(): void
     {
         ['payer' => $payer, 'adult' => $adult, 'minor' => $minor] = $this->people->household();
         $stranger = $this->people->withSignIn();
@@ -44,7 +44,7 @@ final class AnotherPersonTest extends FrontendPasskeysTestCase
             ];
 
             foreach ($answers as $operation => $refused) {
-                $this->assertNotFound($refused, "{$operation}, by {$relationship}");
+                $this->assertRefused($refused, "{$operation}, by {$relationship}");
             }
             $this->assertSame($kept, $this->passkeyIdsOf($subject), $relationship);
         }
@@ -86,6 +86,18 @@ final class AnotherPersonTest extends FrontendPasskeysTestCase
     private function passkeyIdsOf(Person $person): array
     {
         return array_map(static fn (Passkey $passkey): string => $passkey->public_id, $this->factors->passkeysOf($person));
+    }
+
+    /**
+     * Assert an answer is refused as not permitted, in the one envelope.
+     *
+     * @param  TestResponse<Response>  $answer  The answer.
+     * @param  string  $case  Which call it was.
+     */
+    private function assertRefused(TestResponse $answer, string $case): void
+    {
+        $this->assertSame(403, $answer->getStatusCode(), $case);
+        $this->assertSame('permissionMissing', $answer->json('error.code'), $case);
     }
 
     /**

@@ -26,8 +26,9 @@ use Tests\Support\FakeActorContext;
 /**
  * Tying a person to their account at a chat transport by hand, and untying it (docs/design.md SLK-2,
  * D149, R78): the answer is the person, whose contact points carry the account; a plugin that does
- * not carry chat, a person the caller does not reach and an account not tied are not found; an account
- * another person holds is refused, and nothing is tied to a record a merge took away.
+ * not carry chat and an account not tied are not found, a person the caller does not reach is refused as
+ * one of none is; an account another person holds is refused, and nothing is tied to a record a merge took
+ * away.
  */
 final class ChatAccountOperationsTest extends NotificationsTestCase
 {
@@ -72,7 +73,7 @@ final class ChatAccountOperationsTest extends NotificationsTestCase
         $this->assertSame([['pluginId' => $chat->id->value, 'pluginName' => $chat->name(), 'account' => 'U0003SAMPLE']], ApiTestCase::withoutTags($other->json('untiedChatAccounts')));
         $this->callOperation('POST', $tie, ['pluginId' => $chat->id->value, 'account' => 'U0003SAMPLE'], $as)->assertStatus(200)->assertJsonPath('untiedChatAccounts', []);
         [, $stranger] = $this->signedIn([Permission::MessagesChatAccountCreate, Permission::MessagesChatAccountDelete, Permission::MessagesChatTransportView]);
-        $this->callOperation('POST', $tie, ['pluginId' => $chat->id->value, 'account' => 'U0005SAMPLE'], $stranger)->assertStatus(404);
+        $this->callOperation('POST', $tie, ['pluginId' => $chat->id->value, 'account' => 'U0005SAMPLE'], $stranger)->assertStatus(403);
     }
 
     public function test_an_account_is_untied_once_and_then_there_is_none_to_untie(): void
@@ -101,12 +102,12 @@ final class ChatAccountOperationsTest extends NotificationsTestCase
         $this->permissions->reach($admin->publicId(), $person->public_id);
 
         $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/chatAccounts', ['pluginId' => $email->id->value, 'account' => 'U1'], $as)->assertStatus(404);
-        $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/chatAccounts', ['pluginId' => $this->unknownId()->value, 'account' => 'U1'], $as)->assertStatus(404);
+        $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/chatAccounts', ['pluginId' => $this->unknownId()->value, 'account' => 'U1'], $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $notTheirs = $this->callOperation('POST', '/api/v1/people/'.$stranger->public_id.'/chatAccounts', ['pluginId' => $chat->id->value, 'account' => 'U1'], $as);
         $missing = $this->callOperation('POST', '/api/v1/people/'.$this->unknownId()->value.'/chatAccounts', ['pluginId' => $chat->id->value, 'account' => 'U1'], $as);
-        $notTheirs->assertStatus(404);
+        $notTheirs->assertStatus(403);
         $this->assertSame($missing->json('error'), $notTheirs->json('error'));
-        $this->callOperation('DELETE', '/api/v1/people/'.$stranger->public_id.'/chatAccounts/'.$chat->id->value, headers: $as)->assertStatus(404);
+        $this->callOperation('DELETE', '/api/v1/people/'.$stranger->public_id.'/chatAccounts/'.$chat->id->value, headers: $as)->assertStatus(403);
         $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/chatAccounts', ['pluginId' => $chat->id->value, 'account' => 'U1'], $plain)->assertStatus(403);
         $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/chatAccounts', ['pluginId' => $chat->id->value, 'account' => ''], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['account']]]);
         $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/chatAccounts', ['pluginId' => $chat->id->value, 'account' => 'U1', 'tiedBy' => 'match'], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['tiedBy']]]);

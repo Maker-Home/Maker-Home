@@ -60,7 +60,7 @@ final class PersonHasPhotoTest extends PersonProfileTestCase
         $read = $this->callOperation('GET', '/api/v1/people/'.$adult->public_id, headers: $asPayer)->assertStatus(200);
 
         $this->assertArrayNotHasKey('hasPhoto', (array) $read->json(), 'A payer who is not given the photo is not told whether there is one.');
-        $this->callOperation('GET', $this->personPath($adult, 'photo'), headers: $asPayer)->assertStatus(404);
+        $this->callOperation('GET', $this->personPath($adult, 'photo'), headers: $asPayer)->assertStatus(403);
     }
 
     public function test_has_photo_is_true_exactly_where_read_person_photo_gives_the_picture(): void

@@ -39,4 +39,13 @@ final readonly class DocumentVersionPathResolver implements PathRecordResolver
 
         return $this->book->findVersion(DocumentForAudience::documentOf($named), (int) $value);
     }
+
+    /**
+     * The record it is a part of: it narrows to the `documentId` before it, and answers another's as none.
+     */
+    #[\Override]
+    public function partOf(): string
+    {
+        return 'documentId';
+    }
 }

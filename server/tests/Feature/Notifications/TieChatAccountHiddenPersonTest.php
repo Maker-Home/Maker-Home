@@ -34,7 +34,7 @@ final class TieChatAccountHiddenPersonTest extends NotificationsTestCase
         $tie = $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/chatAccounts', ['pluginId' => $chat->id->value, 'account' => 'U0001SAMPLE'], $as);
         $unknown = $this->callOperation('POST', '/api/v1/people/'.$this->unknownId()->value.'/chatAccounts', ['pluginId' => $chat->id->value, 'account' => ''], $as);
 
-        $this->assertSame($unknown->assertStatus(404)->getContent(), $badInput->getContent());
+        $this->assertSame($unknown->assertStatus(403)->getContent(), $badInput->getContent());
         $this->assertSame($unknown->getContent(), $tie->getContent());
         $this->assertSame(0, (new ChatAccount)->newQuery()->where('person_id', $person->id)->count());
         $this->assertSame($entries, DB::table('audit_entries')->where('record_type', 'chatAccount')->count());
@@ -56,7 +56,7 @@ final class TieChatAccountHiddenPersonTest extends NotificationsTestCase
         $untie = $this->callOperation('DELETE', '/api/v1/people/'.$person->public_id.'/chatAccounts/'.$chat->id->value, headers: $as);
         $unknown = $this->callOperation('DELETE', '/api/v1/people/'.$this->unknownId()->value.'/chatAccounts/'.$chat->id->value.'?force=1', headers: $as);
 
-        $this->assertSame($unknown->assertStatus(404)->getContent(), $badInput->getContent());
+        $this->assertSame($unknown->assertStatus(403)->getContent(), $badInput->getContent());
         $this->assertSame($unknown->getContent(), $untie->getContent());
         $this->assertSame(1, (new ChatAccount)->newQuery()->where('person_id', $person->id)->count(), 'The account is still tied.');
         $this->assertSame(0, DB::table('untied_chat_accounts')->where('person_id', $person->id)->count(), 'Nothing is kept as untied by hand.');

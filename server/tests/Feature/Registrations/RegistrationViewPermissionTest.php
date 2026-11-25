@@ -61,8 +61,8 @@ final class RegistrationViewPermissionTest extends AttendanceTestCase
         $registration = $this->registered($this->aClass(), $person);
         [, $as] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MembersActivityView], person: $this->member(null));
 
-        $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/eventRegistrations', headers: $as)->assertStatus(404);
-        $this->callOperation('GET', '/api/v1/eventRegistrations/'.$registration->public_id, headers: $as)->assertStatus(404);
+        $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/eventRegistrations', headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperation('GET', '/api/v1/eventRegistrations/'.$registration->public_id, headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $activity = $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/activity', headers: $as)->assertStatus(200);
         $this->assertNotContains('registration', (array) $activity->json('offeredTypes'));
         $this->assertNotContains('registration', array_column((array) $activity->json('items'), 'type'));

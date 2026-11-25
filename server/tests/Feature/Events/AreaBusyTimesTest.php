@@ -143,7 +143,7 @@ final class AreaBusyTimesTest extends EventsTestCase
         $this->assertCount(1, $this->busyIn($area->id, -1, 30));
         $this->assertSame([], $this->listed($this->span($category->id)));
         $this->assertNotContains($private->public_id, $this->listed('from='.CarbonImmutable::now()->utc()->subDay()->format('Y-m-d').'&until='.CarbonImmutable::now()->utc()->addDays(30)->format('Y-m-d')));
-        $this->callOperation('GET', '/api/v1/events/'.$private->public_id)->assertStatus(404);
+        $this->callOperation('GET', '/api/v1/events/'.$private->public_id)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
     }
 
     /**

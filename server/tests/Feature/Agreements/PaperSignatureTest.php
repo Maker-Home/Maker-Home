@@ -231,7 +231,7 @@ final class PaperSignatureTest extends AgreementsTestCase
         $this->assertSame(0, $this->stored(StoredFile::class)->where('purpose', SignatureScans::PURPOSE)->where('owner_id', $online->id)->count());
     }
 
-    public function test_a_scan_is_not_found_for_a_caller_who_may_not_see_the_person_and_is_set_only_with_the_permission(): void
+    public function test_a_scan_is_refused_to_a_caller_who_may_not_see_the_person_as_one_of_none_and_is_set_only_with_the_permission(): void
     {
         [$person, $asThemselves] = $this->signedIn();
         [, $as] = $this->signedIn([Permission::MembersPaperSignatureCreate, Permission::MembersAgreementSignatureEdit, Permission::MembersAgreementSignatureView, Permission::MembersPersonView]);
@@ -240,8 +240,8 @@ final class PaperSignatureTest extends AgreementsTestCase
         $signatureId = $this->paperSignature($person, $as);
         $this->putScan($signatureId, self::PDF.random_bytes(500), $as)->assertStatus(200);
 
-        $hidden = $this->callOperation('GET', $this->scanPath($signatureId), headers: $asStranger)->assertStatus(404);
-        $this->assertSame($hidden->getContent(), $this->callOperation('GET', $this->scanPath($this->unknownId()->value), headers: $asStranger)->assertStatus(404)->getContent());
+        $hidden = $this->callOperation('GET', $this->scanPath($signatureId), headers: $asStranger)->assertStatus(403);
+        $this->assertSame($hidden->getContent(), $this->callOperation('GET', $this->scanPath($this->unknownId()->value), headers: $asStranger)->assertStatus(403)->getContent());
         $this->callOperation('GET', $this->scanPath($signatureId), headers: $personal)->assertStatus(200);
         $this->putScan($signatureId, self::PDF.random_bytes(500), $asThemselves)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->putScan($signatureId, self::PDF.random_bytes(500), $personal)->assertStatus(403);

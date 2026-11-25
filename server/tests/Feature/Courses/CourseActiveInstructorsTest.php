@@ -75,7 +75,7 @@ final class CourseActiveInstructorsTest extends CoursesTestCase
         $this->assertFalse($this->stored(CourseActiveInstructor::class)->where('person_id', $stranger->id)->exists());
     }
 
-    public function test_another_instructor_a_member_on_no_list_and_a_person_taken_off_it_are_not_found(): void
+    public function test_another_instructor_a_member_on_no_list_and_a_person_taken_off_it_are_refused(): void
     {
         $course = $this->courses->forMembers();
         $teacher = $this->instructor($course);
@@ -85,23 +85,23 @@ final class CourseActiveInstructorsTest extends CoursesTestCase
         [, $admin] = $this->courseAdmin();
         $this->callOperationFromRead('DELETE', $this->pathOf($course, $gone), headers: $admin)->assertStatus(204);
 
-        $this->change($course, $teacher, ['active' => false], $this->callers->signedIn($colleague)['headers'])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->change($course, $teacher, ['active' => false], $this->callers->signedIn($colleague)['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         [, $namingColleague] = $this->signedIn([Permission::MembersPersonView], person: $colleague);
-        $this->change($course, $teacher, ['active' => false], $namingColleague)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        $this->change($course, $member, ['active' => true], $this->callers->signedIn($member)['headers'])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        $this->change($course, $gone, ['active' => true], $this->callers->signedIn($gone)['headers'])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->change($course, $teacher, ['active' => false], $namingColleague)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->change($course, $member, ['active' => true], $this->callers->signedIn($member)['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->change($course, $gone, ['active' => true], $this->callers->signedIn($gone)['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->assertTrue($this->isActive($course, $teacher), 'Another instructor marks nobody else, even one who sees names.');
         $this->assertFalse($this->stored(CourseActiveInstructor::class)->where('course_id', $course->id)->whereIn('person_id', [$member->id, $gone->id])->exists());
     }
 
-    public function test_an_admin_who_may_not_see_the_name_is_answered_as_for_nobody(): void
+    public function test_an_admin_who_may_not_see_the_name_is_refused_as_for_nobody(): void
     {
         $course = $this->courses->forMembers();
         $teacher = $this->instructor($course);
         [, $blind] = $this->signedIn([Permission::EventsCourseInstructorEdit]);
 
-        $refused = $this->change($course, $teacher, ['active' => false], $blind)->assertStatus(404);
-        $this->assertSame($this->change($course, null, ['active' => false], $blind)->assertStatus(404)->json('error'), $refused->json('error'));
+        $refused = $this->change($course, $teacher, ['active' => false], $blind)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->assertSame($this->change($course, null, ['active' => false], $blind)->assertStatus(403)->json('error'), $refused->json('error'));
         $this->assertTrue($this->isActive($course, $teacher));
     }
 

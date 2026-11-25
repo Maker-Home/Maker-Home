@@ -11,9 +11,15 @@ use App\Support\Api\PathRecords;
  *
  * The part that owns a path parameter, such as `personId`, registers its resolver once
  * ({@see PathRecords}), and every operation with that parameter is given the record.
- * An unknown id, an id of the wrong shape, or a record that does not belong to the records named before
- * it in the path, is null: the layer answers not found. Whether the caller may reach the record is not
- * asked here; the permission function is asked next.
+ * An unknown id, an id of the wrong shape, or, for a part, a record that is not under the record before it in
+ * the path, is null. Whether the caller may reach the record is not asked here: the layer judges each record as
+ * it is resolved, the parent first, and answers an id that names nothing as the caller is permitted to be told.
+ *
+ * A parameter is a part of the one before it only where its resolver narrows to that record: it reads it in
+ * the records before it and answers null for another parent's record as for an id of none, as a passkey is
+ * found only among the passkeys of the person the path named. Such a resolver says so ({@see self::partOf()}).
+ * An id of a part that names nothing is not found to whoever reached its parent. Every other parameter is
+ * judged as a first record, wherever it stands in the path, a person named after another record among them.
  */
 interface PathRecordResolver
 {
@@ -25,4 +31,10 @@ interface PathRecordResolver
      * @return ?object The record, or null when there is none to give.
      */
     public function resolve(string $value, array $resolvedBefore): ?object;
+
+    /**
+     * The parameter whose record this one is a part of, which it reads in `$resolvedBefore` and narrows to; null
+     * where it narrows to none, a resolver that reads the record before it only to join its own to it among them.
+     */
+    public function partOf(): ?string;
 }

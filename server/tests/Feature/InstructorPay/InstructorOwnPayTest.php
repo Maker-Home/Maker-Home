@@ -177,9 +177,9 @@ final class InstructorOwnPayTest extends InstructorOwnPayTestCase
         $year = $this->yearOf($event);
 
         foreach (['/instructorPay', '/taughtEvents'] as $read) {
-            $this->callOperation('GET', '/api/v1/people/'.$other->public_id.$read, headers: $as)->assertStatus(404);
-            $this->callOperation('GET', '/api/v1/people/'.$this->unknownId()->value.$read, headers: $as)->assertStatus(404);
-            $this->callOperation('GET', '/api/v1/people/'.$teacher->public_id.$read, headers: $member)->assertStatus(404);
+            $this->callOperation('GET', '/api/v1/people/'.$other->public_id.$read, headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+            $this->callOperation('GET', '/api/v1/people/'.$this->unknownId()->value.$read, headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+            $this->callOperation('GET', '/api/v1/people/'.$teacher->public_id.$read, headers: $member)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         }
         $this->assertCount(1, $this->taughtOf($teacher, $viewer, $year));
         $this->callOperation('GET', '/api/v1/people/'.$teacher->public_id.'/instructorPay', headers: $viewer)->assertStatus(200)->assertJsonPath('due.0.amount', 5000);

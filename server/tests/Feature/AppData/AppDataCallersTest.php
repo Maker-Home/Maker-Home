@@ -32,7 +32,7 @@ use Tests\Support\IntegrationKeys\KeysAlone;
  * general one, a hardware's or a frontend's, is refused for the missing permission as every caller without
  * it is. A link's token is outside the operations' scope. An app that is not registered, one removed, the
  * one personal tokens are issued through and another app than the one the call comes through are each
- * answered not found, word for word alike.
+ * refused as not permitted, word for word alike, since nobody holds a person's app data for every record.
  */
 final class AppDataCallersTest extends AppDataTestCase
 {
@@ -47,9 +47,10 @@ final class AppDataCallersTest extends AppDataTestCase
         $this->change($person, $client, ['tours' => ['bar' => 1]], $as)->assertStatus(200)->assertJsonPath('data.tours.bar', 1);
         $this->read($person, $client, $as)->assertStatus(200)->assertJsonPath('data.tours.bar', 1);
 
-        $unknown = $this->read($person, $this->ids()->value, $as)->assertStatus(404);
-        $this->assertSame($unknown->getContent(), $this->read($person, $other, $as)->assertStatus(404)->getContent(), 'Another app is answered as an app that does not exist.');
-        $this->assertSame($unknown->getContent(), $this->change($person, $other, ['tours' => ['bar' => 1]], $as)->assertStatus(404)->getContent());
+        $unknown = $this->read($person, $this->ids()->value, $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $unknownChange = $this->change($person, $this->ids()->value, ['a' => 2], $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->assertSame($unknown->getContent(), $this->read($person, $other, $as)->assertStatus(403)->getContent(), 'Another app is answered as an app that does not exist.');
+        $this->assertSame($unknownChange->getContent(), $this->change($person, $other, ['tours' => ['bar' => 1]], $as)->assertStatus(403)->getContent());
         $this->assertSame(1, $this->keptAbout($person), 'Nothing was kept for the other app.');
     }
 
@@ -83,7 +84,7 @@ final class AppDataCallersTest extends AppDataTestCase
         $this->read($person, $second, $token)->assertStatus(200)->assertJsonPath('data.b', 4);
     }
 
-    public function test_an_unknown_a_removed_and_the_hidden_app_are_each_answered_not_found_alike(): void
+    public function test_an_unknown_a_removed_and_the_hidden_app_are_each_refused_alike(): void
     {
         [$person] = $this->throughApp();
         [, , $removed] = $this->throughApp();
@@ -92,10 +93,11 @@ final class AppDataCallersTest extends AppDataTestCase
         $this->app->make(ClientService::class)->remove($removed);
         $hidden = $this->app->make(ClientService::class)->personalAccessClient();
 
-        $unknown = $this->read($person, $this->ids()->value, $token)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $unknown = $this->read($person, $this->ids()->value, $token)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $unknownChange = $this->change($person, $this->ids()->value, ['a' => 2], $token)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         foreach (['removed' => $removed, 'hidden' => $hidden] as $which => $client) {
-            $this->assertSame($unknown->getContent(), $this->read($person, $client, $token)->assertStatus(404)->getContent(), "The {$which} app is not told apart.");
-            $this->assertSame($unknown->getContent(), $this->change($person, $client, ['a' => 2], $token)->assertStatus(404)->getContent(), "The {$which} app is not told apart.");
+            $this->assertSame($unknown->getContent(), $this->read($person, $client, $token)->assertStatus(403)->getContent(), "The {$which} app is not told apart.");
+            $this->assertSame($unknownChange->getContent(), $this->change($person, $client, ['a' => 2], $token)->assertStatus(403)->getContent(), "The {$which} app is not told apart.");
         }
         $this->assertSame(0, $this->keptAbout($person));
     }
@@ -114,9 +116,10 @@ final class AppDataCallersTest extends AppDataTestCase
         ];
 
         foreach ($calls as $who => [$as, $of]) {
-            $unknown = $this->callOperation('GET', '/api/v1/people/'.$this->ids()->value.'/appData/'.$client->public_id, headers: $as)->assertStatus(404);
-            $this->assertSame($unknown->getContent(), $this->read($of, $client, $as)->assertStatus(404)->getContent(), "{$who} is answered as for an id that names nobody.");
-            $this->assertSame($unknown->getContent(), $this->change($of, $client, ['a' => 2], $as)->assertStatus(404)->getContent(), "{$who} is answered as for an id that names nobody.");
+            $unknown = $this->callOperation('GET', '/api/v1/people/'.$this->ids()->value.'/appData/'.$client->public_id, headers: $as)->assertStatus(403);
+            $unknownChange = $this->callOperation('PATCH', '/api/v1/people/'.$this->ids()->value.'/appData/'.$client->public_id, ['data' => ['a' => 2]], $as)->assertStatus(403);
+            $this->assertSame($unknown->getContent(), $this->read($of, $client, $as)->assertStatus(403)->getContent(), "{$who} is answered as for an id that names nobody.");
+            $this->assertSame($unknownChange->getContent(), $this->change($of, $client, ['a' => 2], $as)->assertStatus(403)->getContent(), "{$who} is answered as for an id that names nobody.");
         }
         $this->read($person, $client, $own)->assertStatus(200)->assertJsonPath('data.a', 1);
         $this->assertSame(0, $this->keptAbout($child));

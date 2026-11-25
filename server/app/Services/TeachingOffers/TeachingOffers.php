@@ -243,13 +243,14 @@ final readonly class TeachingOffers
      *
      * @param  TeachingOffer  $offer  The offer.
      * @param  Person  $by  Who withdraws it.
-     * @return TeachingOffer|Refusal A refusal with code `notFound` for another person's offer, which the
-     *                               operation's permission answers so before it is asked.
+     * @return TeachingOffer The offer, withdrawn or as it stands.
+     *
+     * @throws \LogicException For another person's offer, which the operation refuses first.
      */
-    public function withdraw(TeachingOffer $offer, Person $by): TeachingOffer|Refusal
+    public function withdraw(TeachingOffer $offer, Person $by): TeachingOffer
     {
         if ($by->id !== $offer->person_id) {
-            return StandardRefusals::notFound();
+            throw new \LogicException('Only the instructor who made an offer withdraws it: the operation refuses anyone else first.');
         }
 
         return $this->connections->connection()->transaction(function () use ($offer, $by): TeachingOffer {

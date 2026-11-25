@@ -5,14 +5,14 @@ declare(strict_types=1);
 namespace App\Support\HardwareReleases;
 
 use App\Contracts\ReadByOperationInPath;
-use App\Http\Middleware\CheckRecordPermission;
+use App\Http\Middleware\ResolvePathRecords;
 
 /**
  * A release's version as a path names it (docs/design.md HW-15): numbers with dots, as
  * {@see ReleaseVersion::numbered()} holds it, kept exactly as sent. It names no record by itself: an upload
  * puts a release at it, and a piece's own read finds through it the release it is ordered to run, which
  * the operation's own code answers as not found where the order does not stand. So the step for the
- * records of a path does not ask the permission function about it ({@see CheckRecordPermission}).
+ * records of a path does not ask the permission function about it ({@see ResolvePathRecords}).
  */
 final readonly class ReleaseVersionInPath implements ReadByOperationInPath
 {

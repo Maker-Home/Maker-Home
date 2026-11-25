@@ -101,7 +101,7 @@ final class PersonChangesTest extends PeopleOperationsTestCase
         $this->assertCount(1, array_filter($this->announced(HookName::PersonCreated), static fn (array $about): bool => $about['personId'] === $first->json('person.id')));
     }
 
-    public function test_a_key_that_may_create_and_not_view_is_answered_not_found_and_makes_no_record(): void
+    public function test_a_key_that_may_create_and_not_view_is_refused_and_makes_no_record(): void
     {
         $keyId = $this->ids->next();
         $token = $this->ids->next()->value;
@@ -112,7 +112,7 @@ final class PersonChangesTest extends PeopleOperationsTestCase
         $this->app->forgetInstance(PermissionAnswer::class);
         $name = 'Sample Keyed '.$this->ids->next()->value;
 
-        $this->callOperation('POST', '/api/v1/people', ['legalName' => $name], ['Authorization' => 'Bearer '.$token])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->callOperation('POST', '/api/v1/people', ['legalName' => $name], ['Authorization' => 'Bearer '.$token])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
 
         $this->assertFalse($this->stored(Person::class)->where('display_name', $name)->exists(), 'The answer holds a record the key may not be given, so the write behind it is rolled back.');
     }
@@ -155,9 +155,9 @@ final class PersonChangesTest extends PeopleOperationsTestCase
 
         $this->callOperation('PATCH', '/api/v1/people/'.$minor->public_id, $body, $this->withTagOf('/api/v1/people/'.$minor->public_id, $this->signedIn($payer)))->assertStatus(200)->assertJsonPath('phone', '+1 555 030 0000')
             ->assertJsonPath('displayName', 'Kit')->assertJsonPath('legalName', 'Kit Legal');
-        $missing = $this->callOperation('PATCH', '/api/v1/people/'.$this->unknownId(), $body, $this->signedIn($stranger))->assertStatus(404);
+        $missing = $this->callOperation('PATCH', '/api/v1/people/'.$this->unknownId(), $body, $this->signedIn($stranger))->assertStatus(403);
         foreach (['another adult of the household' => [$adult, $minor], 'the payer, for another adult' => [$payer, $adult], 'a guardian of another' => [$otherGuardian, $minor], 'a stranger' => [$stranger, $payer]] as $case => [$caller, $subject]) {
-            $other = $this->callOperation('PATCH', '/api/v1/people/'.$subject->public_id, $body, $this->withTagOf('/api/v1/people/'.$subject->public_id, $this->signedIn($caller)))->assertStatus(404);
+            $other = $this->callOperation('PATCH', '/api/v1/people/'.$subject->public_id, $body, $this->withTagOf('/api/v1/people/'.$subject->public_id, $this->signedIn($caller)))->assertStatus(403);
             $this->assertSame($missing->json(), $other->json(), "For {$case}, another person's record answers as one that does not exist.");
         }
         $this->callOperation('PATCH', '/api/v1/people/'.$adult->public_id, $body, $this->withTagOf('/api/v1/people/'.$adult->public_id, $this->signedIn($this->staff(self::everyPermissionOf([Area::Members])))))->assertStatus(200);

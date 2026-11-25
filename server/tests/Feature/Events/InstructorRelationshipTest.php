@@ -48,8 +48,8 @@ final class InstructorRelationshipTest extends EventsTestCase
         $this->assertTrue($this->answers->forOperation($caller, Permission::EventsEventMineSubmitAttendance), 'The operation is passed, and the record decides.');
         $this->assertTrue($this->answers->forRecord($caller, Permission::EventsEventMineSubmitAttendance, $own));
         $this->assertSame([Relationship::Instructor], $this->app->make(PermissionFunction::class)->reachedThrough($caller, Permission::EventsEventMineSubmitAttendance, $own));
-        $this->assertRefused('notFound', $this->answers->forRecord($caller, Permission::EventsEventMineSubmitAttendance, $sibling));
-        $this->assertRefused('notFound', $this->answers->forRecord($this->callers->caller($this->people->withSignIn()), Permission::EventsEventMineSubmitAttendance, $own), 'A person who teaches nothing reaches no class.');
+        $this->assertRefused('permissionMissing', $this->answers->forRecord($caller, Permission::EventsEventMineSubmitAttendance, $sibling));
+        $this->assertRefused('permissionMissing', $this->answers->forRecord($this->callers->caller($this->people->withSignIn()), Permission::EventsEventMineSubmitAttendance, $own), 'A person who teaches nothing reaches no class.');
     }
 
     public function test_teaching_a_class_gives_no_other_permission_on_it_than_the_roster(): void
@@ -84,11 +84,11 @@ final class InstructorRelationshipTest extends EventsTestCase
         $firstCaller = $this->callers->caller($first);
         $secondCaller = $this->callers->caller($second);
         $this->assertTrue($this->answers->forRecord($firstCaller, Permission::EventsEventMineSubmitAttendance, $own));
-        $this->assertRefused('notFound', $this->answers->forRecord($secondCaller, Permission::EventsEventMineSubmitAttendance, $own));
+        $this->assertRefused('permissionMissing', $this->answers->forRecord($secondCaller, Permission::EventsEventMineSubmitAttendance, $own));
 
         $this->teach($own, [$second]);
 
-        $this->assertRefused('notFound', $this->answers->forRecord($firstCaller, Permission::EventsEventMineSubmitAttendance, $own), 'Within the same caller\'s life, the next question reads who teaches again.');
+        $this->assertRefused('permissionMissing', $this->answers->forRecord($firstCaller, Permission::EventsEventMineSubmitAttendance, $own), 'Within the same caller\'s life, the next question reads who teaches again.');
         $this->assertTrue($this->answers->forRecord($secondCaller, Permission::EventsEventMineSubmitAttendance, $own));
     }
 

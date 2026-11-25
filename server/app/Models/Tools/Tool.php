@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Models\Tools;
 
 use App\Contracts\AuditedRecord;
-use App\Contracts\Permissions\HiddenOutsideLimits;
+use App\Contracts\Permissions\LimitedRecord;
 use App\Enums\Access\ToolSessionMode;
 use App\Enums\AuditClass;
 use App\Models\Areas\Area;
@@ -44,7 +44,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 #[Table('tools')]
 #[Fillable(['name', 'area_id', 'out_of_service_reason', 'out_of_service_since', 'out_of_service_by_person_id', 'out_of_service_by_integration_key_id', 'retired_at', 'session_mode', 'session_seconds'])]
-final class Tool extends Model implements AuditedRecord, HiddenOutsideLimits
+final class Tool extends Model implements AuditedRecord, LimitedRecord
 {
     use Audited;
     use HasOutOfServiceMark;

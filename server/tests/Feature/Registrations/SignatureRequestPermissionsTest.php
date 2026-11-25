@@ -79,9 +79,9 @@ final class SignatureRequestPermissionsTest extends SignatureRequestsTestCase
         $this->teach($other, [$otherTeacher]);
         $before = $this->stored(SignatureRequest::class)->count();
 
-        $this->answered($this->press($at['checkInId'], $this->signedIn(person: $otherTeacher)[1]), 404, 'an instructor of another class')->assertJsonPath('error.code', 'notFound');
-        $this->answered($this->press($at['checkInId'], $this->signedIn(person: $at['person'])[1]), 404, 'the attendee')->assertJsonPath('error.code', 'notFound');
-        $this->answered($this->press($this->unknownId()->value, $at['as']), 404, 'a check-in that does not exist')->assertJsonPath('error.code', 'notFound');
+        $this->answered($this->press($at['checkInId'], $this->signedIn(person: $otherTeacher)[1]), 403, 'an instructor of another class')->assertJsonPath('error.code', 'permissionMissing');
+        $this->answered($this->press($at['checkInId'], $this->signedIn(person: $at['person'])[1]), 403, 'the attendee')->assertJsonPath('error.code', 'permissionMissing');
+        $this->answered($this->press($this->unknownId()->value, $at['as']), 403, 'a check-in that does not exist, to an instructor who reaches check-ins by teaching alone')->assertJsonPath('error.code', 'permissionMissing');
         $key = new Caller(CredentialType::IntegrationKey, integrationKeyId: $this->unknownId());
         $this->assertInstanceOf(Refusal::class, $this->app->make(PermissionAnswer::class)->forRecord($key, [Permission::EventsCheckInSignatureRequestCreate, Permission::EventsCheckInSignatureRequestMineCreate], $this->checkInNow($at['checkInId'])), 'A key alone reaches no check-in.');
         $this->answered($this->read((string) $this->press($at['checkInId'], $at['as'])->json('id'), null, $this->signedIn(person: $otherTeacher)[1]), 404, 'another class\'s instructor reads with no secret');

@@ -20,7 +20,6 @@ use App\Contracts\Permissions\CertificationStewardedRecord;
 use App\Contracts\Permissions\CourseFieldDecider;
 use App\Contracts\Permissions\FieldsShownByRole;
 use App\Contracts\Permissions\HeldCertificationSources;
-use App\Contracts\Permissions\HiddenOutsideLimits;
 use App\Contracts\Permissions\InstructedCourseRecord;
 use App\Contracts\Permissions\InstructedRecord;
 use App\Contracts\Permissions\KeyPermissions;
@@ -111,11 +110,11 @@ use Psr\Clock\ClockInterface;
  *   reached through the relationship to that person; a record given to roles ({@see RoleReachedRecord})
  *   through holding one of them (`queueRole`). A record that tells something of a person
  *   ({@see TellsOfPerson}), such as a queue's item about them, is reached only by a caller who may see
- *   all it tells on that person, and is otherwise not found (R106). A record its maker shares
+ *   all it tells on that person (R106), and is otherwise refused at the records naming what they do not see. A record its maker shares
  *   ({@see SharedRecord}), such as a saved view, is reached as one person's record all the same; a caller
  *   who does not reach it but holds the permission it is shared with for every record, as a list of
- *   such records asks it, is refused the permission missing, since it is no secret to them, and anyone
- *   else is answered not found. A token whose scope reaches nobody else reaches through `own` alone: a
+ *   such records asks it, is refused with the shared record's own words, since it is no secret to them, and anyone
+ *   else is refused at the records. A token whose scope reaches nobody else reaches through `own` alone: a
  *   household only as the own account of its payer or of one of its adults, and no other person's record
  *   through it. A personal token reaches as its person does (API-18).
  * - A holding that carries a limit (PRM-5), a role's limited holding or a certification whose permissions
@@ -124,7 +123,7 @@ use Psr\Clock\ClockInterface;
  *   the role's powers are live, and nothing else of its source: it never counts as the role held, so a
  *   record given to the role is not reached through it, and a certification never does. The record is asked once with every
  *   limit the caller holds the permission under, so two limits together can cover it; a record no limit
- *   covers is answered `permissionMissing`, naming the permission, since such a record is no person's.
+ *   covers is refused at the records, as an id of no record is.
  * - A permission marked as held in good standing (DIR-2) is held by every person whose standing is good
  *   or in grace now ({@see MembershipStandings}), with a token that carries the person's roles, a personal
  *   token's among them: never by a key alone or a link's. It needs no role, and so no second factor.
@@ -211,6 +210,14 @@ use Psr\Clock\ClockInterface;
  *
  * Nothing is allowed by default (PRM-1): a permission no role, certification, relationship or key gives is
  * refused.
+ *
+ * A record is never answered as not found here (SEC-10): a caller the function does not give a record is
+ * refused at the records ({@see StandardRefusals::recordRefused()}), naming the key {@see RecordPermissions}
+ * works out from the keys asked and what the caller holds, never from the record, so a record not reached
+ * and an id of none are refused alike. The refusals that stand beside it are the second factor where the
+ * caller's roles would give the key, those asked of a caller for a record their own relationship or limit
+ * reaches (teaching the class, a student, a shared queue role, a record inside the limit), an audience's
+ * refusal, and the shared record's own words.
  *
  * Each yes that a role or a certification gives stamps when that holding was last used ({@see HoldingUses}, PRM-8), at most
  * once an hour for a holding; the stamp is written beside the answer and never read by it. Asking which
@@ -310,11 +317,13 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
     /**
      * The first yes among the answers of some keys, each asked in turn and none after a yes; where none is yes,
      * the refusal that stands first in the order of the step: the second factor needed, then the audience's
-     * own refusal, then the missing permission, and last not found. Between two refusals of one rank the first
-     * stands, but for a record where the later, the mine key's, is the shared record's refusal: it comes before
-     * a limited holding's; and before any record, where the later is the second factor asked of an instructor for
-     * their students: it comes before the role's own, as it did when one key was asked. Any other refusal of the
-     * mine key never stands over the every-record key's, so a refusal never names a key only a relationship gives.
+     * own refusal, then the missing permission. Between two refusals of one rank the first stands, but for a
+     * record where the later, the mine key's, is the shared record's refusal: it comes before the every-record
+     * key's; and before any record, where the later is the second factor asked of an instructor for their
+     * students: it comes before the role's own, as it did when one key was asked. Any other refusal of the mine
+     * key never stands over the every-record key's, so a refusal never names a key only a relationship gives.
+     * For a record, a missing permission is then made once for the keys together ({@see self::atRecords()}), so
+     * which key's it was does not matter there.
      *
      * @param  list<\Closure(): (true|Refusal)>  $answers  Each key's answer, the every-record key's first.
      * @param  bool  $forRecord  Whether the answers are for one record.
@@ -458,7 +467,9 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
     /**
      * Whether the caller holds the permission for one record. Where no relationship reaches it and only
      * the caller's roles would have given it, were their powers live, the answer is that the second
-     * factor is needed, never that the record is not there.
+     * factor is needed. Any other caller not given the record is refused at the records, naming the key
+     * worked out from the keys and what the caller holds ({@see self::atRecords()}), exactly as an id of no
+     * record is refused them, so the two answers are equal.
      *
      * @param  Caller  $caller  Who is calling.
      * @param  Permission|list<Permission>  $permission  What the operation requires: one key, or the every-record key
@@ -469,7 +480,9 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
     #[\Override]
     public function forRecord(Caller $caller, Permission|array $permission, object $record): true|Refusal
     {
-        return self::either(array_map(fn (Permission $one): \Closure => fn (): true|Refusal => $this->answerForRecord($caller, $one, $record, true), self::keysOf($permission)), true);
+        $keys = self::keysOf($permission);
+
+        return $this->atRecords($caller, $keys, $record, self::either(array_map(fn (Permission $one): \Closure => fn (): true|Refusal => $this->answerForRecord($caller, $one, $record, true), $keys), true));
     }
 
     /**
@@ -485,13 +498,41 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
     #[\Override]
     public function forRecordUnstamped(Caller $caller, Permission|array $permission, object $record): true|Refusal
     {
-        return self::either(array_map(fn (Permission $one): \Closure => fn (): true|Refusal => $this->answerForRecord($caller, $one, $record, false), self::keysOf($permission)), true);
+        $keys = self::keysOf($permission);
+
+        return $this->atRecords($caller, $keys, $record, self::either(array_map(fn (Permission $one): \Closure => fn (): true|Refusal => $this->answerForRecord($caller, $one, $record, false), $keys), true));
+    }
+
+    /**
+     * The answer for a record as it leaves: a missing permission, for whichever key and whatever the reason (no
+     * relationship, outside a limit, what the record tells of a person not seen), becomes the one refusal at the
+     * records, made once for the keys asked ({@see RecordPermissions::refusedAtRecords()}): the first key the caller
+     * does not hold for every record, else the key of the first class the record tells of a person that the
+     * caller does not see of every person. Where the caller holds them all, the refusal is kept, since it names a
+     * key the caller does not hold, as a document that must be signed names the permission to manage agreements.
+     * A yes and every other refusal are as given.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  list<Permission>  $keys  The keys asked, the every-record key first.
+     * @param  object  $record  The record.
+     * @param  true|Refusal  $answer  The answer over the keys together.
+     */
+    private function atRecords(Caller $caller, array $keys, object $record, true|Refusal $answer): true|Refusal
+    {
+        if ($answer === true || $answer->code !== RefusalCode::PermissionMissing || $answer->message === self::SHARED_NOT_CHANGED) {
+            return $answer;
+        }
+        $classes = $record instanceof TellsOfPerson ? $record->tells() : [];
+
+        return RecordPermissions::refusedAtRecords($keys, $classes, fn (Permission $key): true|Refusal => $this->holdsUnstamped($caller, $key)) ?? $answer;
     }
 
     /**
      * Whether the caller holds the permission for every record, as {@see holdsForEveryRecord()} answers by
      * the same rule, without stamping any holding as used: for a read that only works out what an answer
-     * holds, since deciding what to show is no use of a role (PRM-8).
+     * holds, since deciding what to show is no use of a role (PRM-8). A caller who sets, for every person, each
+     * field a course may list holds `members.courseField.edit` for every person, as it reaches each one by it
+     * ({@see setsListableFieldsForEveryone()}).
      *
      * @param  Caller  $caller  Who is calling.
      * @param  Permission  $permission  The permission.
@@ -499,7 +540,7 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
     #[\Override]
     public function holdsForEveryRecordUnstamped(Caller $caller, Permission $permission): true|Refusal
     {
-        return $this->holdsUnstamped($caller, $permission);
+        return $this->setsListableFieldsForEveryone($caller, $permission) ? true : $this->holdsUnstamped($caller, $permission);
     }
 
     /**
@@ -518,7 +559,7 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
         }
         $person = $record->toldOf();
 
-        return $person === null || ToldClasses::allSeen($record->tells(), $this->visibleClasses($caller, $person)) ? true : StandardRefusals::notFound();
+        return $person === null || ToldClasses::allSeen($record->tells(), $this->visibleClasses($caller, $person)) ? true : StandardRefusals::permissionMissing($permission);
     }
 
     /**
@@ -563,7 +604,7 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
                 return true;
             }
 
-            return $everyRecord->code === RefusalCode::SecondFactorNeeded ? $everyRecord : StandardRefusals::notFound();
+            return $everyRecord;
         }
         $limited = $this->limitedReach($caller, $permission, $record, $use);
         if ($limited === true) {
@@ -576,7 +617,7 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
         $lapsed = $everyRecord->code === RefusalCode::SecondFactorNeeded || $limited?->code === RefusalCode::SecondFactorNeeded;
         $through = self::through($permission);
         if ($through === []) {
-            return $lapsed ? self::secondFactorNeeded($permission) : ($limited ?? StandardRefusals::notFound());
+            return $lapsed ? self::secondFactorNeeded($permission) : ($limited ?? StandardRefusals::permissionMissing($permission));
         }
 
         $reached = $this->reachedThrough($caller, $permission, $record);
@@ -608,7 +649,7 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
             return self::sharedNotChanged($permission);
         }
 
-        return $limited ?? StandardRefusals::notFound();
+        return $limited ?? StandardRefusals::permissionMissing($permission);
     }
 
     /**
@@ -750,10 +791,8 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
      * Whether the caller's limited holdings reach the record: true where the record is under their limits
      * taken together, with the role's powers live; the refusal that the second factor is needed where only
      * the powers are missing; `permissionMissing`, naming the permission, where a limited holding gives it
-     * and the record is under none of its limits; null where no limited holding gives it, or the record is
-     * not one a limit can reach. A record whose being there is not told outside its limits
-     * ({@see HiddenOutsideLimits}), such as a tool of another area, is answered not found in place of
-     * `permissionMissing`.
+     * and the record is under none of its limits, which leaves as the refusal at the records, as an id of no
+     * record does; null where no limited holding gives it, or the record is not one a limit can reach.
      *
      * A yes stamps only the holdings it needed: each limit is left out in turn and kept only where the
      * record is not covered without it.
@@ -774,7 +813,7 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
         }
         $limits = static fn (array $givings): array => array_values(array_map(static fn (LimitedGiving $giving): HoldingLimit => $giving->limit, $givings));
         if (! $record->isUnderLimits($limits($givings))) {
-            return $record instanceof HiddenOutsideLimits ? StandardRefusals::notFound() : StandardRefusals::permissionMissing($permission);
+            return StandardRefusals::permissionMissing($permission);
         }
         if (! $this->powers->areLive($caller)) {
             return self::secondFactorNeeded($permission);
@@ -799,8 +838,8 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
      * a person that may be limited to a course (PRM-5, EVT-1): only where the person is the holder's student
      * through a course of one of their limits, as the courses part answers it, and only while the holder
      * is on that course's list of instructors, counting now, so a holder who is no instructor of the course,
-     * or is still named on a class of it but off its list, reaches nobody by it. A person under none is answered not found, as a person
-     * the caller may not see; null where no limit of the holder can reach a person, so the record is
+     * or is still named on a class of it but off its list, reaches nobody by it. A person under none is refused,
+     * naming the permission, which leaves as the refusal at the records; null where no limit of the holder can reach a person, so the record is
      * reached otherwise or not at all. A yes stamps the holdings of the courses that covered them.
      *
      * @param  Caller  $caller  A caller with a token and a person.
@@ -818,7 +857,7 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
         $holder = $this->callerPerson($caller);
         $personKey = $record instanceof Person ? $record->id : $record->personKey();
         if ($holder === null) {
-            return StandardRefusals::notFound();
+            return StandardRefusals::permissionMissing($permission);
         }
         $courses = Course::query()->whereIn('public_id', array_values(array_unique(array_map(static fn (LimitedGiving $giving): string => $giving->limit->recordId, $byCourse))))->pluck('id', 'public_id')->all();
         $needed = [];
@@ -833,7 +872,7 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
             }
         }
         if ($needed === []) {
-            return StandardRefusals::notFound();
+            return StandardRefusals::permissionMissing($permission);
         }
         if (! $this->powers->areLive($caller)) {
             return self::secondFactorNeeded($permission);
@@ -854,8 +893,8 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
      * `members.privatePhoto.edit`, to a caller who holds `members.courseField.edit` within a course: true where
      * the person is their student through a course that lists a field, the photo for the photo's set
      * ({@see courseFields()}); the second factor where only the powers are not live; otherwise
-     * `permissionMissing`, naming the permission, where the caller sees the person's name, and not found
-     * where they do not (R129). Null for any other permission, record or caller, which is answered otherwise.
+     * `permissionMissing`, naming the permission, which leaves as the refusal at the records whether or not
+     * the caller sees the person's name. Null for any other permission, record or caller, which is answered otherwise.
      *
      * @param  Caller  $caller  A caller with a token.
      * @param  Permission  $permission  What the operation requires.
@@ -876,7 +915,7 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
             return true;
         }
 
-        return in_array(VisibilityClass::Name, $this->visibleClasses($caller, $record->publicId()), true) ? StandardRefusals::permissionMissing($permission) : StandardRefusals::notFound();
+        return StandardRefusals::permissionMissing($permission);
     }
 
     /**

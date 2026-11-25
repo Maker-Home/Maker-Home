@@ -187,6 +187,16 @@ final class MembershipInvitationLinkTest extends PortalTestCase
         $this->get('/membershipInvitation/'.$this->invitationId)->assertOk()->assertSeeText('This page needs the link from your message. Open that link again.');
     }
 
+    public function test_an_answer_refused_at_the_records_leads_to_the_page_that_says_it_no_longer_works(): void
+    {
+        $this->holdToken();
+        $this->api->answer('GET', '/api/v1/membershipInvitations/'.$this->invitationId, 403, A::refusal('permissionMissing', 'You can\'t do that, or it doesn\'t exist.', [], 'members.membershipInvitation.view'));
+
+        $this->post('/membershipInvitation/'.$this->invitationId.'/response', ['etag' => '"rTestTag"', 'response' => 'declined'])->assertRedirect('/membershipInvitation/notWorking');
+
+        $this->assertNull(session(LinkTokens::SESSION.'.membershipInvitation '.$this->invitationId), 'The link\'s token is forgotten.');
+    }
+
     /**
      * The invitation's accept or decline at the API.
      *

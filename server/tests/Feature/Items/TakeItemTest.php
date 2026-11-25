@@ -282,12 +282,12 @@ final class TakeItemTest extends RecurringItemsTestCase
         $item = $this->items->item(numbered: false);
         [, $as] = $this->signedIn([Permission::MoneyInvoicePay, Permission::MoneyCheckoutCreate, Permission::MembersPersonView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MembersRecurringItemCreate]);
 
-        $this->callOperation('POST', '/api/v1/people/'.$member->public_id.'/recurringItems/take', $this->shownTake($member->public_id, ['itemPriceId' => $this->yearly($item)->public_id], $as), $as)->assertStatus(404);
+        $this->callOperation('POST', '/api/v1/people/'.$member->public_id.'/recurringItems/take', $this->shownTake($member->public_id, ['itemPriceId' => $this->yearly($item)->public_id], $as), $as)->assertStatus(403);
 
         $this->assertSame(0, $this->stored(RecurringItem::class)->where('holder_person_id', $member->id)->count());
     }
 
-    public function test_another_person_is_not_found_an_undeclared_field_is_refused_and_a_key_is_required(): void
+    public function test_another_person_is_refused_an_undeclared_field_is_refused_and_a_key_is_required(): void
     {
         $member = $this->member();
         $item = $this->items->item(numbered: false);
@@ -295,9 +295,9 @@ final class TakeItemTest extends RecurringItemsTestCase
         [, $other] = $this->signedIn();
         [, $own] = $this->signedIn(person: $member);
 
-        $notFound = $this->callOperation('POST', '/api/v1/people/'.$member->public_id.'/recurringItems/take', $this->shownTake($member->public_id, ['itemPriceId' => $term->public_id], $other), $other)->assertStatus(404);
-        $this->assertSame($notFound->getContent(), $this->callOperation('POST', '/api/v1/people/'.$this->unknownId()->value.'/recurringItems/take', $this->shownTake($this->unknownId()->value, ['itemPriceId' => $term->public_id], $other), $other)->assertStatus(404)->getContent());
-        $this->callOperation('POST', '/api/v1/people/'.$member->public_id.'/recurringItems/previewTake', ['itemPriceId' => $term->public_id], $other)->assertStatus(404);
+        $refused = $this->callOperation('POST', '/api/v1/people/'.$member->public_id.'/recurringItems/take', $this->shownTake($member->public_id, ['itemPriceId' => $term->public_id], $other), $other)->assertStatus(403);
+        $this->assertSame($refused->getContent(), $this->callOperation('POST', '/api/v1/people/'.$this->unknownId()->value.'/recurringItems/take', $this->shownTake($this->unknownId()->value, ['itemPriceId' => $term->public_id], $other), $other)->assertStatus(403)->getContent());
+        $this->callOperation('POST', '/api/v1/people/'.$member->public_id.'/recurringItems/previewTake', ['itemPriceId' => $term->public_id], $other)->assertStatus(403);
         $this->callOperation('POST', '/api/v1/people/'.$member->public_id.'/recurringItems/take', $this->shownTake($member->public_id, ['itemPriceId' => $term->public_id, 'unitId' => 'x'], $own), $own)
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['unitId']]]);
         $this->freshKeyForEachWrite = false;

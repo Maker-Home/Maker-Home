@@ -35,4 +35,13 @@ final readonly class DocumentPathResolver implements PathRecordResolver
 
         return $document === null ? null : $this->book->inPath($document);
     }
+
+    /**
+     * None: its id is judged as a first record.
+     */
+    #[\Override]
+    public function partOf(): ?string
+    {
+        return null;
+    }
 }

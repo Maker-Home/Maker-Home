@@ -23,7 +23,7 @@ use App\Support\Refusal;
  * the people the caller may name, so a neighbor the caller may not be given is passed over. A membership
  * that is no longer in the list keeps its place by its own days of the order. A list kept to one standing
  * answers the memberships on either side and no place and no total. A membership whose holder the caller
- * may not name is answered not found, as for an id that names nothing (R129).
+ * may not name is refused, as an id that names nothing is (R129).
  */
 final readonly class ReadMembershipNeighbors
 {

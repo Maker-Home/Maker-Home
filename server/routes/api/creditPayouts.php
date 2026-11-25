@@ -11,6 +11,7 @@ use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
+use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\CreditPayouts\ConfirmCreditPayout;
 use App\Http\Controllers\Api\CreditPayouts\ListPersonCreditPayoutOrders;
@@ -39,9 +40,9 @@ Route::post('/people/{personId}/creditPayoutOrders', [OrderCreditPayout::class, 
     AnswerStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
-// A person whose name the caller may not see is answered not found, as an id that names nobody (R129).
+// A person whose name the caller may not see is refused, as an id that names nobody is (R129).
 Route::get('/people/{personId}/creditPayoutOrders', [ListPersonCreditPayoutOrders::class, '__invoke'])->middleware([
-    CheckPermission::byPath(namingPerson: []),
+    CheckPermission::byPath(namingPerson: [VisibilityClass::Money, VisibilityClass::Name]),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),

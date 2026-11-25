@@ -27,7 +27,7 @@ use PHPUnit\Framework\Attributes\Group;
  * decisions 3, 11 to 15 and 25 of the plan): a visitor sees on today's mix the open nights and the classes
  * for everyone and nothing for members and nothing private; a member, in good standing or in grace, sees
  * the events for members too, and pays the member's price; a draft and a private event are on no calendar,
- * and not found by their ids but to a caller who reads every event; an event for members is answered to anyone else in the short form, its title,
+ * and refused by their ids but to a caller who reads every event; an event for members is answered to anyone else in the short form, its title,
  * audience and meetings alone, kept by a filter of the span and left out by a filter on what that form
  * does not give, and by its id with the words that say who it is for; a key alone and a link's token for an address are
  * visitors, and a personal token sees what its person sees. The span is of the organization's days, an event is listed once in the order of its first
@@ -124,7 +124,7 @@ final class CalendarTest extends EventsTestCase
         $this->assertSame(['id', 'etag', 'title', 'whoCanCome', 'meetings', 'whole', 'cancellation', 'forWhom'], array_keys((array) $read->json()));
     }
 
-    public function test_a_draft_and_a_private_event_are_on_no_calendar_and_not_found_by_their_ids_but_to_a_caller_who_reads_every_event(): void
+    public function test_a_draft_and_a_private_event_are_on_no_calendar_and_refused_by_their_ids_but_to_a_caller_who_reads_every_event(): void
     {
         $area = $this->ground->area();
         $category = $this->ground->category();
@@ -136,7 +136,7 @@ final class CalendarTest extends EventsTestCase
         foreach ([[], $member, $key] as $caller) {
             $this->assertSame([], $this->listed($this->span($category->id), $caller));
             foreach ([$draft, $private] as $hidden) {
-                $this->callOperation('GET', '/api/v1/events/'.$hidden->public_id, headers: $caller)->assertStatus($caller === $key ? 200 : 404);
+                $this->callOperation('GET', '/api/v1/events/'.$hidden->public_id, headers: $caller)->assertStatus($caller === $key ? 200 : 403);
             }
         }
         $this->assertSame([], $this->eventHooks(), 'A private event and a draft announce nothing.');

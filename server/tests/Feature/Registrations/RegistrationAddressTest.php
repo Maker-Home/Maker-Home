@@ -202,8 +202,8 @@ final class RegistrationAddressTest extends EventPurchasesTestCase
             ->assertJsonPath('id', $mine->public_id)->assertJsonPath('state', 'confirmed')->assertJsonPath('registeredBy', null)->assertJsonPath('person', null)->assertJsonPath('mayCancel', true)
             ->assertHeader('Cache-Control', 'no-store');
         $this->assertStringNotContainsString($buyer->display_name, (string) $read->getContent(), 'The name typed is not shown before the press.');
-        $this->callOperation('GET', '/api/v1/eventRegistrations/'.$other->public_id, headers: $token)->assertStatus(404);
-        $this->callOperationFromRead('POST', '/api/v1/eventRegistrations/'.$other->public_id.'/cancel', [], [...$token, 'Idempotency-Key' => 'cancel-'.$this->unknownId()->value])->assertStatus(404);
+        $this->callOperation('GET', '/api/v1/eventRegistrations/'.$other->public_id, headers: $token)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperationFromRead('POST', '/api/v1/eventRegistrations/'.$other->public_id.'/cancel', [], [...$token, 'Idempotency-Key' => 'cancel-'.$this->unknownId()->value])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperationFromRead('POST', '/api/v1/eventRegistrations/'.$mine->public_id.'/confirmAddress', null, $token)->assertStatus(403);
 
         $this->callOperationFromRead('POST', '/api/v1/eventRegistrations/'.$mine->public_id.'/confirmAddress', null, $this->exchanged($this->secretIn($text, RegistrationLinks::CONFIRM_ADDRESS_PATH)))->assertStatus(200);

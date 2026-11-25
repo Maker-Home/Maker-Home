@@ -16,7 +16,7 @@ use Symfony\Component\HttpFoundation\Response;
  * it to a holder of the view permission and to an area's steward for their area and every area inside it, and
  * answers another area as one that does not exist; a person with neither is refused the permission. The write
  * asks the manage permission, a recent reauthentication and the tag the caller read: a role holder and a steward
- * within their area write it, a steward is answered not found outside it, and each missing part is refused with
+ * within their area write it, a steward is refused outside it as for an area of none, and each missing part is refused with
  * its code, writing nothing. An integration key holding the permission writes it, and a personal token writes
  * it as its person. The clock stands still.
  */
@@ -32,7 +32,7 @@ final class AreaRequirementPermissionsTest extends AreasTestCase
         $this->freezeTime();
     }
 
-    public function test_a_viewer_and_a_steward_within_their_area_read_it_another_area_is_not_found_and_nobody_else_reads_it(): void
+    public function test_a_viewer_and_a_steward_within_their_area_read_it_another_area_is_refused_and_nobody_else_reads_it(): void
     {
         $admin = $this->manager();
         [$building, $own, $inside] = $this->chain($admin['headers'], 3);
@@ -46,9 +46,9 @@ final class AreaRequirementPermissionsTest extends AreasTestCase
         foreach ([$own, $inside] as $id) {
             $this->callOperation('GET', '/api/v1/areas/'.$id, headers: $steward['headers'])->assertStatus(200)->assertJsonPath('requirements.0.type', 'identityCheck');
         }
-        $missing = $this->callOperation('GET', '/api/v1/areas/'.$this->ids->next()->value, headers: $steward['headers'])->assertStatus(404);
+        $missing = $this->callOperation('GET', '/api/v1/areas/'.$this->ids->next()->value, headers: $steward['headers'])->assertStatus(403);
         foreach ([$sibling, $building] as $id) {
-            $this->assertSame($missing->json('error'), $this->callOperation('GET', '/api/v1/areas/'.$id, headers: $steward['headers'])->assertStatus(404)->json('error'));
+            $this->assertSame($missing->json('error'), $this->callOperation('GET', '/api/v1/areas/'.$id, headers: $steward['headers'])->assertStatus(403)->json('error'));
         }
         $this->callOperation('GET', '/api/v1/areas/'.$own, headers: $nobody['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
     }
@@ -66,7 +66,7 @@ final class AreaRequirementPermissionsTest extends AreasTestCase
             $this->set($steward['headers'], $id, self::LIST)->assertStatus(200)->assertJsonPath('requirements.0.from', null);
         }
         $tag = $this->withTagOf('/api/v1/areas/'.$sibling, $admin['headers'])['If-Match'];
-        $this->callOperation('PUT', '/api/v1/areas/'.$sibling.'/requirements', ['certifications' => [], 'requirements' => self::LIST], [...$steward['headers'], 'If-Match' => $tag])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->callOperation('PUT', '/api/v1/areas/'.$sibling.'/requirements', ['certifications' => [], 'requirements' => self::LIST], [...$steward['headers'], 'If-Match' => $tag])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('PUT', '/api/v1/areas/'.$sibling.'/requirements', ['certifications' => [], 'requirements' => self::LIST], [...$nobody['headers'], 'If-Match' => $tag])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
 
         $this->assertSame([], $this->rowsOf($sibling), 'Nothing was written where the caller may not write.');

@@ -76,18 +76,18 @@ final class ReferralCodeTest extends MembershipsTestCase
         $this->assertSame(0, $this->stored(ReferralCode::class)->whereIn('person_id', [$lapsed->id, $nobody->id])->count());
     }
 
-    public function test_good_standing_reaches_the_members_own_record_alone_and_another_member_is_not_found(): void
+    public function test_good_standing_reaches_the_members_own_record_alone_and_another_member_is_refused(): void
     {
         $member = $this->member();
         $other = $this->member();
         [, $as] = $this->signedIn(person: $member);
         ['payer' => $payer, 'adult' => $adult] = $this->fixture->family();
         [, $asAdult] = $this->signedIn(person: $adult);
-        $missing = $this->callOperation('PUT', '/api/v1/people/'.$this->unknownId()->value.'/referralCode', null, $as)->assertStatus(404);
+        $missing = $this->callOperation('PUT', '/api/v1/people/'.$this->unknownId()->value.'/referralCode', null, $as)->assertStatus(403);
 
-        $this->setCode($other, $as)->assertStatus(404)->assertJsonPath('error.message', $missing->json('error.message'));
-        $this->callOperation('GET', '/api/v1/people/'.$other->public_id.'/referrals', null, $as)->assertStatus(404);
-        $this->setCode($payer, $asAdult)->assertStatus(404);
+        $this->setCode($other, $as)->assertStatus(403)->assertJsonPath('error.message', $missing->json('error.message'));
+        $this->callOperation('GET', '/api/v1/people/'.$other->public_id.'/referrals', null, $as)->assertStatus(403);
+        $this->setCode($payer, $asAdult)->assertStatus(403);
         $this->assertSame(0, $this->stored(ReferralCode::class)->whereIn('person_id', [$other->id, $payer->id])->count());
     }
 

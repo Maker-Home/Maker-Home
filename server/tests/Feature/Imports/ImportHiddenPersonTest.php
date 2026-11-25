@@ -53,7 +53,7 @@ final class ImportHiddenPersonTest extends ImportsTestCase
             $this->reauthentications(true);
             $proven = $this->callOperation($method, '/api/v1/people/'.$hidden->public_id.$tail, $body, $as);
 
-            $this->assertSame($nobody->assertStatus(404)->getContent(), $noReauthentication->getContent(), "{$operation} answers bad input without a reauthentication about a hidden person as for nobody.");
+            $this->assertSame($nobody->assertStatus(403)->getContent(), $noReauthentication->getContent(), "{$operation} answers bad input without a reauthentication about a hidden person as for nobody.");
             $this->assertSame($nobody->getContent(), $proven->getContent(), "{$operation} answers a hidden person as for nobody.");
             $this->assertSame($rows, $this->rowCounts(), "{$operation} leaves no run, link, job, audit entry or hook.");
         }

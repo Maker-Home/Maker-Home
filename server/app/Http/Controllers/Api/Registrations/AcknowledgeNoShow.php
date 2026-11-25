@@ -18,7 +18,7 @@ use Illuminate\Http\Request;
  * Acknowledge the warning for a missed class (docs/design.md EVT-21): the person whose registration it is,
  * or their guardian, says they have seen it. Only a no-show that counts at the first step of the ladder is
  * acknowledged; a repeat changes nothing. It holds nothing back. A registration the caller may not reach
- * is answered not found, as an id that names nothing (SEC-10). The answer is the registration.
+ * is refused exactly as an id that names nothing is refused them (SEC-10). The answer is the registration.
  */
 final readonly class AcknowledgeNoShow
 {

@@ -4,7 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\Support\Permissions;
 
+use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Catalogue\Relationship;
+use App\Services\Permissions\RecordPermissions;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
 
@@ -44,7 +48,78 @@ trait AnswersEachKey
     #[\Override]
     public function forRecord(Caller $caller, Permission|array $permission, object $record): true|Refusal
     {
-        return $this->firstYes($caller, is_array($permission) ? $permission : [$permission], $record);
+        $keys = is_array($permission) ? $permission : [$permission];
+        $answer = $this->firstYes($caller, $keys, $record);
+        if ($answer === true || $answer->code === RefusalCode::SecondFactorNeeded) {
+            return $answer;
+        }
+
+        // As the permission function refuses a record: the first key not held for every record names it.
+        return RecordPermissions::refusedAtRecords($keys, [], self::heldForEveryRecord($this, $caller)) ?? $answer;
+    }
+
+    /**
+     * Whether a caller holds a key for every record, as a permission function answers it.
+     *
+     * @param  PermissionAnswer  $answers  The test's function.
+     * @param  Caller  $caller  Who is calling.
+     * @return \Closure(Permission): (true|Refusal)
+     */
+    private static function heldForEveryRecord(PermissionAnswer $answers, Caller $caller): \Closure
+    {
+        return static fn (Permission $key): true|Refusal => $answers->holdsForEveryRecord($caller, $key);
+    }
+
+    /**
+     * No relationship is held: a test's function gives a record by its own answers alone.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  Permission|list<Permission>  $permission  The permission, or an every-record key and its mine twin.
+     * @param  object  $record  The record.
+     * @return list<Relationship>
+     */
+    #[\Override]
+    public function reachedThrough(Caller $caller, Permission|array $permission, object $record): array
+    {
+        return [];
+    }
+
+    /**
+     * The record question, as {@see self::forRecord()} answers it.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  Permission|list<Permission>  $permission  The permission, or an every-record key and its mine twin.
+     * @param  object  $record  The record.
+     */
+    #[\Override]
+    public function forRecordUnstamped(Caller $caller, Permission|array $permission, object $record): true|Refusal
+    {
+        return $this->forRecord($caller, $permission, $record);
+    }
+
+    /**
+     * The every-record question, as the test's function answers it.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  Permission  $permission  The permission.
+     */
+    #[\Override]
+    public function holdsForEveryRecordUnstamped(Caller $caller, Permission $permission): true|Refusal
+    {
+        return $this->holdsForEveryRecord($caller, $permission);
+    }
+
+    /**
+     * No caller of a test's function is hardware pointed at an event.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  Permission  $permission  The permission.
+     * @param  object  $record  The record.
+     */
+    #[\Override]
+    public function pointedAt(Caller $caller, Permission $permission, object $record): bool
+    {
+        return false;
     }
 
     /**

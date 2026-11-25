@@ -45,7 +45,7 @@ final class CreateInvoiceAdjustmentTest extends LedgerTestCase
             ->assertJsonPath('owed.amount', 750)->assertJsonPath('lines.0.adjustments.0.id', $first->json('id'));
     }
 
-    public function test_a_caller_who_may_adjust_but_not_see_the_payer_is_answered_not_found_and_nothing_is_written(): void
+    public function test_a_caller_who_may_adjust_but_not_see_the_payer_is_refused_and_nothing_is_written(): void
     {
         $invoice = $this->ledgerRows->invoice(amounts: [1000]);
         $line = $this->app->make(LedgerReader::class)->linesOf($invoice)[0];
@@ -54,7 +54,7 @@ final class CreateInvoiceAdjustmentTest extends LedgerTestCase
         [, $withoutName] = $this->holding([Permission::MoneyInvoiceAdjustmentCreate, Permission::MoneyInvoiceView, Permission::MoneyAccountView]);
 
         foreach ([$withoutMoney, $withoutName] as $as) {
-            $this->adjust($invoice->public_id, $body, $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+            $this->adjust($invoice->public_id, $body, $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         }
 
         $this->assertSame(0, $this->stored(InvoiceAdjustment::class)->where('invoice_line_id', $line->id)->count());

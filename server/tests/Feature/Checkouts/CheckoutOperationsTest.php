@@ -213,8 +213,8 @@ final class CheckoutOperationsTest extends CheckoutsTestCase
         $this->start($invoice, $plugin, $as)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
         $this->callOperationFromRead('POST', '/api/v1/checkouts', ['invoiceIds' => [$this->unknownId()->value], 'pluginId' => $plugin->id->value], $as)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
         $this->start($this->ledgerRows->invoice($other, [800]), $plugin, $as, ['amount' => 1])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
-        $this->callOperationFromRead('POST', '/api/v1/people/'.$owner->public_id.'/paymentMethods/save', ['pluginId' => $plugin->id->value], $as)->assertStatus(404);
-        $this->callOperationFromRead('POST', '/api/v1/people/'.$owner->public_id.'/paymentMethods/replace', ['pluginId' => $plugin->id->value], $as)->assertStatus(404);
+        $this->callOperationFromRead('POST', '/api/v1/people/'.$owner->public_id.'/paymentMethods/save', ['pluginId' => $plugin->id->value], $as)->assertStatus(403);
+        $this->callOperationFromRead('POST', '/api/v1/people/'.$owner->public_id.'/paymentMethods/replace', ['pluginId' => $plugin->id->value], $as)->assertStatus(403);
 
         $this->assertSame(0, $this->stored(Checkout::class)->whereIn('person_id', [$owner->id, $other->id])->count());
     }

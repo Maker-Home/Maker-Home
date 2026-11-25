@@ -157,7 +157,7 @@ test('a series says from its first day and names each meeting\'s day, and a canc
     await expect(page.getByTestId('eventRegister')).toHaveCount(0);
 });
 
-test('an event for members draws its title, when it is, the server\'s sentence, the way to join beside the sign-in, and a draft and a private booking are not found', async ({ page, request }) => {
+test('an event for members draws its title, when it is, the server\'s sentence, the way to join beside the sign-in, and a draft and a private booking are refused with the way to sign in', async ({ page, request }) => {
     const events = await makeEvents(request);
 
     expect((await page.goto(pathOf(events.forMembers))).status()).toBe(200);
@@ -172,9 +172,11 @@ test('an event for members draws its title, when it is, the server\'s sentence, 
     await checkAccessibility(page);
 
     for (const hidden of [events.draft, events.privateBooking]) {
-        expectErrorStatus(page, pathOf(hidden), 404);
-        expect((await page.goto(pathOf(hidden))).status()).toBe(404);
+        expectErrorStatus(page, pathOf(hidden), 403);
+        expect((await page.goto(pathOf(hidden))).status()).toBe(403);
         await expect(page.getByTestId('eventPanel')).toHaveCount(0);
+        await expect(page.getByTestId('refusal')).toHaveAttribute('data-code', 'permissionMissing');
+        await expect(page.getByTestId('signInLink')).toHaveAttribute('href', new RegExp(`returnTo=${encodeURIComponent(pathOf(hidden))}`));
     }
 });
 

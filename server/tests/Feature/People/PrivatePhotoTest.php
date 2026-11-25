@@ -24,7 +24,7 @@ use Illuminate\Support\Facades\DB;
  * may see, as the photo a person gives is kept, one at a time; never kept by anyone of their own record,
  * whatever they hold, never removed by the person, never kept by a key or with a personal token, and
  * removed by no operation at all; read back by the person, by an admin who looks people up and by a key
- * that may, each key's pull an export, and answered not found,
+ * that may, each key's pull an export, and refused,
  * as an id that names nobody, to another member, a household's payer and its other adult and a guardian,
  * and refused to a visitor; and carried by a merge as the photo a person gives is. That an instructor is
  * not given it by the person is the roster's test.
@@ -87,8 +87,8 @@ final class PrivatePhotoTest extends PersonProfileTestCase
         $path = $this->personPath($person, 'privatePhoto');
 
         $this->callOperationWithBody('PUT', $path, self::png(2, 2), 'image/png', $this->withTagOf('/api/v1/people/'.$person->public_id, $this->callers->signedIn($admin, secondFactor: false)['headers']))->assertStatus(403)->assertJsonPath('error.code', 'secondFactorNeeded');
-        $unknown = $this->callOperationWithBody('PUT', '/api/v1/people/'.$this->unknownId()->value.'/privatePhoto', self::png(2, 2), 'image/png', $nameless)->assertStatus(404);
-        $this->assertSame($unknown->getContent(), $this->callOperationWithBody('PUT', $path, self::png(2, 2), 'image/png', $this->withTagOf('/api/v1/people/'.$person->public_id, $nameless))->assertStatus(404)->getContent());
+        $unknown = $this->callOperationWithBody('PUT', '/api/v1/people/'.$this->unknownId()->value.'/privatePhoto', self::png(2, 2), 'image/png', $nameless)->assertStatus(403);
+        $this->assertSame($unknown->getContent(), $this->callOperationWithBody('PUT', $path, self::png(2, 2), 'image/png', $this->withTagOf('/api/v1/people/'.$person->public_id, $nameless))->assertStatus(403)->getContent());
 
         $this->assertSame(0, $this->stored(PersonPrivatePhoto::class)->where('person_id', $person->id)->count());
     }
@@ -139,8 +139,8 @@ final class PrivatePhotoTest extends PersonProfileTestCase
         [, $asGuardian] = $this->signedIn(person: $guardian);
 
         foreach (['another member' => [$asOther, $adult], 'the payer' => [$asPayer, $adult], 'another adult' => [$asAdult, $payer], 'a guardian' => [$asGuardian, $minor]] as $who => [$as, $person]) {
-            $unknown = $this->callOperation('GET', '/api/v1/people/'.$this->unknownId()->value.'/privatePhoto', headers: $as)->assertStatus(404);
-            $read = $this->callOperation('GET', $this->personPath($person, 'privatePhoto'), headers: $as)->assertStatus(404);
+            $unknown = $this->callOperation('GET', '/api/v1/people/'.$this->unknownId()->value.'/privatePhoto', headers: $as)->assertStatus(403);
+            $read = $this->callOperation('GET', $this->personPath($person, 'privatePhoto'), headers: $as)->assertStatus(403);
             $this->assertSame($unknown->getContent(), $read->getContent(), "{$who} is answered as for an id that names nobody.");
         }
         $this->callOperation('GET', $this->personPath($adult, 'privatePhoto'))->assertStatus(401);

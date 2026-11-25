@@ -50,6 +50,6 @@ final readonly class EnablePlugin
         }
         $page = $this->answers->one($changed, Caller::of($request));
 
-        return $page instanceof Refusal ? $this->answers->changed($changed) : $page;
+        return $page ?? $this->answers->changed($changed);
     }
 }

@@ -118,7 +118,7 @@ test('an open night repeated weekly is on the public calendar each week and its 
     }
 });
 
-test('an area held for a private use is on the admins\' list and on no public page', async ({ page, request, newContext }) => {
+test('an area held for a private use is on the admins\' list, on no public page, and refused to a visitor at its address with the way to sign in', async ({ page, request, newContext }) => {
     const ground = await runFixture(request, 'adminEventsScreens', 'ground');
     await signInAsAdmin(page, request, { ...AS_ADMIN, path: '/admin/events' });
     const title = ownWord('Held');
@@ -159,9 +159,11 @@ test('an area held for a private use is on the admins\' list and on no public pa
     const visitor = await (await newContext()).newPage();
     await visitor.goto('/');
     await expect(visitor.getByText(title)).toHaveCount(0);
-    expectErrorStatus(visitor, `/events/${eventId}`, 404);
+    expectErrorStatus(visitor, `/events/${eventId}`, 403);
     const answer = await visitor.goto(`/events/${eventId}`);
-    expect(answer?.status()).toBe(404);
+    expect(answer?.status()).toBe(403);
+    await expect(visitor.getByTestId('refusal')).toHaveAttribute('data-code', 'permissionMissing');
+    await expect(visitor.getByTestId('signInLink')).toBeVisible();
 });
 
 test('at 360 pixels an admin names an instructor of an open night, found by their address, and takes them off', async ({ page, request }) => {

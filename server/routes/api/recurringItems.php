@@ -70,7 +70,7 @@ Route::post('/recurringItems/{recurringItemId}/end', [EndRecurringItem::class, '
     CheckScope::using(...RecurringItemAnswers::ENDING_SCOPES),
     RequireIfMatch::of('recurringItemId'),
 ]);
-// A holding of a person the caller may not see by name is answered not found, as an id that names nothing (R129).
+// A holding of a person the caller may not see by name is refused, as an id that names nothing is (R129).
 Route::post('/recurringItems/{recurringItemId}/renew', [RenewRecurringItem::class, '__invoke'])->middleware([
     CheckPermission::byPath(onlyFor: [Relationship::Own, Relationship::Payer], namingPerson: []),
     // Its callers are always signed in, or a key, so each is counted as itself, never by the address (SEC-7).
@@ -87,7 +87,7 @@ Route::post('/recurringItems/{recurringItemId}/renew', [RenewRecurringItem::clas
     // A renewal pays for the holding as the caller was shown it, so it takes the holding's tag (API-26).
     RequireIfMatch::of('recurringItemId'),
 ]);
-// A person whose name the caller may not see is answered not found, as an id that names nobody (R129).
+// A person whose name the caller may not see is refused, as an id that names nobody is (R129).
 Route::get('/people/{personId}/recurringItems', [ListPersonRecurringItems::class, '__invoke'])->middleware([
     CheckPermission::byPath(alsoFor: [Relationship::HouseholdAdult, Relationship::Own, Relationship::Payer, Relationship::ScopeSubject], namingPerson: []),
     RateLimit::using(RateLimitClass::SignedInMember),

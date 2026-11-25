@@ -25,7 +25,7 @@ final class ReadWebhookSubscriptionTest extends HooksTestCase
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
     }
 
-    public function test_a_subscription_the_caller_does_not_reach_or_that_was_removed_is_not_found(): void
+    public function test_a_subscription_the_caller_does_not_reach_or_that_was_removed_is_refused_as_none(): void
     {
         [$otherId, $other] = $this->person([Permission::SystemWebhookSubscriptionCreate, Permission::SystemWebhookSubscriptionDelete, Permission::SystemWebhookSubscriptionEdit, Permission::SystemWebhookSubscriptionView]);
         [$id] = $this->subscribe($otherId, $other, [HookName::RoleGranted]);
@@ -33,10 +33,10 @@ final class ReadWebhookSubscriptionTest extends HooksTestCase
         $this->callOperationFromRead('DELETE', '/api/v1/webhookSubscriptions/'.$removed, headers: $other)->assertStatus(204);
         [, $as] = $this->person([Permission::SystemWebhookSubscriptionView]);
 
-        $notTheirs = $this->callOperation('GET', '/api/v1/webhookSubscriptions/'.$id, headers: $as)->assertStatus(404);
-        $missing = $this->callOperation('GET', '/api/v1/webhookSubscriptions/'.$this->ids->next()->value, headers: $as)->assertStatus(404);
-        $this->callOperation('GET', '/api/v1/webhookSubscriptions/'.$removed, headers: $other)->assertStatus(404);
-        $this->callOperation('GET', '/api/v1/webhookSubscriptions/notAnId', headers: $as)->assertStatus(404);
+        $notTheirs = $this->callOperation('GET', '/api/v1/webhookSubscriptions/'.$id, headers: $as)->assertStatus(403);
+        $missing = $this->callOperation('GET', '/api/v1/webhookSubscriptions/'.$this->ids->next()->value, headers: $as)->assertStatus(403);
+        $this->callOperation('GET', '/api/v1/webhookSubscriptions/'.$removed, headers: $other)->assertStatus(403);
+        $this->callOperation('GET', '/api/v1/webhookSubscriptions/notAnId', headers: $as)->assertStatus(403);
         $this->assertSame($missing->getContent(), $notTheirs->getContent());
     }
 

@@ -64,7 +64,7 @@ final class ImportSettlingTest extends ImportsTestCase
         $this->assertSame([0, 0], [$next->unplacedCount, $next->madeCount], 'The next run brings the person from the link.');
     }
 
-    public function test_linking_by_hand_refuses_what_it_declares_and_another_persons_id_is_not_found(): void
+    public function test_linking_by_hand_refuses_what_it_declares_and_another_persons_id_as_one_of_none(): void
     {
         $source = $this->source();
         [$adminId, $as] = $this->signedIn([Permission::SystemImportLinkCreate, Permission::SystemImportLinkDelete, Permission::SystemImportRunCreate, Permission::SystemImportRunSettleGoneRecord]);
@@ -96,8 +96,8 @@ final class ImportSettlingTest extends ImportsTestCase
 
         $notTheirs = $this->callOperation('POST', '/api/v1/people/'.$second->public_id.'/importLinks', ['pluginId' => $source->id->value, 'sourceReference' => 'k3'], $otherAdmin);
         $missing = $this->callOperation('POST', '/api/v1/people/'.$this->ids->next()->value.'/importLinks', ['pluginId' => $source->id->value, 'sourceReference' => 'k3'], $otherAdmin);
-        $notTheirs->assertStatus(404);
-        $this->assertSame($missing->getContent(), $notTheirs->getContent(), 'Another person\'s id is answered as one that names nothing.');
+        $notTheirs->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->assertSame($missing->getContent(), $notTheirs->getContent(), 'Another person\'s id is refused as one that names nothing is.');
         $this->assertSame($links + 1, $this->rows('import_links'), 'Only the one link was made.');
 
         $reauthentications = new ScriptedReauthentications;

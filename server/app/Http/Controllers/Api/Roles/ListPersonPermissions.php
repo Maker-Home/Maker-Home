@@ -33,7 +33,7 @@ use App\Support\Refusal;
  * permission function answers ({@see StandingPermissions}). A person reads their own, which is how a
  * screen decides what to show. What a relationship to a record gives is not listed: it is
  * answered for each record by the permission function. The list is about the person, so a person whose
- * name the caller may not see is not found, by the API layer (R129).
+ * name the caller may not see is refused, by the API layer (R129).
  */
 final readonly class ListPersonPermissions
 {

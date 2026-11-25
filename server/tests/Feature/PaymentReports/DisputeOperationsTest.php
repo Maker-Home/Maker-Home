@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Feature\PaymentReports;
 
 use App\Contracts\Capabilities\PaymentReport;
-use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Integrations\PaymentDisputeState;
@@ -13,9 +12,7 @@ use App\Enums\Integrations\PaymentReportType;
 use App\Models\PaymentReports\Dispute;
 use App\Models\PaymentReports\DisputeNote;
 use App\Models\People\Person;
-use App\Services\Permissions\PermissionFunction;
 use App\Support\Memberships\Money;
-use Tests\Support\Api\HidingPermissionAnswer;
 
 /**
  * listDisputes, readDispute and addDisputeNote through the whole API layer (docs/design.md PAY-11, SEC-10,
@@ -69,27 +66,25 @@ final class DisputeOperationsTest extends PaymentReportsTestCase
         $this->assertSame(0, $this->stored(DisputeNote::class)->where('dispute_id', $dispute->id)->count());
     }
 
-    public function test_a_list_is_refused_to_one_who_may_not_see_every_payer_and_a_hidden_payer_is_an_unknown_id(): void
+    public function test_a_list_is_refused_to_one_who_may_not_see_every_payer_and_so_is_a_hidden_payer_as_an_unknown_id_is(): void
     {
         [, $noNames] = $this->signedIn([Permission::MoneyDisputeView, Permission::MoneyDisputeEdit, Permission::MoneyAccountView]);
         $this->callOperation('GET', '/api/v1/disputes', headers: $noNames)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
 
-        [, $as] = $this->disputeAdmin();
         foreach ([VisibilityClass::Name, VisibilityClass::Money] as $class) {
             [$dispute, $payer] = $this->dispute();
-            $hiding = new HidingPermissionAnswer($this->app->make(PermissionFunction::class));
-            $hiding->hide($payer->publicId(), $class);
-            $this->app->instance(PermissionAnswer::class, $hiding);
+            [, $as] = $this->blindTo($class);
 
             $read = $this->callOperation('GET', '/api/v1/disputes/'.$dispute->public_id, headers: $as);
             $unknownRead = $this->callOperation('GET', '/api/v1/disputes/'.$this->unknownId()->value, headers: $as);
             $note = $this->callOperationFromRead('POST', '/api/v1/disputes/'.$dispute->public_id.'/notes', ['words' => 'Hidden.'], [...$as, ...$this->key()]);
             $unknownNote = $this->callOperationFromRead('POST', '/api/v1/disputes/'.$this->unknownId()->value.'/notes', ['words' => 'Hidden.'], [...$as, ...$this->key()]);
 
-            $this->assertSame($unknownRead->assertStatus(404)->getContent(), $read->getContent(), $class->value);
-            $this->assertSame($unknownNote->assertStatus(404)->getContent(), $note->getContent(), $class->value);
+            $read->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', $class->seenWith()->value);
+            $this->assertSame($read->getContent(), $unknownRead->getContent(), $class->value);
+            $note->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', $class->seenWith()->value);
+            $this->assertSame($note->getContent(), $unknownNote->getContent(), $class->value);
             $this->assertSame(0, $this->stored(DisputeNote::class)->where('dispute_id', $dispute->id)->count());
-            $this->app->forgetInstance(PermissionAnswer::class);
         }
     }
 
@@ -116,5 +111,16 @@ final class DisputeOperationsTest extends PaymentReportsTestCase
     private function disputeAdmin(): array
     {
         return $this->signedIn([Permission::MoneyDisputeView, Permission::MoneyDisputeEdit, Permission::MoneyAccountView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
+    }
+
+    /**
+     * A caller who holds what a dispute admin holds but the permission that shows a class of the payer's details.
+     *
+     * @param  VisibilityClass  $class  The class the caller may not see.
+     * @return array{0: Person, 1: array<string, string>}
+     */
+    private function blindTo(VisibilityClass $class): array
+    {
+        return $this->signedIn(array_values(array_filter([Permission::MoneyDisputeView, Permission::MoneyDisputeEdit, Permission::MoneyAccountView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView], static fn (Permission $held): bool => $held !== $class->seenWith())));
     }
 }

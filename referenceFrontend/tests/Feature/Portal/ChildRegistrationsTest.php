@@ -9,6 +9,7 @@ use App\Http\Controllers\Portal\NoShows\NoShowAppealForm;
 use App\Http\Controllers\Portal\Registrations\RegistrationsReader;
 use App\Http\Controllers\Portal\Registrations\ShowChildRegistrations;
 use App\Http\Middleware\AnswerModal;
+use App\Support\Portal\PortalRefusals;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\CalendarAnswers as C;
 use Tests\Support\InPlace;
@@ -227,38 +228,38 @@ final class ChildRegistrationsTest extends PortalTestCase
         $this->assertStringNotContainsString('data-mh-notice data-testid="done"', $html);
     }
 
-    public function test_a_person_who_is_not_the_callers_child_is_not_found_and_their_list_is_not_asked(): void
+    public function test_a_person_who_is_not_the_callers_child_is_refused_and_their_list_is_not_asked(): void
     {
         $this->signInAsGuardian();
         $other = A::id('otherChild');
 
         $page = $this->get('/portal/profile/children/'.$other.'/registrations');
 
-        self::assertPortalPage($page, 404);
-        $page->assertSee('There is no such person among your children.');
+        self::assertPortalPage($page, 403);
+        $page->assertSee(PortalRefusals::NOT_REACHED);
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people/'.$other.'/eventRegistrations'));
     }
 
-    public function test_the_child_themselves_is_not_found_on_the_guardians_page_of_their_registrations(): void
+    public function test_the_child_themselves_is_refused_on_the_guardians_page_of_their_registrations(): void
     {
         $this->signInAsMember(['displayName' => self::CHILD]);
 
         $page = $this->get('/portal/profile/children/'.$this->personId.'/registrations');
 
-        self::assertPortalPage($page, 404);
-        $page->assertSee('There is no such person among your children.');
+        self::assertPortalPage($page, 403);
+        $page->assertSee(PortalRefusals::NOT_REACHED);
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations'));
     }
 
-    public function test_a_child_the_server_no_longer_lets_the_guardian_read_is_answered_as_not_found_with_nothing_of_them(): void
+    public function test_a_child_the_server_no_longer_lets_the_guardian_read_is_refused_with_nothing_of_them(): void
     {
         $child = $this->signInAsGuardian();
-        $this->api->answer('GET', '/api/v1/people/'.$child.'/eventRegistrations', 404, A::refusal('notFound', 'There is no such person.'));
+        $this->api->answer('GET', '/api/v1/people/'.$child.'/eventRegistrations', 403, A::refusal('permissionMissing', 'You can\'t do that, or it doesn\'t exist.', [], 'events.registration.view'));
 
         $page = $this->get('/portal/profile/children/'.$child.'/registrations');
 
-        self::assertPortalPage($page, 404);
-        $page->assertSee('There is no such person among your children.');
+        self::assertPortalPage($page, 403);
+        $page->assertSee(PortalRefusals::NOT_REACHED);
         $page->assertDontSee(self::CHILD);
     }
 

@@ -248,7 +248,7 @@ final class SignAgainTest extends AgreementsTestCase
         [, $asGuardian] = $this->signedIn(person: $guardian);
         $this->assertSame(['current' => true, 'signAgainBy' => $secondDay], ApiTestCase::withoutTags($this->listed($minor, $agreement, $asGuardian)), 'The guardian is given the child\'s.');
         [, $stranger] = $this->signedIn();
-        $this->callOperation('GET', "/api/v1/people/{$earlier->public_id}/agreements", headers: $stranger)->assertStatus(404);
+        $this->callOperation('GET', "/api/v1/people/{$earlier->public_id}/agreements", headers: $stranger)->assertStatus(403);
 
         $this->travelTo($this->edgeOf($secondDay)['first']);
         [, $admin] = $this->signedIn([Permission::MembersAgreementSignatureView, Permission::MembersPersonView]);

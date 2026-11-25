@@ -148,8 +148,8 @@ final class PhoneConfirmationAnswerTest extends FirstPartyTestCase
         $this->app->forgetInstance(AnswerPhoneConfirmationRequest::class);
         $field = $this->answer($subject, ['code' => $code, 'phone' => '+1 555 030 0000']);
 
-        $missing->assertStatus(404);
-        $notTheirs->assertStatus(404);
+        $missing->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $notTheirs->assertStatus(403);
         $this->assertSame($missing->json('error'), $notTheirs->json('error'), 'Another person\'s code is answered as no person.');
         $field->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['phone']]]);
         $this->assertNull($this->phonePoint($subject['person'])->confirmed_at, 'Nothing the stranger sent confirmed it.');

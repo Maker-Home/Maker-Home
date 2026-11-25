@@ -4,8 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\PaymentReports;
 
-use App\Contracts\PermissionAnswer;
-use App\Enums\Catalogue\VisibilityClass;
+use App\Enums\Catalogue\Permission;
 use App\Enums\Integrations\PaymentAbility;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Ledger\LedgerInvoiceType;
@@ -21,7 +20,6 @@ use App\Services\Imports\ImportedPaymentDetails;
 use App\Services\Imports\MoneyImport;
 use App\Services\Integrations\PluginFolders;
 use App\Services\Integrations\PluginRegistry;
-use App\Services\Permissions\PermissionFunction;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Ledger\DueItem;
 use App\Support\Ledger\NewInvoice;
@@ -33,7 +31,6 @@ use App\Support\Payments\PaymentsSettings;
 use Illuminate\Support\Facades\DB;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
-use Tests\Support\Api\HidingPermissionAnswer;
 use Tests\Support\Imports\HeldImportSource;
 use Tests\Support\Imports\HeldRecords;
 
@@ -126,19 +123,17 @@ final class ImportedPaymentRefundTest extends PaymentReportsTestCase
         $this->assertSame(0, $this->stored(RefundOrder::class)->whereIn('payment_id', [$noId->id, $named->id])->count());
     }
 
-    public function test_an_imported_payment_of_a_payer_the_caller_may_not_be_given_is_answered_as_an_unknown_id(): void
+    public function test_an_imported_payment_of_a_payer_whose_money_the_caller_may_not_see_is_refused_as_an_unknown_id_is(): void
     {
-        [, $as] = $this->admin();
+        [, $as] = $this->signedIn([Permission::MoneyRefundOrderCreate, Permission::MoneyPaymentEdit, Permission::MoneyRefundCreate, Permission::MoneyRefundOrderConfirm, Permission::MoneyRefundOrderSettle, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
         $imported = $this->imported(1800);
-        $hiding = new HidingPermissionAnswer($this->app->make(PermissionFunction::class));
-        $hiding->hide($imported['payer']->publicId(), VisibilityClass::Money);
-        $this->app->instance(PermissionAnswer::class, $hiding);
         $body = ['amount' => ['amount' => 100, 'currency' => self::CURRENCY], 'reason' => 'Back.'];
 
         $orderIt = $this->callOperationFromRead('POST', $this->orderPath($imported['payment']), $body, [...$as, ...$this->key()]);
         $unknown = $this->callOperationFromRead('POST', '/api/v1/payments/'.$this->unknownId()->value.'/refundOrders', $body, [...$as, ...$this->key()]);
 
-        $this->assertSame($unknown->assertStatus(404)->getContent(), $orderIt->getContent());
+        $orderIt->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'money.account.view');
+        $this->assertSame($orderIt->getContent(), $unknown->getContent());
         $this->assertSame(0, $this->stored(RefundOrder::class)->where('payment_id', $imported['payment']->id)->count());
     }
 

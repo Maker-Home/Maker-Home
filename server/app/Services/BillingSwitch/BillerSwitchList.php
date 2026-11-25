@@ -197,18 +197,23 @@ final readonly class BillerSwitchList
     }
 
     /**
-     * Whether the caller is given a membership's row: they may see its payer's name and money and its
-     * holder's name.
+     * What keeps a membership's row from the caller: the first class they may not see of its payer's name and
+     * money, then of its holder's name; null where they are given the row.
      *
      * @param  Caller  $caller  Who asks.
      * @param  Membership  $membership  The membership.
      */
-    public function showsMembership(Caller $caller, Membership $membership): bool
+    public function hiddenOfMembership(Caller $caller, Membership $membership): ?VisibilityClass
     {
-        $holder = Person::query()->whereKey($membership->person_id)->first();
+        $payerSeen = $this->permissions->visibleClasses($caller, $this->dueItems->payerOf($membership)->publicId());
+        foreach ([VisibilityClass::Name, VisibilityClass::Money] as $class) {
+            if (! self::holds($payerSeen, [$class])) {
+                return $class;
+            }
+        }
+        $holder = Person::query()->whereKey($membership->person_id)->firstOrFail();
 
-        return $holder !== null && $this->shows($caller, $this->dueItems->payerOf($membership), [VisibilityClass::Name, VisibilityClass::Money])
-            && $this->shows($caller, $holder, [VisibilityClass::Name]);
+        return $this->shows($caller, $holder, [VisibilityClass::Name]) ? null : VisibilityClass::Name;
     }
 
     /**

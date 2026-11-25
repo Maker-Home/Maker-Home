@@ -43,4 +43,13 @@ final readonly class HardwarePathResolver implements PathRecordResolver
 
         return $piece === null || $piece->retired_at !== null || ! $piece->typeOf()->pointsAtAnEvent() ? null : new HardwareAtEvent($piece, $event);
     }
+
+    /**
+     * None: it reads the record before it only to join its own to it, so its id is judged as a first record.
+     */
+    #[\Override]
+    public function partOf(): ?string
+    {
+        return null;
+    }
 }

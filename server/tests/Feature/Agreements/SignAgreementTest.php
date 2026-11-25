@@ -129,13 +129,13 @@ final class SignAgreementTest extends AgreementsTestCase
         $path = "/api/v1/people/{$minor->public_id}/agreementSignatures";
         $body = ['documentId' => $agreement->public_id, 'versionNumber' => 1, 'nameAsSigned' => 'Sample Guardian'];
 
-        $hidden = $this->callOperation('POST', $path, $body, $asStranger)->assertStatus(404);
-        $this->assertSame($hidden->getContent(), $this->callOperation('POST', '/api/v1/people/'.$this->unknownId()->value.'/agreementSignatures', $body, $asStranger)->assertStatus(404)->getContent());
-        $this->callOperation('POST', $path, ['undeclared' => true], $asStranger)->assertStatus(404);
+        $hidden = $this->callOperation('POST', $path, $body, $asStranger)->assertStatus(403);
+        $this->assertSame($hidden->getContent(), $this->callOperation('POST', '/api/v1/people/'.$this->unknownId()->value.'/agreementSignatures', $body, $asStranger)->assertStatus(403)->getContent());
+        $this->callOperation('POST', $path, ['undeclared' => true], $asStranger)->assertStatus(403);
         // The guardian's personal token reaches the child as the guardian does, and nobody else.
         $this->callOperation('GET', "/api/v1/people/{$minor->public_id}/agreements", headers: $guardianPersonal)->assertStatus(200);
-        $this->callOperation('GET', "/api/v1/people/{$stranger->public_id}/agreements", headers: $guardianPersonal)->assertStatus(404);
-        $this->callOperation('GET', "/api/v1/people/{$minor->public_id}/agreements", headers: $asStranger)->assertStatus(404);
+        $this->callOperation('GET', "/api/v1/people/{$stranger->public_id}/agreements", headers: $guardianPersonal)->assertStatus(403);
+        $this->callOperation('GET', "/api/v1/people/{$minor->public_id}/agreements", headers: $asStranger)->assertStatus(403);
         $this->assertSame(0, $this->stored(AgreementSignature::class)->where('person_id', $minor->id)->count());
 
         $signed = $this->callOperation('POST', $path, $body, $asGuardian)->assertStatus(201);
@@ -173,11 +173,11 @@ final class SignAgreementTest extends AgreementsTestCase
             return ['Authorization' => 'Bearer '.$token];
         };
 
-        $this->callOperation('POST', "/api/v1/people/{$adult->public_id}/agreementSignatures", $body, $handedOver($adult, false))->assertStatus(404);
+        $this->callOperation('POST', "/api/v1/people/{$adult->public_id}/agreementSignatures", $body, $handedOver($adult, false))->assertStatus(403);
         $signed = $this->callOperation('POST', "/api/v1/people/{$adult->public_id}/agreementSignatures", $body, $handedOver($adult))->assertStatus(201);
         $signed->assertJsonPath('personId', $adult->public_id)->assertJsonPath('place', 'handOver')->assertJsonPath('guardianPersonId', null)->assertJsonPath('nameAsSigned', 'Sample Signer');
         $this->assertTrue($this->signatures->isCurrent($adult, $agreement, $this->now()));
-        $this->callOperation('POST', "/api/v1/people/{$minor->public_id}/agreementSignatures", $body, $handedOver($adult))->assertStatus(404);
+        $this->callOperation('POST', "/api/v1/people/{$minor->public_id}/agreementSignatures", $body, $handedOver($adult))->assertStatus(403);
         $this->callOperation('POST', "/api/v1/people/{$minor->public_id}/agreementSignatures", $body, $handedOver($minor))->assertStatus(201)->assertJsonPath('place', 'handOver')->assertJsonPath('signer', 'person');
         $this->assertFalse($this->signatures->isCurrent($minor, $agreement, $this->now()), 'A guardian\'s part is still to sign.');
     }

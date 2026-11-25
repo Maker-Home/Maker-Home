@@ -109,7 +109,7 @@ final class EventOperationsTest extends EventsTestCase
         $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $member)->assertStatus(200);
         $this->callOperationFromRead('PATCH', '/api/v1/events/'.$event->public_id, ['title' => 'New'], $member)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/publish', null, $member)->assertStatus(403);
-        $this->callOperation('GET', '/api/v1/events/'.$event->public_id)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->callOperation('GET', '/api/v1/events/'.$event->public_id)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', Permission::EventsEventView->value);
 
         $this->assertSame('Guarded', $this->fresh($event)->title);
     }

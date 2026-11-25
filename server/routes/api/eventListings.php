@@ -16,6 +16,7 @@ use App\Enums\Catalogue\TokenScope;
 use App\Http\Controllers\Api\EventListings\ListEventPublishers;
 use App\Http\Controllers\Api\EventListings\MarkEventListingPosted;
 use App\Http\Controllers\Api\EventListings\SetEventPublisherDefaults;
+use App\Http\Middleware\AlsoAsks;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
@@ -39,8 +40,9 @@ Route::put('/eventPublishers/{publisherId}/defaults', [SetEventPublisherDefaults
     // Made from the place's row of the places an event can be posted to (API-26).
     RequireIfMatch::of('publisherId'),
 ]);
+// A draft or private event is refused, before its listing is looked for, to a caller who does not read every event.
 Route::post('/events/{eventId}/listings/{publisherId}/markPosted', [MarkEventListingPosted::class, '__invoke'])->middleware([
-    CheckPermission::byPath(resource: 'event', action: 'edit'),
+    CheckPermission::byPath(resource: 'event', action: 'edit'), AlsoAsks::using('events.event.view'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything, TokenScope::EventsChange),

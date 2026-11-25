@@ -110,7 +110,7 @@ Route::post('/addressSubscriptions/unsubscribe', [UnsubscribeOneClick::class, '_
     RequireIfMatch::none(NoIfMatch::NamesNoRecord),
 ]);
 
-// A person whose name the caller may not see is answered not found, as an id that names nobody (R129).
+// A person whose name the caller may not see is refused, as an id that names nobody is (R129).
 Route::get('/people/{personId}/listSubscriptions', [ListPersonSubscriptions::class, '__invoke'])->middleware([
     CheckPermission::byPath(onlyFor: [Relationship::Own, Relationship::ScopeSubject], namingPerson: []),
     RateLimit::using(RateLimitClass::SignedInMember),

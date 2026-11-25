@@ -197,7 +197,7 @@ final class FreeMonthsTest extends LedgerTestCase
         $listed->assertJsonPath('items.0.months', 3)->assertJsonPath('items.0.reason', self::REASON)->assertJsonMissingPath('items.0.givenBy');
         $this->list($family, $asAdult)->assertStatus(200)->assertJsonPath('items.1.id', $first);
         $this->list($family, $as)->assertJsonPath('items.0.givenBy.id', $admin->public_id)->assertJsonPath('items.0.givenByIntegrationKeyId', null);
-        $this->list($family, $stranger)->assertStatus(404);
+        $this->list($family, $stranger)->assertStatus(403);
         $paged = $this->callOperation('GET', $this->path($family).'?limit=1', headers: $as)->assertStatus(200)->assertJsonPath('items.0.id', $second);
         $this->callOperation('GET', $this->path($family).'?limit=1&cursor='.rawurlencode((string) $paged->json('nextCursor')), headers: $as)->assertJsonPath('items.0.id', $first);
         $this->read($family, $asPayer)->assertJsonPath('freeMonthsLeft', 4);

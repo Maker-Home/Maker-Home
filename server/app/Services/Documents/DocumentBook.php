@@ -20,6 +20,7 @@ use App\Models\Files\StoredFile;
 use App\Services\Agreements\AgreementDocuments;
 use App\Services\Audit\AuditReader;
 use App\Services\Memberships\MembershipDays;
+use App\Services\Permissions\RecordPermissions;
 use App\Services\RateLimits\AfterTransactions;
 use App\Support\ActedBy;
 use App\Support\Api\Caller;
@@ -713,7 +714,9 @@ final readonly class DocumentBook
      * Why the caller may not read a document, asked in one order, the one place it is asked (docs/design.md
      * CNT-1, CNT-2, CNT-3, API-18): null where they may.
      *
-     * 1. A retired document is read by a caller who reads every document, and is not found to anyone else.
+     * 1. A retired document is read by a caller who reads every document, and anyone else is refused
+     *    `permissionMissing` naming the permission to read every document;
+     *    the operation that returns it marks it as its own ({@see RecordPermissions::notPermitted()}).
      * 2. A document for everyone is read by every caller, with no credential, a personal token, a link's
      *    token or any key.
      * 3. A document for a set of people is read by a caller who reads every document. A link's token, issued
@@ -733,7 +736,7 @@ final readonly class DocumentBook
     public function refusalToRead(Caller $caller, Document $document, ?DocumentVersion $current = null): ?Refusal
     {
         if ($document->retired_at !== null) {
-            return $this->readsEvery($caller) ? null : StandardRefusals::notFound();
+            return $this->readsEvery($caller) ? null : StandardRefusals::recordRefused(Permission::MessagesDocumentView);
         }
         $current ??= $this->versions->current($document);
         $audience = $this->versions->audienceOf($document, $current);
@@ -927,7 +930,9 @@ final readonly class DocumentBook
 
     /**
      * The refusal of what only an admin who manages documents does to a document a steward writes as well: putting
-     * it in the menu or taking it out, and retiring it. It is counted as the lock counts its own.
+     * it in the menu or taking it out, and retiring it. It is counted as the lock counts its own, and is the one
+     * refusal at the records naming the permission to manage every document, which a steward does not hold, as an
+     * id of none is answered them (SEC-10).
      *
      * @param  Caller  $caller  Who is calling.
      */
@@ -935,7 +940,7 @@ final readonly class DocumentBook
     {
         $this->refused->refusedPermission($caller->logName());
 
-        return StandardRefusals::permissionMissing(Permission::MessagesDocumentEdit);
+        return StandardRefusals::recordRefused(Permission::MessagesDocumentEdit);
     }
 
     /**

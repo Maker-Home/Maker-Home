@@ -35,8 +35,8 @@ final class InstructorApplicationDecidersTest extends InstructorApplicationsTest
         [, $global] = $this->signedIn(self::everyPermissionARoleCanBeGiven());
         $body = ['courseId' => $course->public_id, 'note' => 'Me.'];
 
-        $this->apply($person, $body, $other)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        $this->apply($person, $body, $global)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->apply($person, $body, $other)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->apply($person, $body, $global)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->apply($person, $body, $this->key([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->assertSame(0, $this->stored(InstructorApplication::class)->where('person_id', $person->id)->count());
 
@@ -57,7 +57,7 @@ final class InstructorApplicationDecidersTest extends InstructorApplicationsTest
         $this->callOperation('GET', $path, headers: $admin)->assertStatus(200)->assertJsonCount(1, 'items');
         $this->callOperation('GET', $path, headers: $this->key([Permission::EventsInstructorApplicationView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]))->assertStatus(200)->assertJsonCount(1, 'items');
         foreach ([$other, $blind] as $refused) {
-            $this->callOperation('GET', $path, headers: $refused)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+            $this->callOperation('GET', $path, headers: $refused)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         }
         $this->callOperation('GET', $path, headers: $notLive)->assertStatus(403)->assertJsonPath('error.code', 'secondFactorNeeded');
     }
@@ -85,10 +85,10 @@ final class InstructorApplicationDecidersTest extends InstructorApplicationsTest
         [, $admin] = $this->eventsAdmin();
         [, $global] = $this->signedIn(self::everyPermissionARoleCanBeGiven());
 
-        $this->withdraw($other, $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        $this->withdraw($id, $asOther)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        $this->withdraw($id, $admin)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        $this->withdraw($id, $global)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->withdraw($other, $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->withdraw($id, $asOther)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->withdraw($id, $admin)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->withdraw($id, $global)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->withdraw($id, $this->key([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->assertOpen($id, HookName::InstructorApplicationWithdrawn);
         $this->assertOpen($other, HookName::InstructorApplicationWithdrawn);
@@ -108,7 +108,7 @@ final class InstructorApplicationDecidersTest extends InstructorApplicationsTest
 
         $this->accept($id, $notDeciding)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->accept($id, $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->accept($id, $blind)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->accept($id, $blind)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->accept($id, $notLive)->assertStatus(403)->assertJsonPath('error.code', 'secondFactorNeeded');
         $this->reauthentications->given = false;
         $this->accept($id, $asAdmin)->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
@@ -185,7 +185,7 @@ final class InstructorApplicationDecidersTest extends InstructorApplicationsTest
 
         $this->decline($id, $body, $notDeciding)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->decline($id, $body, $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->decline($id, $body, $blind)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->decline($id, $body, $blind)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->decline($id, $body, $notLive)->assertStatus(403)->assertJsonPath('error.code', 'secondFactorNeeded');
         $this->decline($id, $body, $this->key([Permission::EventsInstructorApplicationView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->assertOpen($id, HookName::InstructorApplicationDeclined);

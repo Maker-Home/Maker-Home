@@ -117,9 +117,10 @@ final class CertificationRequirementsTest extends CertificationsTestCase
 
         $steward = $this->steward($shop);
         $this->requireOnTool($steward['headers'], $tool, [$one])->assertStatus(200);
-        $nobody = $this->requireOnTool($steward['headers'], $this->ids->next()->value, [$one])->assertStatus(404)->json('error');
-        $this->assertSame($nobody, $this->requireOnTool($steward['headers'], $elsewhere, [$one])->assertStatus(404)->json('error'), 'A tool outside the steward\'s area is answered as none.');
-        $this->assertSame($nobody, $this->requireOnArea($steward['headers'], $building, [[$one, true]])->assertStatus(404)->json('error'));
+        $nobody = $this->requireOnTool($steward['headers'], $this->ids->next()->value, [$one])->assertStatus(403)->json('error');
+        $this->assertSame($nobody, $this->requireOnTool($steward['headers'], $elsewhere, [$one])->assertStatus(403)->json('error'), 'A tool outside the steward\'s area is answered as none.');
+        $noArea = $this->requireOnArea($steward['headers'], $this->ids->next()->value, [[$one, true]])->assertStatus(403)->json('error');
+        $this->assertSame($noArea, $this->requireOnArea($steward['headers'], $building, [[$one, true]])->assertStatus(403)->json('error'), 'An area above the steward\'s is answered as none.');
         $member = $this->signedInMember();
         $this->requireOnTool($member['headers'], $tool, [$one])->assertStatus(403)->assertJsonPath('error.permission', 'access.tool.edit');
 

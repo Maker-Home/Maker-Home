@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\Agreements;
 
 use App\Contracts\RateLimits\TargetLimit;
+use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Registrations\SignatureRequestDelivery;
@@ -14,6 +15,7 @@ use App\Models\People\Person;
 use App\Services\Agreements\AgreementDocuments;
 use App\Services\IntegrationKeys\ActedByCaller;
 use App\Services\IntegrationKeys\KeyColumns;
+use App\Services\Permissions\RecordPermissions;
 use App\Services\Registrations\SignatureRequestAnswers;
 use App\Services\Registrations\SignatureRequestEmails;
 use App\Services\Registrations\SignatureRequests;
@@ -68,6 +70,8 @@ final readonly class CreatePersonSignatureRequest
      * @param  Person  $personId  The person the path names.
      * @return SignatureRequestAnswer|Refusal|RefusalResponse A refusal: `noCredential` for a caller who is
      *                                                        neither a person signed in nor a key;
+     *                                                        `permissionMissing` for a maker who no longer
+     *                                                        may, as the permission step answers one;
      *                                                        `unavailable` for a key while the update that
      *                                                        keeps it has not run; `malformed` for an address
      *                                                        sent with a code; `unknownReference` naming
@@ -102,6 +106,10 @@ final readonly class CreatePersonSignatureRequest
         }
         if ($delivery === SignatureRequestDelivery::Code) {
             $made = $this->requests->makePersonCode($personId, $agreement, $by);
+            if ($made instanceof Refusal && $made->code === RefusalCode::PermissionMissing && $made->permission === Permission::MembersSignatureRequestCreate) {
+                // A maker who no longer may since the permission step: refused at the records, and counted as that step counts it.
+                return RecordPermissions::notPermitted($request, Permission::MembersSignatureRequestCreate);
+            }
 
             return $made instanceof Refusal ? $made : $this->answers->one($made->request, $made->secret);
         }
@@ -117,6 +125,10 @@ final readonly class CreatePersonSignatureRequest
             }
         }
         $sent = $this->emails->sendToPerson($personId, $agreement, $by, $email);
+        if ($sent instanceof Refusal && $sent->code === RefusalCode::PermissionMissing && $sent->permission === Permission::MembersSignatureRequestCreate) {
+            // A maker who no longer may since the permission step: refused at the records, and counted as that step counts it.
+            return RecordPermissions::notPermitted($request, Permission::MembersSignatureRequestCreate);
+        }
 
         return $sent instanceof Refusal || $sent instanceof RefusalResponse ? $sent : $this->answers->one($sent);
     }

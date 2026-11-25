@@ -180,8 +180,8 @@ final class SetSettingTest extends SystemTestCase
         $notReached = $this->callOperation('PUT', '/api/v1/settings/'.$setting->name, ['value' => 'changed'], $this->withTagOf('/api/v1/settings/'.$setting->name, $as));
         $missing = $this->callOperation('PUT', '/api/v1/settings/noSuchSetting'.$this->ids->next()->value, ['value' => 'changed'], $as);
 
-        $notReached->assertStatus(404);
-        $missing->assertStatus(404);
+        $notReached->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $missing->assertStatus(403);
         $this->assertSame($missing->getContent(), $notReached->getContent());
         $this->assertSame(0, DB::table('settings')->where('name', $setting->name)->count());
     }

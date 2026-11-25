@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Feature\PaymentReports;
 
 use App\Contracts\Capabilities\PaymentReport;
-use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Integrations\PaymentDisputeState;
@@ -18,9 +17,7 @@ use App\Models\Ledger\RefundLine;
 use App\Models\PaymentReports\Dispute;
 use App\Models\People\Person;
 use App\Services\Ledger\LedgerReader;
-use App\Services\Permissions\PermissionFunction;
 use App\Support\Memberships\Money;
-use Tests\Support\Api\HidingPermissionAnswer;
 
 /**
  * recordOutsideRefund (docs/design.md PAY-10, PAY-11, PAY-12): an admin records by hand money that went back
@@ -115,23 +112,20 @@ final class OutsideRefundOperationsTest extends PaymentReportsTestCase
         $this->assertSame(0, $this->stored(Refund::class)->where('payment_id', $paid['payment']->id)->count());
     }
 
-    public function test_a_payer_whose_money_the_caller_may_not_see_is_answered_as_an_unknown_id(): void
+    public function test_a_payer_whose_money_the_caller_may_not_see_is_refused_as_an_unknown_id_is(): void
     {
-        [, $as] = $this->refunder();
         // The answer is the payer's money and names nobody, so it is the money the caller must see.
         foreach ([VisibilityClass::Money] as $class) {
             $paid = $this->paid([1800]);
-            $hiding = new HidingPermissionAnswer($this->app->make(PermissionFunction::class));
-            $hiding->hide($paid['payer']->publicId(), $class);
-            $this->app->instance(PermissionAnswer::class, $hiding);
+            [, $as] = $this->blindTo($class);
             $body = ['amount' => ['amount' => 100, 'currency' => self::CURRENCY], 'givenBackOn' => $this->ledgerRows->day(0), 'reason' => 'Back.'];
 
             $made = $this->callOperationFromRead('POST', $this->path($paid['payment']->public_id), $body, [...$as, ...$this->key()]);
             $unknown = $this->callOperationFromRead('POST', $this->path($this->unknownId()->value), $body, [...$as, ...$this->key()]);
 
-            $this->assertSame($unknown->assertStatus(404)->getContent(), $made->getContent(), $class->value);
+            $made->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', $class->seenWith()->value);
+            $this->assertSame($made->getContent(), $unknown->getContent(), $class->value);
             $this->assertSame(0, $this->stored(Refund::class)->where('payment_id', $paid['payment']->id)->count());
-            $this->app->forgetInstance(PermissionAnswer::class);
         }
     }
 
@@ -153,5 +147,16 @@ final class OutsideRefundOperationsTest extends PaymentReportsTestCase
     private function path(string $paymentId): string
     {
         return '/api/v1/payments/'.$paymentId.'/refunds';
+    }
+
+    /**
+     * A caller who holds what a refunder holds but the permission that shows a class of the payer's details.
+     *
+     * @param  VisibilityClass  $class  The class the caller may not see.
+     * @return array{0: Person, 1: array<string, string>}
+     */
+    private function blindTo(VisibilityClass $class): array
+    {
+        return $this->signedIn(array_values(array_filter([Permission::MoneyRefundOrderCreate, Permission::MoneyPaymentEdit, Permission::MoneyRefundCreate, Permission::MoneyRefundOrderConfirm, Permission::MoneyRefundOrderSettle, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MembersPersonView, Permission::MoneyAccountView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView], static fn (Permission $held): bool => $held !== $class->seenWith())));
     }
 }

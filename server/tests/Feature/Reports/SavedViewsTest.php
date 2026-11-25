@@ -71,8 +71,8 @@ final class SavedViewsTest extends ReportsTestCase
         [, $everything] = $this->signedIn(self::everyPermissionARoleCanBeGiven());
 
         $this->assertArrayNotHasKey($viewId, $this->yoursGiven($everything), 'Holding every permission reaches no other person\'s view that is not shared.');
-        $this->callOperationFromRead('PATCH', '/api/v1/savedViews/'.$viewId, ['name' => 'Taken over'], $everything)->assertStatus(404);
-        $this->callOperationFromRead('DELETE', '/api/v1/savedViews/'.$viewId, null, $everything)->assertStatus(404);
+        $this->callOperationFromRead('PATCH', '/api/v1/savedViews/'.$viewId, ['name' => 'Taken over'], $everything)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperationFromRead('DELETE', '/api/v1/savedViews/'.$viewId, null, $everything)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->assertTrue($this->stored(SavedView::class)->where('public_id', $viewId)->where('name', 'Not for a key')->exists());
     }
 

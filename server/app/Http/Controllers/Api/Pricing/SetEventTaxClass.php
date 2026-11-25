@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Pricing;
 
+use App\Enums\Catalogue\Permission;
 use App\Http\Requests\Pricing\SetEventTaxClassRequest;
 use App\Http\Resources\Calendar\CalendarEvent;
 use App\Models\Events\Event;
 use App\Services\Events\EventReadAnswers;
 use App\Services\Events\EventRecordAnswer;
 use App\Services\Events\EventTaxClasses;
+use App\Services\Permissions\RecordPermissions;
 use App\Support\Api\Caller;
 use App\Support\Api\ResolvedPath;
 use App\Support\Api\StandardRefusals;
@@ -29,8 +31,8 @@ use App\Support\Refusal;
  * make or change an event. It is made from the event as the caller read it, with the tag of that read, and
  * answers the event as reading it now gives it to the caller, with its new tag, so a client saves again without
  * reading (API-26). A keeper of the tax table reads a published event as any caller does; a draft or a private
- * event they do not read, unless they read every event, and its change is refused as for an event that does
- * not exist (SEC-10), since a write takes only what its caller is given.
+ * event they do not read, unless they read every event, and its change is refused for the permission to view
+ * events before anything is looked for (SEC-10), since a write takes only what its caller is given.
  */
 final readonly class SetEventTaxClass
 {
@@ -51,8 +53,9 @@ final readonly class SetEventTaxClass
      * @param  SetEventTaxClassRequest  $request  The class's key, or null, and the advice.
      * @param  Event  $eventId  The event the path names.
      * @param  LineTypeInPath  $lineType  The type of line the path names.
-     * @return CalendarEvent|Refusal The event as reading it gives it to the caller now. A refusal: `notFound`
-     *                               for an event the caller does not read; `malformed` naming `lineType` for a
+     * @return CalendarEvent|Refusal The event as reading it gives it to the caller now. A refusal:
+     *                               `permissionMissing` naming `events.event.view` for an event the caller does
+     *                               not read; `notFound` for one gone by the time it is locked; `malformed` naming `lineType` for a
      *                               type that is not the seat or the materials fee; `setOnTheCourse` naming
      *                               `lineType` for a class; `unknownReference` naming `taxClassKey` for a key no
      *                               class has; `malformed` naming `advisedBy` for a taxed class with nobody's
@@ -61,6 +64,9 @@ final readonly class SetEventTaxClass
     public function __invoke(SetEventTaxClassRequest $request, Event $eventId, LineTypeInPath $lineType): CalendarEvent|Refusal
     {
         $caller = Caller::of($request);
+        if ($this->answers->readable($eventId, $caller) === null) {
+            return RecordPermissions::notPermitted($request, Permission::EventsEventView);
+        }
         if ($this->events->lockAndAnswer(ResolvedPath::of($request), $caller) === null) {
             return StandardRefusals::notFound();
         }

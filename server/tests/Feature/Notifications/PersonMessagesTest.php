@@ -39,7 +39,7 @@ final class PersonMessagesTest extends NotificationsTestCase
         $this->assertStringNotContainsString('Hello', (string) $first->getContent(), 'No body is kept, so none is answered.');
     }
 
-    public function test_another_persons_messages_are_not_found_unless_the_permission_function_reaches_them(): void
+    public function test_another_persons_messages_are_refused_as_nobodys_unless_the_permission_function_reaches_them(): void
     {
         $this->transport();
         $subject = $this->people->person();
@@ -51,8 +51,8 @@ final class PersonMessagesTest extends NotificationsTestCase
         $notTheirs = $this->callOperation('GET', '/api/v1/people/'.$subject->public_id.'/messages', headers: $asStranger);
         $missing = $this->callOperation('GET', '/api/v1/people/'.$this->unknownId()->value.'/messages', headers: $asStranger);
 
-        $notTheirs->assertStatus(404);
-        $missing->assertStatus(404);
+        $notTheirs->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $missing->assertStatus(403);
         $this->assertSame($missing->json('error'), $notTheirs->json('error'));
         $this->callOperation('GET', '/api/v1/people/'.$subject->public_id.'/messages', headers: $asAdmin)->assertStatus(200)->assertJsonCount(1, 'items');
         $this->assertNotSame($stranger->id, $subject->id);

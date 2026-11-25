@@ -9,6 +9,7 @@ use App\Http\Resources\EventChangeRequests\EventChangeRequest as EventChangeRequ
 use App\Models\EventChangeRequests\EventChangeRequest;
 use App\Services\EventChangeRequests\EventChangeRequestAnswers;
 use App\Services\EventChangeRequests\EventChangeRequests;
+use App\Services\Permissions\RecordPermissions;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
@@ -17,7 +18,7 @@ use Illuminate\Http\Request;
 /**
  * Withdraw a request to move or cancel a class (docs/design.md EVT-11): the instructor who asked takes it
  * back while it waits, and it leaves the events role's queue. A request another instructor of the class
- * asked is answered as one that is not there. The answer is the request as its read gives it, withdrawn, with
+ * asked is refused exactly as one that is not there is refused them (SEC-10). The answer is the request as its read gives it, withdrawn, with
  * its new tag.
  */
 final readonly class WithdrawEventChangeRequest
@@ -26,11 +27,13 @@ final readonly class WithdrawEventChangeRequest
      * @param  EventChangeRequests  $requests  Withdraws it.
      * @param  PersonRecords  $people  Who withdraws it.
      * @param  EventChangeRequestAnswers  $answers  The answer.
+     * @param  RecordPermissions  $records  Refuses a request another person asked as one that does not exist.
      */
     public function __construct(
         private EventChangeRequests $requests,
         private PersonRecords $people,
         private EventChangeRequestAnswers $answers,
+        private RecordPermissions $records,
     ) {}
 
     /**
@@ -38,7 +41,9 @@ final readonly class WithdrawEventChangeRequest
      *
      * @param  Request  $request  The call, which carries nothing.
      * @param  EventChangeRequest  $eventChangeRequestId  The request the path names.
-     * @return EventChangeRequestAnswer|Refusal The request, withdrawn; a refusal with code `changeRequestDecided` for one no longer waiting.
+     * @return EventChangeRequestAnswer|Refusal The request, withdrawn; a refusal with code `permissionMissing`
+     *                                          for a request another person asked, as for an id of none;
+     *                                          `changeRequestDecided` for one no longer waiting.
      */
     public function __invoke(Request $request, EventChangeRequest $eventChangeRequestId): EventChangeRequestAnswer|Refusal
     {
@@ -46,6 +51,9 @@ final readonly class WithdrawEventChangeRequest
         $by = $signedIn === null ? null : $this->people->find($signedIn->value);
         if ($by === null) {
             return StandardRefusals::notFound();
+        }
+        if ($eventChangeRequestId->requested_by_person_id !== $by->id) {
+            return $this->records->asMissing($request, 'eventChangeRequestId');
         }
         $withdrawn = $this->requests->withdraw($eventChangeRequestId, $by);
 

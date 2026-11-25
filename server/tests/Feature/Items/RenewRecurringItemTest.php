@@ -158,7 +158,7 @@ final class RenewRecurringItemTest extends IncludedUnitsTestCase
         $this->assertSame([$holding->public_id], $this->dueFor($member, MembershipFacts::addDays($endsOn, 1)));
     }
 
-    public function test_the_payer_renews_it_a_holder_who_does_not_pay_orders_no_charge_and_anyone_else_is_not_found(): void
+    public function test_the_payer_renews_it_a_holder_who_does_not_pay_orders_no_charge_and_anyone_else_is_refused(): void
     {
         $plan = $this->fixture->plan(3);
         $item = $this->including($plan, 2);
@@ -178,10 +178,10 @@ final class RenewRecurringItemTest extends IncludedUnitsTestCase
         [, $admin] = $this->signedIn(self::ADMIN);
         $made = KeysAlone::make($this->app, $this->people, [Permission::MoneyInvoicePay, Permission::MembersMembershipCreate, Permission::MembersPersonView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MoneyAccountView]);
 
-        $notFound = $this->renew($byPayer, $other)->assertStatus(404);
-        $this->assertSame($notFound->getContent(), $this->callOperationFromRead('POST', '/api/v1/recurringItems/'.$this->unknownId()->value.'/renew', null, $other)->assertStatus(404)->getContent());
+        $refused = $this->renew($byPayer, $other)->assertStatus(403);
+        $this->assertSame($refused->getContent(), $this->callOperationFromRead('POST', '/api/v1/recurringItems/'.$this->unknownId()->value.'/renew', null, $other)->assertStatus(403)->getContent());
         foreach (['an admin' => $admin, 'a key' => KeysAlone::headers($made)] as $who => $headers) {
-            $this->assertContains($this->renew($byPayer, $headers)->getStatusCode(), [403, 404], "No role gives the take permission, so {$who} renews nothing.");
+            $this->assertSame(403, $this->renew($byPayer, $headers)->getStatusCode(), "No role gives the take permission, so {$who} renews nothing.");
         }
         [, $asAdult] = $this->signedIn(person: $adult);
         $this->renew($byAdult, $asAdult)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'money.invoice.pay');

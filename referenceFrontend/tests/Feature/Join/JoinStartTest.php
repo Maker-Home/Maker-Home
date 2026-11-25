@@ -228,6 +228,13 @@ final class JoinStartTest extends JoinTestCase
         $this->get('/join/plans/'.$this->planId)->assertNotFound();
     }
 
+    public function test_a_plan_the_server_refuses_draws_its_refusal_with_no_form(): void
+    {
+        $this->api->answer('GET', '/api/v1/plans/'.$this->planId, 403, A::refusal('permissionMissing', 'You can\'t do that, or it doesn\'t exist.', [], 'members.plan.view'));
+
+        $this->get('/join/plans/'.$this->planId)->assertForbidden()->assertSeeText('You can\'t do that, or it doesn\'t exist.')->assertDontSee('data-testid="joinForm"', false);
+    }
+
     public function test_the_press_sends_what_was_typed_once_keeps_the_secret_in_the_session_and_goes_on_to_the_first_agreement(): void
     {
         $this->api->answer('POST', '/api/v1/plans/'.$this->planId.'/purchases', 201, ['purchase' => $this->purchase('open', [self::asked()]), 'secret' => self::PURCHASE_SECRET]);

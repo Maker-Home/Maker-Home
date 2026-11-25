@@ -153,7 +153,7 @@ final class CancelMembershipTest extends BillingTestCase
         $this->assertNull($this->membership($imported)->canceled_at);
     }
 
-    public function test_another_person_s_membership_and_another_adult_on_the_plan_are_answered_not_found_and_nothing_else_gets_through(): void
+    public function test_another_person_s_membership_and_another_adult_on_the_plan_are_refused_and_nothing_else_gets_through(): void
     {
         $family = $this->fixture->family();
         $membership = $family['membership'];
@@ -162,10 +162,10 @@ final class CancelMembershipTest extends BillingTestCase
         [, $asPayer] = $this->signedIn(person: $family['payer']);
         $unknown = '/api/v1/memberships/'.$this->unknownId()->value.'/cancel';
 
-        $nobody = $this->callOperationFromRead('POST', $unknown, null, $asStranger)->assertStatus(404);
-        $this->assertSame($nobody->getContent(), $this->callOperationFromRead('POST', $this->cancelPath($membership), null, $asStranger)->assertStatus(404)->getContent(), 'Another person\'s membership is answered as one that does not exist.');
-        $this->assertSame($nobody->getContent(), $this->callOperationFromRead('POST', $this->cancelPath($membership), null, $asAdult)->assertStatus(404)->getContent(), 'Another adult on the plan does not cancel it (PRM-15).');
-        $this->callOperationFromRead('POST', $this->reactivatePath($membership), null, $asAdult)->assertStatus(404);
+        $nobody = $this->callOperationFromRead('POST', $unknown, null, $asStranger)->assertStatus(403);
+        $this->assertSame($nobody->getContent(), $this->callOperationFromRead('POST', $this->cancelPath($membership), null, $asStranger)->assertStatus(403)->getContent(), 'Another person\'s membership is refused as one that does not exist is.');
+        $this->assertSame($nobody->getContent(), $this->callOperationFromRead('POST', $this->cancelPath($membership), null, $asAdult)->assertStatus(403)->getContent(), 'Another adult on the plan does not cancel it (PRM-15).');
+        $this->callOperationFromRead('POST', $this->reactivatePath($membership), null, $asAdult)->assertStatus(403);
         $this->callOperationFromRead('POST', $this->cancelPath($membership), ['reason' => 'Moving away.'], $asPayer)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['reason']]]);
         $this->callOperationFromRead('POST', $this->reactivatePath($membership), ['refund' => true], $asPayer)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['refund']]]);
         $this->assertNull($this->membership($membership)->canceled_at);

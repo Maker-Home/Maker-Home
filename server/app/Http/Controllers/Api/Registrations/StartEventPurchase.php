@@ -17,6 +17,8 @@ use App\Http\Requests\Registrations\StartEventPurchaseRequest;
 use App\Http\Resources\Purchases\PurchaseStarted;
 use App\Models\Events\Event;
 use App\Models\Purchases\Purchase;
+use App\Services\Events\EventAudiences;
+use App\Services\Permissions\RecordPermissions;
 use App\Services\Purchases\PurchaseCallers;
 use App\Services\Purchases\Purchases;
 use App\Services\Registrations\EventPurchases;
@@ -52,6 +54,10 @@ use App\Support\Registrations\EventPurchaseAsk;
  * where the new one is refused, and one whose charge is not settled refuses `paymentUnderWay`. A wrong
  * secret is answered as a purchase that does not exist, and counted against the caller's address.
  *
+ * The event is judged first, as its read judges it: a caller who does not read every event is refused a
+ * draft or a private event naming `events.event.view`, and one who
+ * reads every event is answered that a draft or a private event is not found, since no seat of it is sold.
+ *
  * The email typed is looked up for one thing alone: an address on file for a person blocked from
  * registering is refused in words that give no reason, and an email to it says why and until when
  * (EVT-4, EVT-21). Every other answer is the same whatever is on file. The email typed is counted under
@@ -78,6 +84,7 @@ final readonly class StartEventPurchase
      * @param  Purchases  $records  The earlier purchase named.
      * @param  FailureLimit  $failures  Records an earlier purchase named that does not exist.
      * @param  EventWalkInCodes  $walkInCodes  The event walk-in code sent, its secret proven.
+     * @param  EventAudiences  $audiences  Whether the caller reads every event, as the event's read asks it.
      */
     public function __construct(
         private EventPurchases $purchases,
@@ -89,6 +96,7 @@ final readonly class StartEventPurchase
         private Purchases $records,
         private FailureLimit $failures,
         private EventWalkInCodes $walkInCodes,
+        private EventAudiences $audiences,
     ) {}
 
     /**
@@ -96,7 +104,9 @@ final readonly class StartEventPurchase
      *
      * @param  StartEventPurchaseRequest  $request  Who buys, and for whom.
      * @param  Event  $eventId  The event the path names.
-     * @return PurchaseStarted|Refusal A refusal: `notFound` for a draft or a private event;
+     * @return PurchaseStarted|Refusal A refusal: `permissionMissing` naming `events.event.view` for a draft or a
+     *                                 private event, to a caller who does not read every event, and
+     *                                 `notFound` for it to one who does;
      *                                 `unknownReference` for a child the caller may not register; `malformed` for what a caller
      *                                 signed in sends that is on record, or what one nobody signed in
      *                                 leaves out, or an earlier purchase of another event; `notFound` too
@@ -111,10 +121,10 @@ final readonly class StartEventPurchase
      */
     public function __invoke(StartEventPurchaseRequest $request, Event $eventId): PurchaseStarted|Refusal
     {
-        if ($eventId->published_at === null || $eventId->private) {
-            return StandardRefusals::notFound();
-        }
         $caller = Caller::of($request);
+        if ($eventId->published_at === null || $eventId->private) {
+            return $this->audiences->readsEveryEvent($caller) ? StandardRefusals::notFound() : RecordPermissions::notPermitted($request, Permission::EventsEventView);
+        }
         $signedIn = $caller->signedInPersonId();
         $buyer = $signedIn === null ? null : $this->people->find($signedIn->value);
         if ($buyer !== null) {

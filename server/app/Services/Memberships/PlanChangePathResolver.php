@@ -28,4 +28,13 @@ final readonly class PlanChangePathResolver implements PathRecordResolver
 
         return $membership instanceof Membership ? MembershipPlanChange::query()->where('membership_id', $membership->id)->where('public_id', $value)->first() : null;
     }
+
+    /**
+     * The record it is a part of: it narrows to the `membershipId` before it, and answers another's as none.
+     */
+    #[\Override]
+    public function partOf(): string
+    {
+        return 'membershipId';
+    }
 }

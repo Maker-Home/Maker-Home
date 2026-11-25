@@ -234,12 +234,12 @@ final class WaitlistTest extends WaitlistTestCase
         $this->callOperation('GET', '/api/v1/eventWaitlistEntries/'.$id, headers: $token)->assertStatus(200)->assertJsonPath('state', 'waiting')->assertJsonPath('position', 1);
 
         $this->assertEquals($before, $this->entry($id)->updated_at, 'Opening it changes nothing.');
-        $this->callOperation('GET', '/api/v1/eventWaitlistEntries/'.$other, headers: $token)->assertStatus(404);
-        $this->callOperationFromRead('DELETE', '/api/v1/eventWaitlistEntries/'.$other, headers: $token)->assertStatus(404);
+        $this->callOperation('GET', '/api/v1/eventWaitlistEntries/'.$other, headers: $token)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperationFromRead('DELETE', '/api/v1/eventWaitlistEntries/'.$other, headers: $token)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->assertNull($this->entry($other)->ended_at);
     }
 
-    public function test_another_persons_place_is_not_found_and_an_admin_lists_and_removes_places(): void
+    public function test_another_persons_place_is_refused_and_an_admin_lists_and_removes_places(): void
     {
         [$event] = $this->fullClass();
         $member = $this->member();
@@ -249,8 +249,8 @@ final class WaitlistTest extends WaitlistTestCase
         $this->join($event, $this->visitor())->assertStatus(201);
         [, $asAdmin] = $this->signedIn([Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView, Permission::EventsEventWaitlistEntryDelete, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::EventsEventRosterView]);
 
-        $this->callOperation('GET', '/api/v1/eventWaitlistEntries/'.$id, headers: $asOther)->assertStatus(404);
-        $this->callOperation('GET', '/api/v1/people/'.$member->public_id.'/eventWaitlistEntries', headers: $asOther)->assertStatus(404);
+        $this->callOperation('GET', '/api/v1/eventWaitlistEntries/'.$id, headers: $asOther)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperation('GET', '/api/v1/people/'.$member->public_id.'/eventWaitlistEntries', headers: $asOther)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('GET', '/api/v1/people/'.$member->public_id.'/eventWaitlistEntries', headers: $as)->assertStatus(200)->assertJsonPath('items.0.id', $id);
         $list = $this->callOperation('GET', '/api/v1/events/'.$event->public_id.'/waitlistEntries', headers: $asAdmin)->assertStatus(200)->assertHeader('Cache-Control', 'no-store');
         $this->assertSame([1, 2], array_column((array) $list->json('items'), 'position'));

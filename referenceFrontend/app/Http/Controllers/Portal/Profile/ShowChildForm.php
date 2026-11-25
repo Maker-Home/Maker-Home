@@ -21,8 +21,8 @@ use Illuminate\Http\Response;
  * `GET /portal/profile/children/{personId}/edit`: the form in which a guardian changes their child's
  * contact details and emergency contact (docs/design.md W-87, PRM-15, `readPerson`), a form's own page,
  * which the child's page opens in a modal over itself and which is a page of its own with script off.
- * Only for a person the guardian's own record names among their children: anyone else is answered as not
- * found, and the API is not asked (SEC-10). While the old member system still keeps the details, the
+ * Only for a person the guardian's own record names among their children: anyone else is refused as the API
+ * refuses a person not reached, and the API is not asked (SEC-10). While the old member system still keeps the details, the
  * fields it brings are drawn disabled and the rest can be changed (MIG-25). A guardian may not read
  * their child's ID checks, so a legal name an ID check accepted is drawn without the check's day.
  */

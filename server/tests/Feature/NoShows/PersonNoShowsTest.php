@@ -16,7 +16,7 @@ use Symfony\Component\HttpFoundation\Response;
  * critical test set. An admin who reads blocks is given every no-show of the person, the newest class
  * first, one that no longer counts among them, each with its step, its excuse and the block it called for,
  * a page at a time and in a fixed number of statements. A caller without the permission is refused, the
- * person themselves too, and a person whose name the caller may not see is answered as one that does not
+ * person themselves too, and a person whose name the caller may not see is refused as one that does not
  * exist.
  */
 final class PersonNoShowsTest extends RegistrationBlocksTestCase
@@ -78,14 +78,15 @@ final class PersonNoShowsTest extends RegistrationBlocksTestCase
         $this->assertArrayNotHasKey('items', (array) $own->json());
     }
 
-    public function test_a_person_whose_name_the_caller_may_not_see_is_answered_as_one_that_does_not_exist(): void
+    public function test_a_person_whose_name_the_caller_may_not_see_is_refused_as_one_that_does_not_exist(): void
     {
         [$person] = $this->history();
         [, $blind] = $this->signedIn([Permission::EventsRegistrationBlockView, Permission::EventsNoShowAppealView]);
 
-        $hidden = $this->noShows($person, '', $blind)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        $nobody = $this->callOperation('GET', '/api/v1/people/'.$this->unknownId()->value.'/noShows', headers: $this->reader())->assertStatus(404);
-        $this->assertSame($nobody->json('error.message'), $hidden->json('error.message'));
+        $hidden = $this->noShows($person, '', $blind)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $nobody = $this->callOperation('GET', '/api/v1/people/'.$this->unknownId()->value.'/noShows', headers: $blind)->assertStatus(403);
+        $this->assertSame(array_diff_key((array) $nobody->json('error'), ['requestId' => true]), array_diff_key((array) $hidden->json('error'), ['requestId' => true]));
+        $this->callOperation('GET', '/api/v1/people/'.$this->unknownId()->value.'/noShows', headers: $this->reader())->assertStatus(404)->assertJsonPath('error.code', 'notFound');
     }
 
     public function test_the_number_of_statements_does_not_grow_with_the_rows(): void

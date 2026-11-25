@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Feature\PaymentReports;
 
-use App\Contracts\PermissionAnswer;
 use App\Contracts\ReauthenticationVerifier;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\Reauthentication;
@@ -16,8 +15,8 @@ use App\Models\Ledger\Payment;
 use App\Models\Ledger\Refund;
 use App\Models\Ledger\RefundLine;
 use App\Models\PaymentReports\RefundOrder;
+use App\Models\People\Person;
 use App\Services\Ledger\Ledger;
-use App\Services\Permissions\PermissionFunction;
 use App\Support\ActedBy;
 use App\Support\Api\Caller;
 use App\Support\PaymentReports\PaymentReportsSettings;
@@ -26,7 +25,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Api\GuardedWrites;
-use Tests\Support\Api\HidingPermissionAnswer;
 use Tests\Support\IntegrationKeys\KeyActorChecks;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
@@ -228,15 +226,12 @@ final class RefundOperationsTest extends PaymentReportsTestCase
         $this->assertSame(0, $this->stored(RefundOrder::class)->where('payment_id', $paid['payment']->id)->count());
     }
 
-    public function test_a_payer_the_caller_may_not_be_given_is_answered_as_an_unknown_id(): void
+    public function test_a_payer_the_caller_may_not_be_given_is_refused_as_an_unknown_id_is(): void
     {
-        [, $as] = $this->admin();
         foreach ([VisibilityClass::Name, VisibilityClass::Money] as $class) {
             $paid = $this->paid([1800]);
             $order = $this->ordered($paid['payment'], 100);
-            $hiding = new HidingPermissionAnswer($this->app->make(PermissionFunction::class));
-            $hiding->hide($paid['payer']->publicId(), $class);
-            $this->app->instance(PermissionAnswer::class, $hiding);
+            [, $as] = $this->blindTo($class);
             $body = ['amount' => ['amount' => 100, 'currency' => self::CURRENCY], 'reason' => 'Back.'];
 
             $read = $this->callOperation('GET', '/api/v1/refundOrders/'.$order->public_id, headers: $as);
@@ -246,11 +241,13 @@ final class RefundOperationsTest extends PaymentReportsTestCase
             $confirm = $this->callOperationFromRead('POST', $this->confirmPath($order->public_id), null, [...$as, ...$this->key()]);
             $unknownConfirm = $this->callOperationFromRead('POST', $this->confirmPath($this->unknownId()->value), null, [...$as, ...$this->key()]);
 
-            $this->assertSame($unknownRead->assertStatus(404)->getContent(), $read->getContent(), $class->value);
-            $this->assertSame($unknownOrder->assertStatus(404)->getContent(), $orderIt->getContent(), $class->value);
-            $this->assertSame($unknownConfirm->assertStatus(404)->getContent(), $confirm->getContent(), $class->value);
+            $read->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', $class->seenWith()->value);
+            $this->assertSame($read->getContent(), $unknownRead->getContent(), $class->value);
+            $orderIt->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', $class->seenWith()->value);
+            $this->assertSame($orderIt->getContent(), $unknownOrder->getContent(), $class->value);
+            $confirm->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', $class->seenWith()->value);
+            $this->assertSame($confirm->getContent(), $unknownConfirm->getContent(), $class->value);
             $this->assertSame(PaymentReportsRefundState::AwaitingConfirmation, $this->fresh($order)->state);
-            $this->app->forgetInstance(PermissionAnswer::class);
         }
     }
 
@@ -318,5 +315,16 @@ final class RefundOperationsTest extends PaymentReportsTestCase
     private function confirmPath(string $orderId): string
     {
         return '/api/v1/refundOrders/'.$orderId.'/confirm';
+    }
+
+    /**
+     * A caller who holds what a refunding admin holds but the permission that shows a class of the payer's details.
+     *
+     * @param  VisibilityClass  $class  The class the caller may not see.
+     * @return array{0: Person, 1: array<string, string>}
+     */
+    private function blindTo(VisibilityClass $class): array
+    {
+        return $this->signedIn(array_values(array_filter([Permission::MoneyRefundOrderCreate, Permission::MoneyPaymentEdit, Permission::MoneyRefundCreate, Permission::MoneyRefundOrderConfirm, Permission::MoneyRefundOrderSettle, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MoneyAccountView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView], static fn (Permission $held): bool => $held !== $class->seenWith())));
     }
 }

@@ -21,7 +21,6 @@ use App\Services\Events\EventDays;
 use App\Services\IntegrationKeys\KeyColumns;
 use App\Support\ActedBy;
 use App\Support\Api\Caller;
-use App\Support\Api\StandardRefusals;
 use App\Support\InstructorApplications\InstructorApplicationRefused;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
@@ -239,13 +238,14 @@ final readonly class InstructorApplications
      *
      * @param  InstructorApplication  $application  The application.
      * @param  Person  $by  Who withdraws it.
-     * @return InstructorApplication|Refusal A refusal with code `notFound` for another person's application,
-     *                                       which the operation's permission answers so before it is asked.
+     * @return InstructorApplication The application, withdrawn or as it stands.
+     *
+     * @throws \LogicException For another person's application, which the operation refuses first.
      */
-    public function withdraw(InstructorApplication $application, Person $by): InstructorApplication|Refusal
+    public function withdraw(InstructorApplication $application, Person $by): InstructorApplication
     {
         if ($by->id !== $application->person_id) {
-            return StandardRefusals::notFound();
+            throw new \LogicException('Only the person who applied withdraws an application: the operation refuses anyone else first.');
         }
 
         return $this->connections->connection()->transaction(function () use ($application, $by): InstructorApplication {

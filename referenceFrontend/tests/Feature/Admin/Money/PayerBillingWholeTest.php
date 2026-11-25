@@ -154,11 +154,11 @@ final class PayerBillingWholeTest extends AdminScreenTestCase
         $this->signInHolding(self::TREASURER);
 
         foreach (self::WITHHELD as $withheld => $words) {
-            $this->scriptPayer(lists: self::everyList(), refused: [$withheld => [404, A::refusal('notFound', 'There is no such person.')]]);
+            $this->scriptPayer(lists: self::everyList(), refused: [$withheld => [403, A::refusal('permissionMissing', 'You can\'t do that, or it doesn\'t exist.', [], 'money.invoice.view')]]);
 
             $page = $this->tab()->assertOk();
 
-            $page->assertSee($words)->assertDontSee('There is no such person.');
+            $page->assertSee($words)->assertDontSee('You can&#039;t do that', false);
             $page->assertSee('data-testid="summary"', false)->assertSee('data-testid="billedThing"', false)->assertSee('$15.00');
             foreach (self::WITHHELD as $other => $otherWords) {
                 if ($other !== $withheld) {

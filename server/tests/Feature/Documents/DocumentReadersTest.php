@@ -43,7 +43,8 @@ use Symfony\Component\HttpFoundation\Response;
  * every caller. A document for members, a role or a plan is read by the people in the set and by a caller who
  * reads every document; a personal token is refused that its scope excludes it, and anyone else, a caller with
  * no credential and a key included, that it is for the set, with nothing of the document in the answer. A
- * retired document is read by a caller who reads every document alone, and its file by nobody. Whether an
+ * retired document is read by a caller who reads every document alone, anyone else being refused it, and its
+ * file by nobody. Whether an
  * audience can still be chosen is given only to a caller who reads every document, and the caller may change
  * a document where they manage documents and it is not retired. The list keeps to the menu as its filter
  * asks, is by title and then by when each was made across its cursor, and costs the same however many
@@ -72,23 +73,23 @@ final class DocumentReadersTest extends DocumentsTestCase
 
     /** What each caller is answered for each document: read, refused for the audience or the scope, not found, or its credential refused. */
     private const array TABLE = [
-        'nobody' => ['everyone' => 'read', 'members' => 'audience', 'role' => 'audience', 'plan' => 'audience', 'retired' => 'notFound'],
-        'nonMember' => ['everyone' => 'read', 'members' => 'audience', 'role' => 'audience', 'plan' => 'audience', 'retired' => 'notFound'],
-        'member' => ['everyone' => 'read', 'members' => 'read', 'role' => 'audience', 'plan' => 'read', 'retired' => 'notFound'],
-        'roleHolder' => ['everyone' => 'read', 'members' => 'audience', 'role' => 'read', 'plan' => 'audience', 'retired' => 'notFound'],
+        'nobody' => ['everyone' => 'read', 'members' => 'audience', 'role' => 'audience', 'plan' => 'audience', 'retired' => 'refused'],
+        'nonMember' => ['everyone' => 'read', 'members' => 'audience', 'role' => 'audience', 'plan' => 'audience', 'retired' => 'refused'],
+        'member' => ['everyone' => 'read', 'members' => 'read', 'role' => 'audience', 'plan' => 'read', 'retired' => 'refused'],
+        'roleHolder' => ['everyone' => 'read', 'members' => 'audience', 'role' => 'read', 'plan' => 'audience', 'retired' => 'refused'],
         'viewAll' => ['everyone' => 'read', 'members' => 'read', 'role' => 'read', 'plan' => 'read', 'retired' => 'read'],
         'manage' => ['everyone' => 'read', 'members' => 'read', 'role' => 'read', 'plan' => 'read', 'retired' => 'read'],
         'keyViewAll' => ['everyone' => 'read', 'members' => 'read', 'role' => 'read', 'plan' => 'read', 'retired' => 'read'],
         'keyManage' => ['everyone' => 'read', 'members' => 'read', 'role' => 'read', 'plan' => 'read', 'retired' => 'read'],
-        'keyRead' => ['everyone' => 'read', 'members' => 'audience', 'role' => 'audience', 'plan' => 'audience', 'retired' => 'notFound'],
+        'keyRead' => ['everyone' => 'read', 'members' => 'audience', 'role' => 'audience', 'plan' => 'audience', 'retired' => 'refused'],
         // A personal token reads as its person does: the member's, here.
-        'personalToken' => ['everyone' => 'read', 'members' => 'read', 'role' => 'audience', 'plan' => 'read', 'retired' => 'notFound'],
-        'linkToken' => ['everyone' => 'read', 'members' => 'scope', 'role' => 'scope', 'plan' => 'scope', 'retired' => 'notFound'],
-        'lapsedAdmin' => ['everyone' => 'read', 'members' => 'audience', 'role' => 'audience', 'plan' => 'audience', 'retired' => 'notFound'],
+        'personalToken' => ['everyone' => 'read', 'members' => 'read', 'role' => 'audience', 'plan' => 'read', 'retired' => 'refused'],
+        'linkToken' => ['everyone' => 'read', 'members' => 'scope', 'role' => 'scope', 'plan' => 'scope', 'retired' => 'refused'],
+        'lapsedAdmin' => ['everyone' => 'read', 'members' => 'audience', 'role' => 'audience', 'plan' => 'audience', 'retired' => 'refused'],
         // A suspended person's token no longer works at all, and says nothing of any document.
         'suspended' => ['everyone' => 'credential', 'members' => 'credential', 'role' => 'credential', 'plan' => 'credential', 'retired' => 'credential'],
         // A member merged into another person is that person now, who holds the membership the merge moved.
-        'merged' => ['everyone' => 'read', 'members' => 'read', 'role' => 'audience', 'plan' => 'read', 'retired' => 'notFound'],
+        'merged' => ['everyone' => 'read', 'members' => 'read', 'role' => 'audience', 'plan' => 'read', 'retired' => 'refused'],
     ];
 
     /** The callers who read every document, and so are told whether an audience is in use: managing documents reads every one, by a role's levels and for a key alike. */
@@ -127,8 +128,8 @@ final class DocumentReadersTest extends DocumentsTestCase
         foreach (self::TABLE as $who => $row) {
             foreach ($row as $what => $cell) {
                 $response = $this->callOperation('GET', '/api/v1/documents/'.$documents[$what]->public_id.'/files/'.$files[$what], headers: $callers[$who]);
-                // A retired document holds no file, whoever asks.
-                $expected = $what === 'retired' && $cell !== 'credential' ? 'notFound' : $cell;
+                // A retired document holds no file: one who reads it is told there is none, anyone else is refused it.
+                $expected = $what === 'retired' && $cell === 'read' ? 'notFound' : $cell;
                 $this->assertRefusedOrGiven($response, $expected, "{$who} fetching the file of {$what}", $documents[$what]);
                 if ($expected === 'read') {
                     $this->assertSame('attachment; filename=plan.png', $response->headers->get('Content-Disposition'));
@@ -417,6 +418,7 @@ final class DocumentReadersTest extends DocumentsTestCase
             'audience' => [403, 'audienceExcludes'],
             'scope' => [403, 'scopeExcludes'],
             'credential' => [401, 'noCredential'],
+            'refused' => [403, 'permissionMissing'],
             default => [404, 'notFound'],
         };
         $this->assertSame($status, $response->getStatusCode(), $case.': '.$response->getContent());

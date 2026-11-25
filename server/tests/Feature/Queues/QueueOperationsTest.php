@@ -37,14 +37,14 @@ final class QueueOperationsTest extends QueuesTestCase
         $this->assertGreaterThanOrEqual(1, $firstSees->json('items.0.count'));
         $this->assertSame(['key', 'etag', 'count', 'oldestSince'], array_keys((array) $firstSees->json('items.0')), 'A worker\'s list carries neither the queue\'s roles nor where it posts.');
         $this->assertSame(['goneQuiet'], array_column((array) $secondSees->json('items'), 'key'));
-        $this->callOperation('GET', '/api/v1/queues/guardianMissing/items', headers: $second['headers'])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->callOperation('GET', '/api/v1/queues/guardianMissing/items', headers: $second['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
 
         $this->giveQueue(QueueKey::GuardianMissing, [$second['role']], $manager['headers']);
 
         $this->assertSame(['goneQuiet'], array_column((array) $this->callOperation('GET', '/api/v1/queues', headers: $first['headers'])->json('items'), 'key'));
         $this->assertSame(['guardianMissing', 'goneQuiet'], array_column((array) $this->callOperation('GET', '/api/v1/queues', headers: $second['headers'])->json('items'), 'key'));
         $this->callOperation('GET', '/api/v1/queues/guardianMissing/items?limit=1', headers: $second['headers'])->assertStatus(200);
-        $this->callOperation('GET', '/api/v1/queues/guardianMissing/items?limit=1', headers: $first['headers'])->assertStatus(404);
+        $this->callOperation('GET', '/api/v1/queues/guardianMissing/items?limit=1', headers: $first['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
     }
 
     public function test_the_list_pages_by_cursor_and_refuses_a_cursor_it_did_not_give(): void

@@ -139,10 +139,10 @@ final class FileAndFormBodiesTest extends ApiTestCase
         $this->assertSame([$this->owner->public_id, 'token'], [$entry->actor_person_id, $entry->credential_type]);
     }
 
-    public function test_a_file_for_another_persons_record_is_not_found_and_keeps_nothing(): void
+    public function test_a_file_for_another_persons_record_is_refused_and_keeps_nothing(): void
     {
         $this->callOperationWithBody('PUT', $this->picturePath($this->other), self::PNG.random_bytes(100), 'application/octet-stream', $this->asOwner)
-            ->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+            ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
 
         $this->assertSame([], $this->app->make(StoredFiles::class)->of(KeepSamplePicture::PURPOSE, $this->other));
     }
@@ -199,7 +199,7 @@ final class FileAndFormBodiesTest extends ApiTestCase
         $picture = self::PNG.random_bytes(500);
         $this->callOperationWithBody('PUT', $this->picturePath($this->owner), $picture, 'application/octet-stream', $this->asOwner)->assertStatus(200);
 
-        $this->callOperation('GET', $this->picturePath($this->owner), headers: ['Authorization' => 'Bearer key'])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->callOperation('GET', $this->picturePath($this->owner), headers: ['Authorization' => 'Bearer key'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->assertSame([[], []], [$keys->exports, $shown->told], 'A file not given is no export and shows nothing.');
 
         $seen->seen = [VisibilityClass::Profile];

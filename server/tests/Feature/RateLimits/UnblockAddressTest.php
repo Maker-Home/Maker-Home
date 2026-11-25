@@ -38,7 +38,7 @@ final class UnblockAddressTest extends RateLimitsTestCase
             ->where('record_public_id', $id->value)->orderBy('sequence')->pluck('action')->all());
         $this->withServerVariables(['REMOTE_ADDR' => $address]);
         $this->callOperation('GET', '/api/v1/blockedAddresses', headers: $as)->assertStatus(200);
-        $this->callOperation('DELETE', '/api/v1/blockedAddresses/'.$id->value, headers: $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->callOperation('DELETE', '/api/v1/blockedAddresses/'.$id->value, headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
     }
 
     public function test_a_block_the_caller_cannot_reach_is_answered_as_one_that_does_not_exist(): void
@@ -56,9 +56,9 @@ final class UnblockAddressTest extends RateLimitsTestCase
         $missing = $this->callOperation('DELETE', '/api/v1/blockedAddresses/'.$this->ids->next()->value, headers: $as);
         $malformed = $this->callOperation('DELETE', '/api/v1/blockedAddresses/notAnId', headers: $as);
 
-        $notTheirs->assertStatus(404);
-        $missing->assertStatus(404);
-        $malformed->assertStatus(404);
+        $notTheirs->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'system.blockedAddress.delete');
+        $missing->assertStatus(403);
+        $malformed->assertStatus(403);
         $this->assertSame($missing->getContent(), $notTheirs->getContent());
         $this->assertSame(1, DB::table('audit_entries')->where('record_public_id', $id->value)->count());
     }

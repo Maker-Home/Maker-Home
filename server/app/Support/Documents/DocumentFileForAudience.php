@@ -16,7 +16,8 @@ use App\Support\PeopleSets\PeopleSetChoice;
  * files obey the document, so the file is a record for the document's set and is reached, and refused, exactly as
  * its document is. An id that names no file of such a document is given the same way, holding no file, so a
  * caller outside the set is refused as for the document whether the id names a file or not, and learns
- * nothing of which files the document holds; a caller who reaches the document is then answered not found. A file
+ * nothing of which files the document holds; a caller who reaches the document is then answered not found
+ * where it holds no file. A file
  * of a document for everyone, or of a retired one, is named by its plain record. It says whether its document
  * must be signed, and which certifications' stewards write it, as its document does, so whoever writes the
  * document writes its file. Its set is read as its
@@ -78,10 +79,14 @@ final readonly class DocumentFileForAudience implements AgreementManagedRecord, 
     /**
      * The file, whichever way a path named it; null where the id names no file of its document.
      *
-     * @param  DocumentFile|self  $named  What the path's `documentFileId` was resolved to.
+     * @param  DocumentFile|self|MissingDocumentFile  $named  What the path's `documentFileId` was resolved to.
      */
-    public static function fileOf(DocumentFile|self $named): ?DocumentFile
+    public static function fileOf(DocumentFile|self|MissingDocumentFile $named): ?DocumentFile
     {
-        return $named instanceof self ? $named->file : $named;
+        return match (true) {
+            $named instanceof self => $named->file,
+            $named instanceof MissingDocumentFile => null,
+            default => $named,
+        };
     }
 }

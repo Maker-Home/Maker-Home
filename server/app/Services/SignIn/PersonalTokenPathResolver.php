@@ -33,4 +33,13 @@ final readonly class PersonalTokenPathResolver implements PathRecordResolver
 
         return $person instanceof Person ? $this->tokens->find($person, $value) : null;
     }
+
+    /**
+     * The record it is a part of: it narrows to the `personId` before it, and answers another's as none.
+     */
+    #[\Override]
+    public function partOf(): string
+    {
+        return 'personId';
+    }
 }

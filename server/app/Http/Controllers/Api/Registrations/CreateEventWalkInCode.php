@@ -5,8 +5,11 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\Registrations;
 
 use App\Contracts\People\PersonRecords;
+use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\RefusalCode;
 use App\Http\Resources\Registrations\EventWalkInCode;
 use App\Models\Events\Event;
+use App\Services\Permissions\RecordPermissions;
 use App\Services\Registrations\EventWalkInCodeAnswers;
 use App\Services\Registrations\EventWalkInCodes;
 use App\Support\Api\Caller;
@@ -38,7 +41,8 @@ final readonly class CreateEventWalkInCode
      *
      * @param  Request  $request  The call, which carries nothing.
      * @param  Event  $eventId  The event the path names.
-     * @return EventWalkInCode|Refusal A refusal: `eventCanceled`; `registrationNotHere` for an event that
+     * @return EventWalkInCode|Refusal A refusal: `permissionMissing` for a person taken off the event
+     *                                 meanwhile; `eventCanceled`; `registrationNotHere` for an event that
      *                                 is private or not registered for here; `attendanceSubmitted`.
      */
     public function __invoke(Request $request, Event $eventId): EventWalkInCode|Refusal
@@ -49,6 +53,10 @@ final readonly class CreateEventWalkInCode
             return StandardRefusals::notFound();
         }
         $made = $this->codes->make($eventId, $by);
+        if ($made instanceof Refusal && $made->code === RefusalCode::PermissionMissing && $made->permission === Permission::EventsEventWalkInCodeMineCreate) {
+            // A person taken off the event since the permission step: refused at the records, and counted as that step counts it.
+            return RecordPermissions::notPermitted($request, Permission::EventsEventWalkInCodeMineCreate);
+        }
 
         return $made instanceof Refusal ? $made : $this->answers->one($made->code, $made->secret);
     }

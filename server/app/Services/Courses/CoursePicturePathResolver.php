@@ -40,4 +40,13 @@ final readonly class CoursePicturePathResolver implements PathRecordResolver
 
         return $picture === null ? null : new CoursePictureInPath($picture, $course);
     }
+
+    /**
+     * The record it is a part of: it narrows to the `courseId` before it, and answers another's as none.
+     */
+    #[\Override]
+    public function partOf(): string
+    {
+        return 'courseId';
+    }
 }

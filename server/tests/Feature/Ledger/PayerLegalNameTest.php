@@ -44,7 +44,7 @@ final class PayerLegalNameTest extends LedgerTestCase
 
         foreach (['/api/v1/invoices/'.$invoice->public_id => 'raisedFor.legalName', '/api/v1/payments/'.$payment->public_id => 'payerLegalName'] as $read => $field) {
             $this->callOperation('GET', $read, headers: $people)->assertStatus(200)->assertJsonPath($field, 'Bea Legal Keyed');
-            $refused = $this->callOperation('GET', $read, headers: $alone)->assertStatus(404);
+            $refused = $this->callOperation('GET', $read, headers: $alone)->assertStatus(403);
             $this->assertStringNotContainsString('Bea Legal Keyed', (string) $refused->getContent());
         }
         foreach (['/api/v1/invoices?personId='.$payer->public_id => 'raisedFor.legalName', '/api/v1/payments?personId='.$payer->public_id => 'payerLegalName'] as $list => $field) {

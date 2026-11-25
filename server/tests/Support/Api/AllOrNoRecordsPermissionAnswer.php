@@ -17,7 +17,7 @@ use Tests\Support\Permissions\AnswersOneKey;
 /**
  * A permission function that lets any caller use any operation, and reaches either every record or none:
  * reaching, every record is reached, every permission held for every record and every field of anyone
- * seen; not reaching, every record is not found, nothing is held for every record and nothing is seen. An
+ * seen; not reaching, every record is refused at the records, nothing is held for every record and nothing is seen. An
  * operation that asks of each record it answers then answers all it holds, or none.
  */
 final readonly class AllOrNoRecordsPermissionAnswer implements AnswersOneKey, PermissionAnswer
@@ -42,7 +42,7 @@ final readonly class AllOrNoRecordsPermissionAnswer implements AnswersOneKey, Pe
     }
 
     /**
-     * Yes, or not found.
+     * Yes, or refused at the records.
      *
      * @param  Caller  $caller  Who is calling.
      * @param  Permission  $permission  What is required.
@@ -51,7 +51,7 @@ final readonly class AllOrNoRecordsPermissionAnswer implements AnswersOneKey, Pe
     #[\Override]
     public function recordAnswer(Caller $caller, Permission $permission, object $record): true|Refusal
     {
-        return $this->reaches ? true : StandardRefusals::notFound();
+        return $this->reaches ? true : StandardRefusals::recordRefused($permission);
     }
 
     /**

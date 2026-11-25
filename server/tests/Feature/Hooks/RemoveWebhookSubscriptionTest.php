@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\DB;
  */
 final class RemoveWebhookSubscriptionTest extends HooksTestCase
 {
-    public function test_a_removed_subscription_is_audited_is_no_longer_found_and_cannot_be_removed_twice(): void
+    public function test_a_removed_subscription_is_audited_is_refused_after_and_cannot_be_removed_twice(): void
     {
         [$adminId, $as] = $this->person([Permission::SystemWebhookSubscriptionCreate, Permission::SystemWebhookSubscriptionDelete, Permission::SystemWebhookSubscriptionEdit]);
         [$id] = $this->subscribe($adminId, $as, [HookName::RoleGranted]);
@@ -30,7 +30,7 @@ final class RemoveWebhookSubscriptionTest extends HooksTestCase
         $removal = DB::table('hook_outbox')->where('name', HookName::WebhookSubscriptionChanged->value)->where('ids->webhookSubscriptionId', $id)->orderByDesc('id')->first();
         $this->assertNotNull($removal);
         $this->assertSame(['added' => false, 'removed' => true, 'carriesPersonalData' => false, 'personalDataToNewAddress' => false], json_decode((string) $removal->facts, true), 'The removal is announced.');
-        $this->callOperationFromRead('DELETE', '/api/v1/webhookSubscriptions/'.$id, headers: $as)->assertStatus(404);
+        $this->callOperationFromRead('DELETE', '/api/v1/webhookSubscriptions/'.$id, headers: $as)->assertStatus(403);
         $this->announce(HookName::RoleGranted, ['personId' => $this->ids->next()->value]);
         $this->workAll();
         $this->assertSame(0, DB::table('hook_deliveries')->whereIn('webhook_subscription_id', DB::table('webhook_subscriptions')->select('id')->where('public_id', $id))->count());
@@ -52,14 +52,14 @@ final class RemoveWebhookSubscriptionTest extends HooksTestCase
         $this->assertNotContains($id, $named, 'Nothing is left to encrypt again.');
     }
 
-    public function test_a_subscription_the_caller_does_not_reach_is_not_found_and_stays(): void
+    public function test_a_subscription_the_caller_does_not_reach_is_refused_as_none_and_stays(): void
     {
         [$otherId, $other] = $this->person([Permission::SystemWebhookSubscriptionCreate, Permission::SystemWebhookSubscriptionDelete, Permission::SystemWebhookSubscriptionEdit]);
         [$id] = $this->subscribe($otherId, $other, [HookName::RoleGranted]);
         [, $as] = $this->person([Permission::SystemWebhookSubscriptionCreate, Permission::SystemWebhookSubscriptionDelete, Permission::SystemWebhookSubscriptionEdit]);
 
-        $notTheirs = $this->callOperationFromRead('DELETE', '/api/v1/webhookSubscriptions/'.$id, headers: $as)->assertStatus(404);
-        $missing = $this->callOperationFromRead('DELETE', '/api/v1/webhookSubscriptions/'.$this->ids->next()->value, headers: $as)->assertStatus(404);
+        $notTheirs = $this->callOperationFromRead('DELETE', '/api/v1/webhookSubscriptions/'.$id, headers: $as)->assertStatus(403);
+        $missing = $this->callOperationFromRead('DELETE', '/api/v1/webhookSubscriptions/'.$this->ids->next()->value, headers: $as)->assertStatus(403);
         $this->assertSame($missing->getContent(), $notTheirs->getContent());
         $this->assertNull(DB::table('webhook_subscriptions')->where('public_id', $id)->value('removed_at'));
     }

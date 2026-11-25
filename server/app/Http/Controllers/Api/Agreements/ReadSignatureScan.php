@@ -14,8 +14,8 @@ use App\Support\Refusal;
  * Read the scan of an agreement signed on paper, as the file (docs/design.md AGR-2, AGR-7, SEC-17, SEC-62,
  * AUD-2), called by a page that shows a person's agreements when its Scan is opened: an attachment that
  * nothing along the way may keep. It is given to whoever reads the person's agreements: the person, a
- * guardian, and the roles that read them; anyone else is answered not found, exactly as a signature that
- * does not exist and one with no scan. Each reading is recorded on the signature as a sensitive read,
+ * guardian, and the roles that read them; anyone else is refused exactly as a signature that does not exist
+ * is refused them (SEC-10), and one with no scan is answered not found. Each reading is recorded on the signature as a sensitive read,
  * whoever reads it.
  */
 final readonly class ReadSignatureScan

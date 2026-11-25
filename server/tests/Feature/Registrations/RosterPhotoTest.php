@@ -42,9 +42,9 @@ use Tests\Support\IntegrationKeys\KeysAlone;
  * instructor is given a person's photo, and only while their second factor is live and never with a
  * personal token, and gives them nothing else of the event: not its purchases, its waiting list or its
  * access records, which the events role reads. An instructor of another class of the same course, one taken off the class, another
- * member, an adult of the person's household and a guardian are answered as for an id that names nobody,
- * and a visitor is refused, and so is an instructor once their right over the class has ended. A caller
- * who does not teach the class is given only a person whose name they may see, and each read of an
+ * member, an adult of the person's household and a guardian are refused exactly as for an id that names
+ * nobody, and a visitor is refused, and so is an instructor once their right over the class has ended. A
+ * caller who does not teach the class is given only a person whose name they may see, and each read of an
  * private photo is recorded. A class's page says of each person named on it whether they gave a
  * photo, and gives it, never their private photo, to every caller who may read the class whole.
  */
@@ -103,9 +103,11 @@ final class RosterPhotoTest extends RegistrationsTestCase
         $this->registrations->canceled($ofCanceled, $admin);
 
         $this->assertSame($picture, $this->photoOf($ofConfirmed, $as)->assertStatus(200)->streamedContent());
-        $unknown = $this->callOperation('GET', '/api/v1/eventRegistrations/'.$this->unknownId()->value.'/photo', headers: $as)->assertStatus(404);
+        // The instructor reaches the registrations of their own class, so one with no photo for them is not found;
+        // an id of none they do not reach, holding no key for every registration, and it is refused.
+        $this->callOperation('GET', '/api/v1/eventRegistrations/'.$this->unknownId()->value.'/photo', headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         foreach (['waiting to be paid' => $ofUnpaid, 'canceled' => $ofCanceled] as $which => $registration) {
-            $this->assertSame($unknown->getContent(), $this->photoOf($registration, $as)->assertStatus(404)->getContent(), "A registration {$which} is answered as one that is not there.");
+            $this->photoOf($registration, $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         }
         foreach (['privatePhoto', 'photo'] as $tail) {
             // The person's own reads give it to the instructor of a class the person is registered for, their student.
@@ -139,8 +141,9 @@ final class RosterPhotoTest extends RegistrationsTestCase
             'a guardian' => [$this->live($guardian), $ofMinor],
         ];
         foreach ($callers as $who => [$as, $registration]) {
-            $unknown = $this->callOperation('GET', '/api/v1/eventRegistrations/'.$this->unknownId()->value.'/photo', headers: $as);
-            $this->assertSame($unknown->getContent(), $this->photoOf($registration, $as)->assertStatus(404)->getContent(), "{$who} is answered as for an id that names nobody.");
+            $unknown = $this->callOperation('GET', '/api/v1/eventRegistrations/'.$this->unknownId()->value.'/photo', headers: $as)->assertStatus(403);
+            $refused = $this->photoOf($registration, $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+            $this->assertSame(array_diff_key((array) $unknown->json('error'), ['requestId' => true]), array_diff_key((array) $refused->json('error'), ['requestId' => true]), "{$who} is refused exactly as for an id that names nobody.");
         }
         $this->photoOf($ofAdult, [])->assertStatus(401);
     }
@@ -213,7 +216,7 @@ final class RosterPhotoTest extends RegistrationsTestCase
         $this->assertSame($given, $this->instructorPhoto($event, $givingTeacher, [])->assertStatus(200)->streamedContent(), 'A visitor is given it.');
         $this->instructorPhoto($event, $orientedTeacher, [])->assertStatus(404);
         $this->instructorPhoto($event, $notTeaching, [])->assertStatus(404);
-        $this->instructorPhoto($forMembers, $givingTeacher, [])->assertStatus(404);
+        $this->instructorPhoto($forMembers, $givingTeacher, [])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->assertSame($given, $this->instructorPhoto($forMembers, $givingTeacher, $asMember)->assertStatus(200)->streamedContent(), 'A member reads a class for members whole.');
     }
 
@@ -232,8 +235,9 @@ final class RosterPhotoTest extends RegistrationsTestCase
         $this->teach($event, [$teacher]);
         $reads = fn (Person $person): int => DB::table('audit_entries')->where('type', 'sensitiveRead')->where('record_public_id', $person->public_id)->where('operation_id', 'readEventRegistrationPhoto')->count();
 
-        $unknown = $this->callOperation('GET', '/api/v1/eventRegistrations/'.$this->unknownId()->value.'/photo', headers: $blind)->assertStatus(404);
-        $this->assertSame($unknown->getContent(), $this->photoOf($ofOriented, $blind)->assertStatus(404)->getContent(), 'A person whose name the caller may not see is answered as an id that names nobody.');
+        $unknown = $this->callOperation('GET', '/api/v1/eventRegistrations/'.$this->unknownId()->value.'/photo', headers: $blind)->assertStatus(403);
+        $refused = $this->photoOf($ofOriented, $blind)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', Permission::MembersPersonView->value);
+        $this->assertSame(array_diff_key((array) $unknown->json('error'), ['requestId' => true]), array_diff_key((array) $refused->json('error'), ['requestId' => true]), 'A person whose name the caller may not see is refused exactly as an id that names nobody.');
         $this->assertSame(0, $reads($oriented));
         $this->photoOf($ofOriented, $sees)->assertStatus(200);
         $this->assertSame(1, $reads($oriented), 'An admin\'s read of a private photo is recorded.');
@@ -258,7 +262,7 @@ final class RosterPhotoTest extends RegistrationsTestCase
 
         $this->assertInstanceOf(Event::class, DB::transaction(fn (): Event|Refusal => $this->app->make(AttendanceSubmissions::class)->submit($event, ActedBy::person($teacher))));
 
-        $this->photoOf($registration, $this->live($teacher))->assertStatus(404);
+        $this->photoOf($registration, $this->live($teacher))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
     }
 
     public function test_a_class_page_gives_the_photo_of_each_person_named_on_it_and_of_nobody_else(): void
@@ -282,8 +286,8 @@ final class RosterPhotoTest extends RegistrationsTestCase
             $this->callOperation('GET', '/api/v1/events/'.$event->public_id)->assertStatus(200)->assertJsonPath('instructors.0.hasPhoto', true);
             $this->assertSame($given, $this->instructorPhoto($event, $named, [])->assertStatus(200)->streamedContent(), "The page of {$which} and its photo agree.");
         }
-        $this->instructorPhoto($draft, $named, [])->assertStatus(404);
-        $this->instructorPhoto($private, $named, [])->assertStatus(404);
+        $this->instructorPhoto($draft, $named, [])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->instructorPhoto($private, $named, [])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->assertTrue($this->app->make(EventInstructors::class)->set($meetup, []));
         $this->instructorPhoto($meetup, $named, [])->assertStatus(404);
     }
@@ -301,7 +305,9 @@ final class RosterPhotoTest extends RegistrationsTestCase
         foreach (['an admin' => $reader, 'a key' => $key] as $who => $headers) {
             $this->assertSame($given, $this->instructorPhoto($draft, $named, $headers)->assertStatus(200)->streamedContent(), $who);
         }
-        $this->assertSame($this->instructorPhoto($draft, $this->people->person(), $member)->json(), $this->instructorPhoto($draft, $named, $member)->assertStatus(404)->json(), 'A member is refused in the same words as a person not named on it.');
+        $notNamed = $this->instructorPhoto($draft, $this->people->person(), $member)->assertStatus(404);
+        $refused = $this->instructorPhoto($draft, $named, $member)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->assertSame(array_diff_key((array) $notNamed->json('error'), ['requestId' => true]), array_diff_key((array) $refused->json('error'), ['requestId' => true]), 'A member is answered in the same words as for a person not named on it.');
     }
 
     /**

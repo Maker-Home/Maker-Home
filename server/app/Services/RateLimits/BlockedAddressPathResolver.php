@@ -33,4 +33,13 @@ final readonly class BlockedAddressPathResolver implements PathRecordResolver
 
         return $this->blocks->find($value);
     }
+
+    /**
+     * None: its id is judged as a first record.
+     */
+    #[\Override]
+    public function partOf(): ?string
+    {
+        return null;
+    }
 }

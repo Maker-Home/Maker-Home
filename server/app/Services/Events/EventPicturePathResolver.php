@@ -36,4 +36,13 @@ final readonly class EventPicturePathResolver implements PathRecordResolver
 
         return $event instanceof Event ? $this->pictures->find($event, $value) : null;
     }
+
+    /**
+     * The record it is a part of: it narrows to the `eventId` before it, and answers another's as none.
+     */
+    #[\Override]
+    public function partOf(): string
+    {
+        return 'eventId';
+    }
 }

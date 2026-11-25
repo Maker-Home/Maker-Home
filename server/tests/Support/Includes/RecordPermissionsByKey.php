@@ -60,7 +60,7 @@ final class RecordPermissionsByKey implements AnswersOneKey, PermissionAnswer
     }
 
     /**
-     * The answer scripted for the permission; not found where none was.
+     * The answer scripted for the permission; refused at the records where none was.
      *
      * @param  Caller  $caller  Who is calling.
      * @param  Permission  $permission  What is required.
@@ -69,7 +69,7 @@ final class RecordPermissionsByKey implements AnswersOneKey, PermissionAnswer
     #[\Override]
     public function recordAnswer(Caller $caller, Permission $permission, object $record): true|Refusal
     {
-        return $this->answers[$permission->value] ?? StandardRefusals::notFound();
+        return $this->answers[$permission->value] ?? StandardRefusals::recordRefused($permission);
     }
 
     /**

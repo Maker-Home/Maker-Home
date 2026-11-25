@@ -46,12 +46,12 @@ final class BeginPasskeySetUpTest extends FrontendPasskeysTestCase
             ->assertStatus(404)->assertJsonPath('error.code', 'notFound');
     }
 
-    public function test_another_persons_id_is_not_found(): void
+    public function test_another_persons_id_is_refused(): void
     {
         $browser = $this->signedInBrowser();
         $other = $this->people->withSignIn();
 
-        $this->callOperation('POST', $this->setUpsPath($other), headers: $browser['headers'])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->callOperation('POST', $this->setUpsPath($other), headers: $browser['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
     }
 
     public function test_a_field_it_does_not_take_is_refused(): void

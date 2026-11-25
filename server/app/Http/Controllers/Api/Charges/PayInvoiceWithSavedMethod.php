@@ -21,6 +21,7 @@ use App\Services\Ledger\LedgerReader;
 use App\Services\Payments\ChargeMatters;
 use App\Services\Payments\CreditFirstCharges;
 use App\Services\Payments\PaymentsReader;
+use App\Services\Permissions\RecordPermissions;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
 use App\Support\Ledger\LedgerReferences;
@@ -34,7 +35,7 @@ use App\Support\Refusal;
  * the charge, not yet settled, which the client reads until it is. The payer pays their own invoice with
  * no reauthentication. Anyone else charges it only where they hold the permission for every record, as an
  * admin's role gives it: a household's payer never charges another person's saved method, and is
- * answered that the invoice is not found. That admin is asked for a recent reauthentication by the layer, as
+ * refused naming the permission to pay every invoice, as for an id that names nothing. That admin is asked for a recent reauthentication by the layer, as
  * one who reaches the invoice by a role and not as its payer, and the charge is recorded under them. An admin
  * charges only for the matters their roles manage (PAY-19): each line that still owes asks the permission of
  * its matter, a membership's or a service's the permission that assigns a membership, a class's the
@@ -83,10 +84,10 @@ final readonly class PayInvoiceWithSavedMethod
      *
      * @param  PayInvoiceWithSavedMethodRequest  $request  The amount the caller was shown.
      * @param  Invoice  $invoiceId  The invoice the path named.
-     * @return PaymentsInvoicePayment|Refusal A refusal with code `notFound` for a caller who is not the invoice's
-     *                                        payer and does not hold the permission for every record;
-     *                                        `permissionMissing`, naming it, for such a caller who lacks the
-     *                                        permission of a matter a line that still owes belongs to;
+     * @return PaymentsInvoicePayment|Refusal A refusal with code `permissionMissing` naming `money.invoice.pay`
+     *                                        for a caller who is not the invoice's payer and does not hold it
+     *                                        for every record; `permissionMissing`, naming it, for such a caller
+     *                                        who lacks the permission of a matter a line that still owes belongs to;
      *                                        `secondFactorNeeded` where only their powers are not live;
      *                                        `currencyRefused` for an invoice in another currency than the
      *                                        organization charges in now; `nothingOwed` for an invoice nothing
@@ -116,7 +117,7 @@ final readonly class PayInvoiceWithSavedMethod
         if ($forPayer) {
             $everyRecord = $this->permissions->holdsForEveryRecord($caller, Permission::MoneyInvoicePay);
             if ($everyRecord !== true) {
-                return $everyRecord->code === RefusalCode::SecondFactorNeeded ? $everyRecord : StandardRefusals::notFound();
+                return $everyRecord->code === RefusalCode::SecondFactorNeeded ? $everyRecord : RecordPermissions::notPermitted($request, Permission::MoneyInvoicePay);
             }
         }
         $lines = array_values(array_filter($this->ledger->linesOf($invoiceId), static fn (InvoiceLine $line): bool => $line->amount > 0));

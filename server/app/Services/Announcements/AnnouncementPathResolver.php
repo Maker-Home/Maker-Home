@@ -30,4 +30,13 @@ final readonly class AnnouncementPathResolver implements PathRecordResolver
     {
         return $this->announcements->find($value);
     }
+
+    /**
+     * None: its id is judged as a first record.
+     */
+    #[\Override]
+    public function partOf(): ?string
+    {
+        return null;
+    }
 }

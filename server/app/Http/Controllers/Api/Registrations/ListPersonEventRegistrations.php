@@ -24,7 +24,7 @@ use App\Support\Registrations\RegistrationFilter;
  * event starts; or those with one attendance (EVT-21): the person's no-shows, as the no-show policy's
  * ladder names them, or those checked in at a meeting, kept before the page is cut. A person reads their
  * own, a guardian their child's, and an adult on a family account those of everyone on it (PRM-15, D142); a person the caller may not be given is
- * answered not found, as an id that names nobody (R129). A registration for a class presents the documents its
+ * refused exactly as an id that names nobody is refused them (SEC-10, R129). A registration for a class presents the documents its
  * course carries that the caller may read (CNT-7).
  */
 final readonly class ListPersonEventRegistrations

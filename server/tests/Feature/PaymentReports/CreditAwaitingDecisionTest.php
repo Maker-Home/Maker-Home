@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Feature\PaymentReports;
 
-use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\QueueKey;
 use App\Enums\Catalogue\RefusalCode;
@@ -21,7 +20,6 @@ use App\Models\Ledger\RefundCredit;
 use App\Models\Payments\Charge;
 use App\Models\People\Person;
 use App\Services\Ledger\LedgerReader;
-use App\Services\Permissions\PermissionFunction;
 use App\Support\ActedBy;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Memberships\Money;
@@ -32,7 +30,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Api\GuardedWrites;
-use Tests\Support\Api\HidingPermissionAnswer;
 use Tests\Support\IntegrationKeys\KeyActorChecks;
 use Tests\Support\IntegrationKeys\KeysAlone;
 use Tests\Support\Ledger\RecordingPaidLineHandler;
@@ -154,21 +151,18 @@ final class CreditAwaitingDecisionTest extends PaymentReportsTestCase
         $this->assertSame(0, $this->stored(CreditRelease::class)->where('credit_id', $this->creditOf($awaiting['payment'])->id)->count());
     }
 
-    public function test_a_payer_the_caller_may_not_be_given_is_answered_as_an_unknown_id(): void
+    public function test_a_payer_the_caller_may_not_be_given_is_refused_as_an_unknown_id_is(): void
     {
-        [, $as] = $this->releaser();
         foreach ([VisibilityClass::Name, VisibilityClass::Money] as $class) {
             $awaiting = $this->awaiting();
-            $hiding = new HidingPermissionAnswer($this->app->make(PermissionFunction::class));
-            $hiding->hide($awaiting['payer']->publicId(), $class);
-            $this->app->instance(PermissionAnswer::class, $hiding);
+            [, $as] = $this->blindTo($class);
 
             $released = $this->callOperationFromRead('POST', $this->releasePath($awaiting['payment']), ['reason' => 'Keep it.'], [...$as, ...$this->key()]);
             $unknown = $this->callOperationFromRead('POST', '/api/v1/payments/'.$this->unknownId()->value.'/releaseCredit', ['reason' => 'Keep it.'], [...$as, ...$this->key()]);
 
-            $this->assertSame($unknown->assertStatus(404)->getContent(), $released->getContent(), $class->value);
+            $released->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', $class->seenWith()->value);
+            $this->assertSame($released->getContent(), $unknown->getContent(), $class->value);
             $this->assertSame(0, $this->stored(CreditRelease::class)->where('credit_id', $this->creditOf($awaiting['payment'])->id)->count());
-            $this->app->forgetInstance(PermissionAnswer::class);
         }
     }
 
@@ -282,5 +276,16 @@ final class CreditAwaitingDecisionTest extends PaymentReportsTestCase
     private function releasePath(Payment $payment): string
     {
         return '/api/v1/payments/'.$payment->public_id.'/releaseCredit';
+    }
+
+    /**
+     * A caller who holds what a releaser holds but the permission that shows a class of the payer's details.
+     *
+     * @param  VisibilityClass  $class  The class the caller may not see.
+     * @return array{0: Person, 1: array<string, string>}
+     */
+    private function blindTo(VisibilityClass $class): array
+    {
+        return $this->signedIn(array_values(array_filter([Permission::MoneyCreditPayoutOrderCreate, Permission::MoneyCreditPayoutOrderConfirm, Permission::MoneyCreditPayoutOrderView, Permission::MoneyPaymentReleaseCredit, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MembersPersonView, Permission::MoneyAccountView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView], static fn (Permission $held): bool => $held !== $class->seenWith())));
     }
 }

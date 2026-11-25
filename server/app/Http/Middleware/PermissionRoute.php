@@ -68,13 +68,6 @@ final readonly class PermissionRoute
     /** The relationship to each path parameter's record, all of which are needed, with nothing a role is given. */
     public const string ONLY_FOR_EACH = 'onlyForEach';
 
-    /**
-     * The relationships whose caller, refused the permission, is answered as for a record that does not exist
-     * rather than refused it: each one the key's mine twin is built in for, which the operation itself is not
-     * open to (R129). A device pointed at a class stands as its instructor.
-     */
-    public const string NOT_FOUND_TO = 'notFoundTo';
-
     /** That a member in good standing holds it. */
     public const string IN_GOOD_STANDING = 'inGoodStanding';
 
@@ -160,7 +153,7 @@ final readonly class PermissionRoute
     private static function partsOf(string $form): array
     {
         $today = [self::OWN_RECORDS, self::EACH_RECORD, self::NAMING_PERSON];
-        $builtIn = [self::ALSO_FOR, self::ONLY_FOR, self::ALSO_FOR_EACH, self::ONLY_FOR_EACH, self::IN_GOOD_STANDING, self::NOT_FOUND_TO, ...$today];
+        $builtIn = [self::ALSO_FOR, self::ONLY_FOR, self::ALSO_FOR_EACH, self::ONLY_FOR_EACH, self::IN_GOOD_STANDING, ...$today];
 
         // A preview asks what the operation it names asks, so it is built in only beside that key, and for no one
         // that operation is not: the route walk holds a preview's holders to at most its operation's.
@@ -203,7 +196,6 @@ final readonly class PermissionRoute
      * @param  bool  $eachRecord  Today's mark of an operation whose own code asks each record.
      * @param  ?list<VisibilityClass>  $namingPerson  Today's mark of an operation about its path's person, with the
      *                                                classes it needs; their name when empty.
-     * @param  ?list<Relationship>  $notFoundTo  The relationships whose caller, refused, is answered not found.
      */
     public static function declare(
         string $form,
@@ -216,7 +208,6 @@ final readonly class PermissionRoute
         bool $ownRecords = false,
         bool $eachRecord = false,
         ?array $namingPerson = null,
-        ?array $notFoundTo = null,
     ): self {
         $holders = static fn (array $named): array => array_map(static fn (Relationship|BuiltInHolder $holder): string => $holder->value, array_values($named));
         $pairs = static function (array $named): array {
@@ -239,7 +230,6 @@ final readonly class PermissionRoute
             self::OWN_RECORDS => $ownRecords ? [self::MARKED] : null,
             self::EACH_RECORD => $eachRecord ? [self::MARKED] : null,
             self::NAMING_PERSON => $classes === null ? null : array_map(static fn (VisibilityClass $class): string => $class->value, $classes),
-            self::NOT_FOUND_TO => $notFoundTo === null ? null : $holders($notFoundTo),
         ], static fn (?array $values): bool => $values !== null));
     }
 
@@ -307,16 +297,6 @@ final readonly class PermissionRoute
     public function builtInFor(): array
     {
         return [...$this->part(self::ALSO_FOR), ...$this->part(self::ONLY_FOR)];
-    }
-
-    /**
-     * The relationships whose caller, refused the permission, is answered not found, each a relationship's value.
-     *
-     * @return list<string>
-     */
-    public function notFoundTo(): array
-    {
-        return $this->part(self::NOT_FOUND_TO);
     }
 
     /**

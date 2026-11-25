@@ -29,6 +29,7 @@ use App\Http\Controllers\Api\Items\ReadItemUnit;
 use App\Http\Controllers\Api\Items\RemoveItemPicture;
 use App\Http\Controllers\Api\Items\RetireItemUnit;
 use App\Http\Controllers\Api\Purchases\StartItemPurchase;
+use App\Http\Middleware\AlsoAsks;
 use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
@@ -56,10 +57,11 @@ Route::post('/items', [CreateItem::class, '__invoke'])->middleware([
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::get('/items/{itemId}', [ReadItem::class, '__invoke'])->middleware([
-    CheckPermission::public(),
+    CheckPermission::public(), AlsoAsks::using('members.item.edit'),
     RateLimit::using(RateLimitClass::PublicReading),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),
+    DeclareRefusals::using(RefusalCode::PermissionMissing),
 ]);
 Route::patch('/items/{itemId}', [ChangeItem::class, '__invoke'])->middleware([
     CheckPermission::byPath(),
@@ -99,15 +101,15 @@ Route::delete('/items/{itemId}/pictures/{itemPictureId}', [RemoveItemPicture::cl
     RequireIfMatch::none(NoIfMatch::SetMember),
 ]);
 // Buying an item anyone may take, with a card entered (POR-20, PAY-18). Public: a visitor with no record
-// calls it, and a person signed in buys as themselves. An item not bought so is answered as one that does
-// not exist; the email typed is counted by the operation, under the count every mail to a typed address
+// calls it, and a person signed in buys as themselves. An item not offered is refused as its read refuses it,
+// and any other item not bought so is answered as one that does not exist; the email typed is counted by the operation, under the count every mail to a typed address
 // shares (SEC-14).
 Route::post('/items/{itemId}/purchases', [StartItemPurchase::class, '__invoke'])->middleware([
-    CheckPermission::public(),
+    CheckPermission::public(), AlsoAsks::using('members.item.edit'),
     RateLimit::using(RateLimitClass::PublicWriting),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),
-    DeclareRefusals::using(RefusalCode::NotFound, RefusalCode::UnknownReference, RefusalCode::PaymentUnderWay, RefusalCode::OverLimit, RefusalCode::PriceUnavailable, RefusalCode::CurrencyRefused),
+    DeclareRefusals::using(RefusalCode::NotFound, RefusalCode::PermissionMissing, RefusalCode::UnknownReference, RefusalCode::PaymentUnderWay, RefusalCode::OverLimit, RefusalCode::PriceUnavailable, RefusalCode::CurrencyRefused),
     KeepIdempotency::class,
     AnswerStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),

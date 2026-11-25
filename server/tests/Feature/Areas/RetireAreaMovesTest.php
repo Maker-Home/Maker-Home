@@ -162,7 +162,7 @@ final class RetireAreaMovesTest extends AreasTestCase
 
         $this->retire($steward['headers'], $shop, $target)->assertStatus(200);
         $this->callOperation('GET', '/api/v1/tools/'.$tool, headers: $steward['headers'])->assertStatus(200)->assertJsonPath('area.id', $target);
-        $this->callOperation('GET', '/api/v1/tools/'.$tool, headers: $shopSteward['headers'])->assertStatus(404);
+        $this->callOperation('GET', '/api/v1/tools/'.$tool, headers: $shopSteward['headers'])->assertStatus(403);
     }
 
     public function test_a_repeat_answers_the_retired_area_and_moves_nothing_and_a_viewer_retires_nothing(): void

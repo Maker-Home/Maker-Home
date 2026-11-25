@@ -16,7 +16,7 @@ use App\Support\Api\Caller;
  * what was typed, by name, each its id and the name shortened, for a tap that checks the person in. It is
  * how a check-in tablet left at the room finds a name without the roster, and an instructor of the class
  * or an admin who checks people in to every class may use it too. Nothing is listed without a name, and
- * a person the roster does not give the caller is not found.
+ * a person the roster does not give the caller is not listed.
  */
 final readonly class SearchEventRegistrations
 {

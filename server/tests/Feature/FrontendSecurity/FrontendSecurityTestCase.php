@@ -210,12 +210,12 @@ abstract class FrontendSecurityTestCase extends FirstPartyTestCase
     }
 
     /**
-     * Assert an answer is not found, in the one envelope.
+     * Assert an answer is refused as not permitted, in the one envelope.
      *
      * @param  TestResponse<Response>  $response  The answer.
      */
-    protected function assertNotFound(TestResponse $response): void
+    protected function assertRefused(TestResponse $response): void
     {
-        $response->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $response->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
     }
 }

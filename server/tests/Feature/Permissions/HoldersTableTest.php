@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Permissions;
 
+use App\Enums\Catalogue\Permission;
+use App\Support\Permissions\StartingRoles;
 use PHPUnit\Framework\Attributes\Group;
+use Tests\Support\Permissions\Holders\HolderAskers;
 use Tests\Support\Permissions\Holders\HoldersTable;
 
 /**
@@ -30,6 +33,10 @@ use Tests\Support\Permissions\Holders\HoldersTable;
  *   was given `members.personReferral.view` beside `members.referral.view`, so each is now answered, is
  *   shown the five fields of a referral that permission reads, and a board member whose powers are not live
  *   is refused for want of a second factor where it was refused for want of the permission.
+ *
+ * Before it compares, each `404:notFound` cell of the table is passed through the refusal codes' rule (SEC-10, the
+ * design's section 9; {@see self::table()}): not permitted is 403 whether or not the record exists, and 404 is
+ * only for a permitted caller where the record is not there. The rules above apply to a cell first.
  *
  * It asks every operation of the API about seventy times, so it is in the group slow, which the default run
  * leaves out and a landing runs: `mh test phpunit integration --group slow`. `MH_HOLDERS_REPORT`, a path, writes
@@ -109,6 +116,110 @@ final class HoldersTableTest extends HoldersTable
         'events.signatureRequest.create', 'events.teachingOffer.view', 'events.timeEntry.view',
     ];
 
+    /**
+     * The cells that stay `404:notFound` by name, though their caller is no starting role holding the key and no
+     * relationship the operation is built in for: a member in good standing holds the directory's key for every
+     * record (DIR-1), and asked for a person not listed, or one with no photo, is answered as the record is.
+     *
+     * @var array<string, list<string>>
+     */
+    private const array STAY_BY_NAME = [
+        'readWebsiteDirectoryEntry' => ['rel:payer', 'rel:householdAdult', 'rel:householdUnder18'],
+        'readWebsiteDirectoryPhoto' => ['rel:own', 'rel:payer', 'rel:householdAdult', 'rel:householdUnder18', 'goodStanding'],
+    ];
+
+    /**
+     * The cells the table cannot decide: a relationship's caller outside the operation's `x-builtIn.for`, in a
+     * row where a permitted caller is answered `404:notFound` by the record's own state, whose caller in the
+     * world may also stand in a relationship of `for` to the record asked. Each was read with `MH_HOLDERS_ONLY`
+     * and `MH_HOLDERS_DEBUG` (which prints the relationships the caller stands in to the path's person) and is
+     * expected as written, with its reason.
+     *
+     * @var array<string, array<string, array{0: string, 1: string}>>
+     */
+    private const array DECIDED = [
+        'readEventRegistrationPhoto' => [
+            'rel:own' => ['403:permissionMissing', 'the registrant asks for their own registration\'s photo, and teaches no class of it: no instructor'],
+            'rel:guardian' => ['403:permissionMissing', 'a guardian asks for their child\'s registration, and teaches no class of it: no instructor'],
+            'rel:child' => ['403:permissionMissing', 'a child asks for their guardian\'s registration, and teaches no class of it: no instructor'],
+        ],
+        'readPersonPhoto' => [
+            'rel:payer' => ['403:permissionMissing', 'the payer of the person\'s household is not their guardian: payer and household alone'],
+            'rel:householdAdult' => ['403:permissionMissing', 'an adult of the person\'s household is not their guardian: household alone'],
+            'rel:householdUnder18' => ['403:permissionMissing', 'one under 18 of the household is the person\'s child, not their guardian: household and child alone'],
+            'rel:child' => ['403:permissionMissing', 'a child asks for their guardian: child alone'],
+        ],
+        'readSignatureScan' => [
+            'rel:payer' => ['403:permissionMissing', 'the signer\'s household payer is not their guardian: payer and household alone'],
+            'rel:householdAdult' => ['403:permissionMissing', 'an adult of the signer\'s household is not their guardian: household alone'],
+            'rel:householdUnder18' => ['403:permissionMissing', 'one under 18 of the household is the signer\'s child, not their guardian: household and child alone'],
+            'rel:child' => ['403:permissionMissing', 'a child asks for their guardian\'s signature: child alone'],
+        ],
+        'readPersonPrivatePhoto' => [
+            'rel:payer' => ['403:permissionMissing', 'the payer is neither the person nor their instructor: payer and household alone'],
+            'rel:householdAdult' => ['403:permissionMissing', 'an adult of the household is neither the person nor their instructor'],
+            'rel:householdUnder18' => ['403:permissionMissing', 'one under 18 of the household, the person\'s child, is neither the person nor their instructor'],
+            'rel:child' => ['403:permissionMissing', 'a child is neither their guardian nor their guardian\'s instructor'],
+            'rel:guardian' => ['403:permissionMissing', 'a guardian is neither the child nor their instructor: guardian is not of for'],
+        ],
+        'removeMembershipPerson' => [
+            'rel:own' => ['403:permissionMissing', 'the caller pays the membership but asks about themselves: the person, judged as a first record (section 2), is their own, and own is not of for'],
+            'rel:householdAdult' => ['403:permissionMissing', 'an adult of the household who does not pay the membership: household alone, to both records'],
+            'rel:householdUnder18' => ['403:permissionMissing', 'one under 18 of the household who does not pay the membership: household and child alone'],
+            'rel:child' => ['403:permissionMissing', 'one under 18 of the household who does not pay the membership: household and child alone'],
+            'rel:student' => ['403:permissionMissing', 'an instructor asks about themselves on another\'s membership, which they do not pay: own alone'],
+        ],
+        'sendMembershipPersonSetUpLink' => [
+            'rel:own' => ['403:permissionMissing', 'the caller pays the membership but asks about themselves: the person, judged as a first record (section 2), is their own, and own is not of for'],
+            'rel:householdAdult' => ['403:permissionMissing', 'an adult of the household who does not pay the membership: household alone, to both records'],
+            'rel:householdUnder18' => ['403:permissionMissing', 'one under 18 of the household who does not pay the membership: household and child alone'],
+            'rel:child' => ['403:permissionMissing', 'one under 18 of the household who does not pay the membership: household and child alone'],
+            'rel:student' => ['403:permissionMissing', 'an instructor asks about themselves on another\'s membership, which they do not pay: own alone'],
+        ],
+        'revokePersonalToken' => [
+            'rel:payer' => ['403:permissionMissing', 'the household payer asks for another person\'s token: payer and household alone'],
+            'rel:householdAdult' => ['403:permissionMissing', 'an adult of the household asks for another person\'s token: household alone'],
+            'rel:householdUnder18' => ['403:permissionMissing', 'one under 18 of the household asks for another person\'s token: household and child alone'],
+            'rel:guardian' => ['403:permissionMissing', 'a guardian asks for their child\'s token: guardian alone'],
+            'rel:child' => ['403:permissionMissing', 'a child asks for their guardian\'s token: child alone'],
+            'rel:student' => ['404:notFound', 'the instructor the world makes asks about their own person and token, so stands in own, which is of for: permitted, answered by the token\'s own state'],
+        ],
+    ];
+
+    /**
+     * The cells the code answers otherwise than the table passed through the rule, where the rule misjudges them,
+     * each by asker and caller with the table's answer as the rule leaves it, the answer now and the reason, for
+     * the landing's reading.
+     *
+     * @var array<string, array{0: string, 1: string, 2: string}>
+     */
+    private const array ANSWERED_OTHERWISE_BY_NAME = [
+        'setCourseTaxClass token:moneyChange+rolePowers' => ['404:notFound', '403:permissionMissing', 'allowed: the operation also asks events.course.view (x-alsoAsks), the course\'s read, which a token narrowed to Money does not hold, so it is refused naming that key before the course is judged (the design\'s section 5, a condition split with the caller first); rule (a) reads only the system admin\'s powers'],
+        'listPersonCertificationHoldings notLive' => ['403:permissionMissing', '403:secondFactorNeeded', 'allowed: the board member\'s role holds certifications.certificationHolding.view, so a caller whose powers are not live is refused for want of a second factor, for a record and for none (the design\'s sections 1 and 6), a refusal for a refusal'],
+    ];
+
+    /**
+     * What the rule of section 9 does to the table, counted, as the design and the brief count it on the table
+     * as it stands: every `404:notFound` cell, the cells that stay by (a), by (b) and by name, the cells decided by
+     * name, and the cells that become `403:permissionMissing`.
+     *
+     * @var array<string, int>
+     */
+    private const array COUNTS = [
+        'notFound cells' => 3567, 'notFound rows' => 246, 'stay by (a)' => 67, 'stay by (b)' => 6, 'stay by name' => 8, 'stay rows' => 23,
+        'decided cells' => 32, 'decided rows' => 7, 'become 403' => 3454, 'pairs become 403' => 6,
+    ];
+
+    /** @var array<string, int> What the rule did to the table when it was read, counted as {@see self::COUNTS}. */
+    private array $counted = [];
+
+    public function test_the_rule_moves_the_cells_the_design_counts(): void
+    {
+        $this->table();
+
+        $this->assertSame(self::COUNTS, $this->counted, 'The table, the contract or the starting roles moved: the rule of section 9 now counts '.json_encode($this->counted).'.');
+    }
+
     public function test_every_caller_is_answered_by_every_asker_as_the_table_of_holders_says(): void
     {
         $table = $this->table()['rows'];
@@ -157,6 +268,112 @@ final class HoldersTableTest extends HoldersTable
     }
 
     /**
+     * The table as it was written, each `404:notFound` cell passed through the rule of the refusal codes' design
+     * (section 9, SEC-10): it stays where its caller is permitted, and is otherwise expected `403:permissionMissing`.
+     * Permitted is read from the table's column, the contract and the starting roles, never from the code's
+     * answers: (a) a starting role whose list holds the operation's `x-permission`, the system admin where that is
+     * a key a role can be given, or a token of the system admin's with the role's powers where the system admin is
+     * permitted; (b) a relationship named in the operation's `x-builtIn.for`, never one of `forEach` alone. A
+     * field's or an include's row follows the operation it reads. The cells of {@see self::STAY_BY_NAME} stay,
+     * and those of {@see self::DECIDED} are expected as written there. A pair's cell is permitted where one of
+     * its relationships is of `for`.
+     *
+     * @return array{rows: array<string, array<string, string>>, pairs: array<string, string>}
+     */
+    #[\Override]
+    protected function table(): array
+    {
+        $table = parent::table();
+        $contract = (array) json_decode((string) file_get_contents(dirname(base_path()).'/api/openapi.json'), true, flags: JSON_THROW_ON_ERROR);
+        $operations = self::operationsOf($contract);
+        $readBy = [];
+        foreach ((new HolderAskers($contract, $this->bodies()))->all() as $asker) {
+            $readBy[$asker->name] = $asker->operationId;
+        }
+        $roles = [];
+        foreach (StartingRoles::all() as $role) {
+            $roles[(string) StartingRoles::keyOf($role->name)] = array_map(static fn (Permission $permission): string => $permission->value, $role->permissions);
+        }
+        $catalogue = (array) $contract['x-catalogues']['permissions'];
+        $givable = static fn (?string $key): bool => $key !== null && is_array($catalogue[$key] ?? null) && ! (bool) ($catalogue[$key]['builtIn'] ?? false);
+        $counted = array_fill_keys(array_keys(self::COUNTS), 0);
+        $rows = ['notFound' => [], 'stay' => [], 'decided' => []];
+        foreach ($table['rows'] as $asker => $cells) {
+            $operationId = $readBy[$asker] ?? explode('#', $asker, 2)[0];
+            $operation = $operations[$operationId] ?? throw new \LogicException('The table\'s asker '.$asker.' names no operation of the contract.');
+            $key = isset($operation['x-permission']) ? (string) $operation['x-permission'] : null;
+            $for = (array) ($operation['x-builtIn']['for'] ?? []);
+            foreach ($cells as $column => $cell) {
+                if ($cell !== '404:notFound') {
+                    continue;
+                }
+                $counted['notFound cells']++;
+                $rows['notFound'][$asker] = true;
+                if (isset(self::DECIDED[$operationId][$column])) {
+                    $counted['decided cells']++;
+                    $rows['decided'][$asker] = true;
+                    $table['rows'][$asker][$column] = self::DECIDED[$operationId][$column][0];
+
+                    continue;
+                }
+                $holder = str_starts_with($column, 'token:') && str_ends_with($column, '+rolePowers') ? 'systemAdmin' : $column;
+                $byRole = isset($roles[$holder]) && $key !== null && ($holder === 'systemAdmin' ? $givable($key) : in_array($key, $roles[$holder], true));
+                $byRelationship = str_starts_with($column, 'rel:') && in_array(substr($column, 4), $for, true);
+                $byName = in_array($column, self::STAY_BY_NAME[$operationId] ?? [], true);
+                if ($byRole || $byRelationship || $byName) {
+                    $counted[$byRole ? 'stay by (a)' : ($byRelationship ? 'stay by (b)' : 'stay by name')]++;
+                    $rows['stay'][$asker] = true;
+
+                    continue;
+                }
+                $counted['become 403']++;
+                $table['rows'][$asker][$column] = '403:permissionMissing';
+            }
+        }
+        foreach ($table['pairs'] as $pair => $cell) {
+            [$asker, $callers] = explode(' ', $pair, 2);
+            $relationships = array_map(static fn (string $one): string => explode('@', $one, 2)[0], explode('+', $callers));
+            $for = (array) ($operations[$readBy[$asker] ?? $asker]['x-builtIn']['for'] ?? []);
+            if ($cell === '404:notFound' && array_intersect($relationships, $for) === []) {
+                $counted['pairs become 403']++;
+                $table['pairs'][$pair] = '403:permissionMissing';
+            }
+        }
+        $counted['notFound rows'] = count($rows['notFound']);
+        $counted['stay rows'] = count($rows['stay']);
+        $counted['decided rows'] = count($rows['decided']);
+        $this->counted = $counted;
+
+        return $table;
+    }
+
+    /**
+     * Each operation of the contract by its id, with the operations that became others named also by their
+     * names in the table ({@see HolderAskers::TODAY}).
+     *
+     * @param  array<string, mixed>  $contract  The contract.
+     * @return array<string, array<string, mixed>>
+     */
+    private static function operationsOf(array $contract): array
+    {
+        $found = [];
+        foreach ((array) $contract['paths'] as $item) {
+            foreach ((array) $item as $operation) {
+                if (is_array($operation) && isset($operation['operationId'])) {
+                    $found[(string) $operation['operationId']] = $operation;
+                }
+            }
+        }
+        foreach (HolderAskers::TODAY as $after => $today) {
+            if (! isset($found[$after]) && isset($found[$today])) {
+                $found[$after] = $found[$today];
+            }
+        }
+
+        return $found;
+    }
+
+    /**
      * The rule of the design that allows a cell to differ, or null where none does.
      *
      * @param  array{asker: string, operation: string, caller: string, table: string, now: string}  $cell  The cell that differs.
@@ -192,6 +409,10 @@ final class HoldersTableTest extends HoldersTable
         }
         if (in_array($cell['asker'], self::PERSON_REFERRAL_FIELDS, true) && in_array($cell['caller'], self::GIVEN_PERSON_REFERRALS, true) && $cell['table'] === '403:permissionMissing' && $cell['now'] === 'shown') {
             return 'PRM-3, package PO-R1: a field of one person\'s referrals is shown with the permission that reads it';
+        }
+        $named = self::ANSWERED_OTHERWISE_BY_NAME[$cell['asker'].' '.$cell['caller']] ?? null;
+        if ($named !== null && $named[0] === $cell['table'] && $named[1] === $cell['now']) {
+            return $named[2];
         }
         if (in_array($cell['asker'], ['listPersonReferrals', ...self::PERSON_REFERRAL_FIELDS], true) && $cell['caller'] === 'notLive' && $cell['table'] === '403:permissionMissing' && $cell['now'] === '403:secondFactorNeeded') {
             return 'PRM-3, package PO-R1: a board member whose powers are not live is refused for want of a second factor, a refusal for a refusal';

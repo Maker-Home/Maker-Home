@@ -194,7 +194,7 @@ final class EventTaxClassOperationsTest extends EventWalkInsTestCase
         $this->assertNull($this->stored(Course::class)->whereKey($course->id)->value('seat_tax_class_key'));
     }
 
-    public function test_a_reader_of_the_record_sends_its_tag_is_answered_the_record_with_its_new_tag_and_one_who_cannot_read_it_is_answered_not_found(): void
+    public function test_a_reader_of_the_record_sends_its_tag_is_answered_the_record_with_its_new_tag_and_one_who_cannot_read_it_is_refused(): void
     {
         $event = $this->openClass();
         $draft = $this->openClass();
@@ -228,10 +228,10 @@ final class EventTaxClassOperationsTest extends EventWalkInsTestCase
                 ->assertJsonPath('taxClasses', [['lineType' => 'classSeat', 'taxClassKey' => $class->key], ['lineType' => 'materialsFee', 'taxClassKey' => $other->key]]);
         }
         // Who may set the line and not read the record drew no version, and may not write what they are not
-        // given: the record is answered as one that does not exist, and nothing is written.
+        // given: they are refused naming the read's permission, and nothing is written.
         $entries = $this->auditEntries();
         foreach (['a draft event' => $this->eventPath($draft, 'materialsFee'), 'a course for members' => $this->coursePath($membersCourse, 'classSeat')] as $what => $path) {
-            $this->callOperationFromRead('PUT', $path, ['taxClassKey' => $class->key], $treasurer)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+            $this->callOperationFromRead('PUT', $path, ['taxClassKey' => $class->key], $treasurer)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         }
         $this->assertSame($entries, $this->auditEntries());
         $this->assertSame([null, null], array_values((array) DB::table('events')->where('id', $draft->id)->first(['seat_tax_class_key', 'materials_fee_tax_class_key'])));

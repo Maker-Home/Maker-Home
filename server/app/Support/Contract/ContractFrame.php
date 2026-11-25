@@ -37,7 +37,7 @@ final readonly class ContractFrame
     /** The shared answer to a call with no credential, or one that is unknown, ended or run out. */
     public const string NO_CREDENTIAL = 'noCredential';
 
-    /** The shared answer for a record that does not exist or is not the caller's. */
+    /** The shared answer for a record that does not exist, to a caller who would be given it. */
     public const string NOT_FOUND = 'notFound';
 
     /** The shared answer to a caller over a rate limit. */
@@ -119,8 +119,9 @@ only on fields the caller may see (API-5).
 "fields"}}` (API-3); a refusal for a missing permission also carries `permission`, the key of the
 permission that was missing, and a refusal that a record is for a set of people the caller is
 not in carries `audience`, that set. The statuses are {statuses}.
-A record that is not the caller's is answered 404, exactly as one that does not exist
-(SEC-10). The codes are `x-catalogues.refusalCodes`, and each response names the codes it
+A caller who may not be given a record is answered 403, `permissionMissing`, whether or not
+it exists, and 404 only where it does not exist and the caller would be given it (SEC-10).
+The codes are `x-catalogues.refusalCodes`, and each response names the codes it
 can carry in `x-refusalCodes`.
 
 **Input.** A request is checked against this specification before any code acts on it. What
@@ -495,8 +496,8 @@ TEXT;
     public const array REFUSAL_DESCRIPTIONS = [
         400 => 'The request does not match this specification.',
         401 => 'No credential was sent, or it is unknown, ended or run out.',
-        403 => 'The caller may not use the operation.',
-        404 => 'The record does not exist, or is not the caller\'s. The two are answered alike (SEC-10).',
+        403 => 'The caller may not use the operation, or may not be given a record it names, whether or not that record exists (SEC-10).',
+        404 => 'The record does not exist, and the caller would be given it if it did (SEC-10).',
         409 => 'Conflict.',
         412 => 'The caller is given the record, and it changed since they read the version tag sent in If-Match, so nothing was written. Read it again, and make the change there.',
         413 => 'The request is larger than the server takes.',

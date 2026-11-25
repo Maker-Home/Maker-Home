@@ -17,7 +17,7 @@ use Tests\Support\Permissions\AnswersOneKey;
 
 /**
  * A permission function for tests whose records are people: any caller may use any operation, and reaches
- * a person's record only where it is their own, so another person is not found. It shows every class of
+ * a person's record only where it is their own, so another person is refused at the records. It shows every class of
  * the caller's own person and none of anyone else's.
  */
 final class OwnPersonPermissionAnswer implements AnswersOneKey, PermissionAnswer
@@ -37,7 +37,7 @@ final class OwnPersonPermissionAnswer implements AnswersOneKey, PermissionAnswer
     }
 
     /**
-     * Yes for the caller's own person; not found for anyone and anything else.
+     * Yes for the caller's own person; refused at the records for anyone and anything else.
      *
      * @param  Caller  $caller  Who is calling.
      * @param  Permission  $permission  What is required.
@@ -46,7 +46,7 @@ final class OwnPersonPermissionAnswer implements AnswersOneKey, PermissionAnswer
     #[\Override]
     public function recordAnswer(Caller $caller, Permission $permission, object $record): true|Refusal
     {
-        return $record instanceof Person && $caller->personId !== null && $record->public_id === $caller->personId->value ? true : StandardRefusals::notFound();
+        return $record instanceof Person && $caller->personId !== null && $record->public_id === $caller->personId->value ? true : StandardRefusals::recordRefused($permission);
     }
 
     /**

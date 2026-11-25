@@ -6,21 +6,20 @@ namespace App\Services\Ledger;
 
 use App\Contracts\PermissionAnswer;
 use App\Contracts\Permissions\VisibleClassesOfMany;
-use App\Contracts\RateLimits\RefusedPermissions;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Models\People\Person;
-use App\Services\RateLimits\AfterTransactions;
+use App\Services\Permissions\RecordPermissions;
 use App\Support\Api\Caller;
-use App\Support\Api\StandardRefusals;
 use App\Support\PublicId;
 use App\Support\Refusal;
+use Illuminate\Http\Request;
 
 /**
  * Whether a caller may be given the ledger's records of one payer (docs/design.md R129, SEC-10, D187):
  * every such record names its payer whole, by id and name, and is the payer's money, so it is given only
  * to a caller who sees both of that payer, as the permission function says. The one function the ledger's
  * operations ask where the layer does not (a person's lists, a payer named in a body) and that its words
- * for a reauthentication ask, so a payer the caller may not be given is answered exactly as an id that names nobody.
+ * for a reauthentication ask, so a payer the caller may not be given is refused exactly as an id that names nobody.
  */
 final readonly class PayerSight
 {
@@ -29,14 +28,10 @@ final readonly class PayerSight
 
     /**
      * @param  PermissionAnswer  $permissions  The permission function.
-     * @param  RefusedPermissions  $refusals  Counts a refusal as a security event.
-     * @param  AfterTransactions  $after  Waits for the operation's transaction to end.
      * @param  VisibleClassesOfMany  $many  Says it for many payers at once.
      */
     public function __construct(
         private PermissionAnswer $permissions,
-        private RefusedPermissions $refusals,
-        private AfterTransactions $after,
         private VisibleClassesOfMany $many,
     ) {}
 
@@ -73,24 +68,26 @@ final readonly class PayerSight
     }
 
     /**
-     * The answer for a list of one payer's records: not found where the caller may not be given the payer,
-     * exactly as for an id that names nobody, the refusal counted against the caller once the operation's
-     * transaction has ended, as the layer counts its own (SEC-28).
+     * The answer for a list of one payer's records, asked by the operation's own code, which returns its
+     * refusal: refused where the caller may not be given the payer, naming the permission that shows the
+     * first class of {@see self::NEEDED} they do not see, exactly as for an id that names nobody. The request
+     * is marked, and the refusal counted against the caller once the operation's transaction has ended, as
+     * the layer counts its own (SEC-28).
      *
-     * @param  Caller  $caller  Who is calling.
+     * @param  Request  $request  The operation's request, which names the caller.
      * @param  Person  $payer  The person the path named.
-     * @return true|Refusal A refusal with code `notFound`.
+     * @return true|Refusal A refusal with code `permissionMissing`.
      */
-    public function forPayersList(Caller $caller, Person $payer): true|Refusal
+    public function forPayersList(Request $request, Person $payer): true|Refusal
     {
-        if ($this->shows($caller, $payer->publicId())) {
-            return true;
+        $seen = array_map(static fn (VisibilityClass $class): string => $class->value, $this->permissions->visibleClasses(Caller::of($request), $payer->publicId()));
+        foreach (self::NEEDED as $class) {
+            if (! in_array($class->value, $seen, true)) {
+                return RecordPermissions::notPermitted($request, $class);
+            }
         }
-        $this->after->run(function () use ($caller): void {
-            $this->refusals->refusedPermission($caller->logName());
-        });
 
-        return StandardRefusals::notFound();
+        return true;
     }
 
     /**

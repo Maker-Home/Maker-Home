@@ -133,6 +133,26 @@ final class StandardRefusals
     }
 
     /**
+     * The one refusal at the records (docs/design.md SEC-10, PRM-8): the caller does not hold the permission for
+     * what the request names, which is answered alike whether the record is not theirs or does not exist, so the
+     * two bodies are equal but for the request id. The key it names is worked out from what the operation
+     * declares and what the caller holds, never from a record, and is never one the caller holds.
+     *
+     * @param  Permission|string  $key  The permission the caller does not hold.
+     */
+    public static function recordRefused(Permission|string $key): Refusal
+    {
+        $named = $key instanceof Permission ? $key->value : $key;
+
+        return new Refusal(
+            RefusalCode::PermissionMissing,
+            'You can\'t do that, or it doesn\'t exist.',
+            'The caller does not hold the permission '.$named.' for what the request names, or a record it names does not exist.',
+            permission: $key,
+        );
+    }
+
+    /**
      * The token's scope does not include the operation (API-24).
      */
     public static function scopeExcludes(): Refusal
@@ -157,7 +177,8 @@ final class StandardRefusals
     }
 
     /**
-     * The record does not exist, or it is not the caller's: the two are answered alike (SEC-10).
+     * The record does not exist, answered to a caller permitted to reach it where it is not there (SEC-10). A
+     * caller who is not permitted is refused at the records ({@see self::recordRefused()}) whether or not it exists.
      */
     public static function notFound(): Refusal
     {

@@ -27,7 +27,7 @@ final class RecordsAskedAbout implements AnswersOneKey, PermissionAnswer
     public array $asked = [];
 
     /**
-     * @param  bool  $reaches  Whether a record asked about is reached, or not found.
+     * @param  bool  $reaches  Whether a record asked about is reached, or refused at the records.
      */
     public function __construct(private readonly bool $reaches) {}
 
@@ -55,7 +55,7 @@ final class RecordsAskedAbout implements AnswersOneKey, PermissionAnswer
     {
         $this->asked[] = $record::class;
 
-        return $this->reaches ? true : StandardRefusals::notFound();
+        return $this->reaches ? true : StandardRefusals::recordRefused($permission);
     }
 
     /**

@@ -15,7 +15,6 @@ use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\PermissionRoute;
 use App\Support\Api\Caller;
 use App\Support\Api\RefusalResponse;
-use App\Support\Permissions\NoKeyPermissions;
 use App\Support\Permissions\RoutePermission;
 use App\Support\PublicId;
 use Illuminate\Http\Request;
@@ -198,7 +197,7 @@ final class PermissionFormsTest extends TestCase
         $request = Request::create('/'.$route->uri(), $route->methods()[0]);
         $request->setRouteResolver(static fn (): Route => $route);
         ($caller ?? new Caller(CredentialType::Token, $this->person, PublicId::fromBits(str_repeat("\2", 16)), [TokenScope::Everything]))->keepOn($request);
-        $middleware = new CheckPermission($answers ?? $this->permissions, $this->refusals, new RoutePermission(FormSamples::frame(), $this->router), new NoKeyPermissions);
+        $middleware = new CheckPermission($answers ?? $this->permissions, $this->refusals, new RoutePermission(FormSamples::frame(), $this->router));
         $declaration = '';
         foreach ($route->middleware() as $entry) {
             if (str_starts_with($entry, CheckPermission::class.':')) {

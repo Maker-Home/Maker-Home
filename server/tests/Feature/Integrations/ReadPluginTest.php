@@ -18,8 +18,9 @@ use Tests\Support\MemoryLogger;
  * The operation readPlugin (docs/design.md INT-2, INT-4, INT-6, INT-12, R575, SEC-6, SEC-10, SEC-25):
  * one plugin's page, whose settings section says whether it fits and why not and gives its settings and
  * whether each is set, never a secret; the lines it says of itself, to a caller who may view plugins, and
- * never one that names a secret; a plugin the caller cannot reach, or of which the caller may be shown no
- * section, is answered as one that does not exist.
+ * never one that names a secret; a plugin the caller cannot reach is refused as one that does not exist
+ * is, and one of which the caller may be shown no section is refused naming the permission to see its
+ * settings.
  */
 final class ReadPluginTest extends IntegrationsTestCase
 {
@@ -113,12 +114,12 @@ final class ReadPluginTest extends IntegrationsTestCase
         $notTheirs = $this->callOperation('GET', '/api/v1/plugins/'.$plugin->id->value, headers: $as);
         $missing = $this->callOperation('GET', '/api/v1/plugins/'.$this->ids->next()->value, headers: $as);
 
-        $notTheirs->assertStatus(404);
-        $missing->assertStatus(404);
+        $notTheirs->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $missing->assertStatus(403);
         $this->assertSame($missing->getContent(), $notTheirs->getContent());
     }
 
-    public function test_a_plugin_of_which_the_caller_may_be_shown_no_section_is_answered_as_one_that_does_not_exist(): void
+    public function test_a_plugin_of_which_the_caller_may_be_shown_no_section_is_refused_naming_the_permission_to_see_its_settings(): void
     {
         $plugin = $this->plugin($this->placePlugin());
         [$personId, $as] = $this->person([Permission::SystemPluginView, Permission::SystemImportRunView]);
@@ -127,8 +128,9 @@ final class ReadPluginTest extends IntegrationsTestCase
         $nothing = $this->callOperation('GET', '/api/v1/plugins/'.$plugin->id->value, headers: $as);
         $missing = $this->callOperation('GET', '/api/v1/plugins/'.$this->ids->next()->value, headers: $as);
 
-        $nothing->assertStatus(404);
-        $this->assertSame($missing->getContent(), $nothing->getContent(), 'A message transport has no section of the imports, and its settings are not this caller\'s to see.');
+        $nothing->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', Permission::SystemPluginSettingView->value);
+        $missing->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->assertNull($nothing->json('sections'), 'A message transport has no section of the imports, and its settings are not this caller\'s to see.');
     }
 
     public function test_an_undeclared_input_field_is_refused(): void

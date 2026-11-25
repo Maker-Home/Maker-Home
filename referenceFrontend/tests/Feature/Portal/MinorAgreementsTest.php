@@ -215,13 +215,13 @@ final class MinorAgreementsTest extends PortalTestCase
         }
     }
 
-    public function test_a_person_who_is_not_their_child_is_answered_as_not_found_and_the_api_is_not_asked(): void
+    public function test_a_person_who_is_not_their_child_is_refused_and_the_api_is_not_asked(): void
     {
         $this->signInAsGuardian();
         $other = A::id('notTheirChild');
 
-        $this->get('/portal/profile/children/'.$other.'/agreements/liabilityWaiverxxxxxxx/versions/3')->assertNotFound();
-        $this->post('/portal/profile/children/'.$other.'/agreements/liabilityWaiverxxxxxxx/versions/3/signature', [AgreementTick::FIELD => '1', 'nameAsSigned' => 'Jane Sample'])->assertNotFound();
+        $this->get('/portal/profile/children/'.$other.'/agreements/liabilityWaiverxxxxxxx/versions/3')->assertForbidden();
+        $this->post('/portal/profile/children/'.$other.'/agreements/liabilityWaiverxxxxxxx/versions/3/signature', [AgreementTick::FIELD => '1', 'nameAsSigned' => 'Jane Sample'])->assertForbidden();
 
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/people/'.$other.'/agreementSignatures'));
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people/'.$other.'/agreements'));

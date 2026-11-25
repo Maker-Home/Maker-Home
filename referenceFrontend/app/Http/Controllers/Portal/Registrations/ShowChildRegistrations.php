@@ -52,8 +52,8 @@ use Psr\Clock\ClockInterface;
  * not drawn here.
  *
  * The page is offered only for a person the guardian's own record names among their children; anyone else,
- * the person signed in among them, is answered as not found and the list is not asked. Where the server
- * refuses the list as not found or for want of a permission (the person is no longer their child, or has turned 18), the
+ * the person signed in among them, is refused as the API refuses a person not
+ * reached, and the list is not asked. Where the server answers the list not found or refuses it at the records (the person is no longer their child, or has turned 18), the
  * page is answered the same way, with the same words and nothing of the person.
  */
 final readonly class ShowChildRegistrations

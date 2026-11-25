@@ -25,4 +25,13 @@ final readonly class AgreementSignaturePathResolver implements PathRecordResolve
     {
         return preg_match('/^[0-9A-Za-z]{22}$/', $value) === 1 ? AgreementSignature::query()->where('public_id', $value)->first() : null;
     }
+
+    /**
+     * None: its id is judged as a first record.
+     */
+    #[\Override]
+    public function partOf(): ?string
+    {
+        return null;
+    }
 }

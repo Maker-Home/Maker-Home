@@ -147,7 +147,7 @@ final class ChangePluginSettingsTest extends IntegrationsTestCase
         }
     }
 
-    public function test_each_change_asks_for_a_reauthentication_and_another_persons_plugin_is_not_found(): void
+    public function test_each_change_asks_for_a_reauthentication_and_another_persons_plugin_is_refused(): void
     {
         $plugin = $this->plugin($this->placePlugin());
         [$adminId, $as] = $this->person([Permission::SystemPluginSettingEdit]);
@@ -158,7 +158,7 @@ final class ChangePluginSettingsTest extends IntegrationsTestCase
         $this->callOperationFromRead('PATCH', '/api/v1/plugins/'.$plugin->id->value.'/settings', ['settings' => ['fromName' => 'x']], $as)
             ->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
         $this->reauthentications->given = true;
-        $this->callOperationFromRead('PATCH', '/api/v1/plugins/'.$plugin->id->value.'/settings', ['settings' => ['fromName' => 'x']], $other)->assertStatus(404);
+        $this->callOperationFromRead('PATCH', '/api/v1/plugins/'.$plugin->id->value.'/settings', ['settings' => ['fromName' => 'x']], $other)->assertStatus(403);
         $this->assertSame('recent', $this->reauthentications->asked[0][0]->value);
     }
 

@@ -80,8 +80,7 @@ final class CertificationStewardsTest extends AttachedDocumentsTestCase
             $expected = match (true) {
                 $caller['lapsed'] => [403, 'secondFactorNeeded', null],
                 $caller['managesOurs'] => [201, null, null],
-                // A steward of another area is not told the certification is there (PRM-5).
-                $caller['managesSome'] => [404, 'notFound', null],
+                // A steward of another area is refused as for a certification of none, so is not told it is there (PRM-5).
                 default => [403, 'permissionMissing', Permission::CertificationsCertificationDocumentCreate->value],
             };
             $this->assertSame($expected, self::outcome($made), $name);
@@ -208,8 +207,10 @@ final class CertificationStewardsTest extends AttachedDocumentsTestCase
             return [403, 'secondFactorNeeded', null];
         }
         if ($type === 'signed') {
-            // A caller let past the operation's step is refused for the document, which only an agreement manager writes.
-            return $caller['managesDocuments'] || $caller['managesSome'] ? $agreements : $documents;
+            // A caller let past the operation's step is refused for the document, which only an agreement manager writes:
+            // one who manages every document is told the permission it lacks, and one whose holding is limited is refused
+            // at the records, naming the key it does not hold for every document, as for a document of none.
+            return $caller['managesDocuments'] ? $agreements : $documents;
         }
         if (! in_array($type, $caller['writes'], true) || (in_array($write, self::ADMINS_ALONE, true) && ! $caller['managesDocuments'])) {
             return $documents;

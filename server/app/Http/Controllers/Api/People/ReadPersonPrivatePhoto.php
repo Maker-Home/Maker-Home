@@ -6,10 +6,12 @@ namespace App\Http\Controllers\Api\People;
 
 use App\Contracts\PermissionAnswer;
 use App\Contracts\Permissions\StudentReach;
+use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Models\People\Person;
 use App\Services\Audit\SensitiveReads;
 use App\Services\People\PersonPrivatePhotos;
+use App\Services\Permissions\RecordPermissions;
 use App\Support\Api\Caller;
 use App\Support\Files\StoredFileDownload;
 use App\Support\Refusal;
@@ -20,8 +22,9 @@ use Illuminate\Http\Request;
  * attachment that nothing along the way may keep. It is given to the person themselves, and to a caller
  * who sees the person's class `privatePhoto`, by the permission to see a private photo. A household's payer, another
  * adult on the account and a guardian are not given it: each is
- * answered not found, exactly as a person the caller may not see and a photo that is not there; the API
- * layer decides it from what the photo's purpose declares. An instructor whose student the person is
+ * refused, exactly as a person the caller may not see is, whether or not the person has a private photo; the
+ * API layer decides it from what the photo's purpose declares, and a photo that is not there is answered so
+ * here. To a caller given it, a photo that is not there is not found. An instructor whose student the person is
  * (the relationship `student`) is given it as a roster gives it (EVT-1). A key's pull of one is recorded as an export
  * of one person, and a role's read of another person's as a sensitive read (AUD-2).
  */
@@ -45,10 +48,10 @@ final readonly class ReadPersonPrivatePhoto
      *
      * @param  Request  $request  The request, which carries the caller.
      * @param  Person  $personId  The person the path names.
-     * @return StoredFileDownload|Refusal A refusal with code `notFound` where the person has no private
-     *                                    photo, or the caller is neither the person, nor one who sees their
-     *                                    private photo, nor their instructor; `unavailable` when it cannot be
-     *                                    given now.
+     * @return StoredFileDownload|Refusal A refusal with code `permissionMissing` where the caller is neither
+     *                                    the person, nor one who sees their private photo, nor their
+     *                                    instructor; `notFound` where the person has no private photo;
+     *                                    `unavailable` when it cannot be given now.
      */
     public function __invoke(Request $request, Person $personId): StoredFileDownload|Refusal
     {
@@ -64,6 +67,10 @@ final readonly class ReadPersonPrivatePhoto
                 $this->students->noteCoursesThrough($caller, $personId);
             }
             $this->readings->record($caller, $personId, $seesPhoto || $asInstructor ? [VisibilityClass::PrivatePhoto] : []);
+        }
+        // A photo that is not there is refused as one there is, to a caller who may not see it (SEC-10).
+        if (! $seesPhoto && ! $asInstructor && $download instanceof Refusal && $download->code === RefusalCode::NotFound) {
+            return RecordPermissions::notPermitted($request, VisibilityClass::PrivatePhoto);
         }
 
         return $download;

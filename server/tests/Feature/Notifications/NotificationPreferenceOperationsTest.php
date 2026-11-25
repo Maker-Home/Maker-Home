@@ -137,7 +137,7 @@ final class NotificationPreferenceOperationsTest extends NotificationChoicesTest
         $this->assertSame([['text', '+15550104480']], $this->carried());
     }
 
-    public function test_another_persons_choices_are_not_found_and_an_undeclared_field_or_unknown_notice_is_refused(): void
+    public function test_another_persons_choices_an_unknown_notice_and_an_undeclared_field_are_refused(): void
     {
         $notice = $this->declareNotification(canBeTurnedOff: true);
         $posted = $this->declareNotification(audience: Audience::Channel);
@@ -151,13 +151,13 @@ final class NotificationPreferenceOperationsTest extends NotificationChoicesTest
         $missing = $this->callOperation('GET', "/api/v1/people/{$this->unknownId()->value}/notificationPreferences", headers: $asStranger);
         $changeNotTheirs = $this->callOperation('PUT', "{$base}/{$notice->key}", ['channels' => ['email']], $asStranger);
 
-        $notTheirs->assertStatus(404);
-        $missing->assertStatus(404);
+        $notTheirs->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $missing->assertStatus(403);
         $this->assertSame($missing->json('error'), $notTheirs->json('error'));
-        $changeNotTheirs->assertStatus(404);
+        $changeNotTheirs->assertStatus(403);
         $this->callOperation('PUT', "{$base}/{$notice->key}", ['channels' => ['email'], 'wanted' => true], $asAdmin)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['wanted']]]);
-        $this->callOperation('PUT', "{$base}/test.noSuchNotice", ['channels' => ['email']], $asAdmin)->assertStatus(404);
-        $this->callOperation('PUT', "{$base}/{$posted->key}", ['channels' => ['chatChannel']], $asAdmin)->assertStatus(404);
+        $this->callOperation('PUT', "{$base}/test.noSuchNotice", ['channels' => ['email']], $asAdmin)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperation('PUT', "{$base}/{$posted->key}", ['channels' => ['chatChannel']], $asAdmin)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('PUT', "{$base}/{$notice->key}", ['channels' => ['email']], $this->withRowTagOf("{$base}?limit=200", 'notificationKey', $notice->key, $asAdmin))->assertStatus(200)->assertJsonPath('chosenChannels', ['email']);
         $this->callOperation('GET', $base, headers: $asAdmin)->assertStatus(200);
         $this->assertSame(0, (new NotificationPreference)->newQuery()->where('person_id', $subject->id)->where('notification_key', '!=', $notice->key)->count());

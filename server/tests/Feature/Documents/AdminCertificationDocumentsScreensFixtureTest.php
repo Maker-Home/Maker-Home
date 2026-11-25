@@ -31,8 +31,8 @@ final class AdminCertificationDocumentsScreensFixtureTest extends AttachedDocume
         $make = fn (Certification $certification): TestResponse => $this->callOperation('POST', '/api/v1/certifications/'.$certification->public_id.'/documents', ['title' => 'Fixture procedure', 'body' => ''], [...$calls, 'Idempotency-Key' => 'fixture-'.$certification->public_id]);
 
         $make($ours)->assertStatus(201)->assertJsonPath('certifications.0.id', $ours->public_id);
-        // Another area's certification is not told to be there (PRM-5).
-        $make($theirs)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        // Another area's certification is refused as one of none is, so it is not told to be there (PRM-5).
+        $make($theirs)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
 
         $this->assertNotSame($one['area']->public_id, $two['area']->public_id);
         $this->assertNotSame($one['role']->public_id, $two['role']->public_id);

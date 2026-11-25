@@ -267,7 +267,7 @@ final class ListPersonActivityTest extends MembershipsTestCase
         $toHidden = $this->callOperation('GET', $this->activityOf($hidden), headers: $as);
         $toNobody = $this->callOperation('GET', $this->activityOf($this->unknownId()->value), headers: $as);
 
-        $toNobody->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $toNobody->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->assertSame([$toNobody->getStatusCode(), $toNobody->getContent()], [$toHidden->getStatusCode(), $toHidden->getContent()]);
         $this->assertSame([], $this->messages->asked);
     }

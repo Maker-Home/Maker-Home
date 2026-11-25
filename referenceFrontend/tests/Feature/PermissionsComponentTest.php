@@ -248,7 +248,7 @@ final class PermissionsComponentTest extends TestCase
     {
         $catalogue = $this->catalogue();
         $catalogue['permissionRows'][0]['ticks'][] = ['name' => 'unknown', 'label' => 'Unknown', 'permissions' => ['members.unknown.view']];
-        $catalogue['permissions']['members.stray.view'] = ['area' => 'members', 'group' => 'people', 'words' => 'View strays', 'row' => 'nowhere', 'column' => 'view'];
+        $catalogue['permissions']['members.stray.view'] = ['etag' => '"rc4aa3880626b7fdbafa4cece9b7c9aa4"', 'area' => 'members', 'group' => 'people', 'words' => 'View strays', 'row' => 'nowhere', 'column' => 'view'];
         $catalogue['permissions']['members.broken.view'] = ['area' => 'members'];
         $grid = PermissionGrid::read($catalogue['permissions'], $catalogue['permissionRows'], $catalogue['relationships'], $catalogue['tags'], $catalogue['areas'], $this->log);
 
@@ -364,7 +364,7 @@ final class PermissionsComponentTest extends TestCase
     private function catalogue(): array
     {
         $on = static fn (string $words, string $row, string $place, bool $tick = false, array $more = []): array => ['area' => 'members', 'group' => $row, 'words' => $words, 'meaning' => $words, 'row' => $row, ...($tick ? ['tick' => $place] : ['column' => $place]), ...$more];
-        $builtIn = static fn (string $words, string $group, array $for): array => ['area' => 'members', 'group' => $group, 'words' => $words, 'meaning' => $words, 'builtIn' => true, 'builtInFor' => $for];
+        $builtIn = static fn (string $words, string $group, array $for): array => ['etag' => '"rc4aa3880626b7fdbafa4cece9b7c9aa4"', 'area' => 'members', 'group' => $group, 'words' => $words, 'meaning' => $words, 'builtIn' => true, 'builtInFor' => $for];
 
         $permissions = [
             'members.personList.view' => $on('View the list of people', 'people', 'view'),
@@ -384,9 +384,9 @@ final class PermissionsComponentTest extends TestCase
             'members.person.mine.edit' => $builtIn('Edit the record', 'people', ['own', 'guardian']),
             'members.membership.mine.view' => $builtIn('View memberships', 'people', ['householdAdult', 'own', 'payer']),
             'members.courseInstructor.mine.edit' => $builtIn('Mark a course instructor active or not', 'courses', [['forEach' => ['courseId' => 'courseInstructor', 'personId' => 'own'], 'title' => 'An instructor of the course, for their own row']]),
-            'system.globalAdmin' => ['area' => 'system', 'group' => 'roles', 'words' => 'All permissions', 'meaning' => 'All permissions', 'sentence' => 'Everything, and anything added later.'],
-            'system.callerAddress.state' => ['area' => 'system', 'group' => 'clients', 'resource' => 'callerAddress', 'words' => 'State a caller\'s address', 'meaning' => 'State a caller\'s address'],
-            'system.signIn.pass' => ['area' => 'system', 'group' => 'clients', 'resource' => 'signIn', 'words' => 'Pass on what a person typed to sign in', 'meaning' => 'Pass on what a person typed to sign in'],
+            'system.globalAdmin' => ['etag' => '"r72f578ae3dc59c22404cdfcfe0fd4dc4"', 'area' => 'system', 'group' => 'roles', 'words' => 'All permissions', 'meaning' => 'All permissions', 'sentence' => 'Everything, and anything added later.'],
+            'system.callerAddress.state' => ['etag' => '"r72f578ae3dc59c22404cdfcfe0fd4dc4"', 'area' => 'system', 'group' => 'clients', 'resource' => 'callerAddress', 'words' => 'State a caller\'s address', 'meaning' => 'State a caller\'s address'],
+            'system.signIn.pass' => ['etag' => '"r72f578ae3dc59c22404cdfcfe0fd4dc4"', 'area' => 'system', 'group' => 'clients', 'resource' => 'signIn', 'words' => 'Pass on what a person typed to sign in', 'meaning' => 'Pass on what a person typed to sign in'],
         ];
         foreach ($permissions as $key => $entry) {
             $parts = explode('.', $key);

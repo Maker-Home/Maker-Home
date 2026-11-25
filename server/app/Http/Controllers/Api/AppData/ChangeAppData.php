@@ -18,14 +18,18 @@ use App\Support\SignIn\PersonClient;
  * changes the one kept the same way inside, and every property not named stays. An object left with no
  * properties is removed. The change depends on nothing the app was shown, so two sent at once both land,
  * and sending it twice does what once did. Only the person changes it, through the app whose object it
- * is, or through a personal token; a call through another app is answered not found.
+ * is, or through a personal token; a call through another app is answered exactly as an app that does not exist.
  */
 final readonly class ChangeAppData
 {
     /**
      * @param  AppDataService  $appData  What apps keep.
+     * @param  AppDataCaller  $callers  Whose app data the call reaches.
      */
-    public function __construct(private AppDataService $appData) {}
+    public function __construct(
+        private AppDataService $appData,
+        private AppDataCaller $callers,
+    ) {}
 
     /**
      * Change it.
@@ -33,12 +37,14 @@ final readonly class ChangeAppData
      * @param  ChangeAppDataRequest  $request  The change.
      * @param  Person  $personId  The person the path names.
      * @param  PersonClient  $clientId  The app the path names, as the person has it.
-     * @return AppData|Refusal A refusal with code `notFound` where the call comes through another app;
-     *                         `malformed` on `data` where the object once changed would be over its size.
+     * @return AppData|Refusal A refusal where the call comes through another app, the one an app that does
+     *                         not exist is answered; `malformed` on `data` where the object once changed
+     *                         would be over its size; `notFound` where the person was merged or the app
+     *                         removed while the call waited.
      */
     public function __invoke(ChangeAppDataRequest $request, Person $personId, PersonClient $clientId): AppData|Refusal
     {
-        $refused = AppDataCaller::refusal($request, $clientId->client);
+        $refused = $this->callers->refusal($request, $clientId->client);
         if ($refused !== null) {
             return $refused;
         }

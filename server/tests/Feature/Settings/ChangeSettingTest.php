@@ -82,8 +82,8 @@ final class ChangeSettingTest extends SystemTestCase
         $notReached = $this->callOperation('PATCH', '/api/v1/settings/'.$setting->name, ['patch' => ['a' => 1]], $this->withTagOf('/api/v1/settings/'.$setting->name, $as));
         $missing = $this->callOperation('PATCH', '/api/v1/settings/noSuchSetting'.$this->ids->next()->value, ['patch' => ['a' => 1]], $as);
 
-        $notReached->assertStatus(404);
-        $this->assertSame($missing->assertStatus(404)->getContent(), $notReached->getContent());
+        $notReached->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->assertSame($missing->assertStatus(403)->getContent(), $notReached->getContent());
     }
 
     public function test_an_undeclared_input_field_is_refused_and_a_patch_that_is_not_an_object_too(): void

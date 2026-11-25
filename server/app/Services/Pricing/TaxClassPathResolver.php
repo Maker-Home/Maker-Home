@@ -35,4 +35,13 @@ final readonly class TaxClassPathResolver implements PathRecordResolver
     {
         return preg_match('/'.self::KEY_PATTERN.'/D', $value) === 1 ? new TaxClassInPath($value, $this->table->findClass($value)) : null;
     }
+
+    /**
+     * None: its id is judged as a first record.
+     */
+    #[\Override]
+    public function partOf(): ?string
+    {
+        return null;
+    }
 }

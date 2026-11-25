@@ -35,4 +35,13 @@ final readonly class AuthenticatorPathResolver implements PathRecordResolver
 
         return $authenticator === null ? null : new AuthenticatorInPath($authenticator);
     }
+
+    /**
+     * The record it is a part of: it narrows to the `personId` before it, and answers another's as none.
+     */
+    #[\Override]
+    public function partOf(): string
+    {
+        return 'personId';
+    }
 }

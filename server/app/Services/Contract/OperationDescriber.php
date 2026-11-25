@@ -203,8 +203,8 @@ final readonly class OperationDescriber
         if ($this->docs->summary($controller) === null) {
             $problems[] = "its controller {$declared->controller} has no doc comment, whose first sentence is the operation's summary";
         }
-        if (($answer['withheld'] ?? false) && ! in_array(RefusalCode::NotFound, $declared->answerableRefusals(), true)) {
-            $problems[] = 'its answer is a record that may not be given, which is answered as not found, and its path names no record; it declares the refusal notFound';
+        if (($answer['withheld'] ?? false) && ! in_array(RefusalCode::PermissionMissing, $declared->answerableRefusals(), true)) {
+            $problems[] = 'its answer is a record that may not be given, which is refused as a missing permission, and it can be refused no permission; it declares the refusal permissionMissing';
         }
         if ($problems !== []) {
             throw new ContractError($problems);

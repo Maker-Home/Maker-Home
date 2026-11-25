@@ -64,8 +64,8 @@ final class StandingInAnswersTest extends MembershipsTestCase
         $this->assertArrayHasKey('email', $byGuardian, 'A guardian sees the child\'s profile.');
         $this->assertArrayNotHasKey('standing', $byGuardian, 'A guardian does not see the child\'s account (PRM-15).');
         $this->callOperation('GET', '/api/v1/people/'.$payer->public_id, headers: $accounts)->assertStatus(200)->assertJsonPath('standing', 'good');
-        $missing = $this->callOperation('GET', '/api/v1/people/'.$this->unknownId()->value, headers: $asMinor)->assertStatus(404);
-        $this->assertSame($missing->getContent(), $this->callOperation('GET', '/api/v1/people/'.$payer->public_id, headers: $asMinor)->assertStatus(404)->getContent(), 'A person under 18 reads nothing of the payer\'s record.');
+        $missing = $this->callOperation('GET', '/api/v1/people/'.$this->unknownId()->value, headers: $asMinor)->assertStatus(403);
+        $this->assertSame($missing->getContent(), $this->callOperation('GET', '/api/v1/people/'.$payer->public_id, headers: $asMinor)->assertStatus(403)->getContent(), 'A person under 18 reads nothing of the payer\'s record.');
     }
 
     public function test_the_people_list_carries_each_person_s_standing(): void
@@ -188,8 +188,8 @@ final class StandingInAnswersTest extends MembershipsTestCase
             $this->assertSame(['id', 'etag', 'payer', 'people', 'plan'], array_keys((array) $read->json()), $who);
             $this->assertSame(['id' => $plan->public_id, 'name' => $plan->name], ApiTestCase::withoutTags($read->json('plan')), $who);
         }
-        $missing = $this->callOperation('GET', '/api/v1/households/'.$this->unknownId()->value, headers: $asStranger)->assertStatus(404);
-        $this->assertSame($missing->getContent(), $this->callOperation('GET', $path, headers: $asStranger)->assertStatus(404)->getContent());
+        $missing = $this->callOperation('GET', '/api/v1/households/'.$this->unknownId()->value, headers: $asStranger)->assertStatus(403);
+        $this->assertSame($missing->getContent(), $this->callOperation('GET', $path, headers: $asStranger)->assertStatus(403)->getContent());
 
         // A second membership of the household is a paid one, since a person a membership covers is assigned no other.
         $assigned = $this->app->make(Memberships::class)->open(new NewMembership($payer, $this->fixture->plan(4), household: $household, endsOn: $this->fixture->day(40)));

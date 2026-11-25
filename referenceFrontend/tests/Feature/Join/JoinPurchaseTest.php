@@ -89,6 +89,18 @@ final class JoinPurchaseTest extends JoinTestCase
         $this->get($this->purchasePath().'/agreements/codeOfConductxxxxxxxxx/versions/3')->assertNotFound();
     }
 
+    public function test_an_agreements_version_the_server_refuses_or_does_not_have_is_not_found(): void
+    {
+        $this->keepPurchase();
+        $this->api->answer('GET', $this->purchaseApi(), 200, $this->purchase('open', [self::asked()]));
+        $this->api->answer('GET', '/api/v1/documents/liabilityWaiverxxxxxxx/versions/3', 403, A::refusal('permissionMissing', 'You can\'t do that, or it doesn\'t exist.', [], 'content.document.view'));
+        $this->api->answer('GET', $this->purchaseApi(), 200, $this->purchase('open', [self::asked()]));
+        $this->api->answer('GET', '/api/v1/documents/liabilityWaiverxxxxxxx/versions/3', 404, A::refusal('notFound', 'There is no such version.'));
+
+        $this->get($this->agreementPath())->assertNotFound()->assertDontSee('You can&#039;t do that', false);
+        $this->get($this->agreementPath())->assertNotFound();
+    }
+
     public function test_a_visitor_signs_on_the_purchase_once_and_goes_on_to_pay(): void
     {
         $this->keepPurchase();

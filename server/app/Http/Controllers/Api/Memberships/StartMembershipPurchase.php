@@ -14,6 +14,7 @@ use App\Http\Resources\Purchases\PurchaseStarted;
 use App\Models\Memberships\Plan;
 use App\Models\Purchases\Purchase;
 use App\Services\Joining\MembershipJoins;
+use App\Services\Permissions\RecordPermissions;
 use App\Services\Purchases\PurchaseCallers;
 use App\Services\Purchases\Purchases;
 use App\Support\Api\Caller;
@@ -34,8 +35,9 @@ use App\Support\Refusal;
  * sends nothing and joins as themselves, but for their date of birth where their record holds none, which
  * is then asked of them and written to their record once paid; they sign the agreements on their own
  * record with `signAgreement`. This asks `members.joining.mine.create` of them for their own record. Only a plan
- * the public can buy, and that needs no approval, is joined online: any other is answered as a plan that
- * does not exist.
+ * the public can buy, and that needs no approval, is joined online. The plan is judged first, as its read
+ * judges it: a caller without `members.plan.view` is refused any other naming that permission, and one who
+ * holds it is answered that the plan is not found, since it is not joined online.
  *
  * Opening a purchase cancels no other by itself, so a stranger who types an address stops no joining of
  * its owner (SEC-13). A visitor who goes back sends `replacementFor`, the id and the secret of the
@@ -80,8 +82,10 @@ final readonly class StartMembershipPurchase
      *
      * @param  StartMembershipPurchaseRequest  $request  What a visitor typed, or nothing.
      * @param  Plan  $planId  The plan the path named.
-     * @return PurchaseStarted|Refusal|RefusalResponse A refusal with code `notFound` for a plan not joined
-     *                                                 online, or for an earlier purchase named with a
+     * @return PurchaseStarted|Refusal|RefusalResponse A refusal with code `permissionMissing` naming
+     *                                                 `members.plan.view` for a plan not joined online, to
+     *                                                 a caller without it; `notFound` for such a plan to
+     *                                                 one who holds it, or for an earlier purchase named with a
      *                                                 secret that is not its own; `malformed` for a
      *                                                 visitor's field missing, any field but a date of
      *                                                 birth sent by a person on record, a date of birth
@@ -99,7 +103,7 @@ final readonly class StartMembershipPurchase
     public function __invoke(StartMembershipPurchaseRequest $request, Plan $planId): PurchaseStarted|Refusal|RefusalResponse
     {
         if (! MembershipJoins::joinsOnline($planId)) {
-            return StandardRefusals::notFound();
+            return $this->permissions->forOperation(Caller::of($request), Permission::MembersPlanView) === true ? StandardRefusals::notFound() : RecordPermissions::notPermitted($request, Permission::MembersPlanView);
         }
         $person = $this->callers->personOf($request);
         $address = $this->callers->addressOf($request);

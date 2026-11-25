@@ -12,7 +12,7 @@ use App\Services\Ledger\PayoutOrders;
  * Read one order to pay credit out (docs/design.md PAY-41): its amount, how it is paid, its payer, and
  * where it stands, confirmed, waiting, or lapsed once it has waited longer than an order may, worked out
  * when it is read. It is how an admin finds an order whose answer was lost. It names its payer whole and is
- * their money, so a payer the caller may not be given is answered as an id that names nothing (R129).
+ * their money, so a payer the caller may not be given is refused, as an id that names nothing is (R129).
  */
 final readonly class ReadCreditPayoutOrder
 {

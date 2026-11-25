@@ -59,6 +59,22 @@ final class QueueSettingsTest extends AdminTestCase
         self::assertNothingInline($page);
     }
 
+    public function test_a_queue_the_server_refuses_at_the_records_is_not_listed(): void
+    {
+        $this->holding(PermissionKey::SystemQueueEdit, PermissionKey::SystemQueueView);
+        foreach (self::queueKeys() as $key) {
+            if ('/api/v1/queues/'.$key === self::QUEUE) {
+                $this->api->answer('GET', self::QUEUE, 403, self::refusal('permissionMissing', 'You can\'t do that, or it doesn\'t exist.'));
+            } else {
+                $this->api->answer('GET', '/api/v1/queues/'.$key, 200, self::queue([], 'none', [], $key));
+            }
+        }
+
+        $page = $this->get('/admin/queues')->assertOk();
+
+        $page->assertDontSee('/admin/queues/securityEvents/settings', false)->assertDontSee('You can&#039;t do that, or it doesn&#039;t exist.', false);
+    }
+
     public function test_a_posting_the_frontend_does_not_know_is_listed_as_its_text(): void
     {
         $this->holding(PermissionKey::SystemQueueEdit, PermissionKey::SystemQueueView);

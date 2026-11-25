@@ -139,13 +139,13 @@ final class RegisterPasskeyTest extends FrontendPasskeysTestCase
         $this->assertTrue($this->factors->isSetUp($browser['person']));
     }
 
-    public function test_another_persons_id_is_not_found(): void
+    public function test_another_persons_id_is_refused(): void
     {
         $browser = $this->signedInBrowser();
         $other = $this->people->withSignIn();
         $this->optionsOf($this->beginSetUp($browser));
 
-        $this->callOperation('POST', $this->passkeysPath($other), ['setUpId' => $this->setUpIdOf($browser), 'name' => 'Laptop', 'answer' => '{}'], $browser['headers'])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->callOperation('POST', $this->passkeysPath($other), ['setUpId' => $this->setUpIdOf($browser), 'name' => 'Laptop', 'answer' => '{}'], $browser['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->assertSame([], $this->factors->passkeysOf($other));
     }
 

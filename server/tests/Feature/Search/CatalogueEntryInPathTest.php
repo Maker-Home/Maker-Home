@@ -56,14 +56,15 @@ final class CatalogueEntryInPathTest extends ApiTestCase
 
         $refusing = new RecordsAskedAbout(false);
         $this->app->instance(PermissionAnswer::class, $refusing);
-        $this->callOperation('GET', $path, headers: ['Authorization' => 'Bearer member'])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->callOperation('GET', $path, headers: ['Authorization' => 'Bearer member'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $reaching = new RecordsAskedAbout(true);
         $this->app->instance(PermissionAnswer::class, $reaching);
+        $this->reachFromTheDouble();
         $this->callOperation('GET', $path, headers: ['Authorization' => 'Bearer member'])->assertStatus(200);
 
         $this->assertSame([Person::class], $refusing->asked, 'The person is asked about, and the group is not.');
         $this->assertSame([Person::class], $reaching->asked);
-        $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/sampleSearch/nothing', headers: ['Authorization' => 'Bearer member'])->assertStatus(404);
+        $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/sampleSearch/nothing', headers: ['Authorization' => 'Bearer member'])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
     }
 
     public function test_an_operation_on_own_records_alone_still_asks_about_a_record_its_path_names_and_not_about_a_search_result(): void
@@ -85,9 +86,10 @@ final class CatalogueEntryInPathTest extends ApiTestCase
 
         $refusing = new RecordsAskedAbout(false);
         $this->app->instance(PermissionAnswer::class, $refusing);
-        $this->callOperation('GET', $path, headers: ['Authorization' => 'Bearer member'])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->callOperation('GET', $path, headers: ['Authorization' => 'Bearer member'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $reaching = new RecordsAskedAbout(true);
         $this->app->instance(PermissionAnswer::class, $reaching);
+        $this->reachFromTheDouble();
         $this->callOperation('GET', $path, headers: ['Authorization' => 'Bearer member'])->assertStatus(200);
 
         $this->assertSame([Person::class], array_values(array_unique($refusing->asked)), 'The person is asked about, and the result is not.');

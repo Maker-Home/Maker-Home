@@ -38,4 +38,13 @@ final readonly class SignInSessionPathResolver implements PathRecordResolver
 
         return $session !== null && $session->person_id === $person->id && $session->isBrowser() ? $session : null;
     }
+
+    /**
+     * The record it is a part of: it narrows to the `personId` before it, and answers another's as none.
+     */
+    #[\Override]
+    public function partOf(): string
+    {
+        return 'personId';
+    }
 }

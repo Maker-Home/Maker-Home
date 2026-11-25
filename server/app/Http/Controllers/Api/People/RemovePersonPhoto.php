@@ -15,7 +15,7 @@ use Illuminate\Http\Request;
 
 /**
  * Remove a person's photo (docs/design.md MEM-13): its file and its record, and with them its place in
- * the website directory. A person the caller may not see is not found, and so is a photo that is not there.
+ * the website directory. A person the caller may not see is refused; a photo that is not there is not found.
  * The person is answered as their read now gives them, with their new tag (API-26).
  */
 final readonly class RemovePersonPhoto

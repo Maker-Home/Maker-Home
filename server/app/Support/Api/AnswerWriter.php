@@ -19,6 +19,7 @@ use App\Enums\Catalogue\VisibilityClass;
 use App\Http\Middleware\AnswerStatus;
 use App\Services\Contract\DeclaredTypes;
 use App\Services\Files\StoredFiles;
+use App\Services\Permissions\RecordPermissions;
 use App\Support\Contract\AlwaysPresent;
 use App\Support\Contract\Derived;
 use App\Support\Contract\FieldPresence;
@@ -58,9 +59,9 @@ use Symfony\Component\HttpFoundation\Response as BaseResponse;
  * given, since the contract requires that field. Such a field that is nullable is answered null, and one
  * marked {@see MayBeLeftOut} is left out. Which field is always there is {@see FieldPresence}'s rule,
  * the one the contract is written from. In a list a record not given is left out of the list; as the
- * whole answer it is answered as not found, as a record the caller may not reach is, and the API layer
- * then rolls back whatever the operation wrote and counts the refusal against the caller, as it counts
- * one for a record it may not reach ({@see AnswerWithheld}).
+ * whole answer it is refused at the records, as a record the caller may not reach is, naming the key that shows
+ * the class of the field it could not leave out ({@see RecordPermissions::notPermitted()}), and the API layer then rolls back whatever the operation wrote
+ * and counts the refusal against the caller, as it counts one for a record it may not reach ({@see AnswerWithheld}).
  *
  * A field marked {@see ShownWith} leaves only for a caller who holds its permission for the record the
  * resource names ({@see ShownForRecord}), or for every record where the resource names none, and is
@@ -144,12 +145,13 @@ final readonly class AnswerWriter
         $people = [];
         $reached = [];
         $print = [];
-        $fields = $this->given($result, $caller, $people, $reached, $print);
+        $hiddenBy = null;
+        $fields = $this->given($result, $caller, $people, $reached, $print, hiddenBy: $hiddenBy);
         if ($fields === null) {
             PeopleAnswered::keep($request, []);
-            AnswerWithheld::mark($request);
 
-            return new RefusalResponse(StandardRefusals::notFound());
+            // Named by the class whose field the answer could not leave out, so never a key the caller holds (PRM-8).
+            return new RefusalResponse(RecordPermissions::notPermitted($request, $hiddenBy ?? VisibilityClass::Name));
         }
         PeopleAnswered::keep($request, array_map(static fn (array $person): array => array_values($person[1]), $people), $reached);
         foreach ($people as [$personId, $classes]) {
@@ -163,7 +165,8 @@ final readonly class AnswerWriter
 
     /**
      * A stored file as the answer. A file of a person's record is given only to a caller who may see the
-     * class its purpose declares of that person, and is otherwise answered as not found; given, it is one
+     * class its purpose declares of that person, and is otherwise refused at the records, naming the key that
+     * shows the class; given, it is one
      * person answered, and the class is told to the permissions part as shown, unless the person is the
      * caller.
      *
@@ -186,7 +189,7 @@ final readonly class AnswerWriter
         if (! in_array($file->visibility, $this->permissions->visibleClasses($caller, $file->personId), true)) {
             PeopleAnswered::keep($request, []);
 
-            return new RefusalResponse(StandardRefusals::notFound());
+            return new RefusalResponse(RecordPermissions::notPermitted($request, $file->visibility));
         }
         PeopleAnswered::keep($request, [$file->personId->value => [$file->visibility]]);
         if ($caller->personId === null || ! $caller->personId->equals($file->personId)) {
@@ -220,7 +223,7 @@ final readonly class AnswerWriter
 
     /**
      * Whether a resource is given to the caller at all, written as an answer is and recording nothing. A record
-     * whose every field the caller may not see is not given, and is answered as one that does not exist.
+     * whose every field the caller may not see is not given, and is refused at the records.
      *
      * @param  object  $resource  The record, as its read or its list's row builds it.
      * @param  Caller  $caller  Who is calling.
@@ -273,15 +276,17 @@ final readonly class AnswerWriter
      * @param  array<string, mixed>  $print  Set to the record's fingerprint, its fields as written without what its tag leaves out ({@see RecordTag}).
      * @param  bool  $row  Whether the resource is an item of a page of a list, which leaves out the fields read alone; a record made as a row ({@see RowAnswer}) is written as one wherever it stands.
      * @param  ?PublicId  $asOwn  The person whose records are given as the caller's own, inside a record billed to the caller ({@see BilledRecordAnswer}); null for none.
+     * @param  ?VisibilityClass  $hiddenBy  Set, where the record is not given, to the class of the field it could not leave out, in it or in a record it holds.
      * @return ?array<string, mixed> With the record's tag in its place, where its class carries one.
      *
      * @param-out array<string, array{0: PublicId, 1: array<string, VisibilityClass>}> $people
      * @param-out list<ReachedPerson> $reached
      * @param-out array<string, mixed> $print
+     * @param-out ?VisibilityClass $hiddenBy
      *
      * @throws \LogicException When the resource breaks the rules above.
      */
-    private function given(object $resource, Caller $caller, array &$people, array &$reached, array &$print, bool $row = false, ?PublicId $asOwn = null): ?array
+    private function given(object $resource, Caller $caller, array &$people, array &$reached, array &$print, bool $row = false, ?PublicId $asOwn = null, ?VisibilityClass &$hiddenBy = null): ?array
     {
         $class = new \ReflectionClass($resource);
         // A record made as a row is written as one, though it is answered alone ({@see RowAnswer}).
@@ -332,6 +337,8 @@ final readonly class AnswerWriter
                 && $resource instanceof PersonRecordSight && in_array($property->getName(), $resource->seenBeyondClass(), true);
             if ($declared !== null && ! in_array($declared, $visible ?? [], true) && ! $beyond) {
                 if ($required) {
+                    $hiddenBy = $declared;
+
                     return null;
                 }
 
@@ -351,7 +358,7 @@ final readonly class AnswerWriter
             $written = match (true) {
                 is_array($value) && $this->declaresMap($property) => (object) $this->items($value, $caller, $found, $foundReached, $writtenPrint, false, $asOwn),
                 is_array($value) && $resource instanceof Page && $property->getName() === 'items' => $this->items($value, $caller, $found, $foundReached, $writtenPrint, true, $asOwn),
-                default => $this->value($value, $caller, $found, $foundReached, $writtenPrint, false, $asOwn),
+                default => $this->value($value, $caller, $found, $foundReached, $writtenPrint, false, $asOwn, $hiddenBy),
             };
             $writtenPrint = is_array($writtenPrint) && is_object($written) ? (object) $writtenPrint : $writtenPrint;
             if ($written === NotGiven::Record) {
@@ -503,14 +510,16 @@ final readonly class AnswerWriter
      * @param  array<mixed>|object|scalar|null  $print  Set to the value's fingerprint, as written without what a record's tag leaves out ({@see RecordTag}).
      * @param  bool  $row  Whether a record is a row of a page of a list.
      * @param  ?PublicId  $asOwn  The person whose records are given as the caller's own; null for none.
+     * @param  ?VisibilityClass  $hiddenBy  Set, where a record is not given, to the class of the field it could not leave out.
      * @return mixed The value, or {@see NotGiven::Record} for a record that is not given to the caller.
      *
      * @param-out array<string, array{0: PublicId, 1: array<string, VisibilityClass>}> $people
      * @param-out list<ReachedPerson> $reached
+     * @param-out ?VisibilityClass $hiddenBy
      *
      * @throws \LogicException For a value an answer cannot carry.
      */
-    private function value(mixed $value, Caller $caller, array &$people, array &$reached, mixed &$print, bool $row = false, ?PublicId $asOwn = null): mixed
+    private function value(mixed $value, Caller $caller, array &$people, array &$reached, mixed &$print, bool $row = false, ?PublicId $asOwn = null, ?VisibilityClass &$hiddenBy = null): mixed
     {
         $nested = [];
         $written = match (true) {
@@ -523,7 +532,7 @@ final readonly class AnswerWriter
             // A JSON object read with objects kept: an object, whatever its keys, empty or not.
             $value instanceof \stdClass => (object) $this->items(get_object_vars($value), $caller, $people, $reached, $nested, false, $asOwn),
             $value instanceof \UnitEnum => throw new \LogicException('An answer carries a backed enum, never a pure one.'),
-            is_object($value) => ($given = $this->given($value, $caller, $people, $reached, $nested, $row, $asOwn)) === null ? NotGiven::Record : (object) $given,
+            is_object($value) => ($given = $this->given($value, $caller, $people, $reached, $nested, $row, $asOwn, $hiddenBy)) === null ? NotGiven::Record : (object) $given,
             default => throw new \LogicException('An answer cannot carry a '.get_debug_type($value).'.'),
         };
         // What is not a record or a list is its own fingerprint; a record's and a list's were made as they were written.

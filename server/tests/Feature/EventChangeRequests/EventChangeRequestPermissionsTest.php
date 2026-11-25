@@ -60,7 +60,7 @@ final class EventChangeRequestPermissionsTest extends EventChangeRequestsTestCas
         $body = ['type' => 'cancel', 'reason' => 'I have to be away.'];
         $before = $this->stored(EventChangeRequest::class)->count();
 
-        $this->answered($this->ask($event, $body, $asOther), 404, 'another class of the course')->assertJsonPath('error.code', 'notFound');
+        $this->answered($this->ask($event, $body, $asOther), 403, 'another class of the course')->assertJsonPath('error.code', 'permissionMissing');
         $this->answered($this->ask($event, $body, $lapsed), 403, 'no live second factor')->assertJsonPath('error.code', 'secondFactorNeeded');
         $this->assertStringContainsString('ask for a change to a class you teach', (string) $this->ask($event, $body, $lapsed)->json('error.message'));
         $key = new Caller(CredentialType::IntegrationKey, integrationKeyId: $this->unknownId());
@@ -70,12 +70,12 @@ final class EventChangeRequestPermissionsTest extends EventChangeRequestsTestCas
         $this->travelTo($this->meetings($over)[0]->ends_at->addMinute());
         [, $asOver] = $this->signedIn(person: $overTeacher);
         $this->callOperationFromRead('POST', '/api/v1/events/'.$over->public_id.'/submitAttendance', headers: $asOver)->assertStatus(200);
-        $this->answered($this->ask($over, $body, $asOver), 404, 'over, with attendance submitted');
+        $this->answered($this->ask($over, $body, $asOver), 403, 'over, with attendance submitted')->assertJsonPath('error.code', 'permissionMissing');
         $this->travelBack();
 
         [$canceled, $canceledTeacher] = $this->taughtClass();
         $this->assertInstanceOf(Event::class, $this->app->make(EventBook::class)->cancel($canceled, 'The room flooded.'));
-        $this->answered($this->ask($canceled, $body, $this->signedIn(person: $canceledTeacher)[1]), 404, 'a canceled class');
+        $this->answered($this->ask($canceled, $body, $this->signedIn(person: $canceledTeacher)[1]), 403, 'a canceled class')->assertJsonPath('error.code', 'permissionMissing');
         $this->assertSame($before, $this->stored(EventChangeRequest::class)->count());
     }
 
@@ -106,7 +106,7 @@ final class EventChangeRequestPermissionsTest extends EventChangeRequestsTestCas
         [, $asFirst] = $this->signedIn(person: $first);
         [, $asSecond] = $this->signedIn(person: $second);
         $firstId = (string) $this->ask($event, ['type' => 'cancel', 'reason' => 'I have to be away.'], $asFirst)->assertStatus(201)->json('id');
-        $this->answered($this->callOperationFromRead('DELETE', '/api/v1/eventChangeRequests/'.$firstId, headers: $asSecond), 404, 'another instructor withdrawing');
+        $this->answered($this->callOperationFromRead('DELETE', '/api/v1/eventChangeRequests/'.$firstId, headers: $asSecond), 403, 'another instructor withdrawing')->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperationFromRead('DELETE', '/api/v1/eventChangeRequests/'.$firstId, headers: $asFirst)->assertStatus(200)->assertJsonPath('state', 'withdrawn');
         $secondId = (string) $this->ask($event, $this->moveBody($event), $asSecond)->assertStatus(201)->json('id');
 
@@ -133,7 +133,7 @@ final class EventChangeRequestPermissionsTest extends EventChangeRequestsTestCas
         $this->ask($event, $this->moveBody($event), $this->signedIn(person: $second)[1])->assertStatus(201);
         $asked = $this->app->make(EventChangeRequests::class)->request($event, $first, new EventChangeRequestAsk(EventChangeRequestType::Cancel, 'I have to be away.'));
         $this->assertInstanceOf(Refusal::class, $asked, 'Who teaches is asked again once the class is locked.');
-        $this->assertSame('notFound', $asked->code->value);
+        $this->assertSame('permissionMissing', $asked->code->value);
     }
 
     public function test_deciding_is_for_a_person_so_a_key_that_manages_events_decides_nothing_and_a_decision_names_who_made_it(): void
@@ -162,8 +162,8 @@ final class EventChangeRequestPermissionsTest extends EventChangeRequestsTestCas
         $asker = $read($this->signedIn(person: $first)[1])->assertStatus(200)->assertJsonPath('id', $id)->assertJsonPath('requestedBy.id', $first->public_id)->assertJsonPath('move.meetings.0.endsAt', self::iso($this->meetings($event)[0]->ends_at->addDays(7)));
         $this->assertStringContainsString('no-store', (string) $asker->headers->get('Cache-Control'));
         $read($this->eventsAdmin())->assertStatus(200)->assertJsonPath('id', $id);
-        $this->answered($read($this->signedIn(person: $second)[1]), 404, 'another instructor of the class')->assertJsonPath('error.code', 'notFound');
-        $this->answered($read($this->signedIn(person: $this->member(null))[1]), 404, 'a member who does not teach it');
+        $this->answered($read($this->signedIn(person: $second)[1]), 403, 'another instructor of the class')->assertJsonPath('error.code', 'permissionMissing');
+        $this->answered($read($this->signedIn(person: $this->member(null))[1]), 403, 'a member who does not teach it')->assertJsonPath('error.code', 'permissionMissing');
         $this->answered($this->callOperation('GET', '/api/v1/eventChangeRequests/'.$this->unknownId()->value, headers: $this->eventsAdmin()), 404, 'an id that names nothing');
     }
 

@@ -223,8 +223,8 @@ final class ItemPurchaseFixesTest extends ItemPurchasesTestCase
         $token = $this->exchanged(rawurldecode(substr($stop, strpos($stop, 'secret=') + 7)));
 
         $this->callOperation('GET', '/api/v1/recurringItems/'.$first->public_id, headers: $token)->assertStatus(200);
-        $this->callOperation('GET', '/api/v1/recurringItems/'.$second->public_id, headers: $token)->assertStatus(404);
-        $this->callOperationFromRead('POST', '/api/v1/recurringItems/'.$second->public_id.'/end', headers: $token)->assertStatus(404);
+        $this->callOperation('GET', '/api/v1/recurringItems/'.$second->public_id, headers: $token)->assertStatus(403);
+        $this->callOperationFromRead('POST', '/api/v1/recurringItems/'.$second->public_id.'/end', headers: $token)->assertStatus(403);
         $this->assertNull($second->fresh()?->ending_asked_at, 'The donor\'s other donation runs on.');
     }
 

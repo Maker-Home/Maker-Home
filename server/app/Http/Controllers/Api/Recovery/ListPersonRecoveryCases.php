@@ -20,7 +20,8 @@ use App\Support\Refusal;
  * standings as the list across people is, and with no standing it holds every case; the portal's banner
  * reads it kept to the open ones, `retrying,waitingOnMember,withAdmins`. A member reads their own; who
  * else may is the permission function's (PRM-15). A caller who may not be given the person's name and
- * money is answered not found, exactly as for an id that names nobody (R129).
+ * money is refused naming the permission that shows what they may not see, exactly as for an id that names
+ * nobody (R129).
  */
 final readonly class ListPersonRecoveryCases
 {
@@ -40,12 +41,14 @@ final readonly class ListPersonRecoveryCases
      *
      * @param  ListPersonRecoveryCasesRequest  $request  The standings and the page.
      * @param  Person  $personId  The person the path named.
-     * @return Page<RecoveryCaseDetail>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<RecoveryCaseDetail>|Refusal A refusal with code `permissionMissing` for a person whose name and
+     *                                          money the caller may not be given, or `malformed` for a cursor this
+     *                                          list did not give.
      */
     public function __invoke(ListPersonRecoveryCasesRequest $request, Person $personId): Page|Refusal
     {
         $caller = Caller::of($request);
-        $shown = $this->sight->forPayersList($caller, $personId);
+        $shown = $this->sight->forPayersList($request, $personId);
         if ($shown instanceof Refusal) {
             return $shown;
         }

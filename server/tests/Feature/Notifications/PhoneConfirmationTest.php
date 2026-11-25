@@ -299,8 +299,8 @@ final class PhoneConfirmationTest extends PhoneConfirmationTestCase
         [$admin, $asAdmin] = $this->asker();
         $this->permissions->reach($admin->publicId(), $subject->public_id);
 
-        $missing = $this->callOperation('POST', "/api/v1/people/{$this->unknownId()->value}/phoneConfirmations", null, $asStranger)->assertStatus(404);
-        $notTheirs = $this->ask($subject, $asStranger)->assertStatus(404);
+        $missing = $this->callOperation('POST', "/api/v1/people/{$this->unknownId()->value}/phoneConfirmations", null, $asStranger)->assertStatus(403);
+        $notTheirs = $this->ask($subject, $asStranger)->assertStatus(403);
         $field = $this->ask($subject, $asAdmin, ['phone' => '+1 555 010 0000']);
 
         $this->assertSame($missing->json('error'), $notTheirs->json('error'), 'Another person\'s number is answered as no person.');

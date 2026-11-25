@@ -7,7 +7,7 @@ namespace Tests\Feature\Areas;
 /**
  * An area's steward, whose role is limited to one area (docs/design.md D126, D284, D285, ACC-29, PRM-5):
  * the holding reaches the area and everything inside it, two levels down among them; each list holds those
- * alone; a sibling, the area above and a record in no area are not found; the area above is still named as
+ * alone; a sibling, the area above and a record in no area are refused as an id of none is; the area above is still named as
  * the parent; making one elsewhere is refused as an unknown reference, and making one at the top or in no
  * area as a missing permission. The steward changes, marks and retires their own area, makes no area at the
  * top and never moves their own area, since every area they reach is inside it.
@@ -39,7 +39,7 @@ final class AreaStewardTest extends AreasTestCase
         $this->assertSame($building, $read->json('parent.id'), 'The area above is named, though the steward may not read it.');
     }
 
-    public function test_a_sibling_the_area_above_and_a_record_in_no_area_are_not_found_as_none_is(): void
+    public function test_a_sibling_the_area_above_and_a_record_in_no_area_are_refused_as_none_is(): void
     {
         $admin = $this->manager();
         [$building, $own] = $this->chain($admin['headers'], 2);
@@ -49,13 +49,13 @@ final class AreaStewardTest extends AreasTestCase
         $loneTool = $this->tool($admin['headers']);
         $siblingReader = $this->addReader($admin['headers']);
         $this->locate($admin['headers'], $siblingReader['id'], 'tool', $siblingTool)->assertStatus(200);
-        $nobody = $this->callOperation('GET', '/api/v1/tools/'.$this->ids->next()->value, headers: $steward['headers'])->assertStatus(404);
 
         foreach (['/api/v1/tools/'.$siblingTool, '/api/v1/tools/'.$loneTool, '/api/v1/areas/'.$sibling, '/api/v1/areas/'.$building, '/api/v1/hardware/'.$siblingReader['id']] as $path) {
-            $this->assertSame($nobody->json('error'), $this->callOperation('GET', $path, headers: $steward['headers'])->assertStatus(404)->json('error'), $path);
+            $nobody = $this->callOperation('GET', dirname($path).'/'.$this->ids->next()->value, headers: $steward['headers'])->assertStatus(403);
+            $this->assertSame($nobody->json('error'), $this->callOperation('GET', $path, headers: $steward['headers'])->assertStatus(403)->json('error'), $path);
         }
-        $this->callOperationFromRead('PATCH', '/api/v1/areas/'.$building, ['name' => 'Mine now'], $steward['headers'])->assertStatus(404);
-        $this->callOperationFromRead('POST', '/api/v1/tools/'.$siblingTool.'/takeOutOfService', ['reason' => 'Not mine'], $steward['headers'])->assertStatus(404);
+        $this->callOperationFromRead('PATCH', '/api/v1/areas/'.$building, ['name' => 'Mine now'], $steward['headers'])->assertStatus(403);
+        $this->callOperationFromRead('POST', '/api/v1/tools/'.$siblingTool.'/takeOutOfService', ['reason' => 'Not mine'], $steward['headers'])->assertStatus(403);
     }
 
     public function test_the_steward_keeps_their_own_area_and_makes_only_inside_it(): void
@@ -115,6 +115,6 @@ final class AreaStewardTest extends AreasTestCase
         $this->callOperationFromRead('DELETE', '/api/v1/hardware/'.$theirs.'/location', headers: $steward['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('GET', '/api/v1/hardware/'.$theirs, headers: $steward['headers'])->assertStatus(200)->assertJsonPath('location.id', $inside);
         $this->callOperationFromRead('DELETE', '/api/v1/hardware/'.$theirs.'/location', headers: $admin['headers'])->assertStatus(200)->assertJsonPath('area', null);
-        $this->callOperation('GET', '/api/v1/hardware/'.$theirs, headers: $steward['headers'])->assertStatus(404);
+        $this->callOperation('GET', '/api/v1/hardware/'.$theirs, headers: $steward['headers'])->assertStatus(403);
     }
 }

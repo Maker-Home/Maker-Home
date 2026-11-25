@@ -140,9 +140,9 @@ final class AgeLinesTest extends AreasTestCase
         foreach (['areas/'.$own, 'areas/'.$inside, 'tools/'.$tool] as $path) {
             $this->setLines($steward['headers'], $path, $lines)->assertStatus(200)->assertJsonPath('ageLines.0.line', 'notAtAll');
         }
-        $nobody = $this->setLines($steward['headers'], 'areas/'.$this->ids->next()->value, $lines)->assertStatus(404)->json('error');
         foreach (['areas/'.$sibling, 'areas/'.$building, 'tools/'.$siblingTool] as $path) {
-            $this->assertSame($nobody, $this->setLines($steward['headers'], $path, $lines)->assertStatus(404)->json('error'), $path.' is answered as none.');
+            $nobody = $this->setLines($steward['headers'], dirname($path).'/'.$this->ids->next()->value, $lines)->assertStatus(403)->json('error');
+            $this->assertSame($nobody, $this->setLines($steward['headers'], $path, $lines)->assertStatus(403)->json('error'), $path.' is answered as none.');
         }
         $this->assertSame([], $this->ownAges(AreaAgeLine::class, 'area_id', $sibling));
         $this->assertSame([], $this->ownAges(ToolAgeLine::class, 'tool_id', $siblingTool));

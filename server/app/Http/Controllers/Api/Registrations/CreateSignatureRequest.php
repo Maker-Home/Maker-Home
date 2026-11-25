@@ -5,13 +5,16 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\Registrations;
 
 use App\Contracts\RateLimits\TargetLimit;
+use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
+use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Registrations\SignatureRequestDelivery;
 use App\Http\Requests\Registrations\CreateSignatureRequestRequest;
 use App\Http\Resources\Registrations\SignatureRequest as SignatureRequestAnswer;
 use App\Models\Registrations\EventCheckIn;
 use App\Services\IntegrationKeys\ActedByCaller;
 use App\Services\IntegrationKeys\KeyColumns;
+use App\Services\Permissions\RecordPermissions;
 use App\Services\Registrations\SignatureRequestAnswers;
 use App\Services\Registrations\SignatureRequestEmails;
 use App\Services\Registrations\SignatureRequests;
@@ -61,7 +64,10 @@ final readonly class CreateSignatureRequest
      *
      * @param  CreateSignatureRequestRequest  $request  How it reaches the person, and an address typed for the link.
      * @param  EventCheckIn  $eventCheckInId  The check-in the path names, which waits to sign.
-     * @return SignatureRequestAnswer|Refusal|RefusalResponse A refusal: `malformed` for an address sent with
+     * @return SignatureRequestAnswer|Refusal|RefusalResponse A refusal: `permissionMissing` for a maker who
+     *                                                        no longer may make one at the class, as the
+     *                                                        permission step answers one; `notFound` for a
+     *                                                        check-in gone; `malformed` for an address sent with
      *                                                        a code; `notWaiting` for a person checked in,
      *                                                        or one current in everything the class asks;
      *                                                        `unknownReference` naming `documentId` for a
@@ -93,6 +99,10 @@ final readonly class CreateSignatureRequest
                 return StandardRefusals::malformed(['email' => 'An address is sent only with the email way.'], 'A code takes no address.');
             }
             $made = $this->requests->makeCode($eventCheckInId, $by, $request->documentId());
+            if ($made instanceof Refusal && $made->code === RefusalCode::PermissionMissing && $made->permission === Permission::EventsCheckInSignatureRequestCreate) {
+                // A maker who no longer may since the permission step: refused at the records, and counted as that step counts it.
+                return RecordPermissions::notPermitted($request, Permission::EventsCheckInSignatureRequestCreate);
+            }
 
             return $made instanceof Refusal ? $made : $this->answers->one($made->request, $made->secret);
         }
@@ -108,6 +118,10 @@ final readonly class CreateSignatureRequest
             }
         }
         $sent = $this->emails->send($eventCheckInId, $by, $email, $request->documentId());
+        if ($sent instanceof Refusal && $sent->code === RefusalCode::PermissionMissing && $sent->permission === Permission::EventsCheckInSignatureRequestCreate) {
+            // A maker who no longer may since the permission step: refused at the records, and counted as that step counts it.
+            return RecordPermissions::notPermitted($request, Permission::EventsCheckInSignatureRequestCreate);
+        }
 
         return $sent instanceof Refusal || $sent instanceof RefusalResponse ? $sent : $this->answers->one($sent);
     }

@@ -33,4 +33,13 @@ final readonly class ItemPicturePathResolver implements PathRecordResolver
 
         return $item instanceof Item ? $this->pictures->find($item, $value) : null;
     }
+
+    /**
+     * The record it is a part of: it narrows to the `itemId` before it, and answers another's as none.
+     */
+    #[\Override]
+    public function partOf(): string
+    {
+        return 'itemId';
+    }
 }

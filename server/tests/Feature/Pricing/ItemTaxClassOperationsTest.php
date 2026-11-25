@@ -110,17 +110,17 @@ final class ItemTaxClassOperationsTest extends ItemsTestCase
         $this->assertSame($entries, $this->auditEntries(), 'A setting that changes nothing writes nothing.');
     }
 
-    public function test_a_caller_who_holds_only_the_tax_table_is_answered_not_found_for_an_item_their_read_refuses(): void
+    public function test_a_caller_who_holds_only_the_tax_table_is_refused_an_item_their_read_refuses(): void
     {
         $item = $this->items->item();
         $this->assertInstanceOf(Item::class, $this->app->make(Items::class)->change($item, new ItemChange(offered: false)));
         $class = $this->pricing->taxClass(taxed: false);
         // A role gives every permission of its area up to its level, so a caller given the tax table alone is a key.
         $as = KeysAlone::headers(KeysAlone::make($this->app, $this->people, [Permission::MoneyTaxClassEdit]));
-        $this->callOperation('GET', '/api/v1/items/'.$item->public_id, null, $as)->assertStatus(404);
+        $this->callOperation('GET', '/api/v1/items/'.$item->public_id, null, $as)->assertStatus(403)->assertJsonPath('error.permission', 'members.item.edit');
         $entries = $this->auditEntries();
 
-        $this->callOperation('PUT', "/api/v1/items/{$item->public_id}/taxClass", ['taxClassKey' => $class->key], $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->callOperation('PUT', "/api/v1/items/{$item->public_id}/taxClass", ['taxClassKey' => $class->key], $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'members.item.edit');
 
         $this->assertNull($this->stored(Item::class)->whereKey($item->id)->value('tax_class_key'));
         $this->assertSame($entries, $this->auditEntries());

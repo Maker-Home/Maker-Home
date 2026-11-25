@@ -76,7 +76,7 @@ final class ReadSignInSecurityTest extends FrontendSecurityTestCase
         $this->assertTrue($until->isFuture());
     }
 
-    public function test_another_persons_security_is_answered_as_not_found_whatever_the_relationship(): void
+    public function test_another_persons_security_is_refused_whatever_the_relationship(): void
     {
         ['payer' => $payer, 'adult' => $adult, 'minor' => $minor] = $this->people->household();
         $stranger = $this->people->withSignIn();
@@ -91,7 +91,7 @@ final class ReadSignInSecurityTest extends FrontendSecurityTestCase
         foreach ($cases as $relationship => [$browser, $subject]) {
             $response = $this->callOperation('GET', $this->pathOf($subject, 'signInSecurity'), headers: $browser['headers']);
 
-            $this->assertNotFound($response);
+            $this->assertRefused($response);
             $this->assertStringNotContainsString('signin-', (string) $response->getContent(), $relationship);
         }
     }

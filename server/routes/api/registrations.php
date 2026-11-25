@@ -177,11 +177,11 @@ Route::post('/eventRegistrations/{eventRegistrationId}/confirmAddress', [Confirm
 // typed is counted by the operation under the count every message to a typed address shares (SEC-14),
 // since a signed-in caller types none.
 Route::post('/events/{eventId}/purchases', [StartEventPurchase::class, '__invoke'])->middleware([
-    CheckPermission::public(), AlsoAsks::using('events.eventRegistration.mine.create'),
+    CheckPermission::public(), AlsoAsks::using('events.event.view', 'events.eventRegistration.mine.create'),
     RateLimit::using(RateLimitClass::PublicWriting),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),
-    DeclareRefusals::using(RefusalCode::NotFound, RefusalCode::UnknownReference, RefusalCode::OverLimit, RefusalCode::RegistrationNotHere, RefusalCode::EventCanceled, RefusalCode::EventEnded, RefusalCode::RegistrationClosed, RefusalCode::RegistrationBlocked, RefusalCode::EmailRefused, RefusalCode::AudienceExcludes, RefusalCode::AgeLineExcludes, RefusalCode::GuardianNeeded, RefusalCode::CertificationRequired, RefusalCode::GuestsNotAllowed, RefusalCode::AlreadyRegistered, RefusalCode::EventFull, RefusalCode::PaymentUnderWay, RefusalCode::PriceUnavailable, RefusalCode::CurrencyRefused, RefusalCode::WalkInCodeRefused),
+    DeclareRefusals::using(RefusalCode::NotFound, RefusalCode::PermissionMissing, RefusalCode::UnknownReference, RefusalCode::OverLimit, RefusalCode::RegistrationNotHere, RefusalCode::EventCanceled, RefusalCode::EventEnded, RefusalCode::RegistrationClosed, RefusalCode::RegistrationBlocked, RefusalCode::EmailRefused, RefusalCode::AudienceExcludes, RefusalCode::AgeLineExcludes, RefusalCode::GuardianNeeded, RefusalCode::CertificationRequired, RefusalCode::GuestsNotAllowed, RefusalCode::AlreadyRegistered, RefusalCode::EventFull, RefusalCode::PaymentUnderWay, RefusalCode::PriceUnavailable, RefusalCode::CurrencyRefused, RefusalCode::WalkInCodeRefused),
     KeepIdempotency::class,
     AnswerStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
@@ -205,11 +205,11 @@ Route::delete('/events/{eventId}/purchases/{purchaseId}', [CancelEventPurchase::
 // Public: a person signed in, or a caller nobody signed in who sends an address, joins a full event's
 // waitlist. The email typed is counted by the operation, as for buying seats (SEC-14).
 Route::post('/events/{eventId}/waitlistEntries', [JoinEventWaitlist::class, '__invoke'])->middleware([
-    CheckPermission::public(),
+    CheckPermission::public(), AlsoAsks::using('events.event.view'),
     RateLimit::using(RateLimitClass::PublicWriting),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),
-    DeclareRefusals::using(RefusalCode::NotFound, RefusalCode::OverLimit, RefusalCode::RegistrationNotHere, RefusalCode::EventCanceled, RefusalCode::EventEnded, RefusalCode::RegistrationClosed, RefusalCode::RegistrationBlocked, RefusalCode::EmailRefused, RefusalCode::AudienceExcludes, RefusalCode::CertificationRequired, RefusalCode::AlreadyRegistered, RefusalCode::EventNotFull),
+    DeclareRefusals::using(RefusalCode::NotFound, RefusalCode::PermissionMissing, RefusalCode::OverLimit, RefusalCode::RegistrationNotHere, RefusalCode::EventCanceled, RefusalCode::EventEnded, RefusalCode::RegistrationClosed, RefusalCode::RegistrationBlocked, RefusalCode::EmailRefused, RefusalCode::AudienceExcludes, RefusalCode::CertificationRequired, RefusalCode::AlreadyRegistered, RefusalCode::EventNotFull),
     KeepIdempotency::class,
     AnswerStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
@@ -438,14 +438,14 @@ Route::post('/hardware/current/signatureRequests', [CreateHardwareSignatureReque
 // The check-in tablets a class's page points (HW-11): asked of the class, by whoever checks people in to it,
 // and the tablet in the path is resolved under the class, so seeing hardware is not asked.
 Route::get('/events/{eventId}/checkInTablets', [ListEventCheckInTablets::class, '__invoke'])->middleware([
-    CheckPermission::byPath(alsoFor: [Relationship::Instructor], notFoundTo: [Relationship::Instructor]), AlsoAsks::using('events.checkInTablet.mine.view'),
+    CheckPermission::byPath(alsoFor: [Relationship::Instructor]), AlsoAsks::using('events.checkInTablet.mine.view'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything, TokenScope::EventsRead),
 ]);
 // Pointing a tablet already pointed here changes nothing, so a repeat is answered as it stands.
 Route::post('/events/{eventId}/checkInTablets', [PointCheckInTablet::class, '__invoke'])->middleware([
-    CheckPermission::byPath(alsoFor: [Relationship::Instructor], notFoundTo: [Relationship::Instructor]),
+    CheckPermission::byPath(alsoFor: [Relationship::Instructor]),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything, TokenScope::EventsChange),
@@ -455,7 +455,7 @@ Route::post('/events/{eventId}/checkInTablets', [PointCheckInTablet::class, '__i
 ]);
 // A tablet that does not reach this class is answered the same, and nothing is written.
 Route::delete('/events/{eventId}/checkInTablets/{hardwareId}', [ReleaseCheckInTablet::class, '__invoke'])->middleware([
-    CheckPermission::byPath(alsoFor: [Relationship::Instructor], notFoundTo: [Relationship::Instructor]),
+    CheckPermission::byPath(alsoFor: [Relationship::Instructor]),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything, TokenScope::EventsChange),

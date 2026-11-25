@@ -15,7 +15,7 @@ use Tests\ApiTestCase;
  * A person's values of the fields the organization defines, set by their operation and read as fields of
  * the person's own record (docs/design.md MEM-13, PRM-15, SEC-10, D187, R585): each caller reads only the
  * values of the classes they see of the person and sets only those, all of a call or none; another
- * person's id is not found; a retired field gives and takes nothing; a person under 18 on a household's
+ * person's id is refused; a retired field gives and takes nothing; a person under 18 on a household's
  * account reads none of another's; and a row of the list of people carries none of them.
  */
 final class PersonProfileFieldsTest extends PersonProfileTestCase
@@ -61,15 +61,15 @@ final class PersonProfileFieldsTest extends PersonProfileTestCase
         $this->assertSame(0, $this->stored(ProfileFieldValue::class)->where('person_id', $person->id)->count());
     }
 
-    public function test_another_persons_values_are_not_found_and_nothing_is_set_on_them(): void
+    public function test_another_persons_values_are_refused_and_nothing_is_set_on_them(): void
     {
         [, $as] = $this->signedIn();
         $other = $this->people->person();
         $skills = $this->field();
         $this->setValue($other, $skills, 'Their own words');
 
-        $this->callOperation('GET', '/api/v1/people/'.$other->public_id, headers: $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        $this->callOperation('PUT', $this->personPath($other, 'profileFields'), ['values' => [['fieldKey' => $skills->key, 'value' => 'Changed']]], $this->withTagOf('/api/v1/people/'.$other->public_id, $as))->assertStatus(404);
+        $this->callOperation('GET', '/api/v1/people/'.$other->public_id, headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperation('PUT', $this->personPath($other, 'profileFields'), ['values' => [['fieldKey' => $skills->key, 'value' => 'Changed']]], $this->withTagOf('/api/v1/people/'.$other->public_id, $as))->assertStatus(403);
 
         $this->assertSame('Their own words', $this->stored(ProfileFieldValue::class)->where('person_id', $other->id)->value('value'));
     }
@@ -103,7 +103,7 @@ final class PersonProfileFieldsTest extends PersonProfileTestCase
 
         $this->assertSame(['nameFields'], array_values(array_intersect(array_keys((array) $read->json()), ['nameFields', 'profileFields', 'adminFields'])));
         $read->assertJsonPath('nameFields.0.value', 'she');
-        $this->callOperation('GET', '/api/v1/people/'.$payer->public_id, headers: $asMinor)->assertStatus(404);
+        $this->callOperation('GET', '/api/v1/people/'.$payer->public_id, headers: $asMinor)->assertStatus(403);
     }
 
     public function test_a_roles_read_of_another_persons_values_is_one_sensitive_read_and_a_persons_read_of_their_own_is_none(): void
@@ -127,7 +127,7 @@ final class PersonProfileFieldsTest extends PersonProfileTestCase
 
         $this->callOperation('PUT', $this->personPath($person, 'profileFields'), ['values' => [['fieldKey' => $skills->key, 'value' => 'Lathe']]], $this->withTagOf('/api/v1/people/'.$person->public_id, $as))->assertStatus(200);
         $this->callOperation('GET', '/api/v1/people/'.$person->public_id, headers: $as)->assertStatus(200)->assertJsonPath('profileFields.0.value', 'Lathe');
-        $this->callOperation('GET', '/api/v1/people/'.$this->people->person()->public_id, headers: $as)->assertStatus(404);
+        $this->callOperation('GET', '/api/v1/people/'.$this->people->person()->public_id, headers: $as)->assertStatus(403);
     }
 
     public function test_the_read_of_a_persons_values_alone_is_gone_and_a_row_of_the_list_of_people_carries_none(): void

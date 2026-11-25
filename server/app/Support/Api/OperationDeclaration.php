@@ -39,7 +39,7 @@ final readonly class OperationDeclaration
      * @param  bool  $ownRecordsOnly  Whether it acts only on the caller's own records, so a path that names
      *                                no record is not asked about every record.
      * @param  bool  $namesPathPerson  Whether its answer is about the person its path names, so a caller
-     *                                 who may not see that person's name is answered not found (R129).
+     *                                 who may not see that person's name is refused at the records (R129).
      * @param  list<VisibilityClass>  $pathPersonClasses  What a caller must see of that person to be
      *                                                    answered at all; none where it names no person.
      * @param  bool  $firstParty  Whether only a first-party frontend's marked key may call it, so it is

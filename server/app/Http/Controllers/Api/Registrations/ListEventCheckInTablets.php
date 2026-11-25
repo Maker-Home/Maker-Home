@@ -41,7 +41,7 @@ final readonly class ListEventCheckInTablets
      *
      * @param  Request  $request  The request, which names the caller.
      * @param  Event  $eventId  The class the path names.
-     * @return CheckInTabletList|Refusal A refusal with code `notFound` for a caller who does not reach the class's hardware.
+     * @return CheckInTabletList|Refusal A refusal with code `permissionMissing` for a caller who does not reach the class's hardware.
      */
     public function __invoke(Request $request, Event $eventId): CheckInTabletList|Refusal
     {

@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Pricing;
 
+use App\Enums\Catalogue\Permission;
 use App\Http\Requests\Pricing\SetItemTaxClassRequest;
 use App\Http\Resources\Items\Item as ItemAnswer;
 use App\Models\Items\Item;
 use App\Services\Items\ItemAnswers;
 use App\Services\Items\ItemRecordAnswer;
 use App\Services\Items\Items;
+use App\Services\Permissions\RecordPermissions;
 use App\Support\Api\Caller;
 use App\Support\Api\ResolvedPath;
 use App\Support\Api\StandardRefusals;
@@ -27,8 +29,9 @@ use App\Support\Refusal;
  * and never by the operations that make or change an item. It is made from the item as the caller read it
  * (API-26), with the tag of that read, which covers the class for a caller it is shown to
  * ({@see ItemRecordAnswer}), and answers the item as reading it now gives it to the caller, with its new tag, so
- * a client saves again without reading. A keeper of the tax table the item's read does not give it to is refused
- * as for an item that does not exist (SEC-10), since a write takes only what its caller is given.
+ * a client saves again without reading. An item not offered, to a keeper of the tax table who may not manage
+ * every item, is refused for that permission before anything is looked for (SEC-10), since a write takes only
+ * what its caller is given.
  */
 final readonly class SetItemTaxClass
 {
@@ -48,14 +51,19 @@ final readonly class SetItemTaxClass
      *
      * @param  SetItemTaxClassRequest  $request  The class's key, or null, and the advice.
      * @param  Item  $itemId  The item the path names.
-     * @return ItemAnswer|Refusal The item as reading it gives it to the caller now. A refusal: `notFound` for an
-     *                            item the caller does not read; `unknownReference` naming `taxClassKey` for a key
+     * @return ItemAnswer|Refusal The item as reading it gives it to the caller now. A refusal:
+     *                            `permissionMissing` naming `members.item.edit` for an item not offered to a
+     *                            caller who may not manage every item; `notFound` for one gone, or no longer
+     *                            offered to such a caller, by the time it is locked; `unknownReference` naming `taxClassKey` for a key
      *                            no class has; `malformed` naming `advisedBy` for a taxed class with nobody's
      *                            advice.
      */
     public function __invoke(SetItemTaxClassRequest $request, Item $itemId): ItemAnswer|Refusal
     {
         $caller = Caller::of($request);
+        if (! $itemId->offered && ! $this->answers->wholeFor($caller)) {
+            return RecordPermissions::notPermitted($request, Permission::MembersItemEdit);
+        }
         if ($this->reads->lockAndAnswer(ResolvedPath::of($request), $caller) === null) {
             return StandardRefusals::notFound();
         }

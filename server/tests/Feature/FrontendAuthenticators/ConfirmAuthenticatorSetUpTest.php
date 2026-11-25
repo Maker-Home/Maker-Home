@@ -187,16 +187,17 @@ final class ConfirmAuthenticatorSetUpTest extends FrontendAuthenticatorsTestCase
         $this->assertSame(['Tablet'], array_map(static fn (Authenticator $app): string => $app->name, $this->factors->authenticatorsOf($person)));
     }
 
-    public function test_another_persons_id_is_not_found_and_their_set_up_is_left_waiting(): void
+    public function test_another_persons_id_is_refused_as_an_id_of_nobody_and_their_set_up_is_left_waiting(): void
     {
         $theirs = $this->signedIn(secondFactor: false);
         $mine = $this->signedIn(secondFactor: false);
         $begun = $this->as('POST', $this->of($theirs['person'], 'authenticatorSetUps'), $theirs);
         $body = ['setUpId' => $begun->json('setUpId'), 'name' => 'Phone', 'code' => $this->codeFor((string) $begun->json('secret'))];
 
-        $this->as('POST', $this->of($theirs['person'], 'authenticatorSetUps'), $mine)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        $this->as('POST', $this->of($theirs['person'], 'authenticators'), $mine, $body)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        $this->as('POST', '/people/'.$this->ids->next()->value.'/authenticators', $mine, $body)->assertStatus(404);
+        $this->as('POST', $this->of($theirs['person'], 'authenticatorSetUps'), $mine)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $refused = $this->as('POST', $this->of($theirs['person'], 'authenticators'), $mine, $body)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $nobody = $this->as('POST', '/people/'.$this->ids->next()->value.'/authenticators', $mine, $body)->assertStatus(403);
+        $this->assertSame($nobody->getContent(), $refused->getContent());
 
         $this->assertSame([], $this->factors->authenticatorsOf($theirs['person']));
         $this->assertSame([], $this->factors->authenticatorsOf($mine['person']));

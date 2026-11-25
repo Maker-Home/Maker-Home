@@ -7,11 +7,13 @@ namespace App\Http\Controllers\Api\EventChangeRequests;
 use App\Contracts\People\PersonRecords;
 use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\RefusalCode;
 use App\Http\Requests\EventChangeRequests\RequestEventChangeRequest;
 use App\Http\Resources\EventChangeRequests\EventChangeRequest;
 use App\Models\Events\Event;
 use App\Services\EventChangeRequests\EventChangeRequestAnswers;
 use App\Services\EventChangeRequests\EventChangeRequests;
+use App\Services\Permissions\RecordPermissions;
 use App\Support\Api\Caller;
 use App\Support\Api\RefusalResponse;
 use App\Support\Api\StandardRefusals;
@@ -43,7 +45,8 @@ final readonly class RequestEventChange
      *
      * @param  RequestEventChangeRequest  $request  What is asked, and why.
      * @param  Event  $eventId  The class the path names.
-     * @return EventChangeRequest|Refusal|RefusalResponse A refusal: `changeRequestPending`, carrying the request waiting;
+     * @return EventChangeRequest|Refusal|RefusalResponse A refusal: `permissionMissing` for a person taken off
+     *                                                    the class meanwhile; `changeRequestPending`, carrying the request waiting;
      *                                                    `eventCanceled`; `eventEnded`; `malformed` for a move that
      *                                                    changes nothing, meetings at fault or a reason left out where
      *                                                    one is needed; `unknownReference` for an area or a meeting not on
@@ -61,6 +64,10 @@ final readonly class RequestEventChange
             return StandardRefusals::notFound();
         }
         $made = $this->requests->request($eventId, $by, $request->ask(), fn (): bool => $this->permissions->holdsForEveryRecord($caller, Permission::EventsEventView) === true);
+        if ($made instanceof Refusal && $made->code === RefusalCode::PermissionMissing && $made->permission === Permission::EventsEventChangeRequestMineCreate) {
+            // A person taken off the class since the permission step: refused at the records, and counted as that step counts it.
+            return RecordPermissions::notPermitted($request, Permission::EventsEventChangeRequestMineCreate);
+        }
 
         return $made instanceof Refusal || $made instanceof RefusalResponse ? $made : $this->answers->of([$made])[0];
     }

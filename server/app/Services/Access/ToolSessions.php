@@ -15,7 +15,6 @@ use App\Support\Access\ToolSessionState;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
-use App\Support\Api\StandardRefusals;
 use App\Support\People\PersonMerge;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
@@ -267,24 +266,24 @@ final readonly class ToolSessions
      * moment the reader gives, brought between its start and the earlier of now and its limit, so a
      * reader's clock neither lengthens it nor ends it before it began, for the reason given, heard now.
      * Where an end was heard already, nothing changes, so a repeat is answered as the first. It runs in a
-     * transaction of its own, under the tool's row and then the session's. The caller has its actor set.
+     * transaction of its own, under the tool's row and then the session's. The caller has its actor set,
+     * and is the key that opened the session, which the operation asks before anything else.
      *
      * @param  ToolSession  $session  The session the path named.
-     * @param  ?int  $keyId  The row key of the key that calls; null for a caller that is no key, who opened none.
+     * @param  int  $keyId  The row key of the key that calls, the one that opened it.
      * @param  ToolSessionEndReason  $reason  Why it ended, one a reader reports.
      * @param  ?\DateTimeImmutable  $endedAt  When it ended, as the reader says; null for now.
-     * @return true|Refusal True once it is ended, or a refusal with code `notFound` for a session another
-     *                      key opened, or a caller that is no key, answered as one that does not exist.
      *
      * @throws \InvalidArgumentException For a scan off, which a reader does not report.
+     * @throws \LogicException For a key that did not open the session, which the operation refuses first.
      */
-    public function end(ToolSession $session, ?int $keyId, ToolSessionEndReason $reason, ?\DateTimeImmutable $endedAt): true|Refusal
+    public function end(ToolSession $session, int $keyId, ToolSessionEndReason $reason, ?\DateTimeImmutable $endedAt): true
     {
         if (! in_array($reason, ToolSessionEndReason::reported(), true)) {
             throw new \InvalidArgumentException('Only the access check ends a session by a scan off.');
         }
-        if ($keyId === null || $session->integration_key_id !== $keyId) {
-            return StandardRefusals::notFound();
+        if ($session->integration_key_id !== $keyId) {
+            throw new \LogicException('Only the key that opened a session ends it: the operation refuses any other caller first.');
         }
 
         return $this->connections->connection()->transaction(function () use ($session, $reason, $endedAt): true {

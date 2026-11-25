@@ -172,14 +172,14 @@ final class ChangeWebhookSubscriptionTest extends HooksTestCase
         $this->assertSame($this->listener, DB::table('webhook_subscriptions')->where('public_id', $id)->value('address'), 'Personal data still goes where it went.');
     }
 
-    public function test_a_subscription_the_caller_does_not_reach_is_not_found(): void
+    public function test_a_subscription_the_caller_does_not_reach_is_refused_as_none(): void
     {
         [$otherId, $other] = $this->person([Permission::SystemWebhookSubscriptionCreate, Permission::SystemWebhookSubscriptionDelete, Permission::SystemWebhookSubscriptionEdit]);
         [$id] = $this->subscribe($otherId, $other, [HookName::RoleGranted]);
         [, $as] = $this->person([Permission::SystemWebhookSubscriptionCreate, Permission::SystemWebhookSubscriptionDelete, Permission::SystemWebhookSubscriptionEdit]);
 
-        $notTheirs = $this->callOperationFromRead('PATCH', '/api/v1/webhookSubscriptions/'.$id, ['hooks' => ['role.ended']], $as)->assertStatus(404);
-        $missing = $this->callOperationFromRead('PATCH', '/api/v1/webhookSubscriptions/'.$this->ids->next()->value, ['hooks' => ['role.ended']], $as)->assertStatus(404);
+        $notTheirs = $this->callOperationFromRead('PATCH', '/api/v1/webhookSubscriptions/'.$id, ['hooks' => ['role.ended']], $as)->assertStatus(403);
+        $missing = $this->callOperationFromRead('PATCH', '/api/v1/webhookSubscriptions/'.$this->ids->next()->value, ['hooks' => ['role.ended']], $as)->assertStatus(403);
         $this->assertSame($missing->getContent(), $notTheirs->getContent());
         $this->assertSame(['role.granted'], json_decode((string) DB::table('webhook_subscriptions')->where('public_id', $id)->value('hooks'), true));
     }

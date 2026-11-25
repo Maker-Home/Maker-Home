@@ -64,7 +64,7 @@ final class InstructorPersonRequirementsTest extends StudentsTestCase
             $this->assertSame([$person->public_id, $orientation->public_id], [$read->json('person.id'), $read->json('items.0.from.id')], $who);
         }
         $this->read($as, $waiting, $elsewhere)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
-        $this->read($as, $completed, $orientation)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->read($as, $completed, $orientation)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
     }
 
     public function test_an_instructor_who_checks_ids_and_may_not_grant_reads_only_what_their_course_grants_and_is_shown_only_the_step_they_act_on(): void
@@ -88,12 +88,12 @@ final class InstructorPersonRequirementsTest extends StudentsTestCase
         $this->assertSame([$orientation->public_id], array_column((array) $tool->json('certifications'), 'id'));
         $this->assertSame([['identityCheck', false], ['agreement', null], ['credential', null]], array_map(static fn (array $item): array => [$item['type'], $item['met']], (array) $tool->json('items')), 'Met only where they act on the step.');
         $this->assertSame([[$orientation->public_id]], array_values(array_unique(array_map(static fn (array $item): array => array_column($item['certifications'], 'id'), (array) $tool->json('items')), SORT_REGULAR)));
-        $named = $this->read($as, $waiting, $orientation)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'certifications.certificationHolding.create');
+        $named = $this->read($as, $waiting, $orientation)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'members.person.view');
         $this->assertSame($named->json('error'), $this->read($as, $waiting, $this->certificationOf($elsewhere))->json('error'), 'Naming a certification is the grant\'s read, which tells nothing of the one named.');
         $other = $this->tool($as, $waiting, $elsewhere)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
         $this->assertSame(['courseId'], array_keys((array) $other->json('error.fields')));
-        $this->tool($as, $completed, $course)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        $this->tool($this->live($this->member(null)), $waiting, $course)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->tool($as, $completed, $course)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->tool($this->live($this->member(null)), $waiting, $course)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
     }
 
     public function test_an_instructor_with_no_course_named_reads_what_entering_requires_shown_only_their_step(): void

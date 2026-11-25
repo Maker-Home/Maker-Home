@@ -30,7 +30,7 @@ use Database\Fixtures\EventFixture;
  * instructor; a person who is no instructor, an instructor of another course, a personal token and a key
  * are refused, and so is an offer for what needs no teacher, a second offer and one after the need ended.
  * The instructor lists their own and an admin every one; the instructor withdraws theirs and an admin
- * declines one with a reason. Another person's id, and another person's offer, are answered as one that
+ * declines one with a reason. Another person's id, and another person's offer, are refused as one that
  * names nothing. Nothing an offer answers names a person who asked for the course.
  */
 final class TeachingOfferOperationsTest extends TeachingOffersTestCase
@@ -56,7 +56,7 @@ final class TeachingOfferOperationsTest extends TeachingOffersTestCase
         $this->assertSame(1, $this->demandOf($course)['openOfferCount']);
     }
 
-    public function test_another_persons_id_is_answered_as_one_that_names_nobody(): void
+    public function test_another_persons_id_is_refused_as_one_that_names_nobody(): void
     {
         $course = $this->neededCourse();
         [, $as] = $this->teacherOf($course);
@@ -65,10 +65,10 @@ final class TeachingOfferOperationsTest extends TeachingOffersTestCase
         $theirs = $this->offer($other, ['courseId' => $course->public_id, 'starts' => $this->starts()], $as);
         $unknown = $this->callOperation('POST', '/api/v1/people/'.$this->unknownId()->value.'/teachingOffers', ['courseId' => $course->public_id, 'starts' => $this->starts()], [...$as, 'Idempotency-Key' => 'offer-unknown']);
 
-        $theirs->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $theirs->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->assertSame($unknown->json('error'), $theirs->json('error'));
         $this->assertSame(0, $this->stored(TeachingOffer::class)->where('person_id', $other->id)->count());
-        $this->callOperation('GET', '/api/v1/people/'.$other->public_id.'/teachingOffers', headers: $as)->assertStatus(404);
+        $this->callOperation('GET', '/api/v1/people/'.$other->public_id.'/teachingOffers', headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
     }
 
     public function test_a_field_not_declared_both_a_course_and_a_class_a_course_without_starts_and_a_start_past_are_refused(): void
@@ -164,7 +164,7 @@ final class TeachingOfferOperationsTest extends TeachingOffersTestCase
         [, $asAdmin] = $this->eventsAdmin();
 
         $this->callOperationFromRead('DELETE', '/api/v1/teachingOffers/'.$mine.'?reason=No', headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
-        $this->withdraw($theirs, $as)->assertStatus(404);
+        $this->withdraw($theirs, $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->withdraw($mine, $as)->assertStatus(200)->assertJsonPath('status', 'withdrawn');
         $this->decline($theirs, [], $asAdmin)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
         $this->decline($theirs, ['reason' => 'Another instructor is teaching it.'], $asAdmin)->assertStatus(200)->assertJsonPath('status', 'declined');
@@ -268,8 +268,8 @@ final class TeachingOfferOperationsTest extends TeachingOffersTestCase
         [, $asAdmin] = $this->eventsAdmin();
         [, $asGlobal] = $this->signedIn([Permission::SystemGlobalAdmin]);
 
-        $this->offer($teacher, ['courseId' => $course->public_id, 'starts' => $this->starts()], $asAdmin)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        $this->offer($teacher, ['courseId' => $course->public_id, 'starts' => $this->starts()], $asGlobal)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->offer($teacher, ['courseId' => $course->public_id, 'starts' => $this->starts()], $asAdmin)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->offer($teacher, ['courseId' => $course->public_id, 'starts' => $this->starts()], $asGlobal)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->revokeInstructor($course->id, $teacher->id);
         $this->offer($teacher, ['courseId' => $course->public_id, 'starts' => $this->starts()], $as)->assertStatus(422)->assertJsonPath('error.code', 'notCourseInstructor');
 

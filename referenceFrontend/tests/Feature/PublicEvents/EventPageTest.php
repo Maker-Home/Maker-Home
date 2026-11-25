@@ -376,18 +376,43 @@ final class EventPageTest extends PortalTestCase
         }
     }
 
-    public function test_a_draft_a_private_event_and_an_unknown_id_are_the_not_found_page_alike(): void
+    public function test_a_visitor_at_a_draft_or_private_event_is_refused_and_offered_sign_in(): void
     {
-        foreach (['draftEvent', 'privateEvent', 'nobodysEvent'] as $word) {
+        foreach (['draftEvent', 'privateEvent'] as $word) {
             $this->eventId = A::id($word);
-            $this->api->answer('GET', '/api/v1/events/'.$this->eventId, 404, A::refusal('notFound', 'There is no such event.'));
+            $this->api->answer('GET', '/api/v1/events/'.$this->eventId, 403, A::refusal('permissionMissing', 'You can\'t do that, or it doesn\'t exist.', [], 'events.event.view'));
 
             $response = $this->get($this->path());
 
-            $response->assertNotFound();
+            $html = self::assertPublicEventPage($response, 403);
+            $response->assertSee('data-code="permissionMissing"', false)->assertSeeText('You can\'t do that, or it doesn\'t exist.');
+            $this->assertStringContainsString('href="http://localhost/signIn?returnTo='.rawurlencode($this->path()).'"', $html, 'The sign-in comes back to the event.');
             $response->assertDontSee('data-mh-modal-body', false);
-            $response->assertDontSee('There is no such event.');
         }
+    }
+
+    public function test_a_member_at_an_event_they_may_not_view_reads_the_refusal_in_the_portal(): void
+    {
+        $this->signInAsMember();
+        $this->eventId = A::id('draftEvent');
+        $this->api->answer('GET', '/api/v1/events/'.$this->eventId, 403, A::refusal('permissionMissing', 'You can\'t do that, or it doesn\'t exist.', [], 'events.event.view'));
+
+        $response = $this->get($this->path());
+
+        self::assertPortalPage($response, 403);
+        $response->assertSee('data-code="permissionMissing"', false)->assertSeeText('You can\'t do that, or it doesn\'t exist.');
+    }
+
+    public function test_an_id_the_server_has_no_event_for_is_the_not_found_page(): void
+    {
+        $this->eventId = A::id('nobodysEvent');
+        $this->api->answer('GET', '/api/v1/events/'.$this->eventId, 404, A::refusal('notFound', 'There is no such event.'));
+
+        $response = $this->get($this->path());
+
+        $response->assertNotFound();
+        $response->assertDontSee('data-mh-modal-body', false);
+        $response->assertDontSee('There is no such event.');
     }
 
     public function test_an_address_that_cannot_be_an_events_id_is_not_found_and_asks_the_api_nothing(): void

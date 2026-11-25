@@ -34,7 +34,7 @@ use Psr\Clock\ClockInterface;
 final readonly class SendNoShowAppealLink
 {
     /** The refusals that end the link: spent, expired, revoked or never one, and the 401 of a token it no longer gives. */
-    private const array SPENT = [RefusalCode::NoCredential, RefusalCode::LinkRefused, RefusalCode::LinkNotWorking, RefusalCode::NotFound];
+    private const array SPENT = [RefusalCode::NoCredential, RefusalCode::LinkRefused, RefusalCode::LinkNotWorking, RefusalCode::NotFound, RefusalCode::PermissionMissing];
 
     /**
      * @param  LinkApi  $links  The API with the link's token.

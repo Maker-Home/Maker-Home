@@ -65,7 +65,7 @@ final class GivenRoleDetailsTest extends RoleNeedsTestCase
         [, $rolesOnly] = $this->signedIn([Permission::SystemRoleView]);
         $this->callOperation('GET', '/api/v1/givenRoles?roleId='.$role->public_id, headers: $rolesOnly)->assertStatus(200)->assertJsonPath('items', []);
         $this->callOperation('GET', '/api/v1/people/'.$holder->public_id, headers: $this->callers->signedIn($guardian)['headers'])->assertStatus(200)->assertJsonMissingPath('roles');
-        $other = $this->callOperation('GET', '/api/v1/people/'.$holder->public_id, headers: $this->callers->signedIn($this->people->person())['headers'])->assertStatus(404);
+        $other = $this->callOperation('GET', '/api/v1/people/'.$holder->public_id, headers: $this->callers->signedIn($this->people->person())['headers'])->assertStatus(403);
         $this->assertStringNotContainsString($giver->display_name, (string) $other->getContent());
         $this->callOperation('GET', '/api/v1/givenRoles?roleId='.$role->public_id)->assertStatus(401);
     }

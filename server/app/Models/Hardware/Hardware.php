@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Models\Hardware;
 
 use App\Contracts\AuditedRecord;
-use App\Contracts\Permissions\HiddenOutsideLimits;
+use App\Contracts\Permissions\LimitedRecord;
 use App\Enums\Access\AccessCredentialType;
 use App\Enums\AuditClass;
 use App\Enums\Catalogue\HardwareType;
@@ -89,7 +89,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 #[Table('hardware')]
 #[Fillable(['name', 'type', 'added_by_person_id', 'added_by_integration_key_id', 'screen_layout', 'screen_values', 'demonstration_name', 'demonstration_ends_at', 'credential_types', 'pointed_event_id', 'pointed_at', 'pointed_by_person_id', 'pointed_by_integration_key_id', 'added_for_area_id', 'tool_id', 'area_id', 'release_id', 'release_ordered_at', 'release_ordered_by_person_id', 'release_ordered_by_integration_key_id', 'release_back_from', 'release_fault', 'retired_at'])]
-final class Hardware extends Model implements AuditedRecord, HiddenOutsideLimits
+final class Hardware extends Model implements AuditedRecord, LimitedRecord
 {
     use Audited;
     use HasPublicId;

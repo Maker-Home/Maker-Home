@@ -31,7 +31,7 @@ final class PaymentRelationshipsTest extends PaymentsTestCase
         $this->reauthentications->given = true;
         $before = $this->left();
 
-        $this->payInvoiceFromRead($invoice->public_id, [...$as, 'Idempotency-Key' => 'pay-'.$this->unknownId()->value])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->payInvoiceFromRead($invoice->public_id, [...$as, 'Idempotency-Key' => 'pay-'.$this->unknownId()->value])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
 
         $this->assertSame($before, $this->left(), 'No charge, no job and no kept answer.');
         $this->assertSame(0, $this->stored(Charge::class)->where('payment_method_id', $method->id)->count());
@@ -48,7 +48,7 @@ final class PaymentRelationshipsTest extends PaymentsTestCase
 
         $this->callOperation('GET', $this->methodsOf($adult), headers: $as)->assertStatus(200)->assertJsonPath('items.0.id', $method->public_id);
         $this->callOperation('GET', '/api/v1/charges/'.$charge->public_id, headers: $as)->assertStatus(200)->assertJsonPath('id', $charge->public_id);
-        $this->callOperationFromRead('DELETE', $this->methodsOf($adult).'/'.$method->public_id, headers: $as)->assertStatus(404);
+        $this->callOperationFromRead('DELETE', $this->methodsOf($adult).'/'.$method->public_id, headers: $as)->assertStatus(403);
 
         $this->assertSame($before, $this->left());
         $this->assertTrue($this->stored(PaymentMethod::class)->whereKey($method->id)->sole()->isLive());
@@ -66,9 +66,9 @@ final class PaymentRelationshipsTest extends PaymentsTestCase
 
         $this->callOperation('GET', $this->methodsOf($payer), headers: $as)->assertStatus(200)->assertJsonPath('items.0.id', $method->public_id);
         $this->callOperation('GET', '/api/v1/charges/'.$charge->public_id, headers: $as)->assertStatus(200)->assertJsonPath('id', $charge->public_id);
-        $this->payInvoiceFromRead($unpaid->public_id, $as)->assertStatus(404);
-        $this->payInvoiceFromRead($invoice->public_id, $as)->assertStatus(404);
-        $this->callOperationFromRead('DELETE', $this->methodsOf($payer).'/'.$method->public_id, headers: $as)->assertStatus(404);
+        $this->payInvoiceFromRead($unpaid->public_id, $as)->assertStatus(403);
+        $this->payInvoiceFromRead($invoice->public_id, $as)->assertStatus(403);
+        $this->callOperationFromRead('DELETE', $this->methodsOf($payer).'/'.$method->public_id, headers: $as)->assertStatus(403);
 
         $this->assertSame($before, $this->left());
         $this->assertTrue($this->stored(PaymentMethod::class)->whereKey($method->id)->sole()->isLive());
@@ -84,10 +84,10 @@ final class PaymentRelationshipsTest extends PaymentsTestCase
         $this->reauthentications->given = true;
         $before = $this->left();
 
-        $this->callOperation('GET', $this->methodsOf($payer), headers: $as)->assertStatus(404);
-        $this->callOperation('GET', '/api/v1/charges/'.$charge->public_id, headers: $as)->assertStatus(404);
-        $this->payInvoiceFromRead($unpaid->public_id, $as)->assertStatus(404);
-        $this->callOperationFromRead('DELETE', $this->methodsOf($payer).'/'.$method->public_id, headers: $as)->assertStatus(404);
+        $this->callOperation('GET', $this->methodsOf($payer), headers: $as)->assertStatus(403);
+        $this->callOperation('GET', '/api/v1/charges/'.$charge->public_id, headers: $as)->assertStatus(403);
+        $this->payInvoiceFromRead($unpaid->public_id, $as)->assertStatus(403);
+        $this->callOperationFromRead('DELETE', $this->methodsOf($payer).'/'.$method->public_id, headers: $as)->assertStatus(403);
 
         $this->assertSame($before, $this->left());
         $this->assertTrue($this->stored(PaymentMethod::class)->whereKey($method->id)->sole()->isLive());
@@ -103,10 +103,10 @@ final class PaymentRelationshipsTest extends PaymentsTestCase
         $this->reauthentications->given = true;
         $before = $this->left();
 
-        $this->callOperation('GET', $this->methodsOf($minor), headers: $as)->assertStatus(404);
-        $this->callOperation('GET', '/api/v1/charges/'.$charge->public_id, headers: $as)->assertStatus(404);
-        $this->payInvoiceFromRead($unpaid->public_id, $as)->assertStatus(404);
-        $this->callOperationFromRead('DELETE', $this->methodsOf($minor).'/'.$method->public_id, headers: $as)->assertStatus(404);
+        $this->callOperation('GET', $this->methodsOf($minor), headers: $as)->assertStatus(403);
+        $this->callOperation('GET', '/api/v1/charges/'.$charge->public_id, headers: $as)->assertStatus(403);
+        $this->payInvoiceFromRead($unpaid->public_id, $as)->assertStatus(403);
+        $this->callOperationFromRead('DELETE', $this->methodsOf($minor).'/'.$method->public_id, headers: $as)->assertStatus(403);
 
         $this->assertSame($before, $this->left());
         $this->assertTrue($this->stored(PaymentMethod::class)->whereKey($method->id)->sole()->isLive());

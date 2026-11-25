@@ -61,7 +61,7 @@ final class CarriedPermissionWordsTest extends RoleNeedsTestCase
         $narrowed = $this->holdingOf($holding, $this->callers->withPersonalToken($holder, [TokenScope::CertificationsRead])['headers']);
         $this->assertSame(array_key_exists('carries', $narrowed), array_key_exists('carriedPermissions', $narrowed));
         $this->assertSame((array) ($narrowed['carries'] ?? []), array_column((array) ($narrowed['carriedPermissions'] ?? []), 'permission'));
-        $this->read($holding, $this->callers->signedIn($this->people->person())['headers'])->assertStatus(404);
+        $this->read($holding, $this->callers->signedIn($this->people->person())['headers'])->assertStatus(403);
         $this->read($holding, [])->assertStatus(401);
     }
 

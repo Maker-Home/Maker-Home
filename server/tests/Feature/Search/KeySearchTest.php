@@ -21,7 +21,8 @@ use Tests\Support\IntegrationKeys\KeysAlone;
  * the whole API layer, with the clock stopped: a key given the permission to search is asked the groups
  * whose list permission it holds and given the lines those permissions show, in each of the three
  * operations, as a person is; given the permission to search alone it is given no group and is not
- * refused; without it, it is refused for the missing permission. A person's search is the same with or
+ * refused its search, and is refused a group's neighbors; without it, it is refused for the missing
+ * permission. A person's search is the same with or
  * without a role that sees the system's records, and the frontend's key beside a person's token
  * searches as the person.
  */
@@ -54,7 +55,7 @@ final class KeySearchTest extends SearchTestCase
         $this->assertSame(['previous' => null, 'next' => null, 'place' => null, 'total' => null, 'totalIsMore' => false, 'inList' => true], ApiTestCase::withoutTags($this->neighbors($person->public_id, 'quillkey', $key, SearchGroup::People)->assertStatus(200)->json()));
     }
 
-    public function test_a_key_that_may_search_and_list_nothing_is_given_no_group_and_is_not_refused(): void
+    public function test_a_key_that_may_search_and_list_nothing_is_given_no_group_and_is_refused_each_groups_neighbors(): void
     {
         $person = $this->offered('Ada Quillbare');
         $event = $this->ids->next()->value;
@@ -67,11 +68,11 @@ final class KeySearchTest extends SearchTestCase
         $this->assertSame([], $this->lines(SearchGroup::People, 'quillbare', $key)->assertStatus(200)->json('items'));
         $this->assertSame([], $this->lines(SearchGroup::Events, 'quillbare', $key)->assertStatus(200)->json('items'));
         $this->assertSame($calls, $this->engine->calls, 'No group is asked of the engine for a key that may list none.');
-        $hidden = $this->neighbors($person->public_id, 'quillbare', $key, SearchGroup::People)->assertStatus(404);
-        $nothing = $this->neighbors($this->unknownId()->value, 'quillbare', $key, SearchGroup::People)->assertStatus(404);
-        $this->assertSame('notFound', $hidden->json('error.code'));
-        $this->assertSame($hidden->json('error'), $nothing->json('error'), 'A person the key may not be given is answered as one that does not exist.');
-        $this->neighbors($event, 'quillbare', $key, SearchGroup::Events)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $hidden = $this->neighbors($person->public_id, 'quillbare', $key, SearchGroup::People)->assertStatus(403);
+        $nothing = $this->neighbors($this->unknownId()->value, 'quillbare', $key, SearchGroup::People)->assertStatus(403);
+        $this->assertSame('permissionMissing', $hidden->json('error.code'));
+        $this->assertSame($hidden->json('error'), $nothing->json('error'), 'A person the key may not be given is refused as one that does not exist is.');
+        $this->neighbors($event, 'quillbare', $key, SearchGroup::Events)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
     }
 
     public function test_a_key_without_the_permission_to_search_is_refused_for_it_in_each_operation(): void

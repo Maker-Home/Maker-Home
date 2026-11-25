@@ -23,7 +23,7 @@ use App\Support\Notifications\RecordNames;
  * it, which certifies the person to teach the course, makes its certification where it names none, and
  * makes them active for it. An application stays open whatever the course needs meanwhile, and stays open
  * when the course's certification requires an ID check the person lacks (CERT-15). Another person's id
- * is answered as one that names nobody.
+ * is refused as one that names nobody.
  */
 final class InstructorApplicationOperationsTest extends InstructorApplicationsTestCase
 {
@@ -46,18 +46,18 @@ final class InstructorApplicationOperationsTest extends InstructorApplicationsTe
         $this->assertSame($course->name.' ('.$id.')', $this->app->make(RecordNames::class)->shown('instructorApplicationId', $id));
     }
 
-    public function test_another_persons_id_is_answered_as_one_that_names_nobody(): void
+    public function test_another_persons_id_is_refused_as_one_that_names_nobody(): void
     {
         $course = $this->neededCourse();
         [, $as] = $this->member();
         [$other] = $this->member();
 
-        $theirs = $this->apply($other, ['courseId' => $course->public_id, 'note' => 'Me.'], $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $theirs = $this->apply($other, ['courseId' => $course->public_id, 'note' => 'Me.'], $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $unknown = $this->callOperationFromRead('POST', '/api/v1/people/'.$this->unknownId()->value.'/instructorApplications', ['courseId' => $course->public_id, 'note' => 'Me.'], [...$as, 'Idempotency-Key' => 'apply-unknown-'.$this->unknownId()->value]);
 
         $this->assertSame($unknown->json('error'), $theirs->json('error'));
         $this->assertSame(0, $this->stored(InstructorApplication::class)->where('person_id', $other->id)->count());
-        $this->callOperation('GET', '/api/v1/people/'.$other->public_id.'/instructorApplications', headers: $as)->assertStatus(404);
+        $this->callOperation('GET', '/api/v1/people/'.$other->public_id.'/instructorApplications', headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
     }
 
     public function test_a_note_left_out_blank_or_too_long_and_a_field_not_declared_are_refused(): void

@@ -29,4 +29,13 @@ final readonly class ItemUnitPathResolver implements PathRecordResolver
     {
         return $this->units->find($value);
     }
+
+    /**
+     * None: its id is judged as a first record.
+     */
+    #[\Override]
+    public function partOf(): ?string
+    {
+        return null;
+    }
 }

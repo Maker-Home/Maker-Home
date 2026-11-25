@@ -44,7 +44,7 @@ final class EveryRecordPermissionAnswer implements AnswersOneKey, PermissionAnsw
     }
 
     /**
-     * The record question, as the permission function answers it: yes, or the record is not found.
+     * The record question, as the permission function answers it: yes, or refused at the records, as for a record not reached.
      *
      * @param  Caller  $caller  Who is calling.
      * @param  Permission  $permission  What is required.
@@ -53,7 +53,7 @@ final class EveryRecordPermissionAnswer implements AnswersOneKey, PermissionAnsw
     #[\Override]
     public function recordAnswer(Caller $caller, Permission $permission, object $record): true|Refusal
     {
-        return $this->reaches($caller, $permission, $record) ? true : StandardRefusals::notFound();
+        return $this->reaches($caller, $permission, $record) ? true : StandardRefusals::recordRefused($permission);
     }
 
     /**

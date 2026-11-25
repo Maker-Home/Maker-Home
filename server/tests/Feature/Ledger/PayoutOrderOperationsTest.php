@@ -4,17 +4,14 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Ledger;
 
-use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Ledger\LedgerOutsideMethod;
 use App\Models\Ledger\CreditPayoutOrder;
 use App\Models\People\Person;
-use App\Services\Permissions\PermissionFunction;
 use App\Support\ActedBy;
 use App\Support\Ledger\LedgerSettings;
 use App\Support\Refusal;
-use Tests\Support\Api\HidingPermissionAnswer;
 
 /**
  * Reading one order to pay credit out and listing a person's (docs/design.md PAY-41, SEC-10, R129): each
@@ -24,6 +21,9 @@ use Tests\Support\Api\HidingPermissionAnswer;
  */
 final class PayoutOrderOperationsTest extends LedgerTestCase
 {
+    /** An admin who may pay credit out and be given every payer. */
+    private const array ADMIN = [Permission::MoneyCreditPayoutOrderCreate, Permission::MoneyCreditPayoutOrderConfirm, Permission::MoneyCreditPayoutOrderView, Permission::MoneyPaymentReleaseCredit, Permission::MoneyAccountView, Permission::MembersPersonView];
+
     public function test_an_admin_reads_an_order_waiting_then_lapsed_past_the_settings_days_and_a_confirmed_one_as_confirmed(): void
     {
         [$admin, $as] = $this->admin();
@@ -73,7 +73,7 @@ final class PayoutOrderOperationsTest extends LedgerTestCase
         $this->callOperation('GET', '/api/v1/people/'.$payer->public_id.'/creditPayoutOrders?undeclared=1', headers: $as)->assertStatus(400);
     }
 
-    public function test_a_member_without_the_permission_is_refused_and_a_payer_the_caller_may_not_be_given_is_answered_as_an_unknown_id(): void
+    public function test_a_member_without_the_permission_is_refused_and_so_is_a_payer_the_caller_may_not_be_given(): void
     {
         [$admin, $as] = $this->admin();
         $payer = $this->people->person();
@@ -88,18 +88,15 @@ final class PayoutOrderOperationsTest extends LedgerTestCase
         foreach ([VisibilityClass::Name, VisibilityClass::Money] as $class) {
             $hidden = $this->people->person();
             $hiddenOrder = $this->order($hidden, 100, $admin);
-            $hiding = new HidingPermissionAnswer($this->app->make(PermissionFunction::class));
-            $hiding->hide($hidden->publicId(), $class);
-            $this->app->instance(PermissionAnswer::class, $hiding);
+            [, $blind] = $this->signedIn(array_values(array_filter(self::ADMIN, static fn (Permission $held): bool => $held !== $class->seenWith())));
 
-            $read = $this->callOperation('GET', '/api/v1/creditPayoutOrders/'.$hiddenOrder->public_id, headers: $as);
-            $unknownRead = $this->callOperation('GET', '/api/v1/creditPayoutOrders/'.$this->unknownId()->value, headers: $as);
-            $list = $this->callOperation('GET', '/api/v1/people/'.$hidden->public_id.'/creditPayoutOrders', headers: $as);
-            $unknownList = $this->callOperation('GET', '/api/v1/people/'.$this->unknownId()->value.'/creditPayoutOrders', headers: $as);
+            $read = $this->callOperation('GET', '/api/v1/creditPayoutOrders/'.$hiddenOrder->public_id, headers: $blind);
+            $list = $this->callOperation('GET', '/api/v1/people/'.$hidden->public_id.'/creditPayoutOrders', headers: $blind);
+            $unknownList = $this->callOperation('GET', '/api/v1/people/'.$this->unknownId()->value.'/creditPayoutOrders', headers: $blind);
 
-            $this->assertSame($unknownRead->assertStatus(404)->getContent(), $read->getContent(), $class->value);
-            $this->assertSame($unknownList->assertStatus(404)->getContent(), $list->getContent(), $class->value);
-            $this->app->forgetInstance(PermissionAnswer::class);
+            $read->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', $class->seenWith()->value);
+            $this->assertSame($read->getContent(), $this->callOperation('GET', '/api/v1/creditPayoutOrders/'.$this->unknownId()->value, headers: $blind)->getContent(), $class->value);
+            $this->assertSame([403, $list->getContent()], [$unknownList->getStatusCode(), $unknownList->getContent()], $class->value);
         }
     }
 
@@ -110,7 +107,7 @@ final class PayoutOrderOperationsTest extends LedgerTestCase
      */
     private function admin(): array
     {
-        return $this->signedIn([Permission::MoneyCreditPayoutOrderCreate, Permission::MoneyCreditPayoutOrderConfirm, Permission::MoneyCreditPayoutOrderView, Permission::MoneyPaymentReleaseCredit, Permission::MoneyAccountView, Permission::MembersPersonView]);
+        return $this->signedIn(self::ADMIN);
     }
 
     /**

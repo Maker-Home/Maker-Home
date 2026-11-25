@@ -24,8 +24,8 @@ use Tests\ApiTestCase;
  * stopped: pointed at a class, it checks a person in there by a scanned pass and by a registration found by
  * a typed name, and makes an agreement request in its own name that reads open while it reaches the class; it
  * is refused what takes attendance or lists the roster; at another class, before it is pointed, once it is
- * released, once the class's window has closed and at a canceled class it reaches nothing, answered as for a
- * record that is not its own, and at the window's last second it still reaches the class; it makes no agreement
+ * released, once the class's window has closed and at a canceled class it reaches nothing, refused naming the
+ * permission, and at the window's last second it still reaches the class; it makes no agreement
  * request at another class's check-in, once released or once the window has closed; and a browser that
  * is the tablet, through a frontend, reaches the class as the key alone does.
  */
@@ -85,17 +85,17 @@ final class CheckInTabletReachTest extends CheckInTabletTestCase
         $name = $this->tailOf($at['people'][0]);
         $as = $this->asHardware($tablet);
 
-        $this->search($at['event'], $name, $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->search($at['event'], $name, $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->point($at['event'], $tablet['hardware']->public_id, $at['teacher'])->assertStatus(200);
         $this->search($at['event'], $name, $as)->assertStatus(200);
-        $this->search($other, $name, $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        $this->checkIn($other, $second['registrations'][0], $this->meetings($other)[0], $as)->assertStatus(404);
+        $this->search($other, $name, $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->checkIn($other, $second['registrations'][0], $this->meetings($other)[0], $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->release($at['event'], $tablet['hardware']->public_id, $at['teacher'])->assertStatus(204);
-        $this->search($at['event'], $name, $as)->assertStatus(404);
-        $this->checkIn($at['event'], $at['registrations'][1], $this->meetings($at['event'])[0], $as)->assertStatus(404);
+        $this->search($at['event'], $name, $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->checkIn($at['event'], $at['registrations'][1], $this->meetings($at['event'])[0], $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->point($at['event'], $tablet['hardware']->public_id, $at['teacher'])->assertStatus(200);
         $this->cancelClass($at['event']);
-        $this->search($at['event'], $name, $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->search($at['event'], $name, $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
     }
 
     public function test_it_reaches_the_class_up_to_the_last_second_of_its_window_and_nothing_after(): void
@@ -110,7 +110,7 @@ final class CheckInTabletReachTest extends CheckInTabletTestCase
         $this->travelTo($closes->subSecond());
         $this->search($at['event'], $name, $this->asHardware($tablet))->assertStatus(200);
         $this->travelTo($closes);
-        $this->search($at['event'], $name, $this->asHardware($tablet))->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->search($at['event'], $name, $this->asHardware($tablet))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('GET', '/api/v1/integrationKeys/current', headers: $this->asHardware($tablet))->assertStatus(200)->assertJsonPath('hardware.pointedAt', null);
     }
 
@@ -124,12 +124,12 @@ final class CheckInTabletReachTest extends CheckInTabletTestCase
         $theirs = (string) $this->checkIn($second['event'], $second['registrations'][0], $this->meetings($second['event'])[0], $second['teacher'])->assertStatus(201)->json('id');
         $before = $this->stored(SignatureRequest::class)->count();
 
-        $this->press($theirs, $this->asHardware($tablet))->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->press($theirs, $this->asHardware($tablet))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->release($at['event'], $tablet['hardware']->public_id, $at['teacher'])->assertStatus(204);
-        $this->press($mine, $this->asHardware($tablet))->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->press($mine, $this->asHardware($tablet))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->point($at['event'], $tablet['hardware']->public_id, $at['teacher'])->assertStatus(200);
         $this->travelTo($meeting->ends_at->addSeconds((int) $this->stored(Event::class)->whereKey($at['event']->id)->value('access_ends_after_seconds')));
-        $this->press($mine, $this->asHardware($tablet))->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->press($mine, $this->asHardware($tablet))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
 
         $this->assertSame($before, $this->stored(SignatureRequest::class)->count(), 'No request is made.');
     }
@@ -146,6 +146,6 @@ final class CheckInTabletReachTest extends CheckInTabletTestCase
 
         $this->search($at['event'], $this->tailOf($at['people'][0]), $browser)->assertStatus(200)->assertJsonPath('items.0.registrationId', $at['registrations'][0]->public_id);
         $this->checkIn($at['event'], $at['registrations'][1], $this->meetings($at['event'])[0], [...$browser, 'Idempotency-Key' => 'browser-'.bin2hex(random_bytes(6))])->assertStatus(201);
-        $this->search($other, $this->tailOf($at['people'][0]), $browser)->assertStatus(404);
+        $this->search($other, $this->tailOf($at['people'][0]), $browser)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
     }
 }

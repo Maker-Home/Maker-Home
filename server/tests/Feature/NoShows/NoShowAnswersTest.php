@@ -107,7 +107,7 @@ final class NoShowAnswersTest extends NoShowsTestCase
         [, $own] = $this->signedIn(person: $person);
         $path = '/api/v1/eventRegistrations/'.$missed->public_id.'/acknowledgeNoShow';
 
-        $this->callOperationFromRead('POST', $path, headers: $this->signedIn(person: $this->member())[1])->assertStatus(404);
+        $this->callOperationFromRead('POST', $path, headers: $this->signedIn(person: $this->member())[1])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperationFromRead('POST', $path, ['acknowledged' => true], $own)->assertStatus(400);
         $first = $this->callOperationFromRead('POST', $path, headers: $own)->assertStatus(200)->assertHeader('Cache-Control', 'no-store');
         $acknowledgedAt = $first->json('noShow.acknowledgedAt');

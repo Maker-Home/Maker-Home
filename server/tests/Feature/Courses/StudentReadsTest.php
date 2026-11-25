@@ -26,7 +26,7 @@ use Tests\Support\IntegrationKeys\KeysAlone;
  * What an instructor reads of a student by the relationship `student` alone (docs/design.md EVT-1,
  * PRM-15, MEM-13, SEC-10): the person's id, display name, whether they gave a photo and the record of
  * their private photo, and nothing else of the member roll; the legal name only to a caller who may
- * record their ID check; both photos. A person who is no student is not found. The relationship holds only
+ * record their ID check; both photos. A person who is no student is refused. The relationship holds only
  * while the second factor is live, for a personal token of the instructor too, and never for a key the
  * instructor made. The clock stands still in each test.
  */
@@ -68,12 +68,12 @@ final class StudentReadsTest extends StudentsTestCase
         $this->assertArrayNotHasKey('email', (array) $withCheck->json(), 'The rest of the profile stays out.');
     }
 
-    public function test_a_person_who_is_no_student_is_not_found(): void
+    public function test_a_person_who_is_no_student_is_refused(): void
     {
         [$instructor] = $this->taughtStudent();
         $other = $this->member(null);
 
-        $this->readPerson($other, $this->live($instructor))->assertStatus(404);
+        $this->readPerson($other, $this->live($instructor))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
     }
 
     public function test_without_the_second_factor_live_a_students_read_is_refused_as_an_instructors_is(): void
@@ -107,8 +107,8 @@ final class StudentReadsTest extends StudentsTestCase
 
         $this->assertSame($privatePhoto, $this->callOperation('GET', '/api/v1/people/'.$student->public_id.'/privatePhoto', headers: $as)->assertStatus(200)->streamedContent());
         $this->assertSame($given, $this->callOperation('GET', '/api/v1/people/'.$student->public_id.'/photo', headers: $as)->assertStatus(200)->streamedContent());
-        $this->callOperation('GET', '/api/v1/people/'.$other->public_id.'/privatePhoto', headers: $as)->assertStatus(404);
-        $this->callOperation('GET', '/api/v1/people/'.$other->public_id.'/photo', headers: $as)->assertStatus(404);
+        $this->callOperation('GET', '/api/v1/people/'.$other->public_id.'/privatePhoto', headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperation('GET', '/api/v1/people/'.$other->public_id.'/photo', headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
     }
 
     public function test_each_photo_read_is_recorded_naming_the_course_and_a_canceled_registrant_is_reached_by_neither(): void
@@ -140,9 +140,9 @@ final class StudentReadsTest extends StudentsTestCase
             $this->assertStringContainsString($course->public_id, (string) $changes, 'It names the course the student was reached through.');
         }
         foreach (['privatePhoto', 'photo'] as $photo) {
-            $this->callOperation('GET', '/api/v1/people/'.$gone->public_id.'/'.$photo, headers: $as)->assertStatus(404);
+            $this->callOperation('GET', '/api/v1/people/'.$gone->public_id.'/'.$photo, headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         }
-        $this->readPerson($gone, $as)->assertStatus(404);
+        $this->readPerson($gone, $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
     }
 
     /**

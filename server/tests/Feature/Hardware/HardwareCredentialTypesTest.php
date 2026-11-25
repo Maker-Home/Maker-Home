@@ -106,7 +106,7 @@ final class HardwareCredentialTypesTest extends KeyActsTestCase
         $this->assertSame(self::CODES, $this->stored(Hardware::class)->where('public_id', $pieceId)->sole()->credential_types);
     }
 
-    public function test_a_steward_sets_what_hardware_in_their_area_reads_and_hardware_outside_it_is_not_found(): void
+    public function test_a_steward_sets_what_hardware_in_their_area_reads_and_hardware_outside_it_is_refused(): void
     {
         [, $admin] = $this->signedIn([Permission::AccessHardwareCreate, Permission::AccessHardwareDelete, Permission::AccessHardwareEdit, Permission::AccessHardwareEndDemonstration, Permission::AccessHardwareInstallRelease, Permission::AccessHardwareStartDemonstration, Permission::AccessHardwareReleaseEdit, Permission::AccessHardwareReleaseDelete, Permission::AccessHardwareView, Permission::AccessAreaCreate, Permission::AccessAreaDelete, Permission::AccessAreaEdit]);
         $own = $this->area($admin);
@@ -116,7 +116,7 @@ final class HardwareCredentialTypesTest extends KeyActsTestCase
         $steward = $this->steward($own);
 
         $this->set($inside, ['accessCard'], $steward)->assertStatus(200)->assertJsonPath('credentialTypes', ['accessCard']);
-        $this->set($outside, ['accessCard'], $steward)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->set($outside, ['accessCard'], $steward)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
 
         $this->assertSame(self::CODES, $this->stored(Hardware::class)->where('public_id', $outside)->sole()->credential_types);
     }

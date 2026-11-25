@@ -29,7 +29,7 @@ use Tests\ApiTestCase;
  * every course reads each, retired ones too, every field; a person signed in reads, by the list and by the
  * id, the courses they can come to, a course for everyone always and a course for members as a member,
  * without what a class's registrations open or the certification its instructors hold. A retired course
- * is not found by the relationship. A visitor, a key alone and a token issued for one record never reach
+ * is refused to the relationship. A visitor, a key alone and a token issued for one record never reach
  * one through it. Each course carries its next class and what it is to the caller's person, worked out by
  * the decision asking itself takes, and the list is filtered in the query, a page in a fixed number of
  * statements. A reader by the relationship is told what a course requires and grants, is refused its
@@ -84,7 +84,7 @@ final class CourseReadersTest extends ClassRequestsTestCase
         $this->callOperation('GET', '/api/v1/courses/'.$course->id.'/instructors', headers: $viewer)->assertStatus(200);
     }
 
-    public function test_a_retired_course_is_read_by_a_role_and_not_found_by_the_relationship(): void
+    public function test_a_retired_course_is_read_by_a_role_and_refused_to_the_relationship(): void
     {
         $retired = $this->course();
         $courses = $this->app->make(Courses::class);
@@ -93,8 +93,8 @@ final class CourseReadersTest extends ClassRequestsTestCase
         [, $viewer] = $this->signedIn([Permission::EventsCourseView]);
 
         $this->callOperation('GET', '/api/v1/courses/'.$retired->id, headers: $viewer)->assertStatus(200)->assertJsonPath('id', $retired->id);
-        $notFound = $this->callOperation('GET', '/api/v1/courses/'.$retired->id, headers: $member)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        $this->assertSame($this->callOperation('GET', '/api/v1/courses/'.$this->unknownId()->value, headers: $member)->assertStatus(404)->json('error'), $notFound->json('error'));
+        $refused = $this->callOperation('GET', '/api/v1/courses/'.$retired->id, headers: $member)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->assertSame($this->callOperation('GET', '/api/v1/courses/'.$this->unknownId()->value, headers: $member)->assertStatus(403)->json('error'), $refused->json('error'));
         $this->assertSame([], $this->listedAmong($member, [$retired->id]));
     }
 

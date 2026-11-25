@@ -13,7 +13,6 @@ use App\Support\Api\Caller;
 use App\Support\Api\ReadPermission;
 use App\Support\Api\ResolvedPath;
 use App\Support\Integrations\InstalledPlugin;
-use App\Support\Refusal;
 
 /**
  * A plugin's page as its read gives it to the caller, built again under its record's row lock, for the check
@@ -54,8 +53,7 @@ final readonly class PluginRecordAnswer implements PathRecordAnswer
             PluginRecord::query()->whereKey($named->recordId)->lockForUpdate()->first();
         }
         $plugin = $this->registry->find($named->id->value);
-        $answer = $plugin === null ? null : $this->answers->one($plugin, $caller);
 
-        return $answer instanceof Refusal ? null : $answer;
+        return $plugin === null ? null : $this->answers->one($plugin, $caller);
     }
 }

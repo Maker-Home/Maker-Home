@@ -23,7 +23,7 @@ use Tests\Support\FakeActorContext;
  * appeal, a personal token of theirs too, and nobody else who holds no role: another member, the events
  * role and a key appeal nothing. Reading is the view level of events, deciding stands apart, for the board and the
  * system admin; a key reads with the view permission and declines nothing. An appeal of a person the
- * caller may not name is not found, read or declined.
+ * caller may not name is refused, read or declined.
  *
  * Its longer tests take seconds, so they are in the group slow, which the default run leaves out and a
  * landing runs: `mh test phpunit integration --group slow`.
@@ -38,7 +38,7 @@ final class NoShowAppealPermissionsTest extends NoShowAppealsTestCase
         $refused['the events role'] = $this->appeal($missed, $this->holding(StartingRoles::EVENTS))->status();
         $refused['a reader of blocks'] = $this->appeal($missed, $this->reader())->status();
         $refused['the system admin'] = $this->appeal($missed, $this->holding(StartingRoles::SYSTEM_ADMIN))->status();
-        $this->assertSame(['another member' => 404, 'the events role' => 404, 'a reader of blocks' => 404, 'the system admin' => 404], ApiTestCase::withoutTags($refused));
+        $this->assertSame(['another member' => 403, 'the events role' => 403, 'a reader of blocks' => 403, 'the system admin' => 403], ApiTestCase::withoutTags($refused));
         $this->assertFalse($this->stored(NoShowAppeal::class)->where('event_registration_id', $missed->id)->exists());
 
         $this->appeal($missed, $this->signedInWithPersonalToken(person: $person)[1])->assertStatus(201);
@@ -65,7 +65,7 @@ final class NoShowAppealPermissionsTest extends NoShowAppealsTestCase
         $manage = $this->exchanged($secret);
         $this->appeal($missed, $manage)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
         $this->appeal($upcoming, $manage)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
-        $this->callOperation('GET', '/api/v1/eventRegistrations/'.$missed->public_id, headers: $manage)->assertStatus(404);
+        $this->callOperation('GET', '/api/v1/eventRegistrations/'.$missed->public_id, headers: $manage)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->assertFalse($this->stored(NoShowAppeal::class)->where('event_registration_id', $missed->id)->exists());
 
         $this->readAppeal($this->unknownId()->value, $asKey)->assertStatus(404);
@@ -99,15 +99,15 @@ final class NoShowAppealPermissionsTest extends NoShowAppealsTestCase
         $this->declineAppeal($this->appealOf($other), $this->holding(StartingRoles::SYSTEM_ADMIN))->assertStatus(200)->assertJsonPath('status', 'declined');
     }
 
-    public function test_an_appeal_of_a_person_the_caller_may_not_name_is_not_found_and_who_declined_is_left_out(): void
+    public function test_an_appeal_of_a_person_the_caller_may_not_name_is_refused_and_who_declined_is_left_out(): void
     {
         [$person, $missed] = $this->missedOne();
         $this->appeal($missed, $this->signedIn(person: $person)[1])->assertStatus(201);
         $appeal = $this->appealOf($missed);
         [, $blind] = $this->signedIn([Permission::EventsRegistrationBlockView, Permission::EventsNoShowAppealView, Permission::EventsEventRegistrationClearNoShowExcuse, Permission::EventsEventRegistrationExcuseNoShow, Permission::EventsNoShowAppealDecline, Permission::EventsRegistrationBlockApprove, Permission::EventsRegistrationBlockDecline, Permission::EventsRegistrationBlockEnd]);
 
-        $this->readAppeal($appeal, $blind)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        $this->declineAppeal($appeal, $blind)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->readAppeal($appeal, $blind)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->declineAppeal($appeal, $blind)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->assertNull($this->appealOf($missed)->declined_at);
         $this->readAppeal($this->unknownId()->value, $this->reader())->assertStatus(404)->assertJsonPath('error.code', 'notFound');
 

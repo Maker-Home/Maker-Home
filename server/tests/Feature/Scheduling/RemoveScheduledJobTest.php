@@ -9,10 +9,18 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * The operation removeScheduledJob (docs/design.md OPS-12, SEC-10): a job a person scheduled is removed,
- * audited, and a row the caller cannot reach is answered exactly as one that does not exist.
+ * audited, and not found once it is gone; a caller without the permission is refused for a row exactly as
+ * for an id of none and a malformed one. The test's permission function answers the record step too.
  */
 final class RemoveScheduledJobTest extends JobsTestCase
 {
+    #[\Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->reachFromTheDouble();
+    }
+
     public function test_a_row_is_removed_audited_and_cannot_be_removed_twice(): void
     {
         [$adminId, $as] = $this->person();
@@ -31,11 +39,10 @@ final class RemoveScheduledJobTest extends JobsTestCase
         $this->callOperationFromRead('DELETE', '/api/v1/scheduledJobs/'.$id, headers: $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
     }
 
-    public function test_a_row_the_caller_cannot_reach_is_answered_as_one_that_does_not_exist(): void
+    public function test_a_caller_without_the_permission_is_refused_for_a_row_as_for_an_id_of_none(): void
     {
         [$adminId, $as] = $this->person();
         $this->permissions->hold($adminId, Permission::SystemScheduledJobCreate);
-        $this->permissions->hold($adminId, Permission::SystemScheduledJobDelete);
         [$otherId, $other] = $this->person();
         $this->permissions->hold($otherId, Permission::SystemScheduledJobCreate);
         $this->permissions->hold($otherId, Permission::SystemScheduledJobDelete);
@@ -46,10 +53,11 @@ final class RemoveScheduledJobTest extends JobsTestCase
         $missing = $this->callOperationFromRead('DELETE', '/api/v1/scheduledJobs/'.$this->ids->next()->value, headers: $as);
         $malformed = $this->callOperationFromRead('DELETE', '/api/v1/scheduledJobs/notAnId', headers: $as);
 
-        $notTheirs->assertStatus(404);
-        $missing->assertStatus(404);
-        $malformed->assertStatus(404);
-        $this->assertSame($missing->getContent(), $notTheirs->getContent());
+        $notTheirs->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $missing->assertStatus(403);
+        $malformed->assertStatus(403);
+        $this->assertSame(array_diff_key((array) $missing->json('error'), ['requestId' => true]), array_diff_key((array) $notTheirs->json('error'), ['requestId' => true]));
+        $this->assertSame(array_diff_key((array) $malformed->json('error'), ['requestId' => true]), array_diff_key((array) $notTheirs->json('error'), ['requestId' => true]));
         $this->assertSame(1, DB::table('scheduled_jobs')->where('public_id', $id)->count());
     }
 

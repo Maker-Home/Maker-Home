@@ -23,7 +23,7 @@ use App\Support\Refusal;
  * certifications its course grants that the person earned, all of them where none is named. A mark is
  * refused while the person does not meet every requirement of each certification the class's course grants,
  * whatever it names (CERT-15, EVT-10), so the instructor is told at the mark. A person the
- * roster does not give the caller is answered not found before the body is read. Nobody marks
+ * roster does not give the caller is refused before the body is read. Nobody marks
  * their own but an admin who manages events, and an integration key is refused its maker's on the same
  * terms. A grant a key's mark makes records the key (API-22); until the migration that keeps it has run,
  * a key is refused as unavailable. It takes effect when attendance is submitted; one an admin
@@ -54,7 +54,7 @@ final readonly class SetRegistrationCompletion
      *
      * @param  SetRegistrationCompletionRequest  $request  What was earned.
      * @param  Registration  $eventRegistrationId  The registration the path names.
-     * @return Registrant|Refusal A refusal: `notFound` for a person the caller is not given;
+     * @return Registrant|Refusal A refusal: `permissionMissing` for a person the caller is not given;
      *                            `ownRegistration`; `attendanceSubmitted`; `registrationNotValid`;
      *                            `notCheckedIn`; `unknownReference` naming the certification;
      *                            `requirementsNotMet` naming each certification the course grants whose

@@ -160,7 +160,7 @@ final class DocumentWritersTest extends SignedDocumentsTestCase
             // Neither reads every document: a document for a set they are not in, and a retired one, are kept from them.
             $this->callOperation('GET', self::pathOf($agreement), headers: $headers)->assertStatus(200)->assertJsonMissingPath('audienceInUse');
             $this->callOperation('GET', self::pathOf($forRole), headers: $headers)->assertStatus(403)->assertJsonPath('error.code', 'audienceExcludes');
-            $this->callOperation('GET', self::pathOf($retired), headers: $headers)->assertStatus(404);
+            $this->callOperation('GET', self::pathOf($retired), headers: $headers)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
             $this->callOperation('GET', self::pathOf($this->documents->document()), headers: $headers)->assertStatus(200)->assertJsonPath('yours.mayChange', false);
         }
         $made = $this->callOperation('POST', '/api/v1/documents', ['title' => 'Refused', 'body' => '', 'audience' => null], [...$asManager, 'Idempotency-Key' => 'document-'.$this->ids->next()->value]);

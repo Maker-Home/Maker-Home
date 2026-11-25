@@ -61,9 +61,9 @@ final class TeachingOfferDecidersTest extends TeachingOffersTestCase
         [, $asAdmin] = $this->eventsAdmin();
         [, $asGlobal] = $this->signedIn([Permission::SystemGlobalAdmin]);
 
-        $this->withdraw($other, $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        $this->withdraw($id, $asAdmin)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        $this->withdraw($id, $asGlobal)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->withdraw($other, $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->withdraw($id, $asAdmin)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->withdraw($id, $asGlobal)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->withdraw($id, $this->key())->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->assertOpen($id, HookName::TeachingOfferWithdrawn);
         $this->assertNull($this->offerRecord($other)->ended_as);

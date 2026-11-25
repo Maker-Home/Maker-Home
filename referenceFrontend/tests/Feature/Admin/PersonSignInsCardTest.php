@@ -197,13 +197,13 @@ final class PersonSignInsCardTest extends AdminTestCase
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoView, PermissionKey::MembersPersonalTokenDelete, PermissionKey::MembersPersonalTokenView, PermissionKey::MembersSignInSessionDelete, PermissionKey::MembersSignInSessionView);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
-        $this->api->answer('GET', self::SESSIONS, 404, A::refusal('notFound', 'There is no such person.'));
+        $this->api->answer('GET', self::SESSIONS, 403, A::refusal('permissionMissing', 'You can\'t do that, or it doesn\'t exist.', [], 'members.signInSession.view'));
 
         $card = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ShowPerson::SIGN_INS);
 
         InPlace::assertDisabledIn($card, 'endAllSignIns');
         $this->assertStringNotContainsString('Where they are signed in', $card);
-        $this->assertStringNotContainsString('There is no such person.', $card);
+        $this->assertStringNotContainsString('You can&#039;t do that', $card);
         $this->assertSame([], $this->api->callsTo('GET', self::TOKENS));
     }
 

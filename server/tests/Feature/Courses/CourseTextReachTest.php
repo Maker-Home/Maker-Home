@@ -27,7 +27,7 @@ use Tests\Support\IntegrationKeys\KeysAlone;
  * the full set, as permissions are. A person on the course's list of instructors changes both with a live
  * second factor, and is refused as for scheduling while it is not; a person taken off the list, a person
  * still on it whose instructor certification expired, a person named on a class of it who is not on its list, an instructor of another course, a registrant and a member
- * are each answered as for a course that does not exist, and change nothing; whoever manages courses
+ * are each refused naming a permission, exactly as for a course that does not exist, and change nothing; whoever manages courses
  * changes any course; a personal token of a listed instructor does what its person may, and a key given the
  * permission does it for any course. The text takes the description alone, is audited with its maker, and
  * is announced to exactly the classes of the course still shown.
@@ -68,7 +68,7 @@ final class CourseTextReachTest extends InstructorClassActsTestCase
         ];
         $this->assertContains($named->id, array_map(static fn (Person $person): int => $person->id, $this->app->make(EventInstructors::class)->of([$class])[$class->id] ?? []), 'Still named on the class.');
         foreach ($cases as $what => $as) {
-            $this->assertNotFoundForAll($course, $as, $what);
+            $this->assertRefusedForAll($course, $as, $what);
         }
         $this->assertNothingChanged($course);
         $this->assertNotSame($course->id, $otherClass->course_id);
@@ -87,7 +87,7 @@ final class CourseTextReachTest extends InstructorClassActsTestCase
         $this->assertNull($this->stored(CertificationHolding::class)->where('certification_id', $certification->id)->where('person_id', $teacher->id)->sole()->revoked_at, 'Never taken off the list.');
         [, $as] = $this->signedIn(person: $teacher);
 
-        $this->assertNotFoundForAll($course, $as, 'expired');
+        $this->assertRefusedForAll($course, $as, 'expired');
         $this->assertNothingChanged($course);
         $this->travelBack();
     }
@@ -189,24 +189,29 @@ final class CourseTextReachTest extends InstructorClassActsTestCase
     }
 
     /**
-     * That each of the three calls is answered as for a course that does not exist, in the same words.
+     * That each of the three calls is refused naming a permission, exactly as for a course that does not exist.
      *
      * @param  Course  $course  The course.
      * @param  array<string, string>  $as  The caller's headers.
      * @param  string  $who  Who calls, for a failure's words.
      */
-    private function assertNotFoundForAll(Course $course, array $as, string $who): void
+    private function assertRefusedForAll(Course $course, array $as, string $who): void
     {
-        $missing = $this->callOperationFromRead('PATCH', '/api/v1/courses/'.$this->unknownId()->value.'/text', ['description' => 'Words.'], $as);
+        $none = new Course;
+        $none->public_id = $this->unknownId()->value;
         $calls = [
-            'text' => $this->changeCourseText($course, ['description' => 'Words.'], $as),
-            'picture' => $this->setCoursePicture($course, $as),
-            'picture removed' => $this->removeCoursePicture($course, $as),
+            'text' => fn (Course $at): TestResponse => $this->changeCourseText($at, ['description' => 'Words.'], $as),
+            'picture' => fn (Course $at): TestResponse => $this->setCoursePicture($at, $as),
+            'picture removed' => fn (Course $at): TestResponse => $this->removeCoursePicture($at, $as),
         ];
-        foreach ($calls as $what => $response) {
+        foreach ($calls as $what => $call) {
             /** @var TestResponse<Response> $response */
-            $this->answered($response, 404, $who.', '.$what)->assertJsonPath('error.code', 'notFound');
-            $this->assertSame($missing->json('error.message'), $response->json('error.message'), $who.', '.$what.': the same words as a course that does not exist.');
+            $response = $call($course);
+            /** @var TestResponse<Response> $missing */
+            $missing = $call($none);
+            $this->answered($response, 403, $who.', '.$what)->assertJsonPath('error.code', 'permissionMissing');
+            $this->answered($missing, 403, $who.', '.$what.', no course');
+            $this->assertSame(array_diff_key((array) $missing->json('error'), ['requestId' => true]), array_diff_key((array) $response->json('error'), ['requestId' => true]), $who.', '.$what.': the same refusal as a course that does not exist.');
         }
     }
 

@@ -99,7 +99,7 @@ final class InvoiceOperationsTest extends LedgerTestCase
         $this->assertSame($before, $this->stored(Invoice::class)->count());
     }
 
-    public function test_a_payer_reads_their_own_invoice_and_another_persons_is_not_found(): void
+    public function test_a_payer_reads_their_own_invoice_and_another_persons_is_refused(): void
     {
         $payer = $this->people->person();
         $invoice = $this->ledgerRows->invoice($payer, [1200, 300]);
@@ -113,10 +113,10 @@ final class InvoiceOperationsTest extends LedgerTestCase
         $response->assertJsonPath('state', 'partPaid')->assertJsonPath('paid.amount', 500)->assertJsonPath('owed.amount', 1000)
             ->assertJsonPath('lines.0.state', 'partPaid')->assertJsonPath('lines.1.state', 'open')->assertJsonPath('payments.0.amount.amount', 500);
         $this->assertArrayNotHasKey('raisedByPersonId', (array) $response->json(), 'The admin class is not the payer\'s to see.');
-        $this->callOperation('GET', '/api/v1/invoices/'.$invoice->public_id, headers: $other)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        $this->callOperation('GET', '/api/v1/invoices/'.$this->unknownId()->value, headers: $own)->assertStatus(404);
+        $this->callOperation('GET', '/api/v1/invoices/'.$invoice->public_id, headers: $other)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperation('GET', '/api/v1/invoices/'.$this->unknownId()->value, headers: $own)->assertStatus(403);
         $this->callOperation('GET', '/api/v1/people/'.$payer->public_id.'/invoices', headers: $own)->assertStatus(200)->assertJsonPath('items.0.id', $invoice->public_id);
-        $this->callOperation('GET', '/api/v1/people/'.$payer->public_id.'/invoices', headers: $other)->assertStatus(404);
+        $this->callOperation('GET', '/api/v1/people/'.$payer->public_id.'/invoices', headers: $other)->assertStatus(403);
         $this->assertSame($entries, $this->auditEntries(), 'Reading stores nothing.');
     }
 
@@ -128,9 +128,9 @@ final class InvoiceOperationsTest extends LedgerTestCase
         [, $asMinor] = $this->signedIn(person: $minor);
 
         $this->callOperation('GET', '/api/v1/invoices/'.$invoice->public_id, headers: $asAdult)->assertStatus(200)->assertJsonPath('owed.amount', 4000);
-        $this->callOperation('GET', '/api/v1/invoices/'.$invoice->public_id, headers: $asMinor)->assertStatus(404);
-        $this->callOperation('GET', '/api/v1/people/'.$payer->public_id.'/invoices', headers: $asMinor)->assertStatus(404);
-        $this->callOperation('GET', '/api/v1/people/'.$payer->public_id, headers: $asMinor)->assertStatus(404);
+        $this->callOperation('GET', '/api/v1/invoices/'.$invoice->public_id, headers: $asMinor)->assertStatus(403);
+        $this->callOperation('GET', '/api/v1/people/'.$payer->public_id.'/invoices', headers: $asMinor)->assertStatus(403);
+        $this->callOperation('GET', '/api/v1/people/'.$payer->public_id, headers: $asMinor)->assertStatus(403);
     }
 
     public function test_the_payer_of_a_household_reads_an_adults_own_invoice_and_balance(): void

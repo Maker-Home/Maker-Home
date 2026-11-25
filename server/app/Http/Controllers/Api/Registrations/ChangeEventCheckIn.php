@@ -36,7 +36,7 @@ final readonly class ChangeEventCheckIn
      *
      * @param  ChangeEventCheckInRequest  $request  The marks to change.
      * @param  EventCheckIn  $eventCheckInId  The check-in the path names.
-     * @return CheckInAnswer|Refusal A refusal: `notFound` for a person the caller is not given;
+     * @return CheckInAnswer|Refusal A refusal: `permissionMissing` for a person the caller is not given;
      *                               `attendanceSubmitted`; `malformed` for more guests than the
      *                               registration brings.
      */

@@ -50,7 +50,7 @@ final class PublicEventScreensFixtureTest extends EventsTestCase
         $this->assertSame(1, count(array_unique(array_map(static fn (array $meeting): string => (new \DateTimeImmutable($meeting['startsAt']))->format('l'), $series['meetings']))), 'The meetings are a week apart.');
         $this->assertSame('The instructor is unwell.', $read($made['canceled'])['cancellation']['reason']);
         foreach (['draft', 'privateBooking'] as $hidden) {
-            $this->callOperation('GET', '/api/v1/events/'.$made[$hidden]->public_id)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+            $this->callOperation('GET', '/api/v1/events/'.$made[$hidden]->public_id)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         }
         $this->assertFalse($read($made['forMembers'])['whole'], 'A visitor reads the event for members in the short form.');
 

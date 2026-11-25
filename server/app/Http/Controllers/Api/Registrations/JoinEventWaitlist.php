@@ -6,10 +6,13 @@ namespace App\Http\Controllers\Api\Registrations;
 
 use App\Contracts\People\PersonRecords;
 use App\Contracts\RateLimits\TargetLimit;
+use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Http\Requests\Registrations\JoinEventWaitlistRequest;
 use App\Http\Resources\Registrations\WaitlistEntry;
 use App\Models\Events\Event;
+use App\Services\Events\EventAudiences;
+use App\Services\Permissions\RecordPermissions;
 use App\Services\Registrations\WaitlistAnswers;
 use App\Services\Registrations\Waitlists;
 use App\Services\SignInPages\AddressFingerprints;
@@ -26,6 +29,10 @@ use App\Support\Refusal;
  * for the same person or address there is answered as it stands, so the answer is the same whatever is on
  * file; a caller nobody signed in is given the first fields alone. It makes no person, no purchase and no
  * invoice. The email typed is counted under the one count every message to a typed address shares.
+ *
+ * The event is judged first, as its read judges it: a caller who does not read every event is refused a
+ * draft or a private event naming `events.event.view`, and one who
+ * reads every event is answered that a draft or a private event is not found, since it has no waitlist.
  */
 final readonly class JoinEventWaitlist
 {
@@ -35,6 +42,7 @@ final readonly class JoinEventWaitlist
      * @param  PersonRecords  $people  The person signed in.
      * @param  TargetLimit  $targets  Counts the email typed.
      * @param  AddressFingerprints  $fingerprints  The one form a typed address is counted by.
+     * @param  EventAudiences  $audiences  Whether the caller reads every event, as the event's read asks it.
      */
     public function __construct(
         private Waitlists $waitlists,
@@ -42,6 +50,7 @@ final readonly class JoinEventWaitlist
         private PersonRecords $people,
         private TargetLimit $targets,
         private AddressFingerprints $fingerprints,
+        private EventAudiences $audiences,
     ) {}
 
     /**
@@ -49,7 +58,9 @@ final readonly class JoinEventWaitlist
      *
      * @param  JoinEventWaitlistRequest  $request  The seats, and the address of a caller nobody signed in.
      * @param  Event  $eventId  The event the path names.
-     * @return WaitlistEntry|Refusal A refusal: `notFound` for a draft or a private event; `malformed` for
+     * @return WaitlistEntry|Refusal A refusal: `permissionMissing` naming `events.event.view` for a draft or
+     *                               a private event, to a caller who does not read every event, and
+     *                               `notFound` for it to one who does; `malformed` for
      *                               an address sent by a person signed in, or none sent by a caller nobody
      *                               signed in; `overLimit` past the count of the email typed or the places
      *                               one address holds there; what joining refuses.
@@ -57,7 +68,7 @@ final readonly class JoinEventWaitlist
     public function __invoke(JoinEventWaitlistRequest $request, Event $eventId): WaitlistEntry|Refusal
     {
         if ($eventId->published_at === null || $eventId->private) {
-            return StandardRefusals::notFound();
+            return $this->audiences->readsEveryEvent(Caller::of($request)) ? StandardRefusals::notFound() : RecordPermissions::notPermitted($request, Permission::EventsEventView);
         }
         $signedIn = Caller::of($request)->signedInPersonId();
         $person = $signedIn === null ? null : $this->people->find($signedIn->value);

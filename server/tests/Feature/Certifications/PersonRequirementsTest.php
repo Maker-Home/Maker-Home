@@ -49,7 +49,8 @@ use Tests\Support\IntegrationKeys\KeysAlone;
  * enrollment not revoked has been used; either by either. Only a caller who may grant the certification to the
  * person reads it: a role everywhere or within its area, a key by its own permissions, a personal token as its
  * person, a token narrowed to the certifications among them; anyone else is refused, a certification out of
- * reach is not found and a person out of reach does not exist, and a deleted certification is not there. Naming
+ * reach is not found, a person out of reach is refused as one who does not exist is, and a deleted
+ * certification is not there. Naming
  * none, it is the onboarding tool's read: a caller who may act on the person in one of its steps, as a key that
  * may assign an access card, reads what entering requires and nothing else, and a member is refused. The ids are
  * one to ten, each once, and a course is named only where they are not. The read counts the person
@@ -218,8 +219,8 @@ final class PersonRequirementsTest extends CertificationsTestCase
         $id = $this->certification($admin['headers'], ['areaId' => $shop]);
         $blind = $this->limited(HoldingLimitType::Area, $shop, seesPeople: false);
 
-        $this->read($blind['headers'], $this->people->person(), [$id])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        $this->read($blind['headers'], $this->ids->next()->value, [$id])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->read($blind['headers'], $this->people->person(), [$id])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->read($blind['headers'], $this->ids->next()->value, [$id])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
     }
 
     public function test_a_caller_with_no_permission_to_grant_is_refused(): void
@@ -229,7 +230,7 @@ final class PersonRequirementsTest extends CertificationsTestCase
         $member = $this->callers->signedIn();
         $viewer = KeysAlone::make($this->app, $this->people, [Permission::CertificationsCertificationHoldingView, Permission::MembersPersonView]);
 
-        $this->read($member['headers'], $member['person'], [$id])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'certifications.certificationHolding.create');
+        $this->read($member['headers'], $member['person'], [$id])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'members.person.view');
         $this->read(KeysAlone::headers($viewer), $this->people->person(), [$id])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
     }
 

@@ -141,8 +141,8 @@ final class ItemPurchaseTest extends ItemPurchasesTestCase
         $this->callOperation('GET', '/api/v1/recurringItems/'.$holding->public_id, headers: $token)->assertStatus(200)
             ->assertHeader('Cache-Control', 'no-store')->assertJsonPath('amount.amount', 2500)->assertJsonPath('state', 'active');
         $other = $this->otherDonation();
-        $this->callOperation('GET', '/api/v1/recurringItems/'.$other->public_id, headers: $token)->assertStatus(404);
-        $this->callOperationFromRead('POST', '/api/v1/recurringItems/'.$other->public_id.'/end', headers: $token)->assertStatus(404);
+        $this->callOperation('GET', '/api/v1/recurringItems/'.$other->public_id, headers: $token)->assertStatus(403);
+        $this->callOperationFromRead('POST', '/api/v1/recurringItems/'.$other->public_id.'/end', headers: $token)->assertStatus(403);
         $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/recurringItems', headers: $token)->assertStatus(403);
         $this->assertNull($other->fresh()?->ending_asked_at, 'The link stops no other donation.');
 
@@ -183,7 +183,7 @@ final class ItemPurchaseTest extends ItemPurchasesTestCase
         $this->assertStringStartsWith(DonationReceipts::STOP_WORDS['monthly'], $receipts[0]->secrets[DonationReceipts::STOP], 'A monthly gift\'s receipt carries the link that stops it.');
     }
 
-    public function test_an_item_not_open_to_anyone_is_answered_as_one_that_does_not_exist(): void
+    public function test_an_item_not_open_to_anyone_is_answered_as_one_that_does_not_exist_and_one_not_offered_is_refused(): void
     {
         $forMembers = $this->items->donation(once: 500, takenBy: ItemTakenBy::MembersInGoodStanding);
         $numbered = $this->items->item(monthly: 600, numbered: true, takenBy: ItemTakenBy::Anyone);
@@ -195,10 +195,12 @@ final class ItemPurchaseTest extends ItemPurchasesTestCase
         $before = $this->stored(Purchase::class)->count();
 
         $missing = $this->callOperation('POST', '/api/v1/items/'.$this->unknownId()->value.'/purchases', $this->visitor(['itemPriceId' => $this->priceId($forMembers, ItemPriceTerm::Once)]))->assertStatus(404);
-        foreach ([[$forMembers, ItemPriceTerm::Once], [$numbered, ItemPriceTerm::Yearly], [$notOffered, ItemPriceTerm::Once]] as [$item, $term]) {
+        foreach ([[$forMembers, ItemPriceTerm::Once], [$numbered, ItemPriceTerm::Yearly]] as [$item, $term]) {
             $answer = $this->buy($item, $this->visitor(['itemPriceId' => $this->priceId($item, $term)]))->assertStatus(404)->assertJsonPath('error.code', 'notFound');
             $this->assertSame($missing->json('error.message'), $answer->json('error.message'), 'Nothing of an item for members is told.');
         }
+        $this->buy($notOffered, $this->visitor(['itemPriceId' => $this->priceId($notOffered, ItemPriceTerm::Once)]))->assertStatus(403)
+            ->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'members.item.edit');
         $this->assertSame($before, $this->stored(Purchase::class)->count());
     }
 

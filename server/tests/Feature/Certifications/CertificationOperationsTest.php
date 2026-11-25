@@ -78,9 +78,9 @@ final class CertificationOperationsTest extends CertificationsTestCase
         $this->callOperationFromRead('PATCH', '/api/v1/certifications/'.$ours, ['name' => 'Ours, renamed'], $steward['headers'])->assertStatus(200);
         $this->callOperationFromRead('PATCH', '/api/v1/certifications/'.$ours, ['areaId' => $elsewhere], $steward['headers'])->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
         foreach ([$theirs, $nobodys] as $outside) {
-            $this->callOperation('GET', '/api/v1/certifications/'.$outside, headers: $steward['headers'])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-            $this->callOperationFromRead('PATCH', '/api/v1/certifications/'.$outside, ['name' => 'Not theirs'], $steward['headers'])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-            $this->callOperationFromRead('DELETE', '/api/v1/certifications/'.$outside, headers: $steward['headers'])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+            $this->callOperation('GET', '/api/v1/certifications/'.$outside, headers: $steward['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+            $this->callOperationFromRead('PATCH', '/api/v1/certifications/'.$outside, ['name' => 'Not theirs'], $steward['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+            $this->callOperationFromRead('DELETE', '/api/v1/certifications/'.$outside, headers: $steward['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         }
         $listed = $this->ids($this->callOperation('GET', '/api/v1/certifications?limit=200', headers: $steward['headers']));
 
@@ -100,7 +100,7 @@ final class CertificationOperationsTest extends CertificationsTestCase
 
         $this->assertEqualsCanonicalizing([$granted, $refreshed], $this->ids($this->callOperation('GET', '/api/v1/certifications?limit=200', headers: $instructor['headers'])));
         $this->callOperation('GET', '/api/v1/certifications/'.$refreshed, headers: $instructor['headers'])->assertStatus(200);
-        $this->callOperation('GET', '/api/v1/certifications/'.$other, headers: $instructor['headers'])->assertStatus(404);
+        $this->callOperation('GET', '/api/v1/certifications/'.$other, headers: $instructor['headers'])->assertStatus(403);
         $this->callOperation('POST', '/api/v1/certifications', ['name' => 'Not theirs to define'], $instructor['headers'])->assertStatus(403)->assertJsonPath('error.permission', 'certifications.certification.create');
     }
 

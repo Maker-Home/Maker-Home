@@ -38,7 +38,7 @@ Route::get('/billerSwitches', [ListBillerSwitches::class, '__invoke'])->middlewa
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
-// A membership whose holder or payer the caller may not be given, by name and money, is answered not found (R129).
+// A membership whose holder or payer the caller may not be given, by name and money, is refused (R129).
 Route::post('/memberships/{membershipId}/switchBiller', [SwitchMembershipBiller::class, '__invoke'])->middleware([
     CheckPermission::byPath(resource: 'billerSwitch', namingPerson: [VisibilityClass::Name, VisibilityClass::Money]),
     RateLimit::using(RateLimitClass::Admin),
@@ -49,7 +49,7 @@ Route::post('/memberships/{membershipId}/switchBiller', [SwitchMembershipBiller:
     // Made from the membership's row as the Billing switch page shows it (API-26).
     RequireIfMatch::of('billerSwitch'),
 ]);
-// A holding is its holder's account: one the caller may not see is answered not found, as an id that names nothing (R129).
+// A holding is its holder's account: one the caller may not see is refused, as an id that names nothing is (R129).
 Route::post('/recurringItems/{recurringItemId}/switchBiller', [SwitchRecurringItemBiller::class, '__invoke'])->middleware([
     CheckPermission::byPath(resource: 'billerSwitch'),
     RateLimit::using(RateLimitClass::Admin),

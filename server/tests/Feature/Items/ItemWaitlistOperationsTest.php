@@ -54,19 +54,19 @@ final class ItemWaitlistOperationsTest extends ItemWaitlistsTestCase
         $this->assertSame(0, $this->stored(ItemWaitlistEntry::class)->where('person_id', $member->id)->count());
     }
 
-    public function test_another_person_and_their_entry_are_answered_as_ones_that_do_not_exist(): void
+    public function test_another_person_and_their_entry_are_refused_as_ones_that_do_not_exist_are(): void
     {
         $member = $this->member();
         $item = $this->fullItem();
         $entry = $this->joined($item, $member);
         [, $other] = $this->signedIn();
 
-        $notFound = $this->callOperation('POST', '/api/v1/people/'.$member->public_id.'/itemWaitlistEntries', ['itemId' => $item->public_id], $other)->assertStatus(404);
-        $this->assertSame($notFound->getContent(), $this->callOperation('POST', '/api/v1/people/'.$this->unknownId()->value.'/itemWaitlistEntries', ['itemId' => $item->public_id], $other)->assertStatus(404)->getContent());
-        $this->callOperation('GET', '/api/v1/people/'.$member->public_id.'/itemWaitlistEntries', headers: $other)->assertStatus(404);
-        $read = $this->callOperation('GET', '/api/v1/itemWaitlistEntries/'.$entry->public_id, headers: $other)->assertStatus(404);
-        $this->assertSame($read->getContent(), $this->callOperation('GET', '/api/v1/itemWaitlistEntries/'.$this->unknownId()->value, headers: $other)->assertStatus(404)->getContent());
-        $this->callOperationFromRead('DELETE', '/api/v1/itemWaitlistEntries/'.$entry->public_id, headers: $other)->assertStatus(404);
+        $refused = $this->callOperation('POST', '/api/v1/people/'.$member->public_id.'/itemWaitlistEntries', ['itemId' => $item->public_id], $other)->assertStatus(403);
+        $this->assertSame($refused->getContent(), $this->callOperation('POST', '/api/v1/people/'.$this->unknownId()->value.'/itemWaitlistEntries', ['itemId' => $item->public_id], $other)->assertStatus(403)->getContent());
+        $this->callOperation('GET', '/api/v1/people/'.$member->public_id.'/itemWaitlistEntries', headers: $other)->assertStatus(403);
+        $read = $this->callOperation('GET', '/api/v1/itemWaitlistEntries/'.$entry->public_id, headers: $other)->assertStatus(403);
+        $this->assertSame($read->getContent(), $this->callOperation('GET', '/api/v1/itemWaitlistEntries/'.$this->unknownId()->value, headers: $other)->assertStatus(403)->getContent());
+        $this->callOperationFromRead('DELETE', '/api/v1/itemWaitlistEntries/'.$entry->public_id, headers: $other)->assertStatus(403);
         $this->callOperation('GET', '/api/v1/items/'.$item->public_id.'/waitlistEntries', headers: $other)->assertStatus(403);
 
         $this->assertNull($this->fresh($entry)->ended_at);
@@ -101,7 +101,7 @@ final class ItemWaitlistOperationsTest extends ItemWaitlistsTestCase
         $this->callOperation('GET', $path.'?state=nothing', headers: $admin)->assertStatus(400);
         $this->callOperation('GET', $path.'?sort=name', headers: $admin)->assertStatus(400);
 
-        $this->callOperationFromRead('DELETE', '/api/v1/itemWaitlistEntries/'.$first->public_id, headers: $admin)->assertStatus(404);
+        $this->callOperationFromRead('DELETE', '/api/v1/itemWaitlistEntries/'.$first->public_id, headers: $admin)->assertStatus(403);
         [, $editor] = $this->signedIn([Permission::MembersItemWaitlistEntryDelete, Permission::MembersItemWaitlistEntryView, Permission::MembersRecurringItemView, Permission::MembersPersonView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView]);
         $this->callOperationFromRead('DELETE', '/api/v1/itemWaitlistEntries/'.$first->public_id, headers: $editor)->assertStatus(200)->assertJsonPath('state', 'left')->assertJsonPath('offersMissed', 0);
         $this->assertNotNull($this->fresh($second)->offer_expires_at, 'The unit the admin removed it from passes on.');

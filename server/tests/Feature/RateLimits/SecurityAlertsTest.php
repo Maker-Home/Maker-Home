@@ -56,12 +56,12 @@ final class SecurityAlertsTest extends RateLimitsTestCase
         $this->permissions->hold($otherId, Permission::SystemBlockedAddressDelete);
         $id = (string) $this->callOperation('POST', '/api/v1/blockedAddresses', ['range' => $this->ownAddress(), 'reason' => 'For the test.'], $other)->assertStatus(201)->json('id');
 
-        $this->callOperation('DELETE', '/api/v1/blockedAddresses/'.$id, headers: $as)->assertStatus(404);
-        $this->callOperation('DELETE', '/api/v1/blockedAddresses/'.$id, headers: $as)->assertStatus(404);
+        $this->callOperation('DELETE', '/api/v1/blockedAddresses/'.$id, headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperation('DELETE', '/api/v1/blockedAddresses/'.$id, headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
 
         $row = $this->app->make(WorkingStore::class)->table(WorkingTable::SecurityEvents)
             ->where('type', SecurityEventType::PermissionRefused->value)->where('subject', 'person:'.$callerId->value)->first(['count']);
-        $this->assertSame(2, (int) ($row->count ?? 0), 'Answered not found, and counted.');
+        $this->assertSame(2, (int) ($row->count ?? 0), 'Refused, and counted.');
     }
 
     public function test_a_count_reaches_the_queue_at_its_types_number_and_leaves_after_the_hours_set(): void

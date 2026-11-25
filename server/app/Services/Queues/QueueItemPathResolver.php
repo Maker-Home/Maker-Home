@@ -34,4 +34,13 @@ final readonly class QueueItemPathResolver implements PathRecordResolver
 
         return $queue instanceof QueueInPath ? $this->items->find($queue, $value) : null;
     }
+
+    /**
+     * The record it is a part of: it narrows to the `queueKey` before it, and answers another's as none.
+     */
+    #[\Override]
+    public function partOf(): string
+    {
+        return 'queueKey';
+    }
 }

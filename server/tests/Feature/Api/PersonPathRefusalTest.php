@@ -41,14 +41,15 @@ use Tests\Support\Api\HidingPermissionAnswer;
 use Tests\Support\FirstParty\MarkedFrontends;
 
 /**
- * An operation about the person its path names answers a caller who may not see what its answer needs
- * of that person exactly as it answers an id that names nobody (docs/design.md R129, SEC-10, SEC-28):
- * the same bytes, before the input, the reauthentication or the operation's own refusals are reached, and
- * with nothing written, announced or kept behind it; with the role's powers live or not; and with the
- * same count of refusals against the caller. Each caller holds the operation's own permission and not
- * the view of names.
+ * An operation about the person its path names refuses a caller who may not see what its answer needs of
+ * that person as not permitted, exactly as it answers that caller an id that names nobody (docs/design.md
+ * R129, SEC-10, SEC-28): the same bytes, before the input, the reauthentication or the operation's own
+ * refusals are reached, and with nothing written, announced or kept behind it; with the role's powers live
+ * or not; and with the same count of refusals against the caller. Each caller holds the operation's own
+ * permission and not the view of what the answer needs. A caller who holds both is answered not found for
+ * an id that names nobody.
  */
-final class PersonPathNotFoundTest extends IntegrationKeysTestCase
+final class PersonPathRefusalTest extends IntegrationKeysTestCase
 {
     private PersonFixture $people;
 
@@ -77,7 +78,7 @@ final class PersonPathNotFoundTest extends IntegrationKeysTestCase
             $written = $this->callOperation($method, '/api/v1/people/'.$hidden->public_id.$tail, $body, $this->withKey($key['key']));
             $unknown = $this->callOperation($method, '/api/v1/people/'.$this->ids->next()->value.$tail, ['undeclared' => true], $this->withKey($key['key']));
 
-            $this->assertSame($unknown->assertStatus(404)->getContent(), $badInput->getContent(), "{$operation} answers bad input about a hidden person as for nobody.");
+            $this->assertSame($unknown->assertStatus(403)->getContent(), $badInput->getContent(), "{$operation} answers bad input about a hidden person as for nobody.");
             $this->assertSame($unknown->getContent(), $written->getContent(), "{$operation} answers a write about a hidden person as for nobody.");
             $this->assertSame($entries, $this->entriesAbout($hidden), "{$operation} writes no entry about the hidden person.");
         }
@@ -97,7 +98,7 @@ final class PersonPathNotFoundTest extends IntegrationKeysTestCase
         $this->reauthentications->given = true;
         $proven = $this->callOperation('POST', '/api/v1/people/'.$hidden->public_id.'/suspend', ['reason' => 'A reason.'], $as);
 
-        $this->assertSame($unknown->assertStatus(404)->getContent(), $noReauthentication->getContent());
+        $this->assertSame($unknown->assertStatus(403)->getContent(), $noReauthentication->getContent());
         $this->assertSame($unknown->getContent(), $proven->getContent());
         $this->assertSame(0, DB::table('suspensions')->where('person_id', $hidden->id)->count(), 'Nothing was written about the hidden person.');
         $this->assertCount($announced, $this->hooks->announced, 'Nothing was announced.');
@@ -109,8 +110,7 @@ final class PersonPathNotFoundTest extends IntegrationKeysTestCase
         $membership = $this->app->make(MembershipFixture::class)->assigned($assigner);
         $holder = $this->app->make(PersonRecords::class)->find((string) DB::table('people')->where('id', $membership->person_id)->value('public_id'));
         $this->assertInstanceOf(Person::class, $holder);
-        $as = $this->person(self::everyPermissionOf([Area::Members]));
-        $this->hiding()->hide($holder->publicId(), VisibilityClass::Account);
+        $as = $this->person(self::everyPermissionOf([Area::Members], [Permission::MembersMembershipView]));
         $this->reauthentications->given = false;
 
         $noReauthentication = $this->callOperation('POST', '/api/v1/memberships/'.$membership->public_id.'/end', ['undeclared' => true], $as);
@@ -118,7 +118,7 @@ final class PersonPathNotFoundTest extends IntegrationKeysTestCase
         $this->reauthentications->given = true;
         $ended = $this->callOperation('POST', '/api/v1/memberships/'.$membership->public_id.'/end', ['reason' => 'A reason.'], $as);
 
-        $this->assertSame($unknown->assertStatus(404)->getContent(), $noReauthentication->getContent());
+        $this->assertSame($unknown->assertStatus(403)->getContent(), $noReauthentication->getContent());
         $this->assertSame($unknown->getContent(), $ended->getContent());
         $this->assertNull(DB::table('memberships')->where('id', $membership->id)->value('ends_on'), 'The membership was not ended.');
     }
@@ -199,7 +199,7 @@ final class PersonPathNotFoundTest extends IntegrationKeysTestCase
             $hidden = $this->callOperation('GET', '/api/v1/people/'.$holder->public_id.$tail, headers: $this->withKey($key['key']));
             $unknown = $this->callOperation('GET', '/api/v1/people/'.$this->ids->next()->value.$tail, headers: $this->withKey($key['key']));
 
-            $this->assertSame($unknown->assertStatus(404)->getContent(), $hidden->getContent(), $tail);
+            $this->assertSame($unknown->assertStatus(403)->getContent(), $hidden->getContent(), $tail);
         }
     }
 
@@ -207,35 +207,37 @@ final class PersonPathNotFoundTest extends IntegrationKeysTestCase
     {
         $admin = $this->people->withSignIn();
         $as = $this->person([...self::everyPermissionOf([Area::Money]), Permission::MembersPersonView], true, $admin);
-        $subject = 'person:'.$admin->public_id;
-        $nameHidden = $this->people->person();
-        $moneyHidden = $this->people->person();
+        $nameBlind = $this->people->withSignIn();
+        $moneyBlind = $this->people->withSignIn();
+        $blind = [
+            [$this->person(self::everyPermissionOf([Area::Money]), true, $nameBlind), $nameBlind],
+            [$this->person([...self::everyPermissionOf([Area::Money], [Permission::MoneyAccountView]), Permission::MembersPersonView], true, $moneyBlind), $moneyBlind],
+        ];
+        $payer = $this->people->person();
         $shown = $this->people->person();
         $ledger = $this->app->make(LedgerFixture::class);
-        foreach ([$nameHidden, $moneyHidden, $shown] as $payer) {
-            $ledger->pay($ledger->invoice($payer, [500]));
+        foreach ([$payer, $shown] as $paying) {
+            $ledger->pay($ledger->invoice($paying, [500]));
         }
-        $hiding = $this->hiding();
-        $hiding->hide($nameHidden->publicId(), VisibilityClass::Name);
-        $hiding->hide($moneyHidden->publicId(), VisibilityClass::Money);
 
         // The lists declare that they name the person and ask for the money in their controllers.
         foreach (['/invoices?limit=1', '/payments?limit=1'] as $tail) {
-            foreach ([$nameHidden, $moneyHidden] as $payer) {
+            foreach ($blind as [$blindAs, $blindAdmin]) {
+                $subject = 'person:'.$blindAdmin->public_id;
                 $before = $this->refusals($subject);
-                $hidden = $this->callOperation('GET', '/api/v1/people/'.$payer->public_id.$tail, headers: $as);
+                $hidden = $this->callOperation('GET', '/api/v1/people/'.$payer->public_id.$tail, headers: $blindAs);
                 $afterHidden = $this->refusals($subject);
-                $unknown = $this->callOperation('GET', '/api/v1/people/'.$this->ids->next()->value.$tail, headers: $as);
+                $unknown = $this->callOperation('GET', '/api/v1/people/'.$this->ids->next()->value.$tail, headers: $blindAs);
 
-                $this->assertSame($unknown->assertStatus(404)->getContent(), $hidden->getContent(), $tail);
+                $this->assertSame($unknown->assertStatus(403)->getContent(), $hidden->getContent(), $tail);
                 $this->assertSame([$before + 1, $afterHidden + 1], [$afterHidden, $this->refusals($subject)], "{$tail}: a hidden person and an unknown id each count one refusal.");
             }
             $this->callOperation('GET', '/api/v1/people/'.$shown->public_id.$tail, headers: $as)->assertStatus(200);
         }
         // The balance is a field of the person's record, of the class of their money.
-        $this->callOperation('GET', '/api/v1/people/'.$moneyHidden->public_id, headers: $as)->assertStatus(200)->assertJsonMissingPath('balance');
+        $this->callOperation('GET', '/api/v1/people/'.$payer->public_id, headers: $blind[1][0])->assertStatus(200)->assertJsonMissingPath('balance');
         $this->callOperation('GET', '/api/v1/people/'.$shown->public_id, headers: $as)->assertStatus(200)->assertJsonPath('balance.owed.amount', 0);
-        $this->assertSame($this->callOperation('GET', '/api/v1/people/'.$this->ids->next()->value, headers: $as)->assertStatus(404)->getContent(), $this->callOperation('GET', '/api/v1/people/'.$nameHidden->public_id, headers: $as)->getContent());
+        $this->assertSame($this->callOperation('GET', '/api/v1/people/'.$this->ids->next()->value, headers: $blind[0][0])->assertStatus(403)->getContent(), $this->callOperation('GET', '/api/v1/people/'.$payer->public_id, headers: $blind[0][0])->getContent());
     }
 
     public function test_a_payers_invoice_payment_and_balance_answer_a_caller_who_may_not_name_the_payer_as_an_unknown_id(): void
@@ -252,12 +254,12 @@ final class PersonPathNotFoundTest extends IntegrationKeysTestCase
             $unknown = $this->callOperation('GET', '/api/v1'.$type.$this->ids->next()->value, headers: $as);
             $named = $this->callOperation('GET', '/api/v1'.$path, headers: $naming)->assertStatus(200);
 
-            $this->assertSame($unknown->assertStatus(404)->getContent(), $hidden->getContent(), $path);
+            $this->assertSame($unknown->assertStatus(403)->getContent(), $hidden->getContent(), $path);
             $this->assertSame(['id' => $payer->public_id, 'name' => 'Named Payer'], ApiTestCase::withoutTags($named->json('payer')), "{$path} names the payer whole.");
         }
         // The balance comes with the person's record, which a caller who may not name the person is not given.
         $hidden = $this->callOperation('GET', '/api/v1/people/'.$payer->public_id, headers: $as);
-        $this->assertSame($this->callOperation('GET', '/api/v1/people/'.$this->ids->next()->value, headers: $as)->assertStatus(404)->getContent(), $hidden->getContent());
+        $this->assertSame($this->callOperation('GET', '/api/v1/people/'.$this->ids->next()->value, headers: $as)->assertStatus(403)->getContent(), $hidden->getContent());
         $this->callOperation('GET', '/api/v1/people/'.$payer->public_id, headers: $naming)->assertStatus(200)->assertJsonPath('displayName', 'Named Payer')->assertJsonPath('balance.owed.amount', 0);
     }
 
@@ -291,7 +293,7 @@ final class PersonPathNotFoundTest extends IntegrationKeysTestCase
     public function test_the_ledgers_writes_about_a_payer_whose_money_is_hidden_are_answered_as_for_an_unknown_id_and_leave_nothing(): void
     {
         $admin = $this->people->withSignIn();
-        $as = $this->person([...self::everyPermissionOf([Area::Money]), Permission::MembersPersonView], true, $admin);
+        $as = $this->person([...self::everyPermissionOf([Area::Money], [Permission::MoneyAccountView]), Permission::MembersPersonView], true, $admin);
         $subject = 'person:'.$admin->public_id;
         $ledger = $this->app->make(LedgerFixture::class);
         $payer = $this->people->person();
@@ -301,7 +303,6 @@ final class PersonPathNotFoundTest extends IntegrationKeysTestCase
         $line = $this->app->make(LedgerReader::class)->linesOf($invoice)[0];
         $order = $this->app->make(Ledger::class)->orderPayout($payer, $ledger->money(200), LedgerOutsideMethod::Check, null, ActedBy::person($admin));
         $this->assertInstanceOf(CreditPayoutOrder::class, $order);
-        $this->hiding()->hide($payer->publicId(), VisibilityClass::Money);
         $money = $ledger->money(100);
         $amount = ['amount' => $money->amount, 'currency' => $money->currency];
         $calls = [
@@ -319,7 +320,7 @@ final class PersonPathNotFoundTest extends IntegrationKeysTestCase
             $afterHidden = $this->refusals($subject);
             $unknown = $this->callOperation('POST', '/api/v1'.$type.$this->ids->next()->value.$tail, ['undeclared' => true], $as);
 
-            $this->assertSame($unknown->assertStatus(404)->getContent(), $badInput->getContent(), "{$operation} answers bad input about a hidden payer as for nobody.");
+            $this->assertSame($unknown->assertStatus(403)->getContent(), $badInput->getContent(), "{$operation} answers bad input about a hidden payer as for nobody.");
             $this->assertSame($unknown->getContent(), $written->getContent(), "{$operation} answers a write about a hidden payer as for nobody.");
             $this->assertSame([$before + 2, $afterHidden + 1], [$afterHidden, $this->refusals($subject)], "{$operation} counts one refusal for each call, as an unknown id is counted.");
             $this->assertSame($rows, $this->rowCounts(), "{$operation} leaves no row, job, hook or kept answer.");
@@ -350,7 +351,7 @@ final class PersonPathNotFoundTest extends IntegrationKeysTestCase
             $written = $this->callOperation($method, '/api/v1/people/'.$hidden, null, [...$as, ...$retry]);
             $unknownId = $this->callOperation($method, '/api/v1/people/'.$nobody, null, $as);
 
-            $this->assertSame($unknownId->assertStatus(404)->getContent(), $badInput->getContent(), "{$operation} answers bad input about a hidden person as for nobody.");
+            $this->assertSame($unknownId->assertStatus(403)->getContent(), $badInput->getContent(), "{$operation} answers bad input about a hidden person as for nobody.");
             $this->assertSame($unknownId->getContent(), $written->getContent(), "{$operation} answers a call about a hidden person as for nobody.");
             $this->assertSame($rows, $this->rowCounts(), "{$operation} leaves no row, job, hook or kept answer.");
         }
@@ -378,7 +379,7 @@ final class PersonPathNotFoundTest extends IntegrationKeysTestCase
             $this->reauthentications->given = true;
             $proven = $this->callOperation($method, '/api/v1/people/'.$hidden->public_id.$tail, $body, [...$as, ...$retry]);
 
-            $this->assertSame($unknown->assertStatus(404)->getContent(), $noReauthentication->getContent(), "{$operation} answers a hidden person without a reauthentication as for nobody.");
+            $this->assertSame($unknown->assertStatus(403)->getContent(), $noReauthentication->getContent(), "{$operation} answers a hidden person without a reauthentication as for nobody.");
             $this->assertSame($unknown->getContent(), $proven->getContent(), "{$operation} answers a hidden person with a reauthentication as for nobody.");
             $this->assertSame($rows, $this->rowCounts(), "{$operation} leaves no row, job, hook or kept answer.");
         }
@@ -388,9 +389,8 @@ final class PersonPathNotFoundTest extends IntegrationKeysTestCase
     public function test_the_profile_photo_and_notification_operations_an_admin_calls_about_a_hidden_person_are_answered_as_for_an_unknown_id_and_leave_nothing(): void
     {
         $admin = $this->people->withSignIn();
-        $as = $this->person(self::everyPermissionOf([Area::Members, Area::Messages]), person: $admin);
+        $as = $this->person(self::everyPermissionOf([Area::Members, Area::Messages], [Permission::MembersPersonView, Permission::MessagesMessageView]), person: $admin);
         $hidden = $this->people->person();
-        $this->hiding()->hide($hidden->publicId(), VisibilityClass::Name, VisibilityClass::Profile, VisibilityClass::Messages);
         $calls = [
             'setPersonProfileFields' => ['PUT', '/profileFields', ['values' => [['fieldKey' => 'skills', 'value' => 'Welding']]]],
             'removePersonPhoto' => ['DELETE', '/photo', null],
@@ -407,7 +407,7 @@ final class PersonPathNotFoundTest extends IntegrationKeysTestCase
         $picture = "\x89PNG\r\n\x1A\n\0\0\0\rIHDR".random_bytes(200);
         $put = $this->callOperationWithBody('PUT', '/api/v1/people/'.$hidden->public_id.'/photo', $picture, 'image/png', $as);
         $unknown = $this->callOperationWithBody('PUT', '/api/v1/people/'.$this->ids->next()->value.'/photo', $picture, 'image/png', $as);
-        $this->assertSame($unknown->assertStatus(404)->getContent(), $put->getContent(), 'setPersonPhoto answers a hidden person as for nobody.');
+        $this->assertSame($unknown->assertStatus(403)->getContent(), $put->getContent(), 'setPersonPhoto answers a hidden person as for nobody.');
         $this->assertSame($rows, $this->rowCounts(), 'setPersonPhoto leaves no row, file, job, hook or kept answer.');
     }
 
@@ -472,7 +472,7 @@ final class PersonPathNotFoundTest extends IntegrationKeysTestCase
         $this->reauthentications->given = true;
         $proven = $this->callOperation('POST', '/api/v1/people/'.$hidden->public_id.'/mergeWithSignIn', $body, $as);
 
-        $this->assertSame($unknown->assertStatus(404)->getContent(), $noReauthentication->getContent());
+        $this->assertSame($unknown->assertStatus(403)->getContent(), $noReauthentication->getContent());
         $this->assertSame($unknown->getContent(), $proven->getContent());
         $this->assertNull($this->stored($merged)->merged_into_person_id, 'Nothing was merged.');
         $this->assertSame($rows, $this->rowCounts(), 'No row, job, hook or kept answer.');
@@ -532,7 +532,7 @@ final class PersonPathNotFoundTest extends IntegrationKeysTestCase
             $unknown = $this->callOperation('GET', '/api/v1/people/'.$this->ids->next()->value.$tail, headers: $lapsed);
             $wouldSee = $this->callOperation('GET', '/api/v1/people/'.$somebody->public_id.$tail, headers: $naming);
 
-            $this->assertSame($unknown->assertStatus(404)->getContent(), $hidden->getContent(), $tail);
+            $this->assertSame($unknown->assertStatus(403)->getContent(), $hidden->getContent(), $tail);
             $this->assertSame('secondFactorNeeded', $wouldSee->json('error.code'), 'Only a caller whose roles would show the person is told to give the second factor.');
         }
     }
@@ -544,9 +544,9 @@ final class PersonPathNotFoundTest extends IntegrationKeysTestCase
         $subject = 'integrationKey:'.$key['id'];
 
         $before = $this->refusals($subject);
-        $this->callOperation('PUT', '/api/v1/people/'.$hidden->public_id.'/legalName', ['legalName' => 'A Name'], $this->withKey($key['key']))->assertStatus(404);
+        $this->callOperation('PUT', '/api/v1/people/'.$hidden->public_id.'/legalName', ['legalName' => 'A Name'], $this->withKey($key['key']))->assertStatus(403);
         $afterHidden = $this->refusals($subject);
-        $this->callOperation('PUT', '/api/v1/people/'.$this->ids->next()->value.'/legalName', ['legalName' => 'A Name'], $this->withKey($key['key']))->assertStatus(404);
+        $this->callOperation('PUT', '/api/v1/people/'.$this->ids->next()->value.'/legalName', ['legalName' => 'A Name'], $this->withKey($key['key']))->assertStatus(403);
 
         $this->assertSame($before + 1, $afterHidden);
         $this->assertSame($afterHidden + 1, $this->refusals($subject), 'An id that names nobody is counted as a hidden one is.');
@@ -563,8 +563,21 @@ final class PersonPathNotFoundTest extends IntegrationKeysTestCase
         $afterWithheld = $this->refusals($subject);
         $unknown = $this->callOperation('GET', '/api/v1/households/'.$this->ids->next()->value, headers: $this->withKey($key['key']));
 
-        $this->assertSame($unknown->assertStatus(404)->getContent(), $withheld->getContent());
+        $this->assertSame($unknown->assertStatus(403)->getContent(), $withheld->getContent());
         $this->assertSame([$before + 1, $afterWithheld + 1], [$afterWithheld, $this->refusals($subject)], 'A household the answer writer withholds is counted as an unknown id is.');
+    }
+
+    public function test_a_caller_who_sees_the_person_is_answered_not_found_for_nobody_and_a_member_is_refused_for_a_stranger_and_for_nobody_alike(): void
+    {
+        $as = $this->person([Permission::MembersPersonEdit, Permission::MembersPersonView]);
+        $member = $this->people->withSignIn();
+        $asMember = $this->callers->signedIn($member)['headers'];
+        $stranger = $this->people->person();
+
+        $this->callOperation('PATCH', '/api/v1/people/'.$this->ids->next()->value, ['phone' => '+1 555 010 0000'], $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $refused = $this->callOperation('PATCH', '/api/v1/people/'.$stranger->public_id, ['phone' => '+1 555 010 0000'], $asMember)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $nobody = $this->callOperation('PATCH', '/api/v1/people/'.$this->ids->next()->value, ['phone' => '+1 555 010 0000'], $asMember)->assertStatus(403);
+        $this->assertSame($nobody->getContent(), $refused->getContent());
     }
 
     public function test_a_guardian_reads_their_child_without_the_childs_other_guardian_they_may_not_name(): void
@@ -650,7 +663,7 @@ final class PersonPathNotFoundTest extends IntegrationKeysTestCase
         $afterHidden = $this->refusals($subject);
         $unknown = $this->callOperation($method, '/api/v1/people/'.$this->ids->next()->value.$badTail, $badBody, $as);
 
-        $this->assertSame($unknown->assertStatus(404)->getContent(), $badInput->getContent(), "{$operation} answers bad input about a hidden person as for nobody.");
+        $this->assertSame($unknown->assertStatus(403)->getContent(), $badInput->getContent(), "{$operation} answers bad input about a hidden person as for nobody.");
         $this->assertSame($unknown->getContent(), $written->getContent(), "{$operation} answers a call about a hidden person as for nobody.");
         $this->assertStringNotContainsString($person->display_name, (string) $written->getContent(), "{$operation} gives nothing of the hidden person.");
         $this->assertSame([$before + 2, $afterHidden + 1], [$afterHidden, $this->refusals($subject)], "{$operation} counts one refusal for each call, as an unknown id is counted.");

@@ -109,9 +109,9 @@ final class BadgeEnrollmentOperationsTest extends BadgesTestCase
         $body = ['publicKey' => PhoneKey::make()->publicKey()];
 
         // Enrolling is the person's own alone, so another person, an admin of every area included, is
-        // answered as for a record that is not theirs.
-        $this->callOperation('POST', $this->enrollmentsOf($person), $body, $admin['headers'])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        $this->callOperation('POST', $this->enrollmentsOf($admin['person']), $body, $member['headers'])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        // refused as for a record that is not theirs.
+        $this->callOperation('POST', $this->enrollmentsOf($person), $body, $admin['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperation('POST', $this->enrollmentsOf($admin['person']), $body, $member['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('POST', $this->enrollmentsOf($person), $body, $key['headers'])
             ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'access.badgeEnrollment.mine.create');
         $this->callOperation('POST', $this->enrollmentsOf($person), $body)->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
@@ -164,7 +164,7 @@ final class BadgeEnrollmentOperationsTest extends BadgesTestCase
         $toHidden = $this->callOperation('GET', $this->enrollmentsOf($person), headers: $member['headers']);
         $toNobody = $this->callOperation('GET', $this->enrollmentsOf($this->ids->next()->value), headers: $member['headers']);
 
-        $toNobody->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $toNobody->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->assertSame([$toNobody->getStatusCode(), $toNobody->getContent()], [$toHidden->getStatusCode(), $toHidden->getContent()]);
         $this->assertStringNotContainsString('Sample Hidden Person', (string) $toHidden->getContent());
     }
@@ -196,9 +196,9 @@ final class BadgeEnrollmentOperationsTest extends BadgesTestCase
         $manager = $this->admin(self::everyPermissionOf([Area::Access, Area::Members], [Permission::AccessBadgeEnrollmentDelete]));
         $path = $this->enrollmentsOf($person).'/'.$phone['enrollment']->public_id;
 
-        $this->callOperationFromRead('DELETE', $path, headers: $viewer['headers'])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->callOperationFromRead('DELETE', $path, headers: $viewer['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->reauthentications(true);
-        $this->callOperationFromRead('DELETE', $path, headers: $manager['headers'])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->callOperationFromRead('DELETE', $path, headers: $manager['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->reauthentications(false);
         $this->callOperationFromRead('DELETE', $path, headers: $admin['headers'])->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
         $this->assertNull($this->stored(BadgeEnrollment::class)->whereKey($phone['enrollment']->id)->value('revoked_at'));

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\AppData;
 
 use App\Models\SignIn\Client;
-use App\Support\Api\StandardRefusals;
+use App\Services\Permissions\RecordPermissions;
 use App\Support\Refusal;
 use App\Support\SignIn\CurrentAccessToken;
 use Illuminate\Http\Request;
@@ -19,16 +19,22 @@ use Illuminate\Http\Request;
 final readonly class AppDataCaller
 {
     /**
-     * The refusal of a call through an app other than the one the path names, as not found, exactly as
-     * an app that does not exist; null where the call may reach the app's data.
+     * @param  RecordPermissions  $records  Answers another app's data as an app of none is answered.
+     */
+    public function __construct(private RecordPermissions $records) {}
+
+    /**
+     * The refusal of a call through an app other than the one the path names: the call itself is compared
+     * with the app, so it is answered exactly as an id of an app that does not exist is answered that
+     * caller ({@see RecordPermissions::asMissing()}); null where the call may reach the app's data.
      *
-     * @param  Request  $request  The call, past the permission steps.
+     * @param  Request  $request  The call, past the step that resolved its path.
      * @param  Client  $client  The app the path names.
      */
-    public static function refusal(Request $request, Client $client): ?Refusal
+    public function refusal(Request $request, Client $client): ?Refusal
     {
         $through = CurrentAccessToken::of($request)?->clientId;
 
-        return $through === null || $through === $client->public_id ? null : StandardRefusals::notFound();
+        return $through === null || $through === $client->public_id ? null : $this->records->asMissing($request, 'clientId');
     }
 }

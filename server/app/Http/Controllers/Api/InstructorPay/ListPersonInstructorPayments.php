@@ -14,7 +14,8 @@ use App\Support\Refusal;
 /**
  * List the payments made to one instructor (docs/design.md INS-6): each, the newest day paid first, voided
  * ones among them, with the lines it covers. A person reads their own; a role that sees money reads
- * anyone's. A person the caller may not be given is answered not found, as an id that names nobody (R129).
+ * anyone's. A person the caller may not be given is refused exactly as an id that names nobody is refused
+ * them (SEC-10, R129).
  */
 final readonly class ListPersonInstructorPayments
 {

@@ -137,7 +137,7 @@ final class SinglePurposeLinksTest extends SignInTestCase
         $token = $this->tokenFor(SinglePurposeLinkType::PayOverdue, $person);
 
         $this->callOperation('GET', '/api/v1/linkSubjects/'.$other->public_id, headers: $token)
-            ->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+            ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('GET', '/api/v1/tokens/current', headers: $token)
             ->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
         $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/signInSessions', headers: $token)
@@ -176,7 +176,7 @@ final class SinglePurposeLinksTest extends SignInTestCase
         $this->callOperation('GET', '/api/v1/linkSubjects/'.$record->public_id, headers: $token)
             ->assertStatus(200)->assertJsonPath('id', $record->public_id);
         $this->callOperation('GET', '/api/v1/linkSubjects/'.$receiver->public_id, headers: $token)
-            ->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+            ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
     }
 
     public function test_a_link_for_an_address_stands_for_the_address_and_is_held_to_its_scope(): void
@@ -206,7 +206,7 @@ final class SinglePurposeLinksTest extends SignInTestCase
         $this->callOperation('GET', '/api/v1/linkSubjects/'.$record->public_id, headers: $token)
             ->assertStatus(200)->assertJsonPath('id', $record->public_id);
         $this->callOperation('GET', '/api/v1/linkSubjects/'.$other->public_id, headers: $token)
-            ->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+            ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
     }
 
     public function test_a_link_for_an_address_writes_an_audit_entry_that_names_the_link_and_no_person(): void

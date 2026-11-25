@@ -15,7 +15,6 @@ use App\Support\Api\Caller;
 use App\Support\Api\OperationDeclarations;
 use App\Support\Api\RefusalResponse;
 use App\Support\Api\StandardRefusals;
-use App\Support\Permissions\NoKeyPermissions;
 use App\Support\Permissions\PermissionFacts;
 use App\Support\Permissions\RoutePermission;
 use App\Support\PublicId;
@@ -144,7 +143,7 @@ final class SharedPermissionTest extends TestCase
         $request = Request::create('/'.$route->uri(), $route->methods()[0]);
         $request->setRouteResolver(static fn (): Route => $route);
         (new Caller(CredentialType::Token, $this->person, PublicId::fromBits(str_repeat("\2", 16)), [TokenScope::Everything]))->keepOn($request);
-        $middleware = new CheckPermission($this->answers(), new RecordingRefusedPermissions, new RoutePermission(FormSamples::frame(), $this->router), new NoKeyPermissions);
+        $middleware = new CheckPermission($this->answers(), new RecordingRefusedPermissions, new RoutePermission(FormSamples::frame(), $this->router));
         $declaration = '';
         foreach ($route->middleware() as $entry) {
             if (str_starts_with($entry, CheckPermission::class.':')) {

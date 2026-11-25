@@ -15,6 +15,7 @@ use App\Services\Contract\AnswerSchemaCheck;
 use App\Support\Api\Caller;
 use App\Support\PublicId;
 use App\Support\PublicIdGenerator;
+use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Route;
@@ -50,6 +51,7 @@ final class AnswerSchemaCheckThroughKernelTest extends ApiTestCase
         $reauthentications->given = true;
         $this->app->instance(CallerIdentifier::class, $callers);
         $this->app->instance(PermissionAnswer::class, $this->permissions);
+        $this->reachFromTheDouble();
         $this->app->instance(ReauthenticationVerifier::class, $reauthentications);
         $book = SampleOperations::register($this->app);
         $ids = $this->app->make(PublicIdGenerator::class);

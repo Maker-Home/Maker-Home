@@ -72,7 +72,7 @@ Route::get('/documents/{documentId}', [ReadDocument::class, '__invoke'])->middle
     RateLimit::using(RateLimitClass::PublicReading),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),
-    DeclareRefusals::using(RefusalCode::AudienceExcludes, RefusalCode::ScopeExcludes),
+    DeclareRefusals::using(RefusalCode::AudienceExcludes, RefusalCode::PermissionMissing, RefusalCode::ScopeExcludes),
 ]);
 Route::patch('/documents/{documentId}', [ChangeDocument::class, '__invoke'])->middleware([
     CheckPermission::byPath(alsoFor: [Relationship::AgreementManager, Relationship::CertificationSteward]),
@@ -95,7 +95,7 @@ Route::get('/documents/{documentId}/files/{documentFileId}', [ReadDocumentFile::
     RateLimit::using(RateLimitClass::PublicReading),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),
-    DeclareRefusals::using(RefusalCode::AudienceExcludes, RefusalCode::ScopeExcludes),
+    DeclareRefusals::using(RefusalCode::AudienceExcludes, RefusalCode::PermissionMissing, RefusalCode::ScopeExcludes),
 ]);
 // A file is put at its name, which is a path of its own shape: one id and one name are not one path.
 Route::put('/documents/{documentId}/fileNames/{documentFileName}', [AddDocumentFile::class, '__invoke'])->middleware([

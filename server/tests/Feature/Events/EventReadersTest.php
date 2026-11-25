@@ -54,7 +54,7 @@ use Tests\Support\Files\LocalStorageInTest;
  * where it was given the events area, or by a key given the permission, reads every event whole, a draft and a private one included, with the facts that manage it,
  * how its instructors are paid where they also see that, and where it is posted on the read alone. Every other
  * caller, a link's token of such a person and a token narrowed to another area among them, is answered as the calendar answers: a draft and a
- * private event are not found and listed nowhere, an event for members is short outside its audience, and no
+ * private event are refused and listed nowhere, an event for members is short outside its audience, and no
  * fact that manages an event, an online link included, is given. Without a state the list is the calendar's
  * for every caller; each state keeps exactly what it says, drafts and private events for a caller who reads
  * every event alone. The span may be open on either side, and lasts past 92 days only for a caller who reads
@@ -121,7 +121,7 @@ final class EventReadersTest extends EventsTestCase
                 $response = $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $callers[$who]);
                 $cell = "{$who} reads {$what}";
                 if (! in_array($who, self::HOLDERS, true) && in_array($what, self::HIDDEN, true)) {
-                    $response->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+                    $response->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
 
                     continue;
                 }

@@ -102,6 +102,42 @@ final readonly class HolderMakings
     }
 
     /**
+     * Make what the table of ids of none asks beyond the world: a plan not sold online and an item not offered,
+     * which the public reads keep from a caller without a permission, and for each part of a record a record of its
+     * type under another parent than the one the world chooses (a passkey of another person, a picture of another
+     * course, event and item, a file and versions of another document, and a plan change of another membership).
+     *
+     * @param  \Closure(string, array<string, string>, ?array<string, mixed>, ?string=): array<string, mixed>  $call  Calls an operation as All permissions.
+     * @return list<string> What could not be made, with the reason.
+     */
+    public function forMissing(\Closure $call): array
+    {
+        $other = array_values(array_filter($this->world->askedAbout(), fn (int $person): bool => $person !== $this->world->subject))[0] ?? throw new \LogicException('The world asks about nobody but its subject.');
+        $documents = $this->db->table('documents')->where('signing', false)->whereNull('retired_at')->orderBy('created_at')->orderBy('id')->pluck('public_id')->all();
+        $makings = [
+            'a plan not sold online' => fn (): array => $call('createPlan', [], ['name' => 'Holders plan by approval', 'description' => 'Joined only with an admin.', 'price' => ['amount' => 2500, 'currency' => 'USD'], 'term' => 'monthly', 'peopleCovered' => 1, 'gracePeriodSeconds' => 1209600, 'needsApproval' => false, 'publicCanBuy' => false]),
+            'an item not offered' => fn (): array => $call('createItem', [], ['name' => 'Holders item not offered', 'description' => 'Not offered now.', 'donation' => false, 'prices' => [['term' => 'yearly', 'price' => 6000]], 'numbered' => false, 'takenBy' => 'membersInGoodStanding', 'gracePeriodSeconds' => 1209600, 'offered' => false]),
+            'a passkey of another person' => fn (): mixed => $this->passkey($other),
+            'a picture of another course' => fn (): array => $call('setCoursePicture', ['courseId' => $this->secondOf('courses')], ['_binary' => 'picture']),
+            'a picture of another event' => fn (): array => $call('setEventPicture', ['eventId' => (string) $this->db->table('events')->whereNull('course_id')->whereNull('canceled_at')->orderBy('title')->orderBy('id')->skip(1)->value('public_id')], ['_binary' => 'picture']),
+            'a picture of another item' => fn (): array => $call('addItemPicture', ['itemId' => $this->secondOf('items')], ['_binary' => 'picture']),
+            'a file of another document' => fn (): array => $call('addDocumentFile', ['documentId' => (string) ($documents[1] ?? ''), 'documentFileName' => 'holders.png'], ['_binary' => 'picture']),
+            'versions of another document' => fn (): array => array_map(static fn (int $version): array => $call('publishDocumentVersion', ['documentId' => (string) ($documents[1] ?? '')], ['title' => 'Holders rules '.$version, 'body' => 'Version '.$version.' of the rules.', '_tagOf' => '/api/v1/documents/{documentId}']), [1, 2, 3]),
+            'a plan change of another membership' => fn (): array => $this->planChange($call, true),
+        ];
+        $failed = [];
+        foreach ($makings as $what => $making) {
+            try {
+                $making();
+            } catch (\Throwable $thrown) {
+                $failed[] = 'The table of ids of none could not make '.$what.': '.$thrown->getMessage();
+            }
+        }
+
+        return $failed;
+    }
+
+    /**
      * Turn on the local disk plugin with a folder of the run's own and name it the store of files, as an
      * admin would, so a picture or a document's file can be kept.
      *
@@ -158,18 +194,44 @@ final readonly class HolderMakings
     }
 
     /**
-     * Change the subject's membership to another plan at the end of its term, at the total its preview
-     * gives, so a plan change waits.
+     * Change a membership to another plan of its term at the end of its term, at the total its preview gives, so
+     * a plan change waits: the subject's to the dearest plan for one person that costs less, or, for another, the
+     * first membership another person pays that can change, to the plan nearest in price that covers as many
+     * people, a cheaper one first.
      *
      * @param  \Closure(string, array<string, string>, ?array<string, mixed>, ?string=): array<string, mixed>  $call  Calls an operation as All permissions.
+     * @param  bool  $another  Whether the membership is another's than the subject's.
      * @return array<string, mixed>
      */
-    private function planChange(\Closure $call): array
+    private function planChange(\Closure $call, bool $another = false): array
     {
-        $membership = $this->membershipOf($this->world->subject);
-        $found = $this->db->selectOne('select p.public_id from plans p join plans now on now.id = (select plan_id from memberships where public_id = ?) where p.id <> now.id and p.term = now.term'
-            .' and p.people_covered = 1 and p.price_amount < now.price_amount order by p.price_amount desc, p.id limit 1', [$membership]);
-        $plan = is_object($found) ? (string) ((array) $found)['public_id'] : throw new \LogicException('No plan costs less than the subject\'s.');
+        if (! $another) {
+            return $this->planChangeOf($call, $this->membershipOf($this->world->subject), ' and p.people_covered = 1 and p.price_amount < now.price_amount order by p.price_amount desc, p.id limit 1');
+        }
+        $refused = 'no membership another person pays';
+        foreach ($this->db->table('memberships')->where('person_id', '<>', $this->world->subject)->whereNull('canceled_at')->orderBy('id')->pluck('public_id')->all() as $membership) {
+            try {
+                return $this->planChangeOf($call, (string) $membership, ' and p.people_covered = now.people_covered order by (p.price_amount < now.price_amount) desc, abs(p.price_amount - now.price_amount), p.id limit 1');
+            } catch (\LogicException $thrown) {
+                $refused = $thrown->getMessage();
+            }
+        }
+
+        throw new \LogicException($refused);
+    }
+
+    /**
+     * Change one membership to the plan of its term the order chooses, as {@see self::planChange()} says.
+     *
+     * @param  \Closure(string, array<string, string>, ?array<string, mixed>, ?string=): array<string, mixed>  $call  Calls an operation as All permissions.
+     * @param  string  $membership  The membership, by public id.
+     * @param  string  $chosen  The rest of the query that chooses the plan, after the plans of its term.
+     * @return array<string, mixed>
+     */
+    private function planChangeOf(\Closure $call, string $membership, string $chosen): array
+    {
+        $found = $this->db->selectOne('select p.public_id from plans p join plans now on now.id = (select plan_id from memberships where public_id = ?) where p.id <> now.id and p.term = now.term'.$chosen, [$membership]);
+        $plan = is_object($found) ? (string) ((array) $found)['public_id'] : throw new \LogicException('No other plan of the membership\'s term to change to.');
         $preview = $call('previewMembershipPlanChange', ['membershipId' => $membership], ['planId' => $plan]);
 
         return $call('changeMembershipPlan', ['membershipId' => $membership], ['planId' => $plan, 'takesEffect' => 'termEnd', 'effectiveOn' => (string) ($preview['atTermEnd']['effectiveOn'] ?? $preview['renewalOn'] ?? $preview['effectiveOn']), 'expectedTotal' => $preview['atTermEnd']['amountDue'] ?? $preview['amountDue']]);
@@ -269,6 +331,16 @@ final readonly class HolderMakings
     private function pluginId(string $name): string
     {
         return (string) $this->db->table('plugins')->where('name', $name)->value('public_id');
+    }
+
+    /**
+     * The public id of a table's second row by name.
+     *
+     * @param  string  $table  The table.
+     */
+    private function secondOf(string $table): string
+    {
+        return (string) $this->db->table($table)->orderBy('name')->orderBy('id')->skip(1)->value('public_id');
     }
 
     /**

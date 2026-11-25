@@ -111,7 +111,7 @@ final class BillerSwitchListTest extends BillingSwitchTestCase
         $this->assertSame([], $this->listed('')[$switched->public_id]['sourcePaymentsSinceSwitch'], 'The source\'s record names the payer alone, and the payment may be for the membership it still bills.');
     }
 
-    public function test_a_row_is_given_only_to_a_caller_who_may_see_its_payer_and_the_switch_answers_it_as_not_found(): void
+    public function test_a_row_is_given_only_to_a_caller_who_may_see_its_payer_and_the_switch_refuses_it(): void
     {
         $today = $this->billingToday();
         $membership = $this->fromSource($this->payer(), MembershipTermDays::monthBefore($today), MembershipTermDays::after($today, -1));
@@ -119,7 +119,7 @@ final class BillerSwitchListTest extends BillingSwitchTestCase
         [, $none] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
 
         $this->assertNotContains($membership->public_id, array_keys($this->listed('', $unnamed)));
-        $this->switchTo($membership, MembershipBiller::Here, $unnamed)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->switchTo($membership, MembershipBiller::Here, $unnamed)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('GET', '/api/v1/billerSwitches', headers: $none)->assertStatus(403)->assertJsonPath('error.permission', 'money.billerSwitch.view');
         $this->switchTo($membership, MembershipBiller::Here, $none)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->assertSame(MembershipBiller::ImportSource, $this->reread($membership)->billed_by);

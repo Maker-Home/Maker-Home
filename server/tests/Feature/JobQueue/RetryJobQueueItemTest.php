@@ -79,10 +79,11 @@ final class RetryJobQueueItemTest extends JobQueueApiTestCase
         $missing = $this->callOperation('POST', '/api/v1/jobQueueItems/'.$this->ids->next()->value.'/retry', headers: $as);
         $malformed = $this->callOperation('POST', '/api/v1/jobQueueItems/notAnId/retry', headers: $as);
 
-        $notTheirs->assertStatus(404);
-        $missing->assertStatus(404);
-        $malformed->assertStatus(404);
+        $notTheirs->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $missing->assertStatus(403);
+        $malformed->assertStatus(403);
         $this->assertSame($missing->getContent(), $notTheirs->getContent());
+        $this->assertSame($malformed->getContent(), $notTheirs->getContent());
         $this->assertSame(1, DB::table('failed_jobs')->where('queue', $queue)->count());
     }
 

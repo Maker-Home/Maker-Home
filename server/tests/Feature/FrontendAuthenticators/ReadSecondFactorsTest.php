@@ -72,13 +72,14 @@ final class ReadSecondFactorsTest extends FrontendAuthenticatorsTestCase
         $this->as('GET', $this->of($member['person'], 'secondFactors'), $member)->assertStatus(200)->assertJsonPath('setUpDue', false);
     }
 
-    public function test_another_persons_factors_are_not_found_and_a_field_it_does_not_declare_is_refused(): void
+    public function test_another_persons_factors_are_refused_as_an_id_of_nobody_and_a_field_it_does_not_declare_is_refused(): void
     {
         $as = $this->signedIn();
         $theirs = $this->signedIn();
 
-        $this->as('GET', $this->of($theirs['person'], 'secondFactors'), $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        $this->as('GET', '/people/'.$this->ids->next()->value.'/secondFactors', $as)->assertStatus(404);
+        $refused = $this->as('GET', $this->of($theirs['person'], 'secondFactors'), $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $nobody = $this->as('GET', '/people/'.$this->ids->next()->value.'/secondFactors', $as)->assertStatus(403);
+        $this->assertSame($nobody->getContent(), $refused->getContent());
         $this->as('GET', $this->of($as['person'], 'secondFactors?type=authenticator'), $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['type']]]);
     }
 

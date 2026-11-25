@@ -15,6 +15,7 @@ use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
+use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\Recovery\AddRecoveryCaseNote;
 use App\Http\Controllers\Api\Recovery\ClearGraceExtension;
@@ -114,9 +115,9 @@ Route::post('/recoveryCases/{recoveryCaseId}/sendReminder', [SendRecoveryCaseRem
     AnswerStatus::using(202),
     RequireIfMatch::none(NoIfMatch::SafeToRepeat),
 ]);
-// A person whose name and money the caller may not see is answered not found, as an id that names nobody (R129).
+// A person whose name and money the caller may not see is refused, as an id that names nobody is (R129).
 Route::get('/people/{personId}/recoveryCases', [ListPersonRecoveryCases::class, '__invoke'])->middleware([
-    CheckPermission::byPath(alsoFor: [Relationship::HouseholdAdult, Relationship::Own, Relationship::Payer, Relationship::ScopeSubject], namingPerson: []),
+    CheckPermission::byPath(alsoFor: [Relationship::HouseholdAdult, Relationship::Own, Relationship::Payer, Relationship::ScopeSubject], namingPerson: [VisibilityClass::Money, VisibilityClass::Name]),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),

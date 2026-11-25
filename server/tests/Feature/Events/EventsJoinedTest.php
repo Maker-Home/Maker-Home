@@ -163,7 +163,7 @@ final class EventsJoinedTest extends EventsTestCase
         [, $member] = $this->memberSignedIn(fn (): Membership => $this->fixture->inGoodStanding());
         foreach ([[], $member] as $headers) {
             $this->assertNotContains($private, $this->listed($this->span($categoryId), $headers));
-            $this->callOperation('GET', "/api/v1/events/{$private}", headers: $headers)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+            $this->callOperation('GET', "/api/v1/events/{$private}", headers: $headers)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         }
     }
 

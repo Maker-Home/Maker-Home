@@ -46,4 +46,13 @@ final readonly class PlacePathResolver implements PathRecordResolver
             default => throw new \LogicException("No place is named by {$this->parameter}."),
         };
     }
+
+    /**
+     * None: its id is judged as a first record.
+     */
+    #[\Override]
+    public function partOf(): ?string
+    {
+        return null;
+    }
 }

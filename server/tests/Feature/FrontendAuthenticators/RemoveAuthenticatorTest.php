@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\DB;
 /**
  * removeAuthenticator (docs/design.md SEC-2, SEC-59, NTF-9): a person removes one of their own apps with
  * a reauthentication; it is recorded and announced, and the last one takes the recovery codes with it. Another
- * person's app is not found, under either person's path.
+ * person's app is not found under the caller's own path, and refused under theirs.
  */
 final class RemoveAuthenticatorTest extends FrontendAuthenticatorsTestCase
 {
@@ -47,14 +47,14 @@ final class RemoveAuthenticatorTest extends FrontendAuthenticatorsTestCase
         $this->assertSame(10, $this->factors->unusedRecoveryCodes($person));
     }
 
-    public function test_another_persons_app_is_not_found_and_stays(): void
+    public function test_another_persons_app_is_not_found_under_the_callers_path_and_refused_under_theirs_and_stays(): void
     {
         $as = $this->signedIn();
         $theirs = $this->signedIn();
         $their = $this->factors->authenticatorsOf($theirs['person'])[0];
 
         $this->as('DELETE', $this->of($as['person'], 'authenticators/'.$their->public_id), $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        $this->as('DELETE', $this->of($theirs['person'], 'authenticators/'.$their->public_id), $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->as('DELETE', $this->of($theirs['person'], 'authenticators/'.$their->public_id), $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->as('DELETE', $this->of($as['person'], 'authenticators/not-an-id'), $as)->assertStatus(404);
 
         $this->assertCount(1, $this->factors->authenticatorsOf($theirs['person']));

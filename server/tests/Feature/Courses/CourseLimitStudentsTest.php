@@ -63,9 +63,9 @@ final class CourseLimitStudentsTest extends StudentsTestCase
             $granted = $this->grant($person, $orientation, $as);
             $this->assertSame(200, $granted->getStatusCode(), $who.': '.$granted->getContent());
         }
-        $this->recordCheck($completed, $as)->assertStatus(404);
-        $this->callOperation('GET', $this->path($completed, 'identityChecks'), headers: $as)->assertStatus(404);
-        $this->grant($completed, $orientation, $as)->assertStatus(404);
+        $this->recordCheck($completed, $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperation('GET', $this->path($completed, 'identityChecks'), headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->grant($completed, $orientation, $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
     }
 
     public function test_members_at_view_and_what_the_certification_does_not_carry_are_not_held(): void
@@ -108,7 +108,7 @@ final class CourseLimitStudentsTest extends StudentsTestCase
         $this->assertGreaterThanOrEqual(400, $this->recordCheck($waiting, $as)->getStatusCode());
         $this->assertGreaterThanOrEqual(400, $this->callOperation('GET', $this->path($waiting, 'identityChecks'), headers: $as)->getStatusCode());
         $this->assertGreaterThanOrEqual(400, $this->grant($waiting, $orientation, $as)->getStatusCode());
-        $this->readPerson($waiting, $as)->assertStatus(404);
+        $this->readPerson($waiting, $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
     }
 
     public function test_a_role_limited_to_the_course_reaches_nobody_for_a_person_who_is_no_instructor_and_the_students_for_the_guide(): void
@@ -123,9 +123,9 @@ final class CourseLimitStudentsTest extends StudentsTestCase
         $outside = $this->live($outsider);
         $this->readPerson($waiting, $outside)->assertStatus(200);
 
-        $this->assertSame(404, $this->recordCheck($waiting, $outside)->getStatusCode());
-        $this->assertSame(404, $this->callOperation('GET', $this->path($waiting, 'identityChecks'), headers: $outside)->getStatusCode());
-        $this->assertSame(404, $this->callOperation('GET', $this->path($waiting, 'accessCards'), headers: $outside)->getStatusCode());
+        $this->assertSame(403, $this->recordCheck($waiting, $outside)->getStatusCode());
+        $this->assertSame(403, $this->callOperation('GET', $this->path($waiting, 'identityChecks'), headers: $outside)->getStatusCode());
+        $this->assertSame(403, $this->callOperation('GET', $this->path($waiting, 'accessCards'), headers: $outside)->getStatusCode());
         $this->assertSame(0, $this->stored(IdentityCheck::class)->where('person_id', $waiting->id)->count());
         $this->assertGreaterThanOrEqual(400, $this->callOperation('POST', $this->path($waiting, 'accessCards'), ['number' => '1234567'], $outside)->getStatusCode());
         $this->callOperation('GET', $this->path($waiting, 'accessCards'), headers: $this->live($guide))->assertStatus(200);
@@ -146,7 +146,7 @@ final class CourseLimitStudentsTest extends StudentsTestCase
         $this->assertInstanceOf(AccessCard::class, $card);
         $this->assertSame($waiting->id, $card->person_id);
         $this->assertSame([$guide->public_id], DB::table('audit_entries')->where('record_public_id', $card->public_id)->pluck('actor_person_id')->unique()->values()->all(), 'The assignment is in the audit trail as the guide\'s.');
-        $this->callOperation('POST', $this->path($completed, 'accessCards'), ['number' => '7654321'], $as)->assertStatus(404);
+        $this->callOperation('POST', $this->path($completed, 'accessCards'), ['number' => '7654321'], $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->assertSame(0, $this->stored(AccessCard::class)->where('person_id', $completed->id)->count(), 'Nobody who is not their student is given a card.');
     }
 
@@ -161,8 +161,8 @@ final class CourseLimitStudentsTest extends StudentsTestCase
         $this->unlisted($course, $guide);
         $as = $this->live($guide);
 
-        $this->assertSame(404, $this->recordCheck($registrant, $as)->getStatusCode(), 'No ID check for a registrant of the class they are still named on.');
-        $this->assertSame(404, $this->callOperation('POST', $this->path($registrant, 'accessCards'), ['number' => '2345678'], $as)->getStatusCode(), 'No card either.');
+        $this->assertSame(403, $this->recordCheck($registrant, $as)->getStatusCode(), 'No ID check for a registrant of the class they are still named on.');
+        $this->assertSame(403, $this->callOperation('POST', $this->path($registrant, 'accessCards'), ['number' => '2345678'], $as)->getStatusCode(), 'No card either.');
         $this->assertSame(0, $this->stored(IdentityCheck::class)->where('person_id', $registrant->id)->count());
         $this->assertSame(0, $this->stored(AccessCard::class)->where('person_id', $registrant->id)->count());
     }

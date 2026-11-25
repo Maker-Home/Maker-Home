@@ -12,6 +12,7 @@ use App\Jobs\Imports\RunImport;
 use App\Models\Imports\ImportLink;
 use App\Models\People\Person;
 use App\Services\Imports\ImportEngine;
+use App\Support\Api\Caller;
 use App\Support\Imports\ImportFields;
 use App\Support\Imports\ImportRunRecord;
 use App\Support\Refusal;
@@ -20,7 +21,7 @@ use Illuminate\Support\Facades\DB;
 /**
  * The five operations of the imports tag (docs/design.md MIG-2, MIG-3, MIG-29), each through the whole
  * API layer: answered as declared and never stored along the way; an undeclared field refused; an id
- * that names nothing, or a person the caller does not reach, answered as not found alike; and what each
+ * that names nothing, or a person the caller does not reach, refused alike; and what each
  * declares refused.
  */
 final class ImportOperationsTest extends ImportsTestCase
@@ -130,6 +131,7 @@ final class ImportOperationsTest extends ImportsTestCase
     {
         $source = $this->source();
         [, $as] = $this->signedIn([Permission::SystemImportRunView]);
+        $this->reachFromTheDouble();
         $this->held->hold($source->name(), self::personRecord('u1', ''), self::personRecord('u2', 'Lark Sample', [ImportFields::DATE_OF_BIRTH => 'the thirty-first']), self::personRecord('u3', 'Moss Sample'));
         $run = $this->importFrom($source, true);
 
@@ -149,7 +151,7 @@ final class ImportOperationsTest extends ImportsTestCase
         $this->callOperation('GET', '/api/v1/importRuns/'.$run->publicId->value.'/unplacedRecords?type=people', headers: $as)->assertStatus(400);
     }
 
-    public function test_one_person_is_refreshed_and_another_persons_id_is_answered_as_not_found(): void
+    public function test_one_person_is_refreshed_and_another_persons_id_is_refused_as_one_of_none(): void
     {
         $source = $this->source();
         [$adminId, $as] = $this->signedIn([Permission::MembersImportRefreshCreate, Permission::MembersImportRefreshView]);
@@ -174,9 +176,9 @@ final class ImportOperationsTest extends ImportsTestCase
 
         $notTheirs = $this->callOperation('POST', '/api/v1/people/'.$nova->public_id.'/importRefreshes', null, $otherAdmin);
         $missing = $this->callOperation('POST', '/api/v1/people/'.$this->ids->next()->value.'/importRefreshes', null, $otherAdmin);
-        $notTheirs->assertStatus(404);
-        $missing->assertStatus(404);
-        $this->assertSame($missing->getContent(), $notTheirs->getContent(), 'Another person\'s id is answered as one that names nothing.');
+        $notTheirs->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $missing->assertStatus(403);
+        $this->assertSame($missing->getContent(), $notTheirs->getContent(), 'Another person\'s id is refused as one that names nothing is.');
         $this->callOperation('POST', '/api/v1/people/'.$fromNowhere->public_id.'/importRefreshes', null, $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->callOperation('POST', '/api/v1/people/'.$nova->public_id.'/importRefreshes', ['dryRun' => true], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['dryRun']]]);
     }

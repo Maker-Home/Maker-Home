@@ -22,12 +22,13 @@ use App\Support\PublicId;
  * always there and cannot be written, because the caller may not see it or the record it holds is not
  * given, makes the record that holds it not given, unless it is a
  * nullable field of a resource that is not a person's, which is then answered null. A whole answer that
- * is not given is answered as not found, and the write behind it is rolled back.
+ * is not given is refused, naming the permission that would show what the caller may not see, as an id
+ * that names nothing is, and the write behind it is rolled back.
  *
  * From the same rule, what a caller must see of a person for a record of a class to be given at all
  * ({@see self::classesToGive()}): the step for records asks it of an operation whose answer is one
- * person's record, before the operation runs, so a caller who would be answered not found at the end is
- * answered so at the start, and nothing the operation would refuse or write tells them more.
+ * person's record, before the operation runs, so a caller who would be refused at the end is refused at
+ * the start, and nothing the operation would refuse or write tells them more.
  */
 final readonly class FieldPresence
 {

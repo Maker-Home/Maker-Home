@@ -437,7 +437,7 @@ final class ChangeMembershipPlanTest extends BillingTestCase
             'another adult on the plan' => ['household', $household, $this->signedIn(person: $family['adult'])[1]],
             'a guardian, a member, who neither pays nor is covered' => ['minor', $minors, $this->signedIn(person: $guardianAndMinor['guardian'])[1]],
         ] as $who => [$which, $membership, $as]) {
-            $this->callOperationFromRead('DELETE', $this->changes($membership).'/'.$waiting[$which], null, $as)->assertStatus(404);
+            $this->callOperationFromRead('DELETE', $this->changes($membership).'/'.$waiting[$which], null, $as)->assertStatus(403);
             $this->assertSame(PlanChangeState::Scheduled, $this->stored(MembershipPlanChange::class)->where('public_id', $waiting[$which])->sole()->state, $who.' is refused.');
         }
         $unable = KeysAlone::make($this->app, $this->people, [Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MembersPersonView]);
@@ -795,7 +795,7 @@ final class ChangeMembershipPlanTest extends BillingTestCase
         $this->callOperationFromRead('POST', $this->changes($membership), $this->shown($membership, ['planId' => $family->public_id, 'effectiveOn' => $today]), $as)->assertJsonPath('error.code', 'idempotencyKeyNeeded');
     }
 
-    public function test_another_person_s_membership_and_another_adult_on_the_plan_are_answered_not_found(): void
+    public function test_another_person_s_membership_and_another_adult_on_the_plan_are_refused(): void
     {
         $family = $this->fixture->family();
         $membership = $this->paidHere($family['membership']);
@@ -806,16 +806,16 @@ final class ChangeMembershipPlanTest extends BillingTestCase
         $body = ['planId' => $bigger->public_id];
         $unknown = '/api/v1/memberships/'.$this->unknownId()->value.'/planChanges/preview';
 
-        $nobody = $this->callOperationFromRead('POST', $unknown, $body, $asStranger)->assertStatus(404);
+        $nobody = $this->callOperationFromRead('POST', $unknown, $body, $asStranger)->assertStatus(403);
         foreach ([$asStranger, $asAdult] as $caller) {
-            $this->assertSame($nobody->getContent(), $this->callOperationFromRead('POST', $this->previews($membership), $body, $caller)->assertStatus(404)->getContent());
-            $this->callOperationFromRead('POST', $this->changes($membership), $this->shown($membership, [...$body, 'effectiveOn' => $this->fixture->day(0)]), $caller)->assertStatus(404);
+            $this->assertSame($nobody->getContent(), $this->callOperationFromRead('POST', $this->previews($membership), $body, $caller)->assertStatus(403)->getContent());
+            $this->callOperationFromRead('POST', $this->changes($membership), $this->shown($membership, [...$body, 'effectiveOn' => $this->fixture->day(0)]), $caller)->assertStatus(403);
         }
         [, $admin] = $this->signedIn(self::ADMIN);
         $made = $this->callOperationFromRead('POST', $this->changes($membership), $this->shown($membership, ['planId' => $this->smallerFamilyPlan()->public_id, 'takesEffect' => 'termEnd', 'effectiveOn' => $this->fixture->day(21)]), $admin)->assertStatus(202);
         $removal = $this->changes($membership).'/'.$made->json('id');
-        $this->callOperationFromRead('DELETE', $removal, null, $asAdult)->assertStatus(404);
-        $this->callOperationFromRead('DELETE', $removal, null, $asStranger)->assertStatus(404);
+        $this->callOperationFromRead('DELETE', $removal, null, $asAdult)->assertStatus(403);
+        $this->callOperationFromRead('DELETE', $removal, null, $asStranger)->assertStatus(403);
         $other = $this->fixture->inGoodStanding();
         $this->callOperationFromRead('DELETE', $this->changes($other).'/'.$made->json('id'), null, $admin)->assertStatus(404);
         $this->assertSame(PlanChangeState::Scheduled, $this->stored(MembershipPlanChange::class)->where('public_id', $made->json('id'))->sole()->state);

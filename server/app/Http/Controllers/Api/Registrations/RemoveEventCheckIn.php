@@ -32,7 +32,7 @@ final readonly class RemoveEventCheckIn
      *
      * @param  Request  $request  The request, which names the caller.
      * @param  EventCheckIn  $eventCheckInId  The check-in the path names.
-     * @return Refusal|null Nothing, or a refusal: `notFound` for a person the caller is not given;
+     * @return Refusal|null Nothing, or a refusal: `permissionMissing` for a person the caller is not given;
      *                      `attendanceSubmitted`.
      */
     public function __invoke(Request $request, EventCheckIn $eventCheckInId): ?Refusal

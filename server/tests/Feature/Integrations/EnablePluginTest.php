@@ -84,7 +84,7 @@ final class EnablePluginTest extends IntegrationsTestCase
 
         $this->callOperationFromRead('POST', '/api/v1/plugins/'.$plugin->id->value.'/enable', ['state' => 'inUse'], $as)
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['state']]]);
-        $this->callOperationFromRead('POST', '/api/v1/plugins/'.$plugin->id->value.'/enable', null, $other)->assertStatus(404);
+        $this->callOperationFromRead('POST', '/api/v1/plugins/'.$plugin->id->value.'/enable', null, $other)->assertStatus(403);
         $this->assertSame(PluginState::Off, $this->plugin($plugin->name())->state);
     }
 

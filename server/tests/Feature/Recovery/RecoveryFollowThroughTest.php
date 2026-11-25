@@ -177,7 +177,7 @@ final class RecoveryFollowThroughTest extends RecoveryTestCase
         $this->callOperationFromRead('POST', $path, ['words' => 'X'], $as)->assertStatus(400);
     }
 
-    public function test_a_case_whose_payer_the_caller_may_not_name_is_answered_as_an_unknown_case_by_every_new_operation(): void
+    public function test_a_case_whose_payer_the_caller_may_not_name_is_refused_as_an_unknown_case_is_by_every_new_operation(): void
     {
         $case = $this->donationCase(400);
         [, $unnaming] = $this->signedIn([Permission::MoneyRecoveryCaseView, Permission::MoneyGraceExtensionDelete, Permission::MoneyGraceExtensionEdit, Permission::MoneyRecoveryCaseClose, Permission::MoneyRecoveryCaseEdit, Permission::MoneyRecoveryCaseHold, Permission::MoneyRecoveryCaseRelease, Permission::MoneyAccountView]);
@@ -187,7 +187,7 @@ final class RecoveryFollowThroughTest extends RecoveryTestCase
             $hidden = $this->callOperation($method, '/api/v1/recoveryCases/'.$case->public_id.$tail, $body, $unnaming);
             $none = $this->callOperation($method, '/api/v1/recoveryCases/'.$unknown.$tail, $body, $unnaming);
 
-            $this->assertSame($none->assertStatus(404)->getContent(), $hidden->getContent(), $method.' '.$tail);
+            $this->assertSame($none->assertStatus(403)->getContent(), $hidden->getContent(), $method.' '.$tail);
         }
         $this->assertSame(0, $this->stored(RecoveryCaseNote::class)->where('recovery_case_id', $case->id)->count());
     }

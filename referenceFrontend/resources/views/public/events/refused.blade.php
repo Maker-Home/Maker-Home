@@ -1,8 +1,9 @@
 {{--
     One event's page when the API refused to read it for a reason other than its not being there or its
-    audience (App\Http\Controllers\Public\Events\ShowEvent): a limit, or the server unable to answer now.
-    The refusal is the server's own words, in the member's layout for a person signed in and in the public
-    layout for a visitor, at the reading width. $refusal is App\Support\Api\ShownRefusal.
+    audience (App\Http\Controllers\Public\Events\ShowEvent): a draft or a private event the caller may not
+    view, a limit, or the server unable to answer now. The refusal is the server's own words, in the member's
+    layout for a person signed in and in the public layout for a visitor, whose header offers sign-in that
+    comes back to the event, at the reading width. $refusal is App\Support\Api\ShownRefusal.
 --}}
 @if ($signedIn)
     <x-layouts.portal title="Classes and events" width="reading">

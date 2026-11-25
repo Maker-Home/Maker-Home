@@ -72,9 +72,9 @@ final class ReadSecurityEventTest extends RateLimitsTestCase
         $missing = $this->callOperation('GET', '/api/v1/securityEvents/'.$this->ids->next()->value, headers: $as);
         $malformed = $this->callOperation('GET', '/api/v1/securityEvents/notAnId', headers: $as);
 
-        $notReached->assertStatus(404);
-        $missing->assertStatus(404);
-        $malformed->assertStatus(404);
+        $notReached->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'system.securityEvent.view');
+        $missing->assertStatus(403);
+        $malformed->assertStatus(403);
         $this->assertSame($missing->getContent(), $notReached->getContent());
     }
 

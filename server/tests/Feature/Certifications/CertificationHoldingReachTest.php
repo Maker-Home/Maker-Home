@@ -34,10 +34,10 @@ final class CertificationHoldingReachTest extends CertificationsTestCase
         $this->grant($steward['headers'], $person, $theirs)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['certificationId']]]);
         $this->assertSame([$inside], $this->ids($this->callOperation('GET', $this->holdingsOf($person), headers: $steward['headers'])));
         $this->assertSame([$inside], $this->ids($this->callOperation('GET', '/api/v1/certificationHoldings?limit=200', headers: $steward['headers'])));
-        foreach (['GET' => '', 'PUT' => '/revocation'] as $method => $tail) {
-            $this->callOperationFromRead($method, '/api/v1/certificationHoldings/'.$outside.$tail, $method === 'PUT' ? ['reason' => 'Not theirs.'] : null, $steward['headers'])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        foreach (['GET' => '', 'POST' => '/revoke'] as $method => $tail) {
+            $this->callOperationFromRead($method, '/api/v1/certificationHoldings/'.$outside.$tail, $method === 'POST' ? ['reason' => 'Not theirs.'] : null, $steward['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         }
-        $this->callOperation('GET', '/api/v1/certificationHoldings/'.$outside.'/grants', headers: $steward['headers'])->assertStatus(404);
+        $this->callOperation('GET', '/api/v1/certificationHoldings/'.$outside.'/grants', headers: $steward['headers'])->assertStatus(403);
         $this->callOperationFromRead('POST', '/api/v1/certificationHoldings/'.$inside.'/revoke', ['reason' => 'Left the shop rules.'], $steward['headers'])->assertStatus(200)->assertJsonPath('state', 'revoked');
 
         $this->assertNull($this->stored(CertificationHolding::class)->where('public_id', $outside)->value('revoked_at'));
@@ -51,9 +51,9 @@ final class CertificationHoldingReachTest extends CertificationsTestCase
         $person = $this->people->person();
         $steward = $this->limited(HoldingLimitType::Area, $shop, seesPeople: false);
 
-        $this->grant($steward['headers'], $person, $id)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        $this->grant($steward['headers'], $this->ids->next()->value, $id)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        $this->callOperation('GET', $this->holdingsOf($person), headers: $steward['headers'])->assertStatus(404);
+        $this->grant($steward['headers'], $person, $id)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->grant($steward['headers'], $this->ids->next()->value, $id)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperation('GET', $this->holdingsOf($person), headers: $steward['headers'])->assertStatus(403);
 
         $this->assertSame(0, $this->stored(CertificationHolding::class)->where('person_id', $person->id)->count());
     }
@@ -109,10 +109,10 @@ final class CertificationHoldingReachTest extends CertificationsTestCase
             $this->callOperation('GET', '/api/v1/certificationHoldings/'.$holdingId, headers: $who['headers'])->assertStatus(200)->assertJsonPath('person.id', $minor->public_id);
             $this->callOperation('GET', '/api/v1/certificationHoldings/'.$holdingId.'/grants', headers: $who['headers'])->assertStatus(200);
         }
-        $this->callOperation('GET', $this->holdingsOf($minor), headers: $stranger['headers'])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        $this->callOperation('GET', $this->holdingsOf($this->ids->next()->value), headers: $stranger['headers'])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        $this->callOperation('GET', '/api/v1/certificationHoldings/'.$holdingId, headers: $stranger['headers'])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        $this->callOperation('GET', '/api/v1/certificationHoldings/'.$this->ids->next()->value, headers: $stranger['headers'])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->callOperation('GET', $this->holdingsOf($minor), headers: $stranger['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperation('GET', $this->holdingsOf($this->ids->next()->value), headers: $stranger['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperation('GET', '/api/v1/certificationHoldings/'.$holdingId, headers: $stranger['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperation('GET', '/api/v1/certificationHoldings/'.$this->ids->next()->value, headers: $stranger['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('GET', '/api/v1/certificationHoldings', headers: $holder['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->grant($holder['headers'], $minor, $id)->assertStatus(403)->assertJsonPath('error.permission', 'certifications.certificationHolding.create');
         $this->callOperationFromRead('POST', '/api/v1/certificationHoldings/'.$holdingId.'/revoke', ['reason' => 'Mine.'], $holder['headers'])->assertStatus(403)->assertJsonPath('error.permission', 'certifications.certificationHolding.revoke');

@@ -68,7 +68,7 @@ final class CertificationPermissionsTest extends CertificationSourcesTestCase
 
         $this->assertTrue($answers->forRecord($caller, Permission::AccessAreaView, $areas), 'Its own area.');
         $this->assertTrue($answers->forRecord($caller, Permission::AccessAreaView, $inside), 'An area inside it.');
-        $this->assertRefusedWith('notFound', $answers->forRecord($caller, Permission::AccessAreaView, $sibling), 'A sibling area is not there to it.');
+        $this->assertRefusedWith('permissionMissing', $answers->forRecord($caller, Permission::AccessAreaView, $sibling), 'A sibling area is refused to it.');
         $this->assertRefusedWith('permissionMissing', $answers->holdsForEveryRecord($caller, Permission::AccessAreaView), 'A limit never gives a permission for every record.');
         $this->assertRefusedWith('permissionMissing', $answers->forOperation($caller, Permission::MembersPersonListView), 'A permission that may not be limited to an area gives nothing within one.');
         $this->assertSame([$areas->public_id], $answers->limitedTo($caller, Permission::AccessAreaView, HoldingLimitType::Area));
@@ -88,7 +88,7 @@ final class CertificationPermissionsTest extends CertificationSourcesTestCase
 
         $this->assertTrue($answers->forRecord($caller, Permission::CertificationsCertificationHoldingCreate, $granted), 'What its course grants.');
         $this->assertTrue($answers->forRecord($caller, Permission::CertificationsCertificationHoldingCreate, $refreshed), 'What its course refreshes.');
-        $this->assertRefusedWith('notFound', $answers->forRecord($caller, Permission::CertificationsCertificationHoldingCreate, $elsewhere), 'What another course grants is not there to it.');
+        $this->assertRefusedWith('permissionMissing', $answers->forRecord($caller, Permission::CertificationsCertificationHoldingCreate, $elsewhere), 'What another course grants is refused to it.');
         $this->assertRefusedWith('permissionMissing', $answers->forOperation($caller, Permission::MembersDateOfBirthView), 'A permission that may not be limited to a course gives nothing within one.');
         $this->assertSame([$course->public_id], $answers->limitedTo($caller, Permission::CertificationsCertificationHoldingCreate, HoldingLimitType::Course));
     }
@@ -246,7 +246,7 @@ final class CertificationPermissionsTest extends CertificationSourcesTestCase
         $this->assertNotContains($certified->id, array_map(static fn (Person $person): int => $person->id, $this->app->make(PeopleSets::class)->people(new PeopleSetChoice(PeopleSetKey::RoleHolders, $role->public_id))), 'Not in the set of a role\'s holders.');
         $this->assertRefusedWith('permissionMissing', $this->answers()->forOperation($this->callerNow($certified), Permission::SystemQueueItemMineView), 'Not a worker of a queue given to a role.');
         $this->assertTrue($this->answers()->forOperation($this->callerNow($byRole), Permission::SystemQueueItemMineView), 'A role held is.');
-        $this->assertRefusedWith('notFound', $this->answers()->forRecord($this->callerNow($certified), Permission::SystemQueueItemMineView, new GivenToRoles([$role->id])), 'A record given to a role is not reached.');
+        $this->assertRefusedWith('permissionMissing', $this->answers()->forRecord($this->callerNow($certified), Permission::SystemQueueItemMineView, new GivenToRoles([$role->id])), 'A record given to a role is not reached.');
         $this->assertNotContains($certified->id, $this->app->make(RoleHoldings::class)->lastingSystemAdmins());
     }
 

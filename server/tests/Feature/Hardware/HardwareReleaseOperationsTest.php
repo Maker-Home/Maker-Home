@@ -196,7 +196,7 @@ final class HardwareReleaseOperationsTest extends HardwareTestCase
         $listed = $this->callOperation('GET', '/api/v1/hardwareReleases?limit=200', headers: $steward)->assertStatus(200);
         $this->assertContains($release['id'], array_column((array) $listed->json('items'), 'id'), 'A steward lists every release.');
         $this->order($steward, $inside, $release['id'], null)->assertStatus(200)->assertJsonPath('release.version', $release['version']);
-        $this->order($steward, $outside, $release['id'], null)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->order($steward, $outside, $release['id'], null)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->upload($steward, $this->version(), $this->program())->assertStatus(403)->assertJsonPath('error.permission', 'access.hardwareRelease.edit');
         $this->callOperation('DELETE', '/api/v1/hardwareReleases/'.$release['id'], headers: $steward)->assertStatus(403)->assertJsonPath('error.permission', 'access.hardwareRelease.delete');
 

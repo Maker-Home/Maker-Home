@@ -241,8 +241,10 @@ final readonly class SignatureRequests
      * @param  EventCheckIn  $checkIn  The check-in the path names.
      * @param  ActedBy  $by  The instructor or admin who pressed, or the integration key that called.
      * @param  ?string  $documentId  The id of the document the request asks; null to take the first the check-in waits on.
-     * @return WaitingCheckIn|Refusal A refusal: `notFound` for a maker who no longer may, as the permission
-     *                                step answers one; `eventCanceled`; `attendanceSubmitted`;
+     * @return WaitingCheckIn|Refusal A refusal: `permissionMissing` at the records naming
+     *                                `events.checkInSignatureRequest.create` for a maker who no longer may, as
+     *                                the permission step answers one, which the operation marks; `notFound`
+     *                                for a check-in gone; `eventCanceled`; `attendanceSubmitted`;
      *                                `registrationNotValid` for a registration not confirmed;
      *                                `notWaiting` for a person
      *                                checked in, a meeting on another day than today, or a person current
@@ -254,7 +256,10 @@ final readonly class SignatureRequests
         $event = CheckIns::lockedEvent($checkIn->instructedEventKey());
         $registration = Registration::query()->whereKey($checkIn->event_registration_id)->lockForUpdate()->firstOrFail();
         $stored = EventCheckIn::query()->whereKey($checkIn->id)->lockForUpdate()->first();
-        if ($stored === null || ! $this->mayTake($by, $event)) {
+        if (! $this->mayTake($by, $event)) {
+            return StandardRefusals::recordRefused(Permission::EventsCheckInSignatureRequestCreate);
+        }
+        if ($stored === null) {
             return StandardRefusals::notFound();
         }
         if ($event->canceled_at !== null) {
@@ -331,15 +336,20 @@ final readonly class SignatureRequests
      * @param  Document  $agreement  The agreement to sign.
      * @param  AccessCredentialType  $type  The type of credential shown, a badge or a class pass.
      * @param  ActedBy  $by  The tablet's key.
-     * @return MadeSignatureRequest|Refusal A refusal `notFound`, as the permission step answers one, for a
-     *                                      person merged away meanwhile, or a key that no longer holds
-     *                                      `events.signatureRequest.create`.
+     * @return MadeSignatureRequest|Refusal A refusal: `permissionMissing` at the records naming
+     *                                      `events.signatureRequest.create` for a key that no longer holds it, as
+     *                                      the permission step answers one, which the operation marks;
+     *                                      `notFound` for a person merged away meanwhile.
      */
     public function makeHardwareCode(Person $person, Document $agreement, AccessCredentialType $type, ActedBy $by): MadeSignatureRequest|Refusal
     {
         $stored = Person::query()->whereKey($person->id)->lockForUpdate()->first();
         $key = $by->key;
-        if ($stored === null || $stored->isMerged() || $key === null || ! IntegrationKey::query()->whereKey($key->id)->lockForUpdate()->exists() || $this->keysWhoMaySignAtHardware([$key->id]) === []) {
+        $keyMay = $key !== null && IntegrationKey::query()->whereKey($key->id)->lockForUpdate()->exists() && $this->keysWhoMaySignAtHardware([$key->id]) !== [];
+        if (! $keyMay) {
+            return StandardRefusals::recordRefused(Permission::EventsSignatureRequestCreate);
+        }
+        if ($stored === null || $stored->isMerged()) {
             return StandardRefusals::notFound();
         }
         $now = CarbonImmutable::instance($this->days->now());
@@ -371,9 +381,10 @@ final readonly class SignatureRequests
      * @param  Person  $person  The person the path names.
      * @param  Document  $agreement  The agreement to sign.
      * @param  ActedBy  $by  The admin who pressed, or the integration key that called.
-     * @return ?Refusal `notFound` for a person merged away, or a maker suspended or no longer holding
-     *                  `members.signatureRequest.create` by a role, or a key that no longer holds it, as the
-     *                  permission step answers one;
+     * @return ?Refusal `permissionMissing` at the records naming `members.signatureRequest.create` for a
+     *                  maker suspended or no longer holding it by a role, or a key that no longer holds it, as
+     *                  the permission step answers one, which the operation marks; `notFound` for a person
+     *                  merged away;
      *                  `alreadySigned` for a person current in it; `ageNeeded` for a person with no age
      *                  on record, neither a date of birth nor an age saved, so it is not known whether a
      *                  parent or guardian signs with them. A person under 18 is asked for, and signs with
@@ -390,7 +401,10 @@ final readonly class SignatureRequests
             $by->key !== null => IntegrationKey::query()->whereKey($by->key->id)->lockForUpdate()->exists() && $this->keysWhoMayRecord([$by->key->id]) !== [],
             default => false,
         };
-        if ($stored === null || $stored->isMerged() || ! $makerMay) {
+        if (! $makerMay) {
+            return StandardRefusals::recordRefused(Permission::MembersSignatureRequestCreate);
+        }
+        if ($stored === null || $stored->isMerged()) {
             return StandardRefusals::notFound();
         }
         if ($this->agreements->isCurrent($stored, $agreement, $now)) {

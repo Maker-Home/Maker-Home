@@ -47,7 +47,10 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * (App\Services\Calendar\CalendarFeed); fetched for the modal, over a calendar already drawn, it reads
  * no calendar.
  *
- * A draft, a private event and an id that names nothing are the not-found page, alike. An event for
+ * An id that names nothing is the not-found page. A draft or a private event, which the server refuses a
+ * caller without the permission to view every event, is the refused page in the server's words: in the
+ * public layout for a visitor, with its sign-in that comes back here, in the member's for a person
+ * signed in. An event for
  * members, which the server answers a caller outside its audience in its short form, draws its title, when
  * it is and the server's one sentence that says who it is for, and nothing else of the event
  * ({@see EventPanel::forMembers()}); then, for a visitor, two sides (POR-18, D299): the organization's
@@ -168,7 +171,7 @@ final readonly class ShowEvent
      *                            a month and a filter, and the modal's header says no calendar is drawn.
      * @param  string  $eventId  The event's id, from the path.
      *
-     * @throws NotFoundHttpException When the API answers that there is no such event to give this caller.
+     * @throws NotFoundHttpException When the API answers that there is no such event.
      */
     public function __invoke(Request $request, string $eventId): Response
     {

@@ -12,8 +12,8 @@ use Illuminate\Http\Request;
 
 /**
  * Read a registration for an event (docs/design.md EVT-3, POR-8): the event, the person, where it stands,
- * its price and its invoice. It is its person's record: one the caller may not reach is answered not
- * found, as an id that names nothing (SEC-10). The link that manages one registration, from its
+ * its price and its invoice. It is its person's record: one the caller may not reach is refused exactly
+ * as an id that names nothing is refused them (SEC-10). The link that manages one registration, from its
  * confirmation, reads that one registration whole but for who registered it, and so does the link that
  * appeals its no-show, which reads no step of the ladder (SEC-32, EVT-22).
  */

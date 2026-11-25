@@ -18,8 +18,7 @@ use App\Support\Refusal;
  * SVC-4, SVC-8, POR-6): every one, ended ones included, the oldest first, with where each stands today,
  * its unit and its last paid day. A member reads their own, and the person who pays for them theirs; who
  * else may is the permission function's (PRM-15). A holding whose holder the caller may not see is left
- * out. A person the caller may not be given is answered not found, as an id that names
- * nobody (R129).
+ * out. A person the caller may not be given is refused, as an id that names nobody is (R129).
  */
 final readonly class ListPersonRecurringItems
 {

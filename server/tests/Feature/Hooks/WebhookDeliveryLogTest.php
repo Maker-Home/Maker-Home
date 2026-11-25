@@ -86,7 +86,7 @@ final class WebhookDeliveryLogTest extends HooksTestCase
         $this->assertSame(1, DB::table('jobs')->where('queue', $this->deliveryQueue)->where('payload', 'like', '%'.$deliveryId.'%')->count(), 'Its own retry is the one job.');
     }
 
-    public function test_a_delivery_the_caller_does_not_reach_is_not_found(): void
+    public function test_a_delivery_the_caller_does_not_reach_is_refused_as_none(): void
     {
         [$subscriptionId] = $this->subscribe($this->adminId, $this->admin, [HookName::SecondFactorSetUp]);
         $this->announce(HookName::SecondFactorSetUp, ['personId' => $this->ids->next()->value]);
@@ -96,8 +96,8 @@ final class WebhookDeliveryLogTest extends HooksTestCase
         $missing = $this->ids->next()->value;
 
         foreach ([['GET', ''], ['POST', '/replay']] as [$method, $tail]) {
-            $notTheirs = $this->callOperation($method, '/api/v1/webhookDeliveries/'.$deliveryId.$tail, headers: $as)->assertStatus(404);
-            $none = $this->callOperation($method, '/api/v1/webhookDeliveries/'.$missing.$tail, headers: $as)->assertStatus(404);
+            $notTheirs = $this->callOperation($method, '/api/v1/webhookDeliveries/'.$deliveryId.$tail, headers: $as)->assertStatus(403);
+            $none = $this->callOperation($method, '/api/v1/webhookDeliveries/'.$missing.$tail, headers: $as)->assertStatus(403);
             $this->assertSame($none->getContent(), $notTheirs->getContent());
         }
         $this->assertSame(1, (int) DB::table('hook_deliveries')->where('public_id', $deliveryId)->value('attempts'), 'Nothing was replayed.');

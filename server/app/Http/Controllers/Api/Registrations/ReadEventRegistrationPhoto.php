@@ -52,21 +52,22 @@ final readonly class ReadEventRegistrationPhoto
      *
      * @param  Request  $request  The request, marked where the photo is withheld.
      * @param  Registration  $eventRegistrationId  The registration the path names.
-     * @return StoredFileDownload|Refusal A refusal with code `notFound` for a registration not confirmed,
-     *                                    a person the caller is not given or a person with no photo;
+     * @return StoredFileDownload|Refusal A refusal with code `permissionMissing` for a person the caller is
+     *                                    not given, asked first; `notFound` for a registration not confirmed
+     *                                    or a person with no photo;
      *                                    `unavailable` when it cannot be given now.
      */
     public function __invoke(Request $request, Registration $eventRegistrationId): StoredFileDownload|Refusal
     {
-        if ($eventRegistrationId->state() !== RegistrationState::Confirmed) {
-            AnswerWithheld::mark($request);
-
-            return StandardRefusals::notFound();
-        }
         $event = $this->checkIns->eventOfRegistration($eventRegistrationId);
         $withheld = $this->reach->withheld($request, $event, $eventRegistrationId);
         if ($withheld !== null) {
             return $withheld;
+        }
+        if ($eventRegistrationId->state() !== RegistrationState::Confirmed) {
+            AnswerWithheld::mark($request);
+
+            return StandardRefusals::notFound();
         }
         $caller = Caller::of($request);
         $key = $eventRegistrationId->person_id;

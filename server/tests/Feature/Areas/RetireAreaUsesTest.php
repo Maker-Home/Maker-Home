@@ -328,7 +328,7 @@ final class RetireAreaUsesTest extends CertificationsTestCase
         $holder = $this->callers->signedIn();
         $this->grant($admin['headers'], $holder['person'], $certification)->assertStatus(200);
         $this->callOperation('GET', '/api/v1/areas/'.$shop, headers: $holder['headers'])->assertStatus(200);
-        $this->callOperation('GET', '/api/v1/areas/'.$target, headers: $holder['headers'])->assertStatus(404);
+        $this->callOperation('GET', '/api/v1/areas/'.$target, headers: $holder['headers'])->assertStatus(403);
 
         $this->retire($admin['headers'], $shop, $target)->assertStatus(200);
 

@@ -16,7 +16,7 @@ use App\Support\Refusal;
  * lists their own, and an admin's page of a person lists anyone's. Each card's name, when it was assigned
  * and, for one unassigned, when; the newest first, unassigned ones included. Never a number. Its first
  * page is also an include of the person's read, `accessCards`, whose cursor this list goes on from. A
- * person the caller may not see is answered not found, exactly as an id that names nobody (R129).
+ * person the caller may not see is refused exactly as an id that names nobody is refused them (SEC-10, R129).
  */
 final readonly class ListAccessCards
 {

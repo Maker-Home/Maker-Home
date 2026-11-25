@@ -805,7 +805,7 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
     {
         $this->holding(PermissionKey::EventsClassRequestView);
         $own = ['id' => $this->personId, 'etag' => self::SAMPLE_TAG, 'name' => self::ACCOUNT_NAME];
-        $this->api->answer('GET', '/api/v1/classRequests', 200, A::list([[...self::suggestion(), 'person' => $own]]));
+        $this->api->answer('GET', '/api/v1/classRequests', 200, A::list([['etag' => '"r8baee2a116bb98e18ee5640a5e1d4f55"', ...self::suggestion(), 'person' => $own]]));
 
         $page = $this->get('/admin/classDemand/suggestions')->assertOk();
 

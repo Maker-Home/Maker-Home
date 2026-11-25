@@ -21,8 +21,8 @@ use Tests\Support\IntegrationKeys\KeysAlone;
  * permissions are. An instructor of the class adds, edits, orders and removes them, each change audited as a
  * change of the event and nothing announced; an instructor of another class of the same course, an instructor of
  * the course who does not teach this class, a registrant, a former instructor, an instructor after the class's
- * attendance is submitted and the instructor of a canceled class are each answered as for an event that does not
- * exist, and change nothing; the events role sets them after attendance is submitted, and is refused a canceled
+ * attendance is submitted and the instructor of a canceled class are each refused naming a permission, exactly as
+ * for an event that does not exist, and change nothing; the events role sets them after attendance is submitted, and is refused a canceled
  * event; a personal token of the instructor and a key given the permission each set them. A range of a run is set
  * only where the caller may set every event of it, and one refusal changes none. Setting them writes no document
  * and no course's list of documents (section 4 of the class links' design, point 1; an instructor's changeCourse
@@ -97,7 +97,7 @@ final class EventLinksSetTest extends InstructorClassActsTestCase
             'a member with no relationship' => $this->member(null),
         ];
         foreach ($cases as $what => $person) {
-            $this->assertNotFound($class, $this->signedIn(person: $person)[1], $what);
+            $this->assertRefused($class, $this->signedIn(person: $person)[1], $what);
         }
 
         [, $as] = $this->signedIn(person: $teacher);
@@ -113,7 +113,7 @@ final class EventLinksSetTest extends InstructorClassActsTestCase
         [, $formerAs] = $this->signedIn(person: $former);
         $this->teach($taken, [$this->people->withSignIn()]);
 
-        $this->assertNotFound($taken, $formerAs, 'a former instructor');
+        $this->assertRefused($taken, $formerAs, 'a former instructor');
 
         // Its meeting has ended, so only the submitted attendance ends the instructor's reach before the organization's days pass.
         $this->travelTo($this->meetings($class)[0]->ends_at->addMinutes(5));
@@ -121,7 +121,7 @@ final class EventLinksSetTest extends InstructorClassActsTestCase
         [, $admin] = $this->signedIn(self::everyPermissionOf([Area::Events]));
         $this->callOperationFromRead('POST', '/api/v1/events/'.$class->public_id.'/submitAttendance', headers: $admin)->assertStatus(200);
         // Signed in again, so the second factor is live after the days travelled.
-        $this->assertNotFound($class, $this->signedIn(person: $teacher)[1], 'after attendance is submitted', 2);
+        $this->assertRefused($class, $this->signedIn(person: $teacher)[1], 'after attendance is submitted', 2);
         $this->setLinks($class, [self::TWO[0]], $admin)->assertStatus(200)->assertJsonPath('links', [self::TWO[0]]);
     }
 
@@ -132,7 +132,7 @@ final class EventLinksSetTest extends InstructorClassActsTestCase
         $this->setLinks($class, self::TWO, $as)->assertStatus(200);
         $this->assertNotInstanceOf(Refusal::class, $this->app->make(EventBook::class)->cancel($class, 'The room flooded.'));
 
-        $this->assertNotFound($class, $as, 'the instructor of a canceled class', 2);
+        $this->assertRefused($class, $as, 'the instructor of a canceled class', 2);
         [, $admin] = $this->signedIn(self::everyPermissionOf([Area::Events]));
         $this->setLinks($class, [], $admin)->assertStatus(409)->assertJsonPath('error.code', 'eventCanceled');
         $this->assertSame(['Slides', 'Safety video'], $this->titles($class), 'They are kept.');
@@ -198,7 +198,7 @@ final class EventLinksSetTest extends InstructorClassActsTestCase
         $this->assertTrue($this->app->make(EventInstructors::class)->set($event, [$successor]));
         $this->assertSame(['Slides', 'Safety video'], $this->titles($event));
         $this->setLinks($event, [self::TWO[0]], $this->signedIn(person: $successor)[1])->assertStatus(200);
-        $this->assertNotFound($event, $this->signedIn(person: $teacher)[1], 'the instructor taken off', 1);
+        $this->assertRefused($event, $this->signedIn(person: $teacher)[1], 'the instructor taken off', 1);
 
         $started = $this->callOperationFromRead('POST', '/api/v1/events', ['fromEventId' => $event->public_id, 'meetings' => [['startsAt' => self::iso($this->at(40)), 'endsAt' => self::iso($this->at(40, 20))]]], [...$admin, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])->assertStatus(201);
         $started->assertJsonPath('links', []);
@@ -206,22 +206,24 @@ final class EventLinksSetTest extends InstructorClassActsTestCase
     }
 
     /**
-     * That setting an event's links is answered as for an event that does not exist, and changes none of them.
+     * That setting an event's links is refused naming a permission, exactly as for an event that does not exist,
+     * and changes none of them.
      *
      * @param  Event  $event  The event.
      * @param  array<string, string>  $as  The caller's headers.
      * @param  string  $who  Who calls, for a failure's words.
      * @param  ?int  $count  How many links the event lists, which stay; null to read them before.
      */
-    private function assertNotFound(Event $event, array $as, string $who, ?int $count = null): void
+    private function assertRefused(Event $event, array $as, string $who, ?int $count = null): void
     {
         $before = $this->titles($event);
         if ($count !== null) {
             $this->assertCount($count, $before, $who);
         }
         $missing = $this->callOperationFromRead('PUT', '/api/v1/events/'.$this->unknownId()->value.'/links', ['links' => []], $as);
-        $refused = $this->answered($this->setLinks($event, [['title' => 'Elsewhere', 'address' => 'https://elsewhere.example.com/']], $as), 404, $who)->assertJsonPath('error.code', 'notFound');
-        $this->assertSame($missing->json('error.message'), $refused->json('error.message'), $who.': the same words as an event that does not exist.');
+        $refused = $this->answered($this->setLinks($event, [['title' => 'Elsewhere', 'address' => 'https://elsewhere.example.com/']], $as), 403, $who)->assertJsonPath('error.code', 'permissionMissing');
+        $this->answered($missing, 403, $who.', no event');
+        $this->assertSame(array_diff_key((array) $missing->json('error'), ['requestId' => true]), array_diff_key((array) $refused->json('error'), ['requestId' => true]), $who.': the same refusal as an event that does not exist.');
         $this->assertSame($before, $this->titles($event), $who.': nothing changed.');
     }
 

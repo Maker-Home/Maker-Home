@@ -37,8 +37,8 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * draws the answers of its forms in itself; opened as a page of its own, each press redraws the side in
  * place ({@see self::SIDE}).
  *
- * A course the server does not give this person is the not-found page; any other refusal is drawn in the
- * server's words.
+ * A course the server does not have is the not-found page; any other refusal, one that the person may not
+ * view the course among them, is drawn in the server's words.
  */
 final readonly class ShowCourse
 {
@@ -82,7 +82,7 @@ final readonly class ShowCourse
      * @param  Request  $request  The request.
      * @param  string  $courseId  The course's id, from the path.
      *
-     * @throws NotFoundHttpException When the API answers that there is no such course to give this person.
+     * @throws NotFoundHttpException When the API answers that there is no such course.
      */
     public function __invoke(Request $request, string $courseId): Response
     {

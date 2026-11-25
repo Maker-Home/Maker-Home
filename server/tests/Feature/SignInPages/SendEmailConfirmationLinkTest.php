@@ -23,7 +23,7 @@ use Tests\Support\SignInPages\RecordingNotifier;
  * sendEmailConfirmationLink (docs/design.md SEC-14, R80): a person whose address for messages is not yet
  * known to be theirs asks again for the link that confirms it, and a new one is sent from the worker; an
  * address that is confirmed, or that they sign in with, is sent none, and the answer is the same; another
- * person's record is answered as not found; and the person's answer says whether the address is
+ * person's record is refused as an id of nobody is; and the person's answer says whether the address is
  * confirmed. A new password leaves the link working.
  */
 final class SendEmailConfirmationLinkTest extends PeopleOperationsTestCase
@@ -72,14 +72,15 @@ final class SendEmailConfirmationLinkTest extends PeopleOperationsTestCase
         $this->assertSame([], $this->notifier->sent);
     }
 
-    public function test_another_persons_record_is_answered_as_not_found_and_sends_nothing(): void
+    public function test_another_persons_record_is_refused_as_an_id_of_nobody_and_sends_nothing(): void
     {
         $person = $this->person();
         $this->typedFor($person);
         $stranger = $this->person();
 
-        $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/sendEmailConfirmationLink', headers: $this->signedIn($stranger))->assertStatus(404);
-        $this->callOperation('POST', '/api/v1/people/'.$this->unknownId().'/sendEmailConfirmationLink', headers: $this->signedIn($stranger))->assertStatus(404);
+        $refused = $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/sendEmailConfirmationLink', headers: $this->signedIn($stranger))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $nobody = $this->callOperation('POST', '/api/v1/people/'.$this->unknownId().'/sendEmailConfirmationLink', headers: $this->signedIn($stranger))->assertStatus(403);
+        $this->assertSame($nobody->json('error'), $refused->json('error'));
         $this->workQueue();
 
         $this->assertSame([], $this->notifier->sent);

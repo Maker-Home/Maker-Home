@@ -64,7 +64,7 @@ final class GuardianTieByAgeTest extends AgreementsTestCase
             $this->tie($other);
             $this->callOperation('POST', "/api/v1/people/{$other->public_id}/paperSignatures", ['documentId' => $agreement->public_id, 'versionNumber' => 1, 'signedOn' => $this->app->make(MembershipDays::class)->today(), 'guardianNameAsSigned' => 'Paper Guardian', 'guardianPersonId' => $guardian->public_id], $as)
                 ->assertStatus(422)->assertJsonPath('error.code', 'guardianNeeded');
-            $this->callOperation('GET', "/api/v1/people/{$other->public_id}", headers: $asGuardian)->assertStatus(404);
+            $this->callOperation('GET', "/api/v1/people/{$other->public_id}", headers: $asGuardian)->assertStatus(403);
         }
     }
 
@@ -159,7 +159,7 @@ final class GuardianTieByAgeTest extends AgreementsTestCase
         [, $asGuardian] = $this->signedIn(person: $guardian);
         $this->assertSame($holds ? [$guardian->id] : [], $this->keys($this->guardianships()->guardiansOf($child)));
         $this->assertSame($holds ? [$child->id] : [], $this->keys($this->guardianships()->childrenOf($guardian)));
-        $this->callOperation('GET', "/api/v1/people/{$child->public_id}", headers: $asGuardian)->assertStatus($holds ? 200 : 404);
+        $this->callOperation('GET', "/api/v1/people/{$child->public_id}", headers: $asGuardian)->assertStatus($holds ? 200 : 403);
     }
 
     /**

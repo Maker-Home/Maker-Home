@@ -191,8 +191,8 @@ final class PipelineTest extends ApiTestCase
         $notTheirs = $this->callOperation('GET', $this->samplePath(), headers: $this->as('memberToken'));
         $missing = $this->callOperation('GET', '/api/v1/samples/'.$this->app->make(PublicIdGenerator::class)->next()->value, headers: $this->as('memberToken'));
 
-        $notTheirs->assertStatus(404);
-        $missing->assertStatus(404);
+        $notTheirs->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $missing->assertStatus(403);
         $this->assertSame($missing->getContent(), $notTheirs->getContent());
     }
 
@@ -201,7 +201,7 @@ final class PipelineTest extends ApiTestCase
         $this->permissions->hold($this->memberId, Permission::MembersPersonCreate);
 
         $this->callOperation('POST', $this->samplePath().'/changes', ['extra' => 1], $this->as('memberToken'))
-            ->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+            ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
     }
 
     public function test_an_undeclared_input_field_is_refused_in_the_body_and_in_the_query(): void

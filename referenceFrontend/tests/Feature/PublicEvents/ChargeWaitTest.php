@@ -126,6 +126,17 @@ final class ChargeWaitTest extends PortalTestCase
         $this->assertStringNotContainsString(RegisterForEvent::DONE, $this->side(), 'Once said, the charge is forgotten.');
     }
 
+    public function test_a_charge_the_server_refuses_at_the_records_is_taken_as_gone_and_not_waited_on(): void
+    {
+        $this->signInAsMember();
+        $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/eventRegistrations', 201, $this->made('ordered'));
+        $this->api->answer('GET', '/api/v1/charges/'.$this->chargeId, 403, A::refusal('permissionMissing', 'You can\'t do that, or it doesn\'t exist.', [], 'payments.charge.view'));
+
+        $this->press()->assertSessionMissing('admin.done')->assertSessionMissing(ChargeWait::SESSION.'.'.$this->eventId);
+
+        $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/charges/'.$this->chargeId), 'A charge refused is not read again.');
+    }
+
     public function test_a_press_sent_again_carries_the_first_key_and_waits_on_the_first_charge(): void
     {
         $this->signInAsMember();

@@ -45,13 +45,13 @@ The others:
 | `x-freeForm` | A property of a request body or of an answer | Its shape belongs to what it holds, such as one setting's value, and not to this file. In a request body the server checks it against that |
 | `x-ownRecords` | An operation | Present, and true, where the permission is one a caller may hold through a relationship on record and the operation acts on the caller's own records alone. Such a caller is then not refused where the path names no record: the operation answers only what is theirs. Where it is absent, a caller who holds the permission only through a relationship is refused where the path names no record |
 | `x-firstParty` | An operation | Present, and true, where only a first-party frontend may call the operation: one whose key holds the mark `system.signIn.pass` (`docs/design.md` API-13) |
-| `x-namesPerson` | An operation | The operation is about the person its path names. It lists the visibility classes of that person which the caller must see. A caller who does not see them is answered as not found |
+| `x-namesPerson` | An operation | The operation is about the person its path names. It lists the visibility classes of that person which the caller must see. A caller who does not see them is refused, naming the permission that shows the first |
 | `x-secret` | A property of a request body | The value is a secret, or a token an outside system gave. A client keeps it out of its logs and traces |
 | `x-opaqueBody` | A request body | The body is stored as it arrives and is not JSON that this file describes. Only the incoming webhook has one |
 | `x-rateLimitTarget` | An operation | The operation's limit is also counted by what the call is aimed at, beside its source (`docs/design.md` SEC-7). `by` says what: `field`, the value of the input field `name`; `pathRecord`, the id the path's parameter `name` holds; `caller`, the caller's person, or the caller's address where there is none; `typedAddress`, an address a person typed for their own messages in the field `name`, counted under one count that every operation aimed at that address shares. The number a minute is a setting of the rate limit class, or for a typed address its own |
 | `x-firstParty` | An operation | Only a first-party frontend's marked key may call it (`docs/design.md` API-13) |
 | `x-secret` | A property of a request body | The value is a secret and is never logged or kept (`docs/design.md` LOG-3) |
-| `x-namesPerson` | An operation | Its path names a person. It lists the visibility classes of that person a caller must see, and a caller who may not see them is answered as not found |
+| `x-namesPerson` | An operation | Its path names a person. It lists the visibility classes of that person a caller must see, and a caller who may not see them is refused |
 
 Beside JSON, an operation's body or answer may be one of three other types, each written in plain OpenAPI:
 

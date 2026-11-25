@@ -29,4 +29,13 @@ final readonly class RolePathResolver implements PathRecordResolver
     {
         return $this->roles->find($value);
     }
+
+    /**
+     * None: its id is judged as a first record.
+     */
+    #[\Override]
+    public function partOf(): ?string
+    {
+        return null;
+    }
 }

@@ -35,4 +35,13 @@ final readonly class ReportKeyPathResolver implements PathRecordResolver
     {
         return preg_match('/'.self::KEY_PATTERN.'/', $value) === 1 ? $this->definitions->find($value) : null;
     }
+
+    /**
+     * None: its id is judged as a first record.
+     */
+    #[\Override]
+    public function partOf(): ?string
+    {
+        return null;
+    }
 }

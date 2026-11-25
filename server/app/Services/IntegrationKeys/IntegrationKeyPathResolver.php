@@ -33,4 +33,13 @@ final readonly class IntegrationKeyPathResolver implements PathRecordResolver
 
         return $this->keys->find($value);
     }
+
+    /**
+     * None: its id is judged as a first record.
+     */
+    #[\Override]
+    public function partOf(): ?string
+    {
+        return null;
+    }
 }

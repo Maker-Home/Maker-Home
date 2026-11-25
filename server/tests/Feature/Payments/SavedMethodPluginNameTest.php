@@ -41,7 +41,7 @@ final class SavedMethodPluginNameTest extends PaymentsTestCase
             $this->methodsOf($person, $caller)->assertStatus(200)->assertHeader('Cache-Control', 'no-store')
                 ->assertJsonPath('items.0.id', $method->public_id)->assertJsonPath('items.0.pluginId', $plugin->id->value)->assertJsonPath('items.0.pluginName', $plugin->name());
         }
-        $refused = $this->methodsOf($person, $other)->assertStatus(404);
+        $refused = $this->methodsOf($person, $other)->assertStatus(403);
         $this->assertStringNotContainsString($plugin->name(), (string) $refused->getContent());
     }
 

@@ -30,7 +30,7 @@ use Tests\Support\Search\EventsTestSource;
  * whole API layer: the lines on either side of a result, none past either end, a document the final
  * check drops passed over so the neighbors are lines the caller is given, a result no longer among the
  * lines placed by the place its link carried, a record the caller may not be given and an id that names
- * nothing each not found, a group not asked for the caller not found, the input held to its declaration,
+ * nothing each not found, a group not asked for the caller refused, the input held to its declaration,
  * search not set up or down unavailable, and the cost of one call to the engine and one read of the lines
  * whatever the number of results.
  */
@@ -116,7 +116,7 @@ final class SearchNeighborsTest extends SearchTestCase
         $this->neighbors('not-an-id', 'welding', 2, $member)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
     }
 
-    public function test_a_group_not_asked_for_the_caller_is_not_found_and_a_narrowed_token_reads_only_the_groups_of_its_areas(): void
+    public function test_a_group_not_asked_for_the_caller_is_refused_and_a_narrowed_token_reads_only_the_groups_of_its_areas(): void
     {
         [, $member] = $this->signedIn();
         [$admin] = $this->signedIn([Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::MembersPersonView]);
@@ -126,8 +126,8 @@ final class SearchNeighborsTest extends SearchTestCase
         $events = $this->callers->withPersonalToken($admin, [TokenScope::SystemRead, TokenScope::EventsRead, TokenScope::RolePowers])['headers'];
         $whole = $this->callers->withPersonalToken($admin)['headers'];
 
-        $this->neighbors($person->public_id, 'quill', 1, $member, SearchGroup::People)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        $this->neighbors($person->public_id, 'quill', 1, $events, SearchGroup::People)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->neighbors($person->public_id, 'quill', 1, $member, SearchGroup::People)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->neighbors($person->public_id, 'quill', 1, $events, SearchGroup::People)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->assertSame($ids[1], $this->neighbors($ids[0], 'quill', 1, $events)->assertStatus(200)->json('next.id'));
         $this->assertSame(['previous' => null, 'next' => null, 'place' => null, 'total' => null, 'totalIsMore' => false, 'inList' => true], ApiTestCase::withoutTags($this->neighbors($person->public_id, 'quill', 1, $whole, SearchGroup::People)->assertStatus(200)->json()), 'A token of everything reads as its person.');
     }

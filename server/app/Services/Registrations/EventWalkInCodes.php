@@ -10,6 +10,7 @@ use App\Contracts\RandomSource;
 use App\Contracts\RateLimits\FailureLimit;
 use App\Contracts\RateLimits\MadeLimit;
 use App\Contracts\SettingsReader;
+use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Events\EventRegistration;
@@ -116,8 +117,9 @@ final readonly class EventWalkInCodes
      *
      * @param  Event  $event  The event, which the person teaches.
      * @param  Person  $by  The instructor who pressed.
-     * @return MadeEventWalkInCode|Refusal A refusal: `notFound` for a person who no longer teaches it, as
-     *                                     the permission step answers one; `eventCanceled`;
+     * @return MadeEventWalkInCode|Refusal A refusal: `permissionMissing` at the records for a person who no
+     *                                     longer teaches it, as the permission step answers one, which the
+     *                                     operation marks; `eventCanceled`;
      *                                     `registrationNotHere` for an event that is private or not
      *                                     registered for here; `attendanceSubmitted`.
      */
@@ -127,7 +129,7 @@ final readonly class EventWalkInCodes
             $locked = Event::query()->whereKey($event->id)->lockForUpdate()->firstOrFail();
             // Asked again under the lock, so a person taken off the event meanwhile makes nothing.
             if (! $this->teaching->teachesEvent($by->id, $locked->id)) {
-                return StandardRefusals::notFound();
+                return StandardRefusals::recordRefused(Permission::EventsEventWalkInCodeMineCreate);
             }
             $refusal = self::refusalOf($locked);
             if ($refusal !== null) {

@@ -11,15 +11,14 @@ use App\Models\People\Person;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Ledger\PayerSight;
 use App\Services\PaymentReports\PaymentAnswers;
-use App\Support\Api\Caller;
 use App\Support\Api\Page;
 use App\Support\Refusal;
 
 /**
  * List the payments a person made (docs/design.md PAY-5, PAY-13, POR-6), the newest first, each with its
- * receipt. A member reads their own; who else may is the permission function's (PRM-15). The layer gives
- * it only to a caller who may name the person; a caller who may not also be given their money is answered
- * not found here, exactly as for an id that names nobody, so no page counts records it may not see
+ * receipt. A member reads their own; who else may is the permission function's (PRM-15). The layer gives it only
+ * to a caller who may name the person; a caller who may not also be given their money is refused here naming the
+ * permission that shows it, exactly as for an id that names nobody, so no page counts records it may not see
  * (SEC-10, R129).
  */
 final readonly class ListPersonPayments
@@ -40,13 +39,13 @@ final readonly class ListPersonPayments
      *
      * @param  PagedListRequest  $request  The page, and the caller.
      * @param  Person  $personId  The person the path named.
-     * @return Page<LedgerPayment>|Refusal A refusal with code `notFound` for a person whose money the
+     * @return Page<LedgerPayment>|Refusal A refusal with code `permissionMissing` for a person whose money the
      *                                     caller may not be given, or `malformed` for a cursor this list did
      *                                     not give.
      */
     public function __invoke(PagedListRequest $request, Person $personId): Page|Refusal
     {
-        $shown = $this->sight->forPayersList(Caller::of($request), $personId);
+        $shown = $this->sight->forPayersList($request, $personId);
         if ($shown !== true) {
             return $shown;
         }

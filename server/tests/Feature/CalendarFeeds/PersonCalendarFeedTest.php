@@ -202,9 +202,9 @@ final class PersonCalendarFeedTest extends CalendarFeedsTestCase
         [, $admin] = $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::EventsEventPurchaseDelete, Permission::EventsEventRegistrationCreate]);
         $path = '/api/v1/people/'.$member->public_id.'/calendarFeed/resetAddress';
 
-        $this->callOperation('POST', $path, headers: $admin)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        $this->callOperation('POST', '/api/v1/people/'.$this->member()->public_id.'/calendarFeed/resetAddress', headers: $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        $this->callOperation('POST', '/api/v1/people/'.$this->unknownId()->value.'/calendarFeed/resetAddress', headers: $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->callOperation('POST', $path, headers: $admin)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperation('POST', '/api/v1/people/'.$this->member()->public_id.'/calendarFeed/resetAddress', headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperation('POST', '/api/v1/people/'.$this->unknownId()->value.'/calendarFeed/resetAddress', headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('POST', $path, headers: $this->eventsKey())->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('POST', $path)->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
         $this->callOperation('POST', $path, ['name' => 'Sample'], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['name']]]);

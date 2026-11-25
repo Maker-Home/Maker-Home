@@ -58,24 +58,27 @@ Route::put('/lineTypes/{lineType}/taxClass', [SetLineTypeTaxClass::class, '__inv
     DeclareRefusals::using(RefusalCode::UnknownReference),
     RequireIfMatch::of('taxTable'),
 ]);
+// An item not offered is refused, before anything is looked for, to a caller who may not manage every item.
 Route::put('/items/{itemId}/taxClass', [SetItemTaxClass::class, '__invoke'])->middleware([
-    CheckPermission::byPath(),
+    CheckPermission::byPath(), AlsoAsks::using('members.item.edit'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::UnknownReference),
     RequireIfMatch::of('itemId'),
 ]);
+// A draft or private event is refused, before anything is looked for, to a caller who does not read every event.
 Route::put('/events/{eventId}/lineTypes/{lineType}/taxClass', [SetEventTaxClass::class, '__invoke'])->middleware([
-    CheckPermission::byPath(),
+    CheckPermission::byPath(), AlsoAsks::using('events.event.view'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::SetOnTheCourse),
     RequireIfMatch::of('eventId'),
 ]);
+// A course whose read does not give it to the caller is refused before anything is looked for.
 Route::put('/courses/{courseId}/lineTypes/{lineType}/taxClass', [SetCourseTaxClass::class, '__invoke'])->middleware([
-    CheckPermission::byPath(),
+    CheckPermission::byPath(), AlsoAsks::using('events.course.view'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),

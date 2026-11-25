@@ -49,14 +49,14 @@ final class TestPluginTest extends IntegrationsTestCase
         $this->assertSame(1, DB::table('plugin_faults')->where('plugin_id', $recordId)->count());
     }
 
-    public function test_another_persons_plugin_is_not_found_and_an_undeclared_field_is_refused(): void
+    public function test_another_persons_plugin_is_refused_and_an_undeclared_field_is_refused(): void
     {
         $plugin = $this->plugin($this->placePlugin());
         [$adminId, $as] = $this->person([Permission::SystemPluginDisable, Permission::SystemPluginEnable]);
         [, $other] = $this->person([Permission::SystemPluginDisable, Permission::SystemPluginEnable]);
         $this->permissions->reach($adminId, $plugin->id);
 
-        $this->callOperation('POST', '/api/v1/plugins/'.$plugin->id->value.'/test', headers: $other)->assertStatus(404);
+        $this->callOperation('POST', '/api/v1/plugins/'.$plugin->id->value.'/test', headers: $other)->assertStatus(403);
         $this->callOperation('POST', '/api/v1/plugins/'.$plugin->id->value.'/test', ['deep' => true], $as)
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['deep']]]);
     }

@@ -185,7 +185,7 @@ final class RateLimitTargetTest extends ApiTestCase
         $this->aim('codedAims', $code, 'outsider')->assertStatus(403);
     }
 
-    public function test_a_caller_who_may_not_reach_a_record_whose_count_is_full_is_answered_not_found(): void
+    public function test_a_caller_who_may_not_reach_a_record_whose_count_is_full_is_refused_as_for_nothing(): void
     {
         $outsiderId = $this->ids->next();
         $this->callers->accept('outsider', new Caller(CredentialType::Token, $outsiderId, $this->ids->next(), [TokenScope::Everything]));
@@ -194,8 +194,8 @@ final class RateLimitTargetTest extends ApiTestCase
         $this->aim('countedAims', 'Two2')->assertStatus(204);
         $this->aim('countedAims', 'Three3')->assertStatus(429);
 
-        $hidden = $this->aim('countedAims', 'Four4', 'outsider')->assertStatus(404);
-        $nothing = $this->callOperation('POST', '/api/v1/samples/'.$this->ids->next()->value.'/countedAims', ['code' => 'Five5', 'address' => 'a@example.org'], ['Authorization' => 'Bearer outsider'])->assertStatus(404);
+        $hidden = $this->aim('countedAims', 'Four4', 'outsider')->assertStatus(403);
+        $nothing = $this->callOperation('POST', '/api/v1/samples/'.$this->ids->next()->value.'/countedAims', ['code' => 'Five5', 'address' => 'a@example.org'], ['Authorization' => 'Bearer outsider'])->assertStatus(403);
 
         $this->assertSame($nothing->json('error'), $hidden->json('error'), 'A record the caller may not reach is answered as an id that names nothing.');
         $this->assertNull($hidden->headers->get('Retry-After'));

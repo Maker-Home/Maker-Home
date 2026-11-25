@@ -143,7 +143,7 @@ final class ImportHandSettlementsTest extends ImportsTestCase
         $this->permissions->reach($adminId, $person->public_id, $right->public_id);
         $path = '/api/v1/people/'.$person->public_id.'/importLinks/'.$source->id->value;
 
-        $this->callOperation('DELETE', $path, headers: $stranger)->assertStatus(404);
+        $this->callOperation('DELETE', $path, headers: $stranger)->assertStatus(403);
         $this->callOperation('DELETE', $path.'?force=1', headers: $as)->assertStatus(400);
         $undone = $this->callOperation('DELETE', $path, headers: $as);
 

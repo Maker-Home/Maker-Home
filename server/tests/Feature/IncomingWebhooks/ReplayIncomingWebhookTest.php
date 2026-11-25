@@ -24,7 +24,7 @@ use Tests\Support\Integrations\ScriptedPlugin;
  * The operation replayIncomingWebhook (docs/design.md OPS-13, INT-9): a stored call waits again and the
  * job for its record is pushed; a refused call is given a record of its own and proven again, and stays
  * refused where its plugin cannot ask back; a call whose plugin is off is not played again, and a replay
- * holds the plugin's lock on storing calls; another person's call is not found.
+ * holds the plugin's lock on storing calls; another person's call is refused.
  *
  * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
  * `mh test phpunit integration --group slow`.
@@ -105,7 +105,7 @@ final class ReplayIncomingWebhookTest extends IncomingWebhooksTestCase
         $this->assertSame(0, DB::table('jobs')->where('payload', 'like', '%'.$plugin->id->value.'%')->count());
     }
 
-    public function test_another_persons_call_is_not_found_and_an_undeclared_field_is_refused(): void
+    public function test_another_persons_call_is_refused_and_an_undeclared_field_is_refused(): void
     {
         $plugin = $this->receiver();
         $this->signed($plugin, ['record' => 'r3', 'id' => 'mine'])->assertStatus(204);
@@ -114,7 +114,7 @@ final class ReplayIncomingWebhookTest extends IncomingWebhooksTestCase
         [, $other] = $this->person([Permission::SystemIncomingWebhookReplay]);
         $this->permissions->reach($adminId, $id);
 
-        $this->callOperation('POST', '/api/v1/incomingWebhooks/'.$id->value.'/replay', headers: $other)->assertStatus(404);
+        $this->callOperation('POST', '/api/v1/incomingWebhooks/'.$id->value.'/replay', headers: $other)->assertStatus(403);
         $this->callOperation('POST', '/api/v1/incomingWebhooks/'.$id->value.'/replay', ['force' => true], $as)
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['force']]]);
         $this->assertSame('waiting', $this->rows($plugin)[0]->state);

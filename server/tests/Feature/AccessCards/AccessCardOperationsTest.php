@@ -254,7 +254,7 @@ final class AccessCardOperationsTest extends AccessCardsTestCase
         $toHidden = $this->callOperation('GET', $this->cardsOf($person), headers: $member['headers']);
         $toNobody = $this->callOperation('GET', $this->cardsOf($this->ids->next()->value), headers: $member['headers']);
 
-        $toNobody->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $toNobody->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->assertSame([$toNobody->getStatusCode(), $toNobody->getContent()], [$toHidden->getStatusCode(), $toHidden->getContent()]);
         $this->assertStringNotContainsString('Sample Hidden Person', (string) $toHidden->getContent());
     }
@@ -285,7 +285,7 @@ final class AccessCardOperationsTest extends AccessCardsTestCase
         $path = $this->cardsOf($person).'/'.$card->public_id;
 
         // Unassigning is also a person's own, so a caller without it is answered as for a card not theirs.
-        $this->callOperationFromRead('DELETE', $path, headers: $viewer['headers'])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->callOperationFromRead('DELETE', $path, headers: $viewer['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->reauthentications(false);
         $this->callOperationFromRead('DELETE', $path, headers: $admin['headers'])->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
         $this->assertNull($this->stored(AccessCard::class)->whereKey($card->id)->value('unassigned_at'));
@@ -296,7 +296,7 @@ final class AccessCardOperationsTest extends AccessCardsTestCase
         $this->assertSame([$admin['person']->public_id, 'unassignAccessCard'], [$entry->actor_person_id, $entry->operation_id]);
     }
 
-    public function test_a_card_under_another_persons_path_is_not_found_and_is_left_as_it_is(): void
+    public function test_a_card_under_another_persons_path_is_not_found_and_one_at_another_persons_path_refused_and_both_left_as_they_are(): void
     {
         $member = $this->callers->signedIn();
         $card = $this->cardOf($member['person']);
@@ -304,7 +304,7 @@ final class AccessCardOperationsTest extends AccessCardsTestCase
 
         $this->callOperationFromRead('DELETE', $this->cardsOf($other['person']).'/'.$card->public_id, headers: $other['headers'])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->callOperationFromRead('DELETE', $this->cardsOf($member['person']).'/'.$this->ids->next()->value, headers: $member['headers'])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        $this->callOperationFromRead('DELETE', $this->cardsOf($member['person']).'/'.$card->public_id, headers: $other['headers'])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->callOperationFromRead('DELETE', $this->cardsOf($member['person']).'/'.$card->public_id, headers: $other['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
 
         $this->assertNull($this->stored(AccessCard::class)->whereKey($card->id)->value('unassigned_at'));
     }

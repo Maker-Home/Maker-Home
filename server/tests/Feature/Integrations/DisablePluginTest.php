@@ -193,7 +193,7 @@ final class DisablePluginTest extends IntegrationsTestCase
 
         $this->callOperationFromRead('POST', '/api/v1/plugins/'.$plugin->id->value.'/disable', ['state' => 'off'], $as)
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['state']]]);
-        $this->callOperationFromRead('POST', '/api/v1/plugins/'.$plugin->id->value.'/disable', null, $other)->assertStatus(404);
+        $this->callOperationFromRead('POST', '/api/v1/plugins/'.$plugin->id->value.'/disable', null, $other)->assertStatus(403);
         $this->assertSame(PluginState::InUse, $this->plugin($plugin->name())->state);
     }
 

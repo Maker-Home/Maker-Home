@@ -34,8 +34,8 @@ final class TimeEntryPermissionsTest extends TimeEntriesTestCase
         $before = $this->stored(EventTimeEntry::class)->count();
 
         foreach (['an instructor of the same class' => $asFirst, 'an admin' => $admin] as $who => $as) {
-            $this->answered($this->start($meeting, $second, $as), 404, $who.' pressing another person\'s start')->assertJsonPath('error.code', 'notFound');
-            $this->answered($this->end($meeting, $second, $as), 404, $who.' pressing another person\'s end');
+            $this->answered($this->start($meeting, $second, $as), 403, $who.' pressing another person\'s start')->assertJsonPath('error.code', 'permissionMissing');
+            $this->answered($this->end($meeting, $second, $as), 403, $who.' pressing another person\'s end')->assertJsonPath('error.code', 'permissionMissing');
         }
         $this->assertSame($before, $this->stored(EventTimeEntry::class)->count(), 'Nothing is recorded for another person.');
 
@@ -55,7 +55,7 @@ final class TimeEntryPermissionsTest extends TimeEntriesTestCase
         [, $asStranger] = $this->signedIn(person: $stranger);
         $lapsed = $this->callers->signedIn($teacher, secondFactor: false)['headers'];
 
-        $this->answered($this->start($meeting, $stranger, $asStranger), 404, 'a person who does not teach it');
+        $this->answered($this->start($meeting, $stranger, $asStranger), 403, 'a person who does not teach it')->assertJsonPath('error.code', 'permissionMissing');
         $this->answered($this->start($meeting, $teacher, $lapsed), 403, 'no live second factor')->assertJsonPath('error.code', 'secondFactorNeeded');
         $this->assertStringContainsString('record or read the times of a class you teach', (string) $this->start($meeting, $teacher, $lapsed)->json('error.message'));
         $key = new Caller(CredentialType::IntegrationKey, integrationKeyId: $this->unknownId());
@@ -91,9 +91,9 @@ final class TimeEntryPermissionsTest extends TimeEntriesTestCase
 
         $this->listed($event, $asTeacher)->assertStatus(200)->assertJsonPath('items.0.instructor.id', $teacher->public_id);
         $this->listed($event, $viewer)->assertStatus(200)->assertJsonPath('items.0.instructor.id', $teacher->public_id);
-        $this->answered($this->listed($event, $this->signedIn(person: $otherTeacher)[1]), 404, 'an instructor of another class')->assertJsonPath('error.code', 'notFound');
-        $this->answered($this->listed($event, $this->signedIn(person: $this->member(null))[1]), 404, 'a member who neither teaches it nor holds the level');
-        $this->listed($other, $asTeacher)->assertStatus(404);
+        $this->answered($this->listed($event, $this->signedIn(person: $otherTeacher)[1]), 403, 'an instructor of another class')->assertJsonPath('error.code', 'permissionMissing');
+        $this->answered($this->listed($event, $this->signedIn(person: $this->member(null))[1]), 403, 'a member who neither teaches it nor holds the level')->assertJsonPath('error.code', 'permissionMissing');
+        $this->listed($other, $asTeacher)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
     }
 
     public function test_an_instructor_reads_their_own_times_alone_and_a_role_for_every_class_reads_every_instructors(): void

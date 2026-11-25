@@ -46,9 +46,10 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * or guardian's is left, it says so and draws no form.
  *
  * A link sent before agreements were documents names a key in place of the document's id, and a key is no
- * id the server knows: an address that names no document the server gives, or one that need not be signed,
+ * id the server knows: an address that names no document the server has, or one that need not be signed,
  * goes to the profile, which lists the person's agreements with anything to sign, with the notice
- * {@see self::MOVED}. A version that is not there is the not-found page; any other refusal is drawn in the
+ * {@see self::MOVED}. A version that is not there is the not-found page; any other refusal, a document or version the person
+ * may not view among them, is drawn in the
  * server's words.
  */
 final readonly class ShowSignAgreement

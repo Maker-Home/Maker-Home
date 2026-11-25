@@ -14,7 +14,7 @@ use App\Support\RateLimits\RateLimitSettings;
  * The frontendReauthentication tag's operations as a first-party frontend's dialog calls them (docs/design.md SEC-59,
  * SEC-2, API-13, D200): a reauthentication begun says what is about to be done and the ways the person may answer,
  * and asked again while it waits answers the same reauthentication; it is given once, by the browser signed in to
- * the session that asked, and then counts for its action; a reauthentication of another person's is not found; an
+ * the session that asked, and then counts for its action; a reauthentication of another person's is refused as one of nobody is; an
  * undeclared field is refused; no answer may be stored.
  */
 final class ReauthenticationOperationsTest extends FrontendReauthenticationTestCase
@@ -175,7 +175,7 @@ final class ReauthenticationOperationsTest extends FrontendReauthenticationTestC
         $this->assertNotNull($this->reauthentication($reauthenticationId)->given_at);
     }
 
-    public function test_another_persons_reauthentication_is_not_found_and_an_unknown_one_alike_and_nothing_is_given(): void
+    public function test_another_persons_reauthentication_is_refused_and_an_unknown_one_alike_and_nothing_is_given(): void
     {
         $mine = $this->browser();
         $theirs = $this->browser();
@@ -186,9 +186,10 @@ final class ReauthenticationOperationsTest extends FrontendReauthenticationTestC
         $unknown = $this->dialog($mine, '/frontendReauthentications/Nev3rAsked00000000000a/answers', ['way' => 'password', 'answer' => self::PASSWORD]);
 
         foreach ([$answers, $links, $unknown] as $refused) {
-            $refused->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+            $refused->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         }
         $this->assertSame((string) json_encode($unknown->json()), (string) json_encode($answers->json()), 'Another person\'s reauthentication is answered as one that does not exist.');
+        $this->assertSame((string) json_encode($unknown->json()), (string) json_encode($links->json()), 'Another person\'s reauthentication is answered as one that does not exist.');
         $this->assertNull($this->reauthentication($theirReauthentication)->given_at);
         $this->assertSame([], $this->notifier->sent);
     }

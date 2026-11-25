@@ -209,16 +209,13 @@ final class AnswerWriterTest extends TestCase
         $this->assertEquals(['items' => [(object) ['person' => (object) ['id' => $this->subject->value, 'name' => 'Sample Person'], 'note' => 'kept']]], ApiTestCase::withoutTags($fields));
     }
 
-    public function test_a_whole_answer_whose_required_person_the_caller_may_not_name_is_not_found(): void
+    public function test_a_whole_answer_whose_required_person_the_caller_may_not_name_is_not_given(): void
     {
-        $request = Request::create('/');
-        $this->caller->keepOn($request);
+        $writer = new AnswerWriter($this->permissions);
 
-        $written = (new AnswerWriter($this->permissions))->write($this->holding($this->subject, 'Hidden Person'), $request);
-
-        $this->assertSame(404, $written->getStatusCode());
-        $this->assertStringContainsString('"code":"notFound"', (string) $written->getContent());
-        $this->assertStringNotContainsString('Hidden Person', (string) $written->getContent());
+        // The refusal it is answered with is the records' (RecordRefusalTest).
+        $this->assertFalse($writer->gives($this->holding($this->subject, 'Hidden Person'), $this->caller, false));
+        $this->assertSame([], $writer->fields($this->holding($this->subject, 'Hidden Person'), $this->caller));
     }
 
     public function test_a_field_that_may_be_left_out_and_holds_a_record_not_given_is_left_out_and_the_rest_is_answered(): void
@@ -251,7 +248,7 @@ final class AnswerWriterTest extends TestCase
         $this->assertSame(['takenBy' => null, 'kept' => 'yes'], ApiTestCase::withoutTags($fields));
     }
 
-    public function test_a_required_field_that_holds_a_record_not_given_makes_the_whole_answer_not_found(): void
+    public function test_a_required_field_that_holds_a_record_not_given_makes_the_whole_answer_not_given(): void
     {
         $answer = new readonly class(new PersonSummary($this->subject, 'Hidden Person'))
         {
@@ -260,14 +257,10 @@ final class AnswerWriterTest extends TestCase
              */
             public function __construct(public PersonSummary $person, public string $id = 'made') {}
         };
-        $request = Request::create('/');
-        $this->caller->keepOn($request);
+        $writer = new AnswerWriter($this->permissions);
 
-        $written = (new AnswerWriter($this->permissions))->write($answer, $request);
-
-        $this->assertSame(404, $written->getStatusCode());
-        $this->assertStringNotContainsString('made', (string) $written->getContent());
-        $this->assertSame(0, PeopleAnswered::of($request));
+        $this->assertFalse($writer->gives($answer, $this->caller, false));
+        $this->assertSame([], $writer->fields($answer, $this->caller));
     }
 
     public function test_only_the_people_whose_records_are_written_are_counted(): void

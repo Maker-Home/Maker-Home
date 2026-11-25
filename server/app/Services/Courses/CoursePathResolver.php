@@ -38,4 +38,13 @@ final readonly class CoursePathResolver implements PathRecordResolver
 
         return $course->retired_at === null ? new CourseForAudience($course) : $course;
     }
+
+    /**
+     * None: its id is judged as a first record.
+     */
+    #[\Override]
+    public function partOf(): ?string
+    {
+        return null;
+    }
 }

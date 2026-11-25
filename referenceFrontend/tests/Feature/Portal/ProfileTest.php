@@ -7,6 +7,7 @@ namespace Tests\Feature\Portal;
 use App\Http\Controllers\Portal\Profile\ShowChild;
 use App\Http\Controllers\Portal\Profile\ShowProfile;
 use App\Http\Middleware\AnswerModal;
+use App\Support\Portal\PortalRefusals;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
@@ -473,7 +474,7 @@ final class ProfileTest extends PortalTestCase
         $this->assertStringContainsString('name="emergencyContact[name]"', $html);
     }
 
-    public function test_a_person_who_is_not_ones_child_is_not_found_and_the_api_is_not_asked(): void
+    public function test_a_person_who_is_not_ones_child_is_refused_and_the_api_is_not_asked(): void
     {
         $other = A::id('other');
         $this->signInAsMember(['guardianOf' => [['id' => A::id('child'), 'etag' => '"r233ef573387d6bf414b68fa3c60bd2d0"', 'name' => 'Sample Child']]]);
@@ -483,11 +484,11 @@ final class ProfileTest extends PortalTestCase
         $form = $this->get('/portal/profile/children/'.$other.'/edit');
         $change = $this->patch('/portal/profile/children/'.$other, ['phone' => '+15555550143', 'etag' => self::MEMBER_TAG]);
 
-        self::assertPortalPage($page, 404);
-        $page->assertSee('There is no such person among your children.');
-        self::assertPortalPage($form, 404);
-        $form->assertSee('There is no such person among your children.');
-        $change->assertNotFound();
+        self::assertPortalPage($page, 403);
+        $page->assertSee(PortalRefusals::NOT_REACHED);
+        self::assertPortalPage($form, 403);
+        $form->assertSee(PortalRefusals::NOT_REACHED);
+        $change->assertForbidden();
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people/'.$other));
         $this->assertSame([], $this->api->callsTo('PATCH', '/api/v1/people/'.$other));
     }

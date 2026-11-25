@@ -226,7 +226,7 @@ final class SavedViewOfAnotherTest extends ReportsTestCase
             $afterTheirs = $this->refusals($other);
             $unknown = $this->callOperation($method, '/api/v1/savedViews/'.$this->ids->next()->value, $body, $as);
 
-            $unknown->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+            $unknown->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
             $this->assertSame($unknown->getStatusCode(), $theirs->getStatusCode(), "{$call} is answered with the status of nobody.");
             $this->assertSame($unknown->getContent(), $theirs->getContent(), "{$call} is answered in the words of nobody.");
             $this->assertStringNotContainsString($viewId, (string) $theirs->getContent());

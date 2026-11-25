@@ -25,9 +25,9 @@ use Psr\Clock\ClockInterface;
  * adult on it sees them (docs/design.md PRM-15, D142): their standing, plan and last paid day from their
  * record (`readPerson`); what recurs for them now, from `listPersonRecurringItems`; and the registrations
  * they have coming, from `listPersonEventRegistrations`. The page is offered only for a person the
- * signed-in person's own record names on their household; anyone else is answered as not found and the
- * API is not asked (SEC-10). Whether the caller may see the person is the API's alone: a person under 18 on
- * the account is answered not found for anyone but themselves, and the page is that refusal.
+ * signed-in person's own record names on their household; anyone else is refused as the API refuses a
+ * person not reached, and the API is not asked (SEC-10). Whether the caller may see the person is the API's alone: a person under 18 on
+ * the account is refused to anyone but themselves, and the page is that refusal.
  *
  * A registration is coming while it is not canceled and its event's first meeting has not started, or the
  * event has none yet: a registration names no later meeting, so a class of several meetings that is under

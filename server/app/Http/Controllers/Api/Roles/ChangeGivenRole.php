@@ -19,7 +19,7 @@ use App\Support\Refusal;
  * Change when a person's role ends (docs/design.md PRM-5, PRM-6, PRM-7): a new end, or none, and, where it
  * is sent, the one record the holding is limited to, or none. Nobody changes their own, and the last
  * system admin's holding is not given an end. A person whose name the caller may
- * not see is not found, by the API layer, before anything is done (R129).
+ * not see is refused, by the API layer, before anything is done (R129).
  */
 final readonly class ChangeGivenRole
 {

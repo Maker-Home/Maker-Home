@@ -148,7 +148,7 @@ final class CertificationRequirementListTest extends CertificationsTestCase
         $this->change($ours, $steward['headers'], $list)->assertStatus(200)->assertJsonPath('requirements.0.document.id', $agreement->public_id);
         $this->callOperation('POST', '/api/v1/certifications', ['name' => 'Steward made '.$this->ids->next()->value, 'areaId' => $shop, ...$list], $steward['headers'])->assertStatus(201)->assertJsonCount(1, 'requirements');
 
-        $this->callOperation('PATCH', '/api/v1/certifications/'.$theirs, $list, ['If-Match' => '"r0"', ...$steward['headers']])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->callOperation('PATCH', '/api/v1/certifications/'.$theirs, $list, ['If-Match' => '"r0"', ...$steward['headers']])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->assertSame([], $this->rowsOf($theirs));
     }
 

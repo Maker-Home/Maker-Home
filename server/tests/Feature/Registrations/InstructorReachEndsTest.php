@@ -34,7 +34,7 @@ use Symfony\Component\HttpFoundation\Response;
  * the critical test set, since this is who may do what. One second before, an instructor reads the roster,
  * checks a person in, marks one, makes and lists event walk-in codes and submits
  * the attendance; from then on each is answered as for an instructor once attendance is submitted and the
- * class is over, as not found, and Start class with it. An admin who manages events still takes and
+ * class is over, refused naming the permission, and Start class with it. An admin who manages events still takes and
  * submits it. Attendance submitted in time behaves as before. The class's answer tells its instructor when
  * it closed, and the setting has a floor of one day and stays above the days after which attendance is
  * due.
@@ -83,9 +83,9 @@ final class InstructorReachEndsTest extends AttendanceTestCase
         $as = $this->live($teacher);
         $before = $this->stored(EventCheckIn::class)->count();
         foreach ($this->operations($event, $teacher) as $name => [$call]) {
-            $this->answered($call($as), 404, $name.', from the end')->assertJsonPath('error.code', 'notFound');
+            $this->answered($call($as), 403, $name.', from the end')->assertJsonPath('error.code', 'permissionMissing');
         }
-        $this->submit($event, $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->submit($event, $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->assertSame($before, $this->stored(EventCheckIn::class)->count(), 'Nothing is written once it is closed.');
         $read = $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $as)->assertStatus(200);
         $read->assertJsonPath('teachingClosedAt', self::iso($closes));
@@ -109,7 +109,7 @@ final class InstructorReachEndsTest extends AttendanceTestCase
         $as = $this->live($teacher);
         $this->submit($event, $as)->assertStatus(200);
         foreach ($this->operations($event, $teacher) as $name => [$call]) {
-            $this->answered($call($as), 404, $name.', submitted and over');
+            $this->answered($call($as), 403, $name.', submitted and over')->assertJsonPath('error.code', 'permissionMissing');
         }
 
         $this->travelTo(CarbonImmutable::instance($closes)->addDay());
@@ -133,7 +133,7 @@ final class InstructorReachEndsTest extends AttendanceTestCase
         $this->travelTo($meeting->ends_at->addDay()->subSecond());
         $this->callOperation('GET', '/api/v1/events/'.$event->public_id.'/registrations', headers: $this->live($teacher))->assertStatus(200);
         $this->travelTo($meeting->ends_at->addDay());
-        $this->callOperation('GET', '/api/v1/events/'.$event->public_id.'/registrations', headers: $this->live($teacher))->assertStatus(404);
+        $this->callOperation('GET', '/api/v1/events/'.$event->public_id.'/registrations', headers: $this->live($teacher))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
     }
 
     /**

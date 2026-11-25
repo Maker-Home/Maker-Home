@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Documents;
 
+use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\RefusalCode;
 use App\Http\Resources\Documents\Document as DocumentAnswer;
 use App\Models\Documents\Document;
 use App\Services\Documents\DocumentAnswers;
 use App\Services\Documents\DocumentBook;
+use App\Services\Permissions\RecordPermissions;
 use App\Support\Api\Caller;
 use App\Support\Documents\DocumentForAudience;
 use App\Support\Refusal;
@@ -22,7 +25,8 @@ use Illuminate\Http\Request;
  * permission to read every document or to manage documents, who reads every document; a personal token
  * reads what its person would. A link's token is refused with `scopeExcludes`, and anyone else with
  * `audienceExcludes`, which names the set, since a document is no person's record and its being there is no secret. A retired document is read only by a
- * caller who reads every document, and is not found to anyone else. Whether its audience can still be chosen
+ * caller who reads every document, and anyone else is refused naming the permission to read every document.
+ * An id that names no document is not found. Whether its audience can still be chosen
  * is given only to a caller who reads every document.
  */
 final readonly class ReadDocument
@@ -41,7 +45,8 @@ final readonly class ReadDocument
      *
      * @param  Request  $request  The request, which names the caller.
      * @param  Document|DocumentForAudience  $documentId  The document the path names.
-     * @return DocumentAnswer|Refusal A refusal with code `notFound` for a retired document, `scopeExcludes`
+     * @return DocumentAnswer|Refusal A refusal with code `permissionMissing` naming `messages.document.view` for
+     *                                a retired document to a caller who does not read every document, `scopeExcludes`
      *                                for a document for a set to a token that carries no roles, or
      *                                `audienceExcludes` naming the set to a caller outside it.
      */
@@ -51,6 +56,11 @@ final readonly class ReadDocument
         $document = DocumentForAudience::documentOf($documentId);
         $current = $documentId instanceof DocumentForAudience ? $documentId->current : null;
 
-        return $this->book->refusalToRead($caller, $document, $current) ?? $this->answers->one($caller, $document, $current);
+        $refused = $this->book->refusalToRead($caller, $document, $current);
+        if ($refused !== null) {
+            return $refused->code === RefusalCode::PermissionMissing ? RecordPermissions::notPermitted($request, Permission::MessagesDocumentView) : $refused;
+        }
+
+        return $this->answers->one($caller, $document, $current);
     }
 }

@@ -8,6 +8,7 @@ use App\Contracts\Search\SearchEngine;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\SearchGroup;
 use App\Http\Resources\Lists\ListNeighbor;
+use App\Services\Permissions\RecordPermissions;
 use App\Support\Api\Caller;
 use App\Support\Api\Neighbors;
 use App\Support\Api\StandardRefusals;
@@ -19,6 +20,7 @@ use App\Support\Search\SearchFound;
 use App\Support\Search\SearchHit;
 use App\Support\Search\SearchResult;
 use App\Support\Search\SearchSources;
+use Illuminate\Http\Request;
 
 /**
  * Where a result stands among its group's lines of a search (docs/design.md ADM-1, ADM-14), so that a
@@ -32,8 +34,11 @@ use App\Support\Search\SearchSources;
  * engine's order, so a document the check drops leaves no gap, and the neighbors never tell that a
  * record the caller may not be given was passed over.
  *
- * The record itself goes through the same check in that same read: where it gives no line the answer
- * is not found, as for an id that names nothing. A record among the lines has the lines on either side.
+ * The caller is judged before anything is looked for: a personal token its person narrowed that was not
+ * given the group's area, or a caller its source makes no ask for, is refused, naming the group's
+ * every-record key. A group with no source is not found. The record itself goes through the same check in
+ * that same read: the caller's own search is compared with the record, so where it gives no line the
+ * answer is the one an id that names nothing is given ({@see RecordPermissions::asMissing()}). A record among the lines has the lines on either side.
  * One no longer among them keeps the place its link carried: the line before that place and the line now
  * at it, or the last line where the lines now end before it. A search answers no count, so there is no
  * place and no total.
@@ -46,40 +51,48 @@ final readonly class SearchNeighbors
     /**
      * @param  SearchSources  $sources  What can be searched.
      * @param  SearchEngine  $engine  The search engine.
+     * @param  RecordPermissions  $records  Answers a record the search gives no line as an id of none.
      */
     public function __construct(
         private SearchSources $sources,
         private SearchEngine $engine,
+        private RecordPermissions $records,
     ) {}
 
     /**
      * The result's neighbors among the group's lines for the caller.
      *
-     * @param  Caller  $caller  Who searches.
+     * @param  Request  $request  The call, past the step that resolved its path, which carries who searches.
      * @param  SearchGroup  $group  The group.
      * @param  string  $words  The words typed, checked by the form request.
      * @param  PublicId  $resultId  The record the result names.
      * @param  int  $at  The place its link carried, from 1 to {@see SearchAnswers::DEEPEST}.
-     * @return Neighbors<ListNeighbor>|Refusal A refusal with code `notFound` where the group is not asked
-     *                                         for this caller or the caller may not be given the record,
-     *                                         `unavailable` when search is not set up or the engine cannot
-     *                                         answer.
+     * @return Neighbors<ListNeighbor>|Refusal A refusal with code `permissionMissing`, naming the group's
+     *                                         every-record key, where the group is not asked for this
+     *                                         caller; `notFound` for a group with no source; where the
+     *                                         caller may not be given the record, the one an id of none is
+     *                                         answered; `unavailable` when search is not set up or the
+     *                                         engine cannot answer.
      */
-    public function neighbors(Caller $caller, SearchGroup $group, string $words, PublicId $resultId, int $at): Neighbors|Refusal
+    public function neighbors(Request $request, SearchGroup $group, string $words, PublicId $resultId, int $at): Neighbors|Refusal
     {
+        $caller = Caller::of($request);
         if (! $this->engine->isSetUp()) {
             return NoSearchEngine::refusal();
         }
         $source = $this->sources->source($group);
-        // A personal token its person narrowed is asked only the groups of the areas it was given (API-18).
-        if ($source === null || ! TokenChoice::givesAreaOf($caller, ...$source->permissions())) {
+        if ($source === null) {
             return StandardRefusals::notFound();
+        }
+        // A personal token its person narrowed is asked only the groups of the areas it was given (API-18).
+        if (! TokenChoice::givesAreaOf($caller, ...$source->permissions())) {
+            return RecordPermissions::notPermitted($request, $source->permissions()[0]);
         }
         $asks = [];
         for ($offset = 0; $offset < SearchAnswers::DEEPEST; $offset += SearchAsk::MOST_LIMIT) {
             $ask = $source->ask($caller, $words, min(SearchAsk::MOST_LIMIT, SearchAnswers::DEEPEST - $offset), $offset);
             if ($ask === null) {
-                return StandardRefusals::notFound();
+                return RecordPermissions::notPermitted($request, $source->permissions()[0]);
             }
             $asks[] = $ask;
         }
@@ -115,7 +128,7 @@ final readonly class SearchNeighbors
             }
         }
         if ($record === null) {
-            return StandardRefusals::notFound();
+            return $this->records->asMissing($request, 'resultId');
         }
         uksort($lines, static fn (int|string $one, int|string $other): int => $order[(string) $one] <=> $order[(string) $other]);
         $lines = array_values($lines);

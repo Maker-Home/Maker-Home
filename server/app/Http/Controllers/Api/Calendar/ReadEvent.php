@@ -5,19 +5,20 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\Calendar;
 
 use App\Contracts\People\PersonRecords;
+use App\Enums\Catalogue\Permission;
 use App\Http\Resources\Calendar\CalendarEvent;
 use App\Models\Events\Event;
 use App\Services\Events\EventAnswers;
 use App\Services\Events\EventAudiences;
+use App\Services\Permissions\RecordPermissions;
 use App\Support\Api\Caller;
-use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
  * Read one event's page (docs/design.md EVT-2, EVT-12, EVT-16, R402, ADM-1, API-25): the event as the
- * calendar answers it. A draft and a private event are not found, to every caller but one who reads every
- * event. An event for members is answered to a caller outside its audience in the short form, its id,
+ * calendar answers it. A draft and a private event are refused, naming the permission to read every event, to
+ * every caller but one who reads every event; an id that names no event is not found. An event for members is answered to a caller outside its audience in the short form, its id,
  * title, audience and meetings, with the words that say who it is for, since its being there is no secret;
  * nothing else of it is given. A whole answer names the people who teach it, to everyone, and no other
  * person. A whole answer gives the event's terms, and to a signed-in caller what the event is to them:
@@ -50,14 +51,15 @@ final readonly class ReadEvent
      *
      * @param  Request  $request  The request, which names the caller.
      * @param  Event  $eventId  The event the path names.
-     * @return CalendarEvent|Refusal A refusal with code `notFound` for a draft or a private event, to a caller who does not read every event.
+     * @return CalendarEvent|Refusal A refusal with code `permissionMissing` naming `events.event.view` for a draft or a
+     *                               private event, to a caller who does not read every event.
      */
     public function __invoke(Request $request, Event $eventId): CalendarEvent|Refusal
     {
         $caller = Caller::of($request);
         $everyEvent = $this->audiences->readsEveryEvent($caller);
         if (! $everyEvent && ($eventId->published_at === null || $eventId->private)) {
-            return StandardRefusals::notFound();
+            return RecordPermissions::notPermitted($request, Permission::EventsEventView);
         }
         if ($everyEvent) {
             $this->audiences->stampWhereHidden($caller, [$eventId]);

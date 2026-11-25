@@ -23,7 +23,7 @@ use App\Support\Refusal;
  * the teacher card, and an admin who checks people in to every class at any class; an integration key given
  * the permission may as well, and is recorded as who pointed it. A tablet pointed here already is answered
  * as it stands, and nothing is written. The tablet is named in the body and asked as a record of the path is:
- * one the caller may not reach is answered not found.
+ * one the caller may not reach is refused exactly as an id of none is refused them (SEC-10).
  */
 final readonly class PointCheckInTablet
 {
@@ -45,7 +45,9 @@ final readonly class PointCheckInTablet
      *
      * @param  PointCheckInTabletRequest  $request  The tablet.
      * @param  Event  $eventId  The class the path names.
-     * @return CheckInTablet|Refusal A refusal: `notFound` for a tablet the caller may not reach or retired by now; `eventCanceled`;
+     * @return CheckInTablet|Refusal A refusal: `permissionMissing` for a tablet the caller may not reach, and
+     *                               for an id of none to a caller who may not reach every piece; `notFound`
+     *                               for an id of none to one who may, and for a tablet retired by now; `eventCanceled`;
      *                               `eventEnded` once the class's window has closed; `takenByAnother` for a
      *                               tablet that reaches another class now.
      */

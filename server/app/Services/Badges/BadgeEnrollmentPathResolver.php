@@ -34,4 +34,13 @@ final readonly class BadgeEnrollmentPathResolver implements PathRecordResolver
 
         return $person instanceof Person ? $this->enrollments->ofPerson($person, $value) : null;
     }
+
+    /**
+     * The record it is a part of: it narrows to the `personId` before it, and answers another's as none.
+     */
+    #[\Override]
+    public function partOf(): string
+    {
+        return 'personId';
+    }
 }

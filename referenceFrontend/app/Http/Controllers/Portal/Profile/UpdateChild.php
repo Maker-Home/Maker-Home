@@ -19,8 +19,8 @@ use Illuminate\Http\Response;
 /**
  * `PATCH /portal/profile/children/{personId}`: a guardian changes their child's contact details and
  * emergency contact (docs/design.md W-87, PRM-15, `changePerson`), each part as the form holds it.
- * Only for a person the guardian's own record names among their children; anyone else is answered as not
- * found, and the API is not asked. A refusal goes back to the form's own page ({@see ShowChildForm}) in
+ * Only for a person the guardian's own record names among their children; anyone else is refused as the API
+ * refuses a person not reached, and the API is not asked. A refusal goes back to the form's own page ({@see ShowChildForm}) in
  * the API's words, so a form sent from a modal is drawn again in it; a change saved goes to the child's
  * page, which says so. The change goes with the version tag of the child's record the form was drawn with
  * ({@see RecordTags}).

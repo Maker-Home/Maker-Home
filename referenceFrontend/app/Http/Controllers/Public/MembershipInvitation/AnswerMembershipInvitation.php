@@ -40,7 +40,7 @@ use Psr\Clock\ClockInterface;
 final readonly class AnswerMembershipInvitation
 {
     /** The refusals after which the link does not work. */
-    private const array NOT_WORKING = [RefusalCode::NoCredential, RefusalCode::LinkRefused, RefusalCode::NotFound];
+    private const array NOT_WORKING = [RefusalCode::NoCredential, RefusalCode::LinkRefused, RefusalCode::NotFound, RefusalCode::PermissionMissing];
 
     /** The value of the Accept button; any other press declines. */
     public const string ACCEPT = 'accepted';

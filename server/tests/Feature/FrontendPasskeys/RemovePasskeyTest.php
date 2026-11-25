@@ -11,7 +11,7 @@ use Tests\Support\SecondFactor\SoftwareAuthenticator;
 /**
  * Removing a passkey through a first-party frontend (docs/design.md SEC-2, SEC-59, R274): one of any
  * address, one that works only elsewhere included, with a reauthentication each time; the last factor takes
- * the recovery codes with it; and another person's passkey is not found.
+ * the recovery codes with it; and another person's passkey is refused under their path and not found under the caller's.
  */
 final class RemovePasskeyTest extends FrontendPasskeysTestCase
 {
@@ -45,13 +45,13 @@ final class RemovePasskeyTest extends FrontendPasskeysTestCase
         $this->assertCount(1, $this->announced(HookName::SecondFactorRemoved));
     }
 
-    public function test_another_persons_passkey_is_not_found_by_their_id_or_by_the_callers(): void
+    public function test_another_persons_passkey_is_refused_by_their_id_and_not_found_by_the_callers(): void
     {
         $browser = $this->signedInBrowser();
         $other = $this->people->withSignIn();
         $theirs = $this->serverPasskey($other);
 
-        $this->callOperation('DELETE', $this->passkeysPath($other, $theirs->public_id), headers: $browser['headers'])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->callOperation('DELETE', $this->passkeysPath($other, $theirs->public_id), headers: $browser['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('DELETE', $this->passkeysPath($browser['person'], $theirs->public_id), headers: $browser['headers'])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
 
         $this->assertCount(1, $this->factors->passkeysOf($other));

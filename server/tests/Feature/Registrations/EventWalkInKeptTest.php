@@ -55,7 +55,7 @@ final class EventWalkInKeptTest extends EventWalkInsTestCase
             $code = $this->code($event);
             $this->byHand($event, $columns);
             $this->assertSame('unknownReference', $this->registerWith($this->member(), $event, $code)->json('error.code'), $what);
-            $this->assertSame('notFound', $this->buyWith($event, $code)->json('error.code'), $what);
+            $this->assertSame('permissionMissing', $this->buyWith($event, $code)->json('error.code'), $what);
         }
 
         $elsewhere = $this->openClass();

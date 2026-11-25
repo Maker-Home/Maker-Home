@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Tests;
 
 use App\Contracts\People\GravatarLookup;
+use App\Contracts\PermissionAnswer;
+use App\Contracts\Permissions\RecordReach;
 use App\Services\Audit\MigrationWindow;
 use App\Services\Contract\DeclaredTypes;
 use App\Support\Api\OperationDeclarations;
@@ -20,6 +22,7 @@ use Symfony\Component\Console\Output\BufferedOutput;
 use Tests\Support\Database\TableCounts;
 use Tests\Support\Ledger\LedgerLockOrderWatch;
 use Tests\Support\People\FakeGravatarLookup;
+use Tests\Support\Permissions\AnswersOneKey;
 
 /**
  * The base of every test that boots the server application.
@@ -69,6 +72,17 @@ abstract class TestCase extends LaravelTestCase
         $app->singleton(GravatarLookup::class, static fn (): GravatarLookup => new FakeGravatarLookup);
 
         return $app;
+    }
+
+    /**
+     * Ask the test's own permission function, which the test put in the permission function's place, what the real
+     * one is asked of a record's reach and of every record too (SEC-10), so an id that names nothing is answered by
+     * what the test's function holds for every record, as a running system answers it by its one function. A
+     * test's own function answers both by {@see AnswersOneKey}.
+     */
+    protected function reachFromTheDouble(): void
+    {
+        $this->app->instance(RecordReach::class, $this->app->make(PermissionAnswer::class));
     }
 
     /**

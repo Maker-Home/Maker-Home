@@ -167,7 +167,7 @@ final class RegisterForEventTest extends RegistrationsTestCase
         $this->assertNotNull($this->stored(Registration::class)->whereKey($made->registrations[0]->id)->sole()->confirmed_at);
     }
 
-    public function test_another_persons_id_is_not_found_an_undeclared_field_is_refused_and_a_key_is_required(): void
+    public function test_another_persons_id_is_refused_as_an_id_of_nobody_an_undeclared_field_is_refused_and_a_key_is_required(): void
     {
         $member = $this->member();
         [, $as] = $this->signedIn(person: $member);
@@ -175,8 +175,8 @@ final class RegisterForEventTest extends RegistrationsTestCase
         $event = $this->membersClass();
         $key = fn (): array => ['Idempotency-Key' => 'register-'.$this->unknownId()->value];
 
-        $theirs = $this->callOperationFromRead('POST', '/api/v1/people/'.$other->public_id.'/eventRegistrations', ['eventId' => $event->public_id], [...$as, ...$key()])->assertStatus(404);
-        $nobody = $this->callOperationFromRead('POST', '/api/v1/people/'.$this->unknownId()->value.'/eventRegistrations', ['eventId' => $event->public_id], [...$as, ...$key()])->assertStatus(404);
+        $theirs = $this->callOperationFromRead('POST', '/api/v1/people/'.$other->public_id.'/eventRegistrations', ['eventId' => $event->public_id], [...$as, ...$key()])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $nobody = $this->callOperationFromRead('POST', '/api/v1/people/'.$this->unknownId()->value.'/eventRegistrations', ['eventId' => $event->public_id], [...$as, ...$key()])->assertStatus(403);
         $this->assertSame($nobody->json('error'), $theirs->json('error'));
         $this->callOperationFromRead('POST', '/api/v1/people/'.$member->public_id.'/eventRegistrations', ['eventId' => $event->public_id, 'seats' => 2], [...$as, ...$key()])
             ->assertStatus(400)->assertJsonPath('error.code', 'malformed');
@@ -188,7 +188,7 @@ final class RegisterForEventTest extends RegistrationsTestCase
         $this->assertSame(0, $this->stored(Registration::class)->whereIn('person_id', [$member->id, $other->id])->count());
     }
 
-    public function test_a_person_reads_and_lists_their_own_and_another_persons_are_not_found(): void
+    public function test_a_person_reads_and_lists_their_own_and_another_persons_are_refused(): void
     {
         $member = $this->member();
         [, $as] = $this->signedIn(person: $member);
@@ -198,9 +198,9 @@ final class RegisterForEventTest extends RegistrationsTestCase
 
         $this->callOperation('GET', '/api/v1/people/'.$member->public_id.'/eventRegistrations', headers: $as)->assertStatus(200)
             ->assertHeader('Cache-Control', 'no-store')->assertJsonPath('items.0.id', $mine->public_id)->assertJsonCount(1, 'items');
-        $this->callOperation('GET', '/api/v1/people/'.$other->public_id.'/eventRegistrations', headers: $as)->assertStatus(404);
-        $unknown = $this->callOperation('GET', '/api/v1/eventRegistrations/'.$this->unknownId()->value, headers: $as)->assertStatus(404);
-        $this->callOperation('GET', '/api/v1/eventRegistrations/'.$theirs->public_id, headers: $as)->assertStatus(404)->assertJsonPath('error', $unknown->json('error'));
+        $this->callOperation('GET', '/api/v1/people/'.$other->public_id.'/eventRegistrations', headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $unknown = $this->callOperation('GET', '/api/v1/eventRegistrations/'.$this->unknownId()->value, headers: $as)->assertStatus(403);
+        $this->callOperation('GET', '/api/v1/eventRegistrations/'.$theirs->public_id, headers: $as)->assertStatus(403)->assertJsonPath('error', $unknown->json('error'));
     }
 
     public function test_a_personal_token_reads_its_persons_registrations_and_cancels_one_as_its_person_may(): void

@@ -177,7 +177,7 @@ final class AdminRevokesSignInTest extends IntegrationKeysTestCase
         $this->assertSame([false, false, true, false], array_column($announced, 'byIntegrationKey'));
     }
 
-    public function test_a_payer_a_household_adult_and_a_guardian_with_the_permission_are_answered_not_found_on_all_five(): void
+    public function test_a_payer_a_household_adult_and_a_guardian_with_the_permission_are_refused_on_all_five(): void
     {
         ['payer' => $payer, 'adult' => $adult, 'minor' => $minor] = $this->app->make(PersonFixture::class)->household();
         $callers = [
@@ -194,7 +194,7 @@ final class AdminRevokesSignInTest extends IntegrationKeysTestCase
             $session = $this->callers->signedIn($subject);
             $personal = $this->callers->withPersonalToken($subject);
             foreach ($this->operationsOn($subject, $session['session'], $personal['session']) as [$method, $path]) {
-                $this->callOperation($method, $path, headers: $headers)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+                $this->callOperation($method, $path, headers: $headers)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'members.person.view');
             }
             $this->assertNull($this->stored($session['session'])->ended_at, $relationship);
             $this->assertNull($this->stored($personal['session'])->ended_at, $relationship);
@@ -211,21 +211,21 @@ final class AdminRevokesSignInTest extends IntegrationKeysTestCase
         $personal = $this->callers->withPersonalToken($person['person']);
         $tokens = $this->base($person['person']).'/personalTokens';
 
-        $this->callOperation('GET', $tokens, headers: $narrowed['headers'])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        $this->callOperation('DELETE', $tokens.'/'.$personal['session']->public_id, headers: $narrowed['headers'])->assertStatus(404);
+        $this->callOperation('GET', $tokens, headers: $narrowed['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperation('DELETE', $tokens.'/'.$personal['session']->public_id, headers: $narrowed['headers'])->assertStatus(403);
         $this->assertNull($this->stored($personal['session'])->ended_at);
         $this->callOperation('GET', $this->base($admin['person']).'/personalTokens', headers: $narrowed['headers'])->assertStatus(200)->assertJsonCount(2, 'items');
         $this->callOperation('DELETE', $tokens.'/'.$personal['session']->public_id, headers: $everything['headers'])->assertStatus(204);
     }
 
-    public function test_an_admin_without_the_permission_reaches_none_of_it_and_another_person_is_not_found(): void
+    public function test_an_admin_without_the_permission_reaches_none_of_it_and_is_refused(): void
     {
         $manager = $this->admin(self::everyPermissionOf([Area::Members, Area::System], except: [Permission::MembersPersonalTokenDelete, Permission::MembersPersonalTokenView, Permission::MembersSignInSessionDelete, Permission::MembersSignInSessionView]));
         $person = $this->callers->signedIn();
         $personal = $this->callers->withPersonalToken($person['person']);
 
         foreach ($this->operationsOn($person['person'], $person['session'], $personal['session']) as [$method, $path]) {
-            $this->callOperation($method, $path, headers: $manager['headers'])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+            $this->callOperation($method, $path, headers: $manager['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         }
         $this->assertNull($this->stored($person['session'])->ended_at);
         $this->assertNull($this->stored($personal['session'])->ended_at);
@@ -277,7 +277,7 @@ final class AdminRevokesSignInTest extends IntegrationKeysTestCase
 
         foreach ([$this->revoker(), $this->admin([Permission::SystemGlobalAdmin])] as $admin) {
             $this->callOperation('POST', $this->base($person['person']).'/personalTokens', ['name' => 'Not theirs to make'], $admin['headers'])
-                ->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+                ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         }
         $this->assertSame($before, $this->tokensOf($person['person']));
     }

@@ -25,4 +25,13 @@ final readonly class ReleaseVersionPathResolver implements PathRecordResolver
     {
         return ReleaseVersion::numbered($value) ? new ReleaseVersionInPath($value) : null;
     }
+
+    /**
+     * None: its id is judged as a first record.
+     */
+    #[\Override]
+    public function partOf(): ?string
+    {
+        return null;
+    }
 }

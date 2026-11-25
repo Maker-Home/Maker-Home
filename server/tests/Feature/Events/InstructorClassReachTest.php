@@ -21,7 +21,8 @@ use Tests\Support\IntegrationKeys\KeysAlone;
  * all three with a live second factor, and an instructor of a class messages it and is refused its own
  * text and picture, which are its course's; an instructor of another class of the same course, a registrant, a
  * member with no relationship, a person taken off the class, the instructor of a class that is over or
- * canceled are each answered as for an event that does not exist, and change and send nothing; an
+ * canceled are each refused naming a permission, exactly as for an event that does not exist, and change
+ * and send nothing; an
  * instructor whose second factor is not live is refused as for check-in; the events role does all three
  * for any event, nobody teaching it; and a personal token of the instructor and a key given the
  * permissions each do what the permissions allow.
@@ -50,7 +51,7 @@ final class InstructorClassReachTest extends InstructorClassActsTestCase
             'a member with no relationship' => $this->signedIn(person: $this->member())[1],
         ];
         foreach ($cases as $what => $as) {
-            $this->assertNotFoundForAll($event, $as, $what);
+            $this->assertRefusedForAll($event, $as, $what);
         }
         $this->assertNothingChanged($event);
         [, $as] = $this->signedIn(person: $teacher);
@@ -64,7 +65,7 @@ final class InstructorClassReachTest extends InstructorClassActsTestCase
         [$sibling] = $this->taughtClass(10, $course->id);
         [, $as] = $this->signedIn(person: $teacher);
 
-        $this->assertNotFoundForAll($sibling, $as, 'a sibling class');
+        $this->assertRefusedForAll($sibling, $as, 'a sibling class');
         $this->assertNothingChanged($sibling);
         // Their own class is reached, and its own picture is refused: a class's picture is its course's.
         $this->setPicture($own, $as)->assertStatus(422)->assertJsonPath('error.code', 'setOnTheCourse')->assertJsonPath('error.fields.picture', "A class's picture is its course's. Change it on the course.");
@@ -80,7 +81,7 @@ final class InstructorClassReachTest extends InstructorClassActsTestCase
 
         $this->assertTrue($this->app->make(EventInstructors::class)->set($event, [$this->people->withSignIn()]));
 
-        $this->assertNotFoundForAll($event, $as, 'taken off the class');
+        $this->assertRefusedForAll($event, $as, 'taken off the class');
         $this->assertNothingChanged($event);
     }
 
@@ -91,8 +92,8 @@ final class InstructorClassReachTest extends InstructorClassActsTestCase
         $this->assertNotInstanceOf(Refusal::class, $this->app->make(EventBook::class)->cancel($canceled, 'The room flooded.'));
         $this->travelTo($this->meetings($over)[0]->ends_at->addDays(4));
 
-        $this->assertNotFoundForAll($over, $this->signedIn(person: $overTeacher)[1], 'over');
-        $this->assertNotFoundForAll($canceled, $this->signedIn(person: $canceledTeacher)[1], 'canceled');
+        $this->assertRefusedForAll($over, $this->signedIn(person: $overTeacher)[1], 'over');
+        $this->assertRefusedForAll($canceled, $this->signedIn(person: $canceledTeacher)[1], 'canceled');
         $this->assertNothingChanged($over);
         $this->assertNothingChanged($canceled);
     }
@@ -152,25 +153,31 @@ final class InstructorClassReachTest extends InstructorClassActsTestCase
     }
 
     /**
-     * That each of the four calls is answered as for an event that does not exist.
+     * That each of the four calls is refused naming a permission, exactly as the same call on an event that
+     * does not exist: the caller reaches no event by a key, so the two are told apart by nothing.
      *
      * @param  Event  $event  The event.
      * @param  array<string, string>  $as  The caller's headers.
      * @param  string  $who  Who calls, for a failure's words.
      */
-    private function assertNotFoundForAll(Event $event, array $as, string $who): void
+    private function assertRefusedForAll(Event $event, array $as, string $who): void
     {
-        $missing = $this->callOperationFromRead('PATCH', '/api/v1/events/'.$this->unknownId()->value.'/text', ['description' => 'Words.'], $as);
+        $none = new Event;
+        $none->public_id = $this->unknownId()->value;
         $calls = [
-            'text' => $this->changeText($event, ['description' => 'Words.'], $as),
-            'picture' => $this->setPicture($event, $as),
-            'picture removed' => $this->removePicture($event, $as),
-            'message' => $this->message($event, $as),
+            'text' => fn (Event $at): TestResponse => $this->changeText($at, ['description' => 'Words.'], $as),
+            'picture' => fn (Event $at): TestResponse => $this->setPicture($at, $as),
+            'picture removed' => fn (Event $at): TestResponse => $this->removePicture($at, $as),
+            'message' => fn (Event $at): TestResponse => $this->message($at, $as),
         ];
-        foreach ($calls as $what => $response) {
+        foreach ($calls as $what => $call) {
             /** @var TestResponse<Response> $response */
-            $this->answered($response, 404, $who.', '.$what)->assertJsonPath('error.code', 'notFound');
-            $this->assertSame($missing->json('error.message'), $response->json('error.message'), $who.', '.$what.': the same words as an event that does not exist.');
+            $response = $call($event);
+            /** @var TestResponse<Response> $missing */
+            $missing = $call($none);
+            $this->answered($response, 403, $who.', '.$what)->assertJsonPath('error.code', 'permissionMissing');
+            $this->answered($missing, 403, $who.', '.$what.', no event');
+            $this->assertSame(array_diff_key((array) $missing->json('error'), ['requestId' => true]), array_diff_key((array) $response->json('error'), ['requestId' => true]), $who.', '.$what.': the same refusal as an event that does not exist.');
         }
     }
 

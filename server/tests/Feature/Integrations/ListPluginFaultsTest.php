@@ -36,14 +36,14 @@ final class ListPluginFaultsTest extends IntegrationsTestCase
         $this->callOperation('GET', '/api/v1/plugins/'.$plugin->id->value, headers: $as)->assertJsonPath('sections.0.settings.recentFaultCount', 2);
     }
 
-    public function test_another_persons_plugin_is_not_found_and_an_undeclared_field_is_refused(): void
+    public function test_another_persons_plugin_is_refused_and_an_undeclared_field_is_refused(): void
     {
         $plugin = $this->plugin($this->placePlugin());
         [$adminId, $as] = $this->person([Permission::SystemPluginFaultView, Permission::SystemPluginSettingView]);
         [, $other] = $this->person([Permission::SystemPluginFaultView, Permission::SystemPluginSettingView]);
         $this->permissions->reach($adminId, $plugin->id);
 
-        $this->callOperation('GET', '/api/v1/plugins/'.$plugin->id->value.'/faults', headers: $other)->assertStatus(404);
+        $this->callOperation('GET', '/api/v1/plugins/'.$plugin->id->value.'/faults', headers: $other)->assertStatus(403);
         $this->callOperation('GET', '/api/v1/plugins/'.$plugin->id->value.'/faults?type=threw', headers: $as)
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['type']]]);
     }

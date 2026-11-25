@@ -27,4 +27,13 @@ final readonly class ReferralPathResolver implements PathRecordResolver
     {
         return Referral::query()->where('public_id', $value)->first();
     }
+
+    /**
+     * None: its id is judged as a first record.
+     */
+    #[\Override]
+    public function partOf(): ?string
+    {
+        return null;
+    }
 }

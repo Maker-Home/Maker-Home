@@ -20,8 +20,7 @@ use Illuminate\Http\Request;
 /**
  * Bring one person up to date from the import source they came from (docs/design.md MIG-29): a run of
  * that source kept to the person and their memberships, started now and handed to a worker, which
- * writes what it finds. A person who came from no source is answered as not found, as the record would
- * be to a caller who may not reach it.
+ * writes what it finds. A person who came from no source is answered as not found.
  *
  * An integration key given the permission starts one too, and the run records the key as who started it
  * (API-22). Until the migration that keeps the key has run, a key is refused as unavailable.

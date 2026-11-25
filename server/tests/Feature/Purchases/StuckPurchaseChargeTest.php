@@ -20,7 +20,7 @@ use App\Support\Purchases\StartedPurchase;
  */
 final class StuckPurchaseChargeTest extends PurchasesTestCase
 {
-    public function test_an_admin_reads_a_stuck_charge_with_no_payer_and_a_member_is_answered_as_for_none(): void
+    public function test_an_admin_reads_a_stuck_charge_with_no_payer_and_a_member_is_refused(): void
     {
         [$started, $charge] = $this->stuck();
         [, $admin] = $this->signedIn([Permission::MoneyAccountView, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView]);
@@ -30,7 +30,7 @@ final class StuckPurchaseChargeTest extends PurchasesTestCase
             ->assertJsonPath('id', $charge->public_id)->assertJsonPath('state', 'pending')->assertJsonPath('payer', null)
             ->assertJsonPath('purchaseId', $started->view->purchase->public_id)->assertJsonPath('amount.amount', 1800)
             ->assertHeader('Cache-Control', 'no-store');
-        $this->callOperation('GET', '/api/v1/charges/'.$charge->public_id, null, $member)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->callOperation('GET', '/api/v1/charges/'.$charge->public_id, null, $member)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperationFromRead('POST', $this->path($charge), ['outcome' => 'notTaken'], [...$member, 'Idempotency-Key' => 'hand-'.$this->unknownId()->value])->assertStatus(403);
         $this->assertSame(PaymentsChargeState::Pending, $this->stored(Charge::class)->whereKey($charge->id)->sole()->state);
     }

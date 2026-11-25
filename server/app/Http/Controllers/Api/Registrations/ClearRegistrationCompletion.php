@@ -45,7 +45,7 @@ final readonly class ClearRegistrationCompletion
      *
      * @param  Request  $request  The request, which names the caller.
      * @param  Registration  $eventRegistrationId  The registration the path names.
-     * @return Registrant|Refusal A refusal: `notFound` for a person the caller is not given;
+     * @return Registrant|Refusal A refusal: `permissionMissing` for a person the caller is not given;
      *                            `ownRegistration`; `attendanceSubmitted`.
      */
     public function __invoke(Request $request, Registration $eventRegistrationId): Registrant|Refusal

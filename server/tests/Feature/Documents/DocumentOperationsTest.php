@@ -283,8 +283,8 @@ final class DocumentOperationsTest extends DocumentsTestCase
         $this->callOperation('DELETE', '/api/v1/documents/'.$open->public_id, headers: $this->withTagOf('/api/v1/documents/'.$open->public_id, $as))->assertStatus(200);
 
         $this->assertSame(0, DB::table('stored_files')->where('purpose', 'documentFile')->whereIn('owner_id', [$document->id, $open->id])->count());
-        $this->callOperation('GET', $path, headers: $good)->assertStatus(404);
-        $this->callOperation('GET', '/api/v1/documents/'.$open->public_id)->assertStatus(404);
+        $this->callOperation('GET', $path, headers: $good)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperation('GET', '/api/v1/documents/'.$open->public_id)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->assertNotContains($document->public_id, $this->listed('/api/v1/documents', $good));
         $this->assertNotContains($open->public_id, $this->listed('/api/v1/documents', []));
         $this->callOperation('PATCH', $path, ['inMenu' => false], $this->withTagOf($path, $as))->assertStatus(409)->assertJsonPath('error.code', 'documentRetired');

@@ -94,11 +94,15 @@ final class ListFilterRefusalsTest extends ReportsTestCase
                     $query[$one['query']] = $this->grantingCourse();
                 }
                 $response = $this->callOperation('GET', $uri.'?'.http_build_query($query), null, $key);
-                if ($uri !== $path && $response->getStatusCode() === 404) {
-                    $this->callOperation('GET', $uri, null, $key)->assertStatus(404);
-                    $unreached[] = $name;
+                if ($uri !== $path && $response->getStatusCode() === 403) {
+                    // The record the path names is refused to the key whatever it asks: the filter is never reached.
+                    $bare = $this->callOperation('GET', $uri, null, $key);
+                    if ($bare->getStatusCode() === 403) {
+                        $this->assertSame($bare->getContent(), $response->getContent(), "{$name} is refused at its record, as the list without the filter is.");
+                        $unreached[] = $name;
 
-                    continue;
+                        continue;
+                    }
                 }
 
                 $this->assertSame(403, $response->getStatusCode(), "{$name} ({$one['query']}={$one['value']}) is refused to a key without ".implode(' or ', $one['permissions']).': '.$response->getContent());

@@ -4,15 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Memberships;
 
-use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\VisibilityClass;
 use App\Models\Memberships\Membership;
 use App\Models\People\Person;
 use App\Services\Memberships\MembershipService;
-use App\Services\Permissions\PermissionFunction;
 use App\Support\Memberships\MembershipFilter;
-use Tests\Support\Api\HidingPermissionAnswer;
 
 /**
  * readMembershipNeighbors (docs/design.md ADM-1, R526, SEC-10, R129): a membership's place in the list
@@ -84,20 +80,18 @@ final class ReadMembershipNeighborsTest extends MembershipsTestCase
         $this->assertSame($hidden->public_id, $every->next?->membership->public_id, 'Where every holder may be named, it is beside it.');
     }
 
-    public function test_a_membership_whose_holder_the_caller_may_not_name_is_answered_as_an_id_that_names_nothing(): void
+    public function test_a_membership_whose_holder_the_caller_may_not_name_is_refused_as_an_id_that_names_nothing_is(): void
     {
         $membership = $this->fixture->inGoodStanding();
-        [, $as] = $this->signedIn(self::LISTS);
-        $hiding = new HidingPermissionAnswer($this->app->make(PermissionFunction::class));
-        $this->app->instance(PermissionAnswer::class, $hiding);
-        $hiding->hide($this->holderOf($membership)->publicId(), VisibilityClass::Name);
+        [, $as] = $this->signedIn([Permission::MembersMembershipView]);
 
         $badInput = $this->callOperation('GET', "/api/v1/memberships/{$membership->public_id}/neighbors?undeclared=1", headers: $as);
         $read = $this->callOperation('GET', "/api/v1/memberships/{$membership->public_id}/neighbors", headers: $as);
         $unknown = $this->callOperation('GET', '/api/v1/memberships/'.$this->unknownId()->value.'/neighbors?undeclared=1', headers: $as);
 
-        $this->assertSame($unknown->assertStatus(404)->getContent(), $badInput->getContent());
-        $this->assertSame($unknown->getContent(), $read->getContent());
+        $read->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'members.person.view');
+        $this->assertSame($read->getContent(), $badInput->getContent());
+        $this->assertSame($read->getContent(), $unknown->getContent());
     }
 
     public function test_the_call_refuses_what_the_list_refuses(): void

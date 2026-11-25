@@ -76,7 +76,8 @@ final class ListSettingsTest extends SystemTestCase
             $cursor = $response->json('nextCursor');
         } while (is_string($cursor));
         $this->assertNotContains($removed, $keys);
-        $this->callOperation('GET', '/api/v1/settings/'.$removed, headers: $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        // The caller is given no setting by name, so it holds the key for no setting and an undeclared one is refused as any other.
+        $this->callOperation('GET', '/api/v1/settings/'.$removed, headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
     }
 
     public function test_a_cursor_this_list_did_not_give_is_refused_and_an_undeclared_field_too(): void

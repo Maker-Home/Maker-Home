@@ -70,16 +70,16 @@ final class PermissionFormRecordStepTest extends ApiTestCase
         $hidden = $this->card('sampleCard', $this->person->public_id);
         $nobody = $this->card('sampleCard', $this->app->make(PublicIdGenerator::class)->next()->value);
 
-        $this->assertSame($nobody->assertStatus(404)->getContent(), $hidden->getContent(), 'A person the caller may not see is answered as nobody.');
+        $this->assertSame($nobody->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->getContent(), $hidden->getContent(), 'A person the caller may not see is answered as nobody.');
         $this->card('plainSampleCard', $this->person->public_id)->assertStatus(204);
     }
 
-    public function test_another_person_s_record_is_not_found(): void
+    public function test_another_person_s_record_is_refused(): void
     {
         $other = $this->app->make(PersonFixture::class)->person();
 
-        $this->card('sampleCard', $other->public_id)->assertStatus(404);
-        $this->card('plainSampleCard', $other->public_id)->assertStatus(404);
+        $this->card('sampleCard', $other->public_id)->assertStatus(403);
+        $this->card('plainSampleCard', $other->public_id)->assertStatus(403);
     }
 
     /**

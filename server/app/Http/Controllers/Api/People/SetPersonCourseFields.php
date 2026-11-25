@@ -32,7 +32,7 @@ use App\Support\Refusal;
  * service and rules, and audited as that field's change, naming the course, whoever sets it. Nobody sets their own: the
  * decider gives nothing for the caller's own record, so it is refused as a field not theirs to set. A set
  * equal to the value stored is taken and kept in the person's history as a set with no difference. A
- * person the caller may not see is not found before this is reached (R129).
+ * person the caller may not see is refused before this is reached (R129).
  */
 final readonly class SetPersonCourseFields
 {

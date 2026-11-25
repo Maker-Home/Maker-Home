@@ -44,11 +44,11 @@ final class HomeStatementsTest extends WaitlistTestCase
      * @var array<string, int>
      */
     private const array MOST = [
-        'admin readCurrentToken' => 43, 'admin readOrganization' => 30, 'admin readPerson' => 81, 'admin listAnnouncements' => 33,
+        'admin readCurrentToken' => 43, 'admin readOrganization' => 30, 'admin readPerson' => 82, 'admin listAnnouncements' => 33,
         'admin listPersonRecoveryCases' => 33, 'admin listEventCategories' => 28, 'admin month' => 107, 'admin teaching' => 38, 'admin mine' => 37,
-        'member readCurrentToken' => 50, 'member readOrganization' => 30, 'member readPerson' => 103, 'member listAnnouncements' => 32,
+        'member readCurrentToken' => 50, 'member readOrganization' => 30, 'member readPerson' => 104, 'member listAnnouncements' => 32,
         'member listPersonRecoveryCases' => 35, 'member listEventCategories' => 28, 'member month' => 130, 'member teaching' => 115, 'member mine' => 109,
-        'instructor readCurrentToken' => 43, 'instructor readOrganization' => 30, 'instructor readPerson' => 79, 'instructor listAnnouncements' => 32,
+        'instructor readCurrentToken' => 43, 'instructor readOrganization' => 30, 'instructor readPerson' => 80, 'instructor listAnnouncements' => 32,
         'instructor listPersonRecoveryCases' => 35, 'instructor listEventCategories' => 28, 'instructor month' => 97, 'instructor teaching' => 94, 'instructor mine' => 36,
     ];
 

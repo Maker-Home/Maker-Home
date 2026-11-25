@@ -31,17 +31,20 @@ final readonly class RefusingPermissionAnswer implements PermissionAnswer
     }
 
     /**
-     * Not found, as the layer answers a record that is not the caller's.
+     * Refused at the records, as the permission function refuses a record that is not the caller's, naming the
+     * first key, which nobody holds here.
      *
      * @param  Caller  $caller  Who is calling.
-     * @param  Permission|list<Permission>  $permission  What the operation requires.
+     * @param  Permission|list<Permission>  $permission  What the operation requires: one key, or the every-record key first.
      * @param  object  $record  The record.
-     * @return Refusal Always `notFound`.
+     * @return Refusal Always the refusal at the records.
      */
     #[\Override]
     public function forRecord(Caller $caller, Permission|array $permission, object $record): Refusal
     {
-        return StandardRefusals::notFound();
+        $keys = $permission instanceof Permission ? [$permission] : $permission;
+
+        return StandardRefusals::recordRefused($keys[0] ?? RoutePermission::ALL_PERMISSIONS);
     }
 
     /**

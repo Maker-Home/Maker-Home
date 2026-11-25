@@ -29,7 +29,7 @@ use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIfMatch;
 use Illuminate\Support\Facades\Route;
 
-// The answer is the person's own entry, so one the caller may not see is answered not found (R129).
+// The answer is the person's own entry, so one the caller may not see is refused (R129).
 Route::post('/people/{personId}/itemWaitlistEntries', [JoinItemWaitlist::class, '__invoke'])->middleware([
     CheckPermission::byPath(onlyFor: [Relationship::Own, Relationship::Payer]),
     // Its callers are always signed in, so each is counted as the person, never by the address (SEC-7).

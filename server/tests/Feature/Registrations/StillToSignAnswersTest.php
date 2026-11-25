@@ -145,9 +145,9 @@ final class StillToSignAnswersTest extends AttendanceTestCase
         $this->signAgreement($child);
         $this->assertSame([], $listed(), 'Both parts of both.');
 
-        $this->callOperation('GET', $path, headers: $this->signedIn(person: $this->people->withSignIn())[1])->assertStatus(404)->assertJsonMissingPath('items');
+        $this->callOperation('GET', $path, headers: $this->signedIn(person: $this->people->withSignIn())[1])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonMissingPath('items');
         $key = KeysAlone::headers(KeysAlone::make($this->app, $this->people, [Permission::EventsEventRegistrationView]));
-        $this->callOperation('GET', $path, headers: $key)->assertStatus(404)->assertJsonMissingPath('items');
+        $this->callOperation('GET', $path, headers: $key)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonMissingPath('items');
     }
 
     public function test_what_is_still_to_sign_is_told_only_to_a_caller_who_may_read_the_person_s_agreements(): void

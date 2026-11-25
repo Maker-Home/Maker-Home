@@ -113,7 +113,7 @@ final class JoinAsYourselfTest extends JoiningTestCase
         $identified->accept('notIssued', $this->callers->caller($this->people->person(), TokenScope::HandOver));
         $subjects->issue($caller, $person);
 
-        $this->join($this->fixture->plan(), [], ['Authorization' => 'Bearer notIssued'])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->join($this->fixture->plan(), [], ['Authorization' => 'Bearer notIssued'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         [$purchaseId] = $this->joined($this->fixture->plan(), [], ['Authorization' => 'Bearer handedOver']);
 
         $purchase = $this->purchase($purchaseId);
@@ -139,9 +139,9 @@ final class JoinAsYourselfTest extends JoiningTestCase
         $this->assertContains($approved->public_id, $everything);
 
         $this->callOperation('GET', '/api/v1/plans/'.$online->public_id)->assertStatus(200)->assertJsonPath('id', $online->public_id)->assertHeader('Cache-Control', 'no-store');
-        $this->callOperation('GET', '/api/v1/plans/'.$notSold->public_id)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->callOperation('GET', '/api/v1/plans/'.$notSold->public_id)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'members.plan.view');
         $this->callOperation('GET', '/api/v1/plans/'.$notSold->public_id, headers: $admin)->assertStatus(200);
-        $this->join($approved, $this->visitor())->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->join($approved, $this->visitor())->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'members.plan.view');
         $this->join($notSold, [], $admin)->assertStatus(404);
     }
 
