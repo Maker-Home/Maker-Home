@@ -25,7 +25,7 @@
 
 The Requirement column gives the requirement, decision, section or question in `design.md`. The tables use the words its section 4 defines: the portal is the member page, a tool is a machine, hardware is what the hackerspace attaches to a tool or places in the building, a certification is a sign-off, and a slice is a part of a phase that can be built and used before the rest of the phase.
 
-In the whole section, built: 304 of 350. Partly built: 13. Not started: 33.
+In the whole section, built: 305 of 350. Partly built: 12. Not started: 33.
 
 ### Members and plans
 Built: 30 of 33.
@@ -452,7 +452,7 @@ Built: 24 of 32.
 | Signing in with a passkey in place of a password | Next | Safe | question 32 | |
 
 ### The integration platform
-Built: 15 of 16.
+Built: 16 of 16.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -465,7 +465,7 @@ Built: 15 of 16.
 | Signed outgoing webhooks with a delivery log | Launch | Asked | INT-8 | ✓ |
 | Rules: extra say in access, price and tax decisions | Launch | Asked | INT-10 | ✓ |
 | Published API documentation: the server serves the contract and a plain page of it, and the admin's screens show it in a viewer. A page with the viewer open without a sign-in comes later | Launch | Asked | API-9 | ✓ |
-| Many different clients can connect, and the website is only the first-party example. The description of the API that they build against is written from what the code declares, with nothing guessed. The API follows Google's API design guide. An act that no standard method says is a custom method, a POST whose path ends in its verb | Launch | Asked | API-1, D169 | Part: the custom methods' paths |
+| Many different clients can connect, and the website is only the first-party example. The description of the API that they build against is written from what the code declares, with nothing guessed. The API follows Google's API design guide. An act that no standard method says is a custom method, a POST whose path ends in its verb | Launch | Asked | API-1, D169 | ✓ |
 | A check stops any change that would break a client already built on that description | Launch | Asked | API-2 | ✓ |
 | A save made from an older version of a record is refused by the API, so two people on one form never silently undo each other's change. Every record carries a version tag, and a change sends back the tag it was drawn from | Launch | Asked | API-26, D314 | ✓ |
 | Two writes made at the same moment never block each other for good: a write the database ends for it is run again by the server, so the person sees it done and not an error | Launch | Asked | API-28 | ✓ |
