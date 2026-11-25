@@ -108,6 +108,7 @@ final class EventPanelTest extends TestCase
     {
         $moved = self::panel(['move' => ['movedAt' => '2030-01-01T00:00:00Z', 'reason' => 'Painting.']]);
         $this->assertSame(['Moved: Painting.', true], [$moved->notice, $moved->sides]);
+        $this->assertSame('This event has moved.', self::panel(['move' => ['movedAt' => '2030-01-01T00:00:00Z', 'reason' => null]])->notice, 'The short answer gives no reason.');
 
         $canceled = self::panel(['registration' => 'none', 'move' => ['movedAt' => '2030-01-01T00:00:00Z', 'reason' => 'Painting.'], 'cancellation' => ['canceledAt' => '2030-01-01T00:00:00Z', 'reason' => 'Snow.']]);
         $this->assertSame(['Canceled: Snow.', false, null], [$canceled->notice, $canceled->sides, $canceled->line]);

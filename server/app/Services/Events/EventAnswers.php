@@ -146,7 +146,8 @@ final readonly class EventAnswers
     /**
      * Events as the calendar answers them: whole, but for an event for members to a caller outside its
      * audience, which is answered short (docs/design.md EVT-2, R402): its id, title, who can come, meetings, canceling,
-     * place, whether it is over and its last move, and, read by its id, the words that say who it is for.
+     * whether it is over, its place without its address or words and its last move without its reason, and,
+     * read by its id, the words that say who it is for.
      *
      * @param  list<Event>  $events  The events.
      * @param  CalendarViewer  $viewer  Who reads them, for the price they would pay and whether they are in the audience of the events for members.
@@ -194,9 +195,9 @@ final readonly class EventAnswers
             false,
             cancellation: self::cancellation($event),
             forWhom: $byId ? $outside->message : null,
-            place: self::placeOf($event, $event->area_id === null ? null : ($areas[$event->area_id] ?? null)),
+            place: self::placeOf($event, $event->area_id === null ? null : ($areas[$event->area_id] ?? null), false),
             over: $this->book->isOver($meetings[$event->id] ?? []),
-            move: self::move($event),
+            move: self::move($event, false),
             yours: $teaching[$event->id] ?? null,
             teachingClosedAt: $closed[$event->id] ?? null,
             inRun: ($teaching[$event->id] ?? null)?->maySetLinks === true ? self::inRun($event) : null,
@@ -360,7 +361,7 @@ final readonly class EventAnswers
                 type: $event->course_id === null ? EventType::GeneralEvent : EventType::ClassOfCourse,
                 course: $course === null ? null : new CalendarNamed($course->id, $course->name),
                 categories: $named,
-                place: self::placeOf($event, $area),
+                place: self::placeOf($event, $area, true),
                 registration: $event->registration,
                 seats: $seats[$event->id]->withWaitlist($this->takesRegistrations($event, $own), $reserved[$event->id] ?? null),
                 prices: new CalendarPrices(
@@ -377,7 +378,7 @@ final readonly class EventAnswers
                 dateOfBirthAsked: $this->ageLines->asksAge($set->whoCanCome->ageLines),
                 over: $this->book->isOver($own),
                 started: $this->book->hasStarted($own),
-                move: self::move($event),
+                move: self::move($event, true),
                 terms: $this->termsAnswer($event, $own),
                 yours: isset($yours[$event->id]) ? self::yoursAnswer($yours[$event->id], in_array($event->id, $takers, true), in_array($event->id, $submitters, true), in_array($event->id, $movable, true), self::mayMessage($event, $messagers), self::mayMessage($event, $setters)) : null,
                 note: $event->note,
@@ -539,30 +540,36 @@ final readonly class EventAnswers
     }
 
     /**
-     * Where an event is held, as the calendar gives it, the same in the whole answer and the short one: the
-     * area with its address, online, or the words of a place elsewhere; null for a draft with no place yet.
+     * Where an event is held, as the calendar gives it: the area with its address, online, or the words of
+     * a place elsewhere; null for a draft with no place yet. The address and the words are given only with
+     * the whole answer, which {@see calendar()} gives a caller in the event's audience (EVT-2): the short
+     * answer names the area, or says online or elsewhere, and no more.
      *
      * @param  Event  $event  The event.
      * @param  ?AreaFacts  $area  The area it is held in; null where it names none.
+     * @param  bool  $whole  Whether the event is answered whole to this caller.
      */
-    private static function placeOf(Event $event, ?AreaFacts $area): ?CalendarPlace
+    private static function placeOf(Event $event, ?AreaFacts $area, bool $whole): ?CalendarPlace
     {
         return match ($event->place_type) {
             null => null,
-            EventPlaceType::Area => new CalendarPlace(EventPlaceType::Area, self::summary($area), PostalAddress::of($area?->address), null),
+            EventPlaceType::Area => new CalendarPlace(EventPlaceType::Area, self::summary($area), $whole ? PostalAddress::of($area?->address) : null, null),
             EventPlaceType::Online => new CalendarPlace(EventPlaceType::Online, null, null, null),
-            EventPlaceType::Elsewhere => new CalendarPlace(EventPlaceType::Elsewhere, null, null, $event->place_words),
+            EventPlaceType::Elsewhere => new CalendarPlace(EventPlaceType::Elsewhere, null, null, $whole ? $event->place_words : null),
         };
     }
 
     /**
-     * An event's last move after it was published, as the calendar gives it; null for none.
+     * An event's last move after it was published, as the calendar gives it; null for none. Its reason is
+     * given only with the whole answer, which {@see calendar()} gives a caller in the event's audience
+     * (EVT-2); the short answer says when it moved.
      *
      * @param  Event  $event  The event.
+     * @param  bool  $whole  Whether the event is answered whole to this caller.
      */
-    private static function move(Event $event): ?CalendarMove
+    private static function move(Event $event, bool $whole): ?CalendarMove
     {
-        return $event->moved_at === null || $event->move_reason === null ? null : new CalendarMove($event->moved_at, $event->move_reason);
+        return $event->moved_at === null || $event->move_reason === null ? null : new CalendarMove($event->moved_at, $whole ? $event->move_reason : null);
     }
 
     /**

@@ -19,14 +19,14 @@ final readonly class CalendarEvent
      * @param  string  $title  What it is called.
      * @param  WhoCanCome  $whoCanCome  Who can come: who it is for and the line for every age band; a class's is its course's.
      * @param  list<CalendarMeeting>  $meetings  Every meeting, the first first; more than one is a series.
-     * @param  bool  $whole  Whether the whole event is answered; false for an event for members answered to a caller outside its audience, which carries no field but its id, title, who can come, meetings, its canceling, where it is held, whether it is over, its last move, read by its id the words that say who it is for, and to a caller who teaches it what it is to them.
+     * @param  bool  $whole  Whether the whole event is answered; false for an event for members answered to a caller outside its audience, which carries no field but its id, title, who can come, meetings, its canceling, where it is held without its address or words, whether it is over, its last move without its reason, read by its id the words that say who it is for, and to a caller who teaches it what it is to them.
      * @param  CalendarCancellation|null  $cancellation  Its canceling; left out while it is not canceled.
      * @param  string|null  $forWhom  The plain sentence that says who it is for; given only in the short answer of the read by its id.
      * @param  string|null  $description  Plain text, which a client shows as the text it is; left out of the short answer.
      * @param  EventType|string|null  $type  A class of a course, or a general event; left out of the short answer.
      * @param  CalendarNamed|null  $course  The course a class teaches; left out for a general event, and of the short answer.
      * @param  list<CalendarNamed>|null  $categories  Its categories, one or more; left out of the short answer.
-     * @param  CalendarPlace|null  $place  Where it is; left out only for a draft with no place yet.
+     * @param  CalendarPlace|null  $place  Where it is; left out only for a draft with no place yet. The short answer gives no address and no words.
      * @param  EventRegistration|string|null  $registration  How a person comes: registration none is a thing to simply come to, and free; left out of the short answer.
      * @param  CalendarSeats|null  $seats  How its seats stand; left out of the short answer.
      * @param  CalendarPrices|null  $prices  Its prices, the member's and the nonmember's both; left out of the short answer.
@@ -39,7 +39,7 @@ final readonly class CalendarEvent
      * @param  bool|null  $dateOfBirthAsked  Whether a person who registers without signing in is asked their date of birth: true where some age band's line is not alone; left out of the short answer.
      * @param  bool|null  $over  Whether its last meeting has ended.
      * @param  bool|null  $started  Whether its first meeting has started, read at the moment of the answer: true from that meeting's start on, and false for an event with no meeting yet; left out of the short answer.
-     * @param  CalendarMove|null  $move  Its last move after it was published; left out for none.
+     * @param  CalendarMove|null  $move  Its last move after it was published; left out for none. The short answer gives no reason.
      * @param  CalendarTerms|null  $terms  Its terms for registering and canceling; left out of the short answer.
      * @param  CalendarYours|null  $yours  What it is to the signed-in caller; left out for a caller nobody signed in, on the admins' answer, and of the short answer but to a caller who teaches the event.
      * @param  string|null  $note  A word for this one event, as plain text; left out for none, and of the short answer.

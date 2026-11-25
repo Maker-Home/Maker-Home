@@ -4,11 +4,15 @@ declare(strict_types=1);
 
 namespace App\Services\Imports;
 
+use App\Contracts\ActorContext;
 use App\Contracts\Capabilities\ImportedRecord;
 use App\Contracts\EventGround\CourseBook;
 use App\Contracts\EventGround\CourseInstructorList;
 use App\Contracts\SettingsReader;
+use App\Enums\ActorOrigin;
+use App\Enums\ActorType;
 use App\Enums\Catalogue\RefusalCode;
+use App\Enums\CredentialType;
 use App\Enums\EventGround\AgeLine;
 use App\Enums\Events\EventAudience;
 use App\Enums\Events\EventPlaceType;
@@ -30,6 +34,7 @@ use App\Services\EventCategories\EventCategories;
 use App\Services\Events\EventBook;
 use App\Services\Events\EventInstructors;
 use App\Services\Events\EventRules;
+use App\Support\Audit\Actor;
 use App\Support\Documents\DocumentText;
 use App\Support\EventGround\CourseFacts;
 use App\Support\Events\EventFacts;
@@ -126,7 +131,8 @@ use Illuminate\Database\ConnectionResolverInterface;
  * MIG-23): no hook of the event's, no outside listing, no chat post and no webhook. A run tells anybody two
  * things. A class it publishes, by bringing it or by a later run that publishes it, tells the people with an
  * open request for its course as a class published here does ({@see ClassRequests::scheduled()}): each request
- * ends as scheduled and its person is told once, so a later run of the same class tells nobody again, and a
+ * ends as scheduled with its own hook, as the system and not as the import, since a request is made here and
+ * is no record the run brings, and its person is told once, so a later run of the same class tells nobody again, and a
  * class that is over or canceled when it arrives, a draft and a private one tell nobody. And a
  * move: where a run moves a linked event that had not ended, by its times before the move, the people who
  * registered for it here are sent the notice a move by an admin sends them
@@ -176,6 +182,7 @@ final readonly class EventImport
      * @param  EventRules  $rules  The one reader of an event's prices and seats.
      * @param  ImportedRegistrations  $registrations  Brings the registrations of each event.
      * @param  ClassRequests  $requests  Tells the people who asked for a course of a class of it the run publishes.
+     * @param  ActorContext  $actors  The run's actor, under which the requests are ended as the system.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -195,6 +202,7 @@ final readonly class EventImport
         private EventRules $rules,
         private ImportedRegistrations $registrations,
         private ClassRequests $requests,
+        private ActorContext $actors,
     ) {}
 
     /**
@@ -536,7 +544,7 @@ final readonly class EventImport
         }
         // Told as a class published here tells them, once it is on record; a draft, or a class over, tells nobody.
         if ($wanted['published']) {
-            $this->requests->scheduled($made);
+            $this->tellRequests($made);
         }
 
         return true;
@@ -692,7 +700,7 @@ final readonly class EventImport
             $notes = [...self::differencesFromCourse($wanted, $course), ...$notes];
             // A class this run published tells the people who asked for its course, as one published here does.
             if (! $wasPublished && $wanted['published']) {
-                $this->requests->scheduled($event);
+                $this->tellRequests($event);
             }
         }
         foreach ($notes as $note) {
@@ -1191,5 +1199,26 @@ final readonly class EventImport
         }
 
         return implode(' ', $words);
+    }
+
+    /**
+     * End the open requests for a class's course and tell each person, as the listener on a class published
+     * here does ({@see ClassRequests::scheduled()}). It runs as the system and not as the import, whose
+     * writes announce nothing, since a request is made here and is no record the run brings: each request's
+     * end announces its own hook (MIG-22). The audit trail still names the run as its cause.
+     *
+     * @param  Event  $event  The class the run published.
+     */
+    private function tellRequests(Event $event): void
+    {
+        $run = $this->actors->current();
+        $this->actors->actingAs(new Actor(
+            origin: ActorOrigin::Job,
+            type: ActorType::System,
+            credentialType: CredentialType::None,
+            requestId: $run?->requestId,
+            forPersonId: $run?->forPersonId,
+            cause: $run->cause ?? 'importRun',
+        ), fn (): int => $this->requests->scheduled($event));
     }
 }

@@ -15,11 +15,11 @@ final readonly class CalendarMove
      * The fields, as the contract names them.
      *
      * @param  \DateTimeImmutable  $movedAt  When it was moved.
-     * @param  string  $reason  Why, as people read it.
+     * @param  string|null  $reason  Why, as people read it; null in the short answer.
      */
     public function __construct(
         public \DateTimeImmutable $movedAt,
-        public string $reason,
+        public ?string $reason,
     ) {}
 
     /**
@@ -33,7 +33,7 @@ final readonly class CalendarMove
     {
         return new self(
             movedAt: Decode::asMoment(Decode::field($data, 'movedAt')),
-            reason: Decode::asString(Decode::field($data, 'reason')),
+            reason: (Decode::field($data, 'reason')) === null ? null : Decode::asString(Decode::field($data, 'reason')),
         );
     }
 

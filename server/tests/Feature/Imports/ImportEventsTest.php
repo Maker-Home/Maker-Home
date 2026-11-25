@@ -8,6 +8,7 @@ use App\Contracts\Capabilities\ImportedRecord;
 use App\Contracts\Capabilities\ImportRequest;
 use App\Contracts\EventGround\CourseBook;
 use App\Contracts\People\PersonMerger;
+use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
 use App\Enums\ClassRequests\ClassRequestEnd;
 use App\Enums\EventGround\AgeLine;
@@ -90,7 +91,7 @@ use PHPUnit\Framework\Assert;
  * counted refused, an instructor merged here is no change and one removed here is, while a
  * run after nothing changed here writes it as before; a class's host reads its roster and is given nothing
  * else, and nobody is told; a class a run publishes tells each person waiting on its course once, as a class
- * published here does, a later run of it nobody again, and a class over or a draft nobody; and while the
+ * published here does, with the request's own hook, several classes of it in one run once, a dry run nobody, a later run of it nobody again, and a class over or a draft nobody; and while the
  * digest cannot be kept, a run brings every linked event up to date.
  */
 final class ImportEventsTest extends ImportsTestCase
@@ -573,6 +574,45 @@ final class ImportEventsTest extends ImportsTestCase
         $this->assertSame([], $this->eventDifferencesOf($run));
         $this->assertSame($before, array_map($this->rows(...), $tables), 'No hook, no notice queued for the instructor named or for the person waiting on its course, no message and no listing.');
         $this->assertNull($request->refresh()->ended_at, 'A class over when it arrives ends no request.');
+    }
+
+    public function test_several_classes_of_one_course_in_one_run_tell_each_person_waiting_once_with_the_requests_own_hook(): void
+    {
+        $source = $this->eventSource();
+        $course = $this->course();
+        [, $host] = $this->host($source, $course);
+        $waiting = [$this->waitingOn($course), $this->waitingOn($course)];
+        $this->held->hold(
+            $source->name(),
+            self::eventRecord('ev-1', $this->moment(5), [ImportFields::TITLE => $course->name, ImportFields::instructorField(0) => $host]),
+            self::eventRecord('ev-2', $this->moment(7), [ImportFields::TITLE => $course->name, ImportFields::instructorField(0) => $host]),
+        );
+
+        $this->importFrom($source);
+
+        $classes = [$this->broughtEvent($source, 'ev-1')->id, $this->broughtEvent($source, 'ev-2')->id];
+        foreach ($waiting as $request) {
+            $this->assertSame(1, $this->scheduledNotices($request), 'Each person waiting is told once, however many classes of the course arrive.');
+            $this->assertSame(ClassRequestEnd::Scheduled, $request->refresh()->ended_as);
+            $this->assertContains($request->event_id, $classes);
+            $this->assertSame(1, DB::table('hook_outbox')->where('name', HookName::ClassRequestScheduled->value)->where('ids->classRequestId', $request->public_id)->count(), 'The request\'s end announces its hook, as a class published here does.');
+        }
+        $this->assertSame(0, DB::table('hook_outbox')->where('name', HookName::EventPublished->value)->whereIn('ids->eventId', [$this->broughtEvent($source, 'ev-1')->public_id, $this->broughtEvent($source, 'ev-2')->public_id])->count(), 'The classes brought are not announced.');
+    }
+
+    public function test_a_dry_run_tells_nobody_waiting_and_ends_no_request(): void
+    {
+        $source = $this->eventSource();
+        $course = $this->course();
+        [, $host] = $this->host($source, $course);
+        $request = $this->waitingOn($course);
+        $this->held->hold($source->name(), self::eventRecord('ev-1', $this->moment(5), [ImportFields::TITLE => $course->name, ImportFields::instructorField(0) => $host]));
+
+        $this->importFrom($source, dryRun: true);
+
+        $this->assertSame(0, $this->scheduledNotices($request));
+        $this->assertNull($request->refresh()->ended_at);
+        $this->assertSame(0, DB::table('hook_outbox')->where('name', HookName::ClassRequestScheduled->value)->where('ids->classRequestId', $request->public_id)->count());
     }
 
     public function test_classes_a_run_brings_tell_each_person_waiting_on_their_course_once_and_a_later_run_tells_nobody_again(): void

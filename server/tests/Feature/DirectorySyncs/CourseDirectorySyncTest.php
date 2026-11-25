@@ -29,7 +29,8 @@ use Tests\Support\Integrations\FakeMessageTransportPlugin;
  * A course's channel (docs/design.md SLK-12, EVT-10): a directory sync that follows the people who
  * completed one course adds each from the submission of the attendance that made their completion take
  * effect, and removes nobody, since the set only grows; its answer says so. An admin who clears a mark after
- * the attendance was submitted takes the person off the set, and the channel still removes nobody.
+ * the attendance was submitted takes the person off the set, unless another class of the course marks them
+ * completed, and the channel still removes nobody.
  */
 final class CourseDirectorySyncTest extends DirectorySyncsTestCase
 {
@@ -47,6 +48,7 @@ final class CourseDirectorySyncTest extends DirectorySyncsTestCase
             $course->save();
         });
         $class = $events->twoPriceClass($ground->area(), $ground->category(), $facts, CarbonImmutable::now()->addDays(2)->setTime(16, 0)->toDateTimeImmutable());
+        $again = $events->twoPriceClass($ground->area('Area two'), $ground->category(), $facts, CarbonImmutable::now()->addDays(4)->setTime(16, 0)->toDateTimeImmutable());
         $admin = $this->people->withSignIn();
         $completer = $this->people->person();
         $completerAccount = $this->tieChat($completer, $chat);
@@ -82,6 +84,7 @@ final class CourseDirectorySyncTest extends DirectorySyncsTestCase
             $course->save();
         });
         $class = $events->twoPriceClass($ground->area(), $ground->category(), $facts, CarbonImmutable::now()->addDays(2)->setTime(16, 0)->toDateTimeImmutable());
+        $again = $events->twoPriceClass($ground->area('Area two'), $ground->category(), $facts, CarbonImmutable::now()->addDays(4)->setTime(16, 0)->toDateTimeImmutable());
         $admin = $this->people->withSignIn();
         $cleared = $this->people->person();
         $clearedAccount = $this->tieChat($cleared, $chat);
@@ -91,16 +94,18 @@ final class CourseDirectorySyncTest extends DirectorySyncsTestCase
         $this->callOperation('POST', '/api/v1/directorySyncs', ['pluginId' => $chat->id->value, 'peopleSet' => ['set' => 'completedCourse', 'recordId' => $course->public_id], 'place' => $place], [...$as, 'Idempotency-Key' => 'channel-'.$this->unknownId()->value])->assertStatus(201);
         $channel = (new DirectorySync)->newQuery()->where('place', $place)->sole();
         $this->assertInstanceOf(DirectorySync::class, $channel);
-        [$registration] = $this->complete($class, [$cleared, $kept], $admin);
+        [$registration, $keptFirst] = $this->complete($class, [$cleared, $kept], $admin);
         $this->syncOnce($channel);
         $set = $this->app->make(CompletedCourse::class);
         $this->assertTrue($set->contains($cleared, $course->public_id, CarbonImmutable::now()->toDateTimeImmutable()));
 
         $this->assertNotInstanceOf(Refusal::class, $this->app->make(Completions::class)->clear($registration, ActedBy::person($admin), true));
+        $this->complete($again, [$kept], $admin);
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(Completions::class)->clear($keptFirst, ActedBy::person($admin), true));
         $this->syncOnce($channel);
 
         $this->assertFalse($set->contains($cleared, $course->public_id, CarbonImmutable::now()->toDateTimeImmutable()), 'Clearing the mark takes them off.');
-        $this->assertSame([$kept->id], array_map(static fn (Person $person): int => $person->id, $set->people($course->public_id)));
+        $this->assertSame([$kept->id], array_map(static fn (Person $person): int => $person->id, $set->people($course->public_id)), 'A person who completed it in a second class stays when the first mark is cleared.');
         $expected = [FakeMessageTransportPlugin::OWN_ACCOUNT, $clearedAccount, $keptAccount];
         sort($expected);
         $this->assertSame($expected, $this->membersOf($place), 'The channel removes nobody by itself.');

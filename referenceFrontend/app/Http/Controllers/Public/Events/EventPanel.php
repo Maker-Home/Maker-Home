@@ -407,7 +407,8 @@ final readonly class EventPanel
     }
 
     /**
-     * A canceling or a move as one sentence, with the reason the admin gave; or that it is over.
+     * A canceling or a move as one sentence, with the reason the admin gave where the answer gives it; or
+     * that it is over.
      *
      * @param  CalendarEvent  $event  The answer.
      */
@@ -416,7 +417,7 @@ final readonly class EventPanel
         return match (true) {
             $event->cancellation !== null => 'Canceled: '.$event->cancellation->reason,
             $event->over === true => 'This event is over.',
-            $event->move !== null => 'Moved: '.$event->move->reason,
+            $event->move !== null => $event->move->reason === null ? 'This event has moved.' : 'Moved: '.$event->move->reason,
             default => null,
         };
     }

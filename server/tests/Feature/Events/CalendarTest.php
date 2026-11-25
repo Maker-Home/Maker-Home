@@ -7,6 +7,7 @@ namespace Tests\Feature\Events;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\CredentialType;
+use App\Enums\Events\EventAudience;
 use App\Enums\Events\EventPriceFor;
 use App\Enums\Events\EventRegistration;
 use App\Models\Events\Event;
@@ -17,8 +18,10 @@ use App\Services\Events\EventAudiences;
 use App\Support\Api\Caller;
 use App\Support\Events\EventsSettings;
 use App\Support\Events\SeatsTaken;
+use App\Support\People\PostalAddress;
 use App\Support\System\SystemSettings;
 use Carbon\CarbonImmutable;
+use Database\Fixtures\AreaFixture;
 use Database\Fixtures\CallerFixture;
 use Database\Fixtures\EventFixture;
 use PHPUnit\Framework\Attributes\Group;
@@ -125,21 +128,33 @@ final class CalendarTest extends EventsTestCase
         $this->assertSame(['id', 'etag', 'title', 'whoCanCome', 'meetings', 'whole', 'cancellation', 'forWhom', 'place', 'over'], array_keys((array) $read->json()));
     }
 
-    public function test_the_short_form_says_where_an_event_is_held_whether_it_is_over_and_its_last_move_as_the_whole_answer_does(): void
+    public function test_the_short_form_says_where_an_event_is_held_whether_it_is_over_and_when_it_moved_without_the_address_the_words_or_the_reason(): void
     {
-        $area = $this->ground->area();
-        $social = $this->events->membersSocial($area, $this->ground->category(), $this->at(3));
-        $meeting = $this->stored(EventMeeting::class)->where('event_id', $social->id)->sole();
+        $area = $this->app->make(AreaFixture::class)->area('Area with address', address: new PostalAddress(['1 Sample Street'], 'Sample City', 'Sample Region', '00000', 'US'));
+        $category = $this->ground->category();
+        $social = $this->events->membersSocial($area, $category, $this->at(3));
+        $away = $this->events->event('Members away', [$category], self::elsewhere(), $this->at(3), ['audience' => EventAudience::Members, 'registration' => EventRegistration::None]);
+        $open = $this->events->event('Open night', [$category], EventFixture::area($area), $this->at(6), ['registration' => EventRegistration::None]);
         [, $admin] = $this->admin();
-        $later = ['meetings' => [['id' => $meeting->public_id, 'startsAt' => self::iso($this->at(4)), 'endsAt' => self::iso($this->at(4, 20))]], 'place' => ['type' => 'area', 'areaId' => $area->id], 'reason' => 'The room is being painted.'];
-        $this->callOperationFromRead('PUT', '/api/v1/events/'.$social->public_id.'/meetings', $later, $admin)->assertStatus(200);
+        foreach ([4 => $social, 7 => $open] as $day => $event) {
+            $meeting = $this->stored(EventMeeting::class)->where('event_id', $event->id)->sole();
+            $later = ['meetings' => [['id' => $meeting->public_id, 'startsAt' => self::iso($this->at($day)), 'endsAt' => self::iso($this->at($day, 20))]], 'place' => ['type' => 'area', 'areaId' => $area->id], 'reason' => 'The room is being painted.'];
+            $this->callOperationFromRead('PUT', '/api/v1/events/'.$event->public_id.'/meetings', $later, $admin)->assertStatus(200);
+        }
+        [, $member] = $this->memberSignedIn(fn (): Membership => $this->fixture->inGoodStanding());
 
-        $short = $this->callOperation('GET', '/api/v1/events/'.$social->public_id)->assertStatus(200);
-        $whole = $this->callOperation('GET', '/api/v1/events/'.$social->public_id, headers: $admin)->assertStatus(200);
-
-        $short->assertJsonPath('whole', false)->assertJsonPath('over', false)->assertJsonPath('move.reason', 'The room is being painted.')->assertJsonPath('place.area.id', $area->id);
-        $this->assertSame([$whole->json('place'), $whole->json('move')], [$short->json('place'), $short->json('move')], 'By the same rules as the whole answer.');
-        $this->assertNull($short->json('seats'), 'Nothing else is given.');
+        foreach (['visitor' => [], 'member' => $member, 'admin' => $admin] as $who => $headers) {
+            $whole = $who !== 'visitor';
+            $read = $this->callOperation('GET', '/api/v1/events/'.$social->public_id, headers: $headers)->assertStatus(200);
+            $read->assertJsonPath('whole', $whole)->assertJsonPath('over', false)->assertJsonPath('place.area.id', $area->id);
+            $this->assertNotNull($read->json('move.movedAt'), $who.': when it moved is given to every caller.');
+            $this->assertSame($whole ? '1 Sample Street' : null, $read->json('place.address.lines.0'), $who.': the address only with the whole answer.');
+            $this->assertSame($whole ? 'The room is being painted.' : null, $read->json('move.reason'), $who.': the reason only with the whole answer.');
+            $this->assertSame($whole ? 'The parking lot' : null, $this->callOperation('GET', '/api/v1/events/'.$away->public_id, headers: $headers)->assertStatus(200)->json('place.words'), $who.': the words only with the whole answer.');
+            $public = $this->callOperation('GET', '/api/v1/events/'.$open->public_id, headers: $headers)->assertStatus(200);
+            $public->assertJsonPath('whole', true)->assertJsonPath('place.address.lines.0', '1 Sample Street')->assertJsonPath('move.reason', 'The room is being painted.');
+        }
+        $this->assertNull($this->callOperation('GET', '/api/v1/events/'.$social->public_id)->json('seats'), 'Nothing else is given.');
         $this->travelTo($this->at(5));
         $this->callOperation('GET', '/api/v1/events/'.$social->public_id)->assertStatus(200)->assertJsonPath('whole', false)->assertJsonPath('over', true);
     }
