@@ -12,7 +12,7 @@ use Illuminate\Validation\Validator;
 /**
  * The two days that bound a list of the billing part (docs/design.md PAY-33): the first and the last, both
  * included, the last on or after the first and at most {@see self::MOST_DAYS} days on from it, so one call
- * costs what one season's renewals do; or in their place a preset of days, which covers a month at most.
+ * costs what one season's renewals do; or in their place a preset of days, held to the same most days.
  */
 trait BillingDayBounds
 {
@@ -40,13 +40,14 @@ trait BillingDayBounds
 
     /**
      * The checks the rules cannot state: the last day sent is on or after the first, and not too far on,
-     * and a preset is not sent beside a day.
+     * and a preset is not sent beside a day and covers no more days than a span sent may.
      *
+     * @param  DayRanges  $ranges  Resolves a preset, to count its days.
      * @return array<string, \Closure(Validator): void> Each check by the field it can fail.
      */
-    public function after(): array
+    public function after(DayRanges $ranges): array
     {
-        return [...$this->presetCheck(), 'until' => function (Validator $validator): void {
+        return [...$this->presetCheck($ranges, self::MOST_DAYS), 'until' => function (Validator $validator): void {
             $from = $this->input('from');
             $until = $this->input('until');
             if (! is_string($from) || ! is_string($until) || $validator->errors()->has('from') || $validator->errors()->has('until')) {

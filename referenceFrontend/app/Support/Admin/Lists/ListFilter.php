@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Support\Admin\Lists;
 
-use App\ApiClient\DatePreset;
 use App\ApiClient\PermissionKey;
 use App\Enums\ListFilterType;
 
@@ -175,7 +174,7 @@ final readonly class ListFilter
 
     /**
      * The same range of days, which the operation also takes by a preset, one value of the contract's
-     * {@see DatePreset} in its own field: the bar offers each preset beside a custom
+     * `datePreset` ({@see DatePreset}) in its own field: the bar offers the presets beside a custom
      * range, and the address holds the preset alone or the days alone, never both.
      *
      * @param  string  $field  The operation's query field of the preset.

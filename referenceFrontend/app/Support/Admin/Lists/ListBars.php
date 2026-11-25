@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Support\Admin\Lists;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\DatePreset;
 use App\ApiClient\PermissionKey;
 use App\ApiClient\Person;
 use App\ApiClient\SavedView;
@@ -33,8 +32,9 @@ use Illuminate\Contracts\Routing\UrlGenerator;
  * field, a built-in view's link and Clear all keep it, and a built-in view is open by equality with it
  * left out. A day of a range taken as moments goes to the report as the moment it begins in the
  * organization's time zone, and comes back from a saved view as its day. A range the operation also
- * takes by a preset offers each preset beside a custom range, with the days each covers today worked out
- * for the person's eye; the preset is sent, kept by a view and carried by stepping as the preset. A list of one record's, as a
+ * takes by a preset offers its modes ({@see BarRange}) beside a custom range, with the days each covers today
+ * worked out for the person's eye; the preset is sent, kept by a view and carried by stepping as the one
+ * preset, and a quarter chosen by name as its days. A list of one record's, as a
  * discount code's claims, has a route that takes the record's id: the list's reader takes it from the path,
  * the bar draws nothing for it, every address the bar builds carries it, and Views lists only the saved
  * views of that record. A person's pill names the person chosen: the signed-in person's own name with no
@@ -59,6 +59,15 @@ final readonly class ListBars
 
     /** What the link of a person's pill to the search of the roll says. */
     public const string FIND_PERSON = 'Find a person…';
+
+    /** The heading of a range's presets from the start of today's period. */
+    public const string TO_DATE = 'Period to date';
+
+    /** The heading of a range's presets of today's whole period. */
+    public const string THIS_PERIOD = 'This period';
+
+    /** The heading of a range's presets of the whole period before today's. */
+    public const string PREVIOUS_PERIOD = 'Previous period';
 
     /** The shape of an id the API gives. */
     private const string ID = '/^[A-Za-z0-9]{22,64}$/';
@@ -561,8 +570,10 @@ final readonly class ListBars
     /**
      * A range of days' pill, as every list's bar draws it and the kit's sample list too: its two day fields, "From" and "To", or "Before" where the second is the day
      * the range ends before; and where the operation takes a preset, its panel of modes, a preset or Custom
-     * range. It says the preset by name ("Raised: Last 30 days"), or the days the range includes ("Raised:
-     * Oct 1 – Oct 15", "from Oct 1", "until Oct 15"), a range that ends before a day saying the day before it.
+     * range. It says the preset by name ("Raised: Last 14 days", "Quarter to date", "Last quarter"), the
+     * quarter where the days are exactly one calendar quarter ("Raised: Q3 2026"), or the days the range
+     * includes ("Raised: Oct 1 – Oct 15", "from Oct 1", "until Oct 15"), a range that ends before a day
+     * saying the day before it.
      *
      * @param  ListFilter  $filter  The filter, a range of days.
      * @param  ListQuery  $query  The list's query.
@@ -585,16 +596,61 @@ final readonly class ListBars
         };
         $last = $day($until, $today->getTimezone());
         $last = $filter->lastDayIncluded ? $last : $last?->modify('-1 day');
+        $first = $day($from, $today->getTimezone());
+        $quarterName = $preset === null && $first !== null && $last !== null ? PresetDays::quarterOf($first, $last) : null;
         $shown = match (true) {
-            $preset !== null => PresetDays::label($preset),
-            $from !== null || $until !== null => PresetDays::range($day($from, $today->getTimezone()), $last, $today),
+            $preset !== null => $preset->label(),
+            $quarterName !== null => $quarterName,
+            $from !== null || $until !== null => PresetDays::range($first, $last, $today),
             default => null,
         };
-        $modes = [];
-        foreach ($filter->preset === null ? [] : DatePreset::cases() as $one) {
-            $modes[] = new BarRangeMode($one->value, PresetDays::label($one), PresetDays::words($one, $today), $one === $preset);
+        if ($filter->preset === null) {
+            $range = new BarRange(null, [], true, $fields, $today->format('Y'), $filter->lastDayIncluded);
+
+            return new BarPill($filter->field, $filter->label, $shown === null ? $filter->label : $filter->label.': '.$shown, $shown !== null, ! $filter->shown, [], [], $remove, $range);
         }
-        $range = new BarRange($filter->preset, $modes, $preset === null, $fields, $today->format('Y'), $filter->lastDayIncluded);
+        $named = ['today' => '', 'yesterday' => ''];
+        foreach (DatePreset::PERIODS as $period) {
+            $named[strtolower($period).'ToDate'] = self::TO_DATE;
+        }
+        foreach (['this' => self::THIS_PERIOD, 'last' => self::PREVIOUS_PERIOD] as $start => $group) {
+            foreach (DatePreset::PERIODS as $period) {
+                $named[$start.$period] = $group;
+            }
+        }
+        $modes = [];
+        foreach ($named as $value => $group) {
+            $one = DatePreset::of($value);
+            $modes[] = new BarRangeMode($value, $group === self::TO_DATE ? $one->unit : $one->label(), $one->label(), $group, PresetDays::words($one, $today), $value === $preset?->value);
+        }
+        $counted = $preset?->type === DatePresetType::Count ? $preset : DatePreset::of('last'.BarRange::OPENING_COUNT.BarRange::OPENING_UNIT);
+        $quarters = [];
+        foreach (PresetDays::quarters($today) as [$name, $start, $end]) {
+            $quarters[] = new BarRangeQuarter(
+                substr($name, 3).'Q'.substr($name, 1, 1),
+                $name,
+                $start->format('Y-m-d'),
+                ($filter->lastDayIncluded ? $end : $end->modify('+1 day'))->format('Y-m-d'),
+                PresetDays::range($start, $end, $today),
+                $name === $quarterName,
+            );
+        }
+        $quarter = $quarterName !== null && array_filter($quarters, static fn (BarRangeQuarter $one): bool => $one->selected) !== [];
+        $range = new BarRange(
+            $filter->preset,
+            $modes,
+            $preset === null && ! $quarter,
+            $fields,
+            $today->format('Y'),
+            $filter->lastDayIncluded,
+            $today->format('Y-m-d'),
+            $preset?->type === DatePresetType::Count,
+            (string) $counted->count,
+            $counted->unit,
+            PresetDays::words($counted, $today),
+            $quarters,
+            $quarter,
+        );
 
         return new BarPill($filter->field, $filter->label, $shown === null ? $filter->label : $filter->label.': '.$shown, $shown !== null, ! $filter->shown, [], [], $remove, $range);
     }

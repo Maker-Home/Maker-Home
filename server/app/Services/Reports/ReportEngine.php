@@ -28,6 +28,7 @@ use App\Services\RateLimits\AfterTransactions;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
 use App\Support\Api\TokenChoice;
+use App\Support\Lists\DatePreset;
 use App\Support\Memberships\Money;
 use App\Support\Refusal;
 use App\Support\Reports\KeptReportResult;
@@ -510,8 +511,8 @@ final readonly class ReportEngine
 
     /**
      * What is wrong with a set of a report's own parameters, by field: one the report does not take, a
-     * value that is not one of its choices, one it needs and was not given, or a preset of days given
-     * beside a bound of its range.
+     * value that is not one of its choices, one it needs and was not given, or a preset of days that is no
+     * preset or is given beside a bound of its range.
      *
      * @param  ReportDefinition  $definition  The report.
      * @param  array<string, string>  $parameters  The values, by name.
@@ -533,6 +534,8 @@ final readonly class ReportEngine
                 $faults['parameters'] = "The report takes no parameter {$name}.";
             } elseif ($parameter->choices !== [] && ! in_array($value, $parameter->choices, true)) {
                 $faults['parameters'] = "The parameter {$name} is one of: ".implode(', ', $parameter->choices).'.';
+            } elseif ($parameter->range !== null && DatePreset::tryParse($value) === null) {
+                $faults['parameters'] = DayRanges::UNKNOWN;
             } elseif ($parameter->range !== null && (isset($parameters[$parameter->range->from]) || isset($parameters[$parameter->range->to]))) {
                 $faults['parameters'] = DayRanges::BOTH;
             }

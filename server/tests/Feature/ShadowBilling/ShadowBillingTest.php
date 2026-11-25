@@ -143,6 +143,13 @@ final class ShadowBillingTest extends BillingTestCase
         $lastWeek = $this->callOperation('GET', '/api/v1/shadowCharges?differences=tax,day&datePreset=last7Days', headers: $as)->assertStatus(200)->json('items');
         $this->assertSame($this->callOperation('GET', '/api/v1/shadowCharges?differences=tax,day&from='.$days->day(-6).'&until='.$days->day(), headers: $as)->assertStatus(200)->json('items'), $lastWeek, 'A preset keeps what its two days keep.');
         $this->assertContains($taxed->public_id, array_column(array_column((array) $lastWeek, 'payer'), 'id'));
+
+        $quarterStart = CarbonImmutable::parse($today)->firstOfQuarter();
+        $this->onDay($quarterStart->addMonthsNoOverflow(3)->format('Y-m-d'));
+        [, $as] = $this->signedIn([Permission::MoneyBillerSwitchView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPrivatePhotoView, Permission::MoneyAccountView]);
+        $lastQuarter = $this->callOperation('GET', '/api/v1/shadowCharges?differences=tax,day&datePreset=lastQuarter', headers: $as)->assertStatus(200)->json('items');
+        $this->assertSame($this->callOperation('GET', '/api/v1/shadowCharges?differences=tax,day&from='.$quarterStart->format('Y-m-d').'&until='.$quarterStart->addMonthsNoOverflow(3)->subDay()->format('Y-m-d'), headers: $as)->assertStatus(200)->json('items'), $lastQuarter, 'The quarter before keeps what its two days keep.');
+        $this->assertContains($taxed->public_id, array_column(array_column((array) $lastQuarter, 'payer'), 'id'));
     }
 
     public function test_a_membership_under_a_renewal_hold_and_a_service_holding_write_no_charge(): void

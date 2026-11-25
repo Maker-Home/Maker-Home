@@ -14,6 +14,7 @@ use App\Support\Api\PageRequest;
 use App\Support\Api\RecordTag;
 use App\Support\Api\RefusalResponse;
 use App\Support\FirstParty\FirstPartyCall;
+use App\Support\Lists\DatePreset;
 
 /**
  * The parts of the API contract that are not operations (docs/design.md API-1, D153): the document's
@@ -532,6 +533,12 @@ TEXT;
             'pattern' => '^[A-Za-z0-9]{22,64}$',
             'description' => 'A long random string from the system\'s random source. Never a counter and never a database key (SEC-10).',
             'examples' => ['Kq7mZx2NvR9tLb4WpY8sHd'],
+        ],
+        'datePreset' => [
+            'type' => 'string',
+            'pattern' => DatePreset::PATTERN,
+            'description' => "A range of whole days asked for by name, in place of its first and last day: counted from today in the organization's time zone when a list is read, or from the day a report is run for, so a saved view or a schedule of thisMonth covers the month it is read in. T is that day. Both days are included, a week runs Sunday to Saturday, and a quarter is a calendar quarter.\n\n- `today`, `yesterday`: T, or the day before, alone.\n- `last<N>Days`, N from 1 to 999: T less N - 1 days, to T.\n- `last<N>Weeks`: T less 7N - 1 days, to T.\n- `last<N>Months`, `last<N>Years`: the day after the day N months, or years, before T, that month's last day taken where it lacks T's day, to T.\n- `weekToDate`, `monthToDate`, `quarterToDate`, `yearToDate`: the first day of T's week, month, quarter or year, to T.\n- `thisWeek`, `thisMonth`, `thisQuarter`, `thisYear`: the whole of T's period, the days still to come included.\n- `lastWeek`, `lastMonth`, `lastQuarter`, `lastYear`: the whole period before T's.\n\nThe unit of a count is always plural (`last1Days`).",
+            'examples' => ['last30Days'],
         ],
         'refusal' => [
             'type' => 'object',

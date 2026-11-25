@@ -86,7 +86,7 @@ final readonly class AuditList
         return $this->api->listAuditEntries(
             from: $query->moment('from', $zone),
             to: $query->moment('to', $zone),
-            datePreset: $query->preset('datePreset'),
+            datePreset: $query->preset('datePreset')?->value,
             actorPersonId: $query->get('actorPersonId'),
             integrationKeyId: $query->get('integrationKeyId'),
             personalTokenId: $query->get('personalTokenId'),

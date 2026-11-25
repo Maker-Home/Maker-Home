@@ -101,7 +101,7 @@ final readonly class AccessRecordList
             agreementsNotAsked: $query->bool('agreementsNotAsked'),
             checkedAtFrom: $query->moment('checkedAtFrom', $zone),
             checkedAtBefore: $query->moment('checkedAtBefore', $zone),
-            checkedAtPreset: $query->preset('checkedAtPreset'),
+            checkedAtPreset: $query->preset('checkedAtPreset')?->value,
             cursor: $query->get(ListDeclaration::CURSOR),
         );
     }

@@ -97,7 +97,7 @@ final readonly class InvoiceList implements NeighborsRead
             state: LedgerInvoiceState::tryFrom($query->get('state') ?? ''),
             raisedFrom: $query->moment('raisedFrom', $zone),
             raisedBefore: $query->moment('raisedBefore', $zone),
-            raisedPreset: $query->preset('raisedPreset'),
+            raisedPreset: $query->preset('raisedPreset')?->value,
             overdue: $query->bool('overdue'),
             cursor: $query->get(ListDeclaration::CURSOR),
         );
@@ -121,7 +121,7 @@ final readonly class InvoiceList implements NeighborsRead
             state: LedgerInvoiceState::tryFrom($query->get('state') ?? ''),
             raisedFrom: $query->moment('raisedFrom', $zone),
             raisedBefore: $query->moment('raisedBefore', $zone),
-            raisedPreset: $query->preset('raisedPreset'),
+            raisedPreset: $query->preset('raisedPreset')?->value,
             overdue: $query->bool('overdue'),
         );
     }

@@ -10,6 +10,7 @@ use App\Http\Resources\Lists\ListNeighbors;
 use App\Services\Contract\ListFilterSchemas;
 use App\Support\Contract\DayRange;
 use App\Support\Contract\SchemaRegistry;
+use App\Support\Lists\DatePreset;
 use Tests\TestCase;
 use Tests\Unit\Contract\Samples\Filters\FilteredSketch;
 use Tests\Unit\Contract\Samples\Filters\FilteredSketchesRequest;
@@ -111,7 +112,7 @@ final class ListFilterSchemasTest extends TestCase
                         $parameters[$parameter['name']] = $parameter;
                     }
                 }
-                foreach (['raisedPreset' => 'raisedFrom', 'checkedAtPreset' => 'checkedAtFrom', 'datePreset' => 'from'] as $preset => $bound) {
+                foreach (['raisedPreset' => 'raisedFrom', 'checkedAtPreset' => 'checkedAtFrom', 'startedAtPreset' => 'startedAtFrom', 'datePreset' => 'from'] as $preset => $bound) {
                     if (isset($parameters[$preset])) {
                         $presets[$operation['operationId']] = $preset;
                         $this->assertSame(['$ref' => '#/components/schemas/datePreset'], $parameters[$preset]['schema'], $operation['operationId']);
@@ -133,11 +134,12 @@ final class ListFilterSchemasTest extends TestCase
             'listLogEntries' => 'datePreset',
             'listRecoveryCases' => 'datePreset',
             'listShadowCharges' => 'datePreset',
+            'listToolSessions' => 'startedAtPreset',
             'listUpcomingRenewals' => 'datePreset',
             'readEventNeighbors' => 'datePreset',
             'readInvoiceNeighbors' => 'raisedPreset',
         ], $presets);
-        $this->assertSame(['today', 'yesterday', 'last7Days', 'last30Days', 'thisMonth', 'lastMonth'], $contract['components']['schemas']['datePreset']['enum']);
+        $this->assertSame(['string', DatePreset::PATTERN], [$contract['components']['schemas']['datePreset']['type'], $contract['components']['schemas']['datePreset']['pattern']]);
     }
 
     public function test_the_list_of_people_names_for_each_filter_and_order_the_permission_its_refusal_asks(): void

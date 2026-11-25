@@ -9,9 +9,11 @@ use Tests\Support\Admin\MoneyAnswers as M;
 
 /**
  * A range of days with presets on the list's bar (docs/design.md ADM-1), with the client faked: its panel
- * of modes, Today to Last month and Custom range, each read back from the address with the days a preset
- * covers today beside it; a preset sent alone and a custom range sent as its days alone, with script off
- * too; the pill's words; Apply and Clear all; the invoices, the access record and the audit trail calling
+ * of modes, Today, Yesterday, Last with a number and a unit, the three groups of periods, Quarter and
+ * Custom range, each read back from the address with the days a mode covers today beside it; a count's
+ * pill and days; the reader making the one preset, or a quarter's days, from what a form with script off
+ * sends; a preset sent alone and a custom range sent as its days alone, with script off too; the pill's
+ * words, a quarter's by its name; Apply and Clear all; the invoices, the access record and the audit trail calling
  * the server with their preset; a saved view, Export and stepping from an invoice keeping the preset; and
  * the server's refusal drawn under the bar. Today is a fixed day, so a day of this year is written
  * without its year.
@@ -48,12 +50,22 @@ final class ListBarPresetsTest extends AdminScreenTestCase
         $pill = self::between($html, 'data-testid="pill-raisedFrom"', '</details>');
         $this->assertStringContainsString('>Created: Last 30 days<', $pill);
         preg_match_all('#name="raisedPreset" value="([A-Za-z0-9]*)"[^>]*>\s*<span>([^<]+)</span>#', $pill, $modes);
-        $this->assertSame(['today', 'yesterday', 'last7Days', 'last30Days', 'thisMonth', 'lastMonth', ''], $modes[1]);
-        $this->assertSame(['Today', 'Yesterday', 'Last 7 days', 'Last 30 days', 'This month', 'Last month', 'Custom range'], $modes[2]);
-        $this->assertMatchesRegularExpression('#value="last30Days" data-days="Feb 14 – Mar 15"\s+checked#', $pill, 'The preset the address holds is chosen.');
-        $this->assertStringContainsString('data-days="Mar 15"', $pill, 'Today is one day.');
-        $this->assertStringContainsString('data-days="Feb 1 – Feb 28"', $pill, 'Last month is the calendar month before.');
-        $this->assertMatchesRegularExpression('#data-testid="rangeDays"\s*>Feb 14 – Mar 15<#', $pill, 'The line says the days the chosen preset covers today.');
+        $this->assertSame(['today', 'yesterday', 'last', 'weekToDate', 'monthToDate', 'quarterToDate', 'yearToDate', 'thisWeek', 'thisMonth', 'thisQuarter', 'thisYear', 'lastWeek', 'lastMonth', 'lastQuarter', 'lastYear', 'quarter', ''], $modes[1]);
+        $this->assertSame(['Today', 'Yesterday', 'Last', 'Week', 'Month', 'Quarter', 'Year', 'This week', 'This month', 'This quarter', 'This year', 'Last week', 'Last month', 'Last quarter', 'Last year', 'Quarter', 'Custom range'], $modes[2]);
+        $this->assertMatchesRegularExpression('#value="last" data-mh-range-last data-days="Feb 14 – Mar 15"\s+checked#', $pill, 'A count the address holds chooses Last.');
+        $this->assertStringContainsString('name="raisedPresetCount" value="30"', $pill);
+        $this->assertMatchesRegularExpression('#<option value="Days"\s+selected>Days</option>#', $pill);
+        foreach (['Period to date', 'This period', 'Previous period'] as $heading) {
+            $this->assertStringContainsString('<legend class="mh-bar__mode-heading">'.$heading.'</legend>', $pill);
+        }
+        $this->assertStringContainsString('data-days="Mar 15" data-name="Today"', $pill, 'Today is one day.');
+        $this->assertStringContainsString('data-days="Mar 10 – Mar 15" data-name="Week to date"', $pill, 'A week runs from Sunday.');
+        $this->assertStringContainsString('data-days="Jan 1 – Mar 31" data-name="This quarter"', $pill);
+        $this->assertStringContainsString('data-days="Feb 1 – Feb 28" data-name="Last month"', $pill, 'Last month is the calendar month before.');
+        $this->assertStringContainsString('data-days="Oct 1, 2029 – Dec 31, 2029" data-name="Last quarter"', $pill);
+        preg_match_all('#<option value="(\d{4}Q\d)"[^>]*>([^<]+)</option>#', $pill, $quarters);
+        $this->assertSame(['Q4 2029', 'Q3 2029', 'Q2 2029', 'Q1 2029'], $quarters[2], 'Quarter offers the last four whole quarters by name.');
+        $this->assertMatchesRegularExpression('#data-testid="rangeDays"\s*>Feb 14 – Mar 15<#', $pill, 'The line says the days the chosen mode covers today.');
         $this->assertStringContainsString('name="raisedFrom" value=""', $pill, 'Both day fields are drawn, for a person with script off.');
         $this->assertStringContainsString('name="raisedBefore" value=""', $pill);
         $this->assertStringContainsString('href="http://localhost'.self::INVOICES.'" data-testid="clearAll"', $html, 'Clear all clears the preset.');
@@ -92,6 +104,49 @@ final class ListBarPresetsTest extends AdminScreenTestCase
         $this->assertStringContainsString('<label class="form-label" for="bar-raisedBefore">Before</label>', $pill);
     }
 
+    public function test_a_count_says_its_number_and_unit_and_covers_its_days(): void
+    {
+        $this->signInHolding(self::TREASURER);
+        $this->api->fallback('GET', self::LIST, 200, A::list([]));
+
+        $html = (string) $this->get(self::INVOICES.'?raisedPreset=last2Weeks')->assertOk()->getContent();
+
+        $this->assertSame(['raisedPreset' => 'last2Weeks'], $this->api->callsTo('GET', self::LIST)[0]['query']);
+        $pill = self::between($html, 'data-testid="pill-raisedFrom"', '</details>');
+        $this->assertStringContainsString('>Created: Last 2 weeks<', $pill);
+        $this->assertStringContainsString('name="raisedPresetCount" value="2"', $pill);
+        $this->assertMatchesRegularExpression('#<option value="Weeks"\s+selected>Weeks</option>#', $pill);
+        $this->assertMatchesRegularExpression('#data-testid="rangeDays"\s*>Mar 2 – Mar 15<#', $pill);
+    }
+
+    public function test_with_script_off_the_reader_makes_the_one_preset_from_last_and_the_days_from_a_quarter(): void
+    {
+        $this->signInHolding(self::TREASURER);
+        $this->api->fallback('GET', self::LIST, 200, A::list([]));
+
+        $this->get(self::INVOICES.'?raisedPreset=last&raisedPresetCount=6&raisedPresetUnit=Months&raisedPresetQuarter=2029Q4&raisedFrom=&raisedBefore=')
+            ->assertStatus(303)->assertRedirect('http://localhost'.self::INVOICES.'?raisedPreset=last6Months');
+        $this->get(self::INVOICES.'?raisedPreset=quarter&raisedPresetCount=30&raisedPresetUnit=Days&raisedPresetQuarter=2029Q3&raisedFrom=&raisedBefore=')
+            ->assertStatus(303)->assertRedirect('http://localhost'.self::INVOICES.'?raisedFrom=2029-07-01&raisedBefore=2029-10-01');
+        $this->get(self::INVOICES.'?raisedPreset=last&raisedPresetCount=0&raisedPresetUnit=Days')
+            ->assertStatus(303)->assertRedirect('http://localhost'.self::INVOICES);
+    }
+
+    public function test_a_quarter_chosen_is_sent_as_its_days_and_the_pill_names_it(): void
+    {
+        $this->signInHolding(self::TREASURER);
+        $this->api->fallback('GET', self::LIST, 200, A::list([]));
+
+        $html = (string) $this->get(self::INVOICES.'?raisedFrom=2029-07-01&raisedBefore=2029-10-01')->assertOk()->getContent();
+
+        $this->assertSame(['raisedFrom' => '2029-07-01T00:00:00Z', 'raisedBefore' => '2029-10-01T00:00:00Z'], $this->api->callsTo('GET', self::LIST)[0]['query']);
+        $pill = self::between($html, 'data-testid="pill-raisedFrom"', '</details>');
+        $this->assertStringContainsString('>Created: Q3 2029<', $pill);
+        $this->assertMatchesRegularExpression('#value="quarter" data-mh-range-quarter data-mh-range-helper\s+checked#', $pill, 'Quarter is chosen, with its quarter.');
+        $this->assertMatchesRegularExpression('#<option value="2029Q3" data-from="2029-07-01" data-until="2029-10-01" data-days="Jul 1, 2029 – Sep 30, 2029"\s+selected>Q3 2029</option>#', $pill);
+        $this->assertMatchesRegularExpression('#data-testid="rangeDays"\s*>Jul 1, 2029 – Sep 30, 2029<#', $pill);
+    }
+
     public function test_the_pill_says_one_bound_alone_and_a_day_of_another_year_with_its_year(): void
     {
         $this->signInHolding(self::TREASURER);
@@ -112,7 +167,7 @@ final class ListBarPresetsTest extends AdminScreenTestCase
         $html = (string) $this->get(self::INVOICES)->assertOk()->getContent();
 
         $form = self::between($html, '<form method="get" action="http://localhost'.self::INVOICES.'"', '</form>');
-        $this->assertSame(7, substr_count($form, 'name="raisedPreset"'), 'Every mode belongs to the bar\'s one form, sent by its Apply.');
+        $this->assertSame(17, substr_count($form, 'name="raisedPreset"'), 'Every mode belongs to the bar\'s one form, sent by its Apply.');
         $this->assertStringContainsString('data-testid="apply"', $form);
         $this->assertStringContainsString('<script src="/assets/listBar.js?v=', $html, 'With script, the fields of the mode not chosen are disabled.');
     }

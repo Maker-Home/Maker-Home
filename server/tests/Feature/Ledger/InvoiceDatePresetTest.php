@@ -44,6 +44,23 @@ final class InvoiceDatePresetTest extends LedgerTestCase
         $this->assertSame(2, $placed->json('total'));
     }
 
+    public function test_a_counted_preset_of_weeks_lists_the_invoices_raised_in_its_days(): void
+    {
+        $now = CarbonImmutable::now();
+        $payer = $this->people->person();
+        $this->travelTo($now->subDays(14));
+        $this->ledgerRows->invoice($payer, [500]);
+        $this->travelTo($now->subDays(13));
+        $inside = $this->ledgerRows->invoice($payer, [700]);
+        $this->travelTo($now);
+        [, $as] = $this->signedIn(self::LISTS);
+        $days = $this->app->make(OrganizationDays::class);
+        $ids = fn (string $filter): array => array_column((array) $this->callOperation('GET', "/api/v1/invoices?personId={$payer->public_id}&{$filter}", headers: $as)->assertStatus(200)->json('items'), 'id');
+
+        $this->assertSame([$inside->public_id], $ids('raisedPreset=last2Weeks'));
+        $this->assertSame($ids($days->moments('raisedFrom', 'raisedBefore', -13, 0)), $ids('raisedPreset=last2Weeks'));
+    }
+
     public function test_a_preset_beside_a_moment_and_one_that_is_no_preset_are_refused_on_the_preset(): void
     {
         [, $as] = $this->signedIn(self::LISTS);
@@ -51,7 +68,7 @@ final class InvoiceDatePresetTest extends LedgerTestCase
 
         $this->callOperation('GET', '/api/v1/invoices?raisedPreset=thisMonth&raisedFrom='.$from, headers: $as)
             ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonPath('error.fields.raisedPreset', DayRanges::BOTH);
-        $this->callOperation('GET', '/api/v1/invoices?raisedPreset=thisYear', headers: $as)
+        $this->callOperation('GET', '/api/v1/invoices?raisedPreset=thisDay', headers: $as)
             ->assertStatus(400)->assertJsonPath('error.fields.raisedPreset', DayRanges::UNKNOWN);
     }
 }

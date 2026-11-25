@@ -26,7 +26,9 @@ use Tests\ApiTestCase;
  * view and the schedule keep the preset as asked, and each run is given the bounds it resolves to on the
  * run's day, in the organization's time zone, so a view of "this month" run in a later month covers that
  * month, a monthly schedule of it sent on the first covers the month just ended, and a run read later
- * still answers the bounds it covered. A preset beside a bound is refused on a view and on a run.
+ * still answers the bounds it covered; a run of the last quarter keeps the quarter's bounds, and a view
+ * keeps a count of days as asked. A preset beside a bound, and a value that is no preset, are refused on a
+ * view and on a run.
  */
 final class DatePresetReportsTest extends ReportsTestCase
 {
@@ -112,6 +114,32 @@ final class DatePresetReportsTest extends ReportsTestCase
             ->assertStatus(400)->assertJsonPath('error.fields.parameters', DayRanges::BOTH);
         $this->callOperation('POST', '/api/v1/reports/invoiceList/runs', ['parameters' => $both], $admin)
             ->assertStatus(400)->assertJsonPath('error.fields.parameters', DayRanges::BOTH);
+    }
+
+    public function test_a_run_of_the_last_quarter_keeps_the_bounds_it_covered_and_a_view_keeps_a_count_of_days(): void
+    {
+        $quarter = $this->thisMonth->firstOfQuarter();
+        $this->travelTo($quarter->addMonthsNoOverflow(1)->addDays(9)->setTime(12, 0));
+        [, $admin] = $this->signedIn(self::RUNS);
+        $payer = $this->people->person();
+        $this->saveView($admin, ['personId' => $payer->public_id, 'raisedPreset' => 'last14Days']);
+
+        $run = $this->callOperation('POST', '/api/v1/reports/invoiceList/runs', ['parameters' => ['personId' => $payer->public_id, 'raisedPreset' => 'lastQuarter']], $admin)->assertStatus(202);
+        $kept = (array) $this->callOperation('GET', '/api/v1/savedViews?reportKey=invoiceList&mine=true', null, $admin)->assertStatus(200)->json('items.0.parameters');
+
+        $this->assertSame(['personId' => $payer->public_id, 'raisedFrom' => self::startOf($quarter->subMonthsNoOverflow(3)), 'raisedBefore' => self::startOf($quarter)], self::withoutTags($run->json('parameters')));
+        $this->assertSame(['personId' => $payer->public_id, 'raisedPreset' => 'last14Days'], ApiTestCase::withoutTags($kept), 'The view keeps the count as asked.');
+    }
+
+    public function test_a_value_that_is_no_preset_is_refused_on_a_view_and_on_a_run(): void
+    {
+        [, $admin] = $this->signedIn(self::RUNS);
+        $wrong = ['raisedPreset' => 'last0Days'];
+
+        $this->callOperation('POST', '/api/v1/savedViews', ['reportKey' => 'invoiceList', 'name' => 'Wrong', 'parameters' => $wrong], [...$admin, 'Idempotency-Key' => $this->ids->next()->value])
+            ->assertStatus(400)->assertJsonPath('error.fields.parameters', DayRanges::UNKNOWN);
+        $this->callOperation('POST', '/api/v1/reports/invoiceList/runs', ['parameters' => $wrong], $admin)
+            ->assertStatus(400)->assertJsonPath('error.fields.parameters', DayRanges::UNKNOWN);
     }
 
     /**

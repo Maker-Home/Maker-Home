@@ -3403,14 +3403,14 @@ final readonly class ApiClient
      * @param  LedgerInvoiceState|null  $state  Only invoices that stand so now.
      * @param  \DateTimeImmutable|null  $raisedFrom  Only invoices raised at or after this time.
      * @param  \DateTimeImmutable|null  $raisedBefore  Only invoices raised before this time.
-     * @param  DatePreset|null  $raisedPreset  A range of whole days by name, in place of the range's own bounds: resolved in the organization's time zone when the list is read, so it always means the days around that day. It is never sent with a bound.
+     * @param  string|null  $raisedPreset  A range of whole days by name, in place of the range's own bounds: resolved in the organization's time zone when the list is read, so it always means the days around that day. It is never sent with a bound.
      * @param  bool|null  $overdue  True for only invoices with something owed past their due day; false for only those without.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listInvoices(?string $personId = null, ?LedgerInvoiceType $type = null, ?LedgerInvoiceState $state = null, ?\DateTimeImmutable $raisedFrom = null, ?\DateTimeImmutable $raisedBefore = null, ?DatePreset $raisedPreset = null, ?bool $overdue = null, ?string $cursor = null, ?int $limit = null): LedgerInvoiceList|Refusal
+    public function listInvoices(?string $personId = null, ?LedgerInvoiceType $type = null, ?LedgerInvoiceState $state = null, ?\DateTimeImmutable $raisedFrom = null, ?\DateTimeImmutable $raisedBefore = null, ?string $raisedPreset = null, ?bool $overdue = null, ?string $cursor = null, ?int $limit = null): LedgerInvoiceList|Refusal
     {
         $query = [];
         if ($personId !== null) {
@@ -3429,7 +3429,7 @@ final readonly class ApiClient
             $query['raisedBefore'] = Decode::moment($raisedBefore);
         }
         if ($raisedPreset !== null) {
-            $query['raisedPreset'] = $raisedPreset->value;
+            $query['raisedPreset'] = $raisedPreset;
         }
         if ($overdue !== null) {
             $query['overdue'] = $overdue ? 'true' : 'false';
@@ -3500,12 +3500,12 @@ final readonly class ApiClient
      * @param  LedgerInvoiceState|null  $state  Only invoices that stand so now.
      * @param  \DateTimeImmutable|null  $raisedFrom  Only invoices raised at or after this time.
      * @param  \DateTimeImmutable|null  $raisedBefore  Only invoices raised before this time.
-     * @param  DatePreset|null  $raisedPreset  A range of whole days by name, in place of the range's own bounds: resolved in the organization's time zone when the list is read, so it always means the days around that day. It is never sent with a bound.
+     * @param  string|null  $raisedPreset  A range of whole days by name, in place of the range's own bounds: resolved in the organization's time zone when the list is read, so it always means the days around that day. It is never sent with a bound.
      * @param  bool|null  $overdue  True for only invoices with something owed past their due day; false for only those without.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function readInvoiceNeighbors(string $invoiceId, ?string $personId = null, ?LedgerInvoiceType $type = null, ?LedgerInvoiceState $state = null, ?\DateTimeImmutable $raisedFrom = null, ?\DateTimeImmutable $raisedBefore = null, ?DatePreset $raisedPreset = null, ?bool $overdue = null): ListNeighbors|Refusal
+    public function readInvoiceNeighbors(string $invoiceId, ?string $personId = null, ?LedgerInvoiceType $type = null, ?LedgerInvoiceState $state = null, ?\DateTimeImmutable $raisedFrom = null, ?\DateTimeImmutable $raisedBefore = null, ?string $raisedPreset = null, ?bool $overdue = null): ListNeighbors|Refusal
     {
         $query = [];
         if ($personId !== null) {
@@ -3524,7 +3524,7 @@ final readonly class ApiClient
             $query['raisedBefore'] = Decode::moment($raisedBefore);
         }
         if ($raisedPreset !== null) {
-            $query['raisedPreset'] = $raisedPreset->value;
+            $query['raisedPreset'] = $raisedPreset;
         }
         if ($overdue !== null) {
             $query['overdue'] = $overdue ? 'true' : 'false';
@@ -4721,13 +4721,13 @@ final readonly class ApiClient
      *
      * @param  string|null  $from  The first day whose runs are listed, `Y-m-d` in the organization's time zone. Needed unless datePreset is sent.
      * @param  string|null  $until  The last day whose runs are listed, `Y-m-d`: on or after the first, and at most 92 days on from it. Needed unless datePreset is sent.
-     * @param  DatePreset|null  $datePreset  A range of whole days by name, in place of the range's own bounds: resolved in the organization's time zone when the list is read, so it always means the days around that day. It is never sent with a bound.
+     * @param  string|null  $datePreset  A range of whole days by name, in place of the range's own bounds: resolved in the organization's time zone when the list is read, so it always means the days around that day. It is never sent with a bound.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listBillingRuns(?string $from = null, ?string $until = null, ?DatePreset $datePreset = null, ?string $cursor = null, ?int $limit = null): BillingRunEntryList|Refusal
+    public function listBillingRuns(?string $from = null, ?string $until = null, ?string $datePreset = null, ?string $cursor = null, ?int $limit = null): BillingRunEntryList|Refusal
     {
         $query = [];
         if ($from !== null) {
@@ -4737,7 +4737,7 @@ final readonly class ApiClient
             $query['until'] = $until;
         }
         if ($datePreset !== null) {
-            $query['datePreset'] = $datePreset->value;
+            $query['datePreset'] = $datePreset;
         }
         if ($cursor !== null) {
             $query['cursor'] = $cursor;
@@ -4867,11 +4867,11 @@ final readonly class ApiClient
      *
      * @param  string|null  $from  The first day whose renewals are listed, `Y-m-d` in the organization's time zone. Needed unless datePreset is sent.
      * @param  string|null  $until  The last day whose renewals are listed, `Y-m-d`: on or after the first, and at most 92 days on from it. Needed unless datePreset is sent.
-     * @param  DatePreset|null  $datePreset  A range of whole days by name, in place of the range's own bounds: resolved in the organization's time zone when the list is read, so it always means the days around that day. It is never sent with a bound.
+     * @param  string|null  $datePreset  A range of whole days by name, in place of the range's own bounds: resolved in the organization's time zone when the list is read, so it always means the days around that day. It is never sent with a bound.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listUpcomingRenewals(?string $from = null, ?string $until = null, ?DatePreset $datePreset = null): BillingUpcomingRenewalList|Refusal
+    public function listUpcomingRenewals(?string $from = null, ?string $until = null, ?string $datePreset = null): BillingUpcomingRenewalList|Refusal
     {
         $query = [];
         if ($from !== null) {
@@ -4881,7 +4881,7 @@ final readonly class ApiClient
             $query['until'] = $until;
         }
         if ($datePreset !== null) {
-            $query['datePreset'] = $datePreset->value;
+            $query['datePreset'] = $datePreset;
         }
         $response = $this->transport->send('GET', '/api/v1/upcomingRenewals', $query, null, []);
         if (! $response->successful()) {
@@ -4977,7 +4977,7 @@ final readonly class ApiClient
      * @param  string|null  $type  Only cases for things of one of these types, by their values with a comma between, as `membershipTerm,itemTerm`. Left out for every type.
      * @param  string|null  $from  Only cases whose first line was due on this day or later, in the organization's time zone.
      * @param  string|null  $until  Only cases whose first line was due on this day or earlier, in the organization's time zone.
-     * @param  DatePreset|null  $datePreset  A range of whole days by name, in place of the range's own bounds: resolved in the organization's time zone when the list is read, so it always means the days around that day. It is never sent with a bound.
+     * @param  string|null  $datePreset  A range of whole days by name, in place of the range's own bounds: resolved in the organization's time zone when the list is read, so it always means the days around that day. It is never sent with a bound.
      * @param  bool|null  $contacted  Only cases on which a personal contact with the payer was logged, or, with false, on which none was.
      * @param  bool|null  $held  Only cases an admin's hold is in force on today, or, with false, on which none is.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
@@ -4985,7 +4985,7 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listRecoveryCases(?string $standing = null, ?string $type = null, ?string $from = null, ?string $until = null, ?DatePreset $datePreset = null, ?bool $contacted = null, ?bool $held = null, ?string $cursor = null, ?int $limit = null): RecoveryCaseDetailList|Refusal
+    public function listRecoveryCases(?string $standing = null, ?string $type = null, ?string $from = null, ?string $until = null, ?string $datePreset = null, ?bool $contacted = null, ?bool $held = null, ?string $cursor = null, ?int $limit = null): RecoveryCaseDetailList|Refusal
     {
         $query = [];
         if ($standing !== null) {
@@ -5001,7 +5001,7 @@ final readonly class ApiClient
             $query['until'] = $until;
         }
         if ($datePreset !== null) {
-            $query['datePreset'] = $datePreset->value;
+            $query['datePreset'] = $datePreset;
         }
         if ($contacted !== null) {
             $query['contacted'] = $contacted ? 'true' : 'false';
@@ -5787,7 +5787,7 @@ final readonly class ApiClient
      *
      * @param  string|null  $from  The first day listed, `Y-m-d` in the organization's time zone. Left out for no first day.
      * @param  string|null  $until  The last day listed, `Y-m-d`: not before the first. Left out for no last day.
-     * @param  DatePreset|null  $datePreset  A range of whole days by name, in place of the range's own bounds: resolved in the organization's time zone when the list is read, so it always means the days around that day. It is never sent with a bound.
+     * @param  string|null  $datePreset  A range of whole days by name, in place of the range's own bounds: resolved in the organization's time zone when the list is read, so it always means the days around that day. It is never sent with a bound.
      * @param  string|null  $differences  Only the rows that show one of these differences, by their values with a comma between, as `amount,tax`. Left out for every row.
      * @param  string|null  $personId  Only the rows of this payer.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
@@ -5795,7 +5795,7 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listShadowCharges(?string $from = null, ?string $until = null, ?DatePreset $datePreset = null, ?string $differences = null, ?string $personId = null, ?string $cursor = null, ?int $limit = null): ShadowChargeList|Refusal
+    public function listShadowCharges(?string $from = null, ?string $until = null, ?string $datePreset = null, ?string $differences = null, ?string $personId = null, ?string $cursor = null, ?int $limit = null): ShadowChargeList|Refusal
     {
         $query = [];
         if ($from !== null) {
@@ -5805,7 +5805,7 @@ final readonly class ApiClient
             $query['until'] = $until;
         }
         if ($datePreset !== null) {
-            $query['datePreset'] = $datePreset->value;
+            $query['datePreset'] = $datePreset;
         }
         if ($differences !== null) {
             $query['differences'] = $differences;
@@ -6732,7 +6732,7 @@ final readonly class ApiClient
      *
      * @param  string|null  $from  The span's first day, where the organization is: only events with a meeting that starts on this day or later. Left out for a span open before.
      * @param  string|null  $until  Its last day, where the organization is: only events with a meeting that starts on this day or earlier, not before from, and where from is sent at most 92 days after it to a caller who does not read every event; one who does is held by the page alone. Left out for a span open after.
-     * @param  DatePreset|null  $datePreset  A range of whole days by name, in place of the range's own bounds: resolved in the organization's time zone when the list is read, so it always means the days around that day. It is never sent with a bound.
+     * @param  string|null  $datePreset  A range of whole days by name, in place of the range's own bounds: resolved in the organization's time zone when the list is read, so it always means the days around that day. It is never sent with a bound.
      * @param  string|null  $state  Only events in one of these states, by their values with a comma between, as `draft,private`. A draft and a private event are listed only to a caller who reads every event; to any other caller a state keeps only the published and canceled events they may read. Left out for the calendar: the published events that are not private, and canceled ones until they are over.
      * @param  EventAudience|null  $audience  Only events for this audience.
      * @param  string|null  $categoryId  Only events that name this category.
@@ -6752,7 +6752,7 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listEvents(?string $from = null, ?string $until = null, ?DatePreset $datePreset = null, ?string $state = null, ?EventAudience $audience = null, ?string $categoryId = null, ?EventType $type = null, ?string $courseId = null, ?string $areaId = null, ?string $instructorId = null, ?string $firstOfRunId = null, ?bool $free = null, ?EventRegistration $registration = null, ?bool $coming = null, ?bool $mine = null, ?bool $needsTeacher = null, ?string $search = null, ?string $cursor = null, ?int $limit = null): CalendarEventList|Refusal
+    public function listEvents(?string $from = null, ?string $until = null, ?string $datePreset = null, ?string $state = null, ?EventAudience $audience = null, ?string $categoryId = null, ?EventType $type = null, ?string $courseId = null, ?string $areaId = null, ?string $instructorId = null, ?string $firstOfRunId = null, ?bool $free = null, ?EventRegistration $registration = null, ?bool $coming = null, ?bool $mine = null, ?bool $needsTeacher = null, ?string $search = null, ?string $cursor = null, ?int $limit = null): CalendarEventList|Refusal
     {
         $query = [];
         if ($from !== null) {
@@ -6762,7 +6762,7 @@ final readonly class ApiClient
             $query['until'] = $until;
         }
         if ($datePreset !== null) {
-            $query['datePreset'] = $datePreset->value;
+            $query['datePreset'] = $datePreset;
         }
         if ($state !== null) {
             $query['state'] = $state;
@@ -7011,7 +7011,7 @@ final readonly class ApiClient
      * @param  string  $eventId  The event's id.
      * @param  string|null  $from  The span's first day, where the organization is: only events with a meeting that starts on this day or later. Left out for a span open before.
      * @param  string|null  $until  Its last day, where the organization is: only events with a meeting that starts on this day or earlier, not before from, and where from is sent at most 92 days after it to a caller who does not read every event; one who does is held by the page alone. Left out for a span open after.
-     * @param  DatePreset|null  $datePreset  A range of whole days by name, in place of the range's own bounds: resolved in the organization's time zone when the list is read, so it always means the days around that day. It is never sent with a bound.
+     * @param  string|null  $datePreset  A range of whole days by name, in place of the range's own bounds: resolved in the organization's time zone when the list is read, so it always means the days around that day. It is never sent with a bound.
      * @param  string|null  $state  Only events in one of these states, by their values with a comma between, as `draft,private`. A draft and a private event are listed only to a caller who reads every event; to any other caller a state keeps only the published and canceled events they may read. Left out for the calendar: the published events that are not private, and canceled ones until they are over.
      * @param  EventAudience|null  $audience  Only events for this audience.
      * @param  string|null  $categoryId  Only events that name this category.
@@ -7029,7 +7029,7 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function readEventNeighbors(string $eventId, ?string $from = null, ?string $until = null, ?DatePreset $datePreset = null, ?string $state = null, ?EventAudience $audience = null, ?string $categoryId = null, ?EventType $type = null, ?string $courseId = null, ?string $areaId = null, ?string $instructorId = null, ?string $firstOfRunId = null, ?bool $free = null, ?EventRegistration $registration = null, ?bool $coming = null, ?bool $mine = null, ?bool $needsTeacher = null, ?string $search = null): ListNeighbors|Refusal
+    public function readEventNeighbors(string $eventId, ?string $from = null, ?string $until = null, ?string $datePreset = null, ?string $state = null, ?EventAudience $audience = null, ?string $categoryId = null, ?EventType $type = null, ?string $courseId = null, ?string $areaId = null, ?string $instructorId = null, ?string $firstOfRunId = null, ?bool $free = null, ?EventRegistration $registration = null, ?bool $coming = null, ?bool $mine = null, ?bool $needsTeacher = null, ?string $search = null): ListNeighbors|Refusal
     {
         $query = [];
         if ($from !== null) {
@@ -7039,7 +7039,7 @@ final readonly class ApiClient
             $query['until'] = $until;
         }
         if ($datePreset !== null) {
-            $query['datePreset'] = $datePreset->value;
+            $query['datePreset'] = $datePreset;
         }
         if ($state !== null) {
             $query['state'] = $state;
@@ -9977,13 +9977,13 @@ final readonly class ApiClient
      * @param  bool|null  $agreementsNotAsked  Only the checks that let in a member who came from the import without asking the agreements the place requires, before the day they are asked for them, with true; only the others, with false.
      * @param  \DateTimeImmutable|null  $checkedAtFrom  Only the checks answered at or after this moment.
      * @param  \DateTimeImmutable|null  $checkedAtBefore  Only the checks answered before this moment.
-     * @param  DatePreset|null  $checkedAtPreset  A range of whole days by name, in place of the range's own bounds: resolved in the organization's time zone when the list is read, so it always means the days around that day. It is never sent with a bound.
+     * @param  string|null  $checkedAtPreset  A range of whole days by name, in place of the range's own bounds: resolved in the organization's time zone when the list is read, so it always means the days around that day. It is never sent with a bound.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listAccessRecords(?string $personId = null, ?string $toolId = null, ?string $areaId = null, ?string $hardwareId = null, ?AccessAction $action = null, ?bool $allowed = null, ?ListAccessRecordsReason $reason = null, ?bool $agreementsNotAsked = null, ?\DateTimeImmutable $checkedAtFrom = null, ?\DateTimeImmutable $checkedAtBefore = null, ?DatePreset $checkedAtPreset = null, ?string $cursor = null, ?int $limit = null): AccessRecordList|Refusal
+    public function listAccessRecords(?string $personId = null, ?string $toolId = null, ?string $areaId = null, ?string $hardwareId = null, ?AccessAction $action = null, ?bool $allowed = null, ?ListAccessRecordsReason $reason = null, ?bool $agreementsNotAsked = null, ?\DateTimeImmutable $checkedAtFrom = null, ?\DateTimeImmutable $checkedAtBefore = null, ?string $checkedAtPreset = null, ?string $cursor = null, ?int $limit = null): AccessRecordList|Refusal
     {
         $query = [];
         if ($personId !== null) {
@@ -10017,7 +10017,7 @@ final readonly class ApiClient
             $query['checkedAtBefore'] = Decode::moment($checkedAtBefore);
         }
         if ($checkedAtPreset !== null) {
-            $query['checkedAtPreset'] = $checkedAtPreset->value;
+            $query['checkedAtPreset'] = $checkedAtPreset;
         }
         if ($cursor !== null) {
             $query['cursor'] = $cursor;
@@ -10074,13 +10074,13 @@ final readonly class ApiClient
      * @param  bool|null  $open  Only the sessions open now, or only those ended.
      * @param  \DateTimeImmutable|null  $startedAtFrom  Only the sessions started at or after this moment.
      * @param  \DateTimeImmutable|null  $startedAtBefore  Only the sessions started before this moment.
-     * @param  DatePreset|null  $startedAtPreset  A range of whole days by name, in place of the range's own bounds: resolved in the organization's time zone when the list is read, so it always means the days around that day. It is never sent with a bound.
+     * @param  string|null  $startedAtPreset  A range of whole days by name, in place of the range's own bounds: resolved in the organization's time zone when the list is read, so it always means the days around that day. It is never sent with a bound.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listToolSessions(?string $toolId = null, ?string $personId = null, ?bool $open = null, ?\DateTimeImmutable $startedAtFrom = null, ?\DateTimeImmutable $startedAtBefore = null, ?DatePreset $startedAtPreset = null, ?string $cursor = null, ?int $limit = null): ToolSessionList|Refusal
+    public function listToolSessions(?string $toolId = null, ?string $personId = null, ?bool $open = null, ?\DateTimeImmutable $startedAtFrom = null, ?\DateTimeImmutable $startedAtBefore = null, ?string $startedAtPreset = null, ?string $cursor = null, ?int $limit = null): ToolSessionList|Refusal
     {
         $query = [];
         if ($toolId !== null) {
@@ -10099,7 +10099,7 @@ final readonly class ApiClient
             $query['startedAtBefore'] = Decode::moment($startedAtBefore);
         }
         if ($startedAtPreset !== null) {
-            $query['startedAtPreset'] = $startedAtPreset->value;
+            $query['startedAtPreset'] = $startedAtPreset;
         }
         if ($cursor !== null) {
             $query['cursor'] = $cursor;
@@ -14448,7 +14448,7 @@ final readonly class ApiClient
      *
      * @param  \DateTimeImmutable|null  $from  Only entries at or after this time.
      * @param  \DateTimeImmutable|null  $to  Only entries before this time.
-     * @param  DatePreset|null  $datePreset  A range of whole days by name, in place of the range's own bounds: resolved in the organization's time zone when the list is read, so it always means the days around that day. It is never sent with a bound.
+     * @param  string|null  $datePreset  A range of whole days by name, in place of the range's own bounds: resolved in the organization's time zone when the list is read, so it always means the days around that day. It is never sent with a bound.
      * @param  string|null  $actorPersonId  Only what this person did.
      * @param  string|null  $integrationKeyId  Only what was done with this integration key.
      * @param  string|null  $personalTokenId  Only what was done with this personal token, revoked or ended since or not.
@@ -14464,7 +14464,7 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listAuditEntries(?\DateTimeImmutable $from = null, ?\DateTimeImmutable $to = null, ?DatePreset $datePreset = null, ?string $actorPersonId = null, ?string $integrationKeyId = null, ?string $personalTokenId = null, ?string $recordType = null, ?string $recordId = null, ?AuditEntryType $type = null, ?string $operationId = null, ?string $requestId = null, ?string $aboutPersonId = null, ?string $settingKey = null, ?string $cursor = null, ?int $limit = null): AuditEntryList|Refusal
+    public function listAuditEntries(?\DateTimeImmutable $from = null, ?\DateTimeImmutable $to = null, ?string $datePreset = null, ?string $actorPersonId = null, ?string $integrationKeyId = null, ?string $personalTokenId = null, ?string $recordType = null, ?string $recordId = null, ?AuditEntryType $type = null, ?string $operationId = null, ?string $requestId = null, ?string $aboutPersonId = null, ?string $settingKey = null, ?string $cursor = null, ?int $limit = null): AuditEntryList|Refusal
     {
         $query = [];
         if ($from !== null) {
@@ -14474,7 +14474,7 @@ final readonly class ApiClient
             $query['to'] = Decode::moment($to);
         }
         if ($datePreset !== null) {
-            $query['datePreset'] = $datePreset->value;
+            $query['datePreset'] = $datePreset;
         }
         if ($actorPersonId !== null) {
             $query['actorPersonId'] = $actorPersonId;
@@ -14527,7 +14527,7 @@ final readonly class ApiClient
      *
      * @param  \DateTimeImmutable|null  $from  Only lines at or after this time.
      * @param  \DateTimeImmutable|null  $to  Only lines before this time.
-     * @param  DatePreset|null  $datePreset  A range of whole days by name, in place of the range's own bounds: resolved in the organization's time zone when the list is read, so it always means the days around that day. It is never sent with a bound.
+     * @param  string|null  $datePreset  A range of whole days by name, in place of the range's own bounds: resolved in the organization's time zone when the list is read, so it always means the days around that day. It is never sent with a bound.
      * @param  string|null  $requestId  Only lines of this request.
      * @param  string|null  $personId  Only lines about what this person did.
      * @param  string|null  $id  Only the line of this id.
@@ -14537,7 +14537,7 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listLogEntries(?\DateTimeImmutable $from = null, ?\DateTimeImmutable $to = null, ?DatePreset $datePreset = null, ?string $requestId = null, ?string $personId = null, ?string $id = null, ?LogLevel $level = null, ?string $cursor = null, ?int $limit = null): LogEntryList|Refusal
+    public function listLogEntries(?\DateTimeImmutable $from = null, ?\DateTimeImmutable $to = null, ?string $datePreset = null, ?string $requestId = null, ?string $personId = null, ?string $id = null, ?LogLevel $level = null, ?string $cursor = null, ?int $limit = null): LogEntryList|Refusal
     {
         $query = [];
         if ($from !== null) {
@@ -14547,7 +14547,7 @@ final readonly class ApiClient
             $query['to'] = Decode::moment($to);
         }
         if ($datePreset !== null) {
-            $query['datePreset'] = $datePreset->value;
+            $query['datePreset'] = $datePreset;
         }
         if ($requestId !== null) {
             $query['requestId'] = $requestId;

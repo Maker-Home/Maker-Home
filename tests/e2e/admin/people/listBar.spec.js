@@ -164,7 +164,8 @@ test('a range of days set to Last 30 days is sent alone by Apply, in place, and 
 
     await pill.locator('summary').click();
     await expect(pill.getByLabel('From')).toBeVisible();
-    await pill.getByLabel('Last 30 days').check();
+    // Last opens at 30 Days.
+    await pill.getByLabel('Last', { exact: true }).check();
     await expect(pill.getByLabel('From')).toBeHidden();
     await expect(pill.getByTestId('rangeDays')).toHaveText(/^[A-Z][a-z]{2} \d{1,2}(, \d{4})? – [A-Z][a-z]{2} \d{1,2}$/);
     await expect(pill.locator('summary')).toContainText('Created: Last 30 days');

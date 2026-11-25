@@ -2,10 +2,12 @@
 // resources/views/components/list-bar.blade.php). The bar's filters, search and sort are one form, sent by
 // its one Apply, and nothing here sends anything of its own. A radio picked in a pill rewrites the pill's
 // words ("Standing: Lapsed") and its look, filled while it holds a choice and plain at "Any", and closes
-// it. A range of days says its preset by name ("Raised: Last 30 days") or the days it includes ("Raised:
-// Oct 1 – Oct 15"); where it offers presets, its day fields are shown and sent only while Custom range is
-// chosen, and the line of the days a preset covers only while a preset is, and picking a mode leaves the
-// pill open. A filter picked under Add filter becomes a pill of its own, opened, its fields moved into it from the
+// it. A range of days says its preset by name ("Raised: Last 14 days"), the quarter its days are ("Raised:
+// Q3 2026") or the days it includes ("Raised: Oct 1 – Oct 15"); where it offers presets, its day fields are
+// shown only while Custom range is chosen and sent only while it or Quarter is, the line of the days a mode
+// covers only while a mode is, and picking a mode, or changing Last's number or unit or Quarter's quarter,
+// leaves the pill open and chooses that mode. Last's radio sends the one preset its number and unit make
+// (last14Days), Quarter sets the range's own days, and the fields of Last and Quarter are never sent. A filter picked under Add filter becomes a pill of its own, opened, its fields moved into it from the
 // menu. Remove filter clears the filter's fields, takes its pill off the bar and offers it under Add filter
 // again, so Apply sends it cleared. At Apply the fields left empty are left out, so the address holds only
 // what is set. A person picked in the kit's search of the roll, which a person's pill opens in a modal
@@ -50,20 +52,130 @@
     };
 
     /**
-     * What a range of days says, as its fields stand: its preset's name, or the days it includes.
+     * A day, `Y-m-d`, as a date in UTC, so arithmetic on it never meets a clock change.
+     *
+     * @param {string} value The day.
+     * @returns {Date}
+     */
+    const utcDay = (value) => {
+        const [y, m, d] = value.split('-').map(Number);
+        return new Date(Date.UTC(y, m - 1, d));
+    };
+
+    /**
+     * A date in UTC as a day, `Y-m-d`.
+     *
+     * @param {Date} date The date.
+     * @returns {string}
+     */
+    const dayOf = (date) => date.toISOString().slice(0, 10);
+
+    /**
+     * The first and last day of Last at a number and a unit, counted from today, by the table the
+     * contract states: N days or weeks back with today the first of them, or the day after the day N months
+     * or years before, that month's last day taken where it lacks today's day.
+     *
+     * @param {number} count The number, 1 to 999.
+     * @param {string} unit Days, Weeks, Months or Years.
+     * @param {string} today Today, `Y-m-d`.
+     * @returns {[string, string]}
+     */
+    const countedDays = (count, unit, today) => {
+        const end = utcDay(today);
+        if (unit === 'Days' || unit === 'Weeks') {
+            const back = (unit === 'Days' ? 1 : 7) * count - 1;
+            return [dayOf(new Date(end.getTime() - back * 86400000)), today];
+        }
+        const months = (unit === 'Months' ? 1 : 12) * count;
+        const index = end.getUTCFullYear() * 12 + end.getUTCMonth() - months;
+        const year = Math.floor(index / 12);
+        const month = index % 12;
+        const length = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+        const before = new Date(Date.UTC(year, month, Math.min(end.getUTCDate(), length) + 1));
+        return [dayOf(before), today];
+    };
+
+    /**
+     * Last's number and unit as one preset, `last14Days`, its name and the days it covers today; null
+     * while the number is not one a preset takes.
+     *
+     * @param {Element} range The range's panel.
+     * @returns {{value: string, name: string, days: string}|null}
+     */
+    const counted = (range) => {
+        const count = range.querySelector('[data-mh-range-count]');
+        const unit = range.querySelector('[data-mh-range-unit]');
+        if (!(count instanceof HTMLInputElement) || !(unit instanceof HTMLSelectElement) || !/^[1-9][0-9]{0,2}$/.test(count.value)) {
+            return null;
+        }
+        const number = Number(count.value);
+        const year = range.getAttribute('data-year') || '';
+        const [from, until] = countedDays(number, unit.value, range.getAttribute('data-today') || '');
+        const first = day(from, 0, year);
+        const last = day(until, 0, year);
+        const words = unit.value.toLowerCase();
+        return {
+            value: `last${number}${unit.value}`,
+            name: `Last ${number} ${number === 1 ? words.slice(0, -1) : words}`,
+            days: first === last ? first : `${first} – ${last}`,
+        };
+    };
+
+    /**
+     * The quarter Quarter's field names now.
+     *
+     * @param {Element} range The range's panel.
+     * @returns {HTMLOptionElement|null}
+     */
+    const quarterOf = (range) => {
+        const quarters = range.querySelector('[data-mh-range-quarters]');
+        return quarters instanceof HTMLSelectElement ? quarters.selectedOptions[0] || null : null;
+    };
+
+    /**
+     * The name of the calendar quarter two days are exactly, "Q3 2026"; empty where they are not one.
+     *
+     * @param {string} from The first day, `Y-m-d`.
+     * @param {string} last The last day included, `Y-m-d`.
+     * @returns {string}
+     */
+    const quarterName = (from, last) => {
+        const first = utcDay(from);
+        const month = first.getUTCMonth();
+        if (first.getUTCDate() !== 1 || month % 3 !== 0) {
+            return '';
+        }
+        const end = new Date(Date.UTC(first.getUTCFullYear(), month + 3, 0));
+        return dayOf(end) === last ? `Q${month / 3 + 1} ${first.getUTCFullYear()}` : '';
+    };
+
+    /**
+     * What a range of days says, as its fields stand: its preset's name, the quarter, or the days it includes.
      *
      * @param {HTMLElement} range The range's panel.
      * @returns {string} Empty while nothing is set.
      */
     const rangeWords = (range) => {
         const checked = range.querySelector('input[type="radio"]:checked');
+        if (checked instanceof HTMLInputElement && checked.hasAttribute('data-mh-range-last')) {
+            return counted(range)?.name || '';
+        }
+        if (checked instanceof HTMLInputElement && checked.hasAttribute('data-mh-range-quarter')) {
+            return quarterOf(range)?.textContent?.trim() || '';
+        }
         if (checked instanceof HTMLInputElement && checked.value !== '') {
-            return checked.closest('label')?.textContent?.trim() || '';
+            return checked.getAttribute('data-name') || checked.closest('label')?.textContent?.trim() || '';
         }
         const year = range.getAttribute('data-year') || '';
+        const through = range.getAttribute('data-through') === 'yes';
         const [from, until] = Array.from(range.querySelectorAll('input[type="date"]')).map((field) => (field instanceof HTMLInputElement ? field.value : ''));
+        const lastDay = until ? dayOf(new Date(utcDay(until).getTime() - (through ? 0 : 86400000))) : '';
+        const quarter = from && lastDay ? quarterName(from, lastDay) : '';
+        if (quarter) {
+            return quarter;
+        }
         const first = from ? day(from, 0, year) : '';
-        const last = until ? day(until, range.getAttribute('data-through') === 'yes' ? 0 : -1, year) : '';
+        const last = until ? day(until, through ? 0 : -1, year) : '';
         if (first && last) {
             return first === last ? first : `${first} – ${last}`;
         }
@@ -71,8 +183,11 @@
     };
 
     /**
-     * Show and send a range's day fields only while Custom range is chosen, and its line of days only
-     * while a preset is. A range that offers no preset keeps its fields as they are.
+     * Make a range's fields send what its chosen mode means, and show what it covers: Last's radio sends
+     * the one preset its number and unit make; Quarter sets the day fields to its quarter's days and sends
+     * them; the day fields are shown only while Custom range is chosen and sent only while it or Quarter
+     * is; the line of days is shown while any other mode is. A range that offers no preset keeps its fields
+     * as they are.
      *
      * @param {Element} range The range's panel.
      */
@@ -81,21 +196,38 @@
         if (!(custom instanceof HTMLInputElement)) {
             return;
         }
+        const last = range.querySelector('input[data-mh-range-last]');
+        const count = counted(range);
+        if (last instanceof HTMLInputElement) {
+            last.value = count?.value || '';
+            last.setAttribute('data-days', count?.days || '');
+        }
         const checked = range.querySelector('input[type="radio"]:checked');
-        const preset = checked instanceof HTMLInputElement && checked.value !== '' ? checked : null;
+        const isQuarter = checked instanceof HTMLInputElement && checked.hasAttribute('data-mh-range-quarter');
+        const quarter = isQuarter ? quarterOf(range) : null;
+        const dates = Array.from(range.querySelectorAll('input[type="date"]'));
+        if (quarter) {
+            const [from, until] = dates;
+            if (from instanceof HTMLInputElement && until instanceof HTMLInputElement) {
+                from.value = quarter.getAttribute('data-from') || '';
+                until.value = quarter.getAttribute('data-until') || '';
+            }
+        }
+        const chosen = checked instanceof HTMLInputElement && checked !== custom ? checked : null;
         const fields = range.querySelector('[data-mh-range-fields]');
         if (fields instanceof HTMLElement) {
-            fields.hidden = preset !== null;
-            for (const field of fields.querySelectorAll('input')) {
+            fields.hidden = chosen !== null;
+            for (const field of dates) {
                 if (field instanceof HTMLInputElement) {
-                    field.disabled = preset !== null;
+                    field.disabled = chosen !== null && !isQuarter;
                 }
             }
         }
         const line = range.querySelector('[data-mh-range-days]');
         if (line instanceof HTMLElement) {
-            line.hidden = preset === null;
-            line.textContent = preset?.getAttribute('data-days') || '';
+            const days = quarter ? quarter.getAttribute('data-days') : chosen?.getAttribute('data-days');
+            line.hidden = chosen === null;
+            line.textContent = days || '';
         }
     };
 
@@ -201,7 +333,7 @@
      * @param {HTMLDetailsElement} pill The pill's <details> element.
      */
     const remove = (pill) => {
-        for (const field of pill.querySelectorAll('input')) {
+        for (const field of pill.querySelectorAll('input:not([data-mh-range-count])')) {
             if (field.type === 'radio') {
                 field.checked = field.value === '';
             } else {
@@ -304,7 +436,7 @@
     const heldNow = (form) => {
         const query = new URLSearchParams();
         for (const field of Array.from(form.elements)) {
-            if (!(field instanceof HTMLInputElement) || field.disabled || !field.name || blank(field)) {
+            if (!(field instanceof HTMLInputElement) || field.disabled || !field.name || blank(field) || field.hasAttribute('data-mh-range-helper')) {
                 continue;
             }
             if ((field.type === 'radio' || field.type === 'checkbox') && !field.checked) {
@@ -351,19 +483,45 @@
     prepare();
     document.addEventListener('mh:parts', prepare);
 
-    document.addEventListener('change', (event) => {
+    /**
+     * Follow a change of a field of the bar: a range shows what its mode now covers, Last's number or unit
+     * or Quarter's quarter chooses its mode, and the pill's words are rewritten.
+     *
+     * @param {Event} event The change, or the typing of Last's number.
+     */
+    const changed = (event) => {
         const field = event.target;
-        const range = field instanceof HTMLInputElement ? field.closest('[data-mh-list-bar] [data-mh-range]') : null;
+        const own = field instanceof HTMLInputElement || field instanceof HTMLSelectElement;
+        const range = own ? field.closest('[data-mh-list-bar] [data-mh-range]') : null;
+        if (range && (field.hasAttribute('data-mh-range-count') || field.hasAttribute('data-mh-range-unit'))) {
+            const last = range.querySelector('input[data-mh-range-last]');
+            if (last instanceof HTMLInputElement) {
+                last.checked = true;
+            }
+        }
+        if (range && field.hasAttribute('data-mh-range-quarters')) {
+            const quarter = range.querySelector('input[data-mh-range-quarter]');
+            if (quarter instanceof HTMLInputElement) {
+                quarter.checked = true;
+            }
+        }
         if (range) {
             syncRange(range);
         }
-        const pill = field instanceof HTMLInputElement ? field.closest('[data-mh-list-bar] [data-mh-pill]') : null;
+        const pill = own ? field.closest('[data-mh-list-bar] [data-mh-pill]') : null;
         if (!(pill instanceof HTMLDetailsElement)) {
             return;
         }
         rewrite(pill);
         if (field instanceof HTMLInputElement && field.type === 'radio' && !range) {
             pill.open = false;
+        }
+    };
+
+    document.addEventListener('change', changed);
+    document.addEventListener('input', (event) => {
+        if (event.target instanceof HTMLInputElement && event.target.hasAttribute('data-mh-range-count')) {
+            changed(event);
         }
     });
 
@@ -374,8 +532,11 @@
         }
         const own = barForm(form);
         if (form === own) {
+            for (const range of form.querySelectorAll('[data-mh-range]')) {
+                syncRange(range);
+            }
             for (const field of Array.from(form.elements)) {
-                if (field instanceof HTMLInputElement && blank(field)) {
+                if ((field instanceof HTMLInputElement && blank(field)) || ((field instanceof HTMLInputElement || field instanceof HTMLSelectElement) && field.hasAttribute('data-mh-range-helper'))) {
                     field.disabled = true;
                 }
             }

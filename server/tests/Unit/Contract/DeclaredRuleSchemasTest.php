@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace Tests\Unit\Contract;
 
 use App\Services\Contract\SchemaValidator;
+use App\Support\Contract\ContractFrame;
 use App\Support\Contract\DeclaresSchema;
 use App\Support\Contract\QueryBoolean;
 use App\Support\Documents\PlainDocumentText;
 use App\Support\Integrations\PlainSettingValue;
+use App\Support\Lists\DatePresetRule;
 use App\Support\People\AnyProfileFieldValue;
 use App\Support\Scheduling\JobParameterValue;
 use App\Support\Settings\AnyObject;
@@ -43,6 +45,7 @@ final class DeclaredRuleSchemasTest extends TestCase
             AnyValue::class => [new AnyValue, ['"text"', '3', 'false', '[1]', '{"a": 1}'], []],
             AnyProfileFieldValue::class => [new AnyProfileFieldValue, ['"text"', '""', '12', '3.5', 'false', '["Wood shop", "CNC"]', '[]', 'null'], []],
             AnyObject::class => [new AnyObject, ['{"a": 1}', '{"a": {"b": [1]}}'], ['[1]', '"text"', '3']],
+            DatePresetRule::class => [new DatePresetRule, ['"today"', '"last14Days"', '"last999Years"', '"quarterToDate"', '"lastQuarter"'], ['"last0Days"', '"last1000Days"', '"last07Days"', '"last7days"', '"thisDay"', '7']],
             PlainDocumentText::class => [PlainDocumentText::title(), ['"Workshop rules"', '"Rules \\u200f(1)\\u200e"', '""'],
                 ['"Title\\n"', '"Tab\\there"', '"Pay \\u202efdp.exe"', '"Line \\u2028 split"', '"Next \\u0085 line"', '"Bell \\u0007"']],
         ];
@@ -57,7 +60,7 @@ final class DeclaredRuleSchemasTest extends TestCase
                 $this->assertSame($verdict, Validator::make(['value' => $value], ['value' => [$rule]])->passes(), "{$class}, {$json}: the rule");
                 /** @var \stdClass|array<mixed>|scalar|null $sent */
                 $sent = json_decode((string) $json, false, 512, JSON_THROW_ON_ERROR);
-                $problems = $validator->problems($sent, $rule->contractSchema(), []);
+                $problems = $validator->problems($sent, $rule->contractSchema(), ContractFrame::SCHEMAS);
                 $this->assertSame($verdict, $problems === [], "{$class}, {$json}: the schema (".implode('; ', $problems).')');
             }
         }

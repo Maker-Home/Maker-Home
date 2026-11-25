@@ -60,15 +60,20 @@ trait EventListFields
 
     /**
      * The checks the rules cannot state: the span's ({@see SpanOfDays}), and a preset is not sent beside a
-     * day. A caller who reads every event is not held to the span's most days: the page's own limit and its
-     * cursor bound what one call reads (ADM-1). The most days hold the calendar's other callers.
+     * day and covers no more days than the span may. A caller who reads every event is not held to the
+     * span's most days: the page's own limit and its cursor bound what one call reads (ADM-1). The most days
+     * hold the calendar's other callers.
      *
      * @param  EventAudiences  $audiences  Whether the caller reads every event, asked only of a longer span.
+     * @param  DayRanges  $ranges  Resolves a preset, to count its days.
      * @return array<string, \Closure(Validator): void> Each check by the field it can fail.
      */
-    public function after(EventAudiences $audiences): array
+    public function after(EventAudiences $audiences, DayRanges $ranges): array
     {
-        return [...$this->presetCheck(), ...$this->spanChecks(fn (): bool => $audiences->readsEveryEvent(Caller::of($this)))];
+        $unbounded = fn (): bool => $audiences->readsEveryEvent(Caller::of($this));
+
+        // A span sent may end MOST_DAYS after its first day, so it covers one day more, both ends counted.
+        return [...$this->presetCheck($ranges, self::MOST_DAYS + 1, $unbounded), ...$this->spanChecks($unbounded)];
     }
 
     /**

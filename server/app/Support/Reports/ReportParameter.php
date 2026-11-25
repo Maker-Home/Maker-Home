@@ -6,7 +6,6 @@ namespace App\Support\Reports;
 
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
-use App\Enums\Lists\DatePreset;
 use App\Support\Contract\DayRange;
 
 /**
@@ -20,8 +19,8 @@ use App\Support\Contract\DayRange;
  * for everyone instead, as its list does, and one that reads more than its class, as words found in an
  * email address or a person named by their id, names the permission that shows the rest beside it.
  *
- * A list's preset of days is a parameter whose choices are the presets and which names its list's range
- * ({@see DatePreset()}): a view or a schedule keeps the preset as asked, and a run is given the bounds it
+ * A list's preset of days is a parameter that names its list's range and lists no choices, its values
+ * being the presets of {@see \App\Support\Lists\DatePreset} ({@see datePreset()}): a view or a schedule keeps the preset as asked, and a run is given the bounds it
  * resolves to on the run's day, so a kept run holds the days it covered.
  */
 final readonly class ReportParameter
@@ -54,8 +53,8 @@ final readonly class ReportParameter
     }
 
     /**
-     * The preset of a list's range of days, named as the list names it, the presets as its choices, and
-     * filtering on what its bounds filter on.
+     * The preset of a list's range of days, named as the list names it, with no choices (the checks of a
+     * run's parameters take a value the presets take), and filtering on what its bounds filter on.
      *
      * @param  class-string  $list  The list operation's form request, which declares the range.
      * @param  ?VisibilityClass  $filters  The class its bounds filter on; null for none.
@@ -67,7 +66,7 @@ final readonly class ReportParameter
     {
         $range = DayRange::of($list) ?? throw new \LogicException("{$list} declares no range of days.");
 
-        return new self($range->preset, DayRange::DESCRIPTION, array_map(static fn (DatePreset $preset): string => $preset->value, DatePreset::cases()), filters: $filters, asks: $asks, range: $range);
+        return new self($range->preset, DayRange::DESCRIPTION, filters: $filters, asks: $asks, range: $range);
     }
 
     /**

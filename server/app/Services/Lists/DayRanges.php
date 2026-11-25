@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Services\Lists;
 
 use App\Contracts\Reports\ReportDefinition;
-use App\Enums\Lists\DatePreset;
 use App\Services\Memberships\MembershipDays;
 use App\Support\Contract\DayRange;
+use App\Support\Lists\DatePreset;
 
 /**
  * A list's range of days asked for by a preset, turned into the list's own bounds (docs/design.md ADM-1,
@@ -23,7 +23,7 @@ final readonly class DayRanges
     public const string BOTH = 'Send a preset or the days, not both.';
 
     /** The words of a preset that is not one. */
-    public const string UNKNOWN = 'A preset is one of today, yesterday, last7Days, last30Days, thisMonth or lastMonth.';
+    public const string UNKNOWN = 'A preset is today, yesterday, a period such as thisMonth, lastQuarter or yearToDate, or a count such as last14Days or last6Months.';
 
     /** How a moment of a report's parameters is written: ISO 8601 with the organization's offset. */
     private const string MOMENT_FORMAT = 'Y-m-d\TH:i:sP';
@@ -75,7 +75,7 @@ final readonly class DayRanges
     {
         foreach ($definition->parameters() as $parameter) {
             $range = $parameter->range;
-            $preset = $range === null || ! isset($parameters[$parameter->name]) ? null : DatePreset::tryFrom($parameters[$parameter->name]);
+            $preset = $range === null || ! isset($parameters[$parameter->name]) ? null : DatePreset::tryParse($parameters[$parameter->name]);
             if ($range === null || $preset === null) {
                 continue;
             }

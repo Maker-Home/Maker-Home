@@ -76,7 +76,7 @@ final readonly class LogList
         return $this->api->listLogEntries(
             from: $query->moment('from', $zone),
             to: $query->moment('to', $zone),
-            datePreset: $query->preset('datePreset'),
+            datePreset: $query->preset('datePreset')?->value,
             requestId: $query->get('requestId'),
             personId: $query->get('personId'),
             id: $query->get('id'),

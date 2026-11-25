@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\BillingSwitch;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\DatePreset;
 use App\ApiClient\Refusal;
 use App\ApiClient\ShadowChargeDifference;
 use App\ApiClient\ShadowChargeList as ShadowCharges;
+use App\Support\Admin\Lists\DatePreset;
 use App\Support\Admin\Lists\ListDeclaration;
 use App\Support\Admin\Lists\ListFilter;
 use App\Support\Admin\Lists\ListQuery;
@@ -66,7 +66,7 @@ final readonly class ShadowChargeList
         return $this->api->listShadowCharges(
             from: $query->get('from'),
             until: $query->get('until'),
-            datePreset: $query->preset('datePreset') ?? ($unset ? DatePreset::ThisMonth : null),
+            datePreset: ($query->preset('datePreset') ?? ($unset ? DatePreset::of('thisMonth') : null))?->value,
             differences: $query->get('differences'),
             cursor: $query->get(ListDeclaration::CURSOR),
         );

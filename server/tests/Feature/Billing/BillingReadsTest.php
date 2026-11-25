@@ -14,6 +14,7 @@ use App\Enums\Integrations\PluginState;
 use App\Enums\Integrations\SubscriptionReportType;
 use App\Enums\Memberships\MembershipBiller;
 use App\Enums\People\SavedMethodFilter;
+use App\Http\Requests\Billing\ListUpcomingRenewalsRequest;
 use App\Jobs\Billing\SendBillingNotice;
 use App\Models\Integrations\PluginRecord;
 use App\Models\Memberships\Membership;
@@ -111,6 +112,8 @@ final class BillingReadsTest extends BillingTestCase
         $this->assertCount(1, $this->renewalsOf((array) $preset['items'], $renewing->public_id));
         $this->assertSame($read('/api/v1/billingRuns?from='.$days->day(-6).'&until='.$days->day()), $read('/api/v1/billingRuns?datePreset=last7Days'));
         $this->callOperation('GET', '/api/v1/billingRuns', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['from', 'until']]]);
+        $this->callOperation('GET', '/api/v1/upcomingRenewals?datePreset=thisYear', headers: $as)
+            ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonPath('error.fields.datePreset', 'Choose a range of '.ListUpcomingRenewalsRequest::MOST_DAYS.' days or fewer.');
     }
 
     public function test_people_are_filtered_by_their_saved_method_only_with_the_permission_to_view_it(): void

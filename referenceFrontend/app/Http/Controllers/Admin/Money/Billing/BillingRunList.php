@@ -6,9 +6,9 @@ namespace App\Http\Controllers\Admin\Money\Billing;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\BillingRunEntryList;
-use App\ApiClient\DatePreset;
 use App\ApiClient\Refusal;
 use App\Services\Admin\Money\OrganizationDays;
+use App\Support\Admin\Lists\DatePreset;
 use App\Support\Admin\Lists\ListDeclaration;
 use App\Support\Admin\Lists\ListFilter;
 use App\Support\Admin\Lists\ListQuery;
@@ -53,7 +53,7 @@ final readonly class BillingRunList
     }
 
     /**
-     * The preset the API is asked for: the address's, or {@see DatePreset::ThisMonth} where the address
+     * The preset the API is asked for: the address's, or This month where the address
      * sets neither a preset nor a day, so the list opens on this month.
      *
      * @param  ListQuery  $query  The list's query.
@@ -64,7 +64,7 @@ final readonly class BillingRunList
         $preset = $query->preset('datePreset');
         $unset = $query->get('from') === null && $query->get('until') === null;
 
-        return $preset ?? ($unset ? DatePreset::ThisMonth : null);
+        return $preset ?? ($unset ? DatePreset::of('thisMonth') : null);
     }
 
     /**
@@ -95,7 +95,7 @@ final readonly class BillingRunList
     {
         $preset = $this->preset($query);
         if ($preset !== null) {
-            return $this->api->listBillingRuns(datePreset: $preset, cursor: $query->get(ListDeclaration::CURSOR));
+            return $this->api->listBillingRuns(datePreset: $preset->value, cursor: $query->get(ListDeclaration::CURSOR));
         }
         [$from, $until] = $this->days($query);
 

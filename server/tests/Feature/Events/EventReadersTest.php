@@ -14,6 +14,7 @@ use App\Enums\Events\EventPlaceType;
 use App\Enums\Events\EventRegistration;
 use App\Enums\SignIn\SinglePurposeLinkSubject;
 use App\Enums\SignIn\SinglePurposeLinkType;
+use App\Http\Requests\Calendar\ListEventsRequest;
 use App\Models\Certifications\Certification;
 use App\Models\Certifications\CertificationHolding;
 use App\Models\Events\Event;
@@ -196,7 +197,7 @@ final class EventReadersTest extends EventsTestCase
         $this->callOperation('GET', '/api/v1/events?datePreset=thisMonth&from='.$today->format('Y-m-d'), headers: $holder)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['datePreset']]]);
     }
 
-    public function test_a_caller_who_reads_every_event_lists_a_span_of_a_year_and_any_other_caller_is_held_to_92_days(): void
+    public function test_a_caller_who_reads_every_event_lists_a_span_or_a_preset_of_a_year_and_any_other_caller_is_held_to_92_days(): void
     {
         $category = $this->ground->category();
         $late = $this->events->event('Late in the year', [$category], EventFixture::area($this->ground->area()), $this->at(300), ['registration' => EventRegistration::None]);
@@ -211,6 +212,9 @@ final class EventReadersTest extends EventsTestCase
             $this->callOperation('GET', '/api/v1/events?'.$span, headers: $caller)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['until']]]);
         }
         $this->callOperation('GET', '/api/v1/events?from='.$this->at(2)->format('Y-m-d').'&until='.$this->at(1)->format('Y-m-d'), headers: $holder)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['until']]]);
+        $this->callOperation('GET', '/api/v1/events?datePreset=thisYear', headers: $holder)->assertStatus(200);
+        $this->callOperation('GET', '/api/v1/events?datePreset=thisYear', headers: $member)
+            ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonPath('error.fields.datePreset', 'Choose a range of '.(ListEventsRequest::MOST_DAYS + 1).' days or fewer.');
     }
 
     public function test_a_filter_by_area_leaves_an_event_answered_short_out_and_keeps_it_for_who_reads_it_whole(): void

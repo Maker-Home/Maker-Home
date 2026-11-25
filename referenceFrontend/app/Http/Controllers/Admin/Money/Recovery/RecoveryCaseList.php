@@ -114,7 +114,7 @@ final readonly class RecoveryCaseList
             type: $query->get('type'),
             from: $query->get('from'),
             until: $query->get('until'),
-            datePreset: $query->preset('datePreset'),
+            datePreset: $query->preset('datePreset')?->value,
             contacted: $query->bool('contacted'),
             held: $query->bool('held'),
             cursor: $query->get(ListDeclaration::CURSOR),

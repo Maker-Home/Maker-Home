@@ -6,9 +6,9 @@ namespace App\Http\Controllers\Admin\Money\Billing;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\BillingUpcomingRenewalList;
-use App\ApiClient\DatePreset;
 use App\ApiClient\Refusal;
 use App\Services\Admin\Money\OrganizationDays;
+use App\Support\Admin\Lists\DatePreset;
 use App\Support\Admin\Lists\ListDeclaration;
 use App\Support\Admin\Lists\ListFilter;
 use App\Support\Admin\Lists\ListQuery;
@@ -54,7 +54,7 @@ final readonly class UpcomingRenewalList
     }
 
     /**
-     * The preset the API is asked for: the address's, or {@see DatePreset::ThisMonth} where the address
+     * The preset the API is asked for: the address's, or This month where the address
      * sets neither a preset nor a day, so the list opens on this month.
      *
      * @param  ListQuery  $query  The list's query.
@@ -65,7 +65,7 @@ final readonly class UpcomingRenewalList
         $preset = $query->preset('datePreset');
         $unset = $query->get('from') === null && $query->get('until') === null;
 
-        return $preset ?? ($unset ? DatePreset::ThisMonth : null);
+        return $preset ?? ($unset ? DatePreset::of('thisMonth') : null);
     }
 
     /**
@@ -96,7 +96,7 @@ final readonly class UpcomingRenewalList
     {
         $preset = $this->preset($query);
         if ($preset !== null) {
-            return $this->api->listUpcomingRenewals(datePreset: $preset);
+            return $this->api->listUpcomingRenewals(datePreset: $preset->value);
         }
         [$from, $until] = $this->days($query);
 
