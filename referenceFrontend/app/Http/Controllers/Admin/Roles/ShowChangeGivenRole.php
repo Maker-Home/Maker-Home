@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Roles;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\GivenRole;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\ApiClient\UnexpectedAnswer;
 use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\CurrentPerson;
+use App\Services\Admin\OrganizationTime;
 use App\Services\Admin\RoleLimitChoices;
 use App\Support\Admin\RecordTags;
 use App\Support\Admin\Roles\UnreadableAnswer;
@@ -24,7 +26,9 @@ use Illuminate\Http\Response;
  * person's roles open it in a modal over themselves, and it is a page of its own with script off. The
  * holding is drawn from the person's own record (`readPerson`'s `roles`), with its version tag; a holding
  * the record does not hold is not found. Limited to offers what giving a role offers ({@see RoleLimitChoices}),
- * the holding's limit chosen.
+ * the holding's limit chosen. Who is calling is read first, alone; then the organization the frame draws,
+ * the person and the three groups of Limited to are read together ({@see ApiPool}), and a later page of the
+ * areas after.
  */
 final readonly class ShowChangeGivenRole
 {
@@ -32,13 +36,17 @@ final readonly class ShowChangeGivenRole
     private const string TITLE = 'Change a role';
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
+     * @param  CurrentPerson  $caller  Who is calling, read first.
+     * @param  OrganizationTime  $organization  The organization the frame draws, read with the rest.
      * @param  AdminAnswers  $answers  The page when the API refuses, or the holding is not found.
      * @param  RoleLimitChoices  $limits  The records a holding may be limited to.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
+        private CurrentPerson $caller,
+        private OrganizationTime $organization,
         private AdminAnswers $answers,
         private RoleLimitChoices $limits,
         private Factory $views,
@@ -53,8 +61,13 @@ final readonly class ShowChangeGivenRole
      */
     public function __invoke(Request $request, string $personId, string $givenRoleId): Response
     {
+        $this->caller->token();
+        $this->organization->ask();
+        $personAsked = $this->pool->readPerson($personId);
+        $this->limits->ask();
+        $this->pool->send();
         try {
-            $person = $this->api->readPerson($personId);
+            $person = $personAsked->answer();
         } catch (UnexpectedAnswer $failure) {
             $person = UnreadableAnswer::of($failure);
         }

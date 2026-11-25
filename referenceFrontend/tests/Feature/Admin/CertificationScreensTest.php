@@ -346,6 +346,24 @@ final class CertificationScreensTest extends AdminScreenTestCase
         $this->assertSame(str_repeat('c', 32), $sent[1]['headers']['Idempotency-Key'] ?? null, 'The sending after the reauthentication carries the same key.');
     }
 
+    public function test_a_granter_who_may_not_see_the_person_is_drawn_the_form_for_this_person_and_one_not_found_is_refused(): void
+    {
+        $this->signInHolding(['certifications.certification.view', 'certifications.certificationHolding.create']);
+        $personId = A::id('ada');
+        $this->api->answer('GET', '/api/v1/people/'.$personId, 403, A::refusal('permissionMissing', 'You do not have permission to see this person.'));
+        $this->api->answer('GET', '/api/v1/certifications', 200, A::list([self::certification('laser', 'Laser cutter', ['validityDays' => 365])]));
+
+        $form = $this->get('/admin/people/'.$personId.'/certifications/new')->assertOk();
+
+        $form->assertSeeInOrder(['Grant certification', 'For this person.', 'Laser cutter (365 days)', 'Grant it']);
+        $form->assertSee('action="http://localhost/admin/people/'.$personId.'/certifications"', false);
+        $form->assertDontSee('You do not have permission to see this person.');
+
+        $missing = A::id('nobody');
+        $this->api->answer('GET', '/api/v1/people/'.$missing, 404, A::refusal('notFound', 'There is no such person.'));
+        $this->get('/admin/people/'.$missing.'/certifications/new')->assertSee('There is no such person.')->assertDontSee('For this person.');
+    }
+
     public function test_a_grant_opened_from_the_certifications_page_goes_back_there(): void
     {
         $this->signInHolding(['members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view', 'certifications.certification.view', 'certifications.certificationHolding.create']);

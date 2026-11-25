@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Services\Admin;
 
 use App\ApiClient\AccessArea;
+use App\ApiClient\AccessAreaList;
 use App\ApiClient\AgeLine;
 use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\AreaRetirementPreview;
 use App\ApiClient\ChangeAreaRequest;
 use App\ApiClient\ChangeToolRequest;
@@ -16,6 +18,7 @@ use App\ApiClient\HardwareLocationType;
 use App\ApiClient\HardwareState;
 use App\ApiClient\HoldingLimitType;
 use App\ApiClient\Omitted;
+use App\ApiClient\PendingCall;
 use App\ApiClient\PostalAddressInput;
 use App\ApiClient\Refusal;
 use App\ApiClient\SetAreaAgeLinesRequest;
@@ -25,6 +28,7 @@ use App\ApiClient\SetToolAgeLinesRequestAgeLines;
 use App\ApiClient\TakeAreaOutOfServiceRequest;
 use App\ApiClient\TakeToolOutOfServiceRequest;
 use App\ApiClient\Tool;
+use App\ApiClient\ToolList;
 use App\ApiClient\ToolSessionMode;
 use App\Support\Admin\AreaStewards;
 use App\Support\Admin\PlaceShown;
@@ -57,20 +61,45 @@ final readonly class Places
      */
     public function all(HardwareLocationType $type): array|Refusal
     {
+        return $this->allFrom($type, $type === HardwareLocationType::Tool ? $this->api->listTools(limit: self::PAGE_SIZE) : $this->api->listAreas(limit: self::PAGE_SIZE));
+    }
+
+    /**
+     * The first page of the areas the person may see, added to the request's pool, as {@see all()} reads
+     * it; {@see allFrom()} reads on from its answer.
+     *
+     * @param  ApiPool  $pool  The request's reads sent together.
+     * @return PendingCall<AccessAreaList>
+     */
+    public static function askAreas(ApiPool $pool): PendingCall
+    {
+        return $pool->listAreas(limit: self::PAGE_SIZE);
+    }
+
+    /**
+     * Every tool or area the person may see, up to {@see MOST_PAGES} pages, read on from a first page
+     * already answered.
+     *
+     * @param  HardwareLocationType  $type  Tools or areas.
+     * @param  ToolList|AccessAreaList|Refusal  $page  The first page, of the largest size, as the API answered it.
+     * @return list<PlaceShown>|Refusal
+     */
+    public function allFrom(HardwareLocationType $type, ToolList|AccessAreaList|Refusal $page): array|Refusal
+    {
         $all = [];
-        $cursor = null;
         $pages = 0;
-        do {
-            $page = $type === HardwareLocationType::Tool ? $this->api->listTools(cursor: $cursor, limit: self::PAGE_SIZE) : $this->api->listAreas(cursor: $cursor, limit: self::PAGE_SIZE);
+        while (true) {
             if ($page instanceof Refusal) {
                 return $page;
             }
             array_push($all, ...array_map(self::shown(...), $page->items));
             $cursor = $page->nextCursor;
             $pages++;
-        } while ($cursor !== null && $pages < self::MOST_PAGES);
-
-        return $all;
+            if ($cursor === null || $pages >= self::MOST_PAGES) {
+                return $all;
+            }
+            $page = $type === HardwareLocationType::Tool ? $this->api->listTools(cursor: $cursor, limit: self::PAGE_SIZE) : $this->api->listAreas(cursor: $cursor, limit: self::PAGE_SIZE);
+        }
     }
 
     /**

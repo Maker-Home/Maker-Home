@@ -1,6 +1,8 @@
 {{--
     Granting a person a certification by hand (App\Http\Controllers\Admin\Certifications\
-    ShowGrantCertification, CERT-4): $person is the person it is for, and $certifications those the API gave
+    ShowGrantCertification, CERT-4): $personId is the person it is for, and $personName their name, or null
+    where the admin may grant but may not see the person, who is then named "this person" and nothing else
+    of them is drawn; $certifications are those the API gave
     that may be granted by hand and are not deleted, with $certificationsRefusal where it refused. The
     certification is a choice, $chosen to start with where the form was opened from a certification's page,
     which it then goes back to and Cancel leads to, and otherwise the person's Access tab; then the note of what the one-to-one check covered, which is plain text
@@ -28,6 +30,7 @@
     $typed = $faults->form === $form;
     $picked = (string) ($typed ? old('certificationId', $chosen ?? '') : ($chosen ?? ''));
     $fromCertification = $chosen !== null;
+    $named = $personName ?? 'this person';
     $anyway = $anywayFor !== null;
     $offered = $anyway && ! $overrideRefused;
     $anywayName = $missing[0]->certification->name ?? collect($certifications)->firstWhere('id', $anywayFor)?->name ?? 'the certification chosen';
@@ -38,11 +41,11 @@
         <script src="/assets/formFits.js?v={{ (int) filemtime(public_path('assets/formFits.js')) }}" defer></script>
     </x-slot:scripts>
     <x-modal-page :title="ShowGrantCertification::TITLE" id="grantCertification" testid="grantCertificationForm" :save="$anyway ? 'Grant anyway' : 'Grant it'"
-                  :back="$fromCertification ? route('admin.certifications.show', ['certificationId' => $chosen]) : route('admin.people.access', ['personId' => $person->id])"
-                  :action="route('admin.people.certifications.store', ['personId' => $person->id])"
+                  :back="$fromCertification ? route('admin.certifications.show', ['certificationId' => $chosen]) : route('admin.people.access', ['personId' => $personId])"
+                  :action="route('admin.people.certifications.store', ['personId' => $personId])"
                   :refusal="$refusalReplaced ? null : $faults->refusalFor($form)" :save-disabled="$overrideRefused ? ShowGrantCertification::NO_OVERRIDE : null"
                   :save-shown-when="$anyway ? 'certificationId:'.$anywayFor : null">
-        <x-slot:line>For {{ $person->displayName }}. Grant it after a one-to-one check. A holder who is due for renewal is renewed.</x-slot:line>
+        <x-slot:line>For {{ $named }}. Grant it after a one-to-one check. A holder who is due for renewal is renewed.</x-slot:line>
         @if ($anyway)
             <x-slot:actions>
                 <button type="submit" class="btn btn-primary" hidden data-mh-shown-when="certificationId:{{ $others }}" data-testid="grantPlain">Grant it</button>
@@ -55,7 +58,7 @@
             <div @class(['mh-modal__refusal' => $refusalReplaced]) @if ($refusalReplaced) data-mh-modal-refusal tabindex="-1" @endif data-mh-shown-when="certificationId:{{ $anywayFor }}">
                 <div class="alert alert-warning" role="alert" data-testid="unmetRequirements">
                     @if ($missing !== null)
-                        <h2 class="alert-title h4">{{ $person->displayName }} doesn't have everything {{ $anywayName }} requires.</h2>
+                        <h2 class="alert-title h4">{{ ucfirst($named) }} doesn't have everything {{ $anywayName }} requires.</h2>
                         <ul>
                             @foreach ($missing as $requirement)
                                 <li data-testid="unmetRequirement">{{ ucfirst(RequirementWords::missing($requirement->type, $requirement->document?->title, $requirement->accepts)) }} <span class="text-secondary">({{ RequirementWords::from($requirement->from) }})</span></li>
@@ -65,7 +68,7 @@
                     @if ($offered)
                         <p>Grant anyway grants it without them, and the grant records what was missing.</p>
                     @endif
-                    <p class="mb-0" data-testid="anywayFor">This warning is about {{ $anywayName }} alone. Another certification is granted only where {{ $person->displayName }} has what it requires.</p>
+                    <p class="mb-0" data-testid="anywayFor">This warning is about {{ $anywayName }} alone. Another certification is granted only where {{ $named }} has what it requires.</p>
                 </div>
             </div>
             @if ($offered)

@@ -7,7 +7,7 @@
     off as with it (assets/listBar.js only rewrites a pill's words, shows an added filter and stages Remove
     filter); then Clear all. A refusal of a saved view's Save view, Share, Unshare or Delete is
     shown above the bar. The list is a table that
-    stacks on a phone, paged by the API's cursor. Each row leads with the display name. A column beside it is drawn only where the API answered its field for
+    stacks on a phone, and on a wider screen scrolls sideways inside its card where its columns are wider than it, paged by the API's cursor. Each row leads with the display name. A column beside it is drawn only where the API answered its field for
     someone on the page, so nothing is shown that the person may not see: the legal name, the plan and the paid-through
     day of the membership each member stands by, then the standing, each empty for a person no membership
     covers. Each row's link carries the list's address ($bar->from), so the person's page steps through
@@ -62,7 +62,7 @@
             </div>
         @else
             <div class="card">
-                <x-table label="People" :headings="['Display name', ...array_values($columns)]" data-testid="people">
+                <x-table label="People" :headings="['Display name', ...array_values($columns)]" wide data-testid="people">
                     @foreach ($items as $listed)
                         <tr>
                             <td>

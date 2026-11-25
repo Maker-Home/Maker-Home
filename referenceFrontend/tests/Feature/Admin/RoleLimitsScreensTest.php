@@ -117,6 +117,29 @@ final class RoleLimitsScreensTest extends AdminScreenTestCase
         $this->assertSame('200', $this->api->callsTo('GET', '/api/v1/mailingLists')[0]['query']['limit']);
     }
 
+    public function test_give_a_role_sends_its_reads_together_after_who_is_calling(): void
+    {
+        $this->signInHolding(self::MAY_CHANGE);
+        $personId = A::id('sam');
+        $this->giveFormReads($personId);
+
+        $this->get('/admin/roles/people/'.$personId.'/give')->assertOk();
+
+        $this->assertSame([['readOrganization', 'listRoles', 'readPerson', 'listAreas', 'listCourses', 'listMailingLists']], $this->api->sentTogether);
+    }
+
+    public function test_change_sends_its_reads_together_after_who_is_calling(): void
+    {
+        $this->signInHolding(self::MAY_CHANGE);
+        $personId = A::id('sam');
+        $this->personHolds($personId, [self::holding('holding', null)]);
+        $this->limitReads();
+
+        $this->get('/admin/roles/people/'.$personId.'/'.A::id('holding').'/change')->assertOk();
+
+        $this->assertSame([['readOrganization', 'readPerson', 'listAreas', 'listCourses', 'listMailingLists']], $this->api->sentTogether);
+    }
+
     public function test_a_group_whose_read_is_refused_holds_one_disabled_option_that_says_so(): void
     {
         $this->signInHolding(self::MAY_CHANGE);
@@ -448,12 +471,12 @@ final class RoleLimitsScreensTest extends AdminScreenTestCase
         $this->signInHolding(self::MAY_CHANGE);
         $personId = A::id('sam');
         $this->personHolds($personId, [self::holding('holding', null)]);
+        $this->limitReads();
 
         $page = $this->get('/admin/roles/people/'.$personId.'/'.A::id('other').'/change');
 
         self::assertAdminPage($page, 404);
-        $page->assertSee('There is no such role among their roles.')->assertDontSee('data-mh-modal-body', false);
-        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/courses'), 'Nothing is offered for a holding not found.');
+        $page->assertSee('There is no such role among their roles.')->assertDontSee('data-mh-modal-body', false)->assertDontSee('Bookbinding basics');
     }
 
     public function test_a_change_the_server_refuses_for_want_of_the_permission_is_drawn_in_its_words(): void

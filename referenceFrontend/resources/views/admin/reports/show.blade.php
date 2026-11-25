@@ -12,8 +12,8 @@
     Delete view, Export and Run each lead to another address, so each is marked a page (data-mh-page).
 
     Then the form, filled from $choices (the run shown, the view open, or nothing; what was typed after a
-    refusal): On for a report of one day, From and To for a report of a period, and neither for a report
-    of the state when it is run ($readsNow); each of its own
+    refusal): On for a report of one day, From and To for a report of a period, and for a report of the
+    state when it is run ($readsNow) a hint line in their place that says it takes no day; each of its own
     parameters, a choice where it lists choices; Group by, over its columns that are not added up; Compare
     with the previous period where it compares periods; and Run. Beside it, Definitions: how each thing it
     shows is counted.
@@ -121,6 +121,8 @@
                             @include('admin.shared.field', ['field' => 'to', 'name' => 'to', 'label' => 'To', 'type' => 'date', 'required' => true, 'value' => $choices->to])
                         </div>
                     </div>
+                @else
+                    <p class="form-hint mb-3" data-testid="reportReadsNow">Shows things as they stand when it is run. It takes no day.</p>
                 @endif
                 @foreach ($report->parameters as $parameter)
                     @php

@@ -4,7 +4,8 @@
     listPersonCertificationHoldings, by the certification's name, a refusal where it was refused, or null
     where the admin may not see holdings, which draws nothing. Each holding is the kit's card
     (<x-certification>): its state, its last day, how its last grant was made and when, and what it was
-    granted without where it was granted by hand past requirements the person did not meet, its refresher
+    granted without where it was granted by hand past requirements the person did not meet, the grant's
+    note where it has one, its refresher
     course with that course's next class where it is not current, and for one revoked when and the reason,
     as plain text. Revoke is drawn on each one not revoked, and Grant in the head; each opens its form in a
     modal, and is drawn disabled, with the kit's sentence, where $mayRevoke or $mayGrant says the admin
@@ -37,6 +38,7 @@
                                      :revoked-at="$holding->revocation?->revokedAt" :reason="$holding->revocation?->reason"
                                      :grant-method="CertificationWords::method($holding->lastGrant)" :granted-on="CertificationWords::grantedOn($holding->lastGrant, $zone)"
                                      :granted-without="RequirementWords::grantedWithout($holding->lastGrant->unmetRequirements)"
+                                     :note="$holding->lastGrant->note"
                                      :course="$holding->refresher?->course->name" :next-class="$holding->refresher?->nextClass?->startsAt"
                                      :testid="'personCertification'.$loop->index">
                         @if (CertificationWords::revocable($holding))

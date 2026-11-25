@@ -195,6 +195,48 @@ final class ControlsFollowOperationsTest extends TestCase
         $this->assertSame([], $found, 'Only a relationship to the record may make these calls: name it (`mayCallOnOwn`, `mayCallAs`, `:relationships`) or draw the server\'s own answer of the record (`yours`).');
     }
 
+    public function test_each_relationship_a_control_names_is_one_its_operation_is_built_in_for(): void
+    {
+        $found = [];
+        foreach ($this->files(['resources/views']) as $path => $text) {
+            $text = (string) preg_replace('/\{\{--.*?--\}\}/s', '', $text);
+            foreach (self::permittedActions($text) as [$attributes]) {
+                if (preg_match('/:relationships="([^"]*)"/', $attributes, $claimed) !== 1 || preg_match('/(?<!:)\boperation="([\w|]+)"/', $attributes, $listed) !== 1) {
+                    continue;
+                }
+                $place = substr($path, strlen('resources/views/')).'#'.(preg_match('/testid="([^"]+)"/', $attributes, $id) === 1 ? $id[1] : '?');
+                // The control works where any one of its operations may be called, so what it names is
+                // checked against what any of them is built in for.
+                $operations = array_values(array_filter(explode('|', $listed[1]), OperationPermission::exists(...)));
+                $builtIn = [];
+                foreach ($operations as $operation) {
+                    foreach ([...OperationPermission::builtInFor($operation), ...OperationPermission::builtInForEach($operation)] as $holder) {
+                        if ($holder instanceof Relationship) {
+                            $builtIn[] = $holder;
+                        }
+                    }
+                }
+                if ($operations === []) {
+                    continue;
+                }
+                if ($builtIn === []) {
+                    $found[] = $place.': '.$listed[1].' is built in for no relationship';
+
+                    continue;
+                }
+                preg_match_all('/Relationship::(\w+)/', $claimed[1], $cases);
+                foreach (array_unique($cases[1]) as $case) {
+                    $relationship = constant(Relationship::class.'::'.$case);
+                    if (! in_array($relationship, $builtIn, true)) {
+                        $found[] = $place.': '.$listed[1].' is not built in for '.$relationship->value;
+                    }
+                }
+            }
+        }
+
+        $this->assertSame([], $found, 'A control names only the relationships its operation is built in for, as the contract declares them: a relationship it is not built in for never enables it.');
+    }
+
     public function test_every_permitted_action_names_the_operation_its_control_calls(): void
     {
         $found = [];

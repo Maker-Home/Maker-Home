@@ -289,6 +289,17 @@ final class ReportsScreensTest extends AdminScreenTestCase
         $page->assertSee('This report gives no definitions.')->assertSee('data-testid="saveView"', false);
     }
 
+    public function test_a_report_of_the_present_says_in_place_of_the_days_that_it_takes_none(): void
+    {
+        $this->signInHolding([...self::RUN]);
+        $this->api->answer('GET', '/api/v1/reports/incomeByType', 200, self::incomeReport(['period' => 'now', 'comparesPeriods' => false]));
+
+        $page = $this->get('/admin/reports/incomeByType')->assertOk();
+
+        $page->assertDontSee('name="on"', false)->assertDontSee('name="from"', false)->assertDontSee('name="to"', false);
+        $page->assertSee('data-testid="reportReadsNow">Shows things as they stand when it is run. It takes no day.</p>', false);
+    }
+
     public function test_running_sends_only_what_was_given_and_goes_to_the_runs_page(): void
     {
         $this->signInHolding([...self::RUN]);

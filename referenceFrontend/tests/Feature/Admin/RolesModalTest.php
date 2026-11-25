@@ -201,6 +201,7 @@ final class RolesModalTest extends AdminScreenTestCase
         $nobody = A::id('nobody');
         $this->api->answer('GET', '/api/v1/roles', 200, A::list([A::role('front', 'Employee')]));
         $this->api->answer('GET', '/api/v1/people/'.$nobody, 404, A::refusal('notFound', 'There is no such person.'));
+        $this->api->answer('GET', '/api/v1/areas', 200, A::list([]));
 
         $missing = $this->get('/admin/roles/people/'.$nobody.'/give', self::FROM_MODAL);
         self::assertAdminPage($missing, 404);
@@ -208,7 +209,6 @@ final class RolesModalTest extends AdminScreenTestCase
 
         $hidden = A::id('hidden');
         $this->api->answer('GET', '/api/v1/people/'.$hidden, 403, A::refusal('permissionMissing', 'You may not read people.'));
-        $this->api->answer('GET', '/api/v1/areas', 200, A::list([]));
         $body = self::bodyOf($this->get('/admin/roles/people/'.$hidden.'/give')->assertOk());
         $this->assertStringNotContainsString('mh-modal__line', $body, 'No line names a person the caller may not read.');
         $this->assertStringNotContainsString('You may not read people.', $body);
@@ -219,6 +219,8 @@ final class RolesModalTest extends AdminScreenTestCase
         $this->signInHolding(self::MAY_CHANGE);
         $personId = A::id('sam');
         $this->api->answer('GET', '/api/v1/roles', 403, A::refusal('permissionMissing', 'You may not see the roles.'));
+        $this->api->answer('GET', '/api/v1/people/'.$personId, 200, A::person('sam', 'Sample Holder'));
+        $this->api->answer('GET', '/api/v1/areas', 200, A::list([]));
 
         $page = $this->get('/admin/roles/people/'.$personId.'/give');
 

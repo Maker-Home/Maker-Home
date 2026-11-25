@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Roles;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\CurrentPerson;
+use App\Services\Admin\OrganizationTime;
 use App\Services\Admin\RoleLimitChoices;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
@@ -21,6 +23,9 @@ use Illuminate\Http\Response;
  * for an id nobody has. Limited to offers Everything, or one of the areas the caller may see, drawn as
  * their tree (D126, D285), the courses or the mailing lists the API answers (PRM-5, {@see RoleLimitChoices});
  * a group whose read is refused says so. Which limit the role can take is the API's to say when it is given.
+ *
+ * Who is calling is read first, alone; then the organization the frame draws, the roles, the person and
+ * the three groups of Limited to are read together ({@see ApiPool}), and a later page of the areas after.
  */
 final readonly class ShowGiveRole
 {
@@ -28,13 +33,17 @@ final readonly class ShowGiveRole
     private const int ROLES_OFFERED = 200;
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
+     * @param  CurrentPerson  $caller  Who is calling, read first.
+     * @param  OrganizationTime  $organization  The organization the frame draws, read with the rest.
      * @param  AdminAnswers  $answers  The page when the API refuses the roles.
      * @param  RoleLimitChoices  $limits  The records a holding may be limited to.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
+        private CurrentPerson $caller,
+        private OrganizationTime $organization,
         private AdminAnswers $answers,
         private RoleLimitChoices $limits,
         private Factory $views,
@@ -47,11 +56,17 @@ final readonly class ShowGiveRole
      */
     public function __invoke(string $personId): Response
     {
-        $roles = $this->api->listRoles(null, self::ROLES_OFFERED);
+        $this->caller->token();
+        $this->organization->ask();
+        $rolesAsked = $this->pool->listRoles(null, self::ROLES_OFFERED);
+        $personAsked = $this->pool->readPerson($personId);
+        $this->limits->ask();
+        $this->pool->send();
+        $roles = $rolesAsked->answer();
         if ($roles instanceof Refusal) {
             return $this->answers->refusedPage($roles, 'listRoles', 'Give a role');
         }
-        $person = $this->api->readPerson($personId);
+        $person = $personAsked->answer();
         if ($person instanceof Refusal && $person->error->code === RefusalCode::NotFound->value) {
             return $this->answers->refusedPage($person, 'readPerson', 'Give a role');
         }

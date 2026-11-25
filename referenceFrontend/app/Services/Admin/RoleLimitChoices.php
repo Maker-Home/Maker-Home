@@ -4,12 +4,17 @@ declare(strict_types=1);
 
 namespace App\Services\Admin;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\AccessAreaList;
+use App\ApiClient\ApiPool;
+use App\ApiClient\CourseList;
 use App\ApiClient\GivenRole;
 use App\ApiClient\HardwareLocationType;
 use App\ApiClient\HoldingLimitType;
+use App\ApiClient\MailingListViewList;
+use App\ApiClient\PendingCall;
 use App\ApiClient\Refusal;
 use App\ApiClient\UnexpectedAnswer;
+use App\Contracts\PooledReader;
 use App\Support\Admin\AreaTree;
 use App\Support\Admin\PlaceShown;
 use App\Support\Admin\Roles\LimitChoices;
@@ -20,32 +25,64 @@ use App\Support\Admin\Roles\LimitChoices;
  * mailing lists `listMailingLists` answers, one page of the largest size each. Which of them the API
  * answers is the API's: a read that is refused, or whose answer cannot be read, is null, and the form says
  * so in its group. The forms read all three; a list of holdings reads only the types its holdings are
- * limited to, each once.
+ * limited to, each once. The reads are made together in the request's pool ({@see ApiPool}): a form asks
+ * for the three with its own other reads ({@see ask()}) and {@see all()} then reads their answers; a
+ * later page of the areas is read after, in turn.
  */
-final readonly class RoleLimitChoices
+final class RoleLimitChoices implements PooledReader
 {
     /** The most courses and mailing lists read: the largest page a list gives (SEC-48). */
     private const int READ = 200;
 
+    /** @var ?PendingCall<AccessAreaList> The first page of the areas, added to the pool; null until asked. */
+    private ?PendingCall $areasAsked = null;
+
+    /** @var ?PendingCall<CourseList> The courses, added to the pool; null until asked. */
+    private ?PendingCall $coursesAsked = null;
+
+    /** @var ?PendingCall<MailingListViewList> The mailing lists, added to the pool; null until asked. */
+    private ?PendingCall $listsAsked = null;
+
     /**
-     * @param  ApiClient  $api  The API.
-     * @param  Places  $places  The areas.
+     * @param  Places  $places  The areas, a later page of which is read in turn.
+     * @param  ApiPool  $pool  The request's reads sent together.
      */
     public function __construct(
-        private ApiClient $api,
-        private Places $places,
+        private readonly Places $places,
+        private readonly ApiPool $pool,
     ) {}
 
     /**
-     * Every choice a form offers.
+     * Add the reads of every choice a form offers to the request's pool, once: the first page of the
+     * areas, the courses and the mailing lists.
      */
-    public function all(): LimitChoices
+    #[\Override]
+    public function ask(): void
     {
-        return new LimitChoices($this->areas(), $this->courses(), $this->lists());
+        if ($this->areasAsked !== null) {
+            return;
+        }
+        $this->areasAsked = Places::askAreas($this->pool);
+        $this->coursesAsked = $this->pool->listCourses(limit: self::READ);
+        $this->listsAsked = $this->pool->listMailingLists(limit: self::READ);
     }
 
     /**
-     * The records the holdings are limited to, read only for the types they name.
+     * Every choice a form offers, from the reads {@see ask()} added, which it adds first where it was not
+     * called.
+     */
+    public function all(): LimitChoices
+    {
+        $this->ask();
+        if ($this->areasAsked === null || $this->coursesAsked === null || $this->listsAsked === null) {
+            throw new \LogicException('The choices were not asked.');
+        }
+
+        return new LimitChoices($this->areas($this->areasAsked), self::named($this->coursesAsked), self::named($this->listsAsked));
+    }
+
+    /**
+     * The records the holdings are limited to, read only for the types they name, together.
      *
      * @param  list<GivenRole>  $holdings  The holdings a page draws.
      */
@@ -57,23 +94,28 @@ final readonly class RoleLimitChoices
                 $types[$holding->limit->type->value] = true;
             }
         }
+        $areas = isset($types[HoldingLimitType::Area->value]) ? Places::askAreas($this->pool) : null;
+        $courses = isset($types[HoldingLimitType::Course->value]) ? $this->pool->listCourses(limit: self::READ) : null;
+        $lists = isset($types[HoldingLimitType::MailingList->value]) ? $this->pool->listMailingLists(limit: self::READ) : null;
 
         return new LimitChoices(
-            isset($types[HoldingLimitType::Area->value]) ? $this->areas() : null,
-            isset($types[HoldingLimitType::Course->value]) ? $this->courses() : null,
-            isset($types[HoldingLimitType::MailingList->value]) ? $this->lists() : null,
+            $areas !== null ? $this->areas($areas) : null,
+            $courses !== null ? self::named($courses) : null,
+            $lists !== null ? self::named($lists) : null,
         );
     }
 
     /**
-     * The areas, each with how deep it is drawn; null where their read is refused.
+     * The areas, each with how deep it is drawn, read on from the first page asked; null where a read is
+     * refused or cannot be read.
      *
+     * @param  PendingCall<AccessAreaList>  $firstPage  The first page of the areas, asked.
      * @return ?list<array{area: PlaceShown, depth: int}>
      */
-    private function areas(): ?array
+    private function areas(PendingCall $firstPage): ?array
     {
         try {
-            $areas = $this->places->all(HardwareLocationType::Area);
+            $areas = $this->places->allFrom(HardwareLocationType::Area, $firstPage->answer());
         } catch (UnexpectedAnswer) {
             return null;
         }
@@ -82,46 +124,25 @@ final readonly class RoleLimitChoices
     }
 
     /**
-     * Each course's name by its id, in the order the API answers them; null where their read is refused.
+     * Each record's name by its id, in the order the API answers them, from a read asked; null where it is
+     * refused or cannot be read.
      *
+     * @param  PendingCall<CourseList>|PendingCall<MailingListViewList>  $asked  The read asked.
      * @return ?array<string, string>
      */
-    private function courses(): ?array
+    private static function named(PendingCall $asked): ?array
     {
         try {
-            $courses = $this->api->listCourses(limit: self::READ);
+            $answer = $asked->answer();
         } catch (UnexpectedAnswer) {
             return null;
         }
-        if ($courses instanceof Refusal) {
+        if ($answer instanceof Refusal) {
             return null;
         }
         $names = [];
-        foreach ($courses->items as $course) {
-            $names[$course->id] = $course->name;
-        }
-
-        return $names;
-    }
-
-    /**
-     * Each mailing list's name by its id, in the order the API answers them; null where their read is refused.
-     *
-     * @return ?array<string, string>
-     */
-    private function lists(): ?array
-    {
-        try {
-            $lists = $this->api->listMailingLists(limit: self::READ);
-        } catch (UnexpectedAnswer) {
-            return null;
-        }
-        if ($lists instanceof Refusal) {
-            return null;
-        }
-        $names = [];
-        foreach ($lists->items as $list) {
-            $names[$list->id] = $list->name;
+        foreach ($answer->items as $one) {
+            $names[$one->id] = $one->name;
         }
 
         return $names;

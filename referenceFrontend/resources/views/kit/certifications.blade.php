@@ -28,8 +28,8 @@
                 <x-certification name="Wood lathe" :state="\App\Enums\CertificationState::DueForRenewal" :valid-until="$days['soon']" :grant-method="\App\Enums\CertificationGrantMethod::ClassCompleted" :granted-on="$days['grantedLongAgo']" course="Wood lathe refresher" :next-class="$nextClass" :href="$details" testid="sampleCertificationDue" />
             </div>
             <div class="mh-kit-sample">
-                <h3 class="mh-kit-sample__title">Expired, no class scheduled</h3>
-                <x-certification name="Welding" :state="\App\Enums\CertificationState::Expired" :valid-until="$days['endedAgo']" :renewable-until="$days['renewBy']" :grant-method="\App\Enums\CertificationGrantMethod::Hand" :granted-on="$days['grantedLongAgo']" course="Welding refresher" testid="sampleCertificationExpired" />
+                <h3 class="mh-kit-sample__title">Expired, granted by hand with a note, no class scheduled</h3>
+                <x-certification name="Welding" :state="\App\Enums\CertificationState::Expired" :valid-until="$days['endedAgo']" :renewable-until="$days['renewBy']" :grant-method="\App\Enums\CertificationGrantMethod::Hand" :granted-on="$days['grantedLongAgo']" note="Signed off after a supervised weld test." course="Welding refresher" testid="sampleCertificationExpired" />
             </div>
             <div class="mh-kit-sample">
                 <h3 class="mh-kit-sample__title">Lapsed</h3>

@@ -7,7 +7,7 @@
     and the moment (`revokedAt`) with the reason under it (`reason`). Then how the last grant was made
     (`grantMethod`, App\Enums\CertificationGrantMethod) and its day (`grantedOn`), where the page gives
     them, and under it what a grant by hand was made without (`grantedWithout`, "Granted without: …"), where
-    the page gives it. Then, for any state but current, the course that would get the person there (`course`) with its
+    the page gives it, and the grant's note (`note`, "Note: …"), where it has one. Then, for any state but current, the course that would get the person there (`course`) with its
     next class (`nextClass`, a moment), or that none is scheduled. On the right, past a rule: the state's
     word with its dot, and one small button, "Details", to the next class's page in the modal (`href`),
     drawn only where there is one, then the page's own buttons (slot `actions`). The class is another
@@ -22,7 +22,7 @@
     .mh-cert__class, .mh-cert__side, .mh-cert__state, .mh-cert__state--due, .mh-cert__state--stopped,
     .mh-cert__state--none.
 --}}
-@props(['name', 'state', 'validUntil' => null, 'renewableUntil' => null, 'revokedAt' => null, 'reason' => null, 'grantMethod' => null, 'grantedOn' => null, 'grantedWithout' => null, 'course' => null, 'nextClass' => null, 'href' => null, 'testid' => 'certification'])
+@props(['name', 'state', 'validUntil' => null, 'renewableUntil' => null, 'revokedAt' => null, 'reason' => null, 'grantMethod' => null, 'grantedOn' => null, 'grantedWithout' => null, 'note' => null, 'course' => null, 'nextClass' => null, 'href' => null, 'testid' => 'certification'])
 @php
     $state = $state instanceof \App\Enums\CertificationState ? $state : \App\Enums\CertificationState::from((string) $state);
     $given = static fn (mixed $value): bool => is_string($value) && $value !== '';
@@ -57,6 +57,9 @@
         @endif
         @if ($state !== \App\Enums\CertificationState::NotHeld && $given($grantedWithout))
             <p class="mh-cert__meta" data-testid="{{ $testid }}GrantedWithout">{{ $grantedWithout }}</p>
+        @endif
+        @if ($state !== \App\Enums\CertificationState::NotHeld && $given($note))
+            <p class="mh-cert__meta" data-testid="{{ $testid }}Note">Note: {{ $note }}</p>
         @endif
         @if ($state !== \App\Enums\CertificationState::Current && $given($course))
             <p class="mh-cert__class" data-testid="{{ $testid }}Class">@if ($nextClass instanceof \DateTimeInterface)Next class: {{ $course }}, <x-moment :at="$nextClass" />@else{{ $course }}: no class scheduled @endif</p>

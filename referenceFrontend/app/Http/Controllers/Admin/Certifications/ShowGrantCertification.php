@@ -21,7 +21,10 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /admin/people/{personId}/certifications/new`: the form that grants a person a certification by
- * hand (docs/design.md CERT-4, grantCertification): the person (readPerson), the certifications to choose
+ * hand (docs/design.md CERT-4, grantCertification): the person (readPerson), whose name the form gives, or
+ * "this person" and nothing else of them where the read is refused for a missing permission, since an admin
+ * may grant who may not see the person and the server decides the grant; any other refusal of the read,
+ * not found among them, draws the refusal page. Then the certifications to choose
  * from (listCertifications), those not deleted that may be granted by hand, which the API keeps to the
  * ones the caller's limits reach, and the note of what the one-to-one check covered. Opened from a
  * certification's page with `certificationId` in its query, that one is chosen and the form goes back to
@@ -81,7 +84,7 @@ final readonly class ShowGrantCertification
     public function __invoke(Request $request, string $personId): Response
     {
         $person = $this->api->readPerson($personId);
-        if ($person instanceof Refusal) {
+        if ($person instanceof Refusal && $person->error->code !== RefusalCode::PermissionMissing->value) {
             return $this->pages->refusedPage($person, 'readPerson', self::TITLE);
         }
         $certifications = $this->api->listCertifications(limit: self::CERTIFICATIONS_READ);
@@ -91,7 +94,8 @@ final readonly class ShowGrantCertification
         }
 
         return new Response($this->views->make('admin.certifications.grant', [
-            'person' => $person,
+            'personId' => $personId,
+            'personName' => $person instanceof Refusal ? null : $person->displayName,
             'certifications' => $certifications instanceof Refusal ? [] : array_values(array_filter($certifications->items,
                 static fn (Certification $one): bool => $one->retiredAt === null && $one->grantedByHand)),
             'certificationsRefusal' => $certifications instanceof Refusal ? $this->refusals->forPerson($certifications, 'listCertifications') : null,

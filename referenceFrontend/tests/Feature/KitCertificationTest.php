@@ -195,7 +195,7 @@ final class KitCertificationTest extends TestCase
             'data-testid="sampleCertificationCurrent"', 'Valid until <time', 'Granted for a class', '>Current</p>',
             'data-testid="sampleCertificationNoEnd"', 'Does not expire', 'Imported', '>Current</p>',
             'data-testid="sampleCertificationDue"', 'Valid until <time', 'Next class: Wood lathe refresher, <time', '>Due for renewal</p>', 'Details',
-            'data-testid="sampleCertificationExpired"', 'Expired <time', 'Renew by <time', 'Granted by hand', 'Welding refresher: no class scheduled', '>Expired</p>',
+            'data-testid="sampleCertificationExpired"', 'Expired <time', 'Renew by <time', 'Granted by hand', 'data-testid="sampleCertificationExpiredNote">Note: Signed off after a supervised weld test.</p>', 'Welding refresher: no class scheduled', '>Expired</p>',
             'data-testid="sampleCertificationLapsed"', 'Expired <time', 'Next class: Metal lathe basics', '>Lapsed</p>', 'Details',
             'data-testid="sampleCertificationRevoked"', 'Revoked <time', 'Reason: ', '>Revoked</p>',
             'data-testid="sampleCertificationNotHeld"', 'Next class: Vinyl cutter basics', '>Not held</p>', 'Details',

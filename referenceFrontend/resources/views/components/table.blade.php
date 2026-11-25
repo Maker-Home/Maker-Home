@@ -8,16 +8,18 @@
 
     `scroll` is for the two tables that cannot stack (the roles against the areas, an entry's changes in
     the audit trail): the table scrolls sideways inside its own box, which can be reached by the keyboard,
-    and its first column stays in view. `label` names the table for a screen reader. `card` drops the
-    table's own frame inside a card.
+    and its first column stays in view. `wide` is for a table of many columns that still stacks on a phone
+    (the list of people): from 62rem, where it is a table, it scrolls sideways inside the same box where it
+    is wider than its card, so the page never does. `label` names the table for a screen reader. `card`
+    drops the table's own frame inside a card.
 --}}
-@props(['headings', 'label', 'actions' => false, 'scroll' => false, 'card' => true, 'caption' => null])
+@props(['headings', 'label', 'actions' => false, 'scroll' => false, 'wide' => false, 'card' => true, 'caption' => null])
 @php
     $last = count($headings) - 1;
     $rows = \App\Support\Kit\TableCells::labelled((string) $slot, array_values($headings), $actions);
 @endphp
-@if ($scroll)
-    <div class="mh-table-box" tabindex="0" role="region" aria-label="{{ $label }}, which scrolls sideways on a narrow screen">
+@if ($scroll || $wide)
+    <div class="mh-table-box" tabindex="0" role="region" aria-label="{{ $label }}, which scrolls sideways {{ $scroll ? 'on a narrow screen' : 'where it is wider than the page' }}">
 @endif
 <table {{ $attributes->class(['table', 'table-vcenter', 'mh-table', 'card-table' => $card, 'mh-table--scroll' => $scroll]) }} @unless ($scroll) aria-label="{{ $label }}" @endunless>
     @if ($caption !== null)
@@ -38,6 +40,6 @@
         {!! $rows !!}
     </tbody>
 </table>
-@if ($scroll)
+@if ($scroll || $wide)
     </div>
 @endif
