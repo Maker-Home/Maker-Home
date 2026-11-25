@@ -8,10 +8,12 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\AssignItemRequest;
 use App\ApiClient\Omitted;
 use App\ApiClient\Refusal;
+use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\ItemWords;
+use App\Support\Payments\AmountShown;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -24,6 +26,11 @@ use Illuminate\Http\Request;
  * the kept form again. The form carries the idempotency key its page drew, and the sending after the
  * reauthentication carries the same, so a second press and a retry after an unsure answer each give one
  * holding (API-4). Back to the person's page, which shows the recurring item and its unit.
+ *
+ * Assign, a form that carries no amount shown, calls nothing: the form is sent back to its page with what
+ * was chosen, and the page draws the confirm from a fresh preview ({@see ShowAssignItem}). Confirm sends the
+ * amount the confirm drew as `expectedTotal` ({@see AmountShown}), which the server charges or refuses
+ * `priceChanged`; that refusal draws the confirm again from a fresh preview, with the server's words.
  */
 final readonly class AssignItem
 {
@@ -35,27 +42,38 @@ final readonly class AssignItem
      * @param  UrlGenerator  $urls  The person's page and the form's.
      * @param  FormOutcome  $outcome  Where the browser goes next.
      * @param  IdempotencyKeys  $keys  A fresh key, where the form sent none.
+     * @param  AdminFeedback  $feedback  Sends the form back to draw its confirm.
      */
     public function __construct(
         private ApiClient $api,
         private UrlGenerator $urls,
         private FormOutcome $outcome,
         private IdempotencyKeys $keys,
+        private AdminFeedback $feedback,
     ) {}
 
     /**
      * Send it.
      *
-     * @param  Request  $request  The form, with `itemPriceId`, `withoutCharge`, `reason` and the key.
+     * @param  Request  $request  The form, with `itemPriceId`, `withoutCharge`, `reason`, the key, and from
+     *                            the confirm the amount it drew.
      * @param  string  $personId  The person's id, from the path.
      */
     public function __invoke(Request $request, string $personId): RedirectResponse
     {
         $backTo = $this->urls->route('admin.people.items.create', ['personId' => $personId]);
+        $shown = AmountShown::sent(FormInput::filled($request, ShowAssignItem::SHOWN));
+        if ($shown === null) {
+            $this->feedback->sentBack(self::FORM);
+            $request->flashExcept(['_token']);
+
+            return new RedirectResponse($backTo, 303);
+        }
         $free = FormInput::ticked($request, 'withoutCharge');
         $assigned = $this->api->assignItem(new AssignItemRequest(
             $personId,
             FormInput::text($request, 'itemPriceId'),
+            $shown,
             $free,
             $free ? FormInput::text($request, 'reason') : Omitted::Field,
         ), FormInput::filled($request, IdempotencyKeys::FIELD) ?? $this->keys->forForm($request, self::FORM));

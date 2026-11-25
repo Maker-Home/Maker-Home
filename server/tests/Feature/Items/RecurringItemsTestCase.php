@@ -11,6 +11,7 @@ use App\Enums\Payments\PaymentsChargeOrigin;
 use App\Http\Requests\PagedListRequest;
 use App\Http\Requests\RecurringItems\AssignItemRequest;
 use App\Http\Requests\RecurringItems\ListRecurringItemsRequest;
+use App\Http\Requests\RecurringItems\PreviewItemAssignmentRequest;
 use App\Http\Requests\RecurringItems\PreviewItemTakeRequest;
 use App\Http\Requests\RecurringItems\RenewRecurringItemRequest;
 use App\Http\Requests\RecurringItems\TakeItemRequest;
@@ -41,7 +42,7 @@ abstract class RecurringItemsTestCase extends PaymentsTestCase
     use ShownTotals;
 
     /** The form requests an operation of the tag binds, forgotten after each call. */
-    private const array FORM_REQUESTS = [PagedListRequest::class, ListRecurringItemsRequest::class, PreviewItemTakeRequest::class, TakeItemRequest::class, RenewRecurringItemRequest::class, AssignItemRequest::class];
+    private const array FORM_REQUESTS = [PagedListRequest::class, ListRecurringItemsRequest::class, PreviewItemTakeRequest::class, TakeItemRequest::class, RenewRecurringItemRequest::class, AssignItemRequest::class, PreviewItemAssignmentRequest::class];
 
     protected ItemFixture $items;
 

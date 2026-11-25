@@ -115,7 +115,7 @@ final class ItemCreditTest extends RecurringItemsTestCase
         foreach ([$admin, KeysAlone::headers($made)] as $headers) {
             $member = $this->member();
             $this->given($member, 700);
-            $response = $this->callOperation('POST', '/api/v1/recurringItems', ['personId' => $member->public_id, 'itemPriceId' => $this->yearly($item)->public_id], [...$headers, 'Idempotency-Key' => 'assign-'.$this->unknownId()->value])
+            $response = $this->callOperation('POST', '/api/v1/recurringItems', $this->shownAssignment(['personId' => $member->public_id, 'itemPriceId' => $this->yearly($item)->public_id], [...$headers, 'Idempotency-Key' => 'assign-'.$this->unknownId()->value]), [...$headers, 'Idempotency-Key' => 'assign-'.$this->unknownId()->value])
                 ->assertStatus(202)->assertJsonPath('charge.state', 'ordered');
 
             $charge = $this->stored(Charge::class)->where('person_id', $member->id)->sole();

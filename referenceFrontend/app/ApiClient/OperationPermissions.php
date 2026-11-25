@@ -103,6 +103,7 @@ final class OperationPermissions
         'takeItem' => ['permission' => null, 'public' => false, 'for' => [Relationship::Own, Relationship::Payer, Relationship::ScopeSubject], 'forEach' => [], 'alsoAsks' => [PermissionKey::MoneyInvoiceAdjustmentCreate, PermissionKey::MoneyInvoicePay]],
         'listRecurringItems' => ['permission' => PermissionKey::MembersRecurringItemView, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
         'assignItem' => ['permission' => PermissionKey::MembersRecurringItemCreate, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => [PermissionKey::MoneyInvoiceAdjustmentCreate, PermissionKey::MoneyInvoicePay]],
+        'previewItemAssignment' => ['permission' => PermissionKey::MembersRecurringItemCreate, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => [PermissionKey::MoneyInvoiceAdjustmentCreate, PermissionKey::MoneyInvoicePay]],
         'readRecurringItem' => ['permission' => PermissionKey::MembersRecurringItemView, 'public' => false, 'for' => [Relationship::HouseholdAdult, Relationship::Own, Relationship::Payer, Relationship::ScopeSubject], 'forEach' => [], 'alsoAsks' => []],
         'endRecurringItem' => ['permission' => null, 'public' => false, 'for' => [Relationship::Own, Relationship::Payer, Relationship::ScopeSubject], 'forEach' => [], 'alsoAsks' => []],
         'renewRecurringItem' => ['permission' => null, 'public' => false, 'for' => [Relationship::Own, Relationship::Payer], 'forEach' => [], 'alsoAsks' => []],

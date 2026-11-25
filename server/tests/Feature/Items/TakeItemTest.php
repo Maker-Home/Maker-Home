@@ -37,6 +37,7 @@ use App\Support\Memberships\Money;
 use App\Support\Permissions\RoleDefinition;
 use App\Support\Permissions\StartingRoles;
 use App\Support\Refusal;
+use Database\Fixtures\RecurringItemFixture;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -137,7 +138,7 @@ final class TakeItemTest extends RecurringItemsTestCase
             return $payer->id === $checkedFor->id ? null : StandardRefusals::permissionMissing(Permission::MoneyInvoicePay);
         };
 
-        $taken = $this->writer()->take(new ItemTake($member, $this->yearly($item), $checkedFor, notToCharge: $notToCharge));
+        $taken = $this->writer()->take(new ItemTake($member, $this->yearly($item), $checkedFor, RecurringItemFixture::shown($this->writer(), $member, $this->yearly($item)), notToCharge: $notToCharge));
 
         $this->assertInstanceOf(Refusal::class, $taken);
         $this->assertSame('permissionMissing', $taken->code->value, 'The payer read under the lock is not the one the caller may charge.');
@@ -158,7 +159,7 @@ final class TakeItemTest extends RecurringItemsTestCase
             return $payer->id === $checkedFor->id ? null : StandardRefusals::permissionMissing(Permission::MoneyInvoicePay);
         };
 
-        $taken = $this->writer()->take(new ItemTake($member, $this->items->term($donation, ItemPriceTerm::Once), $checkedFor, notToCharge: $notToCharge));
+        $taken = $this->writer()->take(new ItemTake($member, $this->items->term($donation, ItemPriceTerm::Once), $checkedFor, RecurringItemFixture::shown($this->writer(), $member, $this->items->term($donation, ItemPriceTerm::Once)), notToCharge: $notToCharge));
 
         $this->assertInstanceOf(Refusal::class, $taken);
         $this->assertSame('permissionMissing', $taken->code->value);

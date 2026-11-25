@@ -796,7 +796,7 @@ final class StoreScreensTest extends AdminScreenTestCase
         $this->api->answer('GET', '/api/v1/people/'.$personId, 200, A::person('member', 'Sample Member'));
         $this->api->answer('GET', '/api/v1/items', 200, A::list([S::item('tote', 'Storage bin')]));
 
-        $first = $this->from($form)->post($action, ['itemPriceId' => A::id('toteM'), 'withoutCharge' => '1', 'reason' => $reason, 'idempotencyKey' => $key]);
+        $first = $this->from($form)->post($action, ['itemPriceId' => A::id('toteM'), 'withoutCharge' => '1', 'reason' => $reason, 'shownTotal' => '0 USD', 'idempotencyKey' => $key]);
 
         $first->assertRedirect($form);
         $begun = $this->api->callsTo('POST', '/api/v1/frontendReauthentications');
@@ -814,7 +814,7 @@ final class StoreScreensTest extends AdminScreenTestCase
         $again->assertRedirect('/admin/people/'.$personId);
         $calls = $this->api->callsTo('POST', '/api/v1/recurringItems');
         $this->assertCount(2, $calls, 'The price is sent once after the reauthentication.');
-        $this->assertSame(['personId' => $personId, 'itemPriceId' => A::id('toteM'), 'withoutCharge' => true, 'reason' => $reason], $calls[1]['body']);
+        $this->assertSame(['personId' => $personId, 'itemPriceId' => A::id('toteM'), 'expectedTotal' => ['amount' => 0, 'currency' => 'USD'], 'withoutCharge' => true, 'reason' => $reason], $calls[1]['body']);
         $this->assertSame($key, $calls[1]['headers']['Idempotency-Key'], 'The sending after the reauthentication carries the same key.');
         $this->assertSame('Storage bin was assigned to Sample Member. Their unit is 14, Rack B.', session('admin.done'));
     }
@@ -825,8 +825,8 @@ final class StoreScreensTest extends AdminScreenTestCase
         $personId = A::id('member');
         $this->api->answer('POST', '/api/v1/recurringItems', 202, ['recurringItem' => S::holding('holding', 'member', 'Sample Member'), 'charge' => S::charge('ordered', 'member')]);
 
-        $this->post('/admin/people/'.$personId.'/recurringItems', ['itemPriceId' => A::id('toteM'), 'reason' => 'Left over', 'idempotencyKey' => str_repeat('ab', 16)])->assertRedirect('/admin/people/'.$personId);
-        $this->assertSame(['personId' => $personId, 'itemPriceId' => A::id('toteM'), 'withoutCharge' => false], $this->api->callsTo('POST', '/api/v1/recurringItems')[0]['body']);
+        $this->post('/admin/people/'.$personId.'/recurringItems', ['itemPriceId' => A::id('toteM'), 'reason' => 'Left over', 'shownTotal' => '500 USD', 'idempotencyKey' => str_repeat('ab', 16)])->assertRedirect('/admin/people/'.$personId);
+        $this->assertSame(['personId' => $personId, 'itemPriceId' => A::id('toteM'), 'expectedTotal' => ['amount' => 500, 'currency' => 'USD'], 'withoutCharge' => false], $this->api->callsTo('POST', '/api/v1/recurringItems')[0]['body']);
         $this->assertStringEndsWith('The saved card of the person who pays for them is being charged.', (string) session('admin.done'));
     }
 
@@ -837,8 +837,81 @@ final class StoreScreensTest extends AdminScreenTestCase
         $this->api->answer('POST', '/api/v1/recurringItems', 409, A::refusal('noUnitFree', 'Every unit of this item is taken.'));
         $this->api->answer('GET', '/api/v1/people/'.$personId, 200, A::person('member', 'Sample Member'));
         $this->api->answer('GET', '/api/v1/items', 200, A::list([S::item('tote', 'Storage bin')]));
-        $this->assertBackWithRefusal($this->post('/admin/people/'.$personId.'/recurringItems', ['itemPriceId' => A::id('toteM'), 'idempotencyKey' => str_repeat('cd', 16)]),
+        $this->assertBackWithRefusal($this->post('/admin/people/'.$personId.'/recurringItems', ['itemPriceId' => A::id('toteM'), 'shownTotal' => '500 USD', 'idempotencyKey' => str_repeat('cd', 16)]),
             '/admin/people/'.$personId.'/recurringItems/new', 'Every unit of this item is taken.');
+    }
+
+    public function test_assign_draws_the_confirm_from_the_preview_and_confirm_sends_the_amount_it_showed(): void
+    {
+        $this->signInHolding(['members.recurringItem.create', 'members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view']);
+        $personId = A::id('member');
+        $form = '/admin/people/'.$personId.'/recurringItems/new';
+        $action = '/admin/people/'.$personId.'/recurringItems';
+        $key = str_repeat('ab', 16);
+        $this->api->fallback('GET', '/api/v1/people/'.$personId, 200, A::person('member', 'Sample Member'));
+        $this->api->fallback('GET', '/api/v1/items', 200, A::list([S::item('tote', 'Storage bin', ['prices' => [S::term('toteM', 'monthly', 500)]])]));
+        $this->api->answer('POST', '/api/v1/recurringItems/preview', 200, ['priceBeforeTax' => S::money(400), 'tax' => S::money(32), 'total' => S::money(432), 'creditApplied' => S::money(100), 'amountDue' => S::money(332)] + S::preview(432));
+        $this->api->answer('POST', '/api/v1/recurringItems', 202, ['recurringItem' => S::holding('holding', 'member', 'Sample Member'), 'charge' => S::charge('ordered', 'member')]);
+
+        $this->from($form)->post($action, ['itemPriceId' => A::id('toteM'), 'idempotencyKey' => $key])->assertRedirect($form);
+        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/recurringItems'), 'Assign assigns nothing.');
+        $confirm = $this->get($form)->assertOk();
+
+        $this->assertSame(['personId' => $personId, 'itemPriceId' => A::id('toteM'), 'withoutCharge' => false], $this->api->callsTo('POST', '/api/v1/recurringItems/preview')[0]['body']);
+        $confirm->assertSeeInOrder(['Assign item', 'For Sample Member', 'Storage bin, $5.00 a month', 'For', 'Price', '$4.00', 'Tax', '$0.32', 'Credit', '$1.00',
+            'Charged to the saved card of whoever pays for them', '$3.32', 'Confirm']);
+        $confirm->assertSee('name="shownTotal" value="332 USD"', false)->assertSee('data-testid="assignItemConfirm"', false)->assertDontSee('data-testid="assignItemForm"', false);
+
+        $this->from($form)->post($action, ['itemPriceId' => A::id('toteM'), 'shownTotal' => '332 USD', 'idempotencyKey' => $key])->assertRedirect('/admin/people/'.$personId);
+        $this->assertSame(['personId' => $personId, 'itemPriceId' => A::id('toteM'), 'expectedTotal' => ['amount' => 332, 'currency' => 'USD'], 'withoutCharge' => false],
+            $this->api->callsTo('POST', '/api/v1/recurringItems')[0]['body']);
+    }
+
+    public function test_assign_in_a_modal_draws_the_confirm_in_the_same_modal(): void
+    {
+        $this->signInHolding(['members.recurringItem.create', 'members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view']);
+        $personId = A::id('member');
+        $form = '/admin/people/'.$personId.'/recurringItems/new';
+
+        $this->call('POST', '/admin/people/'.$personId.'/recurringItems', ['itemPriceId' => A::id('toteM'), 'idempotencyKey' => str_repeat('ab', 16)], [], [], InPlace::fromModal(url('/admin/people/'.$personId)))
+            ->assertRedirect($form);
+        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/recurringItems'));
+    }
+
+    public function test_a_confirm_given_without_charge_says_so_and_with_no_unit_free_confirm_is_disabled(): void
+    {
+        $this->signInHolding(['members.recurringItem.create', 'members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view']);
+        $personId = A::id('member');
+        $form = '/admin/people/'.$personId.'/recurringItems/new';
+        $this->api->fallback('GET', '/api/v1/people/'.$personId, 200, A::person('member', 'Sample Member'));
+        $this->api->fallback('GET', '/api/v1/items', 200, A::list([S::item('tote', 'Storage bin', ['prices' => [S::term('toteM', 'monthly', 500)]])]));
+        $this->api->answer('POST', '/api/v1/recurringItems/preview', 200, S::preview(0, 0));
+
+        $this->from($form)->post('/admin/people/'.$personId.'/recurringItems', ['itemPriceId' => A::id('toteM'), 'withoutCharge' => '1', 'reason' => 'For the class.', 'idempotencyKey' => str_repeat('ab', 16)]);
+        $confirm = $this->get($form)->assertOk();
+
+        $this->assertSame(['personId' => $personId, 'itemPriceId' => A::id('toteM'), 'withoutCharge' => true], $this->api->callsTo('POST', '/api/v1/recurringItems/preview')[0]['body']);
+        $confirm->assertSee('Given without charge')->assertSee('name="reason" value="For the class."', false)->assertSee('name="withoutCharge" value="1"', false);
+        $confirm->assertSee('Every unit of this item is taken.')->assertSee('data-testid="modalSave"', false);
+        $this->assertMatchesRegularExpression('#<button[^>]*disabled[^>]*>\s*Confirm#s', (string) $confirm->getContent());
+    }
+
+    public function test_an_assignment_refused_because_the_price_changed_draws_the_confirm_again_with_the_new_amount(): void
+    {
+        $this->signInHolding(['members.recurringItem.create', 'members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view']);
+        $personId = A::id('member');
+        $form = '/admin/people/'.$personId.'/recurringItems/new';
+        $this->api->fallback('GET', '/api/v1/people/'.$personId, 200, A::person('member', 'Sample Member'));
+        $this->api->fallback('GET', '/api/v1/items', 200, A::list([S::item('tote', 'Storage bin', ['prices' => [S::term('toteM', 'monthly', 500)]])]));
+        $this->api->answer('POST', '/api/v1/recurringItems', 409, A::refusal('priceChanged', 'This costs $6.00. Check the amount and try again.'));
+        $this->api->answer('POST', '/api/v1/recurringItems/preview', 200, S::preview(600));
+
+        $this->from($form)->post('/admin/people/'.$personId.'/recurringItems', ['itemPriceId' => A::id('toteM'), 'shownTotal' => '500 USD', 'idempotencyKey' => str_repeat('ab', 16)])->assertRedirect($form);
+        $again = $this->get($form)->assertOk();
+
+        $again->assertSeeInOrder(['This costs $6.00. Check the amount and try again.', 'Storage bin, $5.00 a month', '$6.00', 'Confirm']);
+        $again->assertSee('name="shownTotal" value="600 USD"', false);
+        $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/recurringItems/preview'));
     }
 
     public function test_the_list_shows_each_items_first_picture_small_beside_its_name(): void
@@ -1156,7 +1229,7 @@ final class StoreScreensTest extends AdminScreenTestCase
         $this->api->answer('GET', '/api/v1/people/'.$personId.'/recurringItems', 200, A::list([S::holding('holding', 'member', 'Sample Member')]));
 
         $before = InPlace::part((string) $this->get($page)->assertOk()->getContent(), 'personRecurring');
-        $this->call('POST', '/admin/people/'.$personId.'/recurringItems', ['itemPriceId' => A::id('toteM'), 'idempotencyKey' => str_repeat('ab', 16)], [], [], InPlace::fromModal($page))
+        $this->call('POST', '/admin/people/'.$personId.'/recurringItems', ['itemPriceId' => A::id('toteM'), 'shownTotal' => '500 USD', 'idempotencyKey' => str_repeat('ab', 16)], [], [], InPlace::fromModal($page))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
         $html = (string) $this->get($page, InPlace::read('personRecurring'))->getContent();
 

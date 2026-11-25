@@ -6,10 +6,16 @@ namespace App\Http\Controllers\Admin\Store;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\Item;
+use App\ApiClient\ItemPrice;
+use App\ApiClient\PreviewItemAssignmentRequest;
 use App\ApiClient\Refusal;
+use App\ApiClient\RefusalCode;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Api\RefusalsForPeople;
+use App\Support\Admin\FormFaults;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Payments\AmountShown;
+use Illuminate\Contracts\Session\Session;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -22,11 +28,22 @@ use Illuminate\Http\Response;
  * Two calls. It is opened from the person's page. The form carries an idempotency key
  * ({@see IdempotencyKeys}), the one it last sent where that sending's outcome is not known, so a press
  * after an unsure answer gives no second recurring item.
+ *
+ * Assign sends the form back to this page ({@see AssignItem}), which then draws the confirm in its place
+ * from a fresh preview (previewItemAssignment, which writes nothing), a third call: the days, the price,
+ * the tax, the payer's credit that comes off and what the saved card of the person who pays for them will
+ * be charged, or that it is given without charge. Confirm sends that amount. Where no unit is free, Confirm
+ * is drawn disabled with the reason. A refusal of the preview is drawn beside the form in place of the
+ * confirm; an assignment refused `priceChanged` draws the confirm again, from a fresh preview, with the
+ * server's words. In a modal the confirm is drawn in the same modal; with script off it is this page.
  */
 final readonly class ShowAssignItem
 {
     /** The page's title. */
     public const string TITLE = 'Assign item';
+
+    /** The form's field that carries back the amount the confirm drew from the preview ({@see AmountShown}). */
+    public const string SHOWN = 'shownTotal';
 
     /** How many items are offered: the largest page the API gives. */
     private const int ITEMS_READ = 200;
@@ -34,8 +51,9 @@ final readonly class ShowAssignItem
     /**
      * @param  ApiClient  $api  The API.
      * @param  AdminAnswers  $pages  The page for a refusal.
-     * @param  RefusalsForPeople  $refusals  The items' refusal as a person reads it.
+     * @param  RefusalsForPeople  $refusals  The items' refusal, and the preview's, as a person reads it.
      * @param  IdempotencyKeys  $keys  The form's idempotency key.
+     * @param  Session  $session  What the last sending of the form left.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
@@ -43,6 +61,7 @@ final readonly class ShowAssignItem
         private AdminAnswers $pages,
         private RefusalsForPeople $refusals,
         private IdempotencyKeys $keys,
+        private Session $session,
         private Factory $views,
     ) {}
 
@@ -59,12 +78,49 @@ final readonly class ShowAssignItem
             return $this->pages->refusedPage($person, 'readPerson', self::TITLE);
         }
         $items = $this->api->listItems(donation: false, limit: self::ITEMS_READ);
+        $offered = $items instanceof Refusal ? [] : array_values(array_filter($items->items, static fn (Item $item): bool => $item->offered));
+        $faults = FormFaults::fromSession($this->session);
+        $refusal = $faults->refusalFor(AssignItem::FORM);
+        $chosen = $request->old('itemPriceId');
+        $preview = null;
+        // Assign, or a press refused because the price changed, draws the confirm from a fresh preview.
+        if ($faults->form === AssignItem::FORM && is_string($chosen) && ($refusal === null || $refusal->code === RefusalCode::PriceChanged->value)) {
+            $preview = $this->api->previewItemAssignment(new PreviewItemAssignmentRequest($personId, $chosen, $request->old('withoutCharge') === '1'));
+            if ($preview instanceof Refusal) {
+                $refusal = $this->refusals->forPerson($preview, 'previewItemAssignment');
+                $preview = null;
+            }
+        }
 
         return new Response($this->views->make('admin.store.assign', [
             'person' => $person,
-            'items' => $items instanceof Refusal ? [] : array_values(array_filter($items->items, static fn (Item $item): bool => $item->offered)),
+            'items' => $offered,
             'itemsRefusal' => $items instanceof Refusal ? $this->refusals->forPerson($items, 'listItems') : null,
             'idempotencyKey' => $this->keys->forForm($request, AssignItem::FORM),
+            'refusal' => $refusal,
+            'preview' => $preview,
+            'shown' => $preview === null ? null : AmountShown::field($preview->amountDue),
+            'chosenPrice' => $preview === null ? null : self::priceOf($offered, (string) $chosen),
         ])->render());
+    }
+
+    /**
+     * The item whose price was chosen, with that price, for the confirm's heading.
+     *
+     * @param  list<Item>  $items  The items on offer.
+     * @param  string  $itemPriceId  The price chosen.
+     * @return ?array{0: Item, 1: ItemPrice} Null where no item on offer has that price.
+     */
+    private static function priceOf(array $items, string $itemPriceId): ?array
+    {
+        foreach ($items as $item) {
+            foreach ($item->prices as $price) {
+                if ($price->id === $itemPriceId) {
+                    return [$item, $price];
+                }
+            }
+        }
+
+        return null;
     }
 }

@@ -36,6 +36,7 @@ use App\Support\Ledger\PricedLine;
 use App\Support\Memberships\MembershipFacts;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
+use Database\Fixtures\RecurringItemFixture;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\FakeActorContext;
 
@@ -248,7 +249,7 @@ final class ItemsGeneralizedTest extends RecurringItemsTestCase
         $held = $this->stored(RecurringItem::class)->count();
 
         foreach ([ItemPriceTerm::Monthly, ItemPriceTerm::Once] as $term) {
-            $this->callOperation('POST', '/api/v1/recurringItems', ['personId' => $member->public_id, 'itemPriceId' => $this->items->term($donation, $term)->public_id], [...$as, 'Idempotency-Key' => 'assign-'.$this->unknownId()->value])
+            $this->callOperation('POST', '/api/v1/recurringItems', $this->shownAssignment(['personId' => $member->public_id, 'itemPriceId' => $this->items->term($donation, $term)->public_id], [...$as, 'Idempotency-Key' => 'assign-'.$this->unknownId()->value]), [...$as, 'Idempotency-Key' => 'assign-'.$this->unknownId()->value])
                 ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['itemPriceId']]]);
         }
 
@@ -299,7 +300,7 @@ final class ItemsGeneralizedTest extends RecurringItemsTestCase
      */
     private function given(Person $giver, int $amount): ItemTaken
     {
-        $taken = $this->writer()->take(new ItemTake($giver, $this->items->term($this->items->donation(), ItemPriceTerm::Monthly), $giver, amount: $amount));
+        $taken = $this->writer()->take(new ItemTake($giver, $term = $this->items->term($this->items->donation(), ItemPriceTerm::Monthly), $giver, RecurringItemFixture::shown($this->writer(), $giver, $term, amount: $amount), amount: $amount));
         $this->assertInstanceOf(ItemTaken::class, $taken);
 
         return $taken;

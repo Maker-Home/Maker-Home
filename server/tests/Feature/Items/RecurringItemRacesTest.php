@@ -29,7 +29,7 @@ use Tests\Support\Items\ConcurrentItemUnitChange;
  * refused that no unit is free before any charge of theirs is ordered; a unit retired as it is taken is
  * either held or retired, never both; and of two takes of the same item by one person, the second waits on
  * the lock and is refused while the first one's charge is under way, so one charge is ordered; and of two
- * people of one household taking the last unit its plan includes, one is included and the other charged.
+ * people of one household taking the last unit its plan includes, one is included and the other, shown it free, is refused the new price.
  *
  * A race, so out of the default run: `mh test phpunit integration --group races`.
  */
@@ -99,7 +99,7 @@ final class RecurringItemRacesTest extends RecurringItemsTestCase
         $this->assertSame($held ? ['taken', 'unitHeld'] : ['noUnitFree', 'retired'], [$take, $retire]);
     }
 
-    public function test_two_takes_of_the_last_included_unit_at_once_one_is_included_and_the_other_is_charged(): void
+    public function test_two_takes_of_the_last_included_unit_shown_free_at_once_one_is_included_and_the_other_is_refused_the_new_price(): void
     {
         $plan = $this->fixture->plan(4);
         $item = $this->items->item();
@@ -119,11 +119,12 @@ final class RecurringItemRacesTest extends RecurringItemsTestCase
             ConcurrentItemTake::command($household['adult']->public_id, $term->public_id, self::CURRENCY, $this->folders->root, $gate),
         ]);
 
-        $this->assertSame(['taken', 'taken'], $answers);
+        sort($answers);
+        $this->assertSame(['priceChanged', 'taken'], $answers, 'Each was shown it free; the second, priced under the lock, is charged and so refused.');
         $holdings = $this->stored(RecurringItem::class)->where('item_id', $item->id)->pluck('id')->all();
-        $this->assertCount(2, $holdings);
+        $this->assertCount(1, $holdings);
         $this->assertSame(1, $this->stored(RecurringItemPeriod::class)->whereIn('recurring_item_id', $holdings)->whereNotNull('item_included_unit_id')->count(), 'One is included.');
-        $this->assertSame(1, $this->stored(Charge::class)->where('person_id', $household['payer']->id)->count(), 'The other is charged.');
+        $this->assertSame(0, $this->stored(Charge::class)->where('person_id', $household['payer']->id)->count(), 'Nothing is charged.');
         foreach ($this->stored(RecurringItem::class)->whereIn('id', $holdings)->pluck('public_id')->all() as $holdingId) {
             DB::table('jobs')->where('payload', 'like', '%'.(string) $holdingId.'%')->delete();
         }

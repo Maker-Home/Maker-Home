@@ -98,6 +98,7 @@ final class OperationReauthentications
         'takeItem' => Reauthentication::RecentForOthers,
         'listRecurringItems' => Reauthentication::None,
         'assignItem' => Reauthentication::Recent,
+        'previewItemAssignment' => Reauthentication::None,
         'readRecurringItem' => Reauthentication::None,
         'endRecurringItem' => Reauthentication::None,
         'renewRecurringItem' => Reauthentication::RecentForOthers,

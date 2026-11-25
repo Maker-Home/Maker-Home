@@ -23,7 +23,7 @@ final readonly class RecurringItemPreview
      * @param  int|null  $freeUnits  How many units are free to the person now: those neither retired nor held, less those the waitlist asks, or for a person offered a unit, less the other offers alone; null for an item with no numbered units.
      * @param  IncludedWith|null  $includedWith  What the take would be included with, without charge; null where it would be charged as any take.
      * @param  Money  $creditApplied  What of the payer's credit comes off what would be charged: the least of the credit they may spend now and the total; 0 where nothing would be charged.
-     * @param  Money  $amountDue  What the payer's saved method would be charged: the total less the credit that comes off, which takeItem is sent as expectedTotal.
+     * @param  Money  $amountDue  What the payer's saved method would be charged: the total less the credit that comes off, which takeItem, or assignItem, is sent as expectedTotal.
      */
     public function __construct(
         public ?string $startsOn,

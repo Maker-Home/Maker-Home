@@ -18,6 +18,7 @@ use App\Http\Controllers\Api\RecurringItems\AssignItem;
 use App\Http\Controllers\Api\RecurringItems\EndRecurringItem;
 use App\Http\Controllers\Api\RecurringItems\ListPersonRecurringItems;
 use App\Http\Controllers\Api\RecurringItems\ListRecurringItems;
+use App\Http\Controllers\Api\RecurringItems\PreviewItemAssignment;
 use App\Http\Controllers\Api\RecurringItems\PreviewItemTake;
 use App\Http\Controllers\Api\RecurringItems\ReadRecurringItem;
 use App\Http\Controllers\Api\RecurringItems\RenewRecurringItem;
@@ -49,12 +50,21 @@ Route::post('/recurringItems', [AssignItem::class, '__invoke'])->middleware([
     CheckScope::using(TokenScope::Everything),
     // A person whose account the caller may not see is unknownReference, as one not on file (R129);
     // notFound is the charger's, for a payer merged away while the charge was on its way.
-    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::NoUnitFree, RefusalCode::OfferRanOut, RefusalCode::PriceUnavailable, RefusalCode::CurrencyRefused, RefusalCode::NoSavedMethod, RefusalCode::PluginNotOffered, RefusalCode::InChargeElsewhere, RefusalCode::PaymentUnderWay, RefusalCode::NotFound, RefusalCode::Unavailable),
+    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::NoUnitFree, RefusalCode::OfferRanOut, RefusalCode::PriceUnavailable, RefusalCode::CurrencyRefused, RefusalCode::NoSavedMethod, RefusalCode::PluginNotOffered, RefusalCode::InChargeElsewhere, RefusalCode::PaymentUnderWay, RefusalCode::NotFound, RefusalCode::Unavailable, RefusalCode::PriceChanged),
     KeepIdempotency::class,
     // A repeat sent without a key would assign the item, and charge for it, twice (PAY-16).
     RequireIdempotencyKey::class,
     AnswerStatus::using(202),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
+]);
+// What assigning would charge (SVC-2, PAY-16): asked as the assignment asks, by its own path, and writes nothing.
+Route::post('/recurringItems/preview', [PreviewItemAssignment::class, '__invoke'])->middleware([
+    CheckPermission::preview('assignItem'), AlsoAsks::using('money.invoiceAdjustment.create', 'money.invoice.pay'),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::PriceUnavailable, RefusalCode::CurrencyRefused),
+    RequireIfMatch::none(NoIfMatch::SafeToRepeat),
 ]);
 // A monthly donation's stop link reaches that one recurring item: read and ended, with no sign-in (PAY-18, SEC-32).
 Route::get('/recurringItems/{recurringItemId}', [ReadRecurringItem::class, '__invoke'])->middleware([

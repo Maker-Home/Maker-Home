@@ -19,6 +19,7 @@ use App\Support\Items\ItemTake;
 use App\Support\Items\ItemTaken;
 use App\Support\Payments\PaymentsSettings;
 use App\Support\Refusal;
+use Database\Fixtures\RecurringItemFixture;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -137,7 +138,7 @@ final class SecondTakeWaitsTest extends RecurringItemsTestCase
         $term = $this->yearly($this->items->item(numbered: false));
         $family = $this->fixture->family();
         $this->savedFake($family['payer'], $this->plugin);
-        $assign = fn (): TestResponse => $this->callOperation('POST', '/api/v1/recurringItems', ['personId' => $family['adult']->public_id, 'itemPriceId' => $term->public_id], $admin);
+        $assign = fn (): TestResponse => $this->callOperation('POST', '/api/v1/recurringItems', $this->shownAssignment(['personId' => $family['adult']->public_id, 'itemPriceId' => $term->public_id], $admin), $admin);
         $assign()->assertStatus(202);
 
         $assign()->assertStatus(409)->assertJsonPath('error.code', 'paymentUnderWay')
@@ -150,11 +151,11 @@ final class SecondTakeWaitsTest extends RecurringItemsTestCase
         $term = $this->yearly($this->items->item(numbered: false));
         $family = $this->fixture->family();
         $this->savedFake($family['payer'], $this->plugin);
-        $first = $this->writer()->take(new ItemTake($family['adult'], $term, $by, true));
+        $first = $this->writer()->take(new ItemTake($family['adult'], $term, $by, RecurringItemFixture::shown($this->writer(), $family['adult'], $term, true), true));
         $this->assertInstanceOf(ItemTaken::class, $first);
         $this->assertInstanceOf(Charge::class, $first->charge);
 
-        $refused = $this->writer()->take(new ItemTake($family['adult'], $term, $by, true));
+        $refused = $this->writer()->take(new ItemTake($family['adult'], $term, $by, RecurringItemFixture::shown($this->writer(), $family['adult'], $term, true), true));
 
         $this->assertInstanceOf(Refusal::class, $refused);
         $this->assertSame("You can't give {$family['adult']->display_name} this again until the first payment for it has gone through.", $refused->message);
@@ -167,7 +168,7 @@ final class SecondTakeWaitsTest extends RecurringItemsTestCase
         $term = $this->yearly($this->items->item(numbered: false));
         $family = $this->fixture->family();
         $this->savedFake($family['payer'], $this->plugin);
-        $first = $this->writer()->take(new ItemTake($family['adult'], $term, $by, true, shownPayerKey: $family['payer']->id));
+        $first = $this->writer()->take(new ItemTake($family['adult'], $term, $by, RecurringItemFixture::shown($this->writer(), $family['adult'], $term, true), true, shownPayerKey: $family['payer']->id));
         $this->assertInstanceOf(ItemTaken::class, $first);
         $later = $this->member();
         $households = $this->app->make(Households::class);
@@ -175,7 +176,7 @@ final class SecondTakeWaitsTest extends RecurringItemsTestCase
         $this->assertTrue($households->changePayer($family['household'], $later));
 
         // Checked against the payer as they were; the take reads the payer anew under the item's lock.
-        $refused = $this->writer()->take(new ItemTake($family['adult'], $term, $by, true, shownPayerKey: $family['payer']->id));
+        $refused = $this->writer()->take(new ItemTake($family['adult'], $term, $by, RecurringItemFixture::shown($this->writer(), $family['adult'], $term, true), true, shownPayerKey: $family['payer']->id));
 
         $this->assertInstanceOf(Refusal::class, $refused);
         $this->assertSame("You can't give {$family['adult']->display_name} this again until the first payment for it has gone through.", $refused->message);
@@ -240,7 +241,7 @@ final class SecondTakeWaitsTest extends RecurringItemsTestCase
         $term = $this->yearly($this->items->item(numbered: false));
         $this->take($member, $term, $as)->assertStatus(202)->assertJsonPath('charge.state', 'ordered');
 
-        $this->callOperation('POST', '/api/v1/recurringItems', ['personId' => $member->public_id, 'itemPriceId' => $term->public_id, 'withoutCharge' => true, 'reason' => 'Materials for a class.'], $admin)
+        $this->callOperation('POST', '/api/v1/recurringItems', $this->shownAssignment(['personId' => $member->public_id, 'itemPriceId' => $term->public_id, 'withoutCharge' => true, 'reason' => 'Materials for a class.'], $admin), $admin)
             ->assertStatus(202)->assertJsonPath('charge', null);
 
         $this->assertSame(1, $this->stored(Charge::class)->where('person_id', $member->id)->count());
@@ -270,7 +271,7 @@ final class SecondTakeWaitsTest extends RecurringItemsTestCase
         $term = $this->yearly($this->items->item(numbered: false));
         $this->take($member, $term, $as)->assertStatus(202);
 
-        $this->callOperation('POST', '/api/v1/recurringItems', ['personId' => $member->public_id, 'itemPriceId' => $term->public_id], $without)
+        $this->callOperation('POST', '/api/v1/recurringItems', $this->shownAssignment(['personId' => $member->public_id, 'itemPriceId' => $term->public_id], $without), $without)
             ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'members.recurringItem.create');
     }
 
@@ -288,7 +289,7 @@ final class SecondTakeWaitsTest extends RecurringItemsTestCase
     {
         return $how === 'take'
             ? $this->take($member, $term, $as)
-            : $this->callOperation('POST', '/api/v1/recurringItems', ['personId' => $member->public_id, 'itemPriceId' => $term->public_id], $admin);
+            : $this->callOperation('POST', '/api/v1/recurringItems', $this->shownAssignment(['personId' => $member->public_id, 'itemPriceId' => $term->public_id], $admin), $admin);
     }
 
     /**

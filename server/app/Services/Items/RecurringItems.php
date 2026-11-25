@@ -213,7 +213,7 @@ final readonly class RecurringItems
      *                           price quote, the ledger or the charger refuses (`noSavedMethod` among
      *                           them); `permissionMissing` where nobody but a key acts and a charge
      *                           would be ordered; `priceChanged`, with what it would charge, where the
-     *                           take carries the amount its caller was shown and that is not it. Nothing
+     *                           amount its caller was shown is not it. Nothing
      *                           is written where it refuses.
      */
     public function take(ItemTake $take): ItemTaken|Refusal
@@ -1147,10 +1147,9 @@ final readonly class RecurringItems
     }
 
     /**
-     * Hold a take that carries the amount its caller was shown to what it would charge the saved method,
-     * worked out under the item's lock and the payer's before anything is written: what it charges less the
-     * payer's credit that comes off, and nothing where it is given without charge, included, or priced at
-     * nothing ({@see ShownTotal}). An assignment carries none, and is not held.
+     * Hold a take to the amount its caller was shown, worked out under the item's lock and the payer's before
+     * anything is written: what it charges less the payer's credit that comes off, and nothing where it is
+     * given without charge, included, or priced at nothing ({@see ShownTotal}).
      *
      * @param  ItemTake  $take  The take.
      * @param  ItemTakePrice  $price  What it would cost, as the preview's path priced it.
@@ -1159,11 +1158,7 @@ final readonly class RecurringItems
      */
     private function heldToShown(ItemTake $take, ItemTakePrice $price): void
     {
-        if ($take->expectedTotal === null) {
-            return;
-        }
-        $total = $price->line->total();
-        $refusal = ShownTotal::refusal($take->expectedTotal, $take->withoutCharge ? 0 : $price->amountDue(), $total->currency);
+        $refusal = ShownTotal::refusal($take->expectedTotal, $take->withoutCharge ? 0 : $price->amountDue(), $price->line->total()->currency);
         if ($refusal !== null) {
             throw new TakeRefused($refusal);
         }

@@ -2116,6 +2116,25 @@ final readonly class ApiClient
     }
 
     /**
+     * Ask what assigning an extra item to a person now would charge.
+     *
+     * `POST /api/v1/recurringItems/preview`, permission members.recurringItem.create.
+     *
+     * @param  PreviewItemAssignmentRequest  $body  What the operation takes.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function previewItemAssignment(PreviewItemAssignmentRequest $body): RecurringItemPreview|Refusal
+    {
+        $response = $this->transport->send('POST', '/api/v1/recurringItems/preview', [], $body->toArray(), []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return RecurringItemPreview::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * Read a holding of an extra item.
      *
      * `GET /api/v1/recurringItems/{recurringItemId}`, permission members.recurringItem.view.

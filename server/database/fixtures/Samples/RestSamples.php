@@ -48,6 +48,7 @@ use App\Support\Refusal;
 use App\Support\System\SystemSettings;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\AgreementFixture;
+use Database\Fixtures\RecurringItemFixture;
 
 /**
  * The last chapter of the sample set: the rest of what an admin keeps. Three donations anyone may give to:
@@ -359,7 +360,7 @@ final readonly class RestSamples implements SampleChapter
             if ($person === null || $sample->age < 18 || $this->included->roomFor($item, $person, $today) === null) {
                 continue;
             }
-            self::accepted($this->holdings->take(new ItemTake($person, $term, $person)));
+            self::accepted($this->holdings->take(new ItemTake($person, $term, $person, RecurringItemFixture::shown($this->holdings, $person, $term))));
 
             return 1;
         }
@@ -429,7 +430,7 @@ final readonly class RestSamples implements SampleChapter
         $made = 0;
         $free = $this->waitlist->unheld($item);
         foreach (array_splice($members, 0, $free) as $member) {
-            self::accepted($this->holdings->take(new ItemTake($member, $term, $context->admin(), true, true, 'A sample assignment.')));
+            self::accepted($this->holdings->take(new ItemTake($member, $term, $context->admin(), RecurringItemFixture::shown($this->holdings, $member, $term, true, true), true, true, 'A sample assignment.')));
             $made++;
         }
         foreach (array_slice($members, 0, self::WAITING) as $member) {

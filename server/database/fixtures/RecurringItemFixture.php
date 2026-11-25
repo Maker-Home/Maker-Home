@@ -13,6 +13,7 @@ use App\Services\Memberships\MembershipDays;
 use App\Support\Items\ItemTake;
 use App\Support\Items\ItemTaken;
 use App\Support\Memberships\MembershipFacts;
+use App\Support\Memberships\Money;
 use App\Support\Refusal;
 
 /**
@@ -43,7 +44,7 @@ final readonly class RecurringItemFixture
      */
     public function taken(Person $holder, ItemPrice $term, ?Person $by = null): ItemTaken
     {
-        return $this->accepted($this->holdings->take(new ItemTake($holder, $term, $by ?? $holder)));
+        return $this->accepted($this->holdings->take(new ItemTake($holder, $term, $by ?? $holder, self::shown($this->holdings, $holder, $term))));
     }
 
     /**
@@ -55,8 +56,27 @@ final readonly class RecurringItemFixture
      */
     public function given(Person $holder, ItemPrice $term, Person $by): RecurringItem
     {
-        return $this->accepted($this->holdings->take(new ItemTake($holder, $term, $by, true, true, 'A sample assignment.')))->holding
+        return $this->accepted($this->holdings->take(new ItemTake($holder, $term, $by, self::shown($this->holdings, $holder, $term, true, true), true, true, 'A sample assignment.')))->holding
             ?? throw new \LogicException('An assignment makes a recurring item.');
+    }
+
+    /**
+     * The amount a take or an assignment sends as shown, as its preview would give it now: what it charges
+     * less the payer's credit, or 0 where it is given without charge or the price refuses, so a take built
+     * here is held to its price as a caller's is.
+     *
+     * @param  RecurringItems  $holdings  The holdings.
+     * @param  Person  $holder  Who would hold it.
+     * @param  ItemPrice  $term  The term.
+     * @param  bool  $assigned  Whether an admin assigns it.
+     * @param  bool  $withoutCharge  Whether it is given without charge.
+     * @param  ?int  $amount  The amount the giver chose, where the price has none.
+     */
+    public static function shown(RecurringItems $holdings, Person $holder, ItemPrice $term, bool $assigned = false, bool $withoutCharge = false, ?int $amount = null): Money
+    {
+        $price = $withoutCharge ? null : $holdings->price($holder, $term, $assigned, $amount);
+
+        return $price === null || $price instanceof Refusal ? new Money(0, $term->price_currency) : new Money($price->amountDue(), $price->line->total()->currency);
     }
 
     /**

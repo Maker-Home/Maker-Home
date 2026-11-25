@@ -18,6 +18,7 @@ use App\Support\Items\ItemTake;
 use App\Support\Items\ItemTaken;
 use App\Support\Ledger\DueItem;
 use App\Support\Refusal;
+use Database\Fixtures\RecurringItemFixture;
 
 /**
  * A take of an item a plan includes units of (docs/design.md SVC-11, SVC-2, PAY-16): a take with room
@@ -124,9 +125,9 @@ final class IncludedUnitsTakeTest extends IncludedUnitsTestCase
         [$member] = $this->onPlan($plan);
         [$admin, $as] = $this->signedIn([Permission::MembersRecurringItemCreate, Permission::MoneyInvoicePay, Permission::MoneyCheckoutCreate, Permission::MembersPersonView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MoneyAccountView]);
 
-        $this->callOperation('POST', '/api/v1/recurringItems', ['personId' => $member->public_id, 'itemPriceId' => $this->yearly($item)->public_id], [...$as, 'Idempotency-Key' => 'assign-'.$this->unknownId()->value])
+        $this->callOperation('POST', '/api/v1/recurringItems', $this->shownAssignment(['personId' => $member->public_id, 'itemPriceId' => $this->yearly($item)->public_id], [...$as, 'Idempotency-Key' => 'assign-'.$this->unknownId()->value]), [...$as, 'Idempotency-Key' => 'assign-'.$this->unknownId()->value])
             ->assertStatus(202)->assertJsonPath('charge', null)->assertJsonPath('recurringItem.includedWith.plan.id', $plan->public_id);
-        $given = $this->writer()->take(new ItemTake($member, $this->yearly($item), $admin, true, true, 'A gift.'));
+        $given = $this->writer()->take(new ItemTake($member, $this->yearly($item), $admin, RecurringItemFixture::shown($this->writer(), $member, $this->yearly($item), true, true), true, true, 'A gift.'));
 
         $this->assertNotInstanceOf(Refusal::class, $given);
         $this->assertNotNull($given->holding);

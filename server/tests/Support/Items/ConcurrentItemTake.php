@@ -16,6 +16,7 @@ use App\Support\Items\ItemTake;
 use App\Support\Refusal;
 use App\Support\SettingDeclarations;
 use App\Support\System\SystemSettings;
+use Database\Fixtures\RecurringItemFixture;
 use Illuminate\Contracts\Console\Kernel as ConsoleKernel;
 use Illuminate\Foundation\Application;
 use Psr\Log\LoggerInterface;
@@ -77,6 +78,7 @@ final class ConcurrentItemTake
         $holder = (new Person)->newQuery()->where('public_id', $holderId)->first() ?? throw new \RuntimeException('No such person.');
         $term = $app->make(Items::class)->findTerm($termId)[0] ?? throw new \RuntimeException('No such term.');
         $holdings = $app->make(RecurringItems::class);
+        $shown = RecurringItemFixture::shown($holdings, $holder, $term);
         $locks = $app->make(NamedLock::class);
         fwrite(STDOUT, "ready\n");
         fflush(STDOUT);
@@ -84,7 +86,7 @@ final class ConcurrentItemTake
             throw new \RuntimeException('The gate did not open.');
         }
         $locks->releaseSession($gate);
-        $answer = $holdings->take(new ItemTake($holder, $term, $holder));
+        $answer = $holdings->take(new ItemTake($holder, $term, $holder, $shown));
         fwrite(STDOUT, $answer instanceof Refusal ? $answer->code->value : 'taken');
     }
 }

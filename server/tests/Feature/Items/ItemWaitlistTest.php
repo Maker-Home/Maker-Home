@@ -24,6 +24,7 @@ use App\Support\Items\ItemTake;
 use App\Support\Items\ItemWaitlistSettings;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
+use Database\Fixtures\RecurringItemFixture;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\IntegrationKeys\KeyColumnChecks;
@@ -63,10 +64,10 @@ final class ItemWaitlistTest extends ItemWaitlistsTestCase
         $this->assertSame([ItemWaitlistNotices::OFFERED], $this->noticesOf($early));
         $this->assertSame(0, $this->callOperation('GET', '/api/v1/items/'.$item->public_id)->json('freeUnits'), 'The unit offered is free to nobody else.');
         $this->assertSame(3, $this->callOperation('GET', '/api/v1/items/'.$item->public_id)->json('waitlistLength'));
-        $refused = $this->writer()->take(new ItemTake($stranger, $this->yearly($item), $stranger));
+        $refused = $this->writer()->take(new ItemTake($stranger, $this->yearly($item), $stranger, RecurringItemFixture::shown($this->writer(), $stranger, $this->yearly($item))));
         $this->assertInstanceOf(Refusal::class, $refused);
         $this->assertSame(RefusalCode::NoUnitFree, $refused->code);
-        $refusedToo = $this->writer()->take(new ItemTake($second, $this->yearly($item), $second));
+        $refusedToo = $this->writer()->take(new ItemTake($second, $this->yearly($item), $second, RecurringItemFixture::shown($this->writer(), $second, $this->yearly($item))));
         $this->assertInstanceOf(Refusal::class, $refusedToo);
         $this->assertSame(RefusalCode::NoUnitFree, $refusedToo->code, 'A person waiting further down is not offered it.');
 
@@ -92,7 +93,7 @@ final class ItemWaitlistTest extends ItemWaitlistsTestCase
         $this->assertNotNull($this->fresh($entry)->offer_expires_at);
         $made = KeysAlone::make($this->app, $this->people, [Permission::MembersRecurringItemCreate, Permission::MoneyInvoicePay, Permission::MoneyCheckoutCreate, Permission::MembersPersonView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MoneyAccountView]);
 
-        $this->callOperation('POST', '/api/v1/recurringItems', ['personId' => $member->public_id, 'itemPriceId' => $this->yearly($item)->public_id], KeysAlone::headers($made))->assertStatus(202);
+        $this->callOperation('POST', '/api/v1/recurringItems', $this->shownAssignment(['personId' => $member->public_id, 'itemPriceId' => $this->yearly($item)->public_id], KeysAlone::headers($made)), KeysAlone::headers($made))->assertStatus(202);
         $this->assertNull($this->fresh($entry)->ended_at, 'While the assignment\'s charge is on its way the entry stands.');
         $this->work();
         $this->runJob();
@@ -127,7 +128,7 @@ final class ItemWaitlistTest extends ItemWaitlistsTestCase
         $this->assertSame([ItemWaitlistNotices::OFFERED, ItemWaitlistNotices::PASSED], $this->noticesOf($early));
         $this->assertNotNull($this->fresh($late)->offer_expires_at, 'The unit passes to the next person waiting.');
         $this->assertSame(1, $this->offeredHooks($late));
-        $refused = $this->writer()->take(new ItemTake($first, $this->yearly($item), $first));
+        $refused = $this->writer()->take(new ItemTake($first, $this->yearly($item), $first, RecurringItemFixture::shown($this->writer(), $first, $this->yearly($item))));
         $this->assertInstanceOf(Refusal::class, $refused);
         $this->assertSame(RefusalCode::OfferRanOut, $refused->code);
         [, $as] = $this->signedIn(person: $first);
@@ -233,7 +234,7 @@ final class ItemWaitlistTest extends ItemWaitlistsTestCase
 
         $this->holdings->taken($first, $this->yearly($item));
         $this->assertNull($this->fresh($early)->ended_at, 'The first take\'s charge is still on its way.');
-        $taken = $this->writer()->take(new ItemTake($second, $this->yearly($item), $second));
+        $taken = $this->writer()->take(new ItemTake($second, $this->yearly($item), $second, RecurringItemFixture::shown($this->writer(), $second, $this->yearly($item))));
 
         $this->assertNotInstanceOf(Refusal::class, $taken, 'The second person takes the unit offered to them.');
         $this->assertSame(0, $this->callOperation('GET', '/api/v1/items/'.$item->public_id)->json('freeUnits'));
@@ -294,7 +295,7 @@ final class ItemWaitlistTest extends ItemWaitlistsTestCase
         $missed = $this->fresh($early);
         $this->assertSame([null, null, 1], [$missed->ended_at, $missed->offer_expires_at, $missed->offers_missed]);
         $this->assertNotNull($this->fresh($late)->offer_expires_at, 'The unit passes to the next person waiting.');
-        $refused = $this->writer()->take(new ItemTake($failing, $this->yearly($item), $failing));
+        $refused = $this->writer()->take(new ItemTake($failing, $this->yearly($item), $failing, RecurringItemFixture::shown($this->writer(), $failing, $this->yearly($item))));
         $this->assertInstanceOf(Refusal::class, $refused);
         $this->assertSame(RefusalCode::OfferRanOut, $refused->code);
     }
@@ -344,7 +345,7 @@ final class ItemWaitlistTest extends ItemWaitlistsTestCase
         $paths = [
             'join' => fn (): object => $this->waitlists()->join($item, $member),
             'confirm empty' => fn (): object => $this->writer()->confirmEmpty($unit, ActedBy::system()),
-            'take' => fn (): object => $this->writer()->take(new ItemTake($member, $this->yearly($item), $member)),
+            'take' => fn (): object => $this->writer()->take(new ItemTake($member, $this->yearly($item), $member, RecurringItemFixture::shown($this->writer(), $member, $this->yearly($item)))),
             'join again' => fn (): object => $this->waitlists()->join($item, $other),
             'add a unit' => fn (): object => $this->app->make(ItemUnits::class)->add($item, 'A'.bin2hex(random_bytes(3)), 'The rack'),
             'leave' => fn (): object => $this->waitlists()->leave($this->stored(ItemWaitlistEntry::class)->where('person_id', $other->id)->sole(), ActedBy::person($other)),

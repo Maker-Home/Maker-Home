@@ -108,6 +108,8 @@ test('a service is given to a person without charge, read on its holding and end
     await modal.getByLabel('Reason for assigning it without charge').fill('Keeps the class materials.');
     await checkAccessibility(page);
     await modal.getByRole('button', { name: 'Assign it' }).click();
+    await expect(modal.getByTestId('assignWithoutCharge')).toHaveText('Given without charge');
+    await modal.getByRole('button', { name: 'Confirm' }).click();
     await expect(page.getByTestId('confirmDialog')).toBeVisible();
     await answerReauthentication(page, admin);
     await expect(page.getByTestId('done')).toContainText(`${name} was given to`);

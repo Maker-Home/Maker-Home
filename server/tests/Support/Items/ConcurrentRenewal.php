@@ -25,6 +25,7 @@ use App\Support\Memberships\Money;
 use App\Support\Refusal;
 use App\Support\SettingDeclarations;
 use App\Support\System\SystemSettings;
+use Database\Fixtures\RecurringItemFixture;
 use Illuminate\Contracts\Console\Kernel as ConsoleKernel;
 use Illuminate\Foundation\Application;
 use Psr\Log\LoggerInterface;
@@ -68,7 +69,7 @@ final class ConcurrentRenewal
      * @param  string  $gate  The session lock to wait at.
      * @param  string  $termId  For {@see TAKE}, the public id of the item's term; empty otherwise.
      * @param  string  $shown  The amount shown, in minor units of the currency, for {@see RENEW}, and for
-     *                         {@see TAKE} where its take carries one; empty for a take that carries none.
+     *                         {@see TAKE} where its take carries one; empty for a take sent what its preview gives.
      */
     public static function command(string $act, string $holdingId, string $currency, string $folders, string $gate, string $termId = '', string $shown = ''): string
     {
@@ -85,7 +86,7 @@ final class ConcurrentRenewal
      * @param  string  $folders  The test's own plugin folders.
      * @param  string  $gate  The session lock to wait at.
      * @param  string  $termId  For {@see TAKE}, the public id of the item's term; empty otherwise.
-     * @param  string  $shown  The amount shown, in minor units; empty for a take that carries none.
+     * @param  string  $shown  The amount shown, in minor units; empty for a take sent what its preview gives.
      *
      * @throws \RuntimeException When the gate did not open within a minute, or an id names nothing.
      */
@@ -105,6 +106,9 @@ final class ConcurrentRenewal
         $holding = (new RecurringItem)->newQuery()->where('public_id', $holdingId)->first() ?? throw new \RuntimeException('No such holding.');
         $holder = (new Person)->newQuery()->whereKey($holding->holder_person_id)->first() ?? throw new \RuntimeException('No such person.');
         $payer = (new Person)->newQuery()->whereKey($holding->payer_person_id)->first() ?? throw new \RuntimeException('No such person.');
+        // A take is sent what its preview gives before the gate opens, or the amount the test chose.
+        $term = $act === self::TAKE ? ($app->make(Items::class)->findTerm($termId)[0] ?? throw new \RuntimeException('No such term.')) : null;
+        $expected = $term === null || $shown !== '' ? new Money((int) $shown, $currency) : RecurringItemFixture::shown($app->make(RecurringItems::class), $payer, $term);
         $locks = $app->make(NamedLock::class);
         fwrite(STDOUT, "ready\n");
         fflush(STDOUT);
@@ -112,9 +116,8 @@ final class ConcurrentRenewal
             throw new \RuntimeException('The gate did not open.');
         }
         $locks->releaseSession($gate);
-        if ($act === self::TAKE) {
-            $term = $app->make(Items::class)->findTerm($termId)[0] ?? throw new \RuntimeException('No such term.');
-            $taken = $app->make(RecurringItems::class)->take(new ItemTake($payer, $term, $payer, expectedTotal: $shown === '' ? null : new Money((int) $shown, $currency)));
+        if ($term !== null) {
+            $taken = $app->make(RecurringItems::class)->take(new ItemTake($payer, $term, $payer, $expected));
             fwrite(STDOUT, $taken instanceof Refusal ? $taken->code->value : 'taken');
 
             return;

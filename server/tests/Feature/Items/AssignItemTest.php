@@ -35,7 +35,7 @@ final class AssignItemTest extends RecurringItemsTestCase
         $this->items->unit($item);
         [$admin, $as] = $this->signedIn([Permission::MembersRecurringItemCreate, Permission::MoneyInvoicePay, Permission::MoneyCheckoutCreate, Permission::MembersPersonView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MoneyAccountView]);
         $headers = [...$as, 'Idempotency-Key' => 'assign-'.$this->unknownId()->value];
-        $body = ['personId' => $member->public_id, 'itemPriceId' => $this->yearly($item)->public_id];
+        $body = $this->shownAssignment(['personId' => $member->public_id, 'itemPriceId' => $this->yearly($item)->public_id], $headers);
 
         $response = $this->callOperation('POST', '/api/v1/recurringItems', $body, $headers)->assertStatus(202)->assertHeader('Cache-Control', 'no-store')
             ->assertJsonPath('recurringItem.holder.id', $member->public_id)->assertJsonPath('recurringItem.assignedWithoutCharge', false)->assertJsonPath('charge.state', 'ordered');
@@ -56,7 +56,7 @@ final class AssignItemTest extends RecurringItemsTestCase
         $this->items->unit($item);
         $made = KeysAlone::make($this->app, $this->people, [Permission::MembersRecurringItemCreate, Permission::MoneyInvoicePay, Permission::MoneyCheckoutCreate, Permission::MembersPersonView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MoneyAccountView]);
         $headers = KeysAlone::headers($made);
-        $body = ['personId' => $member->public_id, 'itemPriceId' => $this->yearly($item)->public_id];
+        $body = $this->shownAssignment(['personId' => $member->public_id, 'itemPriceId' => $this->yearly($item)->public_id], $headers);
 
         $response = $this->callOperation('POST', '/api/v1/recurringItems', $body, $headers)->assertStatus(202)->assertJsonPath('charge.state', 'ordered');
         $this->callOperation('POST', '/api/v1/recurringItems', $body, $headers)->assertStatus(202)->assertJsonPath('recurringItem.id', $response->json('recurringItem.id'));
@@ -85,7 +85,7 @@ final class AssignItemTest extends RecurringItemsTestCase
             });
             $this->app->instance(KeyColumns::class, new KeyColumns($this->app->make(ConnectionResolverInterface::class)));
 
-            $this->callOperation('POST', '/api/v1/recurringItems', ['personId' => $member->public_id, 'itemPriceId' => $this->yearly($item)->public_id], KeysAlone::headers($made))->assertStatus(503)
+            $this->callOperation('POST', '/api/v1/recurringItems', $this->shownAssignment(['personId' => $member->public_id, 'itemPriceId' => $this->yearly($item)->public_id], KeysAlone::headers($made)), KeysAlone::headers($made))->assertStatus(503)
                 ->assertJsonPath('error.code', 'unavailable')->assertJsonPath('error.message', "You can't assign items with an integration key until the update finishes.");
             $this->assertSame(0, $this->stored(Charge::class)->where('person_id', $member->id)->count());
         } finally {
@@ -102,16 +102,16 @@ final class AssignItemTest extends RecurringItemsTestCase
         [, $waiving] = $this->signedIn([Permission::MembersRecurringItemCreate, Permission::MoneyInvoiceAdjustmentCreate, Permission::MoneyInvoicePay, Permission::MembersPersonView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView]);
         $free = ['personId' => $member->public_id, 'itemPriceId' => $term->public_id, 'withoutCharge' => true, 'reason' => 'Materials for a class.'];
 
-        $this->callOperation('POST', '/api/v1/recurringItems', $free, $charging)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'money.invoiceAdjustment.create');
-        $this->callOperation('POST', '/api/v1/recurringItems', ['personId' => $member->public_id, 'itemPriceId' => $term->public_id, 'withoutCharge' => true], $waiving)
+        $this->callOperation('POST', '/api/v1/recurringItems', $this->shownAssignment($free, $charging), $charging)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'money.invoiceAdjustment.create');
+        $this->callOperation('POST', '/api/v1/recurringItems', $this->shownAssignment(['personId' => $member->public_id, 'itemPriceId' => $term->public_id, 'withoutCharge' => true], $waiving), $waiving)
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['reason']]]);
-        $this->callOperation('POST', '/api/v1/recurringItems', ['personId' => $member->public_id, 'itemPriceId' => $term->public_id, 'reason' => 'No.'], $waiving)
+        $this->callOperation('POST', '/api/v1/recurringItems', $this->shownAssignment(['personId' => $member->public_id, 'itemPriceId' => $term->public_id, 'reason' => 'No.'], $waiving), $waiving)
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['reason']]]);
-        $this->callOperation('POST', '/api/v1/recurringItems', ['personId' => $member->public_id, 'itemPriceId' => $term->public_id], $waiving)
+        $this->callOperation('POST', '/api/v1/recurringItems', $this->shownAssignment(['personId' => $member->public_id, 'itemPriceId' => $term->public_id], $waiving), $waiving)
             ->assertStatus(422)->assertJsonPath('error.code', 'noSavedMethod');
         $this->assertSame(0, $this->stored(RecurringItem::class)->where('holder_person_id', $member->id)->count());
 
-        $response = $this->callOperation('POST', '/api/v1/recurringItems', $free, $waiving)->assertStatus(202)
+        $response = $this->callOperation('POST', '/api/v1/recurringItems', $this->shownAssignment($free, $waiving), $waiving)->assertStatus(202)
             ->assertJsonPath('charge', null)->assertJsonPath('recurringItem.assignedWithoutCharge', true)->assertJsonPath('recurringItem.assignmentReason', 'Materials for a class.')
             ->assertJsonPath('recurringItem.state', 'active');
 
@@ -130,12 +130,12 @@ final class AssignItemTest extends RecurringItemsTestCase
             ->assertStatus(201)->json('key');
         $blind = ['MH-Integration-Key' => (string) $key];
 
-        $hidden = $this->callOperation('POST', '/api/v1/recurringItems', ['personId' => $member->public_id, 'itemPriceId' => $term->public_id], $blind)
+        $hidden = $this->callOperation('POST', '/api/v1/recurringItems', $this->shownAssignment(['personId' => $member->public_id, 'itemPriceId' => $term->public_id], $blind), $blind)
             ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
-        $unknown = $this->callOperation('POST', '/api/v1/recurringItems', ['personId' => $this->unknownId()->value, 'itemPriceId' => $term->public_id], $blind)->assertStatus(422);
+        $unknown = $this->callOperation('POST', '/api/v1/recurringItems', $this->shownAssignment(['personId' => $this->unknownId()->value, 'itemPriceId' => $term->public_id], $blind), $blind)->assertStatus(422);
 
         $this->assertSame($unknown->json('error'), $hidden->json('error'));
-        $this->callOperation('POST', '/api/v1/recurringItems', ['personId' => $member->public_id, 'itemPriceId' => $term->public_id, 'unitId' => 'x'], $admin)
+        $this->callOperation('POST', '/api/v1/recurringItems', $this->shownAssignment(['personId' => $member->public_id, 'itemPriceId' => $term->public_id, 'unitId' => 'x'], $admin), $admin)
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['unitId']]]);
         $this->assertSame(0, $this->stored(RecurringItem::class)->where('holder_person_id', $member->id)->count());
     }

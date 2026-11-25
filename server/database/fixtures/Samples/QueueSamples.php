@@ -32,6 +32,7 @@ use App\Support\Memberships\Money;
 use App\Support\RateLimits\RateLimitSettings;
 use App\Support\Refusal;
 use App\Support\System\SystemSettings;
+use Database\Fixtures\RecurringItemFixture;
 use Illuminate\Database\ConnectionInterface;
 
 /**
@@ -226,7 +227,7 @@ final readonly class QueueSamples implements SampleChapterOfManyPayers
         if ($person === null || $item === null || $term === null || (new RecurringItem)->newQuery()->where('item_id', $item->id)->where('holder_person_id', $person->id)->exists()) {
             return 0;
         }
-        self::accepted($this->holdings->take(new ItemTake($person, $term, $context->admin(), true, true, SampleSetWords::REASONS['lockerGiven'])));
+        self::accepted($this->holdings->take(new ItemTake($person, $term, $context->admin(), RecurringItemFixture::shown($this->holdings, $person, $term, true, true), true, true, SampleSetWords::REASONS['lockerGiven'])));
 
         return 1;
     }

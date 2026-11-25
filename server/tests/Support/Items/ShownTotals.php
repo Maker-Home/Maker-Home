@@ -31,6 +31,23 @@ trait ShownTotals
     }
 
     /**
+     * An assignment's body as a client sends it: the person, the price, whether it is without charge and any
+     * reason, with what is due that the preview of the same assignment gives the same caller now, or an
+     * amount of 0 where the preview refuses.
+     *
+     * @param  array<string, mixed>  $body  The person, the price, and whether it is without charge, with why.
+     * @param  array<string, string>  $headers  The caller's headers.
+     * @return array<string, mixed>
+     */
+    protected function shownAssignment(array $body, array $headers): array
+    {
+        unset($headers['Idempotency-Key']);
+        $total = $this->callOperation('POST', '/api/v1/recurringItems/preview', array_diff_key($body, ['reason' => true]), $headers)->json('amountDue');
+
+        return [...$body, 'expectedTotal' => is_array($total) ? $total : ['amount' => 0, 'currency' => 'USD']];
+    }
+
+    /**
      * A renewal's body as a client sends it: the total the holding's read gives the same caller now as
      * `yours.renewal`, or an amount of 0 where it gives none.
      *

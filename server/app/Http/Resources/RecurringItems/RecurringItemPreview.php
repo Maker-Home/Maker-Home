@@ -17,7 +17,8 @@ use App\Support\Memberships\Money as MoneyAmount;
  * donation's whole first term, or none for a price paid once, its price before tax, its tax and its total, whether a charge would be ordered, how many units are free,
  * and what it would be included with (SVC-11): an included take's days end with its included term, and it
  * totals nothing and orders no charge. Then what of the payer's credit comes off the total, and what the saved
- * method would be charged for the rest (PAY-32). Nothing is written.
+ * method would be charged for the rest (PAY-32). An assignment given without charge totals nothing and orders
+ * no charge, over the days it is given. Nothing is written.
  */
 final readonly class RecurringItemPreview
 {
@@ -33,7 +34,7 @@ final readonly class RecurringItemPreview
      * @param  ?int  $freeUnits  How many units are free to the person now: those neither retired nor held, less those the waitlist asks, or for a person offered a unit, less the other offers alone; null for an item with no numbered units.
      * @param  ?IncludedWith  $includedWith  What the take would be included with, without charge; null where it would be charged as any take.
      * @param  Money  $creditApplied  What of the payer's credit comes off what would be charged: the least of the credit they may spend now and the total; 0 where nothing would be charged.
-     * @param  Money  $amountDue  What the payer's saved method would be charged: the total less the credit that comes off, which takeItem is sent as expectedTotal.
+     * @param  Money  $amountDue  What the payer's saved method would be charged: the total less the credit that comes off, which takeItem, or assignItem, is sent as expectedTotal.
      */
     public function __construct(
         #[Format(StringFormat::Date)] public ?string $startsOn,
@@ -49,14 +50,15 @@ final readonly class RecurringItemPreview
     ) {}
 
     /**
-     * The answer for a price of a take.
+     * The answer for a price of a take, or of an assignment.
      *
      * @param  ItemTakePrice  $price  The price.
+     * @param  bool  $withoutCharge  Whether an assignment gives it without charge, so it totals nothing and nothing comes off.
      */
-    public static function of(ItemTakePrice $price): self
+    public static function of(ItemTakePrice $price, bool $withoutCharge = false): self
     {
         $nothing = new MoneyAmount(0, $price->line->total()->currency);
-        $included = $price->includedWith !== null;
+        $included = $price->includedWith !== null || $withoutCharge;
 
         return new self(
             $price->days?->startsOn,
@@ -64,11 +66,11 @@ final readonly class RecurringItemPreview
             Money::of($included ? $nothing : $price->line->beforeTax()),
             Money::of($included ? $nothing : $price->line->tax()),
             Money::of($included ? $nothing : $price->line->total()),
-            $price->charges(),
+            ! $withoutCharge && $price->charges(),
             $price->freeUnits,
             $price->includedWith === null ? null : IncludedWith::of($price->includedWith),
-            Money::of(new MoneyAmount($price->creditApplied, $nothing->currency)),
-            Money::of(new MoneyAmount($price->amountDue(), $nothing->currency)),
+            Money::of($withoutCharge ? $nothing : new MoneyAmount($price->creditApplied, $nothing->currency)),
+            Money::of($withoutCharge ? $nothing : new MoneyAmount($price->amountDue(), $nothing->currency)),
         );
     }
 }

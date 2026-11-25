@@ -13,7 +13,7 @@ use App\Support\Refusal;
 
 /**
  * A take of an item to make (docs/design.md SVC-2, SVC-3, PAY-18): who will hold it or give it, at which
- * price, the amount the giver chose where the price has none, who acts, and for an admin's assignment
+ * price, the amount the giver chose where the price has none, who acts, the amount who acts was shown for it, and for an admin's assignment
  * whether its first term is given without charge, and why, and whether who acts may see who pays.
  */
 final readonly class ItemTake
@@ -23,6 +23,9 @@ final readonly class ItemTake
      * @param  ItemPrice  $term  The price of the item it is taken at.
      * @param  ?Person  $by  Who acts: the holder, the person who pays for them, or an admin; null for an
      *                       integration key that assigns it.
+     * @param  Money  $expectedTotal  The amount its caller was shown, `amountDue` of the preview of the same
+     *                                take or assignment, 0 where nothing would be charged, which it charges or
+     *                                is refused (`takeItem`, `assignItem`).
      * @param  bool  $assigned  Whether an admin assigns it, so an item only admins give may be given and
      *                          the holder's standing is not asked; false for a member's own take.
      * @param  bool  $withoutCharge  Whether its first term is given without charge, which only an assignment may be.
@@ -34,10 +37,6 @@ final readonly class ItemTake
      *                               still pay; null where who acts may not see the payer's name.
      * @param  ?IntegrationKey  $byKey  The integration key that assigns it, calling alone, which the holding
      *                                  and its charge record as who did it (API-22); null for a person's take.
-     * @param  ?Money  $expectedTotal  The amount its caller was shown, `total` of the preview of the same
-     *                                 take, 0 where nothing would be charged, which it charges or is refused
-     *                                 (`takeItem`); null for an assignment, which no read prices for its
-     *                                 caller first, and is not held.
      * @param  ?\Closure(Person): ?Refusal  $notToCharge  Why who acts may not order a charge on the saved
      *                                                    method of a payer, or null where they may: asked again of
      *                                                    the payer read under the item's lock where the take would
@@ -52,13 +51,13 @@ final readonly class ItemTake
         public Person $holder,
         public ItemPrice $term,
         public ?Person $by,
+        public Money $expectedTotal,
         public bool $assigned = false,
         public bool $withoutCharge = false,
         public ?string $reason = null,
         public ?int $amount = null,
         public ?int $shownPayerKey = null,
         public ?IntegrationKey $byKey = null,
-        public ?Money $expectedTotal = null,
         public ?\Closure $notToCharge = null,
     ) {
         if ($withoutCharge && ! $assigned) {
