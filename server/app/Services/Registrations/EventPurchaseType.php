@@ -163,6 +163,17 @@ final readonly class EventPurchaseType implements PurchaseType
     }
 
     /**
+     * None: a seat gives no sign-in; a visitor who buys one is put on record without one.
+     *
+     * @param  PurchaseFacts  $purchase  The purchase.
+     */
+    #[\Override]
+    public function givesSignIn(PurchaseFacts $purchase): bool
+    {
+        return false;
+    }
+
+    /**
      * Lock its event's row, before any payer's lock: the order every path that takes a seat keeps.
      *
      * @param  PurchaseFacts  $purchase  The purchase.

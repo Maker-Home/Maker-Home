@@ -100,6 +100,17 @@ final class TestPurchaseType implements PurchaseType
     }
 
     /**
+     * None: the test type gives no sign-in.
+     *
+     * @param  PurchaseFacts  $purchase  The purchase.
+     */
+    #[\Override]
+    public function givesSignIn(PurchaseFacts $purchase): bool
+    {
+        return false;
+    }
+
+    /**
      * Count the locks taken.
      *
      * @param  PurchaseFacts  $purchase  The purchase.

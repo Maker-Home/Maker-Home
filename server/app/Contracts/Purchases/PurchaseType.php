@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Contracts\Purchases;
 
+use App\Services\Purchases\SignInGivingPurchases;
 use App\Support\Purchases\AskedAgreement;
 use App\Support\Purchases\PlacedPurchase;
 use App\Support\Purchases\PurchaseFacts;
@@ -44,6 +45,14 @@ interface PurchaseType
      * @param  PurchaseFacts  $purchase  The purchase.
      */
     public function lockForPlacing(PurchaseFacts $purchase): void;
+
+    /**
+     * Whether placing the purchase gives the address a visitor typed a sign-in: a visitor's joining, or a
+     * visitor's item at a recurring price. Such a purchase follows {@see SignInGivingPurchases}.
+     *
+     * @param  PurchaseFacts  $purchase  The purchase.
+     */
+    public function givesSignIn(PurchaseFacts $purchase): bool;
 
     /**
      * Make what it bought, in the transaction that completes it and under a savepoint: the buyer where

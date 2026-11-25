@@ -31,6 +31,7 @@ use App\Services\Agreements\AgreementDocuments;
 use App\Services\Memberships\MembershipAnnouncements;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Purchases\Purchases;
+use App\Services\Purchases\SignInGivingPurchases;
 use App\Support\Billing\BillingDay;
 use App\Support\Billing\Term;
 use App\Support\Ledger\DueItem;
@@ -53,8 +54,10 @@ use Psr\Log\LoggerInterface;
  *
  * Before it is paid it is refused where the address typed is on file (`accountExists`), where the buyer on
  * record is covered by a membership that is pending, good or in grace (`alreadyMember`) or their
- * household is too large for a family plan (`stillDependedOn`), and while another joining of the same address or the same person is
- * being paid (`paymentUnderWay`), which a lock on that address or person keeps to one at a time. It asks
+ * household is too large for a family plan (`stillDependedOn`), and while another joining of the same person,
+ * or another visitor's purchase that gives the same address a sign-in, a joining or a recurring item, is
+ * being paid (`paymentUnderWay`), which a lock on that person or address keeps to one at a time
+ * ({@see SignInGivingPurchases}). It asks
  * every agreement that holds memberships and that the buyer is not current in, each required.
  *
  * Placing it, in the charge's own transaction, writes the date of birth a buyer on record gave where
@@ -87,7 +90,8 @@ final readonly class MembershipPurchaseType implements PurchaseType
      * @param  Households  $households  The household a family plan covers.
      * @param  SetUpLinks  $setUpLinks  The new person's link.
      * @param  JoinReferrals  $referrals  Records the join as a referral where a code was typed.
-     * @param  NamedLock  $locks  One joining of an address or a person at a time.
+     * @param  NamedLock  $locks  One joining of a person at a time.
+     * @param  SignInGivingPurchases  $signInGiving  The lock and the check of a visitor's joining, shared with every purchase that gives a sign-in.
      * @param  MembershipDays  $days  The time now and today.
      * @param  LoggerInterface  $log  The log.
      */
@@ -105,6 +109,7 @@ final readonly class MembershipPurchaseType implements PurchaseType
         private SetUpLinks $setUpLinks,
         private JoinReferrals $referrals,
         private NamedLock $locks,
+        private SignInGivingPurchases $signInGiving,
         private MembershipDays $days,
         private LoggerInterface $log,
     ) {}
@@ -122,18 +127,20 @@ final readonly class MembershipPurchaseType implements PurchaseType
     {
         $buyer = $purchase->buyer;
         if ($buyer === null) {
-            $email = $purchase->details?->email;
-            if ($email !== null && $this->onFile($email)) {
+            $refused = $this->signInGiving->refusalCode($purchase);
+            if ($refused === RefusalCode::AccountExists) {
                 return self::accountExists();
             }
+            $underWay = $refused === RefusalCode::PaymentUnderWay;
         } else {
             $refused = $this->refusalForBuyer($buyer, $this->planOf($purchase->purchase));
             if ($refused !== null) {
                 return $refused;
             }
+            $underWay = $this->anotherUnderWay($purchase->purchase);
         }
 
-        return $this->anotherUnderWay($purchase->purchase) ? new Refusal(
+        return $underWay ? new Refusal(
             RefusalCode::PaymentUnderWay,
             'Another joining with these details is being paid now. Wait for it to finish.',
             'Another membership purchase of the same email or the same person has a charge not yet settled.',
@@ -170,7 +177,9 @@ final readonly class MembershipPurchaseType implements PurchaseType
     }
 
     /**
-     * Take the lock of the address's or the person's joinings, so two of them are paid one at a time.
+     * Take the lock of a visitor's address, the one every purchase that gives an address a sign-in takes
+     * ({@see SignInGivingPurchases}), or of the buyer on record's joinings, so two of them are paid one at a
+     * time.
      *
      * @param  PurchaseFacts  $purchase  The purchase.
      *
@@ -179,11 +188,26 @@ final readonly class MembershipPurchaseType implements PurchaseType
     #[\Override]
     public function lockForPlacing(PurchaseFacts $purchase): void
     {
-        $record = $purchase->purchase;
-        $name = $record->email_digest !== null ? 'joining.email.'.$record->email_digest : 'joining.person.'.$record->buyer_person_id;
-        if (! $this->locks->takeForTransaction($name, self::LOCK_WAIT_SECONDS)) {
+        if ($this->givesSignIn($purchase)) {
+            $this->signInGiving->lock($purchase);
+
+            return;
+        }
+        if (! $this->locks->takeForTransaction('joining.person.'.$purchase->purchase->buyer_person_id, self::LOCK_WAIT_SECONDS)) {
             throw new \RuntimeException('Another joining of the same buyer took too long.');
         }
+    }
+
+    /**
+     * Whether a joining gives the address typed a sign-in: a visitor's, who is made with it as their first
+     * sign-in address.
+     *
+     * @param  PurchaseFacts  $purchase  The purchase.
+     */
+    #[\Override]
+    public function givesSignIn(PurchaseFacts $purchase): bool
+    {
+        return $purchase->buyer === null && $purchase->purchase->buyer_person_id === null && $purchase->purchase->email_digest !== null;
     }
 
     /**

@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace App\Services\Items;
 
-use App\Contracts\NamedLock;
-use App\Contracts\People\AddressOnFile;
 use App\Contracts\People\PersonRecords;
 use App\Contracts\People\SignInAddresses;
 use App\Contracts\Purchases\PurchaseType;
@@ -15,13 +13,11 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Ledger\LedgerInvoiceType;
 use App\Enums\People\SignInAddressOutcome;
 use App\Enums\Purchases\PurchaseMadeType;
-use App\Enums\Purchases\PurchaseType as PurchaseTypeValue;
 use App\Models\Items\Item;
 use App\Models\Items\ItemPrice;
 use App\Models\Items\ItemPurchase;
 use App\Models\People\Person;
-use App\Models\Purchases\Purchase;
-use App\Services\Purchases\Purchases;
+use App\Services\Purchases\SignInGivingPurchases;
 use App\Support\Ledger\DueItem;
 use App\Support\People\NewPerson;
 use App\Support\Purchases\AskedAgreement;
@@ -42,9 +38,10 @@ use Psr\Log\LoggerInterface;
  * and the job that sends their set-up link is pushed, as joining does, so they can sign in and stop it from
  * the portal; where another record took that address in the meantime, it is theirs for messages alone and
  * no link is sent. A visitor's recurring price is refused while its address is on file, as joining refuses
- * one (MEM-4), and while another visitor's recurring purchase of the same address has a charge not yet
- * settled (`paymentUnderWay`), which a lock on that address keeps to one at a time, so two of them paid at
- * once never leave the second giver with a renewing card and no sign-in. A price paid once takes no lock,
+ * one (MEM-4), and while another visitor's purchase that gives the same address a sign-in, a joining or
+ * another recurring item, has a charge not yet settled (`paymentUnderWay`), which one lock on that address
+ * keeps to one at a time ({@see SignInGivingPurchases}), so two of them paid at once never leave the second
+ * buyer with a renewing card and no sign-in. A price paid once takes no lock,
  * looks nothing up and gives no sign-in. A price paid once is one line whose record is the
  * item, and holds nothing. A recurring price makes the recurring item, held and paid for by the buyer and
  * counted from the day the purchase worked out, and its line is the recurring item's: the payment records
@@ -56,17 +53,12 @@ final readonly class ItemPurchaseType implements PurchaseType
     /** The most characters a statement's line holds. */
     private const int DESCRIPTION_LENGTH = 200;
 
-    /** How long the lock of one address's recurring purchases is waited for, in seconds. */
-    private const float LOCK_WAIT_SECONDS = 10.0;
-
     /**
      * @param  RecurringItems  $recurringItems  Makes the recurring item.
      * @param  PersonRecords  $people  Puts a visitor on record.
      * @param  SignInAddresses  $signInAddresses  Gives a visitor who gives a recurring donation a first sign-in address.
      * @param  SetUpLinks  $setUpLinks  That visitor's set-up link.
-     * @param  AddressOnFile  $onFile  Whether a visitor's address for a recurring price is on file.
-     * @param  Purchases  $purchases  Whether another purchase's charge is under way.
-     * @param  NamedLock  $locks  One visitor's recurring purchase of an address paid at a time.
+     * @param  SignInGivingPurchases  $signInGiving  The lock and the check of a purchase that gives a sign-in.
      * @param  LoggerInterface  $log  The log.
      */
     public function __construct(
@@ -74,9 +66,7 @@ final readonly class ItemPurchaseType implements PurchaseType
         private PersonRecords $people,
         private SignInAddresses $signInAddresses,
         private SetUpLinks $setUpLinks,
-        private AddressOnFile $onFile,
-        private Purchases $purchases,
-        private NamedLock $locks,
+        private SignInGivingPurchases $signInGiving,
         private LoggerInterface $log,
     ) {}
 
@@ -99,20 +89,17 @@ final readonly class ItemPurchaseType implements PurchaseType
         $price = $record === null ? null : ItemPrice::query()->whereKey($record->item_price_id)->first();
         $item = $price === null ? null : Item::query()->whereKey($price->item_id)->first();
         if ($price !== null && $price->offered && $item !== null && ItemPurchases::sold($item)) {
-            $email = $purchase->details?->email;
-            $visitorRecurs = $purchase->buyer === null && $price->term->recurs() !== null;
-            if ($visitorRecurs && $email !== null && $this->onFile->recordsOf($email) !== []) {
-                return self::accountExists();
-            }
-            if ($visitorRecurs && $this->anotherUnderWay($purchase->purchase)) {
-                return new Refusal(
+            $refused = $purchase->buyer === null && $price->term->recurs() !== null ? $this->signInGiving->refusalCode($purchase) : null;
+
+            return match ($refused) {
+                RefusalCode::AccountExists => self::accountExists(),
+                RefusalCode::PaymentUnderWay => new Refusal(
                     RefusalCode::PaymentUnderWay,
                     'Another payment with this email address is going through now. Wait for it to finish, then sign in.',
-                    'Another visitor\'s recurring purchase of the same email has a charge not yet settled.',
-                );
-            }
-
-            return null;
+                    'Another visitor\'s purchase that gives the same email a sign-in has a charge not yet settled.',
+                ),
+                default => null,
+            };
         }
 
         return new Refusal(RefusalCode::ItemNotOffered, 'This is no longer offered, so nothing was charged. Start again from the Store.', 'The item is no longer sold by purchase to anyone, or the price is no longer offered.');
@@ -131,9 +118,10 @@ final readonly class ItemPurchaseType implements PurchaseType
     }
 
     /**
-     * Take the lock of the address of a visitor's recurring purchase, so two of them with one address are
-     * paid one at a time; nothing for a price paid once or a buyer on record, since an item bought so holds
-     * no unit and two of its purchases take nothing else from each other.
+     * Take the lock of the address of a visitor's recurring purchase, the one every purchase that gives an
+     * address a sign-in takes ({@see SignInGivingPurchases}); nothing for a price paid once or a buyer on
+     * record, since an item bought so holds no unit and two of its purchases take nothing else from each
+     * other.
      *
      * @param  PurchaseFacts  $purchase  The purchase.
      *
@@ -142,13 +130,26 @@ final readonly class ItemPurchaseType implements PurchaseType
     #[\Override]
     public function lockForPlacing(PurchaseFacts $purchase): void
     {
-        $digest = $purchase->purchase->email_digest;
-        if ($digest === null || ! $this->visitorRecurs($purchase)) {
-            return;
+        if ($this->givesSignIn($purchase)) {
+            $this->signInGiving->lock($purchase);
         }
-        if (! $this->locks->takeForTransaction('itemPurchase.email.'.$digest, self::LOCK_WAIT_SECONDS)) {
-            throw new \RuntimeException('Another recurring purchase of the same address took too long.');
+    }
+
+    /**
+     * Whether a purchase is a visitor's at a recurring price, which gives the address typed a sign-in.
+     *
+     * @param  PurchaseFacts  $purchase  The purchase.
+     */
+    #[\Override]
+    public function givesSignIn(PurchaseFacts $purchase): bool
+    {
+        if ($purchase->buyer !== null || $purchase->purchase->buyer_person_id !== null) {
+            return false;
         }
+        $record = ItemPurchase::query()->where('purchase_id', $purchase->purchase->id)->first();
+        $price = $record === null ? null : ItemPrice::query()->whereKey($record->item_price_id)->first();
+
+        return $price !== null && $price->term->recurs() !== null;
     }
 
     /**
@@ -229,46 +230,6 @@ final readonly class ItemPurchaseType implements PurchaseType
             'An account with this email address exists already. Sign in, with your password or a link sent to that address, and continue as yourself.',
             'The address is on file (D224): sign the person in, and they buy at a recurring price as themselves.',
         );
-    }
-
-    /**
-     * Whether a purchase is a visitor's at a recurring price: a buyer not on record, and a price that recurs.
-     *
-     * @param  PurchaseFacts  $purchase  The purchase.
-     */
-    private function visitorRecurs(PurchaseFacts $purchase): bool
-    {
-        if ($purchase->buyer !== null || $purchase->purchase->buyer_person_id !== null) {
-            return false;
-        }
-        $record = ItemPurchase::query()->where('purchase_id', $purchase->purchase->id)->first();
-        $price = $record === null ? null : ItemPrice::query()->whereKey($record->item_price_id)->first();
-
-        return $price !== null && $price->term->recurs() !== null;
-    }
-
-    /**
-     * Whether another visitor's purchase of an item at a recurring price, open, of the same email, has a
-     * charge not yet settled.
-     *
-     * @param  Purchase  $purchase  The purchase.
-     */
-    private function anotherUnderWay(Purchase $purchase): bool
-    {
-        if ($purchase->email_digest === null) {
-            return false;
-        }
-        $others = Purchase::query()->where('type', PurchaseTypeValue::Item->value)->whereKeyNot($purchase->id)->whereNull('buyer_person_id')
-            ->where('email_digest', $purchase->email_digest)->whereNull('completed_at')->whereNull('canceled_at')->whereNull('unfulfilled_reason')->get();
-        foreach ($others as $other) {
-            $record = ItemPurchase::query()->where('purchase_id', $other->id)->first();
-            $price = $record === null ? null : ItemPrice::query()->whereKey($record->item_price_id)->first();
-            if ($price !== null && $price->term->recurs() !== null && $this->purchases->chargeUnderWay($other)) {
-                return true;
-            }
-        }
-
-        return false;
     }
 
     /**
