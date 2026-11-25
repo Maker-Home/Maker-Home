@@ -227,9 +227,11 @@ final readonly class EventRanges
      *                                            refusal; null to name nobody.
      * @param  ?EventAccess  $access  What the registrations of each event of the range open from now, each
      *                                place one the caller may see; null to leave it as it is.
-     * @param  ?\Closure(EventAccess, EventAccess): EventAccess  $keep  What each event is given of `$access`, from
-     *                                                                  its own arrangement read under its lock and
-     *                                                                  `$access`; null to give each `$access` as it is.
+     * @param  ?\Closure(EventAccess, EventAccess): (EventAccess|Refusal)  $keep  What each event is given of
+     *                                                                            `$access`, from its own arrangement
+     *                                                                            read under its lock and `$access`, or
+     *                                                                            its refusal; null to give each
+     *                                                                            `$access` as it is.
      * @return Event|Refusal A refusal as {@see EventBook::change()} or {@see EventBook::setAccess()} gives one
      *                       for any event of the range; `malformed` naming `range` for an event of no run, or
      *                       a range of more than {@see MOST_EVENTS} events.

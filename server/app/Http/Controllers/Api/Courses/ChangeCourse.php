@@ -67,7 +67,10 @@ final readonly class ChangeCourse
             if ($resolved instanceof Refusal) {
                 return $resolved;
             }
-            $access = $this->places->keep(Caller::of($request), $resolved, $onRecord);
+            $access = $this->places->keep(Caller::of($request), $resolved, $onRecord, EventAccessFields::FIELD.'.');
+            if ($access instanceof Refusal) {
+                return $access;
+            }
         }
         $course = $this->courses->change(Caller::of($request), $record, $request->change(), $access, $request->grantedCertificationIds(), $request->requiredCertificationIds(), $request->editableFields(), $request->documentIds());
 

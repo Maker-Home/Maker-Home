@@ -224,18 +224,25 @@ final class EventAccessTest extends EventsTestCase
         $own = $this->area('Own unseen');
         [$admin, $as] = $this->signedIn(self::everyPermissionOf([Area::Events]));
         $this->seeOnly($admin, $seen);
-        $this->sendAccess('/api/v1/events/'.$run[0]->public_id, self::body([$unseen], [], 300, 900, true, [$unseen => 600]), $all)->assertStatus(200);
+        $this->sendAccess('/api/v1/events/'.$run[0]->public_id, self::body([$unseen], [], 900, 900, true, [$unseen => 600]), $all)->assertStatus(200);
+        $this->sendAccess('/api/v1/events/'.$run[1]->public_id, self::body([], [], 900, 900, true), $all)->assertStatus(200);
         $this->sendAccess('/api/v1/events/'.$run[2]->public_id, self::body([$own], [], 900, 900, true), $all)->assertStatus(200);
         $areasOf = fn (Event $one): array => $this->stored(EventAccessArea::class)->where('event_id', $one->id)->orderBy('area_id')->pluck('area_id')->all();
 
-        $this->callOperationFromRead('PATCH', '/api/v1/events/'.$run[0]->public_id, ['access' => self::body([$seen, $unseen], [], 300, 900, true, [$unseen => 600]), 'range' => 'allEvents'], $as)->assertStatus(200);
+        $windows = fn (): array => array_map(fn (Event $one): int => $this->fresh($one)->access_starts_before_seconds, $run);
+        $this->callOperationFromRead('PATCH', '/api/v1/events/'.$run[1]->public_id, ['access' => self::body([$seen], [], 300, 900, true), 'range' => 'allEvents'], $as)->assertStatus(422)
+            ->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['access.startsBeforeSeconds']]]);
+        $this->assertSame([900, 900, 900], $windows(), 'Saved through an event that holds none, a window an event of the range would change while it holds a place the caller may not see refuses the whole save.');
+        $this->assertSame([], $areasOf($run[1]));
+
+        $this->callOperationFromRead('PATCH', '/api/v1/events/'.$run[0]->public_id, ['access' => self::body([$seen, $unseen], [], 900, 900, true, [$unseen => 600]), 'range' => 'allEvents'], $as)->assertStatus(200);
 
         $this->assertSame([$this->areaKey($seen), $this->areaKey($unseen)], $areasOf($run[0]));
         $this->assertSame([$this->areaKey($unseen) => 600], $this->unlocksOf($run[0]));
         $this->assertSame([$this->areaKey($seen)], $areasOf($run[1]), 'A place the caller may not see reaches no event it was not on.');
         $this->assertSame([], $this->unlocksOf($run[1]));
         $this->assertSame([$this->areaKey($seen), $this->areaKey($own)], $areasOf($run[2]), 'Each event keeps its own.');
-        $this->assertSame([300, 300, 300], array_map(fn (Event $one): int => $this->fresh($one)->access_starts_before_seconds, $run), 'What the caller sets reaches the range.');
+        $this->assertSame([900, 900, 900], $windows(), 'Each event keeps its window as it stands.');
     }
 
     public function test_a_place_on_a_courses_usual_arrangement_that_the_caller_may_not_see_is_kept_as_it_stands_and_a_change_of_it_or_a_new_one_is_refused(): void

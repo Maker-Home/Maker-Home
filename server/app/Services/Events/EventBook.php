@@ -608,11 +608,12 @@ final readonly class EventBook
      *
      * @param  Event  $event  The event; it is given the stored values after the change.
      * @param  EventAccess  $access  What they open from now, its places found and reached.
-     * @param  ?\Closure(EventAccess, EventAccess): EventAccess  $keep  What the event is given, from its own
-     *                                                                  arrangement read under its lock and `$access`
-     *                                                                  (the places its caller may not see kept as they
-     *                                                                  stand); null to give it `$access`.
-     * @return Event|Refusal A refusal with code `eventCanceled` for a canceled event.
+     * @param  ?\Closure(EventAccess, EventAccess): (EventAccess|Refusal)  $keep  What the event is given, from its
+     *                                                                            own arrangement read under its lock
+     *                                                                            and `$access` (the places its caller
+     *                                                                            may not see kept as they stand), or
+     *                                                                            its refusal; null to give it `$access`.
+     * @return Event|Refusal A refusal with code `eventCanceled` for a canceled event, or the one `$keep` gives.
      */
     public function setAccess(Event $event, EventAccess $access, ?\Closure $keep = null): Event|Refusal
     {
@@ -623,6 +624,9 @@ final readonly class EventBook
             }
             $own = $this->accessOf([$locked])[$locked->id];
             $access = $keep === null ? $access : $keep($own, $access);
+            if ($access instanceof Refusal) {
+                return $access;
+            }
             if (! $access->sameAs($own)) {
                 self::writeAccess($locked, $access);
                 if ($locked->isDirty()) {

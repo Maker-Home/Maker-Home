@@ -95,7 +95,7 @@ final readonly class ChangeEvent
                     return $refused;
                 }
             }
-            $keep = $access === null ? null : fn (EventAccess $own, EventAccess $resolved): EventAccess => $this->places->keep($caller, $resolved, $own);
+            $keep = $access === null ? null : fn (EventAccess $own, EventAccess $resolved): EventAccess|Refusal => $this->places->keep($caller, $resolved, $own, EventAccessFields::FIELD.'.');
             $event = $this->ranges->change($eventId, $request->range(), $request->facts(), fn (Person $person): bool => $this->views->mayName($person, $caller), $access, $keep);
             if ($event instanceof Event && $locked !== null) {
                 $this->choices->write($locked, $choices);

@@ -136,11 +136,11 @@ final readonly class EventAccessPlaces
      * field changed. Null where neither changes, or the caller sees every place on the record.
      *
      * @param  Caller  $caller  Who is calling.
-     * @param  EventAccessInput  $input  The arrangement as sent.
+     * @param  EventAccessInput|EventAccess  $input  The arrangement as sent, or as resolved from it.
      * @param  string  $prefix  What comes before the input's own fields in the body.
-     * @param  EventAccess  $onRecord  The arrangement of the record the path names.
+     * @param  EventAccess  $onRecord  The arrangement of the record, read under its lock where it has one.
      */
-    private function windowRefused(Caller $caller, EventAccessInput $input, string $prefix, EventAccess $onRecord): ?Refusal
+    private function windowRefused(Caller $caller, EventAccessInput|EventAccess $input, string $prefix, EventAccess $onRecord): ?Refusal
     {
         $field = match (true) {
             $input->startsBeforeSeconds !== $onRecord->startsBeforeSeconds => 'startsBeforeSeconds',
@@ -176,12 +176,24 @@ final readonly class EventAccessPlaces
      * record holds them; a place the caller may not see that the record does not hold is not given it,
      * whatever was sent. The window and the outside doors are as sent.
      *
+     * Where the record holds a place the caller may not see, its window and whether its outside doors wait
+     * for an instructor stay as they stand: a save that would change either is refused as a change of that
+     * place is, on each event of a range alike, so the whole save is refused and nothing is written.
+     *
      * @param  Caller  $caller  Who is calling.
      * @param  EventAccess  $resolved  The arrangement {@see resolve()} gave.
      * @param  EventAccess  $own  The record's arrangement now, read under its lock where it has one.
+     * @param  string  $prefix  What comes before the arrangement's own fields in the body, as `access.`.
+     * @return EventAccess|Refusal A refusal with code `unknownReference` naming the field of the window or of
+     *                             the outside doors changed while the record holds a place the caller may
+     *                             not see.
      */
-    public function keep(Caller $caller, EventAccess $resolved, EventAccess $own): EventAccess
+    public function keep(Caller $caller, EventAccess $resolved, EventAccess $own, string $prefix): EventAccess|Refusal
     {
+        $windowRefused = $this->windowRefused($caller, $resolved, $prefix, $own);
+        if ($windowRefused !== null) {
+            return $windowRefused;
+        }
         $areaKeys = array_values(array_unique([...$resolved->areaKeys, ...$own->areaKeys]));
         $toolKeys = array_values(array_unique([...array_keys($resolved->tools), ...array_keys($own->tools)]));
         $seenAreas = [];
