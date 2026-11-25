@@ -27,7 +27,11 @@ use App\Support\Refusal;
  * tool by its area, or for a tool in no area for every record. What a class opens is named by someone with
  * a say over the place, so `access.tool.view`, which every member in good standing holds, reaches no tool
  * here. One that does not exist, is retired or is not the caller's to see is
- * answered alike, `unknownReference`, so nobody learns of a place outside their reach. A door kept unlocked
+ * answered alike, `unknownReference`, so nobody learns of a place outside their reach. A place already on
+ * the record being saved, sent again, is kept without that check: the caller keeps what someone with a say
+ * over it named, and names nothing new, so an admin who manages events can save an event or a course whose
+ * arrangement names a place they may not see. One left out of a save sent whole is taken away, as the
+ * answer shows the caller every place of the arrangement. A door kept unlocked
  * is kept no longer than the setting `doorUnlockMaxSeconds` says at the save (EVT-39). And the answer of a
  * stored arrangement, each place by its summary, by name.
  */
@@ -48,15 +52,18 @@ final readonly class EventAccessPlaces
      * @param  Caller  $caller  Who is calling.
      * @param  EventAccessInput  $input  The arrangement as sent.
      * @param  string  $prefix  What comes before the input's own fields in the body, as `access.`; empty where it is the body.
+     * @param  ?EventAccess  $onRecord  The arrangement the save replaces; null where it makes a new record.
      * @return EventAccess|Refusal A refusal with code `unknownReference` naming the field of an area or a
      *                             tool not found or not the caller's to see; `malformed` naming the time
      *                             of a door kept unlocked longer than the setting allows.
      */
-    public function resolve(Caller $caller, EventAccessInput $input, string $prefix): EventAccess|Refusal
+    public function resolve(Caller $caller, EventAccessInput $input, string $prefix, ?EventAccess $onRecord): EventAccess|Refusal
     {
+        $keptAreas = $onRecord === null ? [] : $onRecord->areaKeys;
+        $keptTools = $onRecord === null ? [] : array_keys($onRecord->tools);
         $areaKeys = [];
         foreach ($input->areaIds as $index => $areaId) {
-            $area = $this->places->area($caller, Permission::AccessAreaView, $areaId, "{$prefix}areaIds.{$index}");
+            $area = $this->places->area($caller, Permission::AccessAreaView, $areaId, "{$prefix}areaIds.{$index}", $keptAreas);
             if ($area instanceof Refusal) {
                 return $area;
             }
@@ -64,7 +71,7 @@ final readonly class EventAccessPlaces
         }
         $tools = [];
         foreach ($input->tools as $index => $line) {
-            $tool = $this->places->tool($caller, Permission::AccessAreaView, $line['toolId'], "{$prefix}tools.{$index}.toolId");
+            $tool = $this->places->tool($caller, Permission::AccessAreaView, $line['toolId'], "{$prefix}tools.{$index}.toolId", $keptTools);
             if ($tool instanceof Refusal) {
                 return $tool;
             }

@@ -420,7 +420,7 @@ final class AccessRecordListReportTest extends ReportsTestCase
 
     /**
      * A list's item as the report's row would hold it: who, where, by which hardware, the answer, the
-     * reason, the credential's type and the moment.
+     * reason, whether the agreements were not asked, the credential's type and the moment.
      *
      * @param  array<mixed>  $item  The list's item.
      * @return list<mixed>
@@ -429,7 +429,7 @@ final class AccessRecordListReportTest extends ReportsTestCase
     {
         $name = static fn (string $field): mixed => is_array($item[$field] ?? null) ? $item[$field]['name'] : null;
 
-        return [$name('person'), $name('tool'), $name('area'), $name('hardware'), $item['allowed'], $item['reason'], $item['credentialType'], CarbonImmutable::parse((string) $item['checkedAt'])->utc()->format('Y-m-d H:i:s.u')];
+        return [$name('person'), $name('tool'), $name('area'), $name('hardware'), $item['allowed'], $item['reason'], $item['agreementsNotAsked'], $item['credentialType'], CarbonImmutable::parse((string) $item['checkedAt'])->utc()->format('Y-m-d H:i:s.u')];
     }
 
     /**
@@ -440,7 +440,7 @@ final class AccessRecordListReportTest extends ReportsTestCase
      */
     private static function reported(array $row): array
     {
-        return [$row['person'], $row['tool'], $row['area'], $row['hardware'], $row['allowed'], $row['reason'], $row['credentialType'], CarbonImmutable::parse((string) $row['checkedAt'])->utc()->format('Y-m-d H:i:s.u')];
+        return [$row['person'], $row['tool'], $row['area'], $row['hardware'], $row['allowed'], $row['reason'], $row['agreementsNotAsked'], $row['credentialType'], CarbonImmutable::parse((string) $row['checkedAt'])->utc()->format('Y-m-d H:i:s.u')];
     }
 
     /**

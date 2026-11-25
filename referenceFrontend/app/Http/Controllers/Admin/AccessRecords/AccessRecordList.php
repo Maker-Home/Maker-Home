@@ -20,7 +20,8 @@ use App\Support\Admin\Lists\ListQuery;
  * days a check was made in, whether it allowed and why it refused, shown from the start, each day sent as
  * the moment it begins in the organization's time zone, from the first and before the second, and whether
  * it was a start or only an ask (ACC-14), shown from the start; and, under
- * Add filter, the person, the tool, the area and the hardware, each by its id, as a row's link sets them.
+ * Add filter, the person, the tool, the area and the hardware, each by its id, as a row's link sets them,
+ * and whether the check let in a member the agreements were not asked of (MIG-24).
  * The contract shows the tool, the area and the hardware only with the permission to see them, so each is
  * left out of the bar without it. It has no search, no orders and no stepping, since the operation takes
  * no search or order and the server has no read of a check's neighbors, and it has no built-in views. Its
@@ -75,6 +76,7 @@ final readonly class AccessRecordList
                 ListFilter::text('toolId', 'Tool', 'listTools'),
                 ListFilter::text('areaId', 'Area', 'listAreas'),
                 ListFilter::text('hardwareId', 'Hardware', 'listHardware'),
+                ListFilter::yesOrNo('agreementsNotAsked', 'Agreements not asked'),
             ],
         );
     }
@@ -96,6 +98,7 @@ final readonly class AccessRecordList
             action: AccessAction::tryFrom($query->get('action') ?? ''),
             allowed: $query->bool('allowed'),
             reason: ListAccessRecordsReason::tryFrom($query->get('reason') ?? ''),
+            agreementsNotAsked: $query->bool('agreementsNotAsked'),
             checkedAtFrom: $query->moment('checkedAtFrom', $zone),
             checkedAtBefore: $query->moment('checkedAtBefore', $zone),
             checkedAtPreset: $query->preset('checkedAtPreset'),

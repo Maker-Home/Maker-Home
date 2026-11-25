@@ -9974,6 +9974,7 @@ final readonly class ApiClient
      * @param  AccessAction|null  $action  Only the entries made with this action: start, acted on; ask, acted on nothing; or unlock, a door kept unlocked by itself for an event.
      * @param  bool|null  $allowed  Only the checks that allowed, or only those that refused. An unlock entry counts as allowed.
      * @param  ListAccessRecordsReason|null  $reason  Only the checks refused for this reason.
+     * @param  bool|null  $agreementsNotAsked  Only the checks that let in a member who came from the import without asking the agreements the place requires, before the day they are asked for them, with true; only the others, with false.
      * @param  \DateTimeImmutable|null  $checkedAtFrom  Only the checks answered at or after this moment.
      * @param  \DateTimeImmutable|null  $checkedAtBefore  Only the checks answered before this moment.
      * @param  DatePreset|null  $checkedAtPreset  A range of whole days by name, in place of the range's own bounds: resolved in the organization's time zone when the list is read, so it always means the days around that day. It is never sent with a bound.
@@ -9982,7 +9983,7 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listAccessRecords(?string $personId = null, ?string $toolId = null, ?string $areaId = null, ?string $hardwareId = null, ?AccessAction $action = null, ?bool $allowed = null, ?ListAccessRecordsReason $reason = null, ?\DateTimeImmutable $checkedAtFrom = null, ?\DateTimeImmutable $checkedAtBefore = null, ?DatePreset $checkedAtPreset = null, ?string $cursor = null, ?int $limit = null): AccessRecordList|Refusal
+    public function listAccessRecords(?string $personId = null, ?string $toolId = null, ?string $areaId = null, ?string $hardwareId = null, ?AccessAction $action = null, ?bool $allowed = null, ?ListAccessRecordsReason $reason = null, ?bool $agreementsNotAsked = null, ?\DateTimeImmutable $checkedAtFrom = null, ?\DateTimeImmutable $checkedAtBefore = null, ?DatePreset $checkedAtPreset = null, ?string $cursor = null, ?int $limit = null): AccessRecordList|Refusal
     {
         $query = [];
         if ($personId !== null) {
@@ -10005,6 +10006,9 @@ final readonly class ApiClient
         }
         if ($reason !== null) {
             $query['reason'] = $reason->value;
+        }
+        if ($agreementsNotAsked !== null) {
+            $query['agreementsNotAsked'] = $agreementsNotAsked ? 'true' : 'false';
         }
         if ($checkedAtFrom !== null) {
             $query['checkedAtFrom'] = Decode::moment($checkedAtFrom);

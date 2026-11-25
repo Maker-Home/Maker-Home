@@ -56,7 +56,7 @@ final class AccessRecordScreenTest extends IntegrationScreenTestCase
         $response->assertOk();
         self::assertAnAdminPage($response);
         self::assertMenuOffers($response, 'Access record', true);
-        $response->assertSeeInOrder(['>Time</th>', '>Person</th>', '>Place</th>', '>Result</th>', '>Reason</th>', '>Credential</th>', '>Hardware</th>'], false);
+        $response->assertSeeInOrder(['>Time</th>', '>Person</th>', '>Place</th>', '>Result</th>', '>Reason</th>', '>Agreements not asked</th>', '>Credential</th>', '>Hardware</th>'], false);
         $response->assertSeeInOrder([self::shown('-5 minutes'), 'Sample Member', 'Laser cutter', 'Refused', 'Membership lapsed', 'Badge', 'Bench reader']);
         $response->assertSeeInOrder([self::shown('-1 hour'), 'Sample Member', 'Wood shop', 'Allowed', '—', 'Badge', 'Bench reader']);
         $response->assertSee('href="http://localhost/admin/accessRecords?personId='.self::PERSON.'"', false);
@@ -96,7 +96,7 @@ final class AccessRecordScreenTest extends IntegrationScreenTestCase
         $this->assertMatchesRegularExpression('#name="reason" value="membershipLapsed"\s*>\s*<span>Membership lapsed</span>#', $form, 'A reason in the words the rows read.');
         $more = self::between($form, 'data-testid="addFilter"', '</details>');
         $at = 0;
-        foreach (['personId' => 'Person', 'toolId' => 'Tool', 'areaId' => 'Area', 'hardwareId' => 'Hardware'] as $field => $label) {
+        foreach (['personId' => 'Person', 'toolId' => 'Tool', 'areaId' => 'Area', 'hardwareId' => 'Hardware', 'agreementsNotAsked' => 'Agreements not asked'] as $field => $label) {
             $here = strpos($more, 'data-testid="more-'.$field.'" data-mh-add="'.$field.'" data-label="'.$label.'"');
             $this->assertNotFalse($here, $label.' is under Add filter.');
             $this->assertGreaterThan($at, $here);
@@ -137,6 +137,22 @@ final class AccessRecordScreenTest extends IntegrationScreenTestCase
         $this->assertStringNotContainsString('data-testid="more-personId"', $html, 'A filter set is a pill, no longer under Add filter.');
         $this->assertStringContainsString('href="http://localhost/admin/accessRecords?allowed=no&amp;reason=outOfService&amp;personId='.self::PERSON.'&amp;cursor=nextRecords"', $html, 'The next page keeps the filters.');
         $this->assertStringContainsString('href="http://localhost/admin/accessRecords" data-testid="clearAll"', $html);
+    }
+
+    public function test_a_check_that_let_in_a_member_the_agreements_were_not_asked_of_says_so_and_the_filter_is_sent(): void
+    {
+        $this->holding(PermissionKey::AccessAccessRecordView, PermissionKey::AccessToolSessionView);
+        $this->api->answer('GET', self::PATH, 200, ['items' => [
+            self::record('RecordId00000000000001', '-5 minutes', agreementsNotAsked: true),
+            self::record('RecordId00000000000002', '-1 hour'),
+        ], 'nextCursor' => null]);
+
+        $html = (string) $this->get('/admin/accessRecords?agreementsNotAsked=yes')->assertOk()->getContent();
+
+        $this->assertSame(['agreementsNotAsked' => 'true'], $this->onlyCallTo('GET', self::PATH)['query']);
+        $this->assertStringContainsString('>Agreements not asked: Yes<', $html);
+        $this->assertMatchesRegularExpression('#data-testid="accessRecordAgreementsNotAsked"[^>]*>Yes</td>#', $this->rowOf($html, 'RecordId00000000000001'));
+        $this->assertMatchesRegularExpression('#data-testid="accessRecordAgreementsNotAsked"[^>]*></td>#', $this->rowOf($html, 'RecordId00000000000002'));
     }
 
     public function test_when_is_sent_as_the_moments_its_days_begin_in_the_organizations_zone(): void
@@ -353,6 +369,7 @@ final class AccessRecordScreenTest extends IntegrationScreenTestCase
      * @param  ?array<string, string>  $hardware  The hardware, or null.
      * @param  ?string  $credentialType  The type of credential, or null.
      * @param  string  $action  `start`, `ask` or `unlock`.
+     * @param  bool  $agreementsNotAsked  Whether it let in a member the agreements were not asked of.
      * @return array<string, mixed>
      */
     private static function record(
@@ -366,6 +383,7 @@ final class AccessRecordScreenTest extends IntegrationScreenTestCase
         ?array $hardware = ['id' => self::HARDWARE, 'etag' => '"r370221b508d4146b22ae1f75d8ec773b"', 'name' => 'Bench reader'],
         ?string $credentialType = 'badge',
         string $action = 'start',
+        bool $agreementsNotAsked = false,
     ): array {
         return [
             'id' => $id,
@@ -374,6 +392,7 @@ final class AccessRecordScreenTest extends IntegrationScreenTestCase
             'action' => $action,
             'allowed' => $allowed,
             'reason' => $reason,
+            'agreementsNotAsked' => $agreementsNotAsked,
             'credentialType' => $credentialType,
             'person' => $person,
             'tool' => $tool,

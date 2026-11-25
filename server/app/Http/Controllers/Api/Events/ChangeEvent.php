@@ -11,6 +11,7 @@ use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Services\EventGround\EventAccessPlaces;
 use App\Services\EventListings\EventListingChoices;
+use App\Services\Events\EventBook;
 use App\Services\Events\EventRanges;
 use App\Services\Events\EventReadAnswers;
 use App\Services\People\PersonViews;
@@ -32,7 +33,7 @@ use Illuminate\Database\ConnectionResolverInterface;
  * What its registrations open (EVT-34, EVT-39, D122, D285), where sent, replaces each event's whole, as a
  * course's does: the areas whose readers it opens and the tools, the window around each meeting, whether an
  * outside door waits for an instructor and the doors kept unlocked. Each area and tool is one the caller may
- * see; another is refused exactly as one that does not exist is refused the caller, before anything is written. It follows the range as
+ * see or one already on the event; another is refused exactly as one that does not exist is refused the caller, before anything is written. It follows the range as
  * the other facts do, and its change is written apart from theirs, so it is a line of the audit trail of its
  * own. It announces nothing. It stores what was set and decides nothing: whether a reader lets a person in is
  * the access decision's. The facts and the access are one change: a refusal of either changes neither.
@@ -43,6 +44,7 @@ final readonly class ChangeEvent
 {
     /**
      * @param  EventRanges  $ranges  The event, or the range of its run, changed.
+     * @param  EventBook  $book  What the event's registrations open now, whose places a save keeps unasked.
      * @param  EventAccessPlaces  $places  Finds each place its registrations open and asks whether the caller reaches it.
      * @param  EventReadAnswers  $answers  The answer, as reading the event gives it to the caller.
      * @param  PersonViews  $views  Whether the caller may see the name of a person a refusal would name.
@@ -51,6 +53,7 @@ final readonly class ChangeEvent
      */
     public function __construct(
         private EventRanges $ranges,
+        private EventBook $book,
         private EventAccessPlaces $places,
         private EventReadAnswers $answers,
         private PersonViews $views,
@@ -79,7 +82,7 @@ final readonly class ChangeEvent
         $caller = Caller::of($request);
         $choices = $request->listingChoices();
         $sent = $request->access();
-        $access = $sent === null ? null : $this->places->resolve($caller, $sent, EventAccessFields::FIELD.'.');
+        $access = $sent === null ? null : $this->places->resolve($caller, $sent, EventAccessFields::FIELD.'.', $this->book->accessOf([$eventId])[$eventId->id]);
         if ($access instanceof Refusal) {
             return $access;
         }

@@ -786,6 +786,7 @@ final class EventAccessScreensTest extends EventsScreenTestCase
             'action' => 'start',
             'allowed' => $allowed,
             'reason' => $reason,
+            'agreementsNotAsked' => false,
             'credentialType' => 'classPass',
             'person' => $person,
             'tool' => $tool,

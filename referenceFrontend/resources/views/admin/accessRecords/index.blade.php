@@ -3,13 +3,14 @@
     check at a reader, newest first, $records a page of the API's list and $cursor the page's cursor. Over
     it stands the list's bar (<x-list-bar>, $bar), drawn from what the list declares
     (App\Http\Controllers\Admin\AccessRecords\AccessRecordList): Views, with the saved views of the list's
-    report; then one form with When, Allowed, Reason and Action, and under Add filter the person, the tool, the area
-    and the hardware, sent by its one Apply; then Clear all. A refusal of a saved view's form is shown
+    report; then one form with When, Allowed, Reason and Action, and under Add filter the person, the tool, the area,
+    the hardware and Agreements not asked, sent by its one Apply; then Clear all. A refusal of a saved view's form is shown
     above the bar. $records is null where the API refused, with $listRefusal then, shown above the checks. $kept is
     the address's filters, for the pager.
 
     Each check is one row of a table that stacks on a phone: when, who, at which tool or area, whether it
-    was allowed, why it was refused, the type of credential shown and the hardware that asked. The person,
+    was allowed, why it was refused, Yes where it let in a member the agreements were not asked of (MIG-24),
+    the type of credential shown and the hardware that asked. The person,
     the tool or area and the hardware each link to the list with that filter set, which the bar draws as a
     pill. A person, tool, area or piece of hardware the API gave as null is not shown, and the row draws a
     dash in its place: the API gives null where there was none, and where the caller may not see it. A
@@ -47,7 +48,7 @@
             @elseif ($items === [])
                 <x-empty testid="noAccessRecords">No scans found.</x-empty>
             @else
-                <x-table label="Scans" :headings="['Time', 'Person', 'Place', 'Result', 'Reason', 'Credential', 'Hardware']">
+                <x-table label="Scans" :headings="['Time', 'Person', 'Place', 'Result', 'Reason', 'Agreements not asked', 'Credential', 'Hardware']">
                     @foreach ($items as $record)
                         @php
                             $reason = AccessRecordWords::reason($record->reason);
@@ -91,6 +92,7 @@
                                 @endif
                             </td>
                             <td>{{ $reason === '' ? '—' : $reason }}</td>
+                            <td data-testid="accessRecordAgreementsNotAsked">{{ $record->agreementsNotAsked ? 'Yes' : '' }}</td>
                             <td data-testid="accessRecordCredential">{{ $credential === '' && ! $asked ? '—' : $credential }}</td>
                             <td data-testid="accessRecordHardware">
                                 @if ($record->hardware !== null)

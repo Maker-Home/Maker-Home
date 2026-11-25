@@ -15,7 +15,7 @@ use App\Support\PublicId;
 
 /**
  * One entry of the access record, as the API gives it (docs/design.md ACC-13, ACC-14, SEC-8): one access
- * check, made with start or ask, allowed or refused, with the moment, the action, the answer, the reason, the type of credential,
+ * check, made with start or ask, allowed or refused, with the moment, the action, the answer, the reason, whether the agreements were not asked (MIG-24), the type of credential,
  * and the person, the tool, the area and the hardware it names, and for a class pass the registration it
  * is for, and the plugin's rule that refused it first. An entry made with unlock is no check: a door was
  * kept unlocked by itself for an event, and it names the event and until when, and no person (EVT-39). It
@@ -31,6 +31,7 @@ final readonly class AccessRecord
      * @param  AccessAction  $action  What the caller was doing: `start`, acting on the answer, or `ask`, acting on nothing; or `unlock`, a door kept unlocked by itself for an event.
      * @param  bool  $allowed  Whether the check allowed; true for an unlock entry.
      * @param  ?AccessReason  $reason  Why it refused; null when it allowed.
+     * @param  bool  $agreementsNotAsked  Whether it let in a member who came from the import without asking the agreements the place requires, before the day they are asked for them (MIG-24); false for every other entry.
      * @param  ?AccessCredentialType  $credentialType  The type of credential shown; null where it belongs to nobody on record, and where a person was asked about.
      * @param  ?PersonSummary  $person  The person the credential belongs to, or the person asked about; null where it belongs to nobody on record, or the caller may not see that person's name.
      * @param  ?ToolSummary  $tool  The tool the hardware that asked was located at then, or the tool an ask named; null where it was at none, or the caller may not see that tool (`access.tool.view`).
@@ -47,6 +48,7 @@ final readonly class AccessRecord
         public AccessAction $action,
         public bool $allowed,
         public ?AccessReason $reason,
+        public bool $agreementsNotAsked,
         public ?AccessCredentialType $credentialType,
         public ?PersonSummary $person,
         public ?ToolSummary $tool,

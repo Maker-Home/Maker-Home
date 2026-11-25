@@ -132,6 +132,7 @@ final readonly class AccessRecordListReport implements ListReport, WholeReport
             new ReportParameter('action', 'Only the checks made with this action: start, acted on, or ask, acted on nothing. Left out for start.', ['start', 'ask']),
             new ReportParameter('allowed', 'Only the checks that allowed, with true; only those that refused, with false.', ['true', 'false']),
             new ReportParameter('reason', 'Only the checks refused for this reason.', array_values(array_map(static fn (AccessReason $reason): string => $reason->value, array_filter(AccessReason::cases(), static fn (AccessReason $reason): bool => $reason !== AccessReason::None)))),
+            new ReportParameter('agreementsNotAsked', 'Only the checks that let in a member who came from the import without asking the agreements the place requires, with true; only the others, with false.', ['true', 'false']),
             new ReportParameter('checkedAtFrom', 'Only the checks answered at or after this moment, written as ISO 8601 with its offset.'),
             new ReportParameter('checkedAtBefore', 'Only the checks answered before this moment, written as ISO 8601 with its offset.'),
             ReportParameter::datePreset(ListAccessRecordsRequest::class),
@@ -154,6 +155,7 @@ final readonly class AccessRecordListReport implements ListReport, WholeReport
             new ReportColumn('hardware', 'Hardware', ReportColumnType::Text, shownWith: Permission::AccessHardwareView),
             new ReportColumn('allowed', 'Allowed', ReportColumnType::Boolean),
             new ReportColumn('reason', 'Reason', ReportColumnType::Text),
+            new ReportColumn('agreementsNotAsked', 'Agreements not asked', ReportColumnType::Boolean),
             new ReportColumn('credentialType', 'Credential', ReportColumnType::Text),
         ];
     }
@@ -288,6 +290,7 @@ final readonly class AccessRecordListReport implements ListReport, WholeReport
                     'hardware' => self::pieceOf($record, $keys, $pieces)?->name,
                     'allowed' => $record->allowed,
                     'reason' => $record->reason?->value,
+                    'agreementsNotAsked' => $record->agreements_not_asked,
                     'credentialType' => $record->credential_type?->value,
                 ]);
                 if (count($rows) > $limit) {
@@ -337,6 +340,7 @@ final readonly class AccessRecordListReport implements ListReport, WholeReport
         $allowed = $query->parameter('allowed');
         $reason = $query->parameter('reason');
         $action = $query->parameter('action');
+        $notAsked = $query->parameter('agreementsNotAsked');
 
         return new AccessRecordFilters(
             null,
@@ -349,6 +353,7 @@ final readonly class AccessRecordListReport implements ListReport, WholeReport
             ListFilters::moment($query->parameter('checkedAtFrom')),
             ListFilters::moment($query->parameter('checkedAtBefore')),
             action: $action === null ? AccessAction::Start : AccessAction::from($action),
+            agreementsNotAsked: $notAsked === null ? null : $notAsked === 'true',
         );
     }
 }

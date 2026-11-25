@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Access;
 
+use App\Contracts\ActorContext;
 use App\Contracts\Permissions\LimitedReach;
+use App\Enums\Access\AccessAction;
+use App\Enums\Access\AccessCredentialType;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\Permission;
 use App\Http\Requests\Access\ListAccessRecordsRequest;
@@ -22,12 +25,14 @@ use Tests\Feature\Areas\AreasTestCase;
 use Tests\Support\Access\WithheldReach;
 use Tests\Support\Badges\BadgeCodes;
 use Tests\Support\Badges\PhoneKey;
+use Tests\Support\FakeActorContext;
 use Tests\Support\Lists\OrganizationDays;
 
 /**
  * Reading the access record (docs/design.md ACC-13, SEC-8, AUD-2, PRM-5, R608): every check made with
  * start, newest first, with what it names and never what was scanned; each filter keeps the matching
- * checks alone, and one that names nothing the caller may see keeps none; an area's steward is given the
+ * checks alone, and one that names nothing the caller may see keeps none; each check says whether it let in
+ * a member the agreements were not asked of (MIG-24), and a filter keeps those or the others; an area's steward is given the
  * checks of their area, of every area inside it and of the tools there, and no other; the operation asks
  * the permission and a recent reauthentication; each person a page names to another caller is recorded
  * as read.
@@ -115,6 +120,35 @@ final class ListAccessRecordsTest extends AreasTestCase
         $this->list('reason=', $as)->assertStatus(400);
         $this->list('scanned='.$code, $as)->assertStatus(400);
         $this->list('allowed=perhaps', $as)->assertStatus(400);
+    }
+
+    public function test_each_check_says_whether_the_agreements_were_not_asked_and_the_filter_keeps_those_or_the_others(): void
+    {
+        $admin = $this->recordReader();
+        $areaId = $this->area($admin['headers']);
+        $reader = $this->readerAt($admin['headers'], 'area', $areaId);
+        $this->scan($this->badgeOf($this->member()), $reader['key']);
+        $imported = $this->member();
+        $this->app->make(ActorContext::class)->actAs(FakeActorContext::person());
+        DB::transaction(fn (): bool => (new AccessRecord([
+            'action' => AccessAction::Start,
+            'person_id' => $imported->id,
+            'credential_type' => AccessCredentialType::Badge,
+            'allowed' => true,
+            'reason' => null,
+            'checked_at' => CarbonImmutable::now()->addMinute()->utc(),
+            'area_id' => (int) DB::table('areas')->where('public_id', $areaId)->value('id'),
+            'agreements_not_asked' => true,
+        ]))->save());
+        $as = $admin['headers'];
+
+        $whole = $this->list('areaId='.$areaId, $as);
+        $this->assertAnswersAsDeclared($whole);
+        [$notAsked, $asked] = (array) $whole->json('items');
+        $this->assertSame([true, $imported->public_id, false], [$notAsked['agreementsNotAsked'], $notAsked['person']['id'], $asked['agreementsNotAsked']]);
+        $this->assertSame([$notAsked['id']], $this->ids($this->list('areaId='.$areaId.'&agreementsNotAsked=true', $as)));
+        $this->assertSame([$asked['id']], $this->ids($this->list('areaId='.$areaId.'&agreementsNotAsked=false', $as)));
+        $this->list('agreementsNotAsked=perhaps', $as)->assertStatus(400);
     }
 
     public function test_a_steward_lists_their_area_everything_inside_it_and_its_tools_and_nothing_else(): void

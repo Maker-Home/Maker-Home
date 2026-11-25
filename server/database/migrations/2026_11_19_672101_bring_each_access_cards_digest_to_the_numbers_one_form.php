@@ -11,8 +11,8 @@
  *
  * Two cards assigned now whose numbers become one are never merged, and neither is dropped: they are
  * found before anything is written, and where there are any it stops, changes nothing, and says how many
- * cards they are, never a number or whose. Each must be unassigned or replaced by hand before the upgrade
- * is run again. It holds the lock every assignment takes, so no card is assigned while it works, and it
+ * cards they are, never a number or whose, and names `mh access card-clashes`, which lists them in pairs
+ * by their ids. One of each pair must be unassigned or replaced by hand before the upgrade is run again. It holds the lock every assignment takes, so no card is assigned while it works, and it
  * runs in the upgrade's one transaction, so stopped part way it leaves nothing; run again, it writes
  * nothing more. Each write goes through the cards' audit path as the system's doing, and the trail records
  * that the digest changed and never its value. A fresh install has no card.
@@ -66,7 +66,7 @@ return new class extends Migration
         }
         $clashing = array_sum(array_filter($assigned, static fn (int $count): bool => $count > 1));
         if ($clashing > 0) {
-            throw new RuntimeException("{$clashing} access cards assigned now have the same number as another once leading zeros and the case of letters are ignored. Nothing was changed. Unassign or replace each of them by hand, then run the upgrade again.");
+            throw new RuntimeException("{$clashing} access cards assigned now have the same number as another once leading zeros and the case of letters are ignored. Nothing was changed. List them in pairs with mh access card-clashes, unassign or replace one card of each pair by hand, then run the upgrade again.");
         }
         if ($changed === []) {
             return;

@@ -50,7 +50,7 @@ final readonly class CreateCourse
     public function __invoke(CreateCourseRequest $request): Course|Refusal
     {
         $sent = $request->access();
-        $access = $sent === null ? null : $this->places->resolve(Caller::of($request), $sent, EventAccessFields::FIELD.'.');
+        $access = $sent === null ? null : $this->places->resolve(Caller::of($request), $sent, EventAccessFields::FIELD.'.', null);
         if ($access instanceof Refusal) {
             return $access;
         }

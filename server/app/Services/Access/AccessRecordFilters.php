@@ -30,6 +30,7 @@ final readonly class AccessRecordFilters
      * @param  ?list<int>  $classPasses  Only entries of these class passes, by row key; null for any.
      * @param  ?AccessAction  $action  Only entries made with this action; null for any.
      * @param  ?int  $unlocksOfEvent  Beside the entries the other filters keep, the unlock entries naming this event, by its row key; null for none.
+     * @param  ?bool  $agreementsNotAsked  Only entries that let in a member the agreements were not asked of (MIG-24), or only the others; null for both.
      */
     public function __construct(
         public ?array $within,
@@ -44,5 +45,6 @@ final readonly class AccessRecordFilters
         public ?array $classPasses = null,
         public ?AccessAction $action = null,
         public ?int $unlocksOfEvent = null,
+        public ?bool $agreementsNotAsked = null,
     ) {}
 }

@@ -65,11 +65,17 @@ final readonly class NamedPlaces
      * @param  Permission  $permission  The operation's permission.
      * @param  string  $toolId  The tool's id as sent.
      * @param  string  $field  The field that named it.
+     * @param  list<int>  $kept  The row keys of the tools already on the record the body saves: one of them,
+     *                           sent again, is found but not asked of the permission, since the caller keeps
+     *                           it and does not newly name it.
      * @return Tool|Refusal A refusal with code `unknownReference` for a tool not found.
      */
-    public function tool(Caller $caller, Permission $permission, string $toolId, string $field): Tool|Refusal
+    public function tool(Caller $caller, Permission $permission, string $toolId, string $field, array $kept = []): Tool|Refusal
     {
         $tool = $this->tools->inUseForUpdate($toolId);
+        if ($tool !== null && in_array($tool->id, $kept, true)) {
+            return $tool;
+        }
 
         return $this->reached($caller, $permission, $tool, $field, 'There is no such tool.') ?? $tool ?? throw new \LogicException('A tool reached is there.');
     }
@@ -81,11 +87,17 @@ final readonly class NamedPlaces
      * @param  Permission  $permission  The operation's permission.
      * @param  string  $areaId  The area's id as sent.
      * @param  string  $field  The field that named it.
+     * @param  list<int>  $kept  The row keys of the areas already on the record the body saves: one of them,
+     *                           sent again, is found but not asked of the permission, since the caller keeps
+     *                           it and does not newly name it.
      * @return Area|Refusal A refusal with code `unknownReference` for an area not found.
      */
-    public function area(Caller $caller, Permission $permission, string $areaId, string $field): Area|Refusal
+    public function area(Caller $caller, Permission $permission, string $areaId, string $field, array $kept = []): Area|Refusal
     {
         $area = $this->areas->inUseForUpdate($areaId);
+        if ($area !== null && in_array($area->id, $kept, true)) {
+            return $area;
+        }
 
         return $this->reached($caller, $permission, $area, $field, 'There is no such area.') ?? $area ?? throw new \LogicException('An area reached is there.');
     }

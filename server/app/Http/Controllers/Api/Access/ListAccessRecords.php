@@ -25,8 +25,8 @@ use App\Support\Refusal;
 
 /**
  * List the access record (docs/design.md ACC-13, SEC-8, AUD-2, R608): every access check made with start,
- * allowed or refused, newest first, each with the moment, the answer, the reason, the type of credential,
- * and the person, tool, area and hardware it names. It never holds what was scanned. An admin reads it to
+ * allowed or refused, newest first, each with the moment, the answer, the reason, whether it let in a member the
+ * agreements were not asked of (MIG-24), the type of credential, and the person, tool, area and hardware it names. It never holds what was scanned. An admin reads it to
  * answer why someone was refused, and an area's steward to see what happened at their own area: a caller
  * whose holding is limited to an area is given the entries of that area, of every area inside it and of
  * the tools there, and no other. A filter that names a person whose name the caller may not see, or
@@ -108,6 +108,7 @@ final readonly class ListAccessRecords
             $request->checkedAtFrom($this->ranges),
             $request->checkedAtBefore($this->ranges),
             action: $request->action(),
+            agreementsNotAsked: $request->agreementsNotAsked(),
         ));
         if ($page instanceof Refusal) {
             return $page;

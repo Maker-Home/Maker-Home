@@ -197,6 +197,9 @@ final readonly class AccessRecords
         if ($filters->reason instanceof AccessReason) {
             $query->where('reason', $filters->reason->value);
         }
+        if ($filters->agreementsNotAsked !== null) {
+            $query->where('agreements_not_asked', $filters->agreementsNotAsked);
+        }
         if ($filters->checkedAtFrom !== null) {
             $query->where('checked_at', '>=', $filters->checkedAtFrom->format(IntegrationKey::MOMENT_FORMAT));
         }
@@ -267,6 +270,7 @@ final readonly class AccessRecords
                 $record->action,
                 $record->allowed,
                 $record->reason,
+                $record->agreements_not_asked,
                 $record->credential_type,
                 $person === null ? null : PersonSummary::of($person),
                 $tool !== null && self::reaches($toolReach, $tool->area_id) ? ToolSummary::of($tool) : null,

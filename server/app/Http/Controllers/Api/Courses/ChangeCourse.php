@@ -10,6 +10,7 @@ use App\Http\Resources\Courses\Course;
 use App\Models\Courses\Course as CourseRecord;
 use App\Services\Courses\CourseAnswers;
 use App\Services\Courses\CourseCertifications;
+use App\Services\Courses\Courses;
 use App\Services\EventGround\EventAccessPlaces;
 use App\Support\Api\Caller;
 use App\Support\Courses\CourseForAudience;
@@ -21,7 +22,7 @@ use App\Support\Refusal;
  * the audit trail like any other. Its prices, materials fee, length and seats hold for every class of it at
  * once, as its rules do; what a person paid, and a purchase already open, keep their own. What a class's
  * registrations open, where sent, replaces the course's whole, each area and tool one the caller may see
- * (EVT-34), and changes no class already made. What it grants and what it requires before registering,
+ * (EVT-34) or already on the course, and changes no class already made. What it grants and what it requires before registering,
  * where sent, replace the course's whole (CERT-1, CERT-5), and so do the documents it carries (CNT-7).
  */
 final readonly class ChangeCourse
@@ -30,11 +31,13 @@ final readonly class ChangeCourse
      * @param  CourseCertifications  $courses  Makes or changes the course with its certifications.
      * @param  CourseAnswers  $answers  The answer.
      * @param  EventAccessPlaces  $places  The places a class's registrations open, each found and reached.
+     * @param  Courses  $stored  The usual arrangement the course holds now, whose places a save keeps unasked.
      */
     public function __construct(
         private CourseCertifications $courses,
         private CourseAnswers $answers,
         private EventAccessPlaces $places,
+        private Courses $stored,
     ) {}
 
     /**
@@ -55,12 +58,13 @@ final readonly class ChangeCourse
      */
     public function __invoke(ChangeCourseRequest $request, CourseRecord|CourseForAudience $courseId): Course|Refusal
     {
+        $record = CourseForAudience::courseOf($courseId);
         $sent = $request->access();
-        $access = $sent === null ? null : $this->places->resolve(Caller::of($request), $sent, EventAccessFields::FIELD.'.');
+        $access = $sent === null ? null : $this->places->resolve(Caller::of($request), $sent, EventAccessFields::FIELD.'.', $this->stored->accessOf([$record])[$record->id]);
         if ($access instanceof Refusal) {
             return $access;
         }
-        $course = $this->courses->change(Caller::of($request), CourseForAudience::courseOf($courseId), $request->change(), $access, $request->grantedCertificationIds(), $request->requiredCertificationIds(), $request->editableFields(), $request->documentIds());
+        $course = $this->courses->change(Caller::of($request), $record, $request->change(), $access, $request->grantedCertificationIds(), $request->requiredCertificationIds(), $request->editableFields(), $request->documentIds());
 
         return $course instanceof Refusal ? $course : $this->answers->course($course, Caller::of($request));
     }

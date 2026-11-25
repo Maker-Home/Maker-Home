@@ -25,8 +25,8 @@ use Illuminate\Validation\Validator;
  * The input of listing the access record (docs/design.md ACC-13, SEC-8): only the checks of one person, of
  * one tool, of one area and every area inside it, or from one piece of hardware; only those made with one
  * action; only those allowed or
- * refused, or refused for one reason; only those answered in a range of moments, or in the days of a
- * preset; each if wanted, and the page.
+ * refused, or refused for one reason; only those that let in a member the agreements were not asked of;
+ * only those answered in a range of moments, or in the days of a preset; each if wanted, and the page.
  */
 #[Describes('Only the checks of this person, by their id.', field: 'personId')]
 #[Describes('Only the checks made at this tool, by its id. It asks the permission to view that tool.', field: 'toolId')]
@@ -35,6 +35,7 @@ use Illuminate\Validation\Validator;
 #[Describes('Only the entries made with this action: start, acted on; ask, acted on nothing; or unlock, a door kept unlocked by itself for an event.', field: 'action')]
 #[Describes('Only the checks that allowed, or only those that refused. An unlock entry counts as allowed.', field: 'allowed')]
 #[Describes('Only the checks refused for this reason.', field: 'reason')]
+#[Describes('Only the checks that let in a member who came from the import without asking the agreements the place requires, before the day they are asked for them, with true; only the others, with false.', field: 'agreementsNotAsked')]
 #[Describes('Only the checks answered at or after this moment.', field: 'checkedAtFrom')]
 #[Describes('Only the checks answered before this moment.', field: 'checkedAtBefore')]
 #[Describes(DayRange::DESCRIPTION, field: 'checkedAtPreset', checkedBeyondRules: true)]
@@ -45,6 +46,7 @@ use Illuminate\Validation\Validator;
 #[Filter('action')]
 #[Filter('allowed')]
 #[Filter('reason')]
+#[Filter('agreementsNotAsked')]
 #[Filter('checkedAtFrom', reads: 'checkedAt')]
 #[Filter('checkedAtBefore', reads: 'checkedAt')]
 #[Filter('checkedAtPreset', reads: 'checkedAt')]
@@ -70,6 +72,7 @@ final class ListAccessRecordsRequest extends ApiRequest
             'action' => ['sometimes', Rule::enum(AccessAction::class)],
             'allowed' => ['sometimes', new QueryBoolean],
             'reason' => ['sometimes', Rule::enum(AccessReason::class)->except([AccessReason::None])],
+            'agreementsNotAsked' => ['sometimes', new QueryBoolean],
             'checkedAtFrom' => ['sometimes', 'string', LedgerFields::MOMENT_FORMATS],
             'checkedAtBefore' => ['sometimes', 'string', LedgerFields::MOMENT_FORMATS],
             ...$this->presetRules(),
@@ -151,6 +154,20 @@ final class ListAccessRecordsRequest extends ApiRequest
         $reason = $this->validated('reason');
 
         return is_string($reason) ? AccessReason::from($reason) : null;
+    }
+
+    /**
+     * Only checks that let in a member the agreements were not asked of, only the others, or null for both.
+     */
+    public function agreementsNotAsked(): ?bool
+    {
+        $value = $this->validated('agreementsNotAsked');
+
+        return match (true) {
+            $value === true || $value === 'true' => true,
+            $value === false || $value === 'false' => false,
+            default => null,
+        };
     }
 
     /**
