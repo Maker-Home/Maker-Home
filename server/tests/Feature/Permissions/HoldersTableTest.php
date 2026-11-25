@@ -34,6 +34,11 @@ use Tests\Support\Permissions\Holders\HoldersTable;
  *   shown the five fields of a referral that permission reads, and a board member whose powers are not live
  *   is refused for want of a second factor where it was refused for want of the permission.
  *
+ * An operation the table never measured that previews another ({@see self::PREVIEWS}) has no row of the table to be
+ * compared with: a preview asks what it previews, so each caller is held to the previewed operation's cell as now
+ * measured, permitted where that one is permitted (whatever the body then makes of it) and refused with the same
+ * code where that one is refused, and any caller for whom the two differ fails.
+ *
  * Before it compares, each `404:notFound` cell of the table is passed through the refusal codes' rule (SEC-10, the
  * design's section 9; {@see self::table()}): not permitted is 403 whether or not the record exists, and 404 is
  * only for a permitted caller where the record is not there. The rules above apply to a cell first.
@@ -240,8 +245,19 @@ final class HoldersTableTest extends HoldersTable
         'decided cells' => 32, 'decided rows' => 7, 'become 403' => 3404, 'pairs become 403' => 6,
     ];
 
+    /**
+     * The operations the table never measured that preview another, each with the operation it previews by its id
+     * (SVC-2, PAY-16): asked as that one asks, so each caller is permitted or refused by the two alike.
+     *
+     * @var array<string, string>
+     */
+    private const array PREVIEWS = ['previewItemAssignment' => 'assignItem'];
+
     /** @var array<string, int> What the rule did to the table when it was read, counted as {@see self::COUNTS}. */
     private array $counted = [];
+
+    /** @var array<string, array<string, string>> The rows the code answered when last asked, by asker and caller. */
+    private array $measuredRows = [];
 
     public function test_the_rule_moves_the_cells_the_design_counts(): void
     {
@@ -269,6 +285,61 @@ final class HoldersTableTest extends HoldersTable
         }
 
         $this->assertSame([], $unexplained, 'Each cell that differs from the table of holders and that no rule of the design allows: asker | caller | table | now.');
+        $this->assertSame([], $this->previewsAnsweredOtherwise(), 'Each caller a preview permits or refuses otherwise than the operation it previews: preview | caller | previewed | now.');
+    }
+
+    /**
+     * Ask the code again, keeping the rows it answered for the previews' rule.
+     *
+     * @return array{rows: array<string, array<string, string>>, pairs: list<array{0: string, 1: string, 2: string}>, operations: array<string, string>}
+     */
+    #[\Override]
+    protected function measure(): array
+    {
+        $measured = parent::measure();
+        $this->measuredRows = $measured['rows'];
+
+        return $measured;
+    }
+
+    /**
+     * Each caller of a preview of {@see self::PREVIEWS} whose cell differs, as permitted or refused, from the same
+     * caller's cell of the operation it previews, as `preview | caller | previewed | now`. Asked of some askers alone
+     * (`MH_HOLDERS_ONLY`), a pair of which one was not asked is passed over.
+     *
+     * @return list<string>
+     */
+    private function previewsAnsweredOtherwise(): array
+    {
+        $differ = [];
+        foreach (self::PREVIEWS as $preview => $previewed) {
+            if (! isset($this->measuredRows[$preview], $this->measuredRows[$previewed])) {
+                if (getenv('MH_HOLDERS_ONLY') === false) {
+                    $differ[] = $preview.' | - | '.$previewed.' | not both asked';
+                }
+
+                continue;
+            }
+            foreach ($this->measuredRows[$previewed] as $caller => $cell) {
+                $now = $this->measuredRows[$preview][$caller] ?? '-';
+                if (self::permittedOrRefused($cell) !== self::permittedOrRefused($now)) {
+                    $differ[] = $preview.' | '.$caller.' | '.$cell.' | '.$now;
+                }
+            }
+        }
+
+        return $differ;
+    }
+
+    /**
+     * A cell as the previews' rule reads it: a refusal before the body (401 or 403) by its status and code, a caller
+     * not made as `-`, and anything else, a success or what the body made of the call, as permitted.
+     *
+     * @param  string  $cell  The cell.
+     */
+    private static function permittedOrRefused(string $cell): string
+    {
+        return $cell === '-' || preg_match('/^40[13]/', $cell) === 1 ? $cell : 'permitted';
     }
 
     /**

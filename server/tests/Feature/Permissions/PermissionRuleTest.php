@@ -43,6 +43,7 @@ final class PermissionRuleTest extends TestCase
 
     /** The small verbs that ask a permission that already exists, with the permission each asks (ADM-3). */
     private const array SHARING = [
+        'previewItemAssignment' => 'members.recurringItem.create',
         'previewMembershipPlanChange' => 'members.membershipPlanChange.create',
         'previewNotification' => 'messages.notification.edit',
         'previewBroadcast' => 'messages.broadcast.edit',
