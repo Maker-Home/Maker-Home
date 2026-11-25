@@ -16,6 +16,7 @@ use App\Http\Requests\ApiRequest;
 use App\Http\Requests\TakesInclude;
 use App\Http\Resources\Lists\ListNeighbors;
 use App\Models\People\Person;
+use App\Services\Contract\DeclaredTypes;
 use App\Services\Contract\ListFilterSchemas;
 use App\Services\Includes\RecordIncludes;
 use App\Support\Api\OperationDeclaration;
@@ -439,31 +440,120 @@ final readonly class RouteWalk
     }
 
     /**
-     * The class an operation answers with that carries a value marked `#[\SensitiveParameter]` in its
-     * constructor; null where none does.
+     * Where an operation's answer carries a value marked `#[\SensitiveParameter]` anywhere in it, not at its
+     * top alone: each class its `__invoke` declares it returns, in PHP's type or its doc comment's
+     * (`Page<CalendarFeedAddress>`), and each class one of those takes in its constructor, by PHP's type or
+     * the doc comment's (`list<CalendarFeedAddress>`), followed down to the parameter that carries the mark.
+     * Below the class answered, a class's parameter counts only where the class shows it. Null where nothing
+     * does. Only the application's own classes and the tests' are followed.
      *
      * @param  string  $controller  The operation's controller, which the walk has found is a class.
+     * @return ?string The class answered, and the classes it was found through, such as `Outer, through Inner`.
      */
     private static function answersSecret(string $controller): ?string
     {
         if (! method_exists($controller, '__invoke')) {
             return null;
         }
-        $type = (new \ReflectionMethod($controller, '__invoke'))->getReturnType();
-        $named = $type instanceof \ReflectionUnionType ? $type->getTypes() : [$type];
-        foreach ($named as $one) {
-            if (! $one instanceof \ReflectionNamedType || $one->isBuiltin() || ! class_exists($one->getName())) {
-                continue;
+        $invoke = new \ReflectionMethod($controller, '__invoke');
+        $types = new DeclaredTypes;
+        $seen = [];
+        foreach (self::classesDeclared($types, $invoke->getReturnType(), $types->returned($invoke), $invoke->getDeclaringClass()) as $class) {
+            $path = self::secretPath($types, $class, true, $seen);
+            if ($path !== null) {
+                return implode(', through ', array_map(class_basename(...), $path));
             }
-            $constructor = (new \ReflectionClass($one->getName()))->getConstructor();
-            foreach ($constructor?->getParameters() ?? [] as $parameter) {
-                if ($parameter->getAttributes(\SensitiveParameter::class) !== []) {
-                    return class_basename($one->getName());
+        }
+
+        return null;
+    }
+
+    /**
+     * The classes from the first that carries a value marked `#[\SensitiveParameter]` in its constructor down
+     * to the one whose parameter carries it; null where none of them does.
+     *
+     * @param  DeclaredTypes  $types  Reads doc comments.
+     * @param  class-string  $class  The class.
+     * @param  bool  $top  Whether it is the class answered, every parameter of whose counts, and not one inside it,
+     *                     whose parameters count only where it shows them.
+     * @param  array<string, true>  $seen  The classes already followed, so a class that holds itself ends.
+     * @return ?non-empty-list<string>
+     */
+    private static function secretPath(DeclaredTypes $types, string $class, bool $top, array &$seen): ?array
+    {
+        if (isset($seen[$class])) {
+            return null;
+        }
+        $seen[$class] = true;
+        $constructor = (new \ReflectionClass($class))->getConstructor();
+        if ($constructor === null) {
+            return null;
+        }
+        // Below the answer itself, a value a class keeps to itself (a promoted property that is not public,
+        // such as the key a stored file is read with) is no part of what is answered.
+        $shown = array_values(array_filter(
+            $constructor->getParameters(),
+            static fn (\ReflectionParameter $parameter): bool => $top || ! $parameter->isPromoted() || (new \ReflectionProperty($class, $parameter->getName()))->isPublic(),
+        ));
+        foreach ($shown as $parameter) {
+            if ($parameter->getAttributes(\SensitiveParameter::class) !== []) {
+                return [$class];
+            }
+        }
+        foreach ($shown as $parameter) {
+            $documented = $types->parameter($constructor, $parameter->getName())['type'] ?? null;
+            foreach (self::classesDeclared($types, $parameter->getType(), $documented, $constructor->getDeclaringClass()) as $inner) {
+                $path = self::secretPath($types, $inner, false, $seen);
+                if ($path !== null) {
+                    return [$class, ...$path];
                 }
             }
         }
 
         return null;
+    }
+
+    /**
+     * The application's and the tests' classes a PHP type and a doc comment's type name, the arguments of a
+     * doc type (`list<X>`, `Page<X>`) included.
+     *
+     * @param  DeclaredTypes  $types  Reads doc comments.
+     * @param  ?\ReflectionType  $type  PHP's type.
+     * @param  ?string  $documented  The doc comment's type, as written; null where it gives none.
+     * @param  \ReflectionClass<covariant object>  $context  The class whose file the doc comment is in.
+     * @return list<class-string>
+     */
+    private static function classesDeclared(DeclaredTypes $types, ?\ReflectionType $type, ?string $documented, \ReflectionClass $context): array
+    {
+        $names = [];
+        foreach ($type instanceof \ReflectionUnionType ? $type->getTypes() : [$type] as $one) {
+            if ($one instanceof \ReflectionNamedType && ! $one->isBuiltin()) {
+                $names[] = $one->getName();
+            }
+        }
+        if ($documented !== null) {
+            try {
+                $pending = $types->parse($documented, $context);
+            } catch (\InvalidArgumentException) {
+                $pending = [];
+            }
+            while ($pending !== []) {
+                $docType = array_shift($pending);
+                $names[] = $docType->name;
+                foreach ($docType->arguments as $argument) {
+                    $pending = [...$pending, ...$argument];
+                }
+            }
+        }
+        $classes = [];
+        foreach (array_unique($names) as $name) {
+            $name = ltrim($name, '\\');
+            if ((str_starts_with($name, 'App\\') || str_starts_with($name, 'Tests\\')) && class_exists($name)) {
+                $classes[] = $name;
+            }
+        }
+
+        return $classes;
     }
 
     /**

@@ -39,7 +39,7 @@ final class SignInSettingsTest extends TestCase
         }
 
         $this->assertSame(12 * 3600, $defaults[SignInSettings::ROLE_POWERS_SECONDS], 'About twelve hours after the second factor (R27).');
-        $this->assertSame(3600, $defaults[SignInSettings::ROLE_POWERS_IDLE_SECONDS], 'An hour idle (D247).');
+        $this->assertSame(3600, $defaults[SignInSettings::ROLE_POWERS_IDLE_SECONDS], 'An hour idle (R27).');
         $this->assertSame(30 * 86_400, $defaults[SignInSettings::IDLE_SECONDS], 'A sign-in session in use lasts for weeks, and a website is not cut shorter than a week (SEC-21).');
         $this->assertSame(3600, $defaults[SignInSettings::REAUTHENTICATION_SECONDS], 'A reauthentication stands for an hour (R423).');
         $this->assertSame(300, $defaults[SignInSettings::ONE_CALL_REAUTHENTICATION_SECONDS], 'A reauthentication for one call is used within minutes and never stands (R424).');

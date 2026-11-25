@@ -10,31 +10,10 @@ namespace Tests\Support\Permissions\Holders;
  * named `<operationId>#<what>`), each include of a read, each field the contract shows with a permission,
  * and each visibility class, by one field of it on a person's read.
  *
- * An asker is named by the operation id it has once the permissions overhaul has landed. Seven of those ids
- * differ from the ids of the code before it: {@see self::TODAY} maps each to the operation it is called as on
- * that code, and nothing else here names an old operation.
+ * An asker is named by its operation id in the contract.
  */
 final readonly class HolderAskers
 {
-    /**
-     * The operations whose id changes, the id after to the id before. The two that become two are each
-     * called on the code before as the one they came from, with the body of their half.
-     *
-     * @var array<string, string>
-     */
-    public const array TODAY = [
-        'startHardwareDemonstration' => 'setHardwareDemonstration',
-        'endHardwareDemonstration' => 'clearHardwareDemonstration',
-        'installHardwareRelease' => 'setHardwareRelease',
-        'switchMembershipBiller' => 'setMembershipBiller',
-        'switchRecurringItemBiller' => 'setRecurringItemBiller',
-        'acceptMembershipInvitation' => 'setMembershipInvitationResponse',
-        'declineMembershipInvitation' => 'setMembershipInvitationResponse',
-        'enablePlugin' => 'changePluginState',
-        'disablePlugin' => 'changePluginState',
-        'createInvoiceAdjustment' => 'adjustInvoice',
-    ];
-
     /** The methods of an operation in the contract. */
     private const array METHODS = ['get', 'post', 'put', 'patch', 'delete'];
 
@@ -85,8 +64,7 @@ final readonly class HolderAskers
     }
 
     /**
-     * Every operation of the contract by the id it has after the overhaul: an id of the code before that
-     * {@see self::TODAY} maps from is given each id after it maps from, and is not given by its own.
+     * Every operation of the contract by its id.
      *
      * @return array<string, array{method: string, path: string, permission: string, ifMatch: bool, includes: array<string, mixed>, responses: array<string, mixed>}>
      */
@@ -108,14 +86,6 @@ final readonly class HolderAskers
                 ];
             }
         }
-        foreach (self::TODAY as $after => $today) {
-            if (! isset($found[$after]) && isset($found[$today])) {
-                $found[$after] = $found[$today];
-            }
-        }
-        foreach (array_unique(self::TODAY) as $today) {
-            unset($found[$today]);
-        }
 
         return $found;
     }
@@ -124,7 +94,7 @@ final readonly class HolderAskers
      * One asker.
      *
      * @param  string  $name  The asker's name.
-     * @param  string  $operationId  The operation it calls, by its id after.
+     * @param  string  $operationId  The operation it calls, by its id.
      * @param  array{method: string, path: string, permission: string, ifMatch: bool, includes: array<string, mixed>, responses: array<string, mixed>}  $operation  The operation.
      * @param  string  $type  What it asks: one of {@see HolderAsker}'s types.
      * @param  string  $what  The include or the field it reads.

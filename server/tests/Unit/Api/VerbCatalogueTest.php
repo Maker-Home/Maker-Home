@@ -37,6 +37,11 @@ final class VerbCatalogueTest extends TestCase
         $this->assertSame('Publish', Verb::Publish->label());
     }
 
+    public function test_a_verb_whose_split_name_reads_wrong_shows_its_written_label(): void
+    {
+        $this->assertSame('Send set-up link', Verb::SendSetUpLink->label());
+    }
+
     public function test_the_rule_of_a_verbs_name_fails_a_preposition_and_a_standard_methods_word_and_passes_the_three_by_name(): void
     {
         $this->assertSame([

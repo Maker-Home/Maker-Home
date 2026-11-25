@@ -286,7 +286,7 @@ final class PermissionCatalogueTest extends TestCase
                 ['tag' => 'people', 'label' => 'Reset second factor', 'permissions' => ['members.secondFactor.reset'], 'sentence' => ''],
                 ['tag' => 'events', 'label' => 'Publish', 'permissions' => ['events.event.publish'], 'sentence' => ''],
                 ['tag' => 'events', 'label' => 'Send test', 'permissions' => ['events.event.sendTest'], 'sentence' => ''],
-                ['tag' => 'memberships', 'label' => 'Send set up link', 'permissions' => ['members.person.sendSetUpLink'], 'sentence' => ''],
+                ['tag' => 'memberships', 'label' => 'Send set-up link', 'permissions' => ['members.person.sendSetUpLink'], 'sentence' => ''],
             ],
             'cellSentences' => ['people.view' => 'See people and their records.'],
             'permissionSentences' => ['members.person.view' => 'Everyone on record.'],

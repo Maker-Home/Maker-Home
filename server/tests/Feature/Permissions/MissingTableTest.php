@@ -8,7 +8,6 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Support\Permissions\StartingRoles;
 use PHPUnit\Framework\Attributes\Group;
-use Tests\Support\Permissions\Holders\HolderAskers;
 use Tests\Support\Permissions\Holders\MissingTable;
 
 /**
@@ -312,8 +311,7 @@ final class MissingTableTest extends MissingTable
     }
 
     /**
-     * Each operation of the contract by its id, with the operations that became others named also by their names
-     * in the table of holders ({@see HolderAskers::TODAY}).
+     * Each operation of the contract by its id.
      *
      * @param  array<string, mixed>  $contract  The contract.
      * @return array<string, array<string, mixed>>
@@ -326,11 +324,6 @@ final class MissingTableTest extends MissingTable
                 if (is_array($operation) && isset($operation['operationId'])) {
                     $found[(string) $operation['operationId']] = [...$operation, 'path' => (string) $path];
                 }
-            }
-        }
-        foreach (HolderAskers::TODAY as $after => $today) {
-            if (! isset($found[$after]) && isset($found[$today])) {
-                $found[$after] = $found[$today];
             }
         }
 

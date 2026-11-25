@@ -232,6 +232,7 @@ final class RouteWalkTest extends TestCase
         $findings = $walk->findings($walk->load(base_path('tests/Support/Api/BadRoutes')));
 
         $this->assertContains('makeSampleFeedAddress: its answer CalendarFeedAddress carries a value marked SensitiveParameter, and it neither declares ChangesCredentials nor is on the list of operations open to a personal token and a key with its reason', $findings);
+        $this->assertContains('listSampleFeedAddresses: its answer SampleFeedAddresses, through CalendarFeedAddress carries a value marked SensitiveParameter, and it neither declares ChangesCredentials nor is on the list of operations open to a personal token and a key with its reason', $findings, 'A secret below the answer\'s top level is found.');
         $this->assertContains('forgetSamplePerson: acts on the caller\'s own sign-in, and it neither declares ChangesCredentials nor is on the list of operations open to a personal token and a key with its reason', $findings);
     }
 

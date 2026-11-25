@@ -171,10 +171,14 @@ enum Verb: string
     case Check = 'check';
 
     /**
-     * The words a screen shows for the verb: its name split into words, the first capitalized.
+     * The words a screen shows for the verb: its name split into words, the first capitalized, or its
+     * written label where splitting the name gives the wrong words.
      */
     public function label(): string
     {
+        if ($this === self::SendSetUpLink) {
+            return 'Send set-up link';
+        }
         $words = strtolower((string) preg_replace('/(?<=[a-z0-9])(?=[A-Z])/', ' ', $this->value));
 
         return ucfirst($words);

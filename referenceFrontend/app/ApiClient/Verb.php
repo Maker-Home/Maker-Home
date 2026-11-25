@@ -109,7 +109,7 @@ enum Verb: string
             self::Cancel => 'Cancel',
             self::Reactivate => 'Reactivate',
             self::End => 'End',
-            self::SendSetUpLink => 'Send set up link',
+            self::SendSetUpLink => 'Send set-up link',
             self::Preview => 'Preview',
             self::PreviewNeeds => 'Preview needs',
             self::Take => 'Take',

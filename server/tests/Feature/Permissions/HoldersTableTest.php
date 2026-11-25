@@ -360,8 +360,7 @@ final class HoldersTableTest extends HoldersTable
     }
 
     /**
-     * Each operation of the contract by its id, with the operations that became others named also by their
-     * names in the table ({@see HolderAskers::TODAY}).
+     * Each operation of the contract by its id.
      *
      * @param  array<string, mixed>  $contract  The contract.
      * @return array<string, array<string, mixed>>
@@ -374,11 +373,6 @@ final class HoldersTableTest extends HoldersTable
                 if (is_array($operation) && isset($operation['operationId'])) {
                     $found[(string) $operation['operationId']] = $operation;
                 }
-            }
-        }
-        foreach (HolderAskers::TODAY as $after => $today) {
-            if (! isset($found[$after]) && isset($found[$today])) {
-                $found[$after] = $found[$today];
             }
         }
 

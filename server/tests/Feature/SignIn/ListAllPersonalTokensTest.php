@@ -199,6 +199,30 @@ final class ListAllPersonalTokensTest extends IntegrationKeysTestCase
         $this->assertSame($statements[0], $statements[1], 'Twenty rows cost what one does.');
     }
 
+    public function test_a_caller_shown_everyones_sign_in_pays_the_same_for_three_holders_as_for_twenty(): void
+    {
+        $global = $this->admin([Permission::SystemGlobalAdmin]);
+        $cost = [];
+        foreach ([3, 17] as $more) {
+            foreach (range(1, $more) as $each) {
+                $this->callers->withPersonalToken();
+            }
+            $this->callOperation('GET', self::PATH.'?limit=2', headers: $global['headers'])->assertStatus(200);
+            DB::flushQueryLog();
+            DB::enableQueryLog();
+            try {
+                $this->callOperation('GET', self::PATH.'?limit=2', headers: $global['headers'])->assertStatus(200)->assertJsonCount(2, 'items');
+                $log = DB::getQueryLog();
+                $cost[] = ['statements' => count($log), 'values sent' => array_sum(array_map(static fn (array $entry): int => count((array) $entry['bindings']), $log))];
+            } finally {
+                DB::disableQueryLog();
+                DB::flushQueryLog();
+            }
+        }
+
+        $this->assertSame($cost[0], $cost[1], 'Twenty holders cost what three do: no holder is read or sent back.');
+    }
+
     /**
      * An admin signed in with their second factor live, whose role sees people and carries the permission.
      *

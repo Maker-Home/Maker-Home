@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\SignIn;
 
 use App\Contracts\HookAnnouncer;
+use App\Contracts\Permissions\RecordReach;
 use App\Contracts\Permissions\VisibleClassesOfMany;
 use App\Contracts\SettingsReader;
 use App\Contracts\SignIn\SignInSessions;
@@ -56,6 +57,7 @@ final readonly class PersonalTokenService
      * @param  PersonalTokenScopesColumn  $scopesColumn  Whether a token's record keeps its choice yet.
      * @param  HookAnnouncer  $hooks  Announces each token revoked.
      * @param  VisibleClassesOfMany  $visible  Whose sign-in the caller is shown, for the list of every token.
+     * @param  RecordReach  $reach  Whether the caller is shown everyone's sign-in, for the list of every token.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -67,6 +69,7 @@ final readonly class PersonalTokenService
         private PersonalTokenScopesColumn $scopesColumn,
         private HookAnnouncer $hooks,
         private VisibleClassesOfMany $visible,
+        private RecordReach $reach,
     ) {}
 
     /**
@@ -171,9 +174,11 @@ final readonly class PersonalTokenService
     /**
      * One page of every personal token that has not ended, the newest first, each with its person, kept
      * to the people whose sign-in the caller is shown (SEC-10): the tokens of anyone else are left out
-     * before the list is paged, so its pages and cursors count nobody else. A page costs a fixed number of
-     * statements however many rows it holds: the people who hold a live token, what the caller sees of
-     * them, the page, and its people.
+     * before the list is paged, so its pages and cursors count nobody else. A caller shown everyone's
+     * sign-in, as the permission function answers once, is given the page with no list of people to keep
+     * to, so what it costs does not grow with the people who hold a token. Any other caller's page costs a
+     * fixed number of statements however many rows it holds: the people who hold a live token, what the
+     * caller sees of them, the page, and its people.
      *
      * @param  ?string  $personId  Only this person's tokens, by their public id; null for everyone's. An id
      *                             that names nobody, or a person the caller is not shown, gives an empty page.
@@ -183,6 +188,14 @@ final readonly class PersonalTokenService
      */
     public function pageOfEveryone(?string $personId, PageRequest $page, Caller $caller): Page|Refusal
     {
+        if ($this->reach->holdsForEveryRecordUnstamped($caller, VisibilityClass::SignIn->seenWith()) === true) {
+            $tokens = $this->live();
+            if ($personId !== null) {
+                $tokens->whereIn('person_id', Person::query()->select('id')->where('public_id', $personId));
+            }
+
+            return $this->pageOf($tokens, $page);
+        }
         $holders = Person::query()->whereIn('id', $this->live()->select('person_id'));
         if ($personId !== null) {
             $holders->where('public_id', $personId);
