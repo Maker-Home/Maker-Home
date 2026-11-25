@@ -30,6 +30,7 @@ use App\Support\Seams\SinglePurposeLinkTypes;
 use App\Support\SignIn\ExchangedLink;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\Samples\SampleSetLoader;
+use Database\Fixtures\Samples\SampleSetWords;
 use Database\Fixtures\Samples\SampleSize;
 use Illuminate\Container\Container;
 use Illuminate\Contracts\Console\Kernel;
@@ -242,10 +243,14 @@ abstract class HoldersTable extends ApiTestCase
         foreach ([PluginRegistry::class, PaymentMethods::class, Charger::class] as $part) {
             $this->app->forgetInstance($part);
         }
+        // The world is loaded at the same place in the week on any day ({@see HolderClock}), and the clock runs on
+        // from there while the table asks.
+        HolderClock::stop(new \DateTimeZone(SampleSetWords::ORGANIZATION['timeZone']));
         $this->app->make(ActorContext::class)->actingAs(
             new Actor(origin: ActorOrigin::Job, type: ActorType::System, credentialType: CredentialType::None, requestId: null, cause: 'sampleData'),
             fn (): array => $this->app->make(SampleSetLoader::class)->load(SampleSize::whole()),
         );
+        HolderClock::runOn();
         $this->contract = (array) json_decode((string) file_get_contents(dirname(base_path()).'/api/openapi.json'), true, flags: JSON_THROW_ON_ERROR);
         $bodies = $this->bodies();
         $db = $this->app->make(ConnectionInterface::class);
@@ -1246,10 +1251,10 @@ abstract class HoldersTable extends ApiTestCase
     private function members(ConnectionInterface $db): array
     {
         $found = array_map(static fn (object $row): int => (int) ((array) $row)['id'], $db->select(
-            'select p.id from people p where p.merged_into_person_id is null and p.date_of_birth < now() - interval \'18 years\''
-            .' and exists (select 1 from memberships m where m.person_id = p.id and m.canceled_at is null and (m.ends_on is null or m.ends_on > now()))'
+            'select p.id from people p where p.merged_into_person_id is null and p.date_of_birth < '.HolderWorld::now().' - interval \'18 years\''
+            .' and exists (select 1 from memberships m where m.person_id = p.id and m.canceled_at is null and (m.ends_on is null or m.ends_on > '.HolderWorld::now().'))'
             .' and not exists (select 1 from household_members x where x.person_id = p.id) and not exists (select 1 from guardianships g where g.guardian_person_id = p.id or g.person_id = p.id)'
-            .' and exists (select 1 from event_registrations r where r.person_id = p.id) and '.HolderWorld::NO_ROLE
+            .' and exists (select 1 from event_registrations r where r.person_id = p.id) and '.HolderWorld::noRole()
             // One with a saved payment method and a membership that renews is preferred, so a path of either names theirs.
             .' order by exists (select 1 from payment_methods s where s.person_id = p.id and s.ended_at is null) desc,'
             .' exists (select 1 from memberships r where r.person_id = p.id and r.canceled_at is null and r.assignment_reason is null) desc, p.display_name limit 2',

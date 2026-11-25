@@ -16,6 +16,7 @@ use App\Models\Memberships\MembershipInvitation;
 use App\Models\People\Household;
 use App\Models\People\Person;
 use App\Support\Api\PathRecords;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\Query\Builder;
 
@@ -73,9 +74,21 @@ final class HolderWorld
      * relationship's caller holds nothing but the relationship, so what a role gives is never measured as what
      * the relationship gives.
      */
-    public const string NO_ROLE = 'not exists (select 1 from role_grants rg where rg.person_id = p.id and (rg.ends_at is null or rg.ends_at > now()))'
-        .' and not exists (select 1 from certification_holdings ch join certifications c on c.id = ch.certification_id where ch.person_id = p.id and ch.revoked_at is null'
-        .' and exists (select 1 from certification_permissions a where a.certification_id = c.id))';
+    public static function noRole(): string
+    {
+        return 'not exists (select 1 from role_grants rg where rg.person_id = p.id and (rg.ends_at is null or rg.ends_at > '.self::now().'))'
+            .' and not exists (select 1 from certification_holdings ch join certifications c on c.id = ch.certification_id where ch.person_id = p.id and ch.revoked_at is null'
+            .' and exists (select 1 from certification_permissions a where a.certification_id = c.id))';
+    }
+
+    /**
+     * The test's clock as a moment the database compares with, in place of the database's own `now()`: the
+     * world is chosen at the moment the sample set was loaded under, never at the machine's.
+     */
+    public static function now(): string
+    {
+        return "timestamptz '".CarbonImmutable::now()->utc()->format('Y-m-d H:i:s.uP')."'";
+    }
 
     /** The relationships of a person, which reach a person and a record of one. */
     public const array OF_PERSON = ['own', 'payer', 'householdAdult', 'householdUnder18', 'guardian', 'child', 'student'];
@@ -122,15 +135,15 @@ final class HolderWorld
         $q = fn (string $sql): array => array_values(array_map(static fn (object $row): int => (int) ((array) $row)['k'], $this->db->select($sql)));
 
         return array_slice(match ($relationship) {
-            'own' => [$this->subject, ...$q('select p.id as k from people p join memberships m on m.person_id = p.id where m.canceled_at is null and '.self::NO_ROLE.' and p.date_of_birth < now() - interval \'18 years\' and p.merged_into_person_id is null order by exists (select 1 from household_members x where x.person_id = p.id) desc, p.display_name limit 8')],
-            'payer' => $q('select h.payer_person_id as k from households h join people p on p.id = h.payer_person_id where '.self::NO_ROLE.' and exists (select 1 from household_members x where x.household_id = h.id and x.person_id <> h.payer_person_id) order by (select display_name from people where id = h.payer_person_id) limit 8'),
-            'householdAdult' => $q('select x.person_id as k from household_members x join households h on h.id = x.household_id join people p on p.id = x.person_id where x.person_id <> h.payer_person_id and '.self::NO_ROLE.' and p.date_of_birth < now() - interval \'18 years\' order by p.display_name limit 8'),
-            'householdUnder18' => $q('select x.person_id as k from household_members x join households h on h.id = x.household_id join people p on p.id = x.person_id where x.person_id <> h.payer_person_id and '.self::NO_ROLE.' and (p.date_of_birth is null or p.date_of_birth > now() - interval \'18 years\') order by p.display_name limit 8'),
-            'guardian' => $q('select distinct g.guardian_person_id as k, p.display_name from guardianships g join people p on p.id = g.guardian_person_id where '.self::NO_ROLE.' order by p.display_name limit 8'),
-            'child' => $q('select g.person_id as k from guardianships g join people p on p.id = g.person_id where '.self::NO_ROLE.' order by p.display_name limit 8'),
-            'instructor', 'student' => $q('select distinct i.person_id as k, p.display_name from event_instructors i join people p on p.id = i.person_id join events e on e.id = i.event_id where '.self::NO_ROLE.' and (e.published_at is not null or e.private)'
-                ." and e.canceled_at is null and e.registration = 'here' and exists (select 1 from event_meetings m where m.event_id = e.id and m.ends_at > now()) order by p.display_name limit 8"),
-            'courseInstructor' => $q('select distinct i.person_id as k, p.display_name from course_active_instructors i join people p on p.id = i.person_id where '.self::NO_ROLE.' order by p.display_name limit 8'),
+            'own' => [$this->subject, ...$q('select p.id as k from people p join memberships m on m.person_id = p.id where m.canceled_at is null and '.self::noRole().' and p.date_of_birth < '.self::now().' - interval \'18 years\' and p.merged_into_person_id is null order by exists (select 1 from household_members x where x.person_id = p.id) desc, p.display_name limit 8')],
+            'payer' => $q('select h.payer_person_id as k from households h join people p on p.id = h.payer_person_id where '.self::noRole().' and exists (select 1 from household_members x where x.household_id = h.id and x.person_id <> h.payer_person_id) order by (select display_name from people where id = h.payer_person_id) limit 8'),
+            'householdAdult' => $q('select x.person_id as k from household_members x join households h on h.id = x.household_id join people p on p.id = x.person_id where x.person_id <> h.payer_person_id and '.self::noRole().' and p.date_of_birth < '.self::now().' - interval \'18 years\' order by p.display_name limit 8'),
+            'householdUnder18' => $q('select x.person_id as k from household_members x join households h on h.id = x.household_id join people p on p.id = x.person_id where x.person_id <> h.payer_person_id and '.self::noRole().' and (p.date_of_birth is null or p.date_of_birth > '.self::now().' - interval \'18 years\') order by p.display_name limit 8'),
+            'guardian' => $q('select distinct g.guardian_person_id as k, p.display_name from guardianships g join people p on p.id = g.guardian_person_id where '.self::noRole().' order by p.display_name limit 8'),
+            'child' => $q('select g.person_id as k from guardianships g join people p on p.id = g.person_id where '.self::noRole().' order by p.display_name limit 8'),
+            'instructor', 'student' => $q('select distinct i.person_id as k, p.display_name from event_instructors i join people p on p.id = i.person_id join events e on e.id = i.event_id where '.self::noRole().' and (e.published_at is not null or e.private)'
+                ." and e.canceled_at is null and e.registration = 'here' and exists (select 1 from event_meetings m where m.event_id = e.id and m.ends_at > ".self::now().') order by p.display_name limit 8'),
+            'courseInstructor' => $q('select distinct i.person_id as k, p.display_name from course_active_instructors i join people p on p.id = i.person_id where '.self::noRole().' order by p.display_name limit 8'),
             default => $this->made[$relationship] ?? [],
         }, 0, 8);
     }
@@ -162,7 +175,7 @@ final class HolderWorld
         // An instructor reaches only a class that counts: shown, not canceled, registered for here, with a meeting
         // to come; one long over reaches nothing.
         $events = fn (): array => $q('select i.event_id as k from event_instructors i join events e on e.id = i.event_id where i.person_id = ? and (e.published_at is not null or e.private)'
-            ." and e.canceled_at is null and e.registration = 'here' and exists (select 1 from event_meetings m where m.event_id = e.id and m.ends_at > now()) order by i.event_id");
+            ." and e.canceled_at is null and e.registration = 'here' and exists (select 1 from event_meetings m where m.event_id = e.id and m.ends_at > ".self::now().') order by i.event_id');
 
         return match ($relationship) {
             'instructor' => ['events.id' => $events(), 'event_id' => $events()],
