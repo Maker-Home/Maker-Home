@@ -5,15 +5,18 @@ declare(strict_types=1);
 namespace App\Services\Portal;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\CurrentToken;
 use App\ApiClient\LedgerBalance;
 use App\ApiClient\Membership;
+use App\ApiClient\PendingCall;
 use App\ApiClient\Person;
 use App\ApiClient\PersonAgreementList;
 use App\ApiClient\PersonInclude;
 use App\ApiClient\PersonSummary;
 use App\ApiClient\Refusal;
 use App\ApiClient\UnexpectedAnswer;
+use App\Contracts\PooledReader;
 use App\Services\Admin\CurrentPerson;
 use App\Services\SignIn\SignedInSession;
 use App\Support\Portal\PortalRefusals;
@@ -30,9 +33,10 @@ use Psr\Log\LoggerInterface;
  *
  * One instance serves one request, so each answer is asked for once in a request and never kept past it.
  * Nobody signed in is null; a refusal is the API's; an answer the client cannot read is told in the log
- * and answered as `unexpected`.
+ * and answered as `unexpected`. A page that reads several things at once asks for the record with them
+ * ({@see self::ask()}), and the record is then read from that call.
  */
-final class PortalPerson
+final class PortalPerson implements PooledReader
 {
     /** How many agreements are read: one page, which holds every agreement the organization asks people to sign. */
     public const int AGREEMENTS_READ = 50;
@@ -52,18 +56,40 @@ final class PortalPerson
     /** Whether the page draws the agreements beside the record, so the record is read with them. */
     private bool $drawsAgreements = false;
 
+    /** @var ?PendingCall<Person> readPerson added to the request's pool; null where it was not. */
+    private ?PendingCall $pending = null;
+
     /**
      * @param  ApiClient  $api  The API.
      * @param  CurrentPerson  $current  Who the token in use belongs to.
      * @param  SignedInSession  $session  Whether anyone is signed in.
      * @param  LoggerInterface  $log  Where an answer that cannot be read is told.
+     * @param  ?ApiPool  $pool  The request's reads sent together; null for one made by hand, which reads alone.
      */
     public function __construct(
         private readonly ApiClient $api,
         private readonly CurrentPerson $current,
         private readonly SignedInSession $session,
         private readonly LoggerInterface $log,
+        private readonly ?ApiPool $pool = null,
     ) {}
+
+    /**
+     * Ask for the person's own record in the request's pool, once, where it has not been read and the read
+     * of who is calling names the person; with the agreements included where the page said it draws them
+     * ({@see self::drawsAgreements()}), which it says first.
+     */
+    #[\Override]
+    public function ask(): void
+    {
+        if ($this->recordRead || $this->pending !== null || $this->pool === null) {
+            return;
+        }
+        $token = $this->token();
+        if ($token instanceof CurrentToken) {
+            $this->pending = $this->pool->readPerson($token->personId, $this->drawsAgreements ? PersonInclude::Agreements->value : null);
+        }
+    }
 
     /**
      * The token in use, as the API holds it.
@@ -109,7 +135,7 @@ final class PortalPerson
             return $this->record;
         }
         try {
-            $this->record = $this->api->readPerson($token->personId, $this->drawsAgreements ? PersonInclude::Agreements->value : null);
+            $this->record = $this->pending !== null ? $this->pending->answer() : $this->api->readPerson($token->personId, $this->drawsAgreements ? PersonInclude::Agreements->value : null);
         } catch (UnexpectedAnswer $failure) {
             $this->log->warning('The person\'s own record could not be read', ['reason' => $failure->getMessage()]);
             $this->record = PortalRefusals::unreadable();

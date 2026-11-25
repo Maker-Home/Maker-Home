@@ -43,7 +43,9 @@ final class HomeAnnouncementsTest extends TestCase
         $this->api->answer('GET', '/api/v1/announcements', 200, A::list([]));
 
         $three = $this->get('/')->assertOk();
+        $this->asANewRequest();
         $one = (string) $this->get('/')->assertOk()->getContent();
+        $this->asANewRequest();
         $none = $this->get('/')->assertOk();
 
         $three->assertSeeInOrder(['data-testid="announcementsCard"', 'Announcements', 'Open house Friday', 'Friday, January 18', '<em>shop</em>', 'New classes', '<li>Welding</li>', 'Parking', 'data-testid="calendar"'], false);

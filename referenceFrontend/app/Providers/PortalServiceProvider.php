@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Enums\PortalMenuPlace;
+use App\Services\Announcements\HomeAnnouncements;
+use App\Services\Calendar\CalendarFeed;
 use App\Services\Calendar\CalendarPageEvents;
 use App\Services\Portal\PortalPerson;
 use App\Support\Portal\PortalMenu;
@@ -34,8 +36,9 @@ final class PortalServiceProvider extends ServiceProvider
     public const int PROFILE_POSITION = 10;
 
     /**
-     * Make the menu, the slots, the roster types' screens and the shell one for the application, the signed-in person and the
-     * events the page's calendar read one for each request, and add the portal's own entries.
+     * Make the menu, the slots, the roster types' screens and the shell one for the application, and the
+     * signed-in person, the page's calendar with the events it read, and the announcements one for each
+     * request, so what the home asks is what its cards read; and add the portal's own entries.
      */
     #[\Override]
     public function register(): void
@@ -46,6 +49,8 @@ final class PortalServiceProvider extends ServiceProvider
         $this->app->singleton(PortalShell::class, static fn (): PortalShell => new PortalShell(public_path(), resource_path('views')));
         $this->app->scoped(PortalPerson::class);
         $this->app->scoped(CalendarPageEvents::class);
+        $this->app->scoped(CalendarFeed::class);
+        $this->app->scoped(HomeAnnouncements::class);
         $this->callAfterResolving(PortalMenu::class, static function (PortalMenu $menu): void {
             $menu->add(new PortalMenuEntry('Home', 'portal.home', self::HOME_POSITION));
             $menu->add((new PortalMenuEntry('Profile', 'portal.profile', self::PROFILE_POSITION))->in(PortalMenuPlace::Account));

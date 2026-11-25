@@ -5,18 +5,22 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Portal\Registrations;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\CalendarEvent;
+use App\ApiClient\CalendarEventList;
 use App\ApiClient\CalendarMeeting;
 use App\ApiClient\CurrentToken;
 use App\ApiClient\DocumentSummary;
 use App\ApiClient\EventLink;
 use App\ApiClient\EventPlaceType;
 use App\ApiClient\HeldUpRegistration;
+use App\ApiClient\PendingCall;
 use App\ApiClient\Refusal;
 use App\ApiClient\Registration;
 use App\ApiClient\RegistrationList;
 use App\ApiClient\RegistrationRestsOn;
 use App\ApiClient\RegistrationState;
+use App\Contracts\PooledReader;
 use App\Http\Controllers\Public\Events\MemberSides;
 use App\Http\Controllers\Public\Events\TermsWords;
 use App\Services\Admin\OrganizationTime;
@@ -48,8 +52,13 @@ use Psr\Clock\ClockInterface;
  *
  * Nothing is counted or decided here: a state is the server's, and what canceling gives back is said
  * from the terms the server states.
+ *
+ * On the home, the card asks for its own list with the page's other reads ({@see self::ask()}) where the
+ * calendar's address already says it cannot hold the person's next events; where it could and holds
+ * fewer, the list is read in turn as the card is drawn. It is bound for the request, so the card reads
+ * the call the home asked.
  */
-final readonly class RegistrationsReader
+final class RegistrationsReader implements PooledReader
 {
     /** The most days the server lists events for at once. */
     public const int DAYS = 92;
@@ -60,8 +69,12 @@ final readonly class RegistrationsReader
     /** How many registrations a page of every registration holds. */
     public const int PAGE = 20;
 
+    /** @var ?PendingCall<CalendarEventList> The person's events coming up, asked with the page's other reads; null where they were not. */
+    private ?PendingCall $coming = null;
+
     /**
      * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  PortalPerson  $person  Who is signed in.
      * @param  OrganizationTime  $organization  The time zone every time is shown in.
      * @param  ClockInterface  $clock  Today.
@@ -71,15 +84,30 @@ final readonly class RegistrationsReader
      * @param  CalendarPageEvents  $calendar  The events the calendar of the same page read.
      */
     public function __construct(
-        private ApiClient $api,
-        private PortalPerson $person,
-        private OrganizationTime $organization,
-        private ClockInterface $clock,
-        private RefusalsForPeople $refusals,
-        private UrlGenerator $urls,
-        private EventToSign $toSign,
-        private CalendarPageEvents $calendar,
+        private readonly ApiClient $api,
+        private readonly ApiPool $pool,
+        private readonly PortalPerson $person,
+        private readonly OrganizationTime $organization,
+        private readonly ClockInterface $clock,
+        private readonly RefusalsForPeople $refusals,
+        private readonly UrlGenerator $urls,
+        private readonly EventToSign $toSign,
+        private readonly CalendarPageEvents $calendar,
     ) {}
+
+    /**
+     * Ask, once, for the person's events coming up, for the card "Yours", where what the calendar of the
+     * same page asked cannot hold them ({@see CalendarPageEvents::mayHoldOwnFrom()}). The page asks its
+     * calendar first.
+     */
+    #[\Override]
+    public function ask(): void
+    {
+        $today = \DateTimeImmutable::createFromInterface($this->clock->now())->setTimezone($this->organization->zone());
+        if ($this->coming === null && ! $this->calendar->mayHoldOwnFrom($today)) {
+            $this->coming = $this->pool->listEvents(...self::comingAsked($today));
+        }
+    }
 
     /**
      * The events coming up that the person is registered for, the soonest first.
@@ -121,17 +149,27 @@ final readonly class RegistrationsReader
 
     /**
      * The events the server lists as the person's from today through the longest span it lists at once,
-     * those not over.
+     * those not over: from the call asked with the page's other reads where there is one, else read now.
      *
      * @param  \DateTimeImmutable  $now  Now.
      * @return list<CalendarEvent>|ShownRefusal
      */
     private function comingRead(\DateTimeImmutable $now): array|ShownRefusal
     {
-        $today = $now->setTimezone($this->organization->zone());
-        $answer = $this->api->listEvents($today->format('Y-m-d'), $today->modify('+'.self::DAYS.' days')->format('Y-m-d'), coming: true, mine: true, limit: self::MOST);
+        $answer = $this->coming !== null ? $this->coming->answer() : $this->api->listEvents(...self::comingAsked($now->setTimezone($this->organization->zone())));
 
         return $answer instanceof Refusal ? $this->refusals->forPerson($answer, 'listEvents') : $answer->items;
+    }
+
+    /**
+     * What listEvents is asked for the person's events coming up, by the operation's names for its fields.
+     *
+     * @param  \DateTimeImmutable  $today  Today, in the organization's time zone.
+     * @return array{from: string, until: string, coming: bool, mine: bool, limit: int}
+     */
+    private static function comingAsked(\DateTimeImmutable $today): array
+    {
+        return ['from' => $today->format('Y-m-d'), 'until' => $today->modify('+'.self::DAYS.' days')->format('Y-m-d'), 'coming' => true, 'mine' => true, 'limit' => self::MOST];
     }
 
     /**

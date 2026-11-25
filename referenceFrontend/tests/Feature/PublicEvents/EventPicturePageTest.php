@@ -131,7 +131,9 @@ final class EventPicturePageTest extends PortalTestCase
         $this->api->fallback('GET', '/api/v1/events', 200, A::list([self::openNight(true), C::dropIn('meetup', 'Meetup one', (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->modify('+4 days')->setTime(19, 0))]));
 
         $list = (string) $this->get('/?view=list')->assertOk()->getContent();
+        $this->asANewRequest();
         $week = (string) $this->get('/?view=week')->assertOk()->getContent();
+        $this->asANewRequest();
         $month = (string) $this->get('/?view=month')->assertOk()->getContent();
 
         $this->assertSame(1, substr_count($list, 'data-testid="calendarEventPicture"'), 'The event with a picture has it, and the one without has none.');

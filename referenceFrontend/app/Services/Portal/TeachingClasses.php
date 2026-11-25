@@ -5,12 +5,16 @@ declare(strict_types=1);
 namespace App\Services\Portal;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\CalendarEvent;
+use App\ApiClient\CalendarEventList;
 use App\ApiClient\CalendarMeeting;
 use App\ApiClient\CurrentToken;
 use App\ApiClient\EventPlaceType;
 use App\ApiClient\EventRegistration;
+use App\ApiClient\PendingCall;
 use App\ApiClient\Refusal;
+use App\Contracts\PooledReader;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Api\ShownRefusal;
@@ -35,9 +39,11 @@ use Psr\Clock\ClockInterface;
  *   A class whose instructors' reach has ended, its attendance never submitted, is kept too, as the
  *   server says by `teachingClosedAt`: its line says so, and that an admin submits it (EVT-11), but
  *   where the person may still take its attendance by a role, whose roster it leads to as any admin's.
- * - **Roster in the Utilities card** reads only today: one call, made only for a person who teaches.
+ * - **Roster in the Utilities card** reads only today: one call, made only for a person who teaches, which
+ *   the home asks with its other reads ({@see self::ask()}). It is bound for the request, so the card
+ *   reads the call the home asked.
  */
-final readonly class TeachingClasses
+final class TeachingClasses implements PooledReader
 {
     /** The most days the server lists events for at once. */
     public const int DAYS = 92;
@@ -45,8 +51,12 @@ final readonly class TeachingClasses
     /** The most events read for one span. */
     public const int MOST = 200;
 
+    /** @var ?PendingCall<CalendarEventList> The classes on today, asked for; null until they are. */
+    private ?PendingCall $todayAsked = null;
+
     /**
      * @param  ApiClient  $api  The API.
+     * @param  ApiPool  $pool  The request's reads sent together.
      * @param  PortalPerson  $person  Who is signed in.
      * @param  OrganizationTime  $organization  The time zone every time is shown in.
      * @param  ClockInterface  $clock  Today.
@@ -54,13 +64,27 @@ final readonly class TeachingClasses
      * @param  UrlGenerator  $urls  Each class's roster.
      */
     public function __construct(
-        private ApiClient $api,
-        private PortalPerson $person,
-        private OrganizationTime $organization,
-        private ClockInterface $clock,
-        private RefusalsForPeople $refusals,
-        private UrlGenerator $urls,
+        private readonly ApiClient $api,
+        private readonly ApiPool $pool,
+        private readonly PortalPerson $person,
+        private readonly OrganizationTime $organization,
+        private readonly ClockInterface $clock,
+        private readonly RefusalsForPeople $refusals,
+        private readonly UrlGenerator $urls,
     ) {}
+
+    /**
+     * Ask, once, for the classes on today, for a person who teaches ({@see self::teaches()}): what Roster
+     * in the home's Utilities reads.
+     */
+    #[\Override]
+    public function ask(): void
+    {
+        $token = $this->person->token();
+        if ($token instanceof CurrentToken && $token->teaching) {
+            $this->todayCall($token);
+        }
+    }
 
     /**
      * Whether the person teaches a class that counts now, as the read of who is calling says, which every
@@ -144,14 +168,26 @@ final readonly class TeachingClasses
         }
         $now = $this->now();
         $zone = $this->organization->zone();
-        $day = $now->setTimezone($zone)->format('Y-m-d');
-        $listed = $this->api->listEvents($day, $day, instructorId: $token->personId, limit: self::MOST);
+        $listed = $this->todayCall($token)->answer();
         if ($listed instanceof Refusal) {
             return $this->refusals->forPerson($listed, 'listEvents');
         }
         $events = array_filter($listed->items, static fn (CalendarEvent $event): bool => self::counts($event) && MeetingChoice::today($event->meetings, $now, $zone) !== null);
 
         return $this->ordered(array_values($events), $now);
+    }
+
+    /**
+     * The call for the classes on today, added to the pool the first time.
+     *
+     * @param  CurrentToken  $token  Who is calling.
+     * @return PendingCall<CalendarEventList>
+     */
+    private function todayCall(CurrentToken $token): PendingCall
+    {
+        $day = $this->now()->setTimezone($this->organization->zone())->format('Y-m-d');
+
+        return $this->todayAsked ??= $this->pool->listEvents($day, $day, instructorId: $token->personId, limit: self::MOST);
     }
 
     /**

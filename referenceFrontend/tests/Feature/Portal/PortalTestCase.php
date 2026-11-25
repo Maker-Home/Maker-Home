@@ -7,7 +7,6 @@ namespace Tests\Feature\Portal;
 use App\Services\SignIn\SessionSignInStore;
 use App\Support\SignIn\TokenGrant;
 use Carbon\CarbonImmutable;
-use Illuminate\Routing\Router;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Admin\AdminScreenTestCase;
@@ -96,10 +95,7 @@ abstract class PortalTestCase extends AdminScreenTestCase
     protected function drawAfresh(): void
     {
         $this->api->forgetAnswers();
-        $this->app->forgetScopedInstances();
-        foreach ($this->app->make(Router::class)->getRoutes()->getRoutes() as $route) {
-            $route->flushController();
-        }
+        $this->asANewRequest();
     }
 
     /**

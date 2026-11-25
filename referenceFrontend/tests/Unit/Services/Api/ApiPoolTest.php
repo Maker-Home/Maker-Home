@@ -8,6 +8,7 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\ApiPool;
 use App\ApiClient\ApiTransport;
 use App\ApiClient\PendingCall;
+use App\ApiClient\Refusal;
 use GuzzleHttp\Psr7\Response as PsrResponse;
 use Illuminate\Http\Client\Response;
 use PHPUnit\Framework\TestCase;
@@ -82,6 +83,8 @@ final class ApiPoolTest extends TestCase
                 $call->answered($answer);
                 $this->assertEquals($byClient, self::outcome(static fn (): mixed => $call->answer()), "{$name} reads {$what} as the client does.");
             }
+            $this->assertNotSame('', self::readType($call));
+            $this->assertSame(self::successType(new \ReflectionMethod(ApiClient::class, $name)), self::readType($call), "{$name} reads the client's type.");
         }
     }
 
@@ -208,5 +211,33 @@ final class ApiPoolTest extends TestCase
             is_a($name, \DateTimeInterface::class, true) => new \DateTimeImmutable,
             default => throw new \LogicException("No value is made up for {$parameter->getName()} of {$name}."),
         };
+    }
+
+    /**
+     * The type a client method answers on success: its return type with the refusal taken off.
+     *
+     * @param  \ReflectionMethod  $method  The client's method.
+     */
+    private static function successType(\ReflectionMethod $method): string
+    {
+        $type = $method->getReturnType();
+        $names = $type instanceof \ReflectionUnionType
+            ? array_map(static fn (\ReflectionType $one): string => (string) $one, $type->getTypes())
+            : [(string) $type];
+
+        return implode('|', array_values(array_filter($names, static fn (string $name): bool => $name !== Refusal::class)));
+    }
+
+    /**
+     * The type a pending call's reader of a successful answer declares, which PHP holds it to.
+     *
+     * @param  PendingCall<mixed>  $call  The call.
+     */
+    private static function readType(PendingCall $call): string
+    {
+        $read = (new \ReflectionProperty(PendingCall::class, 'read'))->getValue($call);
+        self::assertInstanceOf(\Closure::class, $read);
+
+        return (string) (new \ReflectionFunction($read))->getReturnType();
     }
 }

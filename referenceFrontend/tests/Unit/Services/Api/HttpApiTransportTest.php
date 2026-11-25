@@ -20,6 +20,8 @@ use App\Support\FrontendWiring;
 use Carbon\CarbonImmutable;
 use GuzzleHttp\Exception\ConnectException;
 use GuzzleHttp\Exception\NetworkTimeoutException;
+use GuzzleHttp\Exception\ResponseTransferException;
+use GuzzleHttp\Promise\Create;
 use GuzzleHttp\Promise\FulfilledPromise;
 use GuzzleHttp\Promise\PromiseInterface;
 use GuzzleHttp\Psr7\Response as PsrResponse;
@@ -369,6 +371,17 @@ final class HttpApiTransportTest extends TestCase
 
         $this->assertInstanceOf(Refusal::class, $answer);
         $this->assertSame('unexpected', $answer->error->code);
+    }
+
+    public function test_a_read_cut_off_after_a_success_status_is_answered_as_unavailable(): void
+    {
+        $this->http->fake(static fn (SentRequest $sent): PromiseInterface => Create::rejectionFor(new ResponseTransferException('cURL error 18: transfer closed', $sent->toPsrRequest(), new PsrResponse(200, ['Content-Type' => 'application/json'], '{"sta'))));
+
+        $answer = $this->transport(new FakeAccessTokens('token'), '198.51.100.7')->send('GET', '/api/v1/health', [], null, []);
+
+        $this->assertSame(503, $answer->status());
+        $this->assertSame('unavailable', $answer->json('error.code'));
+        $this->assertTrue($this->log->has('warning', 'The API could not be reached'));
     }
 
     public function test_a_read_cut_off_is_still_answered_as_unavailable(): void
@@ -749,6 +762,35 @@ final class HttpApiTransportTest extends TestCase
         $this->assertTrue($this->log->has('warning', 'The API could not be reached'));
     }
 
+    public function test_a_call_sent_together_cut_off_after_a_success_status_is_unavailable_and_the_others_are_answered(): void
+    {
+        $this->http->fake([
+            'https://api.example/api/v1/health' => static fn (SentRequest $sent): PromiseInterface => Create::rejectionFor(new ResponseTransferException('cURL error 18: transfer closed', $sent->toPsrRequest(), new PsrResponse(200, ['Content-Type' => 'application/json'], '{"sta'))),
+            'https://api.example/api/v1/organization' => Factory::response(['ok' => true]),
+        ]);
+
+        $answers = $this->transport(new FakeAccessTokens('token'), '198.51.100.7')
+            ->sendTogether(['health' => $this->call('/api/v1/health'), 'organization' => $this->call('/api/v1/organization')]);
+
+        $this->assertSame(503, $answers['health']->status());
+        $this->assertSame('unavailable', $answers['health']->json('error.code'));
+        $this->assertSame(200, $answers['organization']->status());
+        $this->assertTrue($this->log->has('warning', 'The API could not be reached'));
+    }
+
+    public function test_a_call_sent_together_keeps_no_handle_its_answer_gives(): void
+    {
+        $this->http->fake(['*' => Factory::response(self::health(), 200, ['MH-Browser-Session' => self::OTHER_HANDLE])]);
+        $this->handle->arrived(self::HANDLE);
+
+        $this->transport(new FakeAccessTokens('personToken'), '198.51.100.7', 'https://members.example.org/', 'Browser/1.0')
+            ->sendTogether([$this->call('/api/v1/health'), $this->call('/api/v1/organization')]);
+
+        $this->assertCount(2, $this->http->recorded());
+        $this->assertSame(self::HANDLE, $this->handle->current());
+        $this->assertNull($this->handle->toWrite());
+    }
+
     public function test_a_call_sent_together_answered_with_a_redirect_is_not_followed_and_nothing_goes_where_it_points(): void
     {
         $this->http->fake([
@@ -871,10 +913,13 @@ final class HttpApiTransportTest extends TestCase
         $this->http->fake(['*' => Factory::response(self::noCredential(), 401)]);
         $tokens = new FakeAccessTokens('endedToken', SignInRefusal::Refused);
 
-        $answers = $this->transport($tokens, '198.51.100.7')->sendTogether([$this->call('/api/v1/health'), $this->call('/api/v1/organization')]);
+        $transport = $this->transport($tokens, '198.51.100.7');
+
+        $answers = $transport->sendTogether([$this->call('/api/v1/health'), $this->call('/api/v1/organization')]);
+        $later = $transport->sendTogether([$this->call('/api/v1/health'), $this->call('/api/v1/organization')]);
 
         $this->assertTrue($tokens->wasRefused);
-        foreach ($answers as $answer) {
+        foreach ([...$answers, ...$later] as $answer) {
             $this->assertSame('noCredential', $answer->json('error.code'));
         }
         $this->assertCount(2, $this->http->recorded());

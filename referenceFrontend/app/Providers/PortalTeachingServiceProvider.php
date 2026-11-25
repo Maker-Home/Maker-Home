@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Services\Portal\StandardRosterScreen;
+use App\Services\Portal\TeachingClasses;
 use App\Support\Portal\RosterScreens;
 use Illuminate\Support\ServiceProvider;
 
@@ -20,11 +21,13 @@ use Illuminate\Support\ServiceProvider;
 final class PortalTeachingServiceProvider extends ServiceProvider
 {
     /**
-     * Add the standard roster's screen.
+     * Bind the reader of what the person teaches for the request, so the home's Utilities reads today's
+     * classes from the call the home asked, and add the standard roster's screen.
      */
     #[\Override]
     public function register(): void
     {
+        $this->app->scoped(TeachingClasses::class);
         $this->callAfterResolving(RosterScreens::class, static function (RosterScreens $screens): void {
             $screens->add(RosterScreens::STANDARD, StandardRosterScreen::class);
         });

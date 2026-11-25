@@ -21,13 +21,15 @@ final class PortalPaymentProblemServiceProvider extends ServiceProvider
     public const int BANNER_POSITION = 0;
 
     /**
-     * Add the banner to every portal page.
+     * Bind the banner's reader for the request, so the instance the banner takes is the one the home asked,
+     * and add the banner to every portal page.
      */
     #[\Override]
     public function register(): void
     {
+        $this->app->scoped(PaymentProblems::class);
         $this->callAfterResolving(PortalSlots::class, static function (PortalSlots $slots): void {
-            $slots->addBanner('portal.paymentProblem.banner', self::BANNER_POSITION);
+            $slots->addBanner('portal.paymentProblem.banner', self::BANNER_POSITION, PaymentProblems::class);
         });
     }
 }

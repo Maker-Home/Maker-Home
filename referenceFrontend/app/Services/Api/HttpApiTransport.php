@@ -15,6 +15,10 @@ use App\Support\Api\AddressFacts;
 use App\Support\FrontendWiring;
 use App\Support\QuietReadStop;
 use GuzzleHttp\Exception\ConnectException;
+use GuzzleHttp\Exception\NetworkException;
+use GuzzleHttp\Exception\ResponseException;
+use GuzzleHttp\Promise\Create;
+use GuzzleHttp\Promise\PromiseInterface;
 use GuzzleHttp\Psr7\Response as PsrResponse;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Factory;
@@ -24,6 +28,7 @@ use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Http\Request;
 use Illuminate\Log\Context\Repository;
+use Psr\Http\Message\RequestInterface;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -525,10 +530,46 @@ final readonly class HttpApiTransport implements ApiTransport
     }
 
     /**
+     * A middleware that makes an answer cut off after a status under 400 (its body cut short, or its wait
+     * reached mid-body) a failure of the network, the cut-off answer as its cause. Sent alone, the HTTP
+     * client already throws such a failure as a `ConnectionException`; in a round it would hand back the
+     * part that came as a whole success. Made the same failure here, a call is read as `unavailable` either
+     * way, and a write that was sent is never taken as never sent. One cut off after an error status is
+     * left as it is: both ways read it as an answer that is not the envelope.
+     *
+     * @return \Closure(callable): (\Closure(RequestInterface, array<string, mixed>): PromiseInterface)
+     */
+    private static function cutOffIsNetworkFailure(): \Closure
+    {
+        return static fn (callable $handler): \Closure => static function (RequestInterface $request, array $options) use ($handler): PromiseInterface {
+            try {
+                $promise = $handler($request, $options);
+            } catch (ResponseException $cutOff) {
+                // A handler that fails at once, as the HTTP client's own fake does, rather than in its promise.
+                return Create::rejectionFor(self::asNetworkFailure($cutOff));
+            }
+
+            return $promise->then(null, static fn (mixed $reason): PromiseInterface => Create::rejectionFor($reason instanceof ResponseException ? self::asNetworkFailure($reason) : $reason));
+        };
+    }
+
+    /**
+     * An answer cut off as a failure of the network, the cut-off answer as its cause, where its status is
+     * under 400; one cut off after an error status as it is.
+     *
+     * @param  ResponseException  $cutOff  The answer cut off.
+     */
+    private static function asNetworkFailure(ResponseException $cutOff): ResponseException|NetworkException
+    {
+        return $cutOff->getResponse()->getStatusCode() < 400 ? new NetworkException($cutOff->getMessage(), $cutOff->getRequest(), $cutOff) : $cutOff;
+    }
+
+    /**
      * Build one call on a pending request, the factory's for a call sent alone or the pool's for a call of
      * a round: its wait, no redirect followed, JSON accepted, the headers (every call's own, the
      * first-party ones, the operation's, and the carried key last), its body, and its address with the
-     * query encoded as RFC 3986 asks.
+     * query encoded as RFC 3986 asks. An answer cut off after a status under 400 fails as the network
+     * failing ({@see self::cutOffIsNetworkFailure()}), alone and in a round alike.
      *
      * @param  PendingRequest  $request  The pending request to build on.
      * @param  string  $path  The path, with each id in place.
@@ -548,6 +589,7 @@ final readonly class HttpApiTransport implements ApiTransport
     {
         $url = $this->wiring->apiUrl().$path.($query === [] ? '' : '?'.http_build_query($query, '', '&', PHP_QUERY_RFC3986));
         $request = $request->timeout($wait)
+            ->withMiddleware(self::cutOffIsNetworkFailure())
             ->withoutRedirecting()
             ->acceptJson()
             ->withHeaders([...$this->ownHeaders($token, $quiet), ...($firstParty ? $this->firstPartyHeaders() : []), ...$headers, ...$this->callerKeyHeaders()]);

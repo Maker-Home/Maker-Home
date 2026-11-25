@@ -146,8 +146,10 @@ final class CalendarPagesTest extends PortalTestCase
     {
         $this->get('/')->assertOk();
         $this->assertSame('true', $this->lastListed()['coming'] ?? null);
+        $this->asANewRequest();
         $this->get('/?view=month')->assertOk();
         $this->assertArrayNotHasKey('coming', $this->lastListed());
+        $this->asANewRequest();
         $this->get('/?view=week')->assertOk();
         $this->assertArrayNotHasKey('coming', $this->lastListed());
     }
@@ -161,8 +163,10 @@ final class CalendarPagesTest extends PortalTestCase
         $after = $until->modify('first day of next month');
         $response->assertSee('<a href="http://localhost/?month='.$after->format('Y-m').'" data-mh-target="calendarWhole">Show '.$after->format('F').'</a>', false);
         $this->assertSame($until->format('Y-m-t'), $until->format('Y-m-d'), 'The list ends on the last day of a month.');
+        $this->asANewRequest();
         $this->get('/?month='.$after->format('Y-m'))->assertOk();
         $this->assertSame([$after->format('Y-m-01'), $after->format('Y-m-t')], [$this->lastListed()['from'], $this->lastListed()['until']]);
+        $this->asANewRequest();
         $this->get('/?view=week')->assertOk()->assertDontSee('data-testid="calendarMore"', false);
     }
 
@@ -178,11 +182,13 @@ final class CalendarPagesTest extends PortalTestCase
         $this->assertSame('none', $this->lastListed()['registration']);
 
         $this->api->answer('GET', '/api/v1/eventCategories', 200, self::categories());
+        $this->asANewRequest();
         $this->get('/?show=classes,free&category='.A::id('other'))->assertOk();
         $query = $this->lastListed();
         $this->assertSame(['class', 'true', A::id('other')], [$query['type'], $query['free'], $query['categoryId']]);
 
         $this->api->answer('GET', '/api/v1/eventCategories', 200, self::categories());
+        $this->asANewRequest();
         $this->get('/?category='.A::id('notOffered'))->assertOk()->assertDontSee('notOffered');
         $this->assertArrayNotHasKey('categoryId', $this->lastListed(), 'A category the organization does not offer is not passed on.');
     }

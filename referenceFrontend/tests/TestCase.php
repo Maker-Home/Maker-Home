@@ -12,6 +12,7 @@ use App\Support\FrontendWiring;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Testing\TestCase as LaravelTestCase;
+use Illuminate\Routing\Router;
 use Illuminate\Testing\TestResponse;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Response;
@@ -56,6 +57,19 @@ abstract class TestCase extends LaravelTestCase
         });
 
         return $app;
+    }
+
+    /**
+     * Forget what this test's application kept for the request before: the instances bound for a request
+     * (the readers that asked for what a page draws, the person read) and the controllers made with them,
+     * so the next request asks afresh, as a browser's next request does. The answers scripted are kept.
+     */
+    protected function asANewRequest(): void
+    {
+        $this->app->forgetScopedInstances();
+        foreach ($this->app->make(Router::class)->getRoutes()->getRoutes() as $route) {
+            $route->flushController();
+        }
     }
 
     /**

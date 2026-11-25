@@ -43,6 +43,7 @@ final class CalendarMineTest extends PortalTestCase
         $this->assertMatchesRegularExpression('#<a class="mh-chip" href="http://localhost/portal\\?show=mine" data-mh-target="calendarWhole"\\s*>Mine</a>#', $html);
         $this->assertArrayNotHasKey('mine', $this->api->callsTo('GET', '/api/v1/events')[0]['query']);
 
+        $this->asANewRequest();
         $mine = (string) $this->get('/portal?show=mine')->assertOk()->getContent();
         $calls = $this->api->callsTo('GET', '/api/v1/events');
         $this->assertSame('true', $calls[count($calls) - 1]['query']['mine']);

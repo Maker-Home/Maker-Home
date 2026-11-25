@@ -5,11 +5,14 @@ declare(strict_types=1);
 namespace App\Services\Admin;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\Organization;
 use App\ApiClient\OrganizationLogo;
+use App\ApiClient\PendingCall;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\ApiClient\UnexpectedAnswer;
+use App\Contracts\PooledReader;
 use App\Support\Api\ShownRefusal;
 
 /**
@@ -27,8 +30,11 @@ use App\Support\Api\ShownRefusal;
  * not happen and is refused, never moved on silently. One in the hour the clocks repeat happens twice and
  * is read as the first; a form that shows a stored moment and is sent back unchanged keeps that moment
  * ({@see fromFieldKeeping()}), so saving it does not move it an hour.
+ *
+ * A page that reads several things at once asks for the organization with them ({@see ask()}); it is
+ * then read from that call, and the header draws its logo as for one read alone.
  */
-final class OrganizationTime
+final class OrganizationTime implements PooledReader
 {
     /** How a moment is shown: the day, the minute and the zone. */
     public const string SHOWN = 'j M Y, H:i T';
@@ -48,10 +54,27 @@ final class OrganizationTime
     /** What it answered; null for a refusal or an answer that could not be read. */
     private ?Organization $organization = null;
 
+    /** @var ?PendingCall<Organization> readOrganization added to the request's pool; null where it was not. */
+    private ?PendingCall $pending = null;
+
     /**
      * @param  ApiClient  $api  The API.
+     * @param  ?ApiPool  $pool  The request's reads sent together; null for one made by hand over a client of
+     *                          its own, which reads alone.
      */
-    public function __construct(private readonly ApiClient $api) {}
+    public function __construct(private readonly ApiClient $api, private readonly ?ApiPool $pool = null) {}
+
+    /**
+     * Ask for the organization in the request's pool, once, where it has not been read and there is a pool;
+     * asking counts as having read it, so the header draws the logo.
+     */
+    #[\Override]
+    public function ask(): void
+    {
+        if (! $this->asked && $this->pending === null) {
+            $this->pending = $this->pool?->readOrganization();
+        }
+    }
 
     /**
      * The organization as readOrganization answers it, read once a request.
@@ -63,7 +86,7 @@ final class OrganizationTime
         if (! $this->asked) {
             $this->asked = true;
             try {
-                $answer = $this->api->readOrganization();
+                $answer = $this->pending !== null ? $this->pending->answer() : $this->api->readOrganization();
                 $this->organization = $answer instanceof Refusal ? null : $answer;
             } catch (UnexpectedAnswer) {
                 $this->organization = null;
@@ -87,16 +110,22 @@ final class OrganizationTime
 
     /**
      * The organization's logo, which a page's header draws in place of the name it shows (OPS-9), where
-     * that name is the organization's own and this request has already read the organization. It never
-     * reads the organization itself, so a page that asks the API nothing, or names the system or a sample
-     * in place of the organization, draws the name and makes no call for a logo.
+     * that name is the organization's own and this request has already read the organization, or asked for
+     * it ({@see ask()}), whose answer it then reads. It never asks for the organization itself, so a page
+     * that asks the API nothing, or names the system or a sample in place of the organization, draws the
+     * name and makes no call for a logo.
      *
      * @param  string  $shownName  The name the page shows in its header.
      * @return ?OrganizationLogo Null where none is set, or the name shown is not the organization's own.
      */
     public function logo(string $shownName): ?OrganizationLogo
     {
-        return $this->asked && $this->organization !== null && $shownName === $this->name() ? $this->organization->logo : null;
+        if (! $this->asked && $this->pending === null) {
+            return null;
+        }
+        $organization = $this->organization();
+
+        return $organization !== null && $shownName === $this->name() ? $organization->logo : null;
     }
 
     /**

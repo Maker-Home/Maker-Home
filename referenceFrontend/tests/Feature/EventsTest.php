@@ -57,6 +57,7 @@ final class EventsTest extends PortalTestCase
         $listed = $this->api->callsTo('GET', '/api/v1/events')[0]['query'];
         $this->assertSame($today->format('Y-m-d'), $listed['from'], 'The list runs from today.');
         foreach (['month' => [$today->format('Y-m-01'), $today->format('Y-m-t')], 'week' => null] as $view => $span) {
+            $this->asANewRequest();
             $response = $this->get('/?view='.$view);
 
             $response->assertOk();
@@ -92,6 +93,7 @@ final class EventsTest extends PortalTestCase
         $this->assertMatchesRegularExpression('#data-mh-target="'.CalendarShown::PARTS.'" data-mh-modal="">.*You are registered</span>.*A class of theirs#s', $parts[CalendarShown::MAIN], 'The mark a press in the panel changes is in the list it redraws.');
         $this->assertStringContainsString('mh-month__day--on', $parts[CalendarShown::MONTH]);
 
+        $this->asANewRequest();
         $month = InPlace::part((string) $this->get('/portal?view=month')->assertOk()->getContent(), CalendarShown::MONTH);
         $this->assertStringContainsString('hidden', explode('>', $month)[0], 'In the Month view the small month is drawn hidden, so it can be drawn again.');
         $this->assertStringNotContainsString('mh-month__day', $month);

@@ -4,18 +4,20 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Portal\Home;
 
-use App\ApiClient\ApiClient;
+use App\ApiClient\ApiPool;
 use App\ApiClient\CurrentToken;
 use App\ApiClient\GivenRole;
 use App\ApiClient\GivenRoleStatus;
 use App\ApiClient\LedgerBalance;
-use App\ApiClient\NoShowWarning;
+use App\ApiClient\PendingCall;
 use App\ApiClient\Person;
 use App\ApiClient\PersonAgreement;
 use App\ApiClient\PersonAgreementList;
+use App\ApiClient\QueueList;
 use App\ApiClient\QueueSummary;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
+use App\ApiClient\Registration;
 use App\ApiClient\Standing;
 use App\ApiClient\UnexpectedAnswer;
 use App\Services\Admin\CurrentPerson;
@@ -24,13 +26,16 @@ use App\Services\Announcements\HomeAnnouncements;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\Calendar\CalendarFeed;
 use App\Services\Portal\PortalPerson;
+use App\Services\Portal\TeachingClasses;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Api\ShownRefusal;
 use App\Support\Portal\MembershipChoices;
 use App\Support\Portal\NoShowAppealWords;
 use App\Support\Portal\PortalRefusals;
+use App\Support\Portal\PortalSlots;
 use App\Support\Portal\StandingWords;
+use Illuminate\Contracts\Container\Container;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Contracts\View\Factory;
@@ -79,6 +84,17 @@ use Psr\Log\LoggerInterface;
  * told in the API's own words in the card it would have filled. A figure no operation gives is never
  * worked out here.
  *
+ * The page asks for its reads at once where they do not depend on each other ({@see ApiPool}), before
+ * anything is drawn. The read of who is calling goes first, alone. Then, together, what needs the person's
+ * id or nothing: the organization, the announcements, the event categories and the person's record. Then,
+ * together, what needs those answers: the calendar's events (and the busy times where its view draws them),
+ * what the banners and cards read ({@see PortalSlots::readers()}: the payment problem's cases, and the
+ * card "Yours"' own list where the calendar's address says it cannot hold the person's next events), the
+ * classes on today of a person who teaches, for Utilities, the queues of an admin, and the registration of
+ * a missed class. What waits on those answers is read in turn as the page is drawn: the card "Yours"' own
+ * list where the calendar could have held it and held fewer, a list's next page, and the agreements where
+ * the record could not carry them. One refused or failed read costs only its own card.
+ *
  * Every press acts in place (public/assets/parts.js): Keep membership redraws the membership's card
  * ({@see self::STANDING}), and Acknowledge, Send the link again, and Appeal and the signing page, which
  * open in the modal, redraw To finish ({@see self::TO_FINISH}), each with its refusal inside it.
@@ -107,7 +123,7 @@ final readonly class ShowHome
     private const string DAY = 'l, F j';
 
     /**
-     * @param  ApiClient  $api  The API, for the queues.
+     * @param  ApiPool  $pool  The request's reads sent together: the queues and the registration of a missed class among them.
      * @param  PortalPerson  $person  Who is signed in: their record, memberships, balance and agreements.
      * @param  CurrentPerson  $access  Whether the API says the person holds a permission a role gives.
      * @param  RefusalsForPeople  $refusals  A refusal as the page shows it.
@@ -120,9 +136,12 @@ final readonly class ShowHome
      * @param  OrganizationTime  $moments  The organization's time zone, in which the day a block ends is told.
      * @param  ClockInterface  $clock  Now, against the last day to appeal a missed class.
      * @param  HomeAnnouncements  $announcements  The Announcements card.
+     * @param  PortalSlots  $slots  The cards and banners later packages add, with the readers they draw from.
+     * @param  Container  $container  The request's instance of each of those readers.
+     * @param  TeachingClasses  $teaching  The classes on today of a person who teaches, for Utilities.
      */
     public function __construct(
-        private ApiClient $api,
+        private ApiPool $pool,
         private PortalPerson $person,
         private CurrentPerson $access,
         private RefusalsForPeople $refusals,
@@ -135,6 +154,9 @@ final readonly class ShowHome
         private OrganizationTime $moments,
         private ClockInterface $clock,
         private HomeAnnouncements $announcements,
+        private PortalSlots $slots,
+        private Container $container,
+        private TeachingClasses $teaching,
     ) {}
 
     /**
@@ -144,17 +166,35 @@ final readonly class ShowHome
      */
     public function __invoke(Request $request): Response
     {
-        // The page draws the agreements beside the record, so they come with it in one call.
+        // Who is calling, alone and first: every read after it needs it.
+        $this->access->token();
+        // Round 1, what needs the person's id or nothing. The page draws the agreements beside the record,
+        // so they come with it in one call.
+        $this->moments->ask();
+        $this->announcements->ask();
+        $this->calendar->askCategories();
         $this->person->drawsAgreements();
+        $this->person->ask();
+        $this->pool->send();
+        // Round 2, what needs round 1's answers.
         $record = $this->person->record();
         $person = $record instanceof Person ? $record : null;
+        $admin = $person !== null && $this->access->holdsRolePermission();
+        $this->calendar->ask($request->query());
+        foreach ($this->slots->readers() as $reader) {
+            $this->container->make($reader)->ask();
+        }
+        $this->teaching->ask();
+        $queues = $admin && ! $this->lapsed($person) ? $this->pool->listQueues(null, self::QUEUES_READ) : null;
+        $registration = $person?->noShowWarning !== null ? $this->pool->readEventRegistration($person->noShowWarning->registrationId) : null;
+        $this->pool->send();
+
         $memberships = $person !== null ? $this->person->memberships() : null;
         $told = is_array($memberships) ? StandingWords::told($memberships) : null;
         // The record carries the memberships not ended; its standing says whether one has ended or none ever covered them.
         $ended = $told === null && $person?->standing === Standing::Ended;
         $agreements = $person !== null ? $this->person->agreements() : null;
         $balance = $person !== null ? $this->person->balance() : null;
-        $admin = $person !== null && $this->access->holdsRolePermission();
 
         return new Response($this->views->make('portal.home', [
             'person' => $person,
@@ -171,14 +211,14 @@ final readonly class ShowHome
             'blockedUntil' => $person?->registrationBlockedUntil?->setTimezone($this->moments->zone())->format(self::DAY),
             'noShowWarning' => $person?->noShowWarning,
             'noShowMissedOn' => $person?->noShowWarning !== null ? self::dayNamed($person->noShowWarning->endsOn) : null,
-            ...$this->appeal($person?->noShowWarning),
+            ...$this->appeal($registration),
             'emailToConfirm' => $person !== null && $person->email !== null && $person->emailConfirmed === false ? $person->email : null,
             'secondFactorMissing' => $admin && $person->secondFactorSetUp === false,
             'agreementsDue' => $agreements instanceof PersonAgreementList ? array_values(array_filter($agreements->items, static fn (PersonAgreement $agreement): bool => ! $agreement->current)) : [],
             'agreementsRefused' => $agreements instanceof Refusal ? $this->refusals->forPerson($agreements, 'listPersonAgreements') : null,
             'balance' => $balance instanceof LedgerBalance && self::owesOrHolds($balance) ? $balance : null,
             'children' => $this->person->children(),
-            ...$this->waiting($admin, $person),
+            ...$this->waiting($admin, $queues),
             'faults' => FormFaults::fromSession($this->session),
             'emailLinkKey' => $this->keys->forForm($request, self::EMAIL_LINK_FORM),
             'calendar' => $this->calendar->shown($request->query(), $this->urls->route('portal.home')),
@@ -195,20 +235,21 @@ final readonly class ShowHome
      * ({@see self::lapsed()}): the card tells that in the server's words, with no call.
      *
      * @param  bool  $admin  Whether the API says the person holds a permission a role gives.
-     * @param  ?Person  $person  The person's own record; null where it could not be read.
+     * @param  ?PendingCall<QueueList>  $asked  The queues asked for; null for an admin where they were not, as
+     *                                          the server could only answer that the second factor is needed.
      * @return array{waiting: ?int, waitingRefused: ?ShownRefusal} `waiting` is null where the card is not
      *                                                             drawn.
      */
-    private function waiting(bool $admin, ?Person $person): array
+    private function waiting(bool $admin, ?PendingCall $asked): array
     {
         if (! $admin) {
             return ['waiting' => null, 'waitingRefused' => null];
         }
-        if ($this->lapsed($person)) {
+        if ($asked === null) {
             return ['waiting' => 0, 'waitingRefused' => new ShownRefusal(RefusalCode::SecondFactorNeeded->value, self::ROLE_LAPSED)];
         }
         try {
-            $queues = $this->api->listQueues(null, self::QUEUES_READ);
+            $queues = $asked->answer();
         } catch (UnexpectedAnswer $failure) {
             $this->log->warning('The person\'s queues could not be read', ['reason' => $failure->getMessage()]);
             $queues = PortalRefusals::unreadable();
@@ -244,12 +285,12 @@ final readonly class ShowHome
      * the appeal's status in words once one is on file; and its version tag, which Acknowledge sends back. A
      * registration that cannot be read offers nothing and gives no tag.
      *
-     * @param  ?NoShowWarning  $warning  The warning for a missed class; null for none.
+     * @param  ?PendingCall<Registration>  $asked  The registration of the warning for a missed class; null for no warning.
      * @return array{noShowAppealOffered: bool, noShowAppealStatus: ?string, noShowTag: ?string}
      */
-    private function appeal(?NoShowWarning $warning): array
+    private function appeal(?PendingCall $asked): array
     {
-        $registration = $warning === null ? null : $this->api->readEventRegistration($warning->registrationId);
+        $registration = $asked?->answer();
         if ($registration === null || $registration instanceof Refusal) {
             return ['noShowAppealOffered' => false, 'noShowAppealStatus' => null, 'noShowTag' => null];
         }
