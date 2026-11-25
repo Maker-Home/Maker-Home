@@ -23,6 +23,18 @@ use Tests\Support\Api\GuardedWrites;
  */
 final class PersonProfileTagsTest extends PersonProfileTestCase
 {
+    /** The tests of the website directory's operations, skipped while it is switched off until its form is decided again (DIR-1 to DIR-5). */
+    private const array SWITCHED_OFF = ['test_a_membership_ending_leaves_the_tag_of_the_listing_it_takes_out_of_the_directory'];
+
+    #[\Override]
+    protected function setUp(): void
+    {
+        if (in_array($this->name(), self::SWITCHED_OFF, true)) {
+            $this->markTestSkipped('The website directory is switched off until its form is decided again (DIR-1 to DIR-5).');
+        }
+        parent::setUp();
+    }
+
     use GuardedWrites;
 
     public function test_each_write_of_a_persons_photo_fields_and_listing_is_refused_from_a_stale_tag_and_taken_from_the_current_one(): void
@@ -55,16 +67,17 @@ final class PersonProfileTagsTest extends PersonProfileTestCase
             $this->assertStaleRefusedAndCurrentTaken([$name => ['record' => $record, 'write' => $write, 'meanwhile' => $rename, 'stored' => $stored]], $as);
         }
 
-        [$member, $own] = $this->member();
-        $listing = $this->personPath($member, 'websiteDirectoryListing');
-        $this->assertStaleRefusedAndCurrentTaken(['changeWebsiteDirectoryListing' => [
-            'record' => static fn (): string => $listing,
-            'write' => fn (string $read, array $headers): TestResponse => $this->callOperation('PUT', $read, ['listed' => true, 'showPhoto' => true], $headers),
-            'meanwhile' => function () use ($member): void {
-                $this->choose($member, new ListingChoices(true, false, false, []));
-            },
-            'stored' => fn (): ListingChoices => $this->websiteDirectory->choicesOf($member),
-        ]], $own);
+        // Switched off with the website directory's routes (routes/api/personProfile.php).
+        // [$member, $own] = $this->member();
+        // $listing = $this->personPath($member, 'websiteDirectoryListing');
+        // $this->assertStaleRefusedAndCurrentTaken(['changeWebsiteDirectoryListing' => [
+        //     'record' => static fn (): string => $listing,
+        //     'write' => fn (string $read, array $headers): TestResponse => $this->callOperation('PUT', $read, ['listed' => true, 'showPhoto' => true], $headers),
+        //     'meanwhile' => function () use ($member): void {
+        //         $this->choose($member, new ListingChoices(true, false, false, []));
+        //     },
+        //     'stored' => fn (): ListingChoices => $this->websiteDirectory->choicesOf($member),
+        // ]], $own);
     }
 
     public function test_a_photo_kept_in_place_of_another_moves_the_persons_tag_and_a_save_from_the_tag_before_it_is_refused(): void

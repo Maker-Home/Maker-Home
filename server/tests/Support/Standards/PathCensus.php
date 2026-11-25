@@ -40,7 +40,8 @@ final class PathCensus
         '/purchases/*/discountCode' => ['PUT', 'DELETE'],
         '/purchases/*/donation' => ['PUT', 'DELETE'],
         '/addressSubscriptions' => ['PUT'],
-        '/people/*/websiteDirectoryListing' => ['PUT'],
+        // Switched off with the website directory's routes (routes/api/personProfile.php).
+        // '/people/*/websiteDirectoryListing' => ['PUT'],
         '/documents/*/signing' => ['PUT', 'DELETE'],
         '/memberships/*/renewalByInvoice' => ['PUT', 'DELETE'],
         '/memberships/*/renewalHold' => ['DELETE'],

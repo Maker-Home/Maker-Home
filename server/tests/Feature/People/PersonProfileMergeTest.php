@@ -28,6 +28,18 @@ use Illuminate\Support\Facades\DB;
  */
 final class PersonProfileMergeTest extends PersonProfileTestCase
 {
+    /** The tests of the website directory's operations, skipped while it is switched off until its form is decided again (DIR-1 to DIR-5). */
+    private const array SWITCHED_OFF = ['test_a_value_moved_onto_a_person_with_a_listing_of_their_own_is_not_shown', 'test_a_listing_that_moves_keeps_the_values_it_showed'];
+
+    #[\Override]
+    protected function setUp(): void
+    {
+        if (in_array($this->name(), self::SWITCHED_OFF, true)) {
+            $this->markTestSkipped('The website directory is switched off until its form is decided again (DIR-1 to DIR-5).');
+        }
+        parent::setUp();
+    }
+
     public function test_a_value_moved_onto_a_person_with_a_listing_of_their_own_is_not_shown(): void
     {
         [, $as] = $this->member();

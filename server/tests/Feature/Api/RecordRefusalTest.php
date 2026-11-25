@@ -35,11 +35,17 @@ use Tests\Feature\IntegrationKeys\IntegrationKeysTestCase;
  */
 final class RecordRefusalTest extends IntegrationKeysTestCase
 {
+    /** The tests of the website directory's operations, skipped while it is switched off until its form is decided again (DIR-1 to DIR-5). */
+    private const array SWITCHED_OFF = ['test_an_operation_built_in_alone_names_its_mine_key_for_a_stranger_and_for_nobody'];
+
     private PersonFixture $people;
 
     #[\Override]
     protected function setUp(): void
     {
+        if (in_array($this->name(), self::SWITCHED_OFF, true)) {
+            $this->markTestSkipped('The website directory is switched off until its form is decided again (DIR-1 to DIR-5).');
+        }
         parent::setUp();
         $this->people = $this->app->make(PersonFixture::class);
     }

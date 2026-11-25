@@ -44,6 +44,9 @@ use Tests\Unit\Api\Catalogue\Scopes;
  */
 final class StandingAudienceAndSubjectsTest extends PermissionsTestCase
 {
+    /** The tests of the website directory's operations, skipped while it is switched off until its form is decided again (DIR-1 to DIR-5). */
+    private const array SWITCHED_OFF = ['test_a_permission_held_in_good_standing_needs_no_role_and_no_second_factor_and_no_narrower_credential_holds_it'];
+
     private MembershipFixture $memberships;
 
     private FixedScopeSubjects $subjects;
@@ -51,6 +54,9 @@ final class StandingAudienceAndSubjectsTest extends PermissionsTestCase
     #[\Override]
     protected function setUp(): void
     {
+        if (in_array($this->name(), self::SWITCHED_OFF, true)) {
+            $this->markTestSkipped('The website directory is switched off until its form is decided again (DIR-1 to DIR-5).');
+        }
         parent::setUp();
         $this->memberships = $this->app->make(MembershipFixture::class);
         $this->subjects = new FixedScopeSubjects;
@@ -66,11 +72,11 @@ final class StandingAudienceAndSubjectsTest extends PermissionsTestCase
         $lapsed = $this->holder($this->asSomeone(fn (): Membership => $this->memberships->lapsed()));
 
         foreach (['good' => $good, 'grace' => $grace] as $name => $person) {
-            $this->assertTrue($answers->forOperation($this->callerOf($person), Permission::MembersWebsiteDirectoryView), $name);
-            $this->assertTrue($answers->holdsForEveryRecord($this->callerOf($person), Permission::MembersWebsiteDirectoryView), $name);
+            $this->assertTrue($answers->forOperation($this->callerOf($person), Permission::AccessToolView), $name);
+            $this->assertTrue($answers->holdsForEveryRecord($this->callerOf($person), Permission::AccessToolView), $name);
         }
-        $this->assertRefused('permissionMissing', $answers->forOperation($this->callerOf($lapsed), Permission::MembersWebsiteDirectoryView));
-        $this->assertRefused('permissionMissing', $answers->forOperation($this->callerOf($this->person()), Permission::MembersWebsiteDirectoryView), 'A person with no membership does not hold it.');
+        $this->assertRefused('permissionMissing', $answers->forOperation($this->callerOf($lapsed), Permission::AccessToolView));
+        $this->assertRefused('permissionMissing', $answers->forOperation($this->callerOf($this->person()), Permission::AccessToolView), 'A person with no membership does not hold it.');
         $this->assertRefused('permissionMissing', $answers->forOperation($this->callerOf($good), Permission::MembersPersonListView), 'Standing gives only what is marked as held in good standing.');
     }
 
@@ -80,14 +86,14 @@ final class StandingAudienceAndSubjectsTest extends PermissionsTestCase
         $powers->live = false;
         $this->app->instance(RolePowers::class, $powers);
         $keyId = $this->ids->next();
-        $this->app->instance(KeyPermissions::class, new FixedKeyPermissions([$keyId->value => [Permission::MembersWebsiteDirectoryView]]));
+        $this->app->instance(KeyPermissions::class, new FixedKeyPermissions([$keyId->value => [Permission::from('members.websiteDirectory.view')]]));
         $answers = $this->answers();
         $good = $this->holder($this->asSomeone(fn (): Membership => $this->memberships->inGoodStanding()));
 
-        $this->assertTrue($answers->forOperation($this->callerOf($good), Permission::MembersWebsiteDirectoryView));
-        $this->assertTrue($answers->forOperation($this->personalTokenCallerOf($good), Permission::MembersWebsiteDirectoryView), 'A personal token searches as its person does.');
-        $this->assertRefused('permissionMissing', $answers->forOperation($this->callerOf($good, TokenScope::PayLink), Permission::MembersWebsiteDirectoryView));
-        $this->assertRefused('permissionMissing', $answers->forOperation(new Caller(CredentialType::IntegrationKey, integrationKeyId: $keyId), Permission::MembersWebsiteDirectoryView), 'Nor can a key, even one given it.');
+        $this->assertTrue($answers->forOperation($this->callerOf($good), Permission::from('members.websiteDirectory.view')));
+        $this->assertTrue($answers->forOperation($this->personalTokenCallerOf($good), Permission::from('members.websiteDirectory.view')), 'A personal token searches as its person does.');
+        $this->assertRefused('permissionMissing', $answers->forOperation($this->callerOf($good, TokenScope::PayLink), Permission::from('members.websiteDirectory.view')));
+        $this->assertRefused('permissionMissing', $answers->forOperation(new Caller(CredentialType::IntegrationKey, integrationKeyId: $keyId), Permission::from('members.websiteDirectory.view')), 'Nor can a key, even one given it.');
     }
 
     public function test_good_standing_gives_referrals_for_the_persons_own_record_alone_and_a_key_given_it_holds_it_for_everyone(): void
@@ -164,8 +170,7 @@ final class StandingAudienceAndSubjectsTest extends PermissionsTestCase
             ['permission' => Permission::AccessToolView->value, 'roles' => [], 'certifications' => [], 'limitedTo' => [], 'heldInGoodStanding' => true],
             ['permission' => Permission::MembersPersonReferralMineView->value, 'roles' => [], 'certifications' => [], 'limitedTo' => [], 'heldInGoodStanding' => true],
             ['permission' => Permission::MembersReferralCodeMineEdit->value, 'roles' => [], 'certifications' => [], 'limitedTo' => [], 'heldInGoodStanding' => true],
-            ['permission' => Permission::MembersWebsiteDirectoryView->value, 'roles' => [], 'certifications' => [], 'limitedTo' => [], 'heldInGoodStanding' => true],
-        ], ApiTestCase::withoutTags($items), 'A member in grace may see the tools, refer new members and search the directory, with no role.');
+        ], ApiTestCase::withoutTags($items), 'A member in grace may see the tools and refer new members, with no role.');
         $this->assertSame([], $this->callOperation('GET', '/api/v1/people/'.$lapsed->public_id.'/permissions?limit=200', headers: $this->signedIn($lapsed))->assertStatus(200)->json('items'), 'A lapsed member holds nothing by standing.');
     }
 

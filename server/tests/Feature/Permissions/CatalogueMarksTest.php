@@ -38,7 +38,7 @@ final class CatalogueMarksTest extends RegistrationsTestCase
     ];
 
     /** What good standing gives: two keys for every record beside a role, and the two of a member's own referrals. */
-    private const array GOOD_STANDING = ['access.tool.view', 'members.personReferral.mine.view', 'members.referralCode.mine.edit', 'members.websiteDirectory.view'];
+    private const array GOOD_STANDING = ['access.tool.view', 'members.personReferral.mine.view', 'members.referralCode.mine.edit'];
 
     public function test_the_list_of_permissions_carries_the_relationships_that_hold_under_18_and_what_good_standing_gives(): void
     {

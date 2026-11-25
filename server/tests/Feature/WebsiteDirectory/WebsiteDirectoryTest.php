@@ -28,6 +28,12 @@ use Tests\Feature\People\PersonProfileTestCase;
  */
 final class WebsiteDirectoryTest extends PersonProfileTestCase
 {
+    #[\Override]
+    protected function setUp(): void
+    {
+        $this->markTestSkipped('The website directory is switched off until its form is decided again (DIR-1 to DIR-5).');
+    }
+
     public function test_nobody_is_listed_until_they_choose_to_be(): void
     {
         [, $as] = $this->member();

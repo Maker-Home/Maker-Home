@@ -33,6 +33,18 @@ use Tests\Feature\Registrations\RegistrationsTestCase;
  */
 final class PersonalTokenChoiceTest extends RegistrationsTestCase
 {
+    /** The tests of the website directory's operations, skipped while it is switched off until its form is decided again (DIR-1 to DIR-5). */
+    private const array SWITCHED_OFF = ['test_the_directory_search_held_in_good_standing_works_with_reading_members_and_the_person_lists_it_held'];
+
+    #[\Override]
+    protected function setUp(): void
+    {
+        if (in_array($this->name(), self::SWITCHED_OFF, true)) {
+            $this->markTestSkipped('The website directory is switched off until its form is decided again (DIR-1 to DIR-5).');
+        }
+        parent::setUp();
+    }
+
     public function test_a_reading_entry_reads_its_area_and_is_refused_a_change_and_a_neighbours_area_with_words_that_say_which(): void
     {
         $member = $this->member();
@@ -181,8 +193,8 @@ final class PersonalTokenChoiceTest extends RegistrationsTestCase
         $read = $this->tokenOf($member, [TokenScope::MembersRead]);
 
         $this->callOperation('GET', '/api/v1/websiteDirectoryListings?words=Sample', headers: $read)->assertStatus(200);
-        $this->assertContains(Permission::MembersWebsiteDirectoryView->value, $this->callOperation('GET', '/api/v1/tokens/current', headers: $read)->assertStatus(200)->json('permissionsHeld'));
-        $this->assertNotContains(Permission::MembersWebsiteDirectoryView->value, $this->callOperation('GET', '/api/v1/tokens/current', headers: $this->tokenOf($member, [TokenScope::EventsRead]))->json('permissionsHeld'));
+        $this->assertContains(Permission::from('members.websiteDirectory.view')->value, $this->callOperation('GET', '/api/v1/tokens/current', headers: $read)->assertStatus(200)->json('permissionsHeld'));
+        $this->assertNotContains(Permission::from('members.websiteDirectory.view')->value, $this->callOperation('GET', '/api/v1/tokens/current', headers: $this->tokenOf($member, [TokenScope::EventsRead]))->json('permissionsHeld'));
     }
 
     public function test_making_a_token_keeps_the_choice_in_the_catalogues_order_and_refuses_what_the_person_could_not_use_saying_which(): void

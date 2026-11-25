@@ -1363,7 +1363,7 @@ This is also how a person brought over whose address is dead or shared is given 
 2. Another member, signed in and in good standing, searches by name, skill or certification and finds them. A search matches only what an entry shows.
 3. The entry shows only while they are in good standing or in grace. When the membership ends, the listing disappears.
 
-The website directory's pages are out of the reference frontend for now, and come back later in a form the project lead decides (`design.md` section 7.3, question 101). The steps above are the website directory as the server holds it, and no page of the reference frontend carries them out. Not built yet: pronouns as a part of every entry, and completed courses, which wait for completion to be recorded (DIR-1).
+The website directory's pages are out of the reference frontend for now, and come back later in a form the project lead decides (`design.md` section 7.3, question 101). The steps above are the website directory as the server holds it. Its operations are switched off until its form is decided again, so nothing carries the steps out, and each person's stored choices stay (`design.md` section 7.3). Not built yet: pronouns as a part of every entry, and completed courses, which wait for completion to be recorded (DIR-1).
 
 **Goes wrong:** the member is under 18, or has no date of birth on record (they are not in the website directory at all, and their own listing says why, DIR-1).
 **Needs:** DIR-1 to DIR-4, POR-14. **Open:** questions 37 and 101.

@@ -116,6 +116,14 @@ final class MissingTableTest extends MissingTable
         'readHardwareReleaseStatement releaseVersion' => 'as readHardwareReleaseProgram',
     ];
 
+    /**
+     * The operations of the website directory, switched off until its form is decided again (DIR-1 to DIR-5): their
+     * rows stay in missing.tsv, and none of theirs is compared while the API does not offer them.
+     *
+     * @var list<string>
+     */
+    private const array SWITCHED_OFF = ['changeWebsiteDirectoryListing', 'readWebsiteDirectoryEntry', 'readWebsiteDirectoryListing', 'readWebsiteDirectoryPhoto', 'searchWebsiteDirectory'];
+
     /** The operations whose shared record refuses its reader with its own words (the design's section 6). */
     private const array SHARED_RECORD = ['changeSavedView', 'removeSavedView'];
 
@@ -180,6 +188,9 @@ final class MissingTableTest extends MissingTable
         if (getenv('MH_HOLDERS_ONLY') === false) {
             $written = $this->missingTable();
             foreach ($rows + $written as $name => $cells) {
+                if (in_array(explode("\t", $name, 2)[0], self::SWITCHED_OFF, true)) {
+                    continue;
+                }
                 foreach (array_diff_assoc($cells, $written[$name] ?? []) + array_diff_assoc($written[$name] ?? [], $cells) as $column => $cell) {
                     $wrong[] = str_replace("\t", ' | ', $name).' | '.$column.' | '.($rows[$name][$column] ?? '-').' | missing.tsv has '.($written[$name][$column] ?? '-');
                 }

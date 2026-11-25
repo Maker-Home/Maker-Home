@@ -355,7 +355,7 @@ final class HomeTest extends AdminTestCase
 
     public function test_a_member_who_holds_only_what_their_standing_gives_is_shown_no_switch(): void
     {
-        $this->holding(PermissionKey::MembersWebsiteDirectoryView);
+        $this->holding(PermissionKey::MembersReferralCodeMineEdit);
         $this->api->answer('GET', '/api/v1/queues', 200, self::page([]));
 
         $html = (string) $this->get('/admin')->getContent();

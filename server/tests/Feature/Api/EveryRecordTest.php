@@ -51,6 +51,18 @@ use Tests\Support\FakeActorContext;
  */
 final class EveryRecordTest extends ApiTestCase
 {
+    /** The tests of the website directory's operations, skipped while it is switched off until its form is decided again (DIR-1 to DIR-5). */
+    private const array SWITCHED_OFF = ['test_a_caller_who_holds_the_permission_only_only_by_good_standing_is_refused_a_list_that_names_no_record'];
+
+    #[\Override]
+    protected function setUp(): void
+    {
+        if (in_array($this->name(), self::SWITCHED_OFF, true)) {
+            $this->markTestSkipped('The website directory is switched off until its form is decided again (DIR-1 to DIR-5).');
+        }
+        parent::setUp();
+    }
+
     public function test_a_caller_who_holds_the_permission_only_only_by_good_standing_is_refused_a_list_that_names_no_record(): void
     {
         $answers = $this->answers(forEveryRecord: false);
@@ -58,7 +70,7 @@ final class EveryRecordTest extends ApiTestCase
         $this->callOperation('GET', '/api/v1/websiteDirectoryListings', headers: ['Authorization' => 'Bearer member'])
             ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
 
-        $this->assertSame([Permission::MembersWebsiteDirectoryView], $answers->askedForEveryRecord);
+        $this->assertSame([Permission::from('members.websiteDirectory.view')], $answers->askedForEveryRecord);
     }
 
     public function test_a_caller_who_holds_the_permission_for_every_record_is_answered(): void

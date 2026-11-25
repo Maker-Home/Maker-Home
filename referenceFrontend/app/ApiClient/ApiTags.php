@@ -28,7 +28,6 @@ final class ApiTags
             ['name' => 'itemWaitlists', 'area' => 'members', 'title' => 'Item waitlists'],
             ['name' => 'referrals', 'area' => 'members', 'title' => 'Referrals'],
             ['name' => 'activity', 'area' => 'members', 'title' => 'Activity'],
-            ['name' => 'websiteDirectory', 'area' => 'members', 'title' => 'Website directory'],
             ['name' => 'appData', 'area' => 'members', 'title' => 'App data'],
             ['name' => 'links', 'area' => 'members', 'title' => 'Links'],
             ['name' => 'frontendSignIn', 'area' => 'members', 'title' => 'Frontend sign-in'],

@@ -19,11 +19,14 @@ final class PermissionMarksTest extends TestCase
     /** The design's marks of each key: key, readsPersonalData (`yes` or blank), mayBeLimitedTo (types, space separated). */
     private const string MARKS = __DIR__.'/../../Support/Permissions/permissionMarks.tsv';
 
+    /** The keys of the website directory, whose operations are switched off until its form is decided again (DIR-1 to DIR-5): their rows stay and are skipped. */
+    private const array SWITCHED_OFF = ['members.websiteDirectory.view', 'members.websiteDirectoryListing.mine.edit', 'members.websiteDirectoryListing.mine.view'];
+
     public function test_the_catalogue_and_the_code_name_the_same_permissions(): void
     {
         $code = array_map(static fn (Permission $permission): string => $permission->value, Permission::cases());
         sort($code);
-        $design = array_keys(self::marks());
+        $design = array_values(array_diff(array_keys(self::marks()), self::SWITCHED_OFF));
         sort($design);
 
         $this->assertSame([], array_values(array_diff($design, $code)), 'Keys of the catalogue the code does not have.');

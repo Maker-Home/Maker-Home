@@ -21,6 +21,18 @@ use Tests\Support\MemorySignInStore;
 
 final class CurrentPersonTest extends TestCase
 {
+    /** The tests of the website directory's operations, skipped while it is switched off until its form is decided again (DIR-1 to DIR-5). */
+    private const array SWITCHED_OFF = ['test_an_operation_built_in_alone_for_members_in_good_standing_answers_a_member_and_no_one_else'];
+
+    #[\Override]
+    protected function setUp(): void
+    {
+        if (in_array($this->name(), self::SWITCHED_OFF, true)) {
+            $this->markTestSkipped('The website directory is switched off until its form is decided again (DIR-1 to DIR-5).');
+        }
+        parent::setUp();
+    }
+
     public function test_nobody_signed_in_is_nobody_and_holds_nothing_and_the_api_is_not_asked(): void
     {
         $transport = new FakeApiTransport;
@@ -53,11 +65,11 @@ final class CurrentPersonTest extends TestCase
 
     public function test_only_a_permission_beyond_what_standing_gives_counts_as_one_a_role_gives(): void
     {
-        $member = $this->holding([PermissionKey::MembersWebsiteDirectoryView->value]);
-        $admin = $this->holding([PermissionKey::MembersWebsiteDirectoryView->value, PermissionKey::SystemQueueView->value]);
+        $member = $this->holding([PermissionKey::MembersReferralCodeMineEdit->value]);
+        $admin = $this->holding([PermissionKey::MembersReferralCodeMineEdit->value, PermissionKey::SystemQueueView->value]);
         $nobody = $this->holding([]);
 
-        $this->assertFalse($member->holdsRolePermission(), 'Searching the website directory is held by standing alone.');
+        $this->assertFalse($member->holdsRolePermission(), 'Changing one\'s own referral code is held by standing alone.');
         $this->assertTrue($admin->holdsRolePermission());
         $this->assertFalse($nobody->holdsRolePermission());
     }
@@ -76,6 +88,10 @@ final class CurrentPersonTest extends TestCase
     {
         $this->assertTrue($this->holding([], member: true)->mayCall('searchWebsiteDirectory'));
         $this->assertFalse($this->holding([], member: false)->mayCall('searchWebsiteDirectory'));
+    }
+
+    public function test_an_operation_built_in_for_members_in_good_standing_on_their_own_record_answers_them_alone_there(): void
+    {
         $this->assertTrue($this->holding([], member: true)->mayCallOnOwn('listPersonReferrals'), 'Built in for a member in good standing on their own record.');
         $this->assertFalse($this->holding([], member: true)->mayCall('listPersonReferrals'), 'On another\'s record the key is asked.');
         $this->assertFalse($this->holding([], member: false)->mayCallOnOwn('listPersonReferrals'));

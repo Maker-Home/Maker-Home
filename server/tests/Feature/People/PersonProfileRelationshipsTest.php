@@ -18,6 +18,18 @@ use App\Models\WebsiteDirectory\WebsiteDirectoryListing;
  */
 final class PersonProfileRelationshipsTest extends PersonProfileTestCase
 {
+    /** The tests of the website directory's operations, skipped while it is switched off until its form is decided again (DIR-1 to DIR-5). */
+    private const array SWITCHED_OFF = ['test_nobody_on_a_household_or_a_guardian_or_a_child_reads_or_changes_another_persons_listing'];
+
+    #[\Override]
+    protected function setUp(): void
+    {
+        if (in_array($this->name(), self::SWITCHED_OFF, true)) {
+            $this->markTestSkipped('The website directory is switched off until its form is decided again (DIR-1 to DIR-5).');
+        }
+        parent::setUp();
+    }
+
     public function test_nobody_on_a_household_or_a_guardian_or_a_child_reads_or_changes_another_persons_listing(): void
     {
         ['adult' => $adult, 'minor' => $minor, 'payer' => $payer] = $this->fixture->family();

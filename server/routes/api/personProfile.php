@@ -16,7 +16,7 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Contract\NoIfMatch;
-use App\Enums\Permissions\BuiltInHolder;
+// use App\Enums\Permissions\BuiltInHolder;
 use App\Http\Controllers\Api\People\ChangeProfileField;
 use App\Http\Controllers\Api\People\CreateProfileField;
 use App\Http\Controllers\Api\People\ListProfileFields;
@@ -27,23 +27,24 @@ use App\Http\Controllers\Api\People\RetireProfileField;
 use App\Http\Controllers\Api\People\SetPersonPhoto;
 use App\Http\Controllers\Api\People\SetPersonPrivatePhoto;
 use App\Http\Controllers\Api\People\SetPersonProfileFields;
-use App\Http\Controllers\Api\WebsiteDirectory\ChangeWebsiteDirectoryListing;
-use App\Http\Controllers\Api\WebsiteDirectory\ReadWebsiteDirectoryEntry;
-use App\Http\Controllers\Api\WebsiteDirectory\ReadWebsiteDirectoryListing;
-use App\Http\Controllers\Api\WebsiteDirectory\ReadWebsiteDirectoryPhoto;
-use App\Http\Controllers\Api\WebsiteDirectory\SearchWebsiteDirectory;
+// The website directory's, switched off with its routes below.
+// use App\Http\Controllers\Api\WebsiteDirectory\ChangeWebsiteDirectoryListing;
+// use App\Http\Controllers\Api\WebsiteDirectory\ReadWebsiteDirectoryEntry;
+// use App\Http\Controllers\Api\WebsiteDirectory\ReadWebsiteDirectoryListing;
+// use App\Http\Controllers\Api\WebsiteDirectory\ReadWebsiteDirectoryPhoto;
+// use App\Http\Controllers\Api\WebsiteDirectory\SearchWebsiteDirectory;
 use App\Http\Middleware\AlsoAsks;
 use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
-use App\Http\Middleware\CountTarget;
+// use App\Http\Middleware\CountTarget;
 use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIdempotencyKey;
 use App\Http\Middleware\RequireIfMatch;
-use App\Support\WebsiteDirectory\WebsiteDirectorySettings;
+// use App\Support\WebsiteDirectory\WebsiteDirectorySettings;
 use Illuminate\Support\Facades\Route;
 
 $manage = [
@@ -53,13 +54,14 @@ $manage = [
     CheckScope::using(TokenScope::Everything),
 ];
 $personal = [TokenScope::Everything];
-// The website directory: a member in good standing or grace, with a token that carries their roles (DIR-2).
-$websiteDirectory = [
-    CheckPermission::byPath(resource: 'websiteDirectory', onlyFor: [BuiltInHolder::GoodStanding]),
-    RateLimit::using(RateLimitClass::SignedInMember),
-    CheckReauthentication::using(Reauthentication::None),
-    CheckScope::using(TokenScope::Everything),
-];
+// The website directory: a member in good standing or grace, with a token that carries their roles (DIR-2). Switched off
+// with its routes below.
+// $websiteDirectory = [
+//     CheckPermission::byPath(resource: 'websiteDirectory', onlyFor: [BuiltInHolder::GoodStanding]),
+//     RateLimit::using(RateLimitClass::SignedInMember),
+//     CheckReauthentication::using(Reauthentication::None),
+//     CheckScope::using(TokenScope::Everything),
+// ];
 
 Route::get('/profileFields', [ListProfileFields::class, '__invoke'])->middleware([
     CheckPermission::public(), AlsoAsks::using('members.profileField.edit'),
@@ -130,22 +132,25 @@ Route::get('/people/{personId}/privatePhoto', [ReadPersonPrivatePhoto::class, '_
     DeclareRefusals::using(RefusalCode::Unavailable),
 ]);
 
-Route::get('/people/{personId}/websiteDirectoryListing', [ReadWebsiteDirectoryListing::class, '__invoke'])->middleware([
-    CheckPermission::byPath(onlyFor: [Relationship::Own]),
-    RateLimit::using(RateLimitClass::SignedInMember),
-    CheckReauthentication::using(Reauthentication::None),
-    CheckScope::using(...$personal),
-]);
-Route::put('/people/{personId}/websiteDirectoryListing', [ChangeWebsiteDirectoryListing::class, '__invoke'])->middleware([
-    CheckPermission::byPath(onlyFor: [Relationship::Own]),
-    RateLimit::using(RateLimitClass::SignedInMember),
-    CheckReauthentication::using(Reauthentication::None),
-    CheckScope::using(...$personal),
-    RequireIfMatch::of('websiteDirectoryListing'),
-]);
+// The website directory (DIR-1 to DIR-5) is switched off until its form is decided again: its five operations are not
+// offered, while its code, its tables and people's stored choices stay. Taking away the comment marks here, on its imports
+// above and on $websiteDirectory switches it back on.
+// Route::get('/people/{personId}/websiteDirectoryListing', [ReadWebsiteDirectoryListing::class, '__invoke'])->middleware([
+//     CheckPermission::byPath(onlyFor: [Relationship::Own]),
+//     RateLimit::using(RateLimitClass::SignedInMember),
+//     CheckReauthentication::using(Reauthentication::None),
+//     CheckScope::using(...$personal),
+// ]);
+// Route::put('/people/{personId}/websiteDirectoryListing', [ChangeWebsiteDirectoryListing::class, '__invoke'])->middleware([
+//     CheckPermission::byPath(onlyFor: [Relationship::Own]),
+//     RateLimit::using(RateLimitClass::SignedInMember),
+//     CheckReauthentication::using(Reauthentication::None),
+//     CheckScope::using(...$personal),
+//     RequireIfMatch::of('websiteDirectoryListing'),
+// ]);
 
 // Each search is counted against the person searching too, by a setting of its own, so one member cannot
 // harvest the website directory (DIR-2); each read of an entry or a photo is counted against them by the class's.
-Route::get('/websiteDirectoryListings', [SearchWebsiteDirectory::class, '__invoke'])->middleware([...$websiteDirectory, CountTarget::caller(WebsiteDirectorySettings::SEARCHES_PER_MINUTE)]);
-Route::get('/websiteDirectoryListings/{personId}', [ReadWebsiteDirectoryEntry::class, '__invoke'])->middleware([...$websiteDirectory, CountTarget::caller()]);
-Route::get('/websiteDirectoryListings/{personId}/photo', [ReadWebsiteDirectoryPhoto::class, '__invoke'])->middleware([...$websiteDirectory, CountTarget::caller(), DeclareRefusals::using(RefusalCode::Unavailable)]);
+// Route::get('/websiteDirectoryListings', [SearchWebsiteDirectory::class, '__invoke'])->middleware([...$websiteDirectory, CountTarget::caller(WebsiteDirectorySettings::SEARCHES_PER_MINUTE)]);
+// Route::get('/websiteDirectoryListings/{personId}', [ReadWebsiteDirectoryEntry::class, '__invoke'])->middleware([...$websiteDirectory, CountTarget::caller()]);
+// Route::get('/websiteDirectoryListings/{personId}/photo', [ReadWebsiteDirectoryPhoto::class, '__invoke'])->middleware([...$websiteDirectory, CountTarget::caller(), DeclareRefusals::using(RefusalCode::Unavailable)]);

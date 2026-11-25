@@ -137,7 +137,7 @@ final class CatalogueAdditionsTest extends TestCase
             $this->assertSame($permission->heldInGoodStanding(), $entry['heldInGoodStanding'] ?? false, $permission->value);
             $this->assertSame(array_map(static fn (HoldingLimitType $type): string => $type->value, $permission->mayBeLimitedTo()), $entry['mayBeLimitedTo'] ?? [], $permission->value);
         }
-        $this->assertTrue($permissions[Permission::MembersWebsiteDirectoryView->value]['heldInGoodStanding'] ?? false);
+        $this->assertTrue($permissions[Permission::AccessToolView->value]['heldInGoodStanding'] ?? false);
         $this->assertSame(['mailingList'], $permissions[Permission::MessagesBroadcastSend->value]['mayBeLimitedTo'] ?? null);
     }
 

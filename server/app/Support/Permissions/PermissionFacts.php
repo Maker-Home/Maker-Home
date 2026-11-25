@@ -112,7 +112,8 @@ final readonly class PermissionFacts
         'members.privatePhoto.view' => ['mayBeLimitedTo' => [], 'readsPersonalData' => true],
         'members.recurringItem.view' => ['mayBeLimitedTo' => [], 'readsPersonalData' => true],
         'members.referral.view' => ['mayBeLimitedTo' => [], 'readsPersonalData' => true],
-        'members.websiteDirectory.view' => ['mayBeLimitedTo' => [], 'readsPersonalData' => true],
+        // Switched off with the website directory's routes (routes/api/personProfile.php).
+        // 'members.websiteDirectory.view' => ['mayBeLimitedTo' => [], 'readsPersonalData' => true],
         'messages.announcement.create' => ['mayBeLimitedTo' => ['mailingList'], 'readsPersonalData' => false],
         'messages.announcement.delete' => ['mayBeLimitedTo' => ['mailingList'], 'readsPersonalData' => false],
         'messages.announcement.edit' => ['mayBeLimitedTo' => ['mailingList'], 'readsPersonalData' => false],
@@ -221,7 +222,8 @@ final readonly class PermissionFacts
         'members.signInSession.mine.delete' => 'End one\'s own sign-in session.',
         'members.signInSession.mine.view' => 'Read one\'s own sign-in sessions.',
         'members.signInSession.view' => 'Read any person\'s sign-in sessions.',
-        'members.websiteDirectory.view' => 'Search the website directory. Every person in good standing or in their grace period has it, and no API key does.',
+        // Switched off with the website directory's routes (routes/api/personProfile.php).
+        // 'members.websiteDirectory.view' => 'Search the website directory. Every person in good standing or in their grace period has it, and no API key does.',
         'messages.broadcast.view' => 'Read the broadcasts, written and sent.',
         'messages.directorySync.view' => 'Read the directory syncs.',
         'messages.document.view' => 'Read every document, whatever its audience.',
@@ -580,8 +582,9 @@ final readonly class PermissionFacts
         'members.signIn' => 'their own sign-in',
         'members.signInSession' => 'sign-in sessions',
         'members.signatureRequest' => 'signature requests',
-        'members.websiteDirectory' => 'the website directory',
-        'members.websiteDirectoryListing' => 'their website directory listing',
+        // Switched off with the website directory's routes (routes/api/personProfile.php).
+        // 'members.websiteDirectory' => 'the website directory',
+        // 'members.websiteDirectoryListing' => 'their website directory listing',
         'messages.addressSubscription' => 'an address\'s subscriptions',
         'messages.chatChannel' => 'chat channels',
         'messages.chatTransport' => 'chat transports',

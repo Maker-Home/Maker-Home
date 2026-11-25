@@ -24,6 +24,12 @@ use Tests\Feature\People\PersonProfileTestCase;
  */
 final class WebsiteDirectoryNotShownTest extends PersonProfileTestCase
 {
+    #[\Override]
+    protected function setUp(): void
+    {
+        $this->markTestSkipped('The website directory is switched off until its form is decided again (DIR-1 to DIR-5).');
+    }
+
     public function test_a_person_the_directory_does_not_show_is_answered_as_an_unknown_id_with_nothing_of_them(): void
     {
         [$searcher, $as] = $this->member();

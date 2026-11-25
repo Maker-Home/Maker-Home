@@ -117,6 +117,14 @@ final class HoldersTableTest extends HoldersTable
     ];
 
     /**
+     * The operations of the website directory, switched off until its form is decided again (DIR-1 to DIR-5): their
+     * rows stay in the table, and no cell of theirs is compared while the API does not offer them.
+     *
+     * @var list<string>
+     */
+    private const array SWITCHED_OFF = ['changeWebsiteDirectoryListing', 'readWebsiteDirectoryEntry', 'readWebsiteDirectoryListing', 'readWebsiteDirectoryPhoto', 'searchWebsiteDirectory'];
+
+    /**
      * The cells that stay `404:notFound` by name, though their caller is no starting role holding the key and no
      * relationship the operation is built in for: a member in good standing holds the directory's key for every
      * record (DIR-1), and asked for a person not listed, or one with no photo, is answered as the record is.
@@ -201,13 +209,14 @@ final class HoldersTableTest extends HoldersTable
     /**
      * What the rule of section 9 does to the table, counted, as the design and the brief count it on the table
      * as it stands: every `404:notFound` cell, the cells that stay by (a), by (b) and by name, the cells decided by
-     * name, and the cells that become `403:permissionMissing`.
+     * name, and the cells that become `403:permissionMissing`. The rows of {@see self::SWITCHED_OFF} are not counted;
+     * with them the counts are: notFound cells 3567, notFound rows 246, stay by name 8, stay rows 23, become 403 3454.
      *
      * @var array<string, int>
      */
     private const array COUNTS = [
-        'notFound cells' => 3567, 'notFound rows' => 246, 'stay by (a)' => 67, 'stay by (b)' => 6, 'stay by name' => 8, 'stay rows' => 23,
-        'decided cells' => 32, 'decided rows' => 7, 'become 403' => 3454, 'pairs become 403' => 6,
+        'notFound cells' => 3509, 'notFound rows' => 242, 'stay by (a)' => 67, 'stay by (b)' => 6, 'stay by name' => 0, 'stay rows' => 21,
+        'decided cells' => 32, 'decided rows' => 7, 'become 403' => 3404, 'pairs become 403' => 6,
     ];
 
     /** @var array<string, int> What the rule did to the table when it was read, counted as {@see self::COUNTS}. */
@@ -300,6 +309,9 @@ final class HoldersTableTest extends HoldersTable
         $rows = ['notFound' => [], 'stay' => [], 'decided' => []];
         foreach ($table['rows'] as $asker => $cells) {
             $operationId = $readBy[$asker] ?? explode('#', $asker, 2)[0];
+            if (in_array($operationId, self::SWITCHED_OFF, true)) {
+                continue;
+            }
             $operation = $operations[$operationId] ?? throw new \LogicException('The table\'s asker '.$asker.' names no operation of the contract.');
             $key = isset($operation['x-permission']) ? (string) $operation['x-permission'] : null;
             $for = (array) ($operation['x-builtIn']['for'] ?? []);
@@ -381,6 +393,9 @@ final class HoldersTableTest extends HoldersTable
      */
     private function allowedBy(array $cell, array $table): ?string
     {
+        if (in_array($cell['operation'], self::SWITCHED_OFF, true)) {
+            return 'DIR-1 to DIR-5: the website directory is switched off, so its operations are not asked';
+        }
         if (in_array($cell['operation'], self::SCOPE_EXCLUDES, true) && preg_match('/^token:\w+$/', $cell['caller']) === 1 && $cell['now'] === '403:scopeExcludes') {
             return 'design 9: sixteen operations refuse a narrowed token without the admin work at its scope';
         }

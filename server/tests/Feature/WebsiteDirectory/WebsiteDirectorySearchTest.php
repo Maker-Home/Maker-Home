@@ -27,6 +27,12 @@ use Tests\Feature\People\PersonProfileTestCase;
  */
 final class WebsiteDirectorySearchTest extends PersonProfileTestCase
 {
+    #[\Override]
+    protected function setUp(): void
+    {
+        $this->markTestSkipped('The website directory is switched off until its form is decided again (DIR-1 to DIR-5).');
+    }
+
     public function test_a_full_page_followed_by_a_person_whose_value_matches_and_does_not_show_gives_no_cursor(): void
     {
         [, $as] = $this->member();

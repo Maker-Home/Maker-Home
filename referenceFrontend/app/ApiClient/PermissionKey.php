@@ -285,9 +285,6 @@ enum PermissionKey: string
     case MembersSignInSessionView = 'members.signInSession.view';
     case MembersSignatureRequestCreate = 'members.signatureRequest.create';
     case MembersSignatureRequestView = 'members.signatureRequest.view';
-    case MembersWebsiteDirectoryView = 'members.websiteDirectory.view';
-    case MembersWebsiteDirectoryListingMineEdit = 'members.websiteDirectoryListing.mine.edit';
-    case MembersWebsiteDirectoryListingMineView = 'members.websiteDirectoryListing.mine.view';
     case MessagesAddressSubscriptionMineConfirm = 'messages.addressSubscription.mine.confirm';
     case MessagesAddressSubscriptionMineEdit = 'messages.addressSubscription.mine.edit';
     case MessagesAddressSubscriptionMineView = 'messages.addressSubscription.mine.view';
@@ -499,7 +496,6 @@ enum PermissionKey: string
             self::AccessToolView => true,
             self::MembersPersonReferralMineView => true,
             self::MembersReferralCodeMineEdit => true,
-            self::MembersWebsiteDirectoryView => true,
             default => false,
         };
     }

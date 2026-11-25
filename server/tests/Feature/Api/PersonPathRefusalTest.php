@@ -433,8 +433,9 @@ final class PersonPathRefusalTest extends IntegrationKeysTestCase
         $this->app->forgetInstance(ChangePersonNotificationPreferenceRequest::class);
         $this->hiding()->hide($self->publicId(), VisibilityClass::Name, VisibilityClass::Profile, VisibilityClass::Messages);
         $calls = [
-            'readWebsiteDirectoryListing' => ['GET', '/websiteDirectoryListing', null],
-            'changeWebsiteDirectoryListing' => ['PUT', '/websiteDirectoryListing', ['listed' => true, 'showPhoto' => true, 'shownFields' => []]],
+            // Switched off with the website directory's routes (routes/api/personProfile.php).
+            // 'readWebsiteDirectoryListing' => ['GET', '/websiteDirectoryListing', null],
+            // 'changeWebsiteDirectoryListing' => ['PUT', '/websiteDirectoryListing', ['listed' => true, 'showPhoto' => true, 'shownFields' => []]],
             'changePersonNotificationPreference' => ['PUT', '/notificationPreferences/'.$notification, ['channels' => ['chatDirectMessage']]],
             'giveTextConsent' => ['PUT', '/textConsent', ['phone' => '+1 555 010 4477', 'wordingVersion' => '3f9a0c1d2b4e5f60']],
             'beginPhoneConfirmation' => ['POST', '/phoneConfirmations', null],

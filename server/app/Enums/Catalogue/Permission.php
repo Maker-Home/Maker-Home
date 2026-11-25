@@ -839,15 +839,6 @@ enum Permission: string
     /** View signature requests. */
     case MembersSignatureRequestView = 'members.signatureRequest.view';
 
-    /** View the website directory. */
-    case MembersWebsiteDirectoryView = 'members.websiteDirectory.view';
-
-    /** Edit their website directory listing. */
-    case MembersWebsiteDirectoryListingMineEdit = 'members.websiteDirectoryListing.mine.edit';
-
-    /** View their website directory listing. */
-    case MembersWebsiteDirectoryListingMineView = 'members.websiteDirectoryListing.mine.view';
-
     /** Confirm a mailing list sign-up. */
     case MessagesAddressSubscriptionMineConfirm = 'messages.addressSubscription.mine.confirm';
 
@@ -1455,7 +1446,7 @@ enum Permission: string
     public const array NOT_RESOURCE_AND_ACTION = ['system.globalAdmin', 'system.callerAddress.state', 'system.signIn.pass'];
 
     /** The keys good standing gives: an every-record key beside a role, a mine key for one's own record alone (DIR-2, CERT-10, REF-1). */
-    public const array HELD_IN_GOOD_STANDING = ['access.tool.view', 'members.personReferral.mine.view', 'members.referralCode.mine.edit', 'members.websiteDirectory.view'];
+    public const array HELD_IN_GOOD_STANDING = ['access.tool.view', 'members.personReferral.mine.view', 'members.referralCode.mine.edit'];
 
     /** The key given only within a limit, which held for every record gives nothing (PRM-5, EVT-1). */
     public const string GIVEN_ONLY_WITHIN_LIMIT = 'members.courseField.edit';
@@ -1715,9 +1706,6 @@ enum Permission: string
             self::MembersSignInMineView => ['own'],
             self::MembersSignInSessionMineDelete => ['own'],
             self::MembersSignInSessionMineView => ['own'],
-            self::MembersWebsiteDirectoryView => ['goodStanding'],
-            self::MembersWebsiteDirectoryListingMineEdit => ['own'],
-            self::MembersWebsiteDirectoryListingMineView => ['own'],
             self::MessagesAddressSubscriptionMineConfirm => ['own', 'scopeSubject'],
             self::MessagesAddressSubscriptionMineEdit => ['own', 'scopeSubject'],
             self::MessagesAddressSubscriptionMineView => ['own', 'scopeSubject'],
