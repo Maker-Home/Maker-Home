@@ -42,7 +42,7 @@ final class QueuesTest extends AdminTestCase
 
     public function test_a_queues_items_show_their_person_who_took_them_and_their_notes(): void
     {
-        $this->holding();
+        $this->holding(PermissionKey::MembersPersonView);
         $this->api->answer('GET', self::ITEMS, 200, self::page([
             self::item(['takenBy' => ['id' => self::THIRD, 'etag' => '"rc540433b74813b46abc80867f4a3f6da"', 'name' => 'Third Person'], 'takenAt' => self::at('-2 hours'), 'notes' => [
                 ['id' => 'NoteNoteNoteNoteNote01', 'etag' => '"r0734639ce62243aafd3fd9f9058cbaf1"', 'by' => ['id' => self::THIRD, 'etag' => '"rc540433b74813b46abc80867f4a3f6da"', 'name' => 'Third Person'], 'at' => self::at('-1 hour'), 'text' => 'Called the <b>family</b>.'],

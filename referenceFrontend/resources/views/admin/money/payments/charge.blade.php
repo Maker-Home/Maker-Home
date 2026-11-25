@@ -61,7 +61,7 @@
                 <x-card title="Summary" id="summaryTitle" testid="summary">
                     <dl class="mb-0">
                         <dt>Amount</dt><dd data-testid="amount">{{ $amount }}</dd>
-                        <dt>Whose card</dt><dd>@if ($charge->payer !== null)<a href="{{ route('admin.people.show', ['personId' => $charge->payer->id]) }}" data-testid="payer">{{ $charge->payer->name }}</a>@else<span data-testid="payer">No one on record yet</span>@endif</dd>
+                        <dt>Whose card</dt><dd>@if ($charge->payer !== null)<x-person-link :id="$charge->payer->id" :name="$charge->payer->name" data-testid="payer" />@else<span data-testid="payer">No one on record yet</span>@endif</dd>
                         <dt>On the statement</dt><dd>{{ $charge->description }}</dd>
                         <dt>Ordered</dt><dd><x-moment :at="$charge->orderedAt" /></dd>
                         @if ($charge->orderedByPersonId !== null)

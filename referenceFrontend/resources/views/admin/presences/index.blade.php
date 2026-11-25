@@ -27,7 +27,7 @@
                         <tr data-testid="presence">
                             <td data-testid="presenceName">
                                 @if ($presence->personId !== null)
-                                    <a href="{{ route('admin.people.show', ['personId' => $presence->personId]) }}">{{ $presence->name }}</a>
+                                    <x-person-link :id="$presence->personId" :name="$presence->name" />
                                 @else
                                     {{ $presence->name }}
                                 @endif

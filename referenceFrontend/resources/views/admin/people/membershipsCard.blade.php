@@ -42,7 +42,7 @@
                 @if ($referred !== null)
                     <p class="mb-0" data-testid="referredBy">Referred by
                         @if ($referred->referrer !== null)
-                            <a href="{{ route('admin.people.show', ['personId' => $referred->referrer->id]) }}">{{ $referred->referrer->name }}</a>
+                            <x-person-link :id="$referred->referrer->id" :name="$referred->referrer->name" />
                         @else
                             a person no longer on file
                         @endif

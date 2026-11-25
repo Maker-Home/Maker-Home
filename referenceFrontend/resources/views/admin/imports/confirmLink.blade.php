@@ -10,7 +10,7 @@
     <x-card title="The link" id="confirmTitle" data-testid="confirmLink">
         <dl>
             <dt>Person</dt>
-            <dd data-testid="linkPerson"><a href="{{ route('admin.people.show', ['personId' => $person->id]) }}">{{ $person->displayName }}</a></dd>
+            <dd data-testid="linkPerson"><x-person-link :id="$person->id" :name="$person->displayName" /></dd>
             @if ($person->email !== null)
                 <dt>Email address</dt>
                 <dd data-testid="linkPersonEmail">{{ $person->email }}</dd>

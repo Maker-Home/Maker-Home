@@ -145,7 +145,7 @@ final readonly class EventAnswers
 
     /**
      * Events as the calendar answers them: whole, but for an event for members to a caller outside its
-     * audience, which is answered short (docs/design.md EVT-2, R402): its id, title, who can come, meetings, canceling,
+     * audience who does not teach it, which is answered short (docs/design.md EVT-2, EVT-11, R402): its id, title, who can come, meetings, canceling,
      * whether it is over and its last move without its reason, and, read by its id, the words that say who it
      * is for. The short answer gives nothing of where it is held.
      *
@@ -167,7 +167,9 @@ final readonly class EventAnswers
         foreach ($rules as $key => $set) {
             $audiences[$key] = $set->whoCanCome->audience;
         }
-        $shown = $outside === null ? $events : array_values(array_filter($events, static fn (Event $event): bool => $audiences[$event->id] !== EventAudience::Members));
+        // A person who teaches an event for members is answered it whole, wherever they stand (EVT-11).
+        $taught = $outside === null || $caller === null ? [] : $this->instructors->taughtBy($caller, array_values(array_filter($events, static fn (Event $event): bool => $audiences[$event->id] === EventAudience::Members)));
+        $shown = $outside === null ? $events : array_values(array_filter($events, static fn (Event $event): bool => $audiences[$event->id] !== EventAudience::Members || in_array($event->id, $taught, true)));
         $whole = [];
         $rights = $asking === null || $shown === [] ? [[], [], [], [], [], [], []] : $this->rosterRights($asking, $shown, $caller !== null);
         $managed = $everyEvent ? $this->managedFacts($shown, $rules, $rights, rows: ! $byId) : [];

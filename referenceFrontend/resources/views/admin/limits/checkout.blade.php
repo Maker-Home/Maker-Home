@@ -55,7 +55,7 @@
                         <td>{{ CheckoutGuardWords::source($alert->source) }}</td>
                         <td class="text-break">
                             @if ($alert->payer !== null)
-                                <a href="{{ route('admin.people.show', ['personId' => $alert->payer->id]) }}">{{ $alert->payer->name }}</a>
+                                <x-person-link :id="$alert->payer->id" :name="$alert->payer->name" />
                             @elseif ($alert->subject !== null && $alert->source === CheckoutGuardSource::Event)
                                 <a href="{{ route('admin.events.show', ['eventId' => $alert->subject]) }}"><code>{{ $alert->subject }}</code></a>
                             @elseif ($alert->subject !== null)

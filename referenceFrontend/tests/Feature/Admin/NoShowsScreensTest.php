@@ -172,7 +172,7 @@ final class NoShowsScreensTest extends EventsScreenTestCase
 
     public function test_the_list_draws_each_block_and_the_menu_offers_it(): void
     {
-        $this->holding(...self::EVERY);
+        $this->holding(...[...self::EVERY, PermissionKey::MembersPersonView]);
         $this->api->answer('GET', '/api/v1/registrationBlocks', 200, A::list([
             self::block('active', ['decidedBy' => A::personSummary('board', 'Sample Board'), 'noShowCount' => 3]), self::older(),
         ]));

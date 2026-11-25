@@ -158,7 +158,7 @@ final class PaymentsScreensTest extends AdminScreenTestCase
 
     public function test_a_payment_says_billed_to_the_legal_name_it_keeps_where_the_answer_gives_it_and_nothing_where_it_does_not(): void
     {
-        $this->signInHolding(self::TREASURER);
+        $this->signInHolding([...self::TREASURER, 'members.person.view']);
         $this->api->answer('GET', '/api/v1/payments/'.A::id('payment'), 200, M::payment('payment', ['payerLegalName' => 'Sample Legal Payer']));
         $this->api->answer('GET', '/api/v1/payments/'.A::id('other'), 200, M::payment('other'));
 

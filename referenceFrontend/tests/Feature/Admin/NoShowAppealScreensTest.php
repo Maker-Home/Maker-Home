@@ -45,7 +45,7 @@ final class NoShowAppealScreensTest extends EventsScreenTestCase
 
     public function test_an_appeal_that_waits_shows_its_facts_the_tables_and_excuse_end_block_and_decline(): void
     {
-        $this->holding(...self::EVERY);
+        $this->holding(...[...self::EVERY, PermissionKey::MembersPersonView]);
         $this->scriptAppeal(self::appeal());
 
         $html = (string) $this->get(self::PAGE)->assertOk()->assertHeader('Cache-Control', 'no-store, private')->getContent();

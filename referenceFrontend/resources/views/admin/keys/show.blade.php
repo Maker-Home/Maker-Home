@@ -101,7 +101,7 @@
                     <dt class="col-5">Created by</dt>
                     <dd class="col-7" data-testid="keyMaker">
                         @if ($maker !== null)
-                            <a href="{{ route('admin.people.show', ['personId' => $maker->id]) }}">{{ $maker->name }}</a>
+                            <x-person-link :id="$maker->id" :name="$maker->name" />
                         @else
                             Someone whose name you may not see
                         @endif

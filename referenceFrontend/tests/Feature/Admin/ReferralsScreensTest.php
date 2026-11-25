@@ -38,7 +38,7 @@ final class ReferralsScreensTest extends AdminScreenTestCase
 
     public function test_each_row_shows_both_people_the_day_the_status_each_detail_and_each_reward(): void
     {
-        $this->signInHolding([...self::LIST]);
+        $this->signInHolding([...self::LIST, 'members.person.view']);
         $details = ['lapsed' => 'Lapsed', 'ended' => 'Ended', 'refunded' => 'Refunded', 'notCharged' => 'Nothing charged', 'samePlan' => 'Same household or plan',
             'referrerNotRenewing' => 'Referrer not renewing', 'referrerNotMember' => 'Referrer not a member'];
         $rows = [

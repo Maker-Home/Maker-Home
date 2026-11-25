@@ -45,7 +45,7 @@
         <span data-testid="planLine">{{ $person->plan->name }}@if ($paidThrough !== null), paid through {{ $paidThrough }}@endif</span>
     @endif
     @if ($person->suspension !== null)
-        <span class="d-block mt-1" data-testid="suspensionLine">Suspended <x-moment :at="$person->suspension->suspendedAt" />. Reason: {{ $person->suspension->reason }}@if ($person->suspension->suspendedBy !== null){{ preg_match('/[.!?]$/u', $person->suspension->reason) === 1 ? '' : '.' }} Suspended by <a href="{{ route('admin.people.show', ['personId' => $person->suspension->suspendedBy->id]) }}" data-testid="suspendedBy">{{ $person->suspension->suspendedBy->name }}</a>.@endif</span>
+        <span class="d-block mt-1" data-testid="suspensionLine">Suspended <x-moment :at="$person->suspension->suspendedAt" />. Reason: {{ $person->suspension->reason }}@if ($person->suspension->suspendedBy !== null){{ preg_match('/[.!?]$/u', $person->suspension->reason) === 1 ? '' : '.' }} Suspended by <x-person-link :id="$person->suspension->suspendedBy->id" :name="$person->suspension->suspendedBy->name" data-testid="suspendedBy" />.@endif</span>
     @endif
     <x-slot:actions>
         @if ($person->suspended === true)

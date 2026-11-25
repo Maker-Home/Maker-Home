@@ -249,7 +249,7 @@ final class MailingListsScreensTest extends AdminScreenTestCase
 
     public function test_a_list_page_shows_its_details_and_its_recipients_with_their_people_paged_in_place(): void
     {
-        $this->signInHolding(['messages.mailingList.view', 'messages.mailingListMember.view', 'messages.mailingList.create', 'messages.mailingList.edit']);
+        $this->signInHolding(['messages.mailingList.view', 'messages.mailingListMember.view', 'messages.mailingList.create', 'messages.mailingList.edit', 'members.person.view']);
         $id = A::id('laser');
         $this->api->answer('GET', self::LISTS.'/'.$id, 200, self::list('laser', 'Laser people', 'computed', ['set' => 'certificationHolders', 'record' => ['id' => A::id('cert'), 'etag' => '"rf6572dd0ba4f5d5ce8a9256f2c6cb8d2"', 'name' => 'Laser cutter']], size: 2, description: 'Who may use the laser.'));
         $this->api->answer('GET', '/api/v1/peopleSets', 200, A::list(self::sets()));

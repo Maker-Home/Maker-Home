@@ -42,7 +42,7 @@
                 <ul class="mb-0">
                     @foreach ($looksLike as $other)
                         <li>
-                            <a href="{{ route('admin.people.show', ['personId' => $other->id]) }}">{{ $other->name }}</a>
+                            <x-person-link :id="$other->id" :name="$other->name" />
                             · <x-permitted-action operation="mergePeople|mergePeopleWithSignIn" label="Review a merge" testid="reviewMerge" small><a href="{{ route('admin.people.merge', ['personId' => $other->id, 'mergedPersonId' => $person->id]) }}" data-testid="reviewMerge">Review a merge</a></x-permitted-action>
                         </li>
                     @endforeach

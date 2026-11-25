@@ -316,7 +316,7 @@ final class KeysScreensTest extends AdminScreenTestCase
 
     public function test_a_key_shows_what_it_holds_and_its_value_never(): void
     {
-        $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.create', 'system.integrationKey.delete', 'system.integrationKey.edit', 'system.integrationKey.replace']);
+        $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.create', 'system.integrationKey.delete', 'system.integrationKey.edit', 'system.integrationKey.replace', 'members.person.view']);
         $this->api->answer('GET', '/api/v1/integrationKeys/'.A::id('door'), 200, A::integrationKey('door', 'Door reader', ['system.role.view', 'members.person.identify', 'members.personList.view']));
 
         $page = $this->get('/admin/keys/'.A::id('door'));

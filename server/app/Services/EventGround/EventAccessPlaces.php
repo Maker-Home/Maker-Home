@@ -38,7 +38,9 @@ use App\Support\Refusal;
  * Any difference is refused as a place newly named is. Left out, it is kept all the same; and on each event
  * of a range it stays on the events it was on, with what each says of it, and reaches no other
  * ({@see keep()}). The window and whether an outside door waits for an instructor are the arrangement's
- * own, not a place's, and the caller sets them, as they may move the event's times. A door kept unlocked
+ * own, but they change how every place on it opens: while the record holds a place the caller may not
+ * see, a change of either is refused as a change of that place is, and sent unchanged they pass. The
+ * event's own times are not held by this. A door kept unlocked
  * is kept no longer than the setting `doorUnlockMaxSeconds` says at the save (EVT-39). And the answer of a
  * stored arrangement, each place by its summary, by name.
  */
@@ -65,9 +67,11 @@ final readonly class EventAccessPlaces
      * @param  string  $prefix  What comes before the input's own fields in the body, as `access.`; empty where it is the body.
      * @param  ?EventAccess  $onRecord  The arrangement of the record the path names, which the save replaces; null where it makes a new record.
      * @return EventAccess|Refusal A refusal with code `unknownReference` naming the field of an area or a
-     *                             tool not found, or not the caller's to see and not on the record as sent;
+     *                             tool not found, or not the caller's to see and not on the record as sent,
+     *                             or naming the window or the outside doors changed while the record holds
+     *                             a place the caller may not see;
      *                             `malformed` naming the time of a door kept unlocked longer than the
-     *                             setting allows.
+     *                             setting allows, but for one kept as the record holds it.
      */
     public function resolve(Caller $caller, EventAccessInput $input, string $prefix, ?EventAccess $onRecord): EventAccess|Refusal
     {
@@ -76,6 +80,7 @@ final readonly class EventAccessPlaces
             $sentUnlocks[$line['areaId']] = $line['unlockSeconds'];
         }
         $areaKeys = [];
+        $keptAreas = [];
         foreach ($input->areaIds as $index => $areaId) {
             $area = $this->places->area($caller, Permission::AccessAreaView, $areaId, "{$prefix}areaIds.{$index}");
             if ($area instanceof Refusal) {
@@ -85,6 +90,7 @@ final readonly class EventAccessPlaces
                     return $area;
                 }
                 $area = $kept;
+                $keptAreas[$areaId] = true;
             }
             $areaKeys[] = $area->id;
         }
@@ -100,10 +106,16 @@ final readonly class EventAccessPlaces
             }
             $tools[$tool->id] = $line['instructorFirst'];
         }
+        $windowRefused = $onRecord === null ? null : $this->windowRefused($caller, $input, $prefix, $onRecord);
+        if ($windowRefused !== null) {
+            return $windowRefused;
+        }
         $most = $this->settings->integer(AccessSettings::DOOR_UNLOCK_MAX_SECONDS);
         $unlocks = [];
         foreach ($input->unlockAreas as $index => $line) {
-            if ($line['unlockSeconds'] > $most) {
+            // A door the caller may not see is sent as the record holds it, so a setting lowered since
+            // never refuses a time they cannot change.
+            if ($line['unlockSeconds'] > $most && ! isset($keptAreas[$line['areaId']])) {
                 $words = 'A door is kept unlocked for at most '.self::hoursAndMinutes($most).'.';
 
                 return new Refusal(RefusalCode::Malformed, $words, "unlockSeconds is at most {$most}, the setting doorUnlockMaxSeconds.", ["{$prefix}unlockAreas.{$index}.unlockSeconds" => $words]);
@@ -116,6 +128,46 @@ final readonly class EventAccessPlaces
         }
 
         return new EventAccess(array_values(array_unique($areaKeys)), $tools, $input->startsBeforeSeconds, $input->endsAfterSeconds, $input->instructorFirstAtOutsideDoors, $unlocks);
+    }
+
+    /**
+     * The refusal of a change of the window or of whether an outside door waits for an instructor, while
+     * the record holds a place the caller may not see: the refusal that place's own change gets, naming the
+     * field changed. Null where neither changes, or the caller sees every place on the record.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  EventAccessInput  $input  The arrangement as sent.
+     * @param  string  $prefix  What comes before the input's own fields in the body.
+     * @param  EventAccess  $onRecord  The arrangement of the record the path names.
+     */
+    private function windowRefused(Caller $caller, EventAccessInput $input, string $prefix, EventAccess $onRecord): ?Refusal
+    {
+        $field = match (true) {
+            $input->startsBeforeSeconds !== $onRecord->startsBeforeSeconds => 'startsBeforeSeconds',
+            $input->endsAfterSeconds !== $onRecord->endsAfterSeconds => 'endsAfterSeconds',
+            $input->instructorFirstAtOutsideDoors !== $onRecord->instructorFirstAtOutsideDoors => 'instructorFirstAtOutsideDoors',
+            default => null,
+        };
+        if ($field === null) {
+            return null;
+        }
+        foreach ($onRecord->areaKeys === [] ? [] : Area::query()->whereKey($onRecord->areaKeys)->orderBy('id')->get() as $area) {
+            if (! $this->places->reaches($caller, Permission::AccessAreaView, $area)) {
+                $refused = $this->places->area($caller, Permission::AccessAreaView, $area->public_id, $prefix.$field);
+
+                return $refused instanceof Refusal ? $refused : null;
+            }
+        }
+        $toolKeys = array_keys($onRecord->tools);
+        foreach ($toolKeys === [] ? [] : Tool::query()->whereKey($toolKeys)->orderBy('id')->get() as $tool) {
+            if (! $this->places->reaches($caller, Permission::AccessAreaView, $tool)) {
+                $refused = $this->places->tool($caller, Permission::AccessAreaView, $tool->public_id, $prefix.$field);
+
+                return $refused instanceof Refusal ? $refused : null;
+            }
+        }
+
+        return null;
     }
 
     /**

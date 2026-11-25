@@ -94,7 +94,7 @@
             <x-table label="Personal tokens" :headings="['Person', 'Name', 'What it may do', 'Created', 'Last used', 'Expires', 'Revoke']" actions>
                 @foreach ($tokens->items as $personalToken)
                     <tr>
-                        <td><a href="{{ route('admin.people.show', ['personId' => $personalToken->person->id]) }}">{{ $personalToken->person->name }}</a></td>
+                        <td><x-person-link :id="$personalToken->person->id" :name="$personalToken->person->name" /></td>
                         <x-admin.personal-token-cells :token="$personalToken" :words="$tokenWords" />
                         <td>
                             <x-confirm-action :id="'revokeToken-'.$personalToken->id" testid="revokeToken" small label="Revoke" confirm="Revoke" :level="3"

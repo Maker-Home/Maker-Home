@@ -48,7 +48,7 @@
                             @continue($other->id === $person->id)
                             <li class="list-group-item d-flex flex-wrap align-items-center gap-2" data-testid="foundPerson">
                                 <span class="me-auto">
-                                    <a href="{{ route('admin.people.show', ['personId' => $other->id]) }}">{{ $other->displayName }}</a>
+                                    <x-person-link :id="$other->id" :name="$other->displayName" />
                                     @if (is_string($other->email))
                                         <span class="text-secondary d-block">{{ $other->email }}</span>
                                     @endif

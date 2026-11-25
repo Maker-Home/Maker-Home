@@ -37,7 +37,7 @@
                             </td>
                             <td>
                                 @if ($application->person !== null)
-                                    <a href="{{ route('admin.people.show', ['personId' => $application->person->id]) }}">{{ $application->person->name }}</a>
+                                    <x-person-link :id="$application->person->id" :name="$application->person->name" />
                                 @endif
                             </td>
                             <td>{{ $application->note }}</td>

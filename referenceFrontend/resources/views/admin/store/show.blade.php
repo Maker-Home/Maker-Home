@@ -207,7 +207,7 @@
                         @foreach ($waitlist as $entry)
                             <tr data-testid="waitlistRow">
                                 <td>{{ $entry->position ?? '—' }}</td>
-                                <td><a href="{{ route('admin.people.show', ['personId' => $entry->person->id]) }}">{{ $entry->person->name }}</a></td>
+                                <td><x-person-link :id="$entry->person->id" :name="$entry->person->name" /></td>
                                 <td>{{ StoreWords::waitlistState($entry->state) }}</td>
                                 <td><x-moment :at="$entry->createdAt" /></td>
                             </tr>

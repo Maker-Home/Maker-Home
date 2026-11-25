@@ -38,7 +38,7 @@
                         <td><x-moment :at="$card->assignedAt" /></td>
                         <td>
                             @if ($card->assignedBy !== null)
-                                <a href="{{ route('admin.people.show', ['personId' => $card->assignedBy->id]) }}">{{ $card->assignedBy->name }}</a>
+                                <x-person-link :id="$card->assignedBy->id" :name="$card->assignedBy->name" />
                             @else
                                 —
                             @endif

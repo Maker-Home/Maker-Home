@@ -49,7 +49,7 @@
                         @foreach ($found->items as $person)
                             <li class="list-group-item d-flex flex-wrap align-items-center gap-2" data-testid="foundPerson">
                                 <span class="me-auto">
-                                    <a href="{{ route('admin.people.show', ['personId' => $person->id]) }}">{{ $person->displayName }}</a>
+                                    <x-person-link :id="$person->id" :name="$person->displayName" />
                                     @if (is_string($person->email))
                                         <span class="text-secondary d-block">{{ $person->email }}</span>
                                     @endif

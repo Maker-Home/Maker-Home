@@ -113,7 +113,7 @@ final class InstructorPayApprovedPaidTest extends AdminScreenTestCase
 
     public function test_the_approved_tab_draws_a_card_for_each_instructor_with_the_servers_total(): void
     {
-        $this->signInHolding(self::TREASURER);
+        $this->signInHolding([...self::TREASURER, 'members.person.view']);
         $this->api->answer('GET', self::DUE, 200, ['items' => [
             self::due('instructor', 'Sample Instructor', 7500, [self::line('pay'), self::line('weld', ['event' => ['id' => A::id('weld'), 'etag' => '"rfa818b059322f2e069071d4e38a1c594"', 'title' => 'Welding one'], 'amount' => ['amount' => 2500, 'currency' => 'USD']])]),
         ]]);

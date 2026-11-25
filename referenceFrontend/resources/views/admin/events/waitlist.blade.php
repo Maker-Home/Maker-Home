@@ -29,7 +29,7 @@
                         <td>{{ $entry->position ?? '—' }}</td>
                         <td>
                             @if ($entry->person !== null)
-                                <a href="{{ route('admin.people.show', ['personId' => $entry->person->id]) }}">{{ $entry->person->name }}</a>
+                                <x-person-link :id="$entry->person->id" :name="$entry->person->name" />
                             @else
                                 {{ $entry->email ?? '—' }}
                             @endif

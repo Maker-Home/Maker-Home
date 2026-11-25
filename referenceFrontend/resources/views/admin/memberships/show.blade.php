@@ -137,10 +137,10 @@
                     <dt class="col-6 col-md-4">Covers</dt>
                     <dd class="col-6 col-md-8" data-testid="household">A household</dd>
                     <dt class="col-6 col-md-4">Paid for by</dt>
-                    <dd class="col-6 col-md-8" data-testid="holder"><a href="{{ route('admin.people.show', ['personId' => $membership->person->id]) }}">{{ $membership->person->name }}</a></dd>
+                    <dd class="col-6 col-md-8" data-testid="holder"><x-person-link :id="$membership->person->id" :name="$membership->person->name" /></dd>
                 @else
                     <dt class="col-6 col-md-4">Person</dt>
-                    <dd class="col-6 col-md-8" data-testid="holder"><a href="{{ route('admin.people.show', ['personId' => $membership->person->id]) }}">{{ $membership->person->name }}</a></dd>
+                    <dd class="col-6 col-md-8" data-testid="holder"><x-person-link :id="$membership->person->id" :name="$membership->person->name" /></dd>
                 @endif
                 <dt class="col-6 col-md-4">Started</dt><dd class="col-6 col-md-8">{{ MembershipWords::day($membership->startedOn, 'Not yet') }}</dd>
                 @if ($membership->canceledAt !== null)

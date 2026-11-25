@@ -8,7 +8,9 @@ use App\Contracts\Memberships\StandingCondition;
 use App\Models\Agreements\AgreementSignature;
 use App\Models\Agreements\AgreementSignatureVoid;
 use App\Support\Agreements\AgreementsSettings;
+use App\Support\Database\UnionInChunks;
 use App\Support\Memberships\CoverStart;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
  * Agreements hold a membership at pending until they are signed (docs/design.md MEM-6, MIG-24, R188, the
@@ -71,20 +73,20 @@ final readonly class AgreementStandingCondition implements StandingCondition
     /**
      * The agreements each of some people has a signature of, made by each moment asked, whoever signed it
      * and whether or not it still counts for currency, but for one a merge voided, which was never theirs:
-     * every moment's in one statement.
+     * every moment's in one statement, or a few where they are many ({@see UnionInChunks}).
      *
      * @param  list<array{covers: list<CoverStart>, at: \DateTimeImmutable}>  $asked  At each moment, the covers of the people asked of.
      * @return array<int, array<int, array<int, true>>> By the position of what was asked, then the people's row keys, then the agreements'.
      */
     private function signedBy(array $asked): array
     {
-        $union = null;
+        $queries = [];
         foreach ($asked as $position => $one) {
             $personKeys = array_values(array_unique(array_map(static fn (CoverStart $cover): int => $cover->personKey, $one['covers'])));
             if ($personKeys === []) {
                 continue;
             }
-            $query = AgreementSignature::query()
+            $queries[] = AgreementSignature::query()
                 ->join('document_versions', 'document_versions.id', '=', 'agreement_signatures.document_version_id')
                 ->whereIn('agreement_signatures.person_id', $personKeys)
                 ->where('agreement_signatures.signed_at', '<=', $one['at']->format(AgreementSignatures::MOMENT_FORMAT))
@@ -93,10 +95,9 @@ final readonly class AgreementStandingCondition implements StandingCondition
                 ->getQuery()
                 ->select(['agreement_signatures.person_id', 'document_versions.document_id'])
                 ->selectRaw('?::integer as asked', [$position]);
-            $union = $union === null ? $query : $union->unionAll($query);
         }
         $signed = [];
-        foreach ($union === null ? [] : $union->get() as $row) {
+        foreach (UnionInChunks::rows($queries, static fn (QueryBuilder $union): array => $union->get()->all()) as $row) {
             $signed[(int) $row->asked][(int) $row->person_id][(int) $row->document_id] = true;
         }
 

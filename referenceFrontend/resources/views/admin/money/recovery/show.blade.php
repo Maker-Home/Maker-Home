@@ -90,7 +90,7 @@
         <x-slot:side>
             <x-card title="Summary" id="summaryTitle" part="caseSummary" testid="summary">
                 <dl class="mb-0">
-                    <dt>Payer</dt><dd><a href="{{ route('admin.people.show', ['personId' => $case->payer->id]) }}" data-testid="payer">{{ $case->payer->name }}</a></dd>
+                    <dt>Payer</dt><dd><x-person-link :id="$case->payer->id" :name="$case->payer->name" data-testid="payer" /></dd>
                     <dt>For</dt>
                     <dd data-testid="caseFor">
                         @if ($case->type === InvoiceLineType::MembershipTerm)

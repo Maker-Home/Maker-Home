@@ -14,8 +14,11 @@ use App\Services\SignInPages\Passwords;
 /**
  * The census of every place in the server's code that changes how a person signs in or makes a credential
  * (docs/design.md API-18, API-22, PRM-14): each call of a method that changes a person's own sign-in
- * address, sets a password, sets up a second factor, or makes a personal token or an integration key, with
- * the operation it runs in and the reason it is safe there. The route walk holds an operation by what it
+ * address, gives or moves a sign-in address, sets a password, sets up a second factor or replaces its
+ * recovery codes, or makes a personal token or an integration key, with the operation it runs in and the
+ * reason it is safe there. Beginning a second factor's set-up (`newAuthenticator`, `beginPasskey`) stores
+ * nothing and is not held; the set-up is held where it is confirmed. The commands that make a signing key
+ * make no person's credential and are not held. The route walk holds an operation by what it
  * declares; this holds the code by what it calls, so a call added anywhere, in an operation that declares
  * no such change, fails until it is reviewed and given its row.
  *
@@ -24,6 +27,10 @@ use App\Services\SignInPages\Passwords;
  * expression, or on `$this` inside the class itself. Each row names the method, the file under server/, how
  * many times the file calls it, the operation (an operation id, a sign-in page by its method and path, or a
  * command by its name) and the reason.
+ *
+ * It holds the innermost call, the one into these classes. Where a row names a service of its own (the
+ * sign-in pages' flows, the address requests and undos), a new operation that calls that service is not
+ * held here: the route walk holds it by what it declares.
  */
 final class CredentialCallCensus
 {
@@ -33,10 +40,10 @@ final class CredentialCallCensus
      * @var array<class-string, list<string>>
      */
     public const array METHODS = [
-        SignInAddresses::class => ['changeOwn'],
-        SignInAddressService::class => ['changeOwn'],
+        SignInAddresses::class => ['changeOwn', 'giveFirst', 'giveUnconfirmed', 'undoOwn', 'changeForAnother', 'releaseForMerge'],
+        SignInAddressService::class => ['changeOwn', 'giveFirst', 'giveUnconfirmed', 'undoOwn', 'changeForAnother', 'releaseForMerge'],
         Passwords::class => ['set'],
-        SecondFactorService::class => ['setUpAuthenticator', 'registerPasskey', 'newRecoveryCodes'],
+        SecondFactorService::class => ['setUpAuthenticator', 'registerPasskey', 'newRecoveryCodes', 'ownRecoveryCodes'],
         PersonalTokenService::class => ['make'],
         IntegrationKeyService::class => ['make', 'makeTied', 'makeKnown', 'replace'],
     ];
@@ -51,14 +58,24 @@ final class CredentialCallCensus
         ['IntegrationKeyService::make', 'app/Http/Controllers/Api/IntegrationKeys/MakeIntegrationKey.php', 1, 'makeIntegrationKey', 'The operation declares ChangesCredentials, so no personal token or key reaches it.'],
         ['IntegrationKeyService::makeTied', 'app/Http/Controllers/Api/IntegrationKeys/MakeIntegrationKey.php', 1, 'makeIntegrationKey', 'The operation declares ChangesCredentials, so no personal token or key reaches it.'],
         ['IntegrationKeyService::replace', 'app/Http/Controllers/Api/IntegrationKeys/ReplaceIntegrationKey.php', 1, 'replaceIntegrationKey', 'The operation declares ChangesCredentials, so no personal token or key reaches it.'],
-        ['Passwords::set', 'app/Services/SignInPages/PasswordChanges.php', 1, 'changeOwnPassword; POST signIn/security/password; POST signIn/newPassword', 'The operation declares ChangesCredentials, and the sign-in pages are reached by a browser\'s own session alone, never by a token or a key.'],
+        ['Passwords::set', 'app/Services/SignInPages/PasswordChanges.php', 1, 'changeOwnPassword; setPasswordFromLink; POST signIn/security/password; POST signIn/newPassword', 'changeOwnPassword declares ChangesCredentials, and the sign-in pages are reached by a browser\'s own session alone, never by a token or a key; setPasswordFromLink is reached by the frontend\'s key with the secret of a link sent to the person\'s own address, which proves they hold it, and it acts for that person alone.'],
         ['PersonalTokenService::make', 'app/Http/Controllers/Api/SignIn/MakePersonalToken.php', 1, 'makePersonalToken', 'The operation declares ChangesCredentials, so no personal token or key reaches it.'],
+        ['SecondFactorService::ownRecoveryCodes', 'app/Http/Controllers/Api/FrontendAuthenticators/MakeRecoveryCodes.php', 1, 'makeRecoveryCodes', 'The operation declares ChangesCredentials, so no personal token or key reaches it.'],
+        ['SecondFactorService::ownRecoveryCodes', 'app/Http/Controllers/SignIn/SecondFactor/FactorsPage.php', 1, 'POST signIn/security/secondFactor/recoveryCodes', 'A sign-in page, reached by a browser\'s own session alone, never by a token or a key.'],
         ['SecondFactorService::newRecoveryCodes', 'app/Services/SignInPages/SignInAddressUndos.php', 1, 'POST signIn/undoAddress', 'A sign-in page, reached by the link sent to the address that was replaced, never by a token or a key.'],
         ['SecondFactorService::registerPasskey', 'app/Services/SecondFactorPages/PasskeySetUpFlows.php', 1, 'registerPasskey; POST signIn/security/secondFactor/passkey/register', 'The operation declares ChangesCredentials, and the sign-in pages are reached by a browser\'s own session alone, never by a token or a key.'],
         ['SecondFactorService::setUpAuthenticator', 'app/Services/SecondFactorPages/AuthenticatorSetUpFlows.php', 1, 'confirmAuthenticatorSetUp; POST signIn/security/secondFactor/authenticator/confirm', 'The operation declares ChangesCredentials, and the sign-in pages are reached by a browser\'s own session alone, never by a token or a key.'],
+        ['SignInAddresses::giveFirst', 'app/Services/Imports/PeopleImport.php', 1, 'startImportRun; refreshPersonFromImport; the import\'s jobs', 'It gives a first address only to a person who has none and never moves one, and an address another person signs in with stays for messages alone; nobody\'s sign-in that is there changes.'],
+        ['SignInAddresses::giveFirst', 'app/Services/Joining/MembershipPurchaseType.php', 1, 'completePurchase', 'It gives a first address only to the new person a visitor\'s purchase puts on record, who has none; an address another person signs in with stays for messages alone.'],
+        ['SignInAddresses::giveFirst', 'app/Services/Memberships/MembershipInvitations.php', 1, 'acceptMembershipInvitation', 'It gives a first address only to the new person the invitation makes, and the link sent to that address proved it.'],
+        ['SignInAddresses::giveFirst', 'app/Services/Memberships/PlanPeople.php', 1, 'addMembershipPerson', 'It gives a first address only to the new child a payer adds, who has none.'],
+        ['SignInAddresses::giveUnconfirmed', 'app/Services/Memberships/PlanPeople.php', 1, 'sendMembershipPersonSetUpLink', 'It gives an address only to a person on the plan who has never signed in and has no confirmed address; the caller\'s own address is refused, and one another record signs in with is not given.'],
+        ['SignInAddresses::releaseForMerge', 'app/Services/People/PersonMergeService.php', 1, 'mergePeopleWithSignIn', 'An admin keeps one of two other people\'s sign-ins after a recent reauthentication; a merge of the caller\'s own record is refused, and mergePeople refuses two records that both sign in.'],
         ['SignInAddresses::changeOwn', 'app/Services/Registrations/RegistrationAddressConfirmations.php', 1, 'confirmRegistrationAddress', 'Only the token of the link sent to a buyer\'s address reaches it, and it gives that address to a buyer on file nowhere else; a signed-in buyer\'s purchase keeps no address to give.'],
         ['SignInAddresses::changeOwn', 'app/Services/SignInPages/AdminAdditions.php', 1, 'mh admin add', 'A command run on the server by whoever runs it; it is no operation of the API, and no token or key reaches it.'],
         ['SignInAddresses::changeOwn', 'app/Services/SignInPages/SignInAddressRequests.php', 1, 'POST signIn/confirmAddress', 'A sign-in page, reached by the link sent to the new address the person asked for, which proves they hold it; never by a token or a key.'],
+        ['SignInAddresses::changeForAnother', 'app/Services/SignInPages/SignInAddressRequests.php', 1, 'POST signIn/confirmAddress', 'A sign-in page, reached by the link sent to the new address an admin gave the person, which proves the address is held; never by a token or a key.'],
+        ['SignInAddresses::undoOwn', 'app/Services/SignInPages/SignInAddressUndos.php', 1, 'POST signIn/undoAddress', 'A sign-in page, reached by the link sent to the address that was replaced, never by a token or a key.'],
     ];
 
     /**

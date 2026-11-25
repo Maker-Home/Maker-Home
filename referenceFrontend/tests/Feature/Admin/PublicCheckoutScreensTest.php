@@ -41,7 +41,7 @@ final class PublicCheckoutScreensTest extends AdminScreenTestCase
 
     public function test_a_pause_shows_since_when_and_why_offers_resume_and_lists_the_alerts_a_page_at_a_time(): void
     {
-        $this->signInHolding(['system.checkoutAlert.view', 'system.checkoutState.pause', 'system.checkoutState.resume']);
+        $this->signInHolding(['system.checkoutAlert.view', 'system.checkoutState.pause', 'system.checkoutState.resume', 'members.person.view']);
         $this->api->answer('GET', '/api/v1/checkoutState', 200, self::state('paused', A::MOMENT, 'declines'));
         $this->api->answer('GET', '/api/v1/checkoutAlerts', 200, A::list([
             self::alert('allTogether', null, null, 'pauseNumber'),

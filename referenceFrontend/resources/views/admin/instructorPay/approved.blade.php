@@ -36,7 +36,7 @@
                     @endphp
                     <section class="card mb-3" id="due-{{ $key }}" aria-labelledby="due-{{ $key }}-title" data-testid="dueCard">
                         <div class="card-header">
-                            <h3 class="card-title" id="due-{{ $key }}-title"><a href="{{ route('admin.people.show', ['personId' => $owed->instructor->id]) }}" data-testid="dueInstructor">{{ $owed->instructor->name }}</a>: <span data-testid="dueAmount">{{ $total }}</span></h3>
+                            <h3 class="card-title" id="due-{{ $key }}-title"><x-person-link :id="$owed->instructor->id" :name="$owed->instructor->name" data-testid="dueInstructor" />: <span data-testid="dueAmount">{{ $total }}</span></h3>
                         </div>
                         <x-table :label="'Pay approved for '.$owed->instructor->name" :headings="$headings">
                             @foreach ($owed->earnings as $line)

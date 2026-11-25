@@ -57,7 +57,7 @@ final class EventInRunReadersTest extends InstructorClassActsTestCase
         $this->read($alone, $admin)->assertJsonPath('inRun', false);
     }
 
-    public function test_the_short_answer_tells_the_class_s_instructor_outside_its_audience_and_nobody_else_outside_it(): void
+    public function test_the_class_s_instructor_outside_its_audience_is_told_and_nobody_else_outside_it(): void
     {
         $class = $this->membersClass(days: 6);
         $teacher = $this->people->withSignIn();
@@ -65,7 +65,7 @@ final class EventInRunReadersTest extends InstructorClassActsTestCase
         [, $admin] = $this->signedIn(self::everyPermissionOf([Area::Events]));
         $this->repeated($class, $admin);
 
-        $this->read($class, $this->signedIn(person: $teacher)[1])->assertJsonPath('whole', false)->assertJsonPath('yours.maySetLinks', true)->assertJsonPath('inRun', true);
+        $this->read($class, $this->signedIn(person: $teacher)[1])->assertJsonPath('whole', true)->assertJsonPath('yours.maySetLinks', true)->assertJsonPath('inRun', true);
         $stranger = $this->read($class, $this->signedIn()[1])->assertJsonPath('whole', false);
         $this->assertArrayNotHasKey('inRun', (array) $stranger->json());
     }

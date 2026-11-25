@@ -87,7 +87,7 @@
                                 <td>{{ $member->address }}</td>
                                 <td>
                                     @if ($member->person !== null)
-                                        <a href="{{ route('admin.people.show', ['personId' => $member->person->id]) }}">{{ $member->person->name }}</a>
+                                        <x-person-link :id="$member->person->id" :name="$member->person->name" />
                                     @else
                                         —
                                     @endif

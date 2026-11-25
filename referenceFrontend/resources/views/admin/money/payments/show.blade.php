@@ -129,7 +129,7 @@
                 <x-card title="Summary" id="summaryTitle" testid="summary">
                     <dl class="mb-0">
                         <dt>Amount</dt><dd data-testid="amount">{{ MoneyWords::money($payment->amount) }}</dd>
-                        <dt>Paid by</dt><dd><a href="{{ route('admin.people.show', ['personId' => $payment->payer->id]) }}" data-testid="payer">{{ $payment->payer->name }}</a></dd>
+                        <dt>Paid by</dt><dd><x-person-link :id="$payment->payer->id" :name="$payment->payer->name" data-testid="payer" /></dd>
                         @if ($payment->payerLegalName !== null)
                             <dt>Billed to</dt><dd data-testid="billedTo">{{ $payment->payerLegalName }}</dd>
                         @endif

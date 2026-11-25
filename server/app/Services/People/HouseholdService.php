@@ -14,11 +14,13 @@ use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\Ledger\Ledger;
 use App\Support\ActedBy;
 use App\Support\Audit\RecordGone;
+use App\Support\Database\UnionInChunks;
 use App\Support\PublicId;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Psr\Clock\ClockInterface;
 
 /**
@@ -444,7 +446,8 @@ final readonly class HouseholdService implements Households
 
     /**
      * The rows of places that a query made for each day answers for that day's people, every day's in one
-     * statement, each row with the position of what it answers: `asked`.
+     * statement, or a few where they are many ({@see UnionInChunks}), each row with the position of what it
+     * answers: `asked`.
      *
      * @param  list<array{personKeys: list<int>, day: string}>  $asked  The people asked of on each day.
      * @param  \Closure(string): Builder<HouseholdMember>  $placesOf  The places that count on a day.
@@ -454,22 +457,14 @@ final readonly class HouseholdService implements Households
      */
     private static function eachAsked(array $asked, \Closure $placesOf, array $columns, string $orderBy): array
     {
-        $union = null;
+        $queries = [];
         foreach ($asked as $position => $one) {
-            if ($one['personKeys'] === []) {
-                continue;
+            if ($one['personKeys'] !== []) {
+                $queries[] = $placesOf($one['day'])->getQuery()->whereIn('person_id', $one['personKeys'])->select($columns)->selectRaw('?::integer as asked', [$position]);
             }
-            $query = $placesOf($one['day'])->getQuery()->whereIn('person_id', $one['personKeys'])->select($columns)->selectRaw('?::integer as asked', [$position]);
-            $union = $union === null ? $query : $union->unionAll($query);
-        }
-        if ($union === null) {
-            return [];
         }
 
-        /** @var list<\stdClass> $rows Each row as the database answers it, with the columns read and `asked`. */
-        $rows = array_values($union->newQuery()->fromSub($union, 'places')->orderBy('asked')->orderBy($orderBy)->get()->all());
-
-        return $rows;
+        return UnionInChunks::rows($queries, static fn (QueryBuilder $union): array => $union->newQuery()->fromSub($union, 'places')->orderBy('asked')->orderBy($orderBy)->get()->all());
     }
 
     /**

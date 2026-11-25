@@ -13,8 +13,8 @@ use App\Support\Settings\SettingChecks;
  * of seconds.
  *
  * A token lasts a short time and is renewed. A renewal value lasts as long as a session may sit idle,
- * so the idle limit is its life (SEC-21): a week to start with, so a website keeps a person signed in
- * for a week without use and a phone in use stays signed in for weeks (SEC-21). A session also ends at
+ * so the idle limit is its life: a week to start with, so a website keeps a person signed in for a week
+ * without use and a phone in use stays signed in for weeks (SEC-21). A session also ends at
  * its greatest age. A role's powers last a set time after the second factor and a shorter time idle,
  * an hour to start with (SEC-21, R27). A personal token's life is read when it is made (R52). A recent
  * reauthentication is one given within its setting, an hour to start with (R423). A reauthentication for one call, which

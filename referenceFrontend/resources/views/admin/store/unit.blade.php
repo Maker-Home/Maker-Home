@@ -42,7 +42,7 @@
             <dd class="col-7" data-testid="unitState">{{ ItemWords::unitState($unit) }}</dd>
             @if ($holding !== null)
                 <dt class="col-5">Assigned to</dt>
-                <dd class="col-7" data-testid="unitHolder"><a href="{{ route('admin.people.show', ['personId' => $holding->holder->id]) }}">{{ $holding->holder->name }}</a></dd>
+                <dd class="col-7" data-testid="unitHolder"><x-person-link :id="$holding->holder->id" :name="$holding->holder->name" /></dd>
                 <dt class="col-5">Item</dt>
                 <dd class="col-7"><a href="{{ route('admin.store.recurring', ['recurringItemId' => $holding->id]) }}" data-testid="unitRecurring">{{ $holding->item->name }}</a>, {{ ItemWords::state($holding->state) }}</dd>
                 <dt class="col-5">Paid</dt>

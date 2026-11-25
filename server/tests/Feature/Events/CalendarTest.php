@@ -115,6 +115,23 @@ final class CalendarTest extends EventsTestCase
         $this->assertContains($social->public_id, $this->listed($days, $member), 'A member is filtered on all of it.');
     }
 
+    public function test_an_instructor_outside_the_audience_is_answered_the_class_they_teach_whole_and_nobody_else_gains(): void
+    {
+        $area = $this->app->make(AreaFixture::class)->area('Area with address', address: new PostalAddress(['1 Sample Street'], 'Sample City', 'Sample Region', '00000', 'US'));
+        $category = $this->ground->category();
+        $course = $this->ground->membersCourse($this->money(1000), seats: 4);
+        $teacher = $this->people->withSignIn();
+        $class = $this->events->event('Members class', [$category], EventFixture::area($area), $this->at(3), ['courseId' => $course->id, 'audience' => EventAudience::Members], instructors: [$teacher]);
+        [, $teaching] = $this->signedIn(person: $teacher);
+        [, $outsider] = $this->signedIn();
+
+        foreach (['the read' => $this->callOperation('GET', '/api/v1/events/'.$class->public_id, headers: $teaching)->assertStatus(200)->json(), 'the list' => $this->listedWhole($class, $teaching)] as $where => $answer) {
+            $this->assertTrue($answer['whole'], $where.': the instructor is answered the class whole.');
+            $this->assertSame('1 Sample Street', $answer['place']['address']['lines'][0] ?? null, $where.': with its place.');
+        }
+        $this->callOperation('GET', '/api/v1/events/'.$class->public_id, headers: $outsider)->assertStatus(200)->assertJsonPath('whole', false)->assertJsonPath('place', null);
+    }
+
     public function test_an_event_for_members_canceled_is_marked_canceled_in_its_short_form(): void
     {
         $category = $this->ground->category();

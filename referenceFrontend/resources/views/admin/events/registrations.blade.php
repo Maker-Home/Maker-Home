@@ -72,7 +72,7 @@
                 @foreach ($registrants['list']->items as $registrant)
                     <tr id="registrant-{{ $registrant->id }}" data-testid="registrant">
                         <td>
-                            <a href="{{ route('admin.people.show', ['personId' => $registrant->person->id]) }}">{{ $registrant->person->name }}</a>
+                            <x-person-link :id="$registrant->person->id" :name="$registrant->person->name" />
                             @if ($registrant->walkInBy !== null)
                                 <span class="d-block text-secondary" data-testid="registrantWalkIn">{{ EventRegistrants::walkIn($registrant->walkInBy) }}</span>
                             @endif

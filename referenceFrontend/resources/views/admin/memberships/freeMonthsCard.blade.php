@@ -20,10 +20,10 @@
                 <tr data-testid="freeMonthGrant">
                     <td>{{ $grant->months }}</td>
                     <td data-testid="freeMonthReason">{{ $grant->reason }}</td>
-                    <td><x-moment :at="$grant->givenAt" />@if ($grant->givenBy !== null) by <a href="{{ route('admin.people.show', ['personId' => $grant->givenBy->id]) }}" data-testid="freeMonthGivenBy">{{ $grant->givenBy->name }}</a>@endif</td>
+                    <td><x-moment :at="$grant->givenAt" />@if ($grant->givenBy !== null) by <x-person-link :id="$grant->givenBy->id" :name="$grant->givenBy->name" data-testid="freeMonthGivenBy" />@endif</td>
                     <td data-testid="freeMonthStatus">
                         @if ($grant->takenBackAt !== null)
-                            Taken back <x-moment :at="$grant->takenBackAt" />@if ($grant->takenBackBy !== null) by <a href="{{ route('admin.people.show', ['personId' => $grant->takenBackBy->id]) }}">{{ $grant->takenBackBy->name }}</a>@endif
+                            Taken back <x-moment :at="$grant->takenBackAt" />@if ($grant->takenBackBy !== null) by <x-person-link :id="$grant->takenBackBy->id" :name="$grant->takenBackBy->name" />@endif
                         @else
                             {{ $grant->monthsUsed }} of {{ $grant->months }} used
                         @endif

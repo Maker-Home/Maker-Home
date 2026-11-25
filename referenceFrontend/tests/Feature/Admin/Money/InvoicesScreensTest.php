@@ -258,7 +258,7 @@ final class InvoicesScreensTest extends AdminScreenTestCase
 
     public function test_an_invoice_that_passed_to_a_new_payer_says_who_it_was_raised_for_and_who_owes_it_now(): void
     {
-        $this->signInHolding(self::TREASURER);
+        $this->signInHolding([...self::TREASURER, 'members.person.view']);
         $this->api->answer('GET', '/api/v1/invoices/'.A::id('invoice'), 200, M::invoice('invoice', [
             'reassigned' => true, 'raisedFor' => ['id' => A::id('former'), 'etag' => '"rb80302d638b6580683f9357cafd6ee14"', 'legalName' => 'Former Payer'],
         ]));
@@ -270,7 +270,7 @@ final class InvoicesScreensTest extends AdminScreenTestCase
 
     public function test_an_invoice_that_passed_to_a_new_payer_and_owes_nothing_says_who_paid_it(): void
     {
-        $this->signInHolding(self::TREASURER);
+        $this->signInHolding([...self::TREASURER, 'members.person.view']);
         $this->api->answer('GET', '/api/v1/invoices/'.A::id('invoice'), 200, M::invoice('invoice', [
             'reassigned' => true, 'raisedFor' => ['id' => A::id('former'), 'etag' => '"rb80302d638b6580683f9357cafd6ee14"', 'legalName' => 'Former Payer'], 'state' => 'paid', 'paid' => M::money(1500), 'owed' => M::money(0),
         ]));
@@ -282,7 +282,7 @@ final class InvoicesScreensTest extends AdminScreenTestCase
 
     public function test_an_invoice_that_passed_to_a_new_payer_says_another_person_where_the_name_is_not_given(): void
     {
-        $this->signInHolding(['money.invoice.view']);
+        $this->signInHolding(['money.invoice.view', 'members.person.view']);
         $this->api->answer('GET', '/api/v1/invoices/'.A::id('invoice'), 200, M::invoice('invoice', ['reassigned' => true]));
 
         $page = $this->get('/admin/invoices/'.A::id('invoice'));
@@ -302,7 +302,7 @@ final class InvoicesScreensTest extends AdminScreenTestCase
 
     public function test_an_invoice_says_billed_to_the_legal_name_it_keeps_where_the_answer_gives_it_and_nothing_where_it_does_not(): void
     {
-        $this->signInHolding(self::TREASURER);
+        $this->signInHolding([...self::TREASURER, 'members.person.view']);
         $this->api->answer('GET', '/api/v1/invoices/'.A::id('invoice'), 200, M::invoice('invoice', ['raisedFor' => ['id' => A::id('payer'), 'etag' => '"rf1f506e8b38359825a71c619cb1b0d9e"', 'legalName' => 'Sample Legal Payer']]));
         $this->api->answer('GET', '/api/v1/invoices/'.A::id('other'), 200, M::invoice('other'));
 

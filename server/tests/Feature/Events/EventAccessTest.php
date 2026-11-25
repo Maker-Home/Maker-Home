@@ -178,7 +178,7 @@ final class EventAccessTest extends EventsTestCase
         [$admin, $as] = $this->signedIn(self::everyPermissionOf([Area::Events]));
         $this->seeOnly($admin, $seen);
         $path = '/api/v1/events/'.$event->public_id;
-        $this->sendAccess($path, self::body([$seen, $unseen, $quiet], [[$unseenTool, true]], 900, 900, true, [$unseen => 600]), $all)->assertStatus(200);
+        $this->sendAccess($path, self::body([$seen, $unseen, $quiet], [[$unseenTool, true]], 300, 600, true, [$unseen => 600]), $all)->assertStatus(200);
         $shown = $this->callOperation('GET', $path, headers: $as)->assertStatus(200)->json('access');
         $this->assertEqualsCanonicalizing([$quiet, $seen, $unseen], array_column($shown['areas'], 'id'), 'The caller is shown every place of the arrangement.');
         $stored = fn (): array => [
@@ -224,7 +224,7 @@ final class EventAccessTest extends EventsTestCase
         $own = $this->area('Own unseen');
         [$admin, $as] = $this->signedIn(self::everyPermissionOf([Area::Events]));
         $this->seeOnly($admin, $seen);
-        $this->sendAccess('/api/v1/events/'.$run[0]->public_id, self::body([$unseen], [], 900, 900, true, [$unseen => 600]), $all)->assertStatus(200);
+        $this->sendAccess('/api/v1/events/'.$run[0]->public_id, self::body([$unseen], [], 300, 900, true, [$unseen => 600]), $all)->assertStatus(200);
         $this->sendAccess('/api/v1/events/'.$run[2]->public_id, self::body([$own], [], 900, 900, true), $all)->assertStatus(200);
         $areasOf = fn (Event $one): array => $this->stored(EventAccessArea::class)->where('event_id', $one->id)->orderBy('area_id')->pluck('area_id')->all();
 
@@ -250,7 +250,7 @@ final class EventAccessTest extends EventsTestCase
         $course = $this->callOperationFromRead('POST', '/api/v1/courses', [
             'name' => 'Course '.$this->unknownId()->value,
             'lengthSeconds' => 3600,
-            'access' => self::body([$seen, $unseen], [[$unseenTool, true]], 900, 900, true),
+            'access' => self::body([$seen, $unseen], [[$unseenTool, true]], 0, 0, false),
         ], [...$all, 'Idempotency-Key' => 'course-'.$this->unknownId()->value])->assertStatus(201);
         $path = '/api/v1/courses/'.$course->json('id');
 
@@ -581,6 +581,47 @@ final class EventAccessTest extends EventsTestCase
         $this->assertSame([$this->areaKey($door) => AccessSettings::DEFAULT_DOOR_UNLOCK_MAX_SECONDS], $this->unlocksOf($event));
         $this->settings->set(AccessSettings::DOOR_UNLOCK_MAX_SECONDS, 2700);
         $this->sendAccess($path, $body, $as)->assertStatus(400)->assertJsonPath('error.message', 'A door is kept unlocked for at most 45 minutes.');
+    }
+
+    public function test_the_window_and_the_outside_doors_are_kept_while_the_event_holds_a_place_the_caller_may_not_see(): void
+    {
+        $event = $this->generalEvent();
+        $seen = $this->area('Seen');
+        $unseen = $this->area('Unseen');
+        [, $all] = $this->seeingAdmin();
+        [$admin, $as] = $this->signedIn(self::everyPermissionOf([Area::Events]));
+        $this->seeOnly($admin, $seen);
+        $path = '/api/v1/events/'.$event->public_id;
+        $this->sendAccess($path, self::body([$seen, $unseen], [], 900, 900, true), $all)->assertStatus(200);
+        $stored = fn (): array => [$this->fresh($event)->access_starts_before_seconds, $this->fresh($event)->access_ends_after_seconds];
+
+        foreach (['access.startsBeforeSeconds' => [300, 900, true], 'access.endsAfterSeconds' => [900, 300, true], 'access.instructorFirstAtOutsideDoors' => [900, 900, false]] as $field => [$before, $after, $waits]) {
+            $this->sendAccess($path, self::body([$seen, $unseen], [], $before, $after, $waits), $as)->assertStatus(422)
+                ->assertJsonPath('error.code', 'unknownReference')->assertJsonPath('error.fields', [$field => 'There is no such area.']);
+            $this->assertSame([900, 900], $stored(), $field.' is refused and changes nothing.');
+        }
+        $this->sendAccess($path, self::body([$seen], [], 900, 900, true), $as)->assertStatus(200);
+        $this->sendAccess($path, self::body([$seen], [], 300, 900, true), $all)->assertStatus(200);
+        $this->assertSame([300, 900], $stored(), 'Sent unchanged it passes, and a caller who sees every place changes it.');
+    }
+
+    public function test_a_lowered_limit_does_not_refuse_a_door_the_caller_may_not_see_sent_as_it_stands(): void
+    {
+        $event = $this->generalEvent();
+        $seen = $this->area('Seen');
+        $unseen = $this->area('Unseen door');
+        [, $all] = $this->seeingAdmin();
+        [$admin, $as] = $this->signedIn(self::everyPermissionOf([Area::Events]));
+        $this->seeOnly($admin, $seen);
+        $path = '/api/v1/events/'.$event->public_id;
+        $this->sendAccess($path, self::body([$seen, $unseen], [], 900, 900, true, [$unseen => 3600]), $all)->assertStatus(200);
+        $this->settings->set(AccessSettings::DOOR_UNLOCK_MAX_SECONDS, 2700);
+
+        $this->sendAccess($path, self::body([$seen, $unseen], [], 900, 900, true, [$unseen => 3600]), $as)->assertStatus(200)->assertJsonPath('access.areas.1.id', $unseen);
+
+        $this->assertSame([$this->areaKey($unseen) => 3600], $this->unlocksOf($event), 'The time it cannot change is kept as it stands.');
+        $this->sendAccess($path, self::body([$seen, $unseen], [], 900, 900, true, [$seen => 3600, $unseen => 3600]), $as)->assertStatus(400)
+            ->assertJsonPath('error.fields', ['access.unlockAreas.0.unlockSeconds' => 'A door is kept unlocked for at most 45 minutes.']);
     }
 
     public function test_a_class_an_import_brings_published_keeps_no_door_unlocked_and_one_brought_as_a_draft_takes_its_courses(): void

@@ -78,7 +78,7 @@
                             </td>
                             <td>{{ $signature->versionNumber }}</td>
                             <td>{{ $signature->signedAt->setTimezone($zone)->format('j M Y') }}</td>
-                            <td data-testid="signaturePlace">{{ $where($signature) }}@if ($signature->place === AgreementSigningPlace::CheckInTablet && $signature->pointedBy !== null), pointed by <a href="{{ route('admin.people.show', ['personId' => $signature->pointedBy->id]) }}" data-testid="tabletPointedBy">{{ $signature->pointedBy->name }}</a>@endif</td>
+                            <td data-testid="signaturePlace">{{ $where($signature) }}@if ($signature->place === AgreementSigningPlace::CheckInTablet && $signature->pointedBy !== null), pointed by <x-person-link :id="$signature->pointedBy->id" :name="$signature->pointedBy->name" data-testid="tabletPointedBy" />@endif</td>
                             <td>
                                 @if ($signature->hasScan)
                                     <a href="{{ route('admin.people.signatureScan', ['personId' => $personId, 'agreementSignatureId' => $signature->id]) }}" data-testid="downloadScan">Download</a>

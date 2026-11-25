@@ -99,7 +99,7 @@ final class InstructorPayWaitingTest extends AdminScreenTestCase
 
     public function test_the_waiting_tab_groups_the_lines_under_each_class_with_the_words_of_each_column(): void
     {
-        $this->signInHolding(self::TREASURER);
+        $this->signInHolding([...self::TREASURER, 'members.person.view']);
         $this->api->answer('GET', self::LIST, 200, A::list([
             self::line('pay'),
             self::line('hourly', ['event' => ['id' => A::id('weld'), 'etag' => '"r94f141e901e01b67e31306921c4533a3"', 'title' => 'Welding one'], 'amount' => ['amount' => 6250, 'currency' => 'USD'],

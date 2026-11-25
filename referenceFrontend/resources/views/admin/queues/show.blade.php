@@ -72,7 +72,7 @@
                             <div class="card-header">
                                 <h2 class="card-title" id="item-{{ $item->id }}">
                                     @if ($item->person !== null)
-                                        <a href="{{ route('admin.people.show', ['personId' => $item->person->id]) }}">{{ $item->person->name }}</a>
+                                        <x-person-link :id="$item->person->id" :name="$item->person->name" />
                                     @elseif ($item->securityEvent !== null)
                                         {{ $word('event', $item->securityEvent->type) }}, {{ $item->securityEvent->count === 1 ? 'once' : $item->securityEvent->count.' times' }}
                                     @elseif ($item->refundNotMade !== null)

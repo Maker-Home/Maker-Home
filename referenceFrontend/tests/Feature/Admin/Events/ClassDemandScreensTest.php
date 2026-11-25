@@ -394,7 +394,7 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
 
     public function test_the_applications_tab_draws_each_open_application_each_row_its_own_anchor(): void
     {
-        $this->holding(...self::EVERY);
+        $this->holding(...[...self::EVERY, PermissionKey::MembersPersonView]);
         $this->api->answer('GET', '/api/v1/instructorApplications', 200, A::list([self::application()]));
 
         $page = $this->get('/admin/classDemand/applications');

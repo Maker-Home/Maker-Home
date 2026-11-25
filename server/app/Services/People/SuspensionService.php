@@ -14,10 +14,12 @@ use App\Services\IntegrationKeys\KeyColumns;
 use App\Support\ActedBy;
 use App\Support\Api\StandardRefusals;
 use App\Support\Audit\RecordGone;
+use App\Support\Database\UnionInChunks;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Psr\Clock\ClockInterface;
 
 /**
@@ -183,7 +185,8 @@ final readonly class SuspensionService implements Suspensions
     }
 
     /**
-     * Which of some people were suspended at each of some moments, in one statement: each moment's
+     * Which of some people were suspended at each of some moments, in one statement, or a few where they
+     * are many ({@see UnionInChunks}): each moment's
      * suspensions of its people, as {@see suspendedAt()} reads them, joined.
      *
      * @param  list<array{personKeys: list<int>, at: \DateTimeImmutable}>  $asked  The people asked of at each moment.
@@ -193,15 +196,13 @@ final readonly class SuspensionService implements Suspensions
     public function suspendedAtMoments(array $asked): array
     {
         $suspended = array_fill(0, count($asked), []);
-        $union = null;
+        $queries = [];
         foreach ($asked as $position => $one) {
-            if ($one['personKeys'] === []) {
-                continue;
+            if ($one['personKeys'] !== []) {
+                $queries[] = self::holdingAt(Suspension::query()->whereIn('person_id', array_values(array_unique($one['personKeys']))), $one['at'])->getQuery()->select('person_id')->selectRaw('?::integer as asked', [$position])->distinct();
             }
-            $query = self::holdingAt(Suspension::query()->whereIn('person_id', array_values(array_unique($one['personKeys']))), $one['at'])->getQuery()->select('person_id')->selectRaw('?::integer as asked', [$position])->distinct();
-            $union = $union === null ? $query : $union->unionAll($query);
         }
-        foreach ($union === null ? [] : $union->get() as $row) {
+        foreach (UnionInChunks::rows($queries, static fn (QueryBuilder $union): array => $union->get()->all()) as $row) {
             $suspended[(int) $row->asked][] = (int) $row->person_id;
         }
 

@@ -33,14 +33,14 @@
                         <tr data-testid="referralRow">
                             <td data-testid="referralReferrer">
                                 @if ($referral->referrer !== null)
-                                    <a href="{{ route('admin.people.show', ['personId' => $referral->referrer->id]) }}">{{ $referral->referrer->name }}</a>
+                                    <x-person-link :id="$referral->referrer->id" :name="$referral->referrer->name" />
                                 @else
                                     —
                                 @endif
                             </td>
                             <td data-testid="referralReferred">
                                 @if ($referral->referred !== null)
-                                    <a href="{{ route('admin.people.show', ['personId' => $referral->referred->id]) }}">{{ $referral->referred->name }}</a>
+                                    <x-person-link :id="$referral->referred->id" :name="$referral->referred->name" />
                                 @else
                                     —
                                 @endif

@@ -41,7 +41,7 @@
         <x-slot:side>
             <x-card title="Summary" id="summaryTitle" testid="summary">
                 <dl class="mb-0">
-                    <dt>Payer</dt><dd><a href="{{ route('admin.people.show', ['personId' => $dispute->payer->id]) }}" data-testid="payer">{{ $dispute->payer->name }}</a></dd>
+                    <dt>Payer</dt><dd><x-person-link :id="$dispute->payer->id" :name="$dispute->payer->name" data-testid="payer" /></dd>
                     <dt>First recorded</dt><dd><x-moment :at="$dispute->recordedAt" /></dd>
                     <dt>Charge</dt><dd @class(['mb-0' => $dispute->paymentId === null])><a href="{{ route('admin.charges.show', ['chargeId' => $dispute->chargeId]) }}" data-testid="chargeLink">The charge disputed</a></dd>
                     @if ($dispute->paymentId !== null)

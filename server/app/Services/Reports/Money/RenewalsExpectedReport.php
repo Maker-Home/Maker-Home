@@ -32,9 +32,9 @@ use App\Support\Reports\ReportRowValues;
  *
  * It asks the permission of the list it reads, and names each payer, so it holds personal data. A row
  * tells what its payer will be asked to pay, which is of the class `money` (SEC-10). The billing schedule
- * is read for every payer at once, in a number of statements that does not grow with the payers, so it is
- * light and runs while the caller waits; a run reads the renewals once for its rows and its totals. It
- * writes nothing.
+ * is read for every payer at once, but a holding of an item with numbered units is still asked of its
+ * included units one by one, so the cost grows with those holdings: it is heavy and runs in the
+ * background. A run reads the renewals once for its rows and its totals. It writes nothing.
  */
 final readonly class RenewalsExpectedReport implements ReportDefinition
 {
@@ -170,12 +170,13 @@ final readonly class RenewalsExpectedReport implements ReportDefinition
     }
 
     /**
-     * It is light: the billing schedule is read for every payer at once, in a fixed number of statements.
+     * It is heavy: a holding of an item with numbered units is asked of its included units one by one, so
+     * the statements grow with those holdings, and it is run by the worker.
      */
     #[\Override]
     public function isHeavy(): bool
     {
-        return false;
+        return true;
     }
 
     /**

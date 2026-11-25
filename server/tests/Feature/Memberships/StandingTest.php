@@ -166,6 +166,32 @@ final class StandingTest extends MembershipsTestCase
         $this->assertSame($alone, $listed, "A list derives each person's standing by the one rule a person's own read uses.");
     }
 
+    public function test_people_at_moments_answers_each_moment_as_people_at_does_across_a_suspension_and_a_place_that_end_between_them(): void
+    {
+        ['household' => $household, 'payer' => $payer, 'adult' => $leaver, 'minor' => $minor] = $this->fixture->family();
+        $households = $this->app->make(Households::class);
+        $suspensions = $this->app->make(Suspensions::class);
+        $by = ActedBy::person($this->people->person());
+        $start = CarbonImmutable::now();
+        $this->travelTo($start->addDays(2));
+        $this->assertNotInstanceOf(Refusal::class, $suspensions->suspend($minor, 'For the test.', $by, $start->addDays(6)));
+        $this->travelTo($start->addDays(10));
+        $this->assertTrue($households->remove($household, $leaver));
+        $this->assertNotInstanceOf(Refusal::class, $suspensions->suspend($payer, 'For the test.', $by));
+        $this->travelTo($start->addDays(12));
+        $people = [$payer, $leaver, $minor];
+        $before = $start->addDays(4);
+        $after = CarbonImmutable::now();
+
+        $together = $this->standings->peopleAtMoments([['people' => $people, 'at' => $before], ['people' => $people, 'at' => $after]]);
+
+        $this->assertSame([$this->standings->peopleAt($people, $before), $this->standings->peopleAt($people, $after)], $together, 'Each moment is answered as it is asked alone.');
+        $this->assertSame([$payer->id => Standing::Good, $leaver->id => Standing::Good, $minor->id => Standing::Suspended], $together[0], 'Before: the minor suspended, the adult in the household.');
+        $this->assertSame(Standing::Suspended, $together[1][$payer->id], 'After: the payer suspended.');
+        $this->assertNull($together[1][$leaver->id], 'After: the adult has left the household.');
+        $this->assertNotSame(Standing::Suspended, $together[1][$minor->id], "After: the minor's suspension has ended.");
+    }
+
     public function test_a_past_day_reads_the_grace_period_that_held_on_it(): void
     {
         $person = $this->people->person();

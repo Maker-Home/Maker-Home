@@ -254,6 +254,19 @@ final class CurrentPerson
     }
 
     /**
+     * Whether the person may open another person's page, as far as is known with no read: it is their own,
+     * or they may read people ({@see mayCall()}). What a relationship gives needs their own record
+     * ({@see mayOpenPerson()}), so a name drawn by <x-person-link> on a page that reads no such record is
+     * plain text for a guardian or a household's people.
+     *
+     * @param  string  $personId  The person the link leads to.
+     */
+    public function mayOpenPersonUnread(string $personId): bool
+    {
+        return $personId === $this->id() || $this->mayCall('readPerson');
+    }
+
+    /**
      * What the signed-in person is to another person known only by id, as the server works it out
      * (docs/design.md PRM-15): the person themselves; the guardian of a child under 18; the payer of
      * their household; or one of its other people, an adult of it only where a recorded date of birth

@@ -16,16 +16,16 @@ use Tests\Support\InPlace;
 /**
  * The admin's Who's here page (docs/design.md HW-10, SEC-67), with the client faked: the entry of the
  * Access group, offered to a person who may read who is in the building and drawn disabled for anyone
- * else; each row's name, a link to the person's page only where the answer gives their id, its area and
- * its last scan; the list marked to be read again every 30 seconds; the links that filter by an area at
- * the top, each redrawing the list in place and as a page; the empty list; and a refused list drawn in
- * the list's place.
+ * else; each row's name, a link to the person's page only where the answer gives their id and the caller
+ * may read people, plain text otherwise, its area and its last scan; the list marked to be read again
+ * every 30 seconds; the links that filter by an area at the top, each redrawing the list in place and as
+ * a page; the empty list; and a refused list drawn in the list's place.
  */
 final class PresencesScreenTest extends AdminScreenTestCase
 {
     public function test_each_row_names_the_person_their_area_and_their_last_scan_and_links_only_where_the_answer_gives_an_id(): void
     {
-        $this->signInHolding(['access.presence.view']);
+        $this->signInHolding(['access.presence.view', 'members.person.view']);
         $this->api->answer('GET', '/api/v1/presences', 200, A::list([H::presence('Robin T.', 'personRobin'), H::presence('Sam K.', null, 'annex', 'Annex')]));
 
         $page = $this->get('/admin/presences');
@@ -39,6 +39,18 @@ final class PresencesScreenTest extends AdminScreenTestCase
         $page->assertSee('<div id="'.ListPresences::LIST.'" data-mh-part data-mh-read-again="30">', false);
         $page->assertDontSee('data-testid="presenceAreas"', false);
         $this->assertSame(['limit' => '200'], $this->api->callsTo('GET', '/api/v1/presences')[0]['query']);
+    }
+
+    public function test_a_name_the_caller_may_not_open_is_plain_text_with_no_read_of_the_person(): void
+    {
+        $this->signInHolding(['access.presence.view']);
+        $this->api->answer('GET', '/api/v1/presences', 200, A::list([H::presence('Robin T.', 'personRobin')]));
+
+        $page = $this->get('/admin/presences')->assertOk();
+
+        $page->assertSee('Robin T.');
+        $this->assertSame(0, substr_count((string) $page->getContent(), 'href="http://localhost/admin/people/'), 'No link leads to a page the server would refuse.');
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people/'.A::id('personRobin')), 'The page reads no person for it.');
     }
 
     public function test_the_links_of_the_areas_at_the_top_filter_the_list_in_place_and_as_a_page(): void

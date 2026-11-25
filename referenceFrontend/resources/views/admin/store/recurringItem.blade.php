@@ -31,10 +31,10 @@
     <x-card title="Recurring item" id="recurringItemTitle" part="recurringFacts" testid="recurringItem">
         <dl class="row mb-0">
             <dt class="col-5">Person</dt>
-            <dd class="col-7"><a href="{{ route('admin.people.show', ['personId' => $holding->holder->id]) }}">{{ $holding->holder->name }}</a></dd>
+            <dd class="col-7"><x-person-link :id="$holding->holder->id" :name="$holding->holder->name" /></dd>
             @if ($holding->payer !== null && $holding->payer->id !== $holding->holder->id)
                 <dt class="col-5">Paid for by</dt>
-                <dd class="col-7"><a href="{{ route('admin.people.show', ['personId' => $holding->payer->id]) }}">{{ $holding->payer->name }}</a></dd>
+                <dd class="col-7"><x-person-link :id="$holding->payer->id" :name="$holding->payer->name" /></dd>
             @endif
             <dt class="col-5">Amount</dt>
             <dd class="col-7" data-testid="recurringAmount">{{ IncludedWords::amount($holding) }}</dd>

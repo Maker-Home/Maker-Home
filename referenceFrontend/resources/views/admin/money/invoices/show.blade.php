@@ -47,7 +47,7 @@
             @endif
         </x-page-header>
         @if ($invoice->reassigned)
-            <p class="text-secondary" data-testid="invoiceReassigned">Raised for {{ $invoice->raisedFor?->legalName ?? 'another person' }}. {{ $invoice->owed->amount > 0 ? 'Now owed by' : 'Paid by' }} <a href="{{ route('admin.people.show', ['personId' => $invoice->payer->id]) }}">{{ $invoice->payer->name }}</a>.</p>
+            <p class="text-secondary" data-testid="invoiceReassigned">Raised for {{ $invoice->raisedFor?->legalName ?? 'another person' }}. {{ $invoice->owed->amount > 0 ? 'Now owed by' : 'Paid by' }} <x-person-link :id="$invoice->payer->id" :name="$invoice->payer->name" />.</p>
         @endif
     </div>
     @include('admin.shared.done')
@@ -92,7 +92,7 @@
             <x-slot:side>
                 <x-card title="Summary" id="summaryTitle" testid="summary">
                     <dl class="mb-0">
-                        <dt>Paid by</dt><dd><a href="{{ route('admin.people.show', ['personId' => $invoice->payer->id]) }}" data-testid="payer">{{ $invoice->payer->name }}</a></dd>
+                        <dt>Paid by</dt><dd><x-person-link :id="$invoice->payer->id" :name="$invoice->payer->name" data-testid="payer" /></dd>
                         @if ($invoice->raisedFor !== null)
                             <dt>Billed to</dt><dd data-testid="billedTo">{{ $invoice->raisedFor->legalName }}</dd>
                         @endif
