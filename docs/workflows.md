@@ -1129,8 +1129,8 @@ Steps 1, 4 and 5 are built, on the server and on the screens (EVT-17).
 ### W-51 A class needs a teacher
 **Starts when:** a course has demand and no instructor, or a scheduled class loses its instructor.
 1. It is marked as needing a teacher and appears on the board with the demand behind it.
-2. The course's active instructors are told, and a post goes to the instructors channel. As built, the post in Slack is not made (EVT-18).
-3. An instructor offers, with dates, from the card Classes that need a teacher on their Classes page. The link on the Slack post opens the same page and carries no authority: they sign in there and offer as themselves.
+2. The course's active instructors are told by their usual channel. The need is posted to each chat channel an admin chose for it on the notifications page, naming no person, and nothing is posted where none is chosen (EVT-18, SLK-8).
+3. An instructor offers, with dates, from the card Classes that need a teacher on their Classes page. The link on the post opens the same page and carries no authority: they sign in there and offer as themselves.
 4. The events role confirms. The class is created, or the instructor is assigned to the existing one.
 5. If a scheduled class still has no teacher close to its start, the events role is prompted to cancel it (W-49).
 
@@ -1190,7 +1190,7 @@ That is built, on the server and on the closure's form and page (EVT-27).
 ## Messages
 
 ### W-56 Sending a broadcast
-1. Communications opens Broadcasts, under Set up, presses New broadcast, writes the message, a long version and a short one, and picks the lists: computed ones (all members in good standing, holders of a certification, the people registered for an event) or subscribed ones (the newsletter).
+1. Communications opens Broadcasts, under Communications in the admin's menu, presses New broadcast, writes the message, a long version and a short one, and picks the lists: computed ones (all members in good standing, holders of a certification, the people registered for an event) or subscribed ones (the newsletter).
 2. On the broadcast's page they preview it and send themselves a test.
 3. They choose how it goes: by email, to a Slack channel, or by text. A text goes only to the people on the list who agreed to texts, at a number that is confirmed (W-118). A channel reaches whoever is in it, so a sender whose permission is limited to lists sends no broadcast there (MSG-7).
 4. They press Send. Before anything is sent, the window says how many each channel reaches, after duplicates and opt-outs are removed, and they send now or schedule it. A scheduled send is moved or canceled until it starts. While it sends and afterwards they see sent, delivered, bounced, complained, failed and unsubscribed.
