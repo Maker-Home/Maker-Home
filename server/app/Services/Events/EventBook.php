@@ -608,16 +608,22 @@ final readonly class EventBook
      *
      * @param  Event  $event  The event; it is given the stored values after the change.
      * @param  EventAccess  $access  What they open from now, its places found and reached.
+     * @param  ?\Closure(EventAccess, EventAccess): EventAccess  $keep  What the event is given, from its own
+     *                                                                  arrangement read under its lock and `$access`
+     *                                                                  (the places its caller may not see kept as they
+     *                                                                  stand); null to give it `$access`.
      * @return Event|Refusal A refusal with code `eventCanceled` for a canceled event.
      */
-    public function setAccess(Event $event, EventAccess $access): Event|Refusal
+    public function setAccess(Event $event, EventAccess $access, ?\Closure $keep = null): Event|Refusal
     {
-        return $this->connections->connection()->transaction(function () use ($event, $access): Event|Refusal {
+        return $this->connections->connection()->transaction(function () use ($event, $access, $keep): Event|Refusal {
             $locked = self::lock($event);
             if ($locked->canceled_at !== null) {
                 return self::canceled();
             }
-            if (! $access->sameAs($this->accessOf([$locked])[$locked->id])) {
+            $own = $this->accessOf([$locked])[$locked->id];
+            $access = $keep === null ? $access : $keep($own, $access);
+            if (! $access->sameAs($own)) {
                 self::writeAccess($locked, $access);
                 if ($locked->isDirty()) {
                     $locked->save();

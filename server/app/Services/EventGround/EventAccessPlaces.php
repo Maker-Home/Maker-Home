@@ -14,7 +14,9 @@ use App\Http\Resources\Events\EventAccessUnlock;
 use App\Http\Resources\Tools\ToolSummary;
 use App\Models\Areas\Area;
 use App\Models\Tools\Tool;
+use App\Services\Areas\Areas;
 use App\Services\Places\NamedPlaces;
+use App\Services\Tools\Tools;
 use App\Support\Access\AccessSettings;
 use App\Support\Api\Caller;
 use App\Support\EventGround\EventAccess;
@@ -27,11 +29,16 @@ use App\Support\Refusal;
  * tool by its area, or for a tool in no area for every record. What a class opens is named by someone with
  * a say over the place, so `access.tool.view`, which every member in good standing holds, reaches no tool
  * here. One that does not exist, is retired or is not the caller's to see is
- * answered alike, `unknownReference`, so nobody learns of a place outside their reach. A place already on
- * the record being saved, sent again, is kept without that check: the caller keeps what someone with a say
- * over it named, and names nothing new, so an admin who manages events can save an event or a course whose
- * arrangement names a place they may not see. One left out of a save sent whole is taken away, as the
- * answer shows the caller every place of the arrangement. A door kept unlocked
+ * answered alike, `unknownReference`, so nobody learns of a place outside their reach.
+ *
+ * A place the caller may not see is kept exactly as it stands on each record a save reaches, so an admin
+ * who manages events can save an event or a course whose arrangement names such a place, and changes
+ * nothing of how it is opened. Sent again, it must be on the record the path names and say what that
+ * record says of it: a tool's wait for an instructor, an area's door kept unlocked or not and for how long.
+ * Any difference is refused as a place newly named is. Left out, it is kept all the same; and on each event
+ * of a range it stays on the events it was on, with what each says of it, and reaches no other
+ * ({@see keep()}). The window and whether an outside door waits for an instructor are the arrangement's
+ * own, not a place's, and the caller sets them, as they may move the event's times. A door kept unlocked
  * is kept no longer than the setting `doorUnlockMaxSeconds` says at the save (EVT-39). And the answer of a
  * stored arrangement, each place by its summary, by name.
  */
@@ -40,40 +47,56 @@ final readonly class EventAccessPlaces
     /**
      * @param  NamedPlaces  $places  Finds each place and asks whether the caller reaches it.
      * @param  SettingsReader  $settings  The longest a door is kept unlocked.
+     * @param  Areas  $areas  Finds an area kept on the record that the caller may not see.
+     * @param  Tools  $tools  Finds a tool kept on the record that the caller may not see.
      */
     public function __construct(
         private NamedPlaces $places,
         private SettingsReader $settings,
+        private Areas $areas,
+        private Tools $tools,
     ) {}
 
     /**
-     * The arrangement an input names, each place found and reached.
+     * The arrangement an input names, each place found and reached, or kept unchanged from the record.
      *
      * @param  Caller  $caller  Who is calling.
      * @param  EventAccessInput  $input  The arrangement as sent.
      * @param  string  $prefix  What comes before the input's own fields in the body, as `access.`; empty where it is the body.
-     * @param  ?EventAccess  $onRecord  The arrangement the save replaces; null where it makes a new record.
+     * @param  ?EventAccess  $onRecord  The arrangement of the record the path names, which the save replaces; null where it makes a new record.
      * @return EventAccess|Refusal A refusal with code `unknownReference` naming the field of an area or a
-     *                             tool not found or not the caller's to see; `malformed` naming the time
-     *                             of a door kept unlocked longer than the setting allows.
+     *                             tool not found, or not the caller's to see and not on the record as sent;
+     *                             `malformed` naming the time of a door kept unlocked longer than the
+     *                             setting allows.
      */
     public function resolve(Caller $caller, EventAccessInput $input, string $prefix, ?EventAccess $onRecord): EventAccess|Refusal
     {
-        $keptAreas = $onRecord === null ? [] : $onRecord->areaKeys;
-        $keptTools = $onRecord === null ? [] : array_keys($onRecord->tools);
+        $sentUnlocks = [];
+        foreach ($input->unlockAreas as $line) {
+            $sentUnlocks[$line['areaId']] = $line['unlockSeconds'];
+        }
         $areaKeys = [];
         foreach ($input->areaIds as $index => $areaId) {
-            $area = $this->places->area($caller, Permission::AccessAreaView, $areaId, "{$prefix}areaIds.{$index}", $keptAreas);
+            $area = $this->places->area($caller, Permission::AccessAreaView, $areaId, "{$prefix}areaIds.{$index}");
             if ($area instanceof Refusal) {
-                return $area;
+                $kept = $this->areas->inUseForUpdate($areaId);
+                if ($kept === null || $onRecord === null || ! in_array($kept->id, $onRecord->areaKeys, true)
+                    || ($onRecord->unlockSeconds[$kept->id] ?? null) !== ($sentUnlocks[$areaId] ?? null)) {
+                    return $area;
+                }
+                $area = $kept;
             }
             $areaKeys[] = $area->id;
         }
         $tools = [];
         foreach ($input->tools as $index => $line) {
-            $tool = $this->places->tool($caller, Permission::AccessAreaView, $line['toolId'], "{$prefix}tools.{$index}.toolId", $keptTools);
+            $tool = $this->places->tool($caller, Permission::AccessAreaView, $line['toolId'], "{$prefix}tools.{$index}.toolId");
             if ($tool instanceof Refusal) {
-                return $tool;
+                $kept = $this->tools->inUseForUpdate($line['toolId']);
+                if ($kept === null || $onRecord === null || ($onRecord->tools[$kept->id] ?? null) !== $line['instructorFirst']) {
+                    return $tool;
+                }
+                $tool = $kept;
             }
             $tools[$tool->id] = $line['instructorFirst'];
         }
@@ -93,6 +116,52 @@ final readonly class EventAccessPlaces
         }
 
         return new EventAccess(array_values(array_unique($areaKeys)), $tools, $input->startsBeforeSeconds, $input->endsAfterSeconds, $input->instructorFirstAtOutsideDoors, $unlocks);
+    }
+
+    /**
+     * What one record is given by a save: the places of the arrangement resolved that the caller may see,
+     * as sent, and the places of the record's own arrangement that the caller may not see, exactly as the
+     * record holds them; a place the caller may not see that the record does not hold is not given it,
+     * whatever was sent. The window and the outside doors are as sent.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  EventAccess  $resolved  The arrangement {@see resolve()} gave.
+     * @param  EventAccess  $own  The record's arrangement now, read under its lock where it has one.
+     */
+    public function keep(Caller $caller, EventAccess $resolved, EventAccess $own): EventAccess
+    {
+        $areaKeys = array_values(array_unique([...$resolved->areaKeys, ...$own->areaKeys]));
+        $toolKeys = array_values(array_unique([...array_keys($resolved->tools), ...array_keys($own->tools)]));
+        $seenAreas = [];
+        foreach ($areaKeys === [] ? [] : Area::query()->whereKey($areaKeys)->get() as $area) {
+            $seenAreas[$area->id] = $this->places->reaches($caller, Permission::AccessAreaView, $area);
+        }
+        $seenTools = [];
+        foreach ($toolKeys === [] ? [] : Tool::query()->whereKey($toolKeys)->get() as $tool) {
+            $seenTools[$tool->id] = $this->places->reaches($caller, Permission::AccessAreaView, $tool);
+        }
+        $areas = [];
+        $unlocks = [];
+        foreach ([[$resolved, true], [$own, false]] as [$arrangement, $seen]) {
+            foreach ($arrangement->areaKeys as $key) {
+                if (($seenAreas[$key] ?? false) === $seen) {
+                    $areas[] = $key;
+                    if (array_key_exists($key, $arrangement->unlockSeconds)) {
+                        $unlocks[$key] = $arrangement->unlockSeconds[$key];
+                    }
+                }
+            }
+        }
+        $tools = [];
+        foreach ([[$resolved, true], [$own, false]] as [$arrangement, $seen]) {
+            foreach ($arrangement->tools as $key => $instructorFirst) {
+                if (($seenTools[$key] ?? false) === $seen) {
+                    $tools[$key] = $instructorFirst;
+                }
+            }
+        }
+
+        return new EventAccess(array_values(array_unique($areas)), $tools, $resolved->startsBeforeSeconds, $resolved->endsAfterSeconds, $resolved->instructorFirstAtOutsideDoors, $unlocks);
     }
 
     /**

@@ -166,9 +166,80 @@ final class EventAccessTest extends EventsTestCase
         $this->assertSame([$this->areaKey($seen)], $this->stored(EventAccessArea::class)->where('event_id', $event->id)->pluck('area_id')->all());
     }
 
-    public function test_a_place_on_the_event_that_the_caller_may_not_see_is_kept_by_a_save_that_sends_it_again_and_a_new_one_is_refused(): void
+    public function test_a_place_on_the_event_that_the_caller_may_not_see_is_kept_exactly_as_it_stands_and_any_change_of_it_is_refused(): void
     {
         $event = $this->generalEvent();
+        $seen = $this->area('Seen');
+        $unseen = $this->area('Unseen');
+        $quiet = $this->area('Quiet unseen');
+        $other = $this->area('Other unseen');
+        $unseenTool = $this->tool('Unseen tool', $unseen);
+        [, $all] = $this->seeingAdmin();
+        [$admin, $as] = $this->signedIn(self::everyPermissionOf([Area::Events]));
+        $this->seeOnly($admin, $seen);
+        $path = '/api/v1/events/'.$event->public_id;
+        $this->sendAccess($path, self::body([$seen, $unseen, $quiet], [[$unseenTool, true]], 900, 900, true, [$unseen => 600]), $all)->assertStatus(200);
+        $shown = $this->callOperation('GET', $path, headers: $as)->assertStatus(200)->json('access');
+        $this->assertEqualsCanonicalizing([$quiet, $seen, $unseen], array_column($shown['areas'], 'id'), 'The caller is shown every place of the arrangement.');
+        $stored = fn (): array => [
+            $this->stored(EventAccessArea::class)->where('event_id', $event->id)->orderBy('area_id')->pluck('area_id')->all(),
+            $this->unlocksOf($event),
+            array_map(static fn (mixed $first): bool => (bool) $first, $this->stored(EventAccessTool::class)->where('event_id', $event->id)->pluck('instructor_first', 'tool_id')->all()),
+        ];
+        $areaKeys = array_map($this->areaKey(...), [$seen, $unseen, $quiet]);
+        sort($areaKeys);
+        $asItStands = [$areaKeys, [$this->areaKey($unseen) => 600], [$this->toolKey($unseenTool) => true]];
+
+        $this->sendAccess($path, self::body([$seen, $unseen, $quiet], [[$unseenTool, true]], 300, 600, true, [$unseen => 600]), $as)->assertStatus(200)->assertJsonPath('access.startsBeforeSeconds', 300);
+        $this->assertSame($asItStands, $stored(), 'Sent as it stands, it is kept and nothing of it changes.');
+        $changes = [
+            'a tool no longer waiting for an instructor' => [self::body([$seen, $unseen, $quiet], [[$unseenTool, false]], 300, 600, true, [$unseen => 600]), 'access.tools.0.toolId'],
+            'a door kept unlocked longer' => [self::body([$seen, $unseen, $quiet], [[$unseenTool, true]], 300, 600, true, [$unseen => 1200]), 'access.areaIds.1'],
+            'a door no longer kept unlocked' => [self::body([$seen, $unseen, $quiet], [[$unseenTool, true]], 300, 600, true), 'access.areaIds.1'],
+            'a door newly kept unlocked' => [self::body([$seen, $unseen, $quiet], [[$unseenTool, true]], 300, 600, true, [$unseen => 600, $quiet => 600]), 'access.areaIds.2'],
+            'a place newly named' => [self::body([$seen, $unseen, $quiet, $other], [[$unseenTool, true]], 300, 600, true, [$unseen => 600]), 'access.areaIds.3'],
+        ];
+        foreach ($changes as $what => [$body, $field]) {
+            $this->sendAccess($path, $body, $as)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => [$field]]]);
+            $this->assertSame($asItStands, $stored(), $what.' is refused and changes nothing.');
+        }
+        $this->sendAccess($path, self::body([$seen], [], 300, 600, true), $as)->assertStatus(200);
+        $this->assertSame($asItStands, $stored(), 'Left out, a place the caller may not see is kept as it stands.');
+
+        $this->sendAccess($path, self::body([$seen], [], 300, 600, true), $all)->assertStatus(200)->assertJsonPath('access.tools', []);
+        $this->assertSame([[$this->areaKey($seen)], [], []], $stored(), 'A caller who sees a place drops it by leaving it out.');
+        $this->sendAccess($path, self::body([$seen, $other], [[$unseenTool, true]], 300, 600, false), $all)->assertStatus(200);
+        $this->assertSame([$this->toolKey($unseenTool) => true], $stored()[2], 'A caller who sees every place adds any.');
+    }
+
+    public function test_a_save_of_a_range_keeps_each_events_own_unseen_places_and_spreads_none(): void
+    {
+        $first = $this->generalEvent();
+        [, $all] = $this->seeingAdmin();
+        $this->callOperationFromRead('POST', '/api/v1/events/'.$first->public_id.'/repeat', ['recurrence' => ['frequency' => 'weekly', 'count' => 3]], [...$all, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])->assertStatus(201);
+        $run = [$this->fresh($first), ...$this->stored(Event::class)->where('first_of_run_event_id', $first->id)->orderBy('id')->get()->all()];
+        $this->assertCount(3, $run);
+        $seen = $this->area('Seen');
+        $unseen = $this->area('Unseen');
+        $own = $this->area('Own unseen');
+        [$admin, $as] = $this->signedIn(self::everyPermissionOf([Area::Events]));
+        $this->seeOnly($admin, $seen);
+        $this->sendAccess('/api/v1/events/'.$run[0]->public_id, self::body([$unseen], [], 900, 900, true, [$unseen => 600]), $all)->assertStatus(200);
+        $this->sendAccess('/api/v1/events/'.$run[2]->public_id, self::body([$own], [], 900, 900, true), $all)->assertStatus(200);
+        $areasOf = fn (Event $one): array => $this->stored(EventAccessArea::class)->where('event_id', $one->id)->orderBy('area_id')->pluck('area_id')->all();
+
+        $this->callOperationFromRead('PATCH', '/api/v1/events/'.$run[0]->public_id, ['access' => self::body([$seen, $unseen], [], 300, 900, true, [$unseen => 600]), 'range' => 'allEvents'], $as)->assertStatus(200);
+
+        $this->assertSame([$this->areaKey($seen), $this->areaKey($unseen)], $areasOf($run[0]));
+        $this->assertSame([$this->areaKey($unseen) => 600], $this->unlocksOf($run[0]));
+        $this->assertSame([$this->areaKey($seen)], $areasOf($run[1]), 'A place the caller may not see reaches no event it was not on.');
+        $this->assertSame([], $this->unlocksOf($run[1]));
+        $this->assertSame([$this->areaKey($seen), $this->areaKey($own)], $areasOf($run[2]), 'Each event keeps its own.');
+        $this->assertSame([300, 300, 300], array_map(fn (Event $one): int => $this->fresh($one)->access_starts_before_seconds, $run), 'What the caller sets reaches the range.');
+    }
+
+    public function test_a_place_on_a_courses_usual_arrangement_that_the_caller_may_not_see_is_kept_as_it_stands_and_a_change_of_it_or_a_new_one_is_refused(): void
+    {
         $seen = $this->area('Seen');
         $unseen = $this->area('Unseen');
         $other = $this->area('Other unseen');
@@ -176,44 +247,19 @@ final class EventAccessTest extends EventsTestCase
         [, $all] = $this->seeingAdmin();
         [$admin, $as] = $this->signedIn(self::everyPermissionOf([Area::Events]));
         $this->seeOnly($admin, $seen);
-        $path = '/api/v1/events/'.$event->public_id;
-        $this->sendAccess($path, self::body([$seen, $unseen], [[$unseenTool, true]], 900, 900, true, [$unseen => 600]), $all)->assertStatus(200);
-        $shown = $this->callOperation('GET', $path, headers: $as)->assertStatus(200)->json('access');
-        $this->assertSame([$seen, $unseen], array_column($shown['areas'], 'id'), 'The caller is shown every place of the arrangement.');
-
-        $this->sendAccess($path, self::body([$seen, $unseen], [[$unseenTool, false]], 300, 600, false, [$unseen => 1200]), $as)->assertStatus(200)
-            ->assertJsonPath('access.startsBeforeSeconds', 300)->assertJsonPath('access.tools.0.tool.id', $unseenTool)->assertJsonPath('access.tools.0.instructorFirst', false);
-        $this->assertEqualsCanonicalizing([$this->areaKey($seen), $this->areaKey($unseen)], $this->stored(EventAccessArea::class)->where('event_id', $event->id)->pluck('area_id')->all());
-        $this->assertSame([$this->areaKey($unseen) => 1200], $this->unlocksOf($event));
-        $this->sendAccess($path, self::body([$seen, $unseen, $other], [[$unseenTool, false]], 300, 600, false), $as)->assertStatus(422)
-            ->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['access.areaIds.2']]]);
-        $this->assertEqualsCanonicalizing([$this->areaKey($seen), $this->areaKey($unseen)], $this->stored(EventAccessArea::class)->where('event_id', $event->id)->pluck('area_id')->all(), 'A refused save changes nothing.');
-
-        $this->sendAccess($path, self::body([$seen], [], 300, 600, false), $all)->assertStatus(200)->assertJsonPath('access.tools', []);
-        $this->assertSame([$this->areaKey($seen)], $this->stored(EventAccessArea::class)->where('event_id', $event->id)->pluck('area_id')->all(), 'A caller who sees a place drops it by leaving it out.');
-        $this->sendAccess($path, self::body([$seen], [[$unseenTool, true]], 300, 600, false), $as)->assertStatus(422)
-            ->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['access.tools.0.toolId']]]);
-        $this->sendAccess($path, self::body([$seen, $other], [[$unseenTool, true]], 300, 600, false), $all)->assertStatus(200);
-        $this->assertSame([$this->toolKey($unseenTool)], $this->stored(EventAccessTool::class)->where('event_id', $event->id)->pluck('tool_id')->all(), 'A caller who sees every place adds any.');
-    }
-
-    public function test_a_place_on_a_courses_usual_arrangement_that_the_caller_may_not_see_is_kept_by_a_change_that_sends_it_again_and_a_new_one_is_refused(): void
-    {
-        $seen = $this->area('Seen');
-        $unseen = $this->area('Unseen');
-        $other = $this->area('Other unseen');
-        [, $all] = $this->seeingAdmin();
-        [$admin, $as] = $this->signedIn(self::everyPermissionOf([Area::Events]));
-        $this->seeOnly($admin, $seen);
         $course = $this->callOperationFromRead('POST', '/api/v1/courses', [
             'name' => 'Course '.$this->unknownId()->value,
             'lengthSeconds' => 3600,
-            'access' => self::body([$seen, $unseen], [], 900, 900, true),
+            'access' => self::body([$seen, $unseen], [[$unseenTool, true]], 900, 900, true),
         ], [...$all, 'Idempotency-Key' => 'course-'.$this->unknownId()->value])->assertStatus(201);
         $path = '/api/v1/courses/'.$course->json('id');
 
-        $this->callOperationFromRead('PATCH', $path, ['access' => self::body([$unseen, $seen], [], 0, 0, false)], $as)->assertStatus(200)
+        $this->callOperationFromRead('PATCH', $path, ['access' => self::body([$unseen, $seen], [[$unseenTool, true]], 0, 0, false)], $as)->assertStatus(200)
             ->assertJsonPath('access.startsBeforeSeconds', 0)->assertJsonCount(2, 'access.areas');
+        $this->callOperationFromRead('PATCH', $path, ['access' => self::body([$unseen, $seen], [[$unseenTool, false]], 0, 0, false)], $as)->assertStatus(422)
+            ->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['access.tools.0.toolId']]]);
+        $this->callOperationFromRead('PATCH', $path, ['access' => self::body([$seen], [], 0, 0, false)], $as)->assertStatus(200)
+            ->assertJsonCount(2, 'access.areas')->assertJsonPath('access.tools.0.instructorFirst', true);
         $this->callOperationFromRead('PATCH', $path, ['access' => self::body([$seen, $unseen, $other], [], 0, 0, false)], $as)->assertStatus(422)
             ->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['access.areaIds.2']]]);
         $this->callOperation('GET', $path, headers: $as)->assertStatus(200)->assertJsonCount(2, 'access.areas');

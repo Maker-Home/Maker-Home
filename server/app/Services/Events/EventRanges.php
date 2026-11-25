@@ -227,20 +227,23 @@ final readonly class EventRanges
      *                                            refusal; null to name nobody.
      * @param  ?EventAccess  $access  What the registrations of each event of the range open from now, each
      *                                place one the caller may see; null to leave it as it is.
+     * @param  ?\Closure(EventAccess, EventAccess): EventAccess  $keep  What each event is given of `$access`, from
+     *                                                                  its own arrangement read under its lock and
+     *                                                                  `$access`; null to give each `$access` as it is.
      * @return Event|Refusal A refusal as {@see EventBook::change()} or {@see EventBook::setAccess()} gives one
      *                       for any event of the range; `malformed` naming `range` for an event of no run, or
      *                       a range of more than {@see MOST_EVENTS} events.
      */
-    public function change(Event $event, EventRange $range, EventInput $input, ?\Closure $mayName = null, ?EventAccess $access = null): Event|Refusal
+    public function change(Event $event, EventRange $range, EventInput $input, ?\Closure $mayName = null, ?EventAccess $access = null, ?\Closure $keep = null): Event|Refusal
     {
-        $change = function (Event $one) use ($input, $mayName, $access): Event|Refusal {
+        $change = function (Event $one) use ($input, $mayName, $access, $keep): Event|Refusal {
             if ($access !== null && $input->sendsNoFact()) {
                 // The access alone: the facts, as they stand, are not judged again.
-                return $this->book->setAccess($one, $access);
+                return $this->book->setAccess($one, $access, $keep);
             }
             $changed = $this->book->change($one, $input, $mayName);
 
-            return $changed instanceof Refusal || $access === null ? $changed : $this->book->setAccess($one, $access);
+            return $changed instanceof Refusal || $access === null ? $changed : $this->book->setAccess($one, $access, $keep);
         };
         if ($range !== EventRange::ThisEvent) {
             return $this->eachOf($event, $range, $change);
