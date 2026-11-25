@@ -237,6 +237,11 @@ final class BreakingChangesTest extends TestCase
 
                 return $contract;
             }, ['stricter  readNote (GET /api/v1/notes/{noteId})  x-namesPerson  released []  generated ["name"]']],
+            'a relationship asked of a path parameter\'s record that was not' => [static function (array $contract): array {
+                $contract['paths']['/api/v1/notes/{noteId}']['get']['x-builtIn'] = ['forEach' => ['noteId' => 'own']];
+
+                return $contract;
+            }, ['stricter  readNote (GET /api/v1/notes/{noteId})  x-builtIn  released {"for":[],"forEach":[]}  generated {"for":[],"forEach":{"noteId":"own"}}']],
             'a webhook removed' => [static function (array $contract): array {
                 unset($contract['webhooks']['noteAdded']);
 
@@ -489,6 +494,11 @@ final class BreakingChangesTest extends TestCase
 
                 return $contract;
             }, ['looser  readNote (GET /api/v1/notes/{noteId})  x-countsMarkedAnswers  released false  generated true']],
+            'a holder the operation is built in for added' => [static function (array $contract): array {
+                $contract['paths']['/api/v1/notes/{noteId}']['get']['x-builtIn'] = ['for' => ['own']];
+
+                return $contract;
+            }, ['looser  readNote (GET /api/v1/notes/{noteId})  x-builtIn  released {"for":[],"forEach":[]}  generated {"for":["own"],"forEach":[]}']],
         ];
     }
 

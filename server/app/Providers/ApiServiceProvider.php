@@ -118,8 +118,9 @@ final class ApiServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        $this->app->make(Dispatcher::class)->listen(['eloquent.saved: *', 'eloquent.deleted: *', TransactionRolledBack::class], function (): void {
-            $this->app->make(RequestMemo::class)->forget();
+        $memo = $this->app->make(RequestMemo::class);
+        $this->app->make(Dispatcher::class)->listen(['eloquent.saved: *', 'eloquent.deleted: *', TransactionRolledBack::class], static function () use ($memo): void {
+            $memo->forget();
         });
         $this->callAfterResolving(Schedule::class, static function (Schedule $schedule): void {
             $schedule->job(PurgeIdempotencyKeys::class)->daily();

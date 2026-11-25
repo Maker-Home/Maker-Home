@@ -36,7 +36,13 @@ use Tests\Support\Permissions\Holders\MissingTable;
  * A badly shaped id is answered as one of none, and a real record of a part's type under another parent is
  * answered as one of none, cell by cell. Wherever a caller is refused 403 for the record the world chose, the
  * refusal for an id of none is the same but for the request's id: so a caller without the key, a holder who does not
- * see the person, and one whose second factor is not live learn nothing from it.
+ * see the person, and one whose second factor is not live learn nothing from it. A caller refused 403 for the record
+ * and answered 404 for none, who does not hold the operation's key for every record by the reckoning above, is a
+ * fault wherever the rule would allow the 404, unless a list below names the cell with its reason: the two answers
+ * tell the record from none.
+ *
+ * A narrowed personal token holds the operation's key for every record only where its choice gives the key's area,
+ * reading or changing: what the token reaches, not what its person does.
  *
  * It asks every operation that names a record about two hundred times, so it is in the group slow.
  * `MH_MISSING_WRITE` writes `missing.tsv` from the code instead; `MH_HOLDERS_ONLY` asks only the operations whose
@@ -158,6 +164,9 @@ final class MissingTableTest extends MissingTable
                     $wrong[] = $line.' | expected '.($notFound ? '404:notFound' : 'a 403');
                 }
                 $before = $base[$column] ?? '-';
+                if ($type === self::NONE && $decided === null && $cell === '404:notFound' && str_starts_with($before, '403') && ! in_array(explode(':', $before)[1] ?? '', self::KEPT_FOR_A_RECORD, true) && $this->toldApart($asker, $column)) {
+                    $wrong[] = $line.' | refused 403 for the record and answered 404 for none, by a caller without the operation\'s key for every record';
+                }
                 if ($type === self::NONE && str_starts_with($before, '403') && str_starts_with($cell, '403') && ! in_array(explode(':', $before)[1] ?? '', self::KEPT_FOR_A_RECORD, true) && ! in_array($asker, self::SHARED_RECORD, true)) {
                     $record = self::withoutRequestId($this->refusals[self::rowName($asker, '-', self::BASE)][$column] ?? []);
                     $missing = self::withoutRequestId($this->refusals[$name][$column] ?? []);
@@ -215,24 +224,44 @@ final class MissingTableTest extends MissingTable
             return $holds || (str_starts_with($column, 'rel:') && in_array(substr($column, 4), (array) ($operation['x-builtIn']['for'] ?? []), true));
         }
         foreach ((array) ($operation['x-namesPerson'] ?? []) as $class) {
-            $holds = $holds && $this->holdsForEveryRecord($column, VisibilityClass::from((string) $class)->seenWith()->value);
+            $holds = $holds && $this->holdsForEveryRecord($column, VisibilityClass::from((string) $class)->seenWith()->value, false);
         }
 
         return $holds;
     }
 
     /**
+     * Whether a caller refused 403 for the record and answered 404 for none on an operation tells the two apart: it
+     * is neither public nor for the caller's own records, and the caller does not hold its key for every record.
+     *
+     * @param  string  $asker  The asker, which is its operation.
+     * @param  string  $column  The caller's column.
+     */
+    private function toldApart(string $asker, string $column): bool
+    {
+        $operation = $this->operations[$asker] ?? [];
+        $key = (string) ($operation['x-permission'] ?? '');
+
+        return $key !== 'public' && ! (bool) ($operation['x-ownRecords'] ?? false) && ! $this->holdsForEveryRecord($column, $key);
+    }
+
+    /**
      * Whether a caller's column holds a key for every record by the starting roles: a starting role whose list
      * holds it, the system admin where it is a key a role can be given, or a token of the system admin's with the
-     * role's powers.
+     * role's powers, whose choice gives the area of the operation's own key, for reading or changing.
      *
      * @param  string  $column  The caller's column.
      * @param  string  $key  The key, empty where the operation asks none of the catalogue.
+     * @param  bool  $ownKey  Whether it is the operation's own key, which a token reaches only through its choice; the key
+     *                        that shows a class of a person is held by the token's person, as the person sees it.
      */
-    private function holdsForEveryRecord(string $column, string $key): bool
+    private function holdsForEveryRecord(string $column, string $key, bool $ownKey = true): bool
     {
         $holder = str_starts_with($column, 'token:') && str_ends_with($column, '+rolePowers') ? 'systemAdmin' : $column;
         if ($key === '' || ! isset($this->roles[$holder])) {
+            return false;
+        }
+        if ($ownKey && $holder !== $column && ! in_array(substr($column, 6, -strlen('+rolePowers')), [$this->areaOf($key).'Read', $this->areaOf($key).'Change'], true)) {
             return false;
         }
         if ($holder !== 'systemAdmin') {
@@ -241,6 +270,16 @@ final class MissingTableTest extends MissingTable
         $entry = $this->contract()['x-catalogues']['permissions'][$key] ?? null;
 
         return is_array($entry) && ! (bool) ($entry['builtIn'] ?? false);
+    }
+
+    /**
+     * The area of a key: its first word.
+     *
+     * @param  string  $key  The key.
+     */
+    private function areaOf(string $key): string
+    {
+        return explode('.', $key)[0];
     }
 
     /**

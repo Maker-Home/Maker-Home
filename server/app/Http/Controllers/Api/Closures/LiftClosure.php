@@ -50,7 +50,8 @@ final readonly class LiftClosure
      *
      * @param  LiftClosureRequest  $request  The reopening announcement.
      * @param  ClosureRecord  $closureId  The closure the path names.
-     * @return Closure|Refusal A refusal: `permissionMissing` for a caller without the permission an
+     * @return Closure|Refusal A refusal: `noCredential` for a caller who is neither a person signed in nor a key on record;
+     *                         `permissionMissing` for a caller without the permission an
      *                         announcement asks; the reopening announcement's refusals, each of its fields
      *                         under `announcement.`: `unknownReference` for a place not listed,
      *                         `unavailable` when a plugin cannot list its places, `settingsNeeded`,
@@ -66,7 +67,7 @@ final readonly class LiftClosure
         }
         $by = $this->actors->signedIn($caller);
         if ($by === null) {
-            return StandardRefusals::notFound();
+            return StandardRefusals::noCredential();
         }
         $pending = $this->keyColumns->refusal($by, 'lift closures', ['closures.lifted_by_integration_key_id']);
         if ($pending !== null) {

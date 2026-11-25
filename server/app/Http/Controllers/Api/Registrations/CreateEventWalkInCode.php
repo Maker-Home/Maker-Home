@@ -41,7 +41,8 @@ final readonly class CreateEventWalkInCode
      *
      * @param  Request  $request  The call, which carries nothing.
      * @param  Event  $eventId  The event the path names.
-     * @return EventWalkInCode|Refusal A refusal: `permissionMissing` for a person taken off the event
+     * @return EventWalkInCode|Refusal A refusal: `noCredential` for a caller who is neither a person signed in nor a key on record;
+     *                                 `permissionMissing` for a person taken off the event
      *                                 meanwhile; `eventCanceled`; `registrationNotHere` for an event that
      *                                 is private or not registered for here; `attendanceSubmitted`.
      */
@@ -50,7 +51,7 @@ final readonly class CreateEventWalkInCode
         $signedIn = Caller::of($request)->signedInPersonId();
         $by = $signedIn === null ? null : $this->people->find($signedIn->value);
         if ($by === null) {
-            return StandardRefusals::notFound();
+            return StandardRefusals::noCredential();
         }
         $made = $this->codes->make($eventId, $by);
         if ($made instanceof Refusal && $made->code === RefusalCode::PermissionMissing && $made->permission === Permission::EventsEventWalkInCodeMineCreate) {

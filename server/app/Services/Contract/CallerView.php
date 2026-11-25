@@ -16,7 +16,8 @@ namespace App\Services\Contract;
  * the server does with an input left out. An answer keeps the names of its headers, in lower case. A person's record keeps its
  * required fields like any other: the fields every caller who reaches it sees. `x-ownRecords` is read
  * as true where it is written true and false otherwise, and `x-namesPerson` as the classes it lists,
- * sorted, none where it is not written. `x-includable` is each include by name, without what it costs.
+ * sorted, none where it is not written. `x-builtIn` is whom the operation is built in for: `for`, sorted, and
+ * `forEach`, by parameter, each empty where it is not written. `x-includable` is each include by name, without what it costs.
  * A query field's `x-shownWith` is the permissions that let a caller use it, by the value of `sort` they
  * are asked for, or under the empty name for a filter, and is left out where it asks none.
  * The security is each
@@ -142,6 +143,7 @@ final readonly class CallerView
             'x-scopes' => $scopes,
             'x-ownRecords' => ($operation['x-ownRecords'] ?? false) === true,
             'x-namesPerson' => self::classList(is_array($operation['x-namesPerson'] ?? null) ? $operation['x-namesPerson'] : []),
+            'x-builtIn' => self::builtIn(is_array($operation['x-builtIn'] ?? null) ? $operation['x-builtIn'] : []),
             'x-includable' => self::includable($operation['x-includable'] ?? null),
             'security' => $this->security($operation['security'] ?? null),
             'parameters' => $parameters,
@@ -429,6 +431,28 @@ final readonly class CallerView
         ksort($asked, SORT_STRING);
 
         return $asked;
+    }
+
+    /**
+     * Whom an operation's `x-builtIn` builds it in for: the holders of `for`, any one of them answered, sorted; and
+     * the relationship of `forEach` to each path parameter's record, all at once, by the parameter.
+     *
+     * @param  array<mixed>  $written  What the contract writes there; empty where it writes nothing.
+     * @return array{for: list<string>, forEach: array<string, string>}
+     */
+    private static function builtIn(array $written): array
+    {
+        $for = array_values(array_filter(is_array($written['for'] ?? null) ? $written['for'] : [], 'is_string'));
+        sort($for);
+        $forEach = [];
+        foreach (is_array($written['forEach'] ?? null) ? $written['forEach'] : [] as $parameter => $relationship) {
+            if (is_string($relationship)) {
+                $forEach[(string) $parameter] = $relationship;
+            }
+        }
+        ksort($forEach, SORT_STRING);
+
+        return ['for' => $for, 'forEach' => $forEach];
     }
 
     /**

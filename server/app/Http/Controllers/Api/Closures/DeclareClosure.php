@@ -51,7 +51,8 @@ final readonly class DeclareClosure
      * Declare it.
      *
      * @param  DeclareClosureRequest  $request  The period, the reason, the announcement and the events.
-     * @return Closure|Refusal A refusal: `permissionMissing` for a caller without the permission an
+     * @return Closure|Refusal A refusal: `noCredential` for a caller who is neither a person signed in nor a key on record;
+     *                         `permissionMissing` for a caller without the permission an
      *                         announcement asks; `malformed` for a period that does not end after it
      *                         starts or is longer than 366 days, an event named twice, or an event with no
      *                         instructor on record to ask; `unknownReference` naming `events.N.eventId`
@@ -72,7 +73,7 @@ final readonly class DeclareClosure
         }
         $by = $this->actors->signedIn($caller);
         if ($by === null) {
-            return StandardRefusals::notFound();
+            return StandardRefusals::noCredential();
         }
         $pending = $this->keyColumns->refusal($by, 'declare closures', ['closures.declared_by_integration_key_id', 'event_registrations.canceled_by_integration_key_id', 'refund_orders.ordered_by_integration_key_id', 'refunds.made_by_integration_key_id', 'refund_orders.confirmed_by_integration_key_id', 'invoice_adjustments.made_by_integration_key_id']);
         if ($pending !== null) {

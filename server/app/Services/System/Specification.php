@@ -78,7 +78,7 @@ final readonly class Specification
                     'operationId' => self::textOf($operation['operationId'] ?? null),
                     'summary' => self::textOf($operation['summary'] ?? null),
                     'description' => self::textOf($operation['description'] ?? null),
-                    'permission' => self::textOf($operation['x-permission'] ?? null),
+                    'permission' => self::permissionOf($operation),
                     'rateLimitClass' => self::textOf($operation['x-rateLimitClass'] ?? null),
                     'reauthentication' => self::textOf($operation['x-reauthentication'] ?? null),
                     'scopes' => $scopes === [] ? 'none' : implode(', ', $scopes),
@@ -313,6 +313,30 @@ final readonly class Specification
     private static function listOf(mixed $value): array
     {
         return is_array($value) ? array_values($value) : [];
+    }
+
+    /**
+     * What an operation asks, as the page prints it: its permission, or `public`; for an operation built in alone,
+     * which declares no permission, whom it is built in for, from `x-builtIn`.
+     *
+     * @param  array<array-key, mixed>  $operation  The operation, decoded.
+     */
+    private static function permissionOf(array $operation): string
+    {
+        $permission = self::textOf($operation['x-permission'] ?? null);
+        $builtIn = is_array($operation['x-builtIn'] ?? null) ? $operation['x-builtIn'] : [];
+        if ($permission !== '' || $builtIn === []) {
+            return $permission;
+        }
+        $for = is_array($builtIn['for'] ?? null) ? array_filter($builtIn['for'], 'is_string') : [];
+        $forEach = [];
+        foreach (is_array($builtIn['forEach'] ?? null) ? $builtIn['forEach'] : [] as $parameter => $relationship) {
+            if (is_string($relationship)) {
+                $forEach[] = $relationship.' of '.$parameter;
+            }
+        }
+
+        return $for !== [] ? 'Built in for '.implode(', ', $for) : ($forEach === [] ? '' : 'Built in for '.implode(' and ', $forEach));
     }
 
     /**

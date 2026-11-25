@@ -50,7 +50,7 @@ final readonly class CorrectInstructorEarning
      * @param  InstructorEarning  $instructorEarningId  The line the path names.
      * @return Answer|Refusal The correction, or a refusal: `malformed` naming `amount.amount` for a figure
      *                        below nothing, or naming `amount.currency` for a figure in another currency
-     *                        than the line's; `notFound` for a caller who is neither a person on record
+     *                        than the line's; `noCredential` for a caller who is neither a person on record
      *                        nor an integration key; `unavailable` for a key while the update that keeps it has not run.
      */
     public function __invoke(CorrectInstructorEarningRequest $request, InstructorEarning $instructorEarningId): Answer|Refusal
@@ -61,7 +61,7 @@ final readonly class CorrectInstructorEarning
         }
         $by = $this->actors->signedIn(Caller::of($request));
         if ($by === null) {
-            return StandardRefusals::notFound();
+            return StandardRefusals::noCredential();
         }
         $pending = $this->keyColumns->refusal($by, 'change instructor pay', ['instructor_earnings.made_by_integration_key_id', 'instructor_earning_approvals.approved_by_integration_key_id']);
         if ($pending !== null) {

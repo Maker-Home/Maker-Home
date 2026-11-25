@@ -158,7 +158,8 @@ OAuth's own names and are not operations of this API.
 **What every operation declares** (API-10). Four extensions, each drawing its value from
 `x-catalogues`:
 
-- `x-permission`: a key from `permissions`, or `public`.
+- `x-permission`: a key from `permissions`, or `public`. Absent where the operation is built in
+  alone: `x-builtIn` then says whom it is built in for, and the call still needs a credential.
 - `x-rateLimitClass`: a key from `rateLimitClasses`. A call answered with a refusal of a type
   that fails is also counted against the class's much lower number of failures a minute; an
   operation marked `x-countsMarkedAnswers: true` also counts there an ordinary answer that it

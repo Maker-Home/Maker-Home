@@ -9,7 +9,6 @@ use App\Http\Resources\Documents\DocumentVersionList;
 use App\Models\Documents\Document;
 use App\Services\Documents\DocumentAnswers;
 use App\Services\Documents\DocumentBook;
-use App\Support\Api\Caller;
 use App\Support\Documents\DocumentForAudience;
 use App\Support\Refusal;
 
@@ -40,7 +39,7 @@ final readonly class ListDocumentVersions
     public function __invoke(PagedListRequest $request, Document|DocumentForAudience $documentId): DocumentVersionList|Refusal
     {
         $document = DocumentForAudience::documentOf($documentId);
-        $refused = $this->book->refusalToReadVersions(Caller::of($request), $document);
+        $refused = $this->book->refusalToReadVersions($request, $document);
         if ($refused !== null) {
             return $refused;
         }

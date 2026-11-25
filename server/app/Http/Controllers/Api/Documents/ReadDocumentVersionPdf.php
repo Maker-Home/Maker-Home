@@ -9,7 +9,6 @@ use App\Models\Documents\Document;
 use App\Models\Documents\DocumentVersion;
 use App\Services\Documents\DocumentBook;
 use App\Services\Documents\DocumentVersionPdfs;
-use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
 use App\Support\Documents\DocumentForAudience;
 use App\Support\Files\StoredFileDownload;
@@ -46,7 +45,7 @@ final readonly class ReadDocumentVersionPdf
      */
     public function __invoke(Request $request, Document|DocumentForAudience $documentId, DocumentVersion $documentVersionNumber): StoredFileDownload|Refusal
     {
-        $refused = $this->book->refusalToReadVersions(Caller::of($request), DocumentForAudience::documentOf($documentId));
+        $refused = $this->book->refusalToReadVersions($request, DocumentForAudience::documentOf($documentId));
         if ($refused !== null) {
             return $refused;
         }

@@ -41,7 +41,8 @@ final readonly class WithdrawEventChangeRequest
      *
      * @param  Request  $request  The call, which carries nothing.
      * @param  EventChangeRequest  $eventChangeRequestId  The request the path names.
-     * @return EventChangeRequestAnswer|Refusal The request, withdrawn; a refusal with code `permissionMissing`
+     * @return EventChangeRequestAnswer|Refusal The request, withdrawn; a refusal with code `noCredential` for a caller who is neither a person signed in nor a key on record;
+     *                                          `permissionMissing`
      *                                          for a request another person asked, as for an id of none;
      *                                          `changeRequestDecided` for one no longer waiting.
      */
@@ -50,7 +51,7 @@ final readonly class WithdrawEventChangeRequest
         $signedIn = Caller::of($request)->signedInPersonId();
         $by = $signedIn === null ? null : $this->people->find($signedIn->value);
         if ($by === null) {
-            return StandardRefusals::notFound();
+            return StandardRefusals::noCredential();
         }
         if ($eventChangeRequestId->requested_by_person_id !== $by->id) {
             return $this->records->asMissing($request, 'eventChangeRequestId');

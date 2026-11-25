@@ -55,13 +55,13 @@ final readonly class ChangePersonSubscription
     public function __invoke(ChangePersonSubscriptionRequest $request, Person $personId, PersonMailingList $mailingListId): MailingListOption|Refusal
     {
         $known = $this->recipients->addressOf($personId);
-        $address = $known === null ? null : $this->subscriptions->address($known);
-        if (! $this->choices->shows($address, $mailingListId->list, [$personId])) {
+        if (! $this->choices->shows($known === null ? null : $this->subscriptions->findAddress($known), $mailingListId->list, [$personId])) {
             return $this->records->asMissing($request, 'mailingListId');
         }
-        if ($address === null) {
+        if ($known === null) {
             return new Refusal(RefusalCode::ChannelNeeded, 'Lists are sent to an email address confirmed as yours, and you have none yet. Confirm your address first.', 'The person has no email address known to be theirs.');
         }
+        $address = $this->subscriptions->address($known);
         $choice = $this->choices->chooseOne($address, $mailingListId->list, $request->wanted(), ListSubscriptionWay::Portal, ListUnsubscribeWay::Portal, [$personId]);
 
         return $choice instanceof Refusal ? $choice : MailingListOption::of($choice);

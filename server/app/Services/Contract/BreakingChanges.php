@@ -20,7 +20,8 @@ use App\Support\Contract\BreakingChange;
  * and the rest), which callers send and switch on; the permission, a scope, the reauthentication, the
  * credentials taken or a field's visibility made stricter, an operation that acted on the caller's
  * own records alone (`x-ownRecords`) no longer doing so, and one made to answer a person the caller may
- * not see as not found, or to ask more of that person (`x-namesPerson`); a filter or an order of a list
+ * not see as not found, or to ask more of that person (`x-namesPerson`); a holder the operation was built in
+ * for taken away, or a relationship asked of a path parameter's record that was not (`x-builtIn`); a filter or an order of a list
  * made to ask a permission, or one that not every caller who could use it holds (`x-shownWith`); a status no longer answered, or a header of an answer no longer
  * sent; an input's default changed, gone or newly given, and an input list made to take each value once.
  *
@@ -90,7 +91,8 @@ final readonly class BreakingChanges
     /**
      * Every protection of an operation made weaker since the released contract: a permission no longer
      * asked, a reauthentication lower than it was, a scope that reaches an operation it did not, a
-     * rate limit class changed or whether it counts marked answers, and a filter or an order of a list that asks less than it did. None breaks a client, and each fails the check all the same, so that a
+     * rate limit class changed or whether it counts marked answers, a holder the operation is built in for added or a
+     * relationship to a path parameter's record no longer asked (`x-builtIn`), and a filter or an order of a list that asks less than it did. None breaks a client, and each fails the check all the same, so that a
      * protection is never loosened unseen. A loosening that is meant is accepted by releasing the contract
      * that makes it (`mh api release`). A permission changed to another is a stricter change, which
      * {@see self::find()} reports, and an operation removed or renamed is reported there too.
@@ -129,6 +131,12 @@ final readonly class BreakingChanges
             }
             if ($is['x-countsMarkedAnswers'] !== $was['x-countsMarkedAnswers']) {
                 $changes[] = $this->change(BreakingType::Looser, $label, 'x-countsMarkedAnswers', $was['x-countsMarkedAnswers'], $is['x-countsMarkedAnswers']);
+            }
+            // A holder the operation is built in for more, or a record of a path parameter no longer asked of whom it is built in for each, answers whom it refused.
+            [$wasFor, $wasForEach] = self::builtInOf($was);
+            [$for, $forEach] = self::builtInOf($is);
+            if (! $public && ! $wasPublic && (array_diff($for, $wasFor) !== [] || array_diff_assoc($wasForEach, $forEach) !== [])) {
+                $changes[] = $this->change(BreakingType::Looser, $label, 'x-builtIn', $was['x-builtIn'], $is['x-builtIn']);
             }
             $changes = [...$changes, ...$this->filtersLoosened($label, $was, $is)];
         }
@@ -640,6 +648,12 @@ final readonly class BreakingChanges
         if (array_diff($naming, $named) !== [] && ! $public) {
             $changes[] = $this->change(BreakingType::Stricter, $label, 'x-namesPerson', $named, $naming);
         }
+        // A holder the operation is no longer built in for, or a relationship asked of a path parameter's record that was not, refuses whom it answered.
+        [$wasFor, $wasForEach] = self::builtInOf($was);
+        [$for, $forEach] = self::builtInOf($is);
+        if (! $public && (array_diff($wasFor, $for) !== [] || array_diff_assoc($forEach, $wasForEach) !== [])) {
+            $changes[] = $this->change(BreakingType::Stricter, $label, 'x-builtIn', $was['x-builtIn'], $is['x-builtIn']);
+        }
         $reauthentication = self::reauthenticationRank($is['x-reauthentication']);
         $wasReauthentication = self::reauthenticationRank($was['x-reauthentication']);
         if ($reauthentication === null || $wasReauthentication === null || $reauthentication > $wasReauthentication) {
@@ -700,6 +714,27 @@ final readonly class BreakingChanges
         }
 
         return $changes;
+    }
+
+    /**
+     * Whom an operation is built in for, as {@see CallerView} reads `x-builtIn`: the holders of `for`, and the
+     * relationship of `forEach` to each path parameter's record.
+     *
+     * @param  array<string, mixed>  $operation  The operation, as {@see CallerView} reads it.
+     * @return array{0: list<string>, 1: array<string, string>}
+     */
+    private static function builtInOf(array $operation): array
+    {
+        $builtIn = is_array($operation['x-builtIn'] ?? null) ? $operation['x-builtIn'] : [];
+        $for = array_values(array_filter(is_array($builtIn['for'] ?? null) ? $builtIn['for'] : [], 'is_string'));
+        $forEach = [];
+        foreach (is_array($builtIn['forEach'] ?? null) ? $builtIn['forEach'] : [] as $parameter => $relationship) {
+            if (is_string($relationship)) {
+                $forEach[(string) $parameter] = $relationship;
+            }
+        }
+
+        return [$for, $forEach];
     }
 
     /**

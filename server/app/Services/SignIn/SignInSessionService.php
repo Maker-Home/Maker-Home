@@ -409,6 +409,8 @@ final readonly class SignInSessionService implements SignInSessions
                 ['sign_in_session_id'],
                 ['powers_lapsed_at'],
             ));
+            // Kept as written, as touch() keeps its own, so a later question of the request reads the lapse.
+            $this->memo->put(self::STAMP_AREA, $session->id, ['last_used_at' => self::asWritten($lastUsed), 'powers_lapsed_at' => self::asWritten($now)]);
             $lapsed++;
         }
 

@@ -43,14 +43,14 @@ final readonly class ApproveInstructorEarning
      *
      * @param  Request  $request  The call, which carries nothing.
      * @param  InstructorEarning  $instructorEarningId  The line the path names.
-     * @return Answer|Refusal A refusal: `notFound` for a caller who is neither a person on record
+     * @return Answer|Refusal A refusal: `noCredential` for a caller who is neither a person on record
      *                        nor an integration key; `unavailable` for a key while the update that keeps it has not run.
      */
     public function __invoke(Request $request, InstructorEarning $instructorEarningId): Answer|Refusal
     {
         $by = $this->actors->signedIn(Caller::of($request));
         if ($by === null) {
-            return StandardRefusals::notFound();
+            return StandardRefusals::noCredential();
         }
         $pending = $this->keyColumns->refusal($by, 'approve instructor pay', ['instructor_earning_approvals.approved_by_integration_key_id']);
         if ($pending !== null) {

@@ -44,6 +44,7 @@ use Closure;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\Request;
 use Psr\Clock\ClockInterface;
 
 /**
@@ -108,8 +109,8 @@ final readonly class DocumentBook
      * @param  DocumentLocks  $locks  The lock every change to a document takes, which asks the caller again.
      * @param  HookAnnouncer  $hooks  Announces a version of an agreement published.
      * @param  AgreementDocuments  $agreements  Whether an agreement is signed, or asked, still.
-     * @param  RefusedPermissions  $refused  Counts a caller refused a document's versions.
-     * @param  AfterTransactions  $after  Counts it once the operation's transaction has ended, so the count stands.
+     * @param  RefusedPermissions  $refused  Counts a caller refused a document's versions, and a steward refused what only an admin who manages documents does.
+     * @param  AfterTransactions  $after  Counts a refusal of the versions once the operation's transaction has ended, so the count stands.
      * @param  AuditReader  $trail  Whether a document was ever for a set of people.
      * @param  AttachedDocuments  $attached  The courses and certifications that carry a document, and whose stewards write it.
      * @param  ReadableDocuments  $readable  Which documents a caller reads by their audience.
@@ -658,14 +659,17 @@ final readonly class DocumentBook
      * Why the caller may not read a document's versions, or null where they may (CNT-4, AGR-1): every version
      * of a document that must be signed is read by anyone, with no credential or any, since it is what people
      * sign; the versions of any other document are read by a caller who reads every document
-     * ({@see readsEvery()}), and by a steward who writes it ({@see mayChange()}). Anyone else is refused `permissionMissing` naming the permission to read every
-     * document, and the refusal is counted against a caller who is someone.
+     * ({@see readsEvery()}), and by a steward who writes it ({@see mayChange()}). Anyone else is given the one
+     * refusal at the records naming the permission to read every document ({@see RecordPermissions::notPermitted()}),
+     * counted here against a caller who is someone once the operation's transaction has ended, since the reads
+     * are public and the step that counts a refusal at the records counts none for a public operation.
      *
-     * @param  Caller  $caller  Who is calling.
+     * @param  Request  $request  The call, which names the caller.
      * @param  Document  $document  The document.
      */
-    public function refusalToReadVersions(Caller $caller, Document $document): ?Refusal
+    public function refusalToReadVersions(Request $request, Document $document): ?Refusal
     {
+        $caller = Caller::of($request);
         if ($document->mustBeSigned() || $this->readsEvery($caller) || $this->mayChange($caller, $document)) {
             return null;
         }
@@ -675,7 +679,7 @@ final readonly class DocumentBook
             });
         }
 
-        return StandardRefusals::permissionMissing(Permission::MessagesDocumentView);
+        return RecordPermissions::notPermitted($request, Permission::MessagesDocumentView);
     }
 
     /**

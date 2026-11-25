@@ -45,7 +45,8 @@ final readonly class PointCheckInTablet
      *
      * @param  PointCheckInTabletRequest  $request  The tablet.
      * @param  Event  $eventId  The class the path names.
-     * @return CheckInTablet|Refusal A refusal: `permissionMissing` for a tablet the caller may not reach, and
+     * @return CheckInTablet|Refusal A refusal: `noCredential` for a caller who is neither a person signed in nor a key on record;
+     *                               `permissionMissing` for a tablet the caller may not reach, and
      *                               for an id of none to a caller who may not reach every piece; `notFound`
      *                               for an id of none to one who may, and for a tablet retired by now; `eventCanceled`;
      *                               `eventEnded` once the class's window has closed; `takenByAnother` for a
@@ -58,7 +59,10 @@ final readonly class PointCheckInTablet
             return $tablet;
         }
         $by = $this->actors->of(Caller::of($request));
-        if ($by === null || ! $tablet instanceof HardwareAtEvent) {
+        if ($by === null) {
+            return StandardRefusals::noCredential();
+        }
+        if (! $tablet instanceof HardwareAtEvent) {
             return StandardRefusals::notFound();
         }
         $pointed = $this->pointing->point($tablet->hardware, $eventId, $by);

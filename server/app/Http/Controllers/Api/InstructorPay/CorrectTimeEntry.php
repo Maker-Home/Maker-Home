@@ -45,7 +45,8 @@ final readonly class CorrectTimeEntry
      * @param  CorrectTimeEntryRequest  $request  The times and the reason.
      * @param  EventMeeting  $meetingId  The meeting the path names.
      * @param  Person  $personId  The instructor the path names.
-     * @return TimeEntry|Refusal A refusal: `notFound` for a class that is not timed, and for a person who
+     * @return TimeEntry|Refusal A refusal: `noCredential` for a caller who is neither a person signed in nor a key on record;
+     *                           `notFound` for a class that is not timed, and for a person who
      *                           does not teach the class and has no entry at the meeting; `eventCanceled`; `malformed` for a stop that is not
      *                           after its start; `unavailable` for a key while the update that keeps it
      *                           has not run.
@@ -54,7 +55,7 @@ final readonly class CorrectTimeEntry
     {
         $by = $this->actors->signedIn(Caller::of($request));
         if ($by === null) {
-            return StandardRefusals::notFound();
+            return StandardRefusals::noCredential();
         }
         $pending = $this->keyColumns->refusal($by, 'correct time entries', ['event_time_entries.corrected_by_integration_key_id']);
         if ($pending !== null) {

@@ -9,7 +9,6 @@ use App\Models\Documents\Document;
 use App\Models\Documents\DocumentVersion as DocumentVersionRecord;
 use App\Services\Documents\DocumentAnswers;
 use App\Services\Documents\DocumentBook;
-use App\Support\Api\Caller;
 use App\Support\Documents\DocumentForAudience;
 use App\Support\Refusal;
 use Illuminate\Http\Request;
@@ -43,6 +42,6 @@ final readonly class ReadDocumentVersion
     {
         $document = DocumentForAudience::documentOf($documentId);
 
-        return $this->book->refusalToReadVersions(Caller::of($request), $document) ?? $this->answers->versions($document, [$documentVersionNumber])[0];
+        return $this->book->refusalToReadVersions($request, $document) ?? $this->answers->versions($document, [$documentVersionNumber])[0];
     }
 }

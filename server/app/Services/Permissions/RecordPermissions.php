@@ -22,6 +22,7 @@ use App\Support\Api\OperationDeclarations;
 use App\Support\Api\PathRecords;
 use App\Support\Api\ResolvedPath;
 use App\Support\Api\StandardRefusals;
+use App\Support\Api\TokenChoice;
 use App\Support\Refusal;
 use Closure;
 use Illuminate\Http\Request;
@@ -161,7 +162,10 @@ final readonly class RecordPermissions
      * it, otherwise the refusal at the records naming it. All held: not found. An operation built in alone has
      * no every-record key, and its mine key, which no caller holds for every record, is named. One whose own code
      * asks each record is asked its key as well, since a caller who does not hold it for every record is refused
-     * by that code for a record that exists.
+     * by that code for a record that exists. A narrowed personal token whose choice gives nothing of the area of
+     * the operation's key, which the step for scopes let through by the admin work its route declares, is refused
+     * as the operation's own code refuses it for a record that exists, before any key is asked: a token holds for
+     * every record only what its choice gives.
      *
      * @param  OperationDeclaration  $declared  The operation's declarations.
      * @param  Caller  $caller  Who is calling.
@@ -179,6 +183,9 @@ final readonly class RecordPermissions
         }
         if ($declared->permission === null) {
             return StandardRefusals::recordRefused((string) $declared->permissionKey);
+        }
+        if (TokenChoice::areaRefusal($caller, $declared->permission) !== null) {
+            return TokenChoice::refusal($caller, $declared->permission, $declared->method !== 'GET') ?? StandardRefusals::scopeExcludes();
         }
 
         return $this->refusedAt($declared, $caller, $declared->namesPathPerson ? $declared->pathPersonClasses : []) ?? StandardRefusals::notFound();

@@ -64,7 +64,8 @@ final readonly class CreateSignatureRequest
      *
      * @param  CreateSignatureRequestRequest  $request  How it reaches the person, and an address typed for the link.
      * @param  EventCheckIn  $eventCheckInId  The check-in the path names, which waits to sign.
-     * @return SignatureRequestAnswer|Refusal|RefusalResponse A refusal: `permissionMissing` for a maker who
+     * @return SignatureRequestAnswer|Refusal|RefusalResponse A refusal: `noCredential` for a caller who is neither a person signed in nor a key on record;
+     *                                                        `permissionMissing` for a maker who
      *                                                        no longer may make one at the class, as the
      *                                                        permission step answers one; `notFound` for a
      *                                                        check-in gone; `malformed` for an address sent with
@@ -87,7 +88,7 @@ final readonly class CreateSignatureRequest
     {
         $by = $this->actors->signedIn(Caller::of($request));
         if ($by === null) {
-            return StandardRefusals::notFound();
+            return StandardRefusals::noCredential();
         }
         $pending = $this->keyColumns->refusal($by, 'make signature requests', ['signature_requests.made_by_integration_key_id']);
         if ($pending !== null) {

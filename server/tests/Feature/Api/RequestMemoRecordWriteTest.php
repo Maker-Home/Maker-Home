@@ -9,6 +9,9 @@ use App\Support\Api\RequestMemo;
 use Database\Fixtures\PersonFixture;
 use Illuminate\Support\Facades\DB;
 use Tests\ApiTestCase;
+use Tests\Support\Audit\AuditedThing;
+use Tests\Support\Audit\AuditTestTables;
+use Tests\Support\Audit\Things;
 use Tests\Support\FakeActorContext;
 
 /**
@@ -19,8 +22,9 @@ use Tests\Support\FakeActorContext;
  */
 final class RequestMemoRecordWriteTest extends ApiTestCase
 {
-    public function test_a_record_saved_and_a_transaction_rolled_back_empty_the_memo(): void
+    public function test_a_record_saved_or_deleted_and_a_transaction_rolled_back_empty_the_memo(): void
     {
+        AuditTestTables::ensure();
         $this->app->make(ActorContext::class)->actAs(FakeActorContext::person());
         $memo = $this->app->make(RequestMemo::class);
         $reads = 0;
@@ -50,6 +54,14 @@ final class RequestMemoRecordWriteTest extends ApiTestCase
             DB::rollBack();
             $memo->one('area', 1, $read);
             $this->assertSame(4, $reads, 'A transaction rolled back empties it.');
+
+            $thing = DB::transaction(static fn (): AuditedThing => Things::create(['name' => 'kept for a while']));
+            $memo->one('area', 1, $read);
+            $memo->one('area', 1, $read);
+            $this->assertSame(5, $reads);
+            DB::transaction(static fn (): ?bool => $thing->delete());
+            $memo->one('area', 1, $read);
+            $this->assertSame(6, $reads, 'A record deleted empties it.');
         } finally {
             $memo->end();
         }

@@ -179,7 +179,7 @@ final class PlanAccessLimitsTest extends MembershipsTestCase
             $plan->save();
         });
         [, $as] = $this->admin();
-        $area = $this->area('Wood shop');
+        $area = $this->area('Area '.$this->unknownId()->value);
         $path = '/api/v1/plans/'.$plan->public_id;
 
         $this->callOperationFromRead('PATCH', $path, ['peopleCovered' => 1], $as)->assertStatus(409)->assertJsonPath('error.code', 'stillDependedOn');

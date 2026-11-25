@@ -45,7 +45,8 @@ final readonly class RequestEventChange
      *
      * @param  RequestEventChangeRequest  $request  What is asked, and why.
      * @param  Event  $eventId  The class the path names.
-     * @return EventChangeRequest|Refusal|RefusalResponse A refusal: `permissionMissing` for a person taken off
+     * @return EventChangeRequest|Refusal|RefusalResponse A refusal: `noCredential` for a caller who is neither a person signed in nor a key on record;
+     *                                                    `permissionMissing` for a person taken off
      *                                                    the class meanwhile; `changeRequestPending`, carrying the request waiting;
      *                                                    `eventCanceled`; `eventEnded`; `malformed` for a move that
      *                                                    changes nothing, meetings at fault or a reason left out where
@@ -61,7 +62,7 @@ final readonly class RequestEventChange
         $signedIn = $caller->signedInPersonId();
         $by = $signedIn === null ? null : $this->people->find($signedIn->value);
         if ($by === null) {
-            return StandardRefusals::notFound();
+            return StandardRefusals::noCredential();
         }
         $made = $this->requests->request($eventId, $by, $request->ask(), fn (): bool => $this->permissions->holdsForEveryRecord($caller, Permission::EventsEventView) === true);
         if ($made instanceof Refusal && $made->code === RefusalCode::PermissionMissing && $made->permission === Permission::EventsEventChangeRequestMineCreate) {

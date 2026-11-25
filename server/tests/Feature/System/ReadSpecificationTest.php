@@ -68,6 +68,10 @@ final class ReadSpecificationTest extends SystemTestCase
         $this->assertStringContainsString('malformed', $setSetting);
         $this->assertStringContainsString('id="catalogue-refusalCodes"', $page);
         $this->assertStringContainsString('<code>/oauth/authorize</code>', $page);
+
+        $start = strpos($page, 'id="operation-readSignInSecurity"');
+        $this->assertNotFalse($start);
+        $this->assertStringContainsString('<dd>Built in for own</dd>', substr($page, $start, (int) strpos($page, '</article>', $start) - $start), 'An operation built in alone prints whom it is built in for.');
     }
 
     public function test_the_page_is_counted_as_public_reading_and_refused_over_the_limit(): void
