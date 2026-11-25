@@ -13,6 +13,7 @@ use App\Contracts\SettingsReader;
 use App\Enums\ActorOrigin;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Ledger\LedgerAdjustmentType;
 use App\Enums\Ledger\LedgerOutsideMethod;
 use App\Jobs\Ledger\SendLedgerNotice;
@@ -122,8 +123,9 @@ use Psr\Log\LoggerInterface;
  * each tax to the minor unit (PAY-69).
  *
  * A payment announces `payment.succeeded` and a refund `payment.refunded` where the row is written, and
- * each pushes the job that sends its notice, but for a payment that asks for no receipt, and for a charge's
- * payment that paid nothing of any line, whose payer is sent no receipt for it. A charge's payment that left a
+ * each pushes the job that sends its notice, but for a payment that asks for no receipt, for a charge's
+ * payment that paid nothing of any line, whose payer is sent no receipt for it, and for a payment that paid
+ * donation lines alone, whose donation's own receipt is its one message. A charge's payment that left a
  * credit awaiting a decision, and every payment recorded with the reason it awaits one, push the job of
  * `payment.unapplied` instead, its one message to the payer (PAY-24); an invoice raised here whose charge is not ordered with it
  * pushes the job of `invoice.raised`, which sends nothing if the invoice is paid by the time it runs. A row an import brings announces nothing,
@@ -608,7 +610,9 @@ final readonly class Ledger
     /**
      * Release the credit a payment left awaiting a decision, as credit its payer may spend (PAY-41): a row
      * that names the credit, why and the admin. A credit is released once; one with nothing awaiting is
-     * left as it stands.
+     * left as it stands. In the same transaction the credit released comes off what the payer already
+     * owes ({@see spendReleased()}), so a term left unpaid is paid by it at once and its case is recovered
+     * as a payment would recover it.
      *
      * @param  Payment  $payment  The payment whose credit awaits a decision.
      * @param  string  $reason  Why.
@@ -641,11 +645,48 @@ final readonly class Ledger
                 }
                 $release = $this->create(new CreditRelease, ['credit_id' => $awaiting[0]['credit']->id, 'reason' => $reason, ...$this->keyColumns->columns($by, 'credit_releases', 'released')]);
                 $this->log->info('A credit awaiting a decision was released for its payer to spend', ['paymentId' => $payment->public_id, 'releaseId' => $release->public_id]);
+                $this->spendReleased($payer, $awaiting[0]['left']);
 
                 return $release;
             });
         } catch (PayerNoLongerStands) {
             return StandardRefusals::notFound();
+        }
+    }
+
+    /**
+     * Spend credit just released on what its payer already owes, under the payer's ledger lock the release
+     * holds (PAY-41): the credit comes off their dues automatically. The invoices that still owe something
+     * are taken the one due first first, each by {@see spendCredit()}, until the amount released is spent or
+     * nothing is left owing. A line a charge on its way pays is left to that charge, and an invoice its
+     * import's source still bills is left as it stands. An invoice the spend leaves paid in full sends its
+     * receipt, paid with credit ({@see tellPaidWithCredit()}).
+     *
+     * @param  Person  $payer  The payer, whose ledger lock the caller holds.
+     * @param  int  $amount  What was released, in minor units: the most spent.
+     */
+    private function spendReleased(Person $payer, int $amount): void
+    {
+        $left = $amount;
+        foreach ($this->reader->owingInvoicesOf($payer) as $invoice) {
+            if ($left <= 0) {
+                return;
+            }
+            if ($this->reader->billedAtSource($invoice)) {
+                continue;
+            }
+            $lines = array_values(array_filter($this->charging($invoice), fn (InvoiceLine $line): bool => ! $this->charges->paysAnyOf([$line])));
+            if ($lines === []) {
+                continue;
+            }
+            $spent = $this->spendCredit($invoice, $left, null, array_map(static fn (InvoiceLine $line): int => $line->id, $lines));
+            if ($spent instanceof Refusal || $spent === 0) {
+                continue;
+            }
+            $left -= $spent;
+            if ($this->reader->view($invoice)->owed() === 0) {
+                $this->tellPaidWithCredit($invoice);
+            }
         }
     }
 
@@ -1618,7 +1659,9 @@ final readonly class Ledger
     }
 
     /**
-     * Announce a payment and, where its payer is sent a receipt, push the job that tells them.
+     * Announce a payment and, where its payer is sent a receipt, push the job that tells them. A payment
+     * that paid donation lines and nothing else sends no receipt of its own: the donation's receipt is its
+     * one message ({@see InvoiceLineType::Donation}).
      *
      * @param  Payment  $payment  The payment.
      * @param  bool  $receipt  Whether its payer is sent the receipt.
@@ -1627,9 +1670,22 @@ final readonly class Ledger
     {
         $payer = Person::query()->whereKey($payment->payer_person_id)->first();
         $this->hooks->announce(HookName::PaymentSucceeded, ['paymentId' => $payment->public_id, 'personId' => $payer?->public_id]);
-        if ($receipt) {
+        if ($receipt && ! $this->paidDonationsAlone($payment)) {
             $this->jobs->dispatch(new SendLedgerNotice(LedgerNotices::PAYMENT_RECEIVED, $payment->public_id));
         }
+    }
+
+    /**
+     * Whether every line a payment paid is a donation's, and it paid at least one.
+     *
+     * @param  Payment  $payment  The payment.
+     */
+    private function paidDonationsAlone(Payment $payment): bool
+    {
+        $types = $this->connections->connection()->table('payment_allocations')->join('invoice_lines', 'invoice_lines.id', '=', 'payment_allocations.invoice_line_id')
+            ->where('payment_allocations.payment_id', $payment->id)->distinct()->pluck('invoice_lines.type')->all();
+
+        return $types === [InvoiceLineType::Donation->value];
     }
 
     /**

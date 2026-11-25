@@ -68,9 +68,8 @@ final class LedgerCreditSpendTest extends LedgerTestCase
 
         $this->assertInstanceOf(CreditRelease::class, $this->ledger()->releaseCredit($payment, 'The payer may spend it.', ActedBy::person($this->people->person())));
 
-        $this->assertSame([700, 700], [$reader->spendableTotal($payer), $reader->creditApplied($payer, 2500)]);
-        $this->assertSame(700, $this->ledger()->spendCredit($invoice), 'Released, it is spent as any credit is.');
-        $this->assertSame(1800, $reader->view($invoice)->owed());
+        $this->assertSame([0, 1800], [$reader->spendableTotal($payer), $reader->view($invoice)->owed()], 'Released, it is spent at once on what the payer owes.');
+        $this->assertSame(0, $this->ledger()->spendCredit($invoice));
     }
 
     public function test_what_comes_off_a_charge_is_the_least_of_the_credit_and_the_charge_read_in_its_transaction(): void

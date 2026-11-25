@@ -9,6 +9,7 @@ use App\Models\Items\ItemPrice;
 use App\Models\People\Person;
 use App\Support\ActedBy;
 use App\Support\Memberships\Money;
+use App\Support\Refusal;
 
 /**
  * A take of an item to make (docs/design.md SVC-2, SVC-3, PAY-18): who will hold it or give it, at which
@@ -37,6 +38,11 @@ final readonly class ItemTake
      *                                 take, 0 where nothing would be charged, which it charges or is refused
      *                                 (`takeItem`); null for an assignment, which no read prices for its
      *                                 caller first, and is not held.
+     * @param  ?\Closure(Person): ?Refusal  $notToCharge  Why who acts may not order a charge on the saved
+     *                                                    method of a payer, or null where they may: asked again of
+     *                                                    the payer read under the item's lock where the take would
+     *                                                    charge, so a payer changed since the caller's check is the
+     *                                                    one checked; null where who may charge names no payer.
      *
      * @throws \InvalidArgumentException When a take that is not assigned is given without charge, or a reason
      *                                   is given or missing against whether it is without charge, or a key
@@ -53,6 +59,7 @@ final readonly class ItemTake
         public ?int $shownPayerKey = null,
         public ?IntegrationKey $byKey = null,
         public ?Money $expectedTotal = null,
+        public ?\Closure $notToCharge = null,
     ) {
         if ($withoutCharge && ! $assigned) {
             throw new \InvalidArgumentException('Only an admin\'s assignment gives a service without charge.');

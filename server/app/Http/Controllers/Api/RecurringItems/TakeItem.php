@@ -9,6 +9,7 @@ use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\VisibilityClass;
+use App\Enums\Ledger\InvoiceLineType;
 use App\Http\Requests\RecurringItems\TakeItemRequest;
 use App\Http\Resources\RecurringItems\ItemTaken;
 use App\Models\People\Person;
@@ -44,8 +45,9 @@ use App\Support\Refusal;
  * (PAY-19): a recurring item's term, a fee for a price paid once, a donation for a donation's. Two people
  * taking the last unit at once: one holds it and the other
  * is answered that none is free. The units the item's waitlist asks are free to nobody else; a person
- * offered a unit takes it here, which ends their entry whether or not the charge then succeeds, and one
- * whose offer ran out is answered so, and keeps their place (SVC-10). While the charge an earlier take or
+ * offered a unit takes it here, which ends their entry once the unit is taken: at once where nothing is
+ * charged, and otherwise once the charge has paid it, so a card declined keeps their place and their offer
+ * until it runs out; one whose offer ran out is answered so, and keeps their place (SVC-10). While the charge an earlier take or
  * assignment of the same item for the same person ordered is not settled, a take that would charge is
  * refused as `paymentUnderWay`, and nothing is charged (PAY-16). An item only admins give is not taken this way. It is refused without an
  * `Idempotency-Key` (API-4). A take sends the total its preview gave, `expectedTotal`, and where what it
@@ -107,25 +109,41 @@ final readonly class TakeItem
         // charges only where it then charges that amount: a take this read prices at nothing is never
         // charged without these checks.
         $charges = $price->charges() || $request->expectedTotal()->amount > 0;
-        // A personal token its person narrowed pays only where it was given money's changing (API-18).
-        $unpaid = $charges ? TokenChoice::refusal($caller, Permission::MoneyInvoicePay, true) : null;
-        if ($unpaid !== null) {
-            return $unpaid;
-        }
-        if ($charges && $price->payer->id !== $by->id) {
-            $everyRecord = $this->permissions->holdsForEveryRecord($caller, Permission::MoneyInvoicePay);
-            if ($everyRecord !== true) {
-                return $everyRecord;
-            }
-            // The matter of the line the take makes: a price paid once is a fee's, a donation a donation's.
-            $matters = $this->matters->allows($caller, [$price->line->item->type]);
-            if ($matters !== true) {
-                return $matters;
-            }
+        $lineType = $price->line->item->type;
+        $notToCharge = fn (Person $payer): ?Refusal => $this->notToCharge($caller, $by, $payer, $lineType);
+        $refusal = $charges ? $notToCharge($price->payer) : null;
+        if ($refusal !== null) {
+            return $refusal;
         }
         $shownPayerKey = in_array(VisibilityClass::Name, $this->permissions->visibleClasses($caller, $price->payer->publicId()), true) ? $price->payer->id : null;
-        $taken = $this->holdings->take(new ItemTake($personId, $found[0], $by, amount: $request->amount(), shownPayerKey: $shownPayerKey, expectedTotal: $request->expectedTotal()));
+        // The same check is asked again under the take's lock, of the payer read there.
+        $taken = $this->holdings->take(new ItemTake($personId, $found[0], $by, amount: $request->amount(), shownPayerKey: $shownPayerKey, expectedTotal: $request->expectedTotal(), notToCharge: $notToCharge));
 
         return $taken instanceof Refusal ? $taken : $this->answers->taken($taken, $caller);
+    }
+
+    /**
+     * Why the caller may not order a take's charge on a payer's saved method, or null where they may (PAY-19,
+     * API-18): a personal token its person narrowed pays only where it was given money's changing, and
+     * anyone but the payer needs the permission to charge every record and that of the line's matter.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  Person  $by  The caller's person.
+     * @param  Person  $payer  Who would be charged.
+     * @param  InvoiceLineType  $lineType  The type of the line the take makes: a price paid once is a fee's, a donation a donation's.
+     */
+    private function notToCharge(Caller $caller, Person $by, Person $payer, InvoiceLineType $lineType): ?Refusal
+    {
+        $unpaid = TokenChoice::refusal($caller, Permission::MoneyInvoicePay, true);
+        if ($unpaid !== null || $payer->id === $by->id) {
+            return $unpaid;
+        }
+        $everyRecord = $this->permissions->holdsForEveryRecord($caller, Permission::MoneyInvoicePay);
+        if ($everyRecord !== true) {
+            return $everyRecord;
+        }
+        $matters = $this->matters->allows($caller, [$lineType]);
+
+        return $matters === true ? null : $matters;
     }
 }

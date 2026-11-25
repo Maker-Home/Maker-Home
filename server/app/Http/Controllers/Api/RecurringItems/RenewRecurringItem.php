@@ -17,6 +17,7 @@ use App\Services\Items\RecurringItems;
 use App\Services\Items\RenewalCharges;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
+use App\Support\Items\RecurringItemView;
 use App\Support\Refusal;
 
 /**
@@ -89,7 +90,8 @@ final readonly class RenewRecurringItem
         }
         $view = $this->reader->view($recurringItemId);
         $shownPayerKey = in_array(VisibilityClass::Name, $this->permissions->visibleClasses($caller, $view->payer->publicId()), true) ? $view->payer->id : null;
-        $renewed = $this->holdings->renew($recurringItemId, $actor, $shownPayerKey, $this->charges->refusal($caller, $view), $request->expectedTotal());
+        // Who may charge is asked under the renewal's locks, of the payer read there.
+        $renewed = $this->holdings->renew($recurringItemId, $actor, $shownPayerKey, fn (RecurringItemView $locked): ?Refusal => $this->charges->refusal($caller, $locked), $request->expectedTotal());
 
         return $renewed instanceof Refusal ? $renewed : $this->answers->taken($renewed, $caller);
     }

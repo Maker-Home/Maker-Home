@@ -9,6 +9,7 @@ use App\Models\Items\ItemUnit;
 use App\Models\Items\RecurringItem;
 use App\Models\Ledger\InvoiceLine;
 use App\Models\Payments\Charge;
+use App\Models\People\Person;
 use App\Services\Items\RecurringItemReader;
 use App\Support\Items\ItemTakePrice;
 use Illuminate\Support\Facades\DB;
@@ -22,13 +23,18 @@ use Tests\Support\Items\ConcurrentRenewal;
  * never two; a renewal and a take of another item for the same payer both finish; of two renewals of
  * one holding at once, one orders a charge and the other is refused while it is
  * under way; and a renewal and a take each shown free, under the last room on a row of the included
- * units, are each covered or refused `priceChanged`, so nothing is charged that was not shown.
+ * units, are each covered or refused `priceChanged`, so nothing is charged that was not shown. A renewal
+ * whose payer changes while it waits for its lock asks who may charge of the payer it then reads, so the
+ * former payer's call charges the new payer nothing.
  *
  * A race, so out of the default run: `mh test phpunit integration --group races`.
  */
 #[Group('races')]
 final class RenewalRacesTest extends IncludedUnitsTestCase
 {
+    /** How long the test waits for the renewal to wait on the change of payer, in seconds. */
+    private const float MOST_WAIT_SECONDS = 20.0;
+
     public function test_a_renewal_and_the_schedule_s_run_at_once_raise_one_line_for_the_holding(): void
     {
         $holding = $this->inGrace();
@@ -102,6 +108,38 @@ final class RenewalRacesTest extends IncludedUnitsTestCase
         }
     }
 
+    public function test_a_renewal_whose_payer_changes_before_its_lock_checks_the_new_payer_and_charges_nobody(): void
+    {
+        $holding = $this->inGrace();
+        $former = $this->stored(Person::class)->whereKey($holding->payer_person_id)->sole();
+        $new = $this->member();
+        $shown = $this->shown($holding);
+        $change = $this->connection();
+        $change->beginTransaction();
+        $change->prepare('UPDATE recurring_items SET payer_person_id = ? WHERE id = ?')->execute([$new->id, $holding->id]);
+        $gate = 'test.gate:payerChange-'.bin2hex(random_bytes(4));
+        $gatekeeper = $this->connection();
+        $gatekeeper->prepare('SELECT pg_advisory_lock(hashtextextended(?, 0))')->execute([$gate]);
+
+        $process = proc_open([PHP_BINARY, '-r', ConcurrentRenewal::command(ConcurrentRenewal::RENEW_AS_PAYER, $holding->public_id, self::CURRENCY, $this->folders->root, $gate, shown: $shown)], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, dirname(__DIR__, 3));
+        $this->assertIsResource($process);
+        $this->assertSame("ready\n", fgets($pipes[1]), 'The renewal did not get ready.');
+        $gatekeeper->prepare('SELECT pg_advisory_unlock(hashtextextended(?, 0))')->execute([$gate]);
+        $waited = $this->waitsOnALock($change);
+        $change->commit();
+        $answer = (string) stream_get_contents($pipes[1]);
+        $errors = (string) stream_get_contents($pipes[2]);
+        fclose($pipes[1]);
+        fclose($pipes[2]);
+        $this->assertSame(0, proc_close($process), "The renewal failed: {$answer} {$errors}");
+        $this->forget($holding);
+
+        $this->assertTrue($waited, 'The renewal waited for the change of payer.');
+        $this->assertSame('', $errors);
+        $this->assertSame('permissionMissing', $answer, 'The former payer may not charge the new payer\'s method.');
+        $this->assertSame(0, $this->stored(Charge::class)->whereIn('person_id', [$former->id, $new->id])->count(), 'Nobody is charged.');
+    }
+
     /**
      * A paid holding billed here whose last paid day was yesterday, in its item's grace, due today, with no
      * line open, its holder in good standing with a saved method.
@@ -135,6 +173,42 @@ final class RenewalRacesTest extends IncludedUnitsTestCase
     private function forget(RecurringItem $holding): void
     {
         DB::table('jobs')->where('payload', 'like', '%'.$holding->public_id.'%')->delete();
+    }
+
+    /**
+     * A connection of its own to the run's database, outside the framework's.
+     */
+    private function connection(): \PDO
+    {
+        return new \PDO(
+            'pgsql:host='.getenv('MH_DB_HOSTNAME').';port='.getenv('MH_DB_PORT').';dbname='.DB::connection()->getDatabaseName(),
+            (string) getenv('MH_DB_USERNAME'),
+            (string) getenv('MH_DB_PASSWORD'),
+            [\PDO::ATTR_ERRMODE => \PDO::ERRMODE_EXCEPTION],
+        );
+    }
+
+    /**
+     * Whether another session of the run's database comes to wait on a lock while the change holds its
+     * row, asked again until it does or the time runs out.
+     *
+     * @param  \PDO  $change  The change's connection, which is not counted.
+     */
+    private function waitsOnALock(\PDO $change): bool
+    {
+        $pid = $change->prepare('SELECT pg_backend_pid()');
+        $pid->execute();
+        $own = (int) $pid->fetchColumn();
+        $asked = $this->connection()->prepare('SELECT count(*) FROM pg_locks l JOIN pg_stat_activity a ON a.pid = l.pid WHERE NOT l.granted AND a.datname = current_database() AND l.pid <> ?');
+        $until = hrtime(true) + (int) (self::MOST_WAIT_SECONDS * 1e9);
+        while (hrtime(true) < $until) {
+            $asked->execute([$own]);
+            if ((int) $asked->fetchColumn() > 0) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

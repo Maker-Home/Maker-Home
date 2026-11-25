@@ -16,8 +16,9 @@ use Tests\Support\Items\ConcurrentItemWaitlistAct;
  * The waitlist of an extra item under things sent together (docs/design.md SVC-10): each act runs in a
  * process of its own, released together from a gate, so they truly meet. Of the person offered the last
  * unit and another taking it at once, the person offered holds it and the other is refused before any
- * charge of theirs is ordered; and an offer taken as it runs out is either taken, its entry accepted, or
- * counted as missed and refused, never both, as the item's lock lets one act at a time.
+ * charge of theirs is ordered; and an offer taken as it runs out is either taken, its entry standing and
+ * its offer kept while the charge is on its way, or counted as missed and refused, never both, as the
+ * item's lock lets one act at a time.
  *
  * A race, so out of the default run: `mh test phpunit integration --group races`.
  */
@@ -43,7 +44,7 @@ final class ItemWaitlistRacesTest extends ItemWaitlistsTestCase
         $this->assertSame(['noUnitFree', 'taken'], $answers);
         $holding = $this->stored(RecurringItem::class)->where('item_unit_id', $unit->id)->sole();
         $this->assertSame($offered->id, $holding->holder_person_id);
-        $this->assertSame('accepted', $this->fresh($entry)->ended_as?->value);
+        $this->assertNull($this->fresh($entry)->ended_at, 'The entry stands until the take\'s charge has paid it.');
         $this->assertSame(0, $this->stored(Charge::class)->where('person_id', $other->id)->count());
         DB::table('jobs')->where('payload', 'like', '%'.$holding->public_id.'%')->delete();
     }
@@ -67,7 +68,8 @@ final class ItemWaitlistRacesTest extends ItemWaitlistsTestCase
         $stored = $this->fresh($entry);
         $holdings = $this->stored(RecurringItem::class)->where('holder_person_id', $member->id)->count();
         if ($take === 'taken') {
-            $this->assertSame(['accepted', 0, 1], [$stored->ended_as?->value, $stored->offers_missed, $holdings]);
+            // Its charge is on its way, so the offer is neither passed nor missed while the charge decides it.
+            $this->assertSame([null, 0, 1], [$stored->ended_at, $stored->offers_missed, $holdings]);
         } else {
             $this->assertSame(['offerRanOut', null, 1, 0], [$take, $stored->ended_at, $stored->offers_missed, $holdings]);
         }

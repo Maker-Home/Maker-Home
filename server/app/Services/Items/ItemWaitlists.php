@@ -12,9 +12,14 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Items\ItemTakenBy;
 use App\Enums\Items\ItemWaitlistEntryEnd;
 use App\Enums\Memberships\Standing;
+use App\Enums\Payments\PaymentsChargeOrigin;
+use App\Enums\Payments\PaymentsChargeState;
 use App\Jobs\Items\SendItemWaitlistNotice;
+use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\Items\Item;
 use App\Models\Items\ItemWaitlistEntry;
+use App\Models\Items\RecurringItem;
+use App\Models\Payments\Charge;
 use App\Models\People\Person;
 use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\Memberships\MembershipDays;
@@ -24,6 +29,8 @@ use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Bus\Dispatcher;
 use Illuminate\Database\ConnectionResolverInterface;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Psr\Log\LoggerInterface;
 
@@ -33,7 +40,13 @@ use Psr\Log\LoggerInterface;
  * ({@see ItemWaitlistReader}); a unit that frees is offered to the first entry with no offer whose person
  * is in good standing, for that entry alone, for the time a setting gives. An offer that runs out is
  * cleared, counted as missed and told, and the unit is offered on; the entry keeps its place. Taking the
- * item ends the entry, whether or not its charge then succeeds.
+ * item ends the entry once the unit is truly taken: at once for a take that charges nothing or that the
+ * payer's credit pays, and for one that orders a charge, once that charge has succeeded and paid the take's
+ * days. A charge declined or dropped leaves the entry as it stood, its offer standing until it runs out, so
+ * its person may pay another way inside it; while the charge is on its way the offer is not passed, even
+ * once its time has run. An entry whose take has been paid is ended by the next act
+ * under the item's lock: a take of the item by its person, or the pass that offers the item's units, which
+ * runs every minute ({@see endTaken()}).
  *
  * Every act here runs under the item's lock, the first lock every path that takes or frees a unit
  * takes, so an offer and a take never pass each other.
@@ -143,7 +156,7 @@ final readonly class ItemWaitlists
     /**
      * What a take of an item by a person meets on its waitlist, inside the take's transaction and under
      * the item's lock, which the take holds: the person's entry not ended there, its row locked, and how
-     * many units are free to them.
+     * many units are free to them. An entry whose earlier take has been paid is ended first, as taken.
      *
      * @param  Item  $item  The item, its row locked.
      * @param  Person  $holder  Who would hold it.
@@ -151,6 +164,7 @@ final readonly class ItemWaitlists
      */
     public function forTake(Item $item, Person $holder): array
     {
+        $this->endTaken($item, $holder);
         $entry = $this->reader->standingOf($item, $holder, true);
 
         return [$entry, $this->reader->freeFor($item, $entry)];
@@ -184,8 +198,9 @@ final readonly class ItemWaitlists
     }
 
     /**
-     * End, as accepted, the entry of a person who took the item: inside the take's transaction, under the
-     * item's lock. It ends whether or not the take's charge then succeeds.
+     * End, as accepted, the entry of a person who took the item, where the unit is taken at once: inside
+     * the take's transaction, under the item's lock, for a take that orders no charge. A take that orders
+     * one leaves the entry standing until that charge has paid it ({@see endTaken()}).
      *
      * @param  ItemWaitlistEntry  $entry  The entry, its row locked.
      * @param  ActedBy  $by  Who took the item: a person, an integration key that assigned it, or nobody on record.
@@ -218,7 +233,8 @@ final readonly class ItemWaitlists
     }
 
     /**
-     * Offer the units free at an item to its waitlist, under its lock (SVC-10). First each offer whose time
+     * Offer the units free at an item to its waitlist, under its lock (SVC-10). First each entry whose take
+     * has been paid is ended, as taken ({@see endTaken()}). Then each offer whose time
      * has passed is cleared, counted as missed and told; its entry keeps its place, and is not offered again
      * in this pass. Then the units neither retired nor held, less the live offers, are offered one each to
      * the entries with no offer, in order of joining, passing over a person not in good standing, each until
@@ -230,11 +246,13 @@ final readonly class ItemWaitlists
      */
     public function offer(Item $item): int
     {
+        $this->endTaken($item, null);
         $now = $this->days->now();
         $waiting = ItemWaitlistEntry::query()->where('item_id', $item->id)->whereNull('ended_at')->orderBy('id')->lockForUpdate()->get();
         $passed = [];
         foreach ($waiting as $entry) {
-            if ($entry->offer_expires_at !== null && $entry->offer_expires_at <= $now) {
+            // An offer whose take's charge is still on its way is not passed: the charge decides it.
+            if ($entry->offer_expires_at !== null && $entry->offer_expires_at <= $now && ! $this->takeUnderWay($item, $entry)) {
                 $this->clearOffer($entry);
                 $passed[$entry->id] = true;
             }
@@ -301,6 +319,77 @@ final readonly class ItemWaitlists
         }
 
         return $run;
+    }
+
+    /**
+     * End, as accepted, each entry not ended at an item whose person's take of it has been paid since they
+     * joined: a holding of the item they hold, made after the entry, not undone, whose take's charge
+     * succeeded and whose days are recorded. Under the item's lock, as every act here. It is ended by who
+     * ordered that charge, the admin or the integration key, or the payer where nobody ordered it for them,
+     * and names the holding.
+     *
+     * @param  Item  $item  The item, its row locked.
+     * @param  ?Person  $person  Whose entry alone; null for every entry at the item.
+     */
+    private function endTaken(Item $item, ?Person $person): void
+    {
+        $entries = ItemWaitlistEntry::query()->where('item_id', $item->id)->whereNull('ended_at')
+            ->when($person !== null, static fn (Builder $query): Builder => $query->where('person_id', $person?->id))
+            ->orderBy('id')->lockForUpdate()->get();
+        foreach ($entries as $entry) {
+            $taken = RecurringItem::query()->where('item_id', $item->id)->where('holder_person_id', $entry->person_id)->whereNull('undone_at')
+                ->where('created_at', '>=', $entry->created_at)
+                ->whereExists(static fn (QueryBuilder $paid): QueryBuilder => $paid->selectRaw('1')->from('recurring_item_periods')->whereColumn('recurring_item_periods.recurring_item_id', 'recurring_items.id'))
+                ->orderBy('id')->get();
+            foreach ($taken as $holding) {
+                $charge = Charge::query()->where('origin', PaymentsChargeOrigin::ItemTaken->value)->where('origin_key', RecurringItems::ORIGIN_KEY_PREFIX.$holding->public_id)
+                    ->where('state', PaymentsChargeState::Succeeded->value)->first();
+                if ($charge !== null) {
+                    $this->end($entry, ItemWaitlistEntryEnd::Accepted, $this->orderedBy($charge), $holding->id);
+
+                    break;
+                }
+            }
+        }
+    }
+
+    /**
+     * Whether an entry's person has a take of the item whose charge is not settled yet: a holding of the
+     * item they hold, made after the entry, not undone, whose take's charge is still ordered, being sent or
+     * waiting on the payment company. Its offer is then neither passed nor missed while the charge decides
+     * it: paid, the entry ends as taken; declined or dropped, the take is undone and the offer, run out,
+     * is passed at the next pass.
+     *
+     * @param  Item  $item  The item, its row locked.
+     * @param  ItemWaitlistEntry  $entry  The entry, its row locked.
+     */
+    private function takeUnderWay(Item $item, ItemWaitlistEntry $entry): bool
+    {
+        $keys = RecurringItem::query()->where('item_id', $item->id)->where('holder_person_id', $entry->person_id)->whereNull('undone_at')
+            ->where('created_at', '>=', $entry->created_at)->pluck('public_id')->all();
+        if ($keys === []) {
+            return false;
+        }
+
+        return Charge::query()->where('origin', PaymentsChargeOrigin::ItemTaken->value)
+            ->whereIn('origin_key', array_map(static fn (mixed $id): string => RecurringItems::ORIGIN_KEY_PREFIX.(string) $id, $keys))
+            ->whereNotIn('state', [PaymentsChargeState::Succeeded->value, PaymentsChargeState::Failed->value, PaymentsChargeState::Dropped->value])->exists();
+    }
+
+    /**
+     * Who ordered a take's charge: the admin or the integration key who ordered it for the payer, or the
+     * payer, who ordered their own.
+     *
+     * @param  Charge  $charge  The charge.
+     */
+    private function orderedBy(Charge $charge): ActedBy
+    {
+        $key = $charge->ordered_by_integration_key_id === null ? null : IntegrationKey::query()->whereKey($charge->ordered_by_integration_key_id)->first();
+        if ($key !== null) {
+            return ActedBy::key($key);
+        }
+
+        return ActedBy::personOrSystem(Person::query()->whereKey($charge->ordered_by_person_id ?? $charge->person_id)->first());
     }
 
     /**

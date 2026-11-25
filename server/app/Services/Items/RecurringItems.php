@@ -27,6 +27,7 @@ use App\Jobs\Items\SendRecurringItemNotice;
 use App\Models\Items\Item;
 use App\Models\Items\ItemPrice;
 use App\Models\Items\ItemUnit;
+use App\Models\Items\ItemWaitlistEntry;
 use App\Models\Items\RecurringItem;
 use App\Models\Items\RecurringItemPeriod;
 use App\Models\Items\UnitRelease;
@@ -90,7 +91,9 @@ use Psr\Log\LoggerInterface;
  * transaction that orders its charge, so of two people taking the last unit one holds it and the other is
  * refused before any charge is ordered (decision 11). The units the item's waitlist asks are free to
  * nobody else, and a person holding a live offer takes the unit held for them; a take by a person on the
- * waitlist ends their entry, whether or not its charge then succeeds (SVC-10). A unit found empty is
+ * waitlist ends their entry once the unit is truly taken: at once where it charges nothing or their credit
+ * pays it, and otherwise once its charge has paid it, so a charge declined or dropped leaves the entry and
+ * its offer standing until the offer runs out (SVC-10). A unit found empty is
  * offered to the waitlist under the same lock. The payer's lock comes after, taken by the ledger
  * and the charger, so the order of locks is the one every path keeps. A take charges the days up to the
  * day before the next billing day of the holder's account, prorated (PAY-33), so the holding then falls
@@ -264,11 +267,17 @@ final readonly class RecurringItems
      * @param  ActedBy  $by  Who renews it: its holder or the person who pays for it.
      * @param  ?int  $shownPayerKey  The row key of the person who pays for it, where who acts was found to
      *                               see their name, so a refusal may name them; null otherwise.
-     * @param  ?Refusal  $notToCharge  Why who acts may not order a charge on the payer's saved method, which
-     *                                 refuses the renewal only where it would charge; null where they may.
+     * @param  \Closure(RecurringItemView): ?Refusal  $notToCharge  Why who acts may not order a charge on
+     *                                                              the saved method of the holding's payer, or
+     *                                                              null where they may: asked of the holding as
+     *                                                              read under its locks, so a payer changed since
+     *                                                              the caller's read is the one checked, and only
+     *                                                              where it would charge, after the amount shown
+     *                                                              is held.
      * @param  Money  $shown  The amount who acts was shown for it, `yours.renewal.total` of its read, 0 where
      *                        nothing would be charged: held to what it would charge under its locks, after
-     *                        every other refusal, before anything is written ({@see ShownTotal}).
+     *                        every other refusal but who may charge, before anything is written
+     *                        ({@see ShownTotal}).
      * @return ItemTaken|Refusal A refusal: `recurringItemNotRenewable` for a donation; `recurringItemEnded` for one undone, asked to end, or whose unit
      *                           was found empty; `recurringItemStillRuns` for one active or with a line
      *                           still open; `paymentUnderWay` while an earlier charge for the item and the
@@ -279,7 +288,7 @@ final readonly class RecurringItems
      *                           quote, the ledger or the charger refuses (`noSavedMethod` among them).
      *                           Nothing is written where it refuses.
      */
-    public function renew(RecurringItem $holding, ActedBy $by, ?int $shownPayerKey, ?Refusal $notToCharge, Money $shown): ItemTaken|Refusal
+    public function renew(RecurringItem $holding, ActedBy $by, ?int $shownPayerKey, \Closure $notToCharge, Money $shown): ItemTaken|Refusal
     {
         try {
             return $this->connections->connection()->transaction(fn (): ItemTaken => $this->renewing($holding, $by, $shownPayerKey, $notToCharge, $shown));
@@ -634,22 +643,28 @@ final readonly class RecurringItems
             'assignment_reason' => $take->reason,
         ]);
         $holding->save();
-        if ($entry !== null) {
-            $this->waitlists->accepted($entry, $take->actor(), $holding->id);
-        }
+        // The waitlist's entry ends here only where the unit is taken at once; a take that orders a charge
+        // leaves it, its offer standing, until the charge has paid it, so a declined card keeps the place.
         if ($cover !== null) {
             $this->addPeriod($holding, $days, null, $cover);
+            $this->accepted($entry, $take, $holding);
 
             return new ItemTaken($holding, null);
         }
         if ($take->withoutCharge || ! $price->charges()) {
             $this->addPeriod($holding, $days, null);
+            $this->accepted($entry, $take, $holding);
 
             return new ItemTaken($holding, null);
         }
+        $this->mayCharge($take, $payer);
         $words = ItemLineWords::of($item, $term->term, $unit?->number);
+        $charge = $this->charged($take->actor(), $take->holder, $item, $payer, self::naming($price->line, $holding->public_id, $words), $words, self::ORIGIN_KEY_PREFIX.$holding->public_id, $days->startsOn, $this->waitWords($take, $take->by, $payer), $price->creditApplied);
+        if ($charge === null) {
+            $this->accepted($entry, $take, $holding);
+        }
 
-        return new ItemTaken($holding, $this->charged($take->actor(), $take->holder, $item, $payer, self::naming($price->line, $holding->public_id, $words), $words, self::ORIGIN_KEY_PREFIX.$holding->public_id, $days->startsOn, $this->waitWords($take, $take->by, $payer), $price->creditApplied));
+        return new ItemTaken($holding, $charge);
     }
 
     /**
@@ -658,12 +673,14 @@ final readonly class RecurringItems
      * @param  RecurringItem  $holding  The holding.
      * @param  ActedBy  $by  Who renews it.
      * @param  ?int  $shownPayerKey  The payer's row key where who acts may see their name; null otherwise.
-     * @param  ?Refusal  $notToCharge  Why who acts may not order the charge; null where they may.
+     * @param  \Closure(RecurringItemView): ?Refusal  $notToCharge  Why who acts may not order the charge of
+     *                                                              the holding as read under the locks; null where
+     *                                                              they may.
      * @param  Money  $shown  The amount who acts was shown for it.
      *
      * @throws TakeRefused Where anything refuses, so every write of the renewal is undone.
      */
-    private function renewing(RecurringItem $holding, ActedBy $by, ?int $shownPayerKey, ?Refusal $notToCharge, Money $shown): ItemTaken
+    private function renewing(RecurringItem $holding, ActedBy $by, ?int $shownPayerKey, \Closure $notToCharge, Money $shown): ItemTaken
     {
         $item = Item::query()->whereKey($holding->item_id)->lockForUpdate()->firstOrFail();
         $stored = RecurringItem::query()->whereKey($holding->id)->lockForUpdate()->firstOrFail();
@@ -701,15 +718,18 @@ final readonly class RecurringItems
             throw new TakeRefused($line);
         }
         $charges = $cover === null && $line->total()->amount > 0;
-        if ($charges && $notToCharge !== null) {
-            throw new TakeRefused($notToCharge);
-        }
         // The payer's credit comes off what it charges, read under their lock, as the read's own path works it.
         $credit = $this->ledger->creditToApply($view->payer, $charges ? $line->total()->amount : 0);
         if ($credit instanceof Refusal) {
             throw new TakeRefused($credit);
         }
+        // The amount shown first, so a renewal shown free that would now charge is told its price.
         $refusal = ShownTotal::refusal($shown, $charges ? $line->total()->amount - $credit : 0, $line->total()->currency);
+        if ($refusal !== null) {
+            throw new TakeRefused($refusal);
+        }
+        // Who may charge is asked of the payer read under the locks, never of one read before them.
+        $refusal = $charges ? $notToCharge($view) : null;
         if ($refusal !== null) {
             throw new TakeRefused($refusal);
         }
@@ -835,6 +855,7 @@ final readonly class RecurringItems
         if (! $price->charges()) {
             return new ItemTaken(null, null);
         }
+        $this->mayCharge($take, $payer);
 
         return new ItemTaken(null, $this->charged($take->actor(), $take->holder, $item, $payer, $price->line, $price->line->item->words, self::ORIGIN_KEY_PREFIX.$this->randomId(), $today, $this->waitWords($take, $take->by, $payer), $price->creditApplied));
     }
@@ -888,6 +909,39 @@ final readonly class RecurringItems
         }
 
         return $charge;
+    }
+
+    /**
+     * End, as accepted, the holder's entry on the item's waitlist where the take has the unit at once:
+     * nothing charged, or the payer's credit paid it.
+     *
+     * @param  ?ItemWaitlistEntry  $entry  The holder's entry not ended, its row locked; null for none.
+     * @param  ItemTake  $take  The take.
+     * @param  RecurringItem  $holding  The holding it opened.
+     */
+    private function accepted(?ItemWaitlistEntry $entry, ItemTake $take, RecurringItem $holding): void
+    {
+        if ($entry !== null) {
+            $this->waitlists->accepted($entry, $take->actor(), $holding->id);
+        }
+    }
+
+    /**
+     * Refuse a take that would charge where who acts may not order a charge on the saved method of the
+     * payer read under the item's lock (PAY-19): the caller's check asked again of that payer, so a payer
+     * changed since it was first asked is never charged on a check of the one before.
+     *
+     * @param  ItemTake  $take  The take.
+     * @param  Person  $payer  Who pays, as read under the item's lock.
+     *
+     * @throws TakeRefused With the check's refusal.
+     */
+    private function mayCharge(ItemTake $take, Person $payer): void
+    {
+        $refusal = $take->notToCharge === null ? null : ($take->notToCharge)($payer);
+        if ($refusal !== null) {
+            throw new TakeRefused($refusal);
+        }
     }
 
     /**

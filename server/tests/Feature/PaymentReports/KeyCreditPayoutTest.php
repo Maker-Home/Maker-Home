@@ -97,7 +97,7 @@ final class KeyCreditPayoutTest extends PaymentReportsTestCase
         $release = $this->stored(CreditRelease::class)->where('credit_id', $this->creditOf($awaiting['payment'])->id)->sole();
         $this->assertSame([null, $made->key->id], [$release->released_by_person_id, $release->released_by_integration_key_id]);
         $balance = $this->app->make(LedgerReader::class)->balance($awaiting['payer']);
-        $this->assertSame([0, 1800], [$balance->awaitingDecision->amount, $balance->inCredit->amount], 'The credit is released once.');
+        $this->assertSame([0, 0], [$balance->awaitingDecision->amount, $balance->inCredit->amount], 'The credit is released once, and spent at once on what the payer owes.');
         KeyActorChecks::assertActorIsTheKey($this, $release->public_id, $made);
         KeyColumnChecks::assertHeld($this, $this->app, 'credit_releases', $release->id, 'released', $this->people->person()->id);
     }

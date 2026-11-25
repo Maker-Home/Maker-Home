@@ -172,9 +172,9 @@ final class ShownTotalTest extends IncludedUnitsTestCase
 
         $this->read($holding, $asAdult)->assertJsonPath('renewable', true)->assertJsonPath('yours.renewal', null);
         $this->read($holding, $asPayer)->assertJsonPath('yours.renewal.total.amount', $cost);
-        foreach ([$this->total(0), $this->total($cost)] as $sent) {
-            $this->renew($holding, $asAdult, $sent)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'money.invoice.pay');
-        }
+        // Shown none that charges, the price is told first; sent the price, the charge is refused.
+        $this->renew($holding, $asAdult, $this->total(0))->assertStatus(409)->assertJsonPath('error.code', 'priceChanged')->assertJsonPath('error.total.amount', $cost);
+        $this->renew($holding, $asAdult, $this->total($cost))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'money.invoice.pay');
         $this->assertSame(0, $this->stored(Charge::class)->where('person_id', $payer->id)->count(), 'The press agrees: nothing is charged.');
 
         $this->setIncluded($item, [$plan->public_id => 2]);

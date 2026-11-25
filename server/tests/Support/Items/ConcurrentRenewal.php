@@ -7,15 +7,20 @@ namespace Tests\Support\Items;
 use App\Contracts\ActorContext;
 use App\Contracts\NamedLock;
 use App\Contracts\SettingsReader;
+use App\Enums\Catalogue\TokenScope;
+use App\Enums\CredentialType;
 use App\Models\Items\RecurringItem;
 use App\Models\People\Person;
 use App\Services\Billing\BillingSchedule;
 use App\Services\Integrations\PluginFolders;
 use App\Services\Items\Items;
 use App\Services\Items\RecurringItems;
+use App\Services\Items\RenewalCharges;
 use App\Services\Memberships\MembershipDays;
 use App\Support\ActedBy;
+use App\Support\Api\Caller;
 use App\Support\Items\ItemTake;
+use App\Support\Items\RecurringItemView;
 use App\Support\Memberships\Money;
 use App\Support\Refusal;
 use App\Support\SettingDeclarations;
@@ -41,6 +46,12 @@ final class ConcurrentRenewal
     /** The act that renews the holding, as its holder. */
     public const string RENEW = 'renew';
 
+    /**
+     * The act that renews the holding as the person who paid for it when the process started, signed in, who
+     * may charge their own saved method alone, asked under the renewal's locks by the operation's own check.
+     */
+    public const string RENEW_AS_PAYER = 'renewAsPayer';
+
     /** The act that runs the billing schedule for the holding's payer today. */
     public const string BILL = 'bill';
 
@@ -50,7 +61,7 @@ final class ConcurrentRenewal
     /**
      * The `php -r` code that starts one.
      *
-     * @param  string  $act  {@see RENEW}, {@see BILL} or {@see TAKE}.
+     * @param  string  $act  {@see RENEW}, {@see RENEW_AS_PAYER}, {@see BILL} or {@see TAKE}.
      * @param  string  $holdingId  The holding's public id.
      * @param  string  $currency  The organization's currency, as the test sets it.
      * @param  string  $folders  The test's own plugin folders.
@@ -68,7 +79,7 @@ final class ConcurrentRenewal
     /**
      * Boot the application, wait at the gate and do the act.
      *
-     * @param  string  $act  {@see RENEW}, {@see BILL} or {@see TAKE}.
+     * @param  string  $act  {@see RENEW}, {@see RENEW_AS_PAYER}, {@see BILL} or {@see TAKE}.
      * @param  string  $holdingId  The holding's public id.
      * @param  string  $currency  The organization's currency.
      * @param  string  $folders  The test's own plugin folders.
@@ -114,7 +125,15 @@ final class ConcurrentRenewal
 
             return;
         }
-        $answer = $app->make(RecurringItems::class)->renew($holding, ActedBy::person($holder), null, null, new Money((int) $shown, $currency));
+        if ($act === self::RENEW_AS_PAYER) {
+            $caller = new Caller(CredentialType::Token, $payer->publicId(), $payer->publicId(), [TokenScope::Everything]);
+            $charges = $app->make(RenewalCharges::class);
+            $answer = $app->make(RecurringItems::class)->renew($holding, ActedBy::person($payer), null, static fn (RecurringItemView $locked): ?Refusal => $charges->refusal($caller, $locked), new Money((int) $shown, $currency));
+            fwrite(STDOUT, $answer instanceof Refusal ? $answer->code->value : 'renewed');
+
+            return;
+        }
+        $answer = $app->make(RecurringItems::class)->renew($holding, ActedBy::person($holder), null, static fn (RecurringItemView $locked): ?Refusal => null, new Money((int) $shown, $currency));
         fwrite(STDOUT, $answer instanceof Refusal ? $answer->code->value : 'renewed');
     }
 }

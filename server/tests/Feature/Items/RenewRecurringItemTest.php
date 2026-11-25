@@ -184,7 +184,9 @@ final class RenewRecurringItemTest extends IncludedUnitsTestCase
             $this->assertSame(403, $this->renew($byPayer, $headers)->getStatusCode(), "No role gives the take permission, so {$who} renews nothing.");
         }
         [, $asAdult] = $this->signedIn(person: $adult);
-        $this->renew($byAdult, $asAdult)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'money.invoice.pay');
+        // Shown no renewal that charges, the holder who does not pay is first told the price, then refused the charge.
+        $changed = $this->renew($byAdult, $asAdult)->assertStatus(409)->assertJsonPath('error.code', 'priceChanged');
+        $this->renew($byAdult, $asAdult, ['expectedTotal' => $changed->json('error.total')])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'money.invoice.pay');
         $this->assertSame(0, $this->stored(Charge::class)->where('person_id', $payer->id)->count(), 'Nobody but the payer charges the payer\'s method.');
 
         [, $asPayer] = $this->signedIn(person: $payer);

@@ -14,6 +14,7 @@ use App\Enums\Payments\PaymentsChargeState;
 use App\Enums\Queues\QueueRecordType;
 use App\Models\Ledger\Credit;
 use App\Models\Ledger\CreditRelease;
+use App\Models\Ledger\Invoice;
 use App\Models\Ledger\Payment;
 use App\Models\Ledger\Refund;
 use App\Models\Ledger\RefundCredit;
@@ -102,11 +103,11 @@ final class CreditAwaitingDecisionTest extends PaymentReportsTestCase
         $release = $this->stored(CreditRelease::class)->where('released_by_person_id', $admin->id)->sole();
         $this->assertSame('Kept for the next term, as the payer asked.', $release->reason);
         $balance = $this->app->make(LedgerReader::class)->balance($awaiting['payer']);
-        $this->assertSame([0, 1800], [$balance->awaitingDecision->amount, $balance->inCredit->amount]);
+        $this->assertSame([0, 0], [$balance->awaitingDecision->amount, $balance->inCredit->amount], 'Released, it is spent at once on what the payer owes.');
+        $this->assertSame(0, $this->app->make(LedgerReader::class)->view($awaiting['invoice'])->owed(), 'The line the payment could not pay is paid by the credit.');
         $this->assertNull($this->queue()->reader()->find($payment->publicId()));
         $next = $this->ledgerRows->invoice($awaiting['payer'], [1000]);
-        $this->assertSame(1000, $this->ledger()->spendCredit($next), 'Released, the payer spends it.');
-        $this->assertSame(800, $this->app->make(LedgerReader::class)->balance($awaiting['payer'])->inCredit->amount);
+        $this->assertSame(0, $this->ledger()->spendCredit($next), 'Nothing is left to spend twice.');
     }
 
     public function test_a_credit_is_not_released_while_a_refund_of_it_is_under_way_nor_refunded_once_released(): void
@@ -214,7 +215,7 @@ final class CreditAwaitingDecisionTest extends PaymentReportsTestCase
      * for the treasurer, and a refund of the charge ordered after that ends as the test says.
      *
      * @param  string  $refunds  How a refund of the charge ends at the company.
-     * @return array{payment: Payment, plugin: InstalledPlugin, payer: Person}
+     * @return array{payment: Payment, plugin: InstalledPlugin, payer: Person, invoice: Invoice}
      */
     private function awaiting(string $refunds = 'succeeded'): array
     {
@@ -234,7 +235,7 @@ final class CreditAwaitingDecisionTest extends PaymentReportsTestCase
         $payment = $this->stored(Payment::class)->where('reference', $charge->public_id)->sole();
         $this->assertTrue($this->creditOf($payment)->awaiting_decision);
 
-        return ['payment' => $payment, 'plugin' => $plugin, 'payer' => $payer];
+        return ['payment' => $payment, 'plugin' => $plugin, 'payer' => $payer, 'invoice' => $invoice];
     }
 
     /**

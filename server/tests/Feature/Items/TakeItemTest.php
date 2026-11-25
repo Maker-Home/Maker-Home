@@ -28,12 +28,15 @@ use App\Services\Ledger\LedgerReader;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
 use App\Support\ActedBy;
+use App\Support\Api\StandardRefusals;
+use App\Support\Items\ItemTake;
 use App\Support\Ledger\DueItem;
 use App\Support\Ledger\NewInvoice;
 use App\Support\Ledger\PricedLine;
 use App\Support\Memberships\Money;
 use App\Support\Permissions\RoleDefinition;
 use App\Support\Permissions\StartingRoles;
+use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -120,6 +123,27 @@ final class TakeItemTest extends RecurringItemsTestCase
             ->assertJsonPath('error.code', 'scopeExcludes')->assertJsonPath('error.message', 'This token was not given Money: read and change. Make a new token that includes it.');
         $this->assertSame(0, $this->stored(Charge::class)->where('person_id', $member->id)->count());
         $this->callOperation('POST', $path, $body, [...$paying, 'Idempotency-Key' => 'take-'.$this->unknownId()->value])->assertStatus(202)->assertJsonPath('charge.state', 'ordered');
+    }
+
+    public function test_who_may_charge_is_asked_of_the_payer_read_under_the_take_s_lock(): void
+    {
+        $member = $this->member();
+        $item = $this->items->item(numbered: false);
+        $asked = [];
+        $checkedFor = $this->people->person();
+        $notToCharge = static function (Person $payer) use (&$asked, $checkedFor): ?Refusal {
+            $asked[] = $payer->id;
+
+            return $payer->id === $checkedFor->id ? null : StandardRefusals::permissionMissing(Permission::MoneyInvoicePay);
+        };
+
+        $taken = $this->writer()->take(new ItemTake($member, $this->yearly($item), $checkedFor, notToCharge: $notToCharge));
+
+        $this->assertInstanceOf(Refusal::class, $taken);
+        $this->assertSame('permissionMissing', $taken->code->value, 'The payer read under the lock is not the one the caller may charge.');
+        $this->assertSame([$member->id], $asked, 'The check is asked of the payer read under the lock.');
+        $this->assertSame(0, $this->stored(RecurringItem::class)->where('holder_person_id', $member->id)->count(), 'Nothing is written.');
+        $this->assertSame(0, $this->stored(Charge::class)->where('person_id', $member->id)->count(), 'Nothing is charged.');
     }
 
     public function test_a_charge_that_fails_undoes_the_take_frees_the_unit_and_voids_its_line(): void

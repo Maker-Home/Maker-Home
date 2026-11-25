@@ -863,8 +863,23 @@ final readonly class LedgerReader
     }
 
     /**
+     * The invoices that belong to a payer now and still owe something, the same as their list holds
+     * ({@see invoiceList()}), the one due first first, then in the order they were raised: what credit
+     * released for the payer to spend pays at once (PAY-41).
+     *
+     * @param  Person  $payer  The payer.
+     * @return list<Invoice>
+     */
+    public function owingInvoicesOf(Person $payer): array
+    {
+        $inner = $this->figuredInvoices($payer)->select('invoices.*')->whereRaw('coalesce(figures.owed, 0) > 0');
+
+        return array_values(Invoice::query()->fromSub($inner, 'invoices')->orderBy('due_on')->orderBy('id')->get()->all());
+    }
+
+    /**
      * The invoices that belong to a payer now, the same as their list holds ({@see invoiceList()}), each
-     * with `total`: what its lines come to with tax, as the invoice's answer works it out, read with the
+     * with `total`:what its lines come to with tax, as the invoice's answer works it out, read with the
      * row. Unordered; one statement however many are read.
      *
      * @param  Person  $payer  The payer.

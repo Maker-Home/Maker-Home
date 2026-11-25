@@ -7,10 +7,12 @@ namespace Tests\Feature\Recovery;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Ledger\LedgerInvoiceType;
 use App\Enums\Ledger\LedgerOutsideMethod;
+use App\Enums\Ledger\LedgerPaymentMethod;
 use App\Enums\Recovery\RecoveryCaseStanding;
 use App\Enums\Recovery\RecoveryCause;
 use App\Jobs\Billing\OpenUnpaidInvoiceCases;
 use App\Jobs\Billing\VoidEndedTerms;
+use App\Models\Ledger\CreditRelease;
 use App\Models\Ledger\Invoice;
 use App\Models\Ledger\Payment;
 use App\Models\Memberships\Membership;
@@ -19,6 +21,7 @@ use App\Models\People\Person;
 use App\Models\Recovery\RecoveryCase;
 use App\Models\Recovery\RecoveryClosure;
 use App\Services\Billing\RenewalsByInvoice;
+use App\Services\Ledger\LedgerReader;
 use App\Services\Notifications\SequenceStepSends;
 use App\Services\Recovery\RecoveryClosures;
 use App\Services\Recovery\RecoveryNotices;
@@ -26,6 +29,7 @@ use App\Support\ActedBy;
 use App\Support\Ledger\DueItem;
 use App\Support\Ledger\LineTerm;
 use App\Support\Ledger\NewInvoice;
+use App\Support\Ledger\NewPayment;
 use App\Support\Ledger\PricedLine;
 use Database\Fixtures\MembershipFixture;
 use Illuminate\Support\Facades\DB;
@@ -36,7 +40,8 @@ use Tests\Support\FakeActorContext;
  * A renewal by invoice that is not paid (docs/design.md PAY-8, PAY-13, PAY-22, PAY-28, PAY-29, D269): on
  * its due day nothing opens; the day after, one case opens for it under its own cause, naming no charge,
  * and runs the unpaid invoice's sequence with the case's link; it opens once, whatever runs after, and an
- * admin's closing is not undone by it; the invoice paid by check recovers the case; left unpaid, the final
+ * admin's closing is not undone by it; the invoice paid by check, or by credit the treasurer releases,
+ * recovers the case; left unpaid, the final
  * notice goes and the case has ended once the term is voided; at no step is anything charged or asked of
  * the payment company; and a renewal that is not by invoice, or a bill raised by hand, opens none.
  *
@@ -105,6 +110,22 @@ final class RecoveryUnpaidInvoiceTest extends RecoveryTestCase
         $this->assertInstanceOf(Payment::class, $paid);
         $this->assertSame(RecoveryCaseStanding::Recovered, $this->standing($case));
         $this->assertCount(1, $this->casesOf($membership));
+    }
+
+    public function test_credit_the_treasurer_releases_pays_the_term_at_once_and_recovers_the_case(): void
+    {
+        ['payer' => $payer, 'invoice' => $invoice, 'membership' => $membership] = $this->renewedByInvoice();
+        $this->travel(1)->days();
+        $this->runJob();
+        $case = $this->casesOf($membership)[0];
+        $held = $this->ledger()->recordAwaitingDecision(new NewPayment($payer, $this->ledgerRows->money(2500), LedgerPaymentMethod::Cash, 'outside.'.$this->unknownId()->value, $this->ledgerRows->day(0), []), 'What it paid for could not be given.');
+        $this->assertInstanceOf(Payment::class, $held);
+
+        $released = $this->ledger()->releaseCredit($held, 'The payer may spend it.', ActedBy::person($this->people->person()));
+
+        $this->assertInstanceOf(CreditRelease::class, $released);
+        $this->assertSame(0, $this->app->make(LedgerReader::class)->view($invoice)->owed(), 'The term is paid by the credit at once.');
+        $this->assertSame(RecoveryCaseStanding::Recovered, $this->standing($case));
     }
 
     public function test_an_admin_s_closing_stands_and_the_term_is_not_followed_up_again(): void

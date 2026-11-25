@@ -14,6 +14,7 @@ use App\Models\Items\RecurringItem;
 use App\Models\People\Person;
 use App\Services\Items\ItemUnits;
 use App\Services\Items\ItemWaitlistNotices;
+use App\Services\Payments\PaymentMethods;
 use App\Support\ActedBy;
 use App\Support\Items\ItemTake;
 use App\Support\Items\ItemWaitlistSettings;
@@ -27,7 +28,8 @@ use Tests\Support\IntegrationKeys\KeysAlone;
 /**
  * The waitlist of an extra item (docs/design.md SVC-10): a unit that frees is offered to the first entry
  * whose person is in good standing, for that entry alone, and is free to nobody else meanwhile; an offer
- * taken ends the entry as accepted; one that runs out is counted, told and passed on, and its entry keeps
+ * taken ends the entry as accepted once its charge has paid it, while a charge declined or dropped leaves
+ * the entry and its offer standing; one that runs out is counted, told and passed on, and its entry keeps
  * its place and is refused `offerRanOut`; leaving with an offer passes it on at once; a merge keeps the
  * earlier entry; and every path that takes or frees a unit locks the item first.
  */
@@ -65,6 +67,9 @@ final class ItemWaitlistTest extends ItemWaitlistsTestCase
         $this->assertSame(RefusalCode::NoUnitFree, $refusedToo->code, 'A person waiting further down is not offered it.');
 
         $taken = $this->holdings->taken($first, $this->yearly($item));
+        $this->assertNull($this->fresh($early)->ended_at, 'While its charge is on its way the entry stands.');
+        $this->work();
+        $this->runJob();
 
         $entry = $this->fresh($early);
         $this->assertSame('accepted', $entry->ended_as?->value);
@@ -84,6 +89,8 @@ final class ItemWaitlistTest extends ItemWaitlistsTestCase
         $made = KeysAlone::make($this->app, $this->people, [Permission::MembersRecurringItemCreate, Permission::MoneyInvoicePay, Permission::MoneyCheckoutCreate, Permission::MembersPersonView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MoneyAccountView]);
 
         $this->callOperation('POST', '/api/v1/recurringItems', ['personId' => $member->public_id, 'itemPriceId' => $this->yearly($item)->public_id], KeysAlone::headers($made))->assertStatus(202);
+        $this->work();
+        $this->runJob();
 
         $ended = $this->fresh($entry);
         $this->assertSame(['accepted', null, $made->key->id], [$ended->ended_as?->value, $ended->ended_by_person_id, $ended->ended_by_integration_key_id]);
@@ -155,10 +162,12 @@ final class ItemWaitlistTest extends ItemWaitlistsTestCase
         $this->assertNotNull($this->fresh($entry)->offer_expires_at);
         $taken = $this->holdings->taken($member, $this->yearly($item));
         $this->assertSame($unit->id, $taken->holding?->item_unit_id);
+        $this->work();
+        $this->runJob();
         $this->assertSame('accepted', $this->fresh($entry)->ended_as?->value);
     }
 
-    public function test_a_take_whose_charge_fails_still_ends_the_entry_and_its_unit_is_offered_on_by_the_job(): void
+    public function test_a_declined_take_keeps_the_entry_and_its_offer_and_another_card_takes_the_unit_inside_it(): void
     {
         $item = $this->fullItem();
         $failing = $this->member('neverWorks');
@@ -166,15 +175,85 @@ final class ItemWaitlistTest extends ItemWaitlistsTestCase
         $early = $this->joined($item, $failing);
         $late = $this->joined($item, $next);
         $this->items->unit($item);
+        $offered = $this->fresh($early)->offer_expires_at;
 
-        $this->holdings->taken($failing, $this->yearly($item));
+        $declined = $this->holdings->taken($failing, $this->yearly($item));
         $this->work();
-        $this->assertSame('accepted', $this->fresh($early)->ended_as?->value, 'Taking ends the entry whether or not the charge succeeds.');
-        $this->assertNull($this->fresh($late)->offer_expires_at);
-
         $this->runJob();
 
-        $this->assertNotNull($this->fresh($late)->offer_expires_at);
+        $kept = $this->fresh($early);
+        $this->assertSame([null, $offered?->format('U.u'), 0], [$kept->ended_at, $kept->offer_expires_at?->format('U.u'), $kept->offers_missed], 'A declined card keeps the place and the offer.');
+        $this->assertNotNull($this->stored(RecurringItem::class)->whereKey($declined->holding?->id)->sole()->undone_at);
+        $this->assertNull($this->fresh($late)->offer_expires_at, 'The unit is still held for the person offered it.');
+
+        $this->savedFake($failing, $this->plugin, 'succeeded');
+        $paid = $this->holdings->taken($failing, $this->yearly($item));
+        $this->work();
+        $this->runJob();
+
+        $ended = $this->fresh($early);
+        $this->assertSame(['accepted', $paid->holding?->id, $failing->id], [$ended->ended_as?->value, $ended->recurring_item_id, $ended->ended_by_person_id]);
+        $this->assertNull($this->fresh($late)->offer_expires_at, 'The unit is taken.');
+    }
+
+    public function test_an_offer_whose_take_s_charge_is_on_its_way_is_not_passed_when_its_time_runs(): void
+    {
+        $item = $this->fullItem();
+        $member = $this->member();
+        $early = $this->joined($item, $member);
+        $this->items->unit($item);
+        $until = $this->fresh($early)->offer_expires_at;
+        $this->assertNotNull($until);
+        $this->holdings->taken($member, $this->yearly($item));
+
+        $this->travelTo(CarbonImmutable::instance($until)->addSecond());
+        $this->runJob();
+
+        $held = $this->fresh($early);
+        $this->assertSame([null, 0], [$held->ended_at, $held->offers_missed], 'The charge decides it, not the clock.');
+        $this->assertSame([ItemWaitlistNotices::OFFERED], $this->noticesOf($early), 'Nobody is told the offer passed.');
+    }
+
+    public function test_a_dropped_take_keeps_the_entry_and_its_offer(): void
+    {
+        $item = $this->fullItem();
+        $member = $this->member(null);
+        $method = $this->savedFake($member, $this->plugin, 'succeeded');
+        $early = $this->joined($item, $member);
+        $this->items->unit($item);
+
+        $this->holdings->taken($member, $this->yearly($item));
+        $this->app->make(PaymentMethods::class)->remove($method);
+        $this->work();
+        $this->runJob();
+
+        $kept = $this->fresh($early);
+        $this->assertSame([null, 0], [$kept->ended_at, $kept->offers_missed]);
+        $this->assertNotNull($kept->offer_expires_at);
+    }
+
+    public function test_an_offer_that_runs_out_after_a_decline_is_passed_on_and_the_entry_keeps_its_place(): void
+    {
+        $item = $this->fullItem();
+        $failing = $this->member('neverWorks');
+        $next = $this->member();
+        $early = $this->joined($item, $failing);
+        $late = $this->joined($item, $next);
+        $this->items->unit($item);
+        $until = $this->fresh($early)->offer_expires_at;
+        $this->assertNotNull($until);
+        $this->holdings->taken($failing, $this->yearly($item));
+        $this->work();
+
+        $this->travelTo(CarbonImmutable::instance($until)->addSecond());
+        $this->runJob();
+
+        $missed = $this->fresh($early);
+        $this->assertSame([null, null, 1], [$missed->ended_at, $missed->offer_expires_at, $missed->offers_missed]);
+        $this->assertNotNull($this->fresh($late)->offer_expires_at, 'The unit passes to the next person waiting.');
+        $refused = $this->writer()->take(new ItemTake($failing, $this->yearly($item), $failing));
+        $this->assertInstanceOf(Refusal::class, $refused);
+        $this->assertSame(RefusalCode::OfferRanOut, $refused->code);
     }
 
     public function test_joining_is_refused_while_a_unit_is_free_and_for_an_item_with_no_units(): void
