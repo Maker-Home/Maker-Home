@@ -508,7 +508,7 @@ final readonly class EventPurchases
             $missing['email'] = 'An email address is needed, for the confirmation.';
         }
         if ($ask->attendees !== []) {
-            $missing['attendeeIds'] = 'Sign in to register children on record.';
+            $missing['attendeeIds'] = 'Sign in to register people on your family account.';
         }
         if ($ask->dateOfBirth === null && (($ask->attends && $this->ageLines->asksAge($rules->whoCanCome->ageLines)) || $ask->typedChildren !== [])) {
             $missing['dateOfBirth'] = $ask->typedChildren !== [] ? 'Your date of birth is needed, as the guardian of the children you register.' : 'This event depends on age, so your date of birth is needed.';

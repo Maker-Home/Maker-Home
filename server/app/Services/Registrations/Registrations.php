@@ -527,7 +527,10 @@ final readonly class Registrations
      * terms as a person's cancel of each would be, and anything one of them refuses undoes them all. A
      * cancel by the link that manages one registration cancels that one alone, so where later
      * registrations rest on it, it is refused, `cancelLater` or not: the person signs in to cancel them
-     * together. An admin's cancel cancels the one registration alone.
+     * together. An admin's cancel cancels the one registration alone. Of the later registrations, only
+     * those whoever cancels could cancel each directly are part of the chain: whoever registered and paid a
+     * seat for another reaches that one alone (PRM-15), so a later registration its person made, or another
+     * made, is left exactly as it stands, neither named in the refusal nor canceled.
      *
      * @param  Registration  $registration  The registration.
      * @param  ActedBy  $by  Who cancels it: a person, or an integration key, which cancels as an admin.
@@ -535,6 +538,7 @@ final readonly class Registrations
      * @param  string  $reason  Why, in plain words.
      * @param  bool  $cancelLater  Whether a person's own cancel also cancels the later registrations that rest on it.
      * @param  bool  $byLink  Whether it is canceled by the link that manages it, which cancels it alone.
+     * @param  ?\Closure(Registration): bool  $mayCancel  Whether whoever cancels could cancel a later registration directly; null where they could cancel every one.
      * @return RegistrationCanceled|Refusal A refusal: `registrationClosed` for a person's own cancel once the
      *                                      event has started; `registrationsRestOnThis`, carrying them, for
      *                                      a person's own cancel of one that later registrations rest on,
@@ -543,12 +547,12 @@ final readonly class Registrations
      *                                      for one canceled with it, is not yet settled; what the refunds
      *                                      part refuses. Nothing is written where it refuses.
      */
-    public function cancel(Registration $registration, ActedBy $by, bool $asAdmin, string $reason, bool $cancelLater = false, bool $byLink = false): RegistrationCanceled|Refusal
+    public function cancel(Registration $registration, ActedBy $by, bool $asAdmin, string $reason, bool $cancelLater = false, bool $byLink = false, ?\Closure $mayCancel = null): RegistrationCanceled|Refusal
     {
         try {
             return $this->connections->connection()->transaction(fn (): RegistrationCanceled => $asAdmin
                 ? $this->canceling($registration, $by, true, $reason)
-                : $this->cancelingWithLater($registration, $by, $reason, $cancelLater, $byLink));
+                : $this->cancelingWithLater($registration, $by, $reason, $cancelLater, $byLink, $mayCancel));
         } catch (RegistrationRefused $refused) {
             return $refused->refusal;
         }
@@ -1033,17 +1037,22 @@ final readonly class Registrations
      * row is taken for update first, so a registration being made on the strength of it is waited for and
      * then seen. Then the row of every later one is taken for update, in the order of their keys, before
      * anything is canceled and before any payer's row is asked for, so the chain takes its locks in the
-     * order a single cancel of any of them takes its own.
+     * order a single cancel of any of them takes its own. Then the ledger lock and the row of every payer
+     * of every line of the chain, in the order of their keys, once, so a chain whose seats several people
+     * paid asks no payer's lock after a later one (the ledger's one order); each cancel then takes them
+     * again at no cost. Past the link's refusal, a later registration whoever cancels could not cancel
+     * directly is left out of the chain, untouched.
      *
      * @param  Registration  $registration  The registration.
-     * @param  ActedBy  $by  Who cancels it: its person or their guardian.
+     * @param  ActedBy  $by  Who cancels it: its person, their guardian, or whoever registered and paid it.
      * @param  string  $reason  Why.
      * @param  bool  $cancelLater  Whether to cancel the later registrations that rest on it too.
      * @param  bool  $byLink  Whether by the link that manages it, which cancels it alone.
+     * @param  ?\Closure(Registration): bool  $mayCancel  Whether whoever cancels could cancel a later registration directly; null where they could cancel every one.
      *
      * @throws RegistrationRefused Where anything refuses, so nothing of the cancel is written.
      */
-    private function cancelingWithLater(Registration $registration, ActedBy $by, string $reason, bool $cancelLater, bool $byLink): RegistrationCanceled
+    private function cancelingWithLater(Registration $registration, ActedBy $by, string $reason, bool $cancelLater, bool $byLink, ?\Closure $mayCancel): RegistrationCanceled
     {
         $stored = Registration::query()->whereKey($registration->id)->lockForUpdate()->firstOrFail();
         $later = $stored->canceled_at === null ? ($this->onItsWay->heldUp([$stored])[$stored->id] ?? []) : [];
@@ -1054,6 +1063,9 @@ final readonly class Registrations
                 'Later registrations of the person rest on this one (heldUp names them); the link that manages one registration cancels that one alone.',
                 heldUp: $this->onItsWayAnswers->heldUpFields($later),
             ));
+        }
+        if ($mayCancel !== null) {
+            $later = array_values(array_filter($later, static fn (ClassSeat $seat): bool => $mayCancel($seat->registration)));
         }
         if ($later !== [] && ! $cancelLater) {
             throw new RegistrationRefused(new Refusal(
@@ -1066,6 +1078,15 @@ final readonly class Registrations
         $laterKeys = array_map(static fn (ClassSeat $seat): int => $seat->registration->id, $later);
         if ($laterKeys !== []) {
             Registration::query()->whereKey($laterKeys)->orderBy('id')->lockForUpdate()->get();
+            $lines = $this->reader->linesOf($stored);
+            foreach ($later as $seat) {
+                array_push($lines, ...$this->reader->linesOf($seat->registration));
+            }
+            try {
+                $this->ledger->lockPayersOf($lines);
+            } catch (PayerNoLongerStands) {
+                throw new RegistrationRefused(StandardRefusals::notFound());
+            }
         }
         $canceled = $this->canceling($stored, $by, false, $reason);
         $withIt = [];

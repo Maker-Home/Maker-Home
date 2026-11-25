@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Registrations;
 
-use App\Contracts\PersonRecordAnswer;
+use App\Contracts\BilledRecordAnswer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\EventGround\Attendance;
@@ -30,9 +30,11 @@ use App\Support\PublicId;
  * or a nonmember's, the invoice it is on, its moments, whether the person attended and completed it, what it rests on and what rests on it (CERT-5), and, for a no-show, where it stands on the no-show policy's ladder and why an admin excused it (EVT-21). It is its person's record, given only to a
  * caller who may see that person's name (SEC-10); the price and the invoice only to one who may see their
  * money, as is what is owed back of one canceled with its event and not refunded yet, who registered them only to one who may see that person, and the integration key that registered
- * them only to one who may see integration keys.
+ * them only to one who may see integration keys. Where a person registered and paid it for someone else, it
+ * is billed to them, so they are given it as their own, whether or not they are related to its person now
+ * (PRM-15, EVT-3), and nothing else of that person.
  */
-final readonly class Registration implements PersonRecordAnswer, ShownForRecord
+final readonly class Registration implements BilledRecordAnswer, ShownForRecord
 {
     /**
      * @param  PublicId  $id  The registration's id.
@@ -128,5 +130,16 @@ final readonly class Registration implements PersonRecordAnswer, ShownForRecord
     public function belongsTo(): PublicId
     {
         return $this->personId;
+    }
+
+    /**
+     * The person it is billed to: whoever registered and paid it for someone else, as a person and not as
+     * an admin; null where its person registered themselves, an admin or a key did, or the caller is not
+     * told who registered it.
+     */
+    #[\Override]
+    public function billedTo(): ?PublicId
+    {
+        return $this->record?->registrarKey() === null ? null : $this->registeredBy?->id;
     }
 }

@@ -8,6 +8,7 @@ use App\Contracts\NoShows\RegistrationBlocks;
 use App\Contracts\People\AddressOnFile;
 use App\Contracts\People\Guardianships;
 use App\Contracts\People\PersonAges;
+use App\Contracts\People\Suspensions;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\EventGround\AgeLine;
 use App\Enums\Events\EventAudience;
@@ -58,7 +59,10 @@ use App\Support\Registrations\TypedAttendee;
  * registers a child who is not blocked. Where a caller nobody signed in types an email, the records that
  * address is on file for ({@see AddressOnFile}) are asked the same, and a block of any of them refuses the
  * address in words that give no reason and name nobody (EVT-4). Nothing a person holds already is
- * touched.
+ * touched. Beside the block, each person who would hold a seat is refused while they are suspended
+ * (MEM-10), whoever registers them, a walk-in code and an admin's registration included: in words that
+ * say they cannot register and until when, where the suspension has an end, and never why, but to an
+ * admin, who is told to lift it first.
  *
  * An event walk-in code (EVT-40) is one input of these checks, `walkIn`, which both ways of registering
  * pass with a code that works, and the check before a purchase with one is paid passes too. It lifts
@@ -102,6 +106,7 @@ final readonly class RegistrationChecks
      * @param  CertificationHoldings  $holdings  Which certifications a person holds that can still be renewed, for a refresher.
      * @param  EventAgreements  $asked  What an event asks to be signed.
      * @param  AgreementSignatures  $signatures  Whether a person is current in each of some agreements, asked once.
+     * @param  Suspensions  $suspensions  Who of the people asked of is suspended now, and until when.
      */
     public function __construct(
         private EventBook $events,
@@ -121,6 +126,7 @@ final readonly class RegistrationChecks
         private CertificationHoldings $holdings,
         private EventAgreements $asked,
         private AgreementSignatures $signatures,
+        private Suspensions $suspensions,
     ) {}
 
     /**
@@ -137,15 +143,17 @@ final readonly class RegistrationChecks
      * @param  bool  $offerOfPerson  Whether the offer the seats may take is the one the person the call names holds, as where an admin or a key registers them; false for the registrar's own.
      * @param  ?RegistrationCheckReads  $reads  What is read for a page of events the event is among, read once for them all; null to read it for this event alone.
      * @return ?Refusal `registrationNotHere`, `eventCanceled`, `eventEnded` or `registrationClosed` for
-     *                  the event; `registrationBlocked`, `audienceExcludes`, `ageLineExcludes`, `guardianNeeded` or
-     *                  `certificationRequired` naming the person; `guestsNotAllowed` naming `guestCount` for more guests than it takes;
+     *                  the event; `registrationBlocked`, `notInGoodStanding` for a person suspended,
+     *                  `audienceExcludes`, `ageLineExcludes`, `guardianNeeded` or `certificationRequired` naming
+     *                  the person; `guestsNotAllowed` naming `guestCount` for more guests than it takes;
      *                  `alreadyRegistered`; `eventFull` for the people and the guests together.
      */
     public function firstRefusal(Event $event, array $people, ?Person $registrar, int $guestCount = 0, bool $certificationsAsked = true, bool $lock = false, bool $walkIn = false, bool $offerOfPerson = false, ?RegistrationCheckReads $reads = null): ?Refusal
     {
         $reads = self::readsOf($event, $reads);
         $meetings = $this->meetingsIn($reads, $event);
-        $refusal = $this->open($event, $meetings, $walkIn) ?? $this->blockedRefusal($people, $registrar, ! $certificationsAsked, reads: $reads);
+        $refusal = $this->open($event, $meetings, $walkIn) ?? $this->blockedRefusal($people, $registrar, ! $certificationsAsked, reads: $reads)
+            ?? $this->suspendedRefusal($people, $registrar, ! $certificationsAsked, $reads);
         if ($refusal !== null) {
             return $refusal;
         }
@@ -583,6 +591,7 @@ final readonly class RegistrationChecks
         $holding = $this->blocks->holdingOf($keys, $this->days->now());
         $held = $this->registrations->liveEventKeysOfEach($keys, $reads->eventKeys());
         $guardians = $this->guardians->guardiansOfEach($people);
+        $this->readSuspended($people, $reads);
         foreach ($keys as $key) {
             $reads->blocks[$key] = $holding[$key] ?? null;
             $reads->live[$key] = array_fill_keys($held[$key] ?? [], true);
@@ -628,6 +637,56 @@ final readonly class RegistrationChecks
         }
 
         return null;
+    }
+
+    /**
+     * The refusal of the first of some people who is suspended now (MEM-10): in words that say they cannot
+     * register and until when, where the suspension has an end, and never why; an admin is told to lift it.
+     *
+     * @param  list<Person>  $people  Who would hold a seat, the person the call names first.
+     * @param  ?Person  $registrar  Who registers them; null for an integration key.
+     * @param  bool  $byAdmin  Whether an admin registers them.
+     * @param  RegistrationCheckReads  $reads  The reads of the call, which keep who is suspended once read.
+     * @return ?Refusal `notInGoodStanding`, naming the person's field.
+     */
+    private function suspendedRefusal(array $people, ?Person $registrar, bool $byAdmin, RegistrationCheckReads $reads): ?Refusal
+    {
+        $this->readSuspended($people, $reads);
+        foreach ($people as $place => $person) {
+            $suspended = array_key_exists($person->id, $reads->suspended) ? $reads->suspended[$person->id] : false;
+            if ($suspended === false) {
+                continue;
+            }
+            $until = $suspended === null ? '' : ' until '.$this->eventDays->local($suspended)->format('l, F j');
+            $message = match (true) {
+                $byAdmin => "{$person->display_name} is suspended. Lift the suspension first, then register them.",
+                $person->id === $registrar?->id => "You can't register for classes{$until}.",
+                default => "{$person->display_name} can't register for classes{$until}.",
+            };
+
+            return new Refusal(RefusalCode::NotInGoodStanding, $message, 'A suspension of the person holds now (MEM-10).', self::field($place, 'Can\'t register now.'));
+        }
+
+        return null;
+    }
+
+    /**
+     * Read, for those of some people not read yet, whether each is suspended now and until when, in one
+     * statement for them all and one more for each who is.
+     *
+     * @param  list<Person>  $people  The people.
+     * @param  RegistrationCheckReads  $reads  Where it is kept.
+     */
+    private function readSuspended(array $people, RegistrationCheckReads $reads): void
+    {
+        $unread = array_values(array_filter($people, static fn (Person $person): bool => ! array_key_exists($person->id, $reads->suspended)));
+        if ($unread === []) {
+            return;
+        }
+        $suspended = array_fill_keys($this->suspensions->suspendedAt(array_map(static fn (Person $person): int => $person->id, $unread), $this->days->now()), true);
+        foreach ($unread as $person) {
+            $reads->suspended[$person->id] = isset($suspended[$person->id]) ? $this->suspensions->current($person)?->ends_at?->toDateTimeImmutable() : false;
+        }
     }
 
     /**

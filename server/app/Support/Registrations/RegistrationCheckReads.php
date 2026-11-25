@@ -35,6 +35,9 @@ final class RegistrationCheckReads
     /** @var array<int, ?RegistrationBlock> The block that holds for each person asked of, by their row key; null where none does. */
     public array $blocks = [];
 
+    /** @var array<int, \DateTimeImmutable|false|null> Whether each person asked of is suspended now, by their row key: false where not, when it ends where it has an end, null where it holds until lifted. */
+    public array $suspended = [];
+
     /** @var array<int, bool> Whether each person asked of is a member in good standing or in grace now, by their row key. */
     public array $members = [];
 

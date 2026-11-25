@@ -1330,14 +1330,22 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
     }
 
     /**
-     * The person a record a path names is billed to: the payer of a record billed to a person of its own.
+     * The person a record a path names is billed to: the payer of a record billed to a person of its own,
+     * and whoever registered and paid a registration for someone else, who keeps it whether or not they are
+     * related to its person now (PRM-15, EVT-3).
      *
      * @param  object  $record  The record a path id was resolved to.
      */
     #[\Override]
     public function payerOf(object $record): ?PublicId
     {
-        return $record instanceof RecordPaidByPerson ? Person::query()->whereKey($record->payerKey())->first()?->publicId() : null;
+        $key = match (true) {
+            $record instanceof RecordPaidByPerson => $record->payerKey(),
+            $record instanceof RecordRegisteredByPerson => $record->registrarKey(),
+            default => null,
+        };
+
+        return $key === null ? null : Person::query()->whereKey($key)->first()?->publicId();
     }
 
     /**

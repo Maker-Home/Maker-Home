@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Registrations;
 
+use App\Contracts\PermissionAnswer;
 use App\Contracts\Permissions\RecordReach;
 use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
 use App\Http\Requests\Registrations\CancelRegistrationRequest;
 use App\Http\Resources\Registrations\RegistrationCancellation;
@@ -24,7 +26,8 @@ use App\Support\Refusal;
  * is ordered back to the card it came from, with no reauthentication: everything until its
  * `fullRefundUntil`, which is the event's cancel deadline, or the event's start where the event moved after
  * the seat was taken, and the event's share after it. Where the event is canceled, everything is given
- * back, whoever cancels and whenever. A person cancels their own, or their child's, until the event starts; an admin who manages events cancels any at any time, and gives back the same share, and
+ * back, whoever cancels and whenever. A person cancels their own, their child's, or one they registered
+ * and paid for someone else, until the event starts; an admin who manages events cancels any at any time, and gives back the same share, and
  * orders any more as a refund of its own. Where a person's own cancel gives back money that cannot go back
  * to the method that paid (a seat paid in cash or by check, a payment company that can no longer be asked
  * or gives back only the whole), the cancel still goes through, and that money is held as credit the payer
@@ -41,7 +44,10 @@ use App\Support\Refusal;
  * back by its own terms, and the answer names each registration canceled with what was given back
  * for each. The link that manages one registration cancels that one alone: where later registrations rest
  * on it, its cancel is refused with them named, `cancelLater` or not, and the person signs in to cancel
- * them together. An admin's cancel cancels the one registration alone.
+ * them together. An admin's cancel cancels the one registration alone. Only the later registrations the
+ * caller could cancel directly are part of the chain: whoever registered and paid a seat for someone else
+ * cancels that one, and a later registration its person made is left exactly as it stands, neither named
+ * nor canceled.
  *
  * An integration key given the permission cancels any registration as an admin does, and the
  * registration, the refund it orders and confirms and the void of what was owed each record the key as
@@ -55,6 +61,7 @@ final readonly class CancelEventRegistration
      * @param  ActedByCaller  $actors  Who cancels: the caller's person, or an integration key.
      * @param  KeyColumns  $keyColumns  Whether the records a cancel writes keep the key yet.
      * @param  RecordReach  $reach  Whether the caller cancels as its person or guardian, or as an admin.
+     * @param  PermissionAnswer  $permissions  Which later registrations resting on it the caller could cancel directly.
      */
     public function __construct(
         private Registrations $registrations,
@@ -62,6 +69,7 @@ final readonly class CancelEventRegistration
         private ActedByCaller $actors,
         private KeyColumns $keyColumns,
         private RecordReach $reach,
+        private PermissionAnswer $permissions,
     ) {}
 
     /**
@@ -89,10 +97,18 @@ final readonly class CancelEventRegistration
             return $pending;
         }
         // A key reaches no registration as its person or guardian, so it cancels as an admin.
-        $asAdmin = $by->isKey() || $this->reach->reachedThrough($caller, [Permission::EventsEventRegistrationCancel, Permission::EventsEventRegistrationMineCancel], $eventRegistrationId) === [];
-        $reason = $request->reason() ?? ($asAdmin ? 'Canceled by an admin.' : 'Canceled at the request of the person registered.');
+        $through = $by->isKey() ? [] : $this->reach->reachedThrough($caller, [Permission::EventsEventRegistrationCancel, Permission::EventsEventRegistrationMineCancel], $eventRegistrationId);
+        $asAdmin = $through === [];
+        $reason = $request->reason() ?? match (true) {
+            $asAdmin => 'Canceled by an admin.',
+            $through === [Relationship::Registrar] => 'Canceled by the person who registered them.',
+            default => 'Canceled at the request of the person registered.',
+        };
         $byLink = in_array(TokenScope::ManageRegistrationLink, $caller->scopes, true);
-        $canceled = $this->registrations->cancel($eventRegistrationId, $by, $asAdmin, $reason, $request->cancelLater(), $byLink);
+        // Of the later registrations that rest on this one, the chain takes only those the caller could
+        // cancel directly, so whoever registered and paid this seat leaves the person's own untouched.
+        $mayCancel = fn (Registration $later): bool => $this->permissions->forRecord($caller, [Permission::EventsEventRegistrationCancel, Permission::EventsEventRegistrationMineCancel], $later) === true;
+        $canceled = $this->registrations->cancel($eventRegistrationId, $by, $asAdmin, $reason, $request->cancelLater(), $byLink, $mayCancel);
 
         return $canceled instanceof Refusal ? $canceled : $this->answers->canceled($canceled, $byLink);
     }

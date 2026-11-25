@@ -80,7 +80,7 @@ final readonly class RegisterForEvent
     /**
      * @param  EventBook  $events  The event.
      * @param  PersonRecords  $people  The caller and the other people named.
-     * @param  PermissionAnswer  $permissions  Whether the caller may register each child.
+     * @param  PermissionAnswer  $permissions  Whether the caller may register each other person named.
      * @param  Registrations  $registrations  Registers them.
      * @param  RegistrationAnswers  $answers  The answer.
      * @param  EventWalkInCodes  $walkInCodes  The event walk-in code sent, its secret proven.

@@ -6,17 +6,23 @@ namespace Tests\Feature\Registrations;
 
 use App\Contracts\People\Households;
 use App\Contracts\People\PersonRecords;
+use App\Contracts\People\Suspensions;
 use App\Enums\EventGround\AgeLine;
 use App\Enums\NoShows\RegistrationBlockState;
 use App\Models\Events\Event;
 use App\Models\Ledger\Invoice;
 use App\Models\NoShows\RegistrationBlock;
+use App\Models\PaymentReports\RefundOrder;
 use App\Models\Payments\Charge;
 use App\Models\People\Household;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
 use App\Services\Ledger\LedgerReader;
+use App\Services\Registrations\RegistrationLinks;
+use App\Services\Registrations\WaitlistLinks;
+use App\Support\ActedBy;
 use App\Support\People\NewPerson;
+use App\Support\Registrations\RegistrationAsk;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
@@ -228,12 +234,20 @@ final class FamilyRegisteringTest extends EventWalkInsTestCase
         $registration = $this->stored(Registration::class)->where('event_id', $event->id)->where('person_id', $other->id)->sole();
         $this->assertInstanceOf(Registration::class, $registration);
 
+        $third = $this->people->person(38);
+        $this->assertTrue($this->app->make(Households::class)->add($household, $third));
+
         $byPayer = $this->cancelAs($registration, $payer);
         $this->assertSame([403, 'permissionMissing'], [$byPayer->getStatusCode(), $byPayer->json('error.code')], 'The household\'s payer did not register it.');
+        $byThird = $this->cancelAs($registration, $third);
+        $this->assertSame([403, 'permissionMissing'], [$byThird->getStatusCode(), $byThird->json('error.code')], 'Another adult of the household did not register it.');
         $this->answered($this->cancelAs($registration, $adult), 200, 'whoever registered it cancels it');
 
         $this->assertNotNull($registration->refresh()->canceled_at);
         $this->assertSame(0, $this->owedBy($adult), 'Nothing is owed.');
+        $refund = $this->stored(RefundOrder::class)->whereKey($registration->refund_order_id)->sole();
+        $this->assertInstanceOf(RefundOrder::class, $refund);
+        $this->assertSame($adult->id, $refund->person_id, 'What is given back goes to whoever paid, the registrar.');
     }
 
     public function test_a_child_whom_the_class_takes_only_with_a_guardian_is_refused_with_another_adult_and_registered_with_the_guardian(): void
@@ -295,6 +309,55 @@ final class FamilyRegisteringTest extends EventWalkInsTestCase
 
         $this->answered($taken, 201, 'the offer taken for the payer and an adult');
         $this->assertSame(2, $taken->json('purchase.quantity'));
+    }
+
+    public function test_a_suspended_adult_is_refused_by_name_both_ways_nothing_is_charged_and_the_read_says_so_without_why(): void
+    {
+        ['payer' => $payer, 'adult' => $adult] = $this->family();
+        $event = $this->openClass(seats: 5);
+        $shown = $this->quoted($payer, [$payer, $adult], $event);
+        $alone = $this->quoted($payer, [$adult], $event);
+        $this->app->make(Suspensions::class)->suspend($adult, 'Sample private reason.', ActedBy::person($this->people->withSignIn()));
+
+        foreach (['by attendeeIds' => [$payer, [$adult], $shown, 'attendeeIds.0'], 'by the path' => [$adult, [], $alone, 'personId']] as $way => [$path, $others, $total, $field]) {
+            $refused = $this->registerFor($payer, $path, $event, $others, ['expectedTotal' => $total]);
+            $this->answered($refused, 422, $way);
+            $this->assertSame('notInGoodStanding', $refused->json('error.code'), $way);
+            $this->assertSame($adult->display_name.' can\'t register for classes.', $refused->json('error.message'), $way);
+            $this->assertArrayHasKey($field, (array) $refused->json('error.fields'), $way);
+        }
+        $this->assertSame(0, $this->stored(Registration::class)->where('event_id', $event->id)->count(), 'Nothing is written.');
+        $this->assertSame(0, $this->stored(Charge::class)->where('person_id', $payer->id)->count(), 'Nothing is charged.');
+        $others = (array) $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $this->signedIn(person: $payer)[1])->assertStatus(200)->json('yours.others');
+        $theirs = array_values(array_filter($others, static fn (mixed $other): bool => is_array($other) && ($other['person']['id'] ?? null) === $adult->public_id))[0] ?? [];
+        $this->assertFalse($theirs['mayRegister'] ?? true);
+        $this->assertSame('notInGoodStanding', $theirs['missing']['code'] ?? null);
+        $this->assertStringNotContainsString('reason', strtolower((string) ($theirs['missing']['words'] ?? '')), 'Never why.');
+    }
+
+    public function test_a_single_purpose_link_registers_nobody_on_the_family_account(): void
+    {
+        ['payer' => $payer, 'adult' => $adult] = $this->family();
+        $stranger = $this->member();
+        [$event, $held] = $this->fullClass(seats: 2);
+        $place = (string) $this->join($event, ['quantity' => 2], $this->signedIn(person: $payer)[1])->assertStatus(201)->json('id');
+        foreach ($held as $registration) {
+            $this->cancelOne($registration);
+        }
+        $this->offerSeats();
+        $token = $this->exchanged($this->secretIn((string) $this->app->make(WaitlistLinks::class)->link($this->entry($place)), WaitlistLinks::PATH));
+        $take = fn (Person $named): TestResponse => $this->callOperation('POST', '/api/v1/eventWaitlistEntries/'.$place.'/purchases', ['attendeeIds' => [$named->public_id]], [...$token, 'Idempotency-Key' => 'take-'.$this->unknownId()->value]);
+
+        foreach (['a stranger' => $take($stranger), 'an adult of the household' => $take($adult)] as $who => $refused) {
+            $this->answered($refused, 422, $who);
+            $this->assertSame(['unknownReference', RegistrationAsk::ATTENDEE_NOT_YOURS], [$refused->json('error.code'), $refused->json('error.message')], $who);
+        }
+        $other = $this->openClass(seats: 5);
+        $seat = $this->registrations->byAdmin($other, $payer, $this->people->withSignIn());
+        $managing = $this->exchanged($this->secretIn((string) $this->app->make(RegistrationLinks::class)->manageLink($seat), RegistrationLinks::MANAGE_PATH));
+        $byManageLink = $this->callOperationFromRead('POST', '/api/v1/people/'.$payer->public_id.'/eventRegistrations', ['eventId' => $this->openClass(seats: 5)->public_id, 'attendeeIds' => [$adult->public_id]], [...$managing, 'Idempotency-Key' => 'register-'.$this->unknownId()->value]);
+        $this->assertNotSame(201, $byManageLink->getStatusCode(), 'The link that manages a registration registers nobody.');
+        $this->assertSame(0, $this->stored(Registration::class)->where('person_id', $adult->id)->count(), 'Nobody of the household is seated.');
     }
 
     public function test_the_others_are_read_in_the_same_statements_however_many_are_listed(): void

@@ -1,0 +1,158 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Registrations;
+
+use App\Contracts\People\Households;
+use App\Models\Events\Event;
+use App\Models\PaymentReports\RefundOrder;
+use App\Models\People\Household;
+use App\Models\People\Person;
+use App\Models\Registrations\Registration;
+use App\Services\Ledger\LedgerReader;
+use Illuminate\Testing\TestResponse;
+use PHPUnit\Framework\Attributes\Group;
+use Symfony\Component\HttpFoundation\Response;
+
+/**
+ * The cancel of a seat that one adult of a household registered and paid for another (docs/design.md
+ * EVT-3, EVT-7, PRM-15, CERT-5): whoever registered it reaches that registration alone, so a cancel with
+ * `cancelLater` leaves exactly as it stands a later registration its person made themselves; the person's
+ * own cancel of a chain whose seats two people paid takes the ledger's locks in the one order; and
+ * whoever registered and paid a seat keeps its cancel after the person's place in the household ends.
+ *
+ * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
+ * `mh test phpunit integration --group slow`.
+ */
+#[Group('slow')]
+final class FamilyCancelTest extends OnItsWayTestCase
+{
+    public function test_whoever_registered_a_seat_cancels_it_alone_and_a_later_registration_its_person_made_stands(): void
+    {
+        ['payer' => $payer, 'adult' => $adult] = $this->family();
+        [$first, $later] = $this->chain($payer, $adult);
+
+        $direct = $this->cancelAs($later, $payer);
+        $this->assertSame(403, $direct->getStatusCode(), 'The payer did not register the later one.');
+        $canceled = $this->cancelAs($first, $payer, ['cancelLater' => true]);
+
+        $this->assertSame(200, $canceled->getStatusCode(), (string) $canceled->getContent());
+        $this->assertNotNull($first->refresh()->canceled_at);
+        $this->assertNull($later->refresh()->canceled_at, 'The registration the person made stands.');
+        $this->assertSame([$first->public_id], array_column((array) $canceled->json('canceled'), 'registrationId'), 'The answer names the one canceled.');
+        $this->assertSame('Canceled by the person who registered them.', $first->cancel_reason);
+    }
+
+    public function test_the_persons_own_cancel_of_a_chain_two_people_paid_cancels_both_and_takes_the_locks_in_order(): void
+    {
+        ['payer' => $payer, 'adult' => $adult] = $this->family();
+        [$first, $later] = $this->chain($payer, $adult);
+
+        $canceled = $this->cancelAs($first, $adult, ['cancelLater' => true]);
+
+        $this->assertSame(200, $canceled->getStatusCode(), (string) $canceled->getContent());
+        $this->assertNotNull($first->refresh()->canceled_at);
+        $this->assertNotNull($later->refresh()->canceled_at, 'The person\'s own cancel takes the chain.');
+        $paidBack = [];
+        foreach ([$first, $later] as $one) {
+            $refund = $this->stored(RefundOrder::class)->whereKey($one->refund_order_id)->sole();
+            $this->assertInstanceOf(RefundOrder::class, $refund);
+            $paidBack[] = $refund->person_id;
+        }
+        $this->assertSame([$payer->id, $adult->id], $paidBack, 'Each seat\'s money goes back to whoever paid it.');
+    }
+
+    public function test_whoever_registered_a_seat_keeps_its_read_and_cancel_once_the_persons_place_ends(): void
+    {
+        ['household' => $household, 'payer' => $payer, 'adult' => $adult] = $this->family();
+        $event = $this->classOf($this->course(2500), 3);
+        $this->assertSame(201, $this->registerFor($payer, $adult, $event)->getStatusCode());
+        $this->work();
+        $registration = $this->registrationOf($event, $adult);
+        $this->assertTrue($this->app->make(Households::class)->remove($household, $adult));
+
+        $read = $this->callOperation('GET', '/api/v1/eventRegistrations/'.$registration->public_id, headers: $this->signedIn(person: $payer)[1]);
+        $this->assertSame(200, $read->getStatusCode(), 'Whoever registered and paid it reads it. '.$read->getContent());
+        $canceled = $this->cancelAs($registration, $payer);
+
+        $this->assertSame(200, $canceled->getStatusCode(), (string) $canceled->getContent());
+        $this->assertNotNull($registration->refresh()->canceled_at);
+    }
+
+    /**
+     * A chain of two seats: the payer registers and pays the adult's seat at a class that gives a
+     * certification, and the adult registers and pays their own at a later class that requires it.
+     *
+     * @param  Person  $payer  Who registers the first.
+     * @param  Person  $adult  Whose both are.
+     * @return array{0: Registration, 1: Registration} The first and the later.
+     */
+    private function chain(Person $payer, Person $adult): array
+    {
+        $course = $this->course(2500);
+        $safety = $this->grants($course);
+        $firstClass = $this->classOf($course, 3);
+        $laterClass = $this->classOf($this->course(2000, $safety), 10);
+        $this->assertSame(201, $this->registerFor($payer, $adult, $firstClass)->getStatusCode());
+        $this->work();
+        $this->assertSame(201, $this->registerFor($adult, $adult, $laterClass)->getStatusCode());
+        $this->work();
+        $later = $this->registrationOf($laterClass, $adult);
+        $this->assertSame($adult->id, $later->registered_by_person_id);
+
+        return [$this->registrationOf($firstClass, $adult), $later];
+    }
+
+    /**
+     * A household with saved methods: its payer, a member; another adult, not a member; and a young person.
+     *
+     * @return array{household: Household, payer: Person, adult: Person, minor: Person}
+     */
+    private function family(): array
+    {
+        $family = $this->people->household();
+        $this->fixture->inGoodStanding(holder: $family['payer']);
+        $this->signAgreement($family['payer']);
+        foreach (['payer', 'adult'] as $one) {
+            $this->savedFake($family[$one], $this->plugin, 'succeeded');
+        }
+
+        return $family;
+    }
+
+    /**
+     * Register the person a path names, as a caller signed in, with the amount the price quote gives the caller.
+     *
+     * @param  Person  $caller  Who registers and pays.
+     * @param  Person  $person  The person the path names.
+     * @param  Event  $event  The event.
+     * @return TestResponse<Response>
+     */
+    private function registerFor(Person $caller, Person $person, Event $event): TestResponse
+    {
+        $as = $this->signedIn(person: $caller)[1];
+        $quote = $this->callOperationFromRead('POST', '/api/v1/quotePrice', ['items' => [['type' => 'classSeat', 'thingId' => $event->public_id, 'personId' => $person->public_id]]], $as)->assertStatus(200);
+        $total = (int) $quote->json('total.amount');
+        $expected = ['amount' => max(0, $total - $this->app->make(LedgerReader::class)->creditApplied($caller, $total)), 'currency' => self::CURRENCY];
+
+        return $this->callOperationFromRead('POST', '/api/v1/people/'.$person->public_id.'/eventRegistrations', ['eventId' => $event->public_id, 'expectedTotal' => $expected], [...$as, 'Idempotency-Key' => 'register-'.$this->unknownId()->value]);
+    }
+
+    /**
+     * Cancel a registration as a person signed in, with the tag their read gave.
+     *
+     * @param  Registration  $registration  The registration.
+     * @param  Person  $by  Who cancels.
+     * @param  array<string, mixed>  $body  The body.
+     * @return TestResponse<Response>
+     */
+    private function cancelAs(Registration $registration, Person $by, array $body = []): TestResponse
+    {
+        $as = $this->signedIn(person: $by)[1];
+        $read = $this->callOperation('GET', '/api/v1/eventRegistrations/'.$registration->public_id, headers: $as);
+        $tag = $read->getStatusCode() === 200 ? (string) $read->json('etag') : 'none';
+
+        return $this->callOperationFromRead('POST', '/api/v1/eventRegistrations/'.$registration->public_id.'/cancel', $body, [...$as, 'Idempotency-Key' => 'cancel-'.$this->unknownId()->value, 'If-Match' => $tag]);
+    }
+}

@@ -33,8 +33,9 @@ interface PathPersons
 
     /**
      * The person a record a path names is billed to, where it is billed to a person of its own
-     * ({@see RecordPaidByPerson}): that person sees it as their own, whether or not they are related to
-     * the person it is about now.
+     * ({@see RecordPaidByPerson}), or a registration whoever registered and paid it for someone else
+     * ({@see RecordRegisteredByPerson}): that person sees it as their own, whether or not they are related
+     * to the person it is about now.
      *
      * @param  object  $record  The record a path id was resolved to.
      * @return ?PublicId Null for a record billed to nobody of its own.
