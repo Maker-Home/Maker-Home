@@ -199,8 +199,7 @@ final readonly class StandingService implements MembershipStandings
 
     /**
      * Where each of some people stood at a moment, whole: the standing, the membership it came from and
-     * its paid-through day. The memberships that cover them, those memberships' facts and the
-     * suspensions are each read once for them all.
+     * its paid-through day, as {@see peopleStandingsAtMoments()} answers for one moment.
      *
      * @param  list<Person>  $people  The people.
      * @param  \DateTimeImmutable  $at  The moment.
@@ -209,26 +208,72 @@ final readonly class StandingService implements MembershipStandings
     #[\Override]
     public function peopleStandingsAt(array $people, \DateTimeImmutable $at): array
     {
-        if ($people === []) {
-            return [];
-        }
-        $personKeys = array_values(array_unique(array_map(static fn (Person $person): int => $person->id, $people)));
-        $covering = $this->coveringEach($personKeys, $this->days->dayOf($at));
+        return $this->peopleStandingsAtMoments([['people' => $people, 'at' => $at]])[0];
+    }
+
+    /**
+     * Where each of some people stood at each of some moments, as {@see peopleAt()} answers for one moment.
+     *
+     * @param  list<array{people: list<Person>, at: \DateTimeImmutable}>  $asked  The people asked about at each moment.
+     * @return list<array<int, ?Standing>> In the order asked, by the people's row keys.
+     */
+    #[\Override]
+    public function peopleAtMoments(array $asked): array
+    {
+        return array_map(static fn (array $standings): array => array_map(static fn (PersonStanding $standing): ?Standing => $standing->standing, $standings), $this->peopleStandingsAtMoments($asked));
+    }
+
+    /**
+     * Where each of some people stood at each of some moments, whole: the standing, the membership it came
+     * from and its paid-through day. The memberships that cover them, those memberships' facts, the days
+     * they first had their places, the standing conditions and the suspensions are each read once for
+     * every moment asked, so the reads do not grow with the moments or the people.
+     *
+     * @param  list<array{people: list<Person>, at: \DateTimeImmutable}>  $asked  The people asked about at each moment.
+     * @return list<array<int, PersonStanding>> In the order asked, by the people's row keys.
+     */
+    public function peopleStandingsAtMoments(array $asked): array
+    {
+        $groups = array_map(fn (array $one): array => [
+            'personKeys' => array_values(array_unique(array_map(static fn (Person $person): int => $person->id, $one['people']))),
+            'day' => $this->days->dayOf($one['at']),
+            'at' => $one['at'],
+        ], $asked);
+        $covering = $this->coveringOnDays($groups);
         $memberships = [];
         foreach ($covering as $theirs) {
-            foreach ($theirs as $membership) {
-                $memberships[$membership->id] = $membership;
+            foreach ($theirs as $covers) {
+                foreach ($covers as $membership) {
+                    $memberships[$membership->id] = $membership;
+                }
             }
         }
-        $facts = $this->factsAt(array_values($memberships), $at);
-        $personal = $this->personalStandingsAt($covering, $at, $facts);
-        $suspended = $this->suspendedAt($personKeys, $at);
+        $facts = $this->factsOf(array_values($memberships));
+        $placesBegan = $this->households->placesBeganByDays($groups);
+        $factsAt = [];
+        $covers = [];
+        foreach ($groups as $position => $group) {
+            $factsAt[$position] = [];
+            foreach ($covering[$position] as $theirs) {
+                foreach ($theirs as $membership) {
+                    $factsAt[$position][$membership->id] ??= $facts[$membership->id]->asOf($group['at']);
+                }
+            }
+            $covers[$position] = self::coversOf($covering[$position], $factsAt[$position], $placesBegan[$position]);
+        }
+        $held = $this->conditions->heldAt(array_map(static fn (array $group, array $theirs): array => ['covers' => array_values($theirs), 'at' => $group['at']], $groups, $covers));
+        $suspended = $this->suspensions->suspendedAtMoments($groups);
         $standings = [];
-        foreach ($personKeys as $personKey) {
-            $standings[$personKey] = self::standingFrom($covering[$personKey], $personal[$personKey], $suspended[$personKey], $facts);
+        foreach ($groups as $position => $group) {
+            $personal = self::personalStandingsOn($covering[$position], $group['day'], $factsAt[$position], $placesBegan[$position], $held[$position]);
+            $suspendedThen = array_flip($suspended[$position]);
+            $standings[$position] = [];
+            foreach ($group['personKeys'] as $personKey) {
+                $standings[$position][$personKey] = self::standingFrom($covering[$position][$personKey], $personal[$personKey], isset($suspendedThen[$personKey]), $factsAt[$position]);
+            }
         }
 
-        return $standings;
+        return array_values($standings);
     }
 
     /**
@@ -486,6 +531,22 @@ final readonly class StandingService implements MembershipStandings
     {
         $day = $this->days->dayOf($at);
         $placesBegan = $this->households->placesBeganBy(array_keys($covering), $day);
+        $held = $this->conditions->held(array_values(self::coversOf($covering, $facts, $placesBegan)), $at);
+
+        return self::personalStandingsOn($covering, $day, $facts, $placesBegan, $held);
+    }
+
+    /**
+     * The cover each membership that covers each of some people gives them, as a standing condition is
+     * asked about it, each once ({@see coverOf()}).
+     *
+     * @param  array<int, list<Membership>>  $covering  The memberships that cover each person, by the people's row keys.
+     * @param  array<int, MembershipFacts>  $facts  The facts of every membership in `covering`, by row key.
+     * @param  array<int, array<int, string>>  $placesBegan  The day each person first had a place in each household ({@see Households::placesBeganBy()}).
+     * @return array<string, CoverStart> By their keys.
+     */
+    private static function coversOf(array $covering, array $facts, array $placesBegan): array
+    {
         $covers = [];
         foreach ($covering as $personKey => $theirs) {
             foreach ($theirs as $membership) {
@@ -495,7 +556,24 @@ final readonly class StandingService implements MembershipStandings
                 }
             }
         }
-        $held = $this->conditions->held(array_values($covers), $at);
+
+        return $covers;
+    }
+
+    /**
+     * The standing of each membership that covers each of some people, for that person, on a day: its own
+     * standing, holders' suspensions left out, made pending where a standing condition holds the person for
+     * it. Everything it decides by is read by the caller.
+     *
+     * @param  array<int, list<Membership>>  $covering  The memberships that cover each person, by the people's row keys.
+     * @param  string  $day  The day of the moment asked about, `Y-m-d`.
+     * @param  array<int, MembershipFacts>  $facts  The facts of every membership in `covering` as they stood at the moment, by row key.
+     * @param  array<int, array<int, string>>  $placesBegan  The day each person first had a place in each household ({@see Households::placesBeganBy()}).
+     * @param  array<string, true>  $held  The keys of the covers a standing condition holds at pending at the moment.
+     * @return array<int, array<int, Standing>> By the people's row keys, then by the memberships'.
+     */
+    private static function personalStandingsOn(array $covering, string $day, array $facts, array $placesBegan, array $held): array
+    {
         $standings = [];
         foreach ($covering as $personKey => $theirs) {
             $standings[$personKey] = [];
@@ -659,8 +737,22 @@ final readonly class StandingService implements MembershipStandings
      */
     private function coveringEach(array $personKeys, string $day): array
     {
-        $householdKeys = $this->households->householdKeysOn($personKeys, $day);
-        $allHouseholds = array_values(array_unique(array_merge([], ...array_values($householdKeys))));
+        return $this->coveringOnDays([['personKeys' => $personKeys, 'day' => $day]])[0];
+    }
+
+    /**
+     * The memberships that cover each of some people on each of some days, as {@see coveringEach()}
+     * answers for one day: the households they were in on each day and the memberships of them all, each
+     * read once for every day asked.
+     *
+     * @param  list<array{personKeys: list<int>, day: string}>  $asked  The people asked about on each day, `Y-m-d`.
+     * @return list<array<int, list<Membership>>> In the order asked, by the people's row keys.
+     */
+    private function coveringOnDays(array $asked): array
+    {
+        $householdKeys = $this->households->householdKeysOnDays($asked);
+        $personKeys = array_values(array_unique(array_merge([], ...array_map(static fn (array $one): array => $one['personKeys'], $asked))));
+        $allHouseholds = array_values(array_unique(array_merge([], ...array_map(static fn (array $theirs): array => array_merge([], ...array_values($theirs)), $householdKeys))));
         /** @var list<Membership> $memberships */
         $memberships = $personKeys === [] ? [] : array_values(Membership::query()
             ->where(static function (Builder $query) use ($personKeys, $allHouseholds): void {
@@ -671,11 +763,14 @@ final readonly class StandingService implements MembershipStandings
             })
             ->orderBy('id')->get()->all());
         $covering = [];
-        foreach ($personKeys as $personKey) {
-            $covering[$personKey] = array_values(array_filter($memberships, static fn (Membership $membership): bool => self::covers($membership, $personKey, $householdKeys[$personKey] ?? [])));
+        foreach ($asked as $position => $one) {
+            $covering[$position] = [];
+            foreach ($one['personKeys'] as $personKey) {
+                $covering[$position][$personKey] = array_values(array_filter($memberships, static fn (Membership $membership): bool => self::covers($membership, $personKey, $householdKeys[$position][$personKey] ?? [])));
+            }
         }
 
-        return $covering;
+        return array_values($covering);
     }
 
     /**

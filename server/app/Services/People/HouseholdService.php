@@ -311,6 +311,30 @@ final readonly class HouseholdService implements Households
     }
 
     /**
+     * Who pays for each of some households, in one statement, as {@see payer()} reads one.
+     *
+     * @param  list<Household>  $households  The households.
+     * @return array<int, Person> By the households' row keys; a household whose payer is not on file is left out.
+     */
+    #[\Override]
+    public function payersOf(array $households): array
+    {
+        if ($households === []) {
+            return [];
+        }
+        $people = Person::query()->whereIn('id', array_values(array_unique(array_map(static fn (Household $household): int => $household->payer_person_id, $households))))->get()->keyBy('id');
+        $payers = [];
+        foreach ($households as $household) {
+            $payer = $people->get($household->payer_person_id);
+            if ($payer instanceof Person) {
+                $payers[$household->id] = $payer;
+            }
+        }
+
+        return $payers;
+    }
+
+    /**
      * Everyone in it.
      *
      * @param  Household  $household  The household.
@@ -379,6 +403,73 @@ final readonly class HouseholdService implements Households
         }
 
         return $began;
+    }
+
+    /**
+     * The households each of some people was in on each of some days, in one statement: the places of
+     * each day's people on that day, as {@see householdKeysOn()} reads them, joined.
+     *
+     * @param  list<array{personKeys: list<int>, day: string}>  $asked  The people asked of on each day, `Y-m-d`.
+     * @return list<array<int, list<int>>>
+     */
+    #[\Override]
+    public function householdKeysOnDays(array $asked): array
+    {
+        $keys = array_map(static fn (array $one): array => array_fill_keys($one['personKeys'], []), $asked);
+        foreach (self::eachAsked($asked, static fn (string $day): Builder => self::placesOn($day), ['person_id', 'household_id'], 'household_id') as $place) {
+            $keys[(int) $place->asked][(int) $place->person_id][] = (int) $place->household_id;
+        }
+
+        return $keys;
+    }
+
+    /**
+     * The day each of some people first had a place in each household by each of some days, in one
+     * statement: the places of each day's people begun by that day, as {@see placesBeganBy()} reads them,
+     * joined.
+     *
+     * @param  list<array{personKeys: list<int>, day: string}>  $asked  The people asked of by each day, `Y-m-d`.
+     * @return list<array<int, array<int, string>>>
+     */
+    #[\Override]
+    public function placesBeganByDays(array $asked): array
+    {
+        $began = array_fill(0, count($asked), []);
+        foreach (self::eachAsked($asked, static fn (string $day): Builder => HouseholdMember::query()->where('first_day', '<=', $day), ['person_id', 'household_id', 'first_day'], 'first_day') as $place) {
+            $began[(int) $place->asked][(int) $place->person_id][(int) $place->household_id] ??= (string) $place->first_day;
+        }
+
+        return $began;
+    }
+
+    /**
+     * The rows of places that a query made for each day answers for that day's people, every day's in one
+     * statement, each row with the position of what it answers: `asked`.
+     *
+     * @param  list<array{personKeys: list<int>, day: string}>  $asked  The people asked of on each day.
+     * @param  \Closure(string): Builder<HouseholdMember>  $placesOf  The places that count on a day.
+     * @param  list<string>  $columns  The columns read.
+     * @param  string  $orderBy  The column each day's rows are in the order of.
+     * @return list<\stdClass>
+     */
+    private static function eachAsked(array $asked, \Closure $placesOf, array $columns, string $orderBy): array
+    {
+        $union = null;
+        foreach ($asked as $position => $one) {
+            if ($one['personKeys'] === []) {
+                continue;
+            }
+            $query = $placesOf($one['day'])->getQuery()->whereIn('person_id', $one['personKeys'])->select($columns)->selectRaw('?::integer as asked', [$position]);
+            $union = $union === null ? $query : $union->unionAll($query);
+        }
+        if ($union === null) {
+            return [];
+        }
+
+        /** @var list<\stdClass> $rows Each row as the database answers it, with the columns read and `asked`. */
+        $rows = array_values($union->newQuery()->fromSub($union, 'places')->orderBy('asked')->orderBy($orderBy)->get()->all());
+
+        return $rows;
     }
 
     /**

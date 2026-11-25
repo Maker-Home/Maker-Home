@@ -24,6 +24,7 @@ use App\Services\Ledger\LedgerReader;
 use App\Services\Memberships\FreeMonthCounts;
 use App\Services\Memberships\MembershipDays;
 use App\Support\Billing\BillingDay;
+use App\Support\Billing\MembershipTermReads;
 use App\Support\Billing\Proration;
 use App\Support\Billing\Term;
 use App\Support\Ledger\DueItem;
@@ -31,6 +32,7 @@ use App\Support\Ledger\LineTerm;
 use App\Support\Memberships\MembershipFacts;
 use App\Support\Seams\RenewalHolds;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 
 /**
  * The memberships, as the billing schedule asks about them (docs/design.md PAY-6, PAY-7, PAY-33, MEM-11,
@@ -101,7 +103,7 @@ final readonly class MembershipDueItems implements DueItemSource
     public function payersDue(string $onDay, MembershipBiller $biller): array
     {
         $payers = [];
-        foreach ($this->evaluate($onDay, $biller, null) as $due) {
+        foreach ($this->evaluate($onDay, $biller) as $due) {
             if ($due['heldBecause'] === null) {
                 $payers[$due['payer']->public_id] = true;
             }
@@ -111,42 +113,72 @@ final readonly class MembershipDueItems implements DueItemSource
     }
 
     /**
-     * The terms of one payer's memberships due on a day, or before it and not yet invoiced.
+     * The terms of one payer's memberships due on a day, or before it and not yet invoiced: what
+     * {@see itemsDueOf()} answers for that payer and day.
      *
      * @param  string  $payerPersonId  The payer's public id.
      * @param  string  $onDay  The day, `Y-m-d`.
      * @param  MembershipBiller  $biller  Who bills the memberships asked about.
      * @return list<DueItem>
      */
-    #[\Override]
     public function itemsDue(string $payerPersonId, string $onDay, MembershipBiller $biller): array
     {
+        return $this->itemsDueOf([$payerPersonId => [$onDay]], $biller)[$payerPersonId][$onDay] ?? [];
+    }
+
+    /**
+     * The terms of some payers' memberships due on each day asked of each payer, or before it and not yet
+     * invoiced, in a number of statements that does not grow with the payers, the days or the memberships.
+     *
+     * @param  array<string, list<string>>  $daysByPayer  The days asked of each payer, `Y-m-d`, by the payer's public id.
+     * @param  MembershipBiller  $biller  Who bills the memberships asked about.
+     * @return array<string, array<string, list<DueItem>>> By the payer's public id, then the day; a payer or a day with nothing due is left out.
+     */
+    #[\Override]
+    public function itemsDueOf(array $daysByPayer, MembershipBiller $biller): array
+    {
+        $billed = array_values(array_filter($this->evaluate($daysByPayer, $biller), static fn (array $due): bool => $due['heldBecause'] === null));
+        $reads = $this->termReads(array_map(static fn (array $due): Membership => $due['membership'], $billed));
         $items = [];
-        foreach ($this->evaluate($onDay, $biller, $payerPersonId) as $due) {
-            if ($due['heldBecause'] === null) {
-                $items[] = $this->itemOf($due['membership'], $due['from'], $due['freeMonths'][0] ?? null);
-            }
+        foreach ($billed as $due) {
+            $items[$due['payer']->public_id][$due['onDay']][] = $this->itemOf($due['membership'], $due['from'], $reads, $due['freeMonths'][0] ?? null);
         }
 
         return $items;
     }
 
     /**
-     * Every membership one payer pays for that has not ended, with its present term, how it stands, its
-     * last day paid for and the day its next term falls due, where one will.
+     * Every membership one payer pays for that has not ended, as {@see billedThingsOf()} answers it for
+     * that payer.
      *
      * @param  string  $payerPersonId  The payer's public id.
      * @param  string  $onDay  The day the answer is for, `Y-m-d`.
      * @return list<BilledThing>
      */
-    #[\Override]
     public function billedThings(string $payerPersonId, string $onDay): array
     {
-        $memberships = $this->candidates(null, $payerPersonId);
+        return $this->billedThingsOf([$payerPersonId], $onDay)[$payerPersonId] ?? [];
+    }
+
+    /**
+     * Every membership each of some payers pays for that has not ended, with its present term, how it
+     * stands, its last day paid for and the day its next term falls due, where one will, in a number of
+     * statements that does not grow with the payers or their memberships.
+     *
+     * @param  list<string>  $payerPersonIds  The payers' public ids.
+     * @param  string  $onDay  The day the answer is for, `Y-m-d`.
+     * @return array<string, list<BilledThing>> By the payer's public id; a payer with none is left out.
+     */
+    #[\Override]
+    public function billedThingsOf(array $payerPersonIds, string $onDay): array
+    {
+        $memberships = $this->candidates(null, $payerPersonIds);
+        $payers = $this->payersOf($memberships);
         $at = $this->days->momentOf($onDay);
         $standings = $this->standings->ownStandingsAt($memberships, $at);
         $facts = $this->standings->factsOf($memberships);
         $freeMonths = $this->freeMonths->reasonsLeftOf(array_values(array_filter($memberships, static fn (Membership $membership): bool => $membership->billed_by === MembershipBiller::Here)));
+        $reads = $this->termReads($memberships);
         $things = [];
         foreach ($memberships as $membership) {
             $standing = $standings[$membership->id];
@@ -155,9 +187,9 @@ final readonly class MembershipDueItems implements DueItemSource
             }
             $own = $facts[$membership->id];
             $paidThrough = $own->paidThrough();
-            $plan = $this->planFor($membership, $onDay);
+            $plan = $reads->planFor($membership, $onDay);
             $nextDueOn = $this->renews($membership, $own) && $paidThrough !== null ? self::nextTermStartsOn($paidThrough) : null;
-            $things[] = new BilledThing(
+            $things[$payers[$membership->id]->public_id][] = new BilledThing(
                 InvoiceLineType::MembershipTerm,
                 $membership->public_id,
                 $plan->name.' membership',
@@ -165,7 +197,7 @@ final readonly class MembershipDueItems implements DueItemSource
                 self::wordsOf($standing),
                 $paidThrough,
                 $nextDueOn,
-                $nextDueOn === null ? null : $this->chargedOn($membership, $nextDueOn, $freeMonths[$membership->id] ?? []),
+                $nextDueOn === null ? null : $this->chargedOn($membership, $nextDueOn, $freeMonths[$membership->id] ?? [], $reads),
             );
         }
 
@@ -184,7 +216,7 @@ final readonly class MembershipDueItems implements DueItemSource
     public function heldOn(string $onDay, MembershipBiller $biller): array
     {
         $held = [];
-        foreach ($this->evaluate($onDay, $biller, null) as $due) {
+        foreach ($this->evaluate($onDay, $biller) as $due) {
             if ($due['heldBecause'] !== null) {
                 $held[] = ['membership' => $due['membership'], 'payer' => $due['payer'], 'why' => $due['heldBecause'], 'writtenOn' => $due['lapsedFirst'] ? $due['from'] : $onDay, 'once' => $due['lapsedFirst']];
             }
@@ -206,13 +238,12 @@ final readonly class MembershipDueItems implements DueItemSource
     public function renewingBetween(string $after, string $through): array
     {
         $renewing = [];
-        foreach ($this->evaluate($through, MembershipBiller::Here, null) as $due) {
-            if ($due['heldBecause'] !== null) {
-                continue;
-            }
-            $renewsOn = $this->chargedOn($due['membership'], $due['from'], $due['freeMonths']);
+        $billed = array_values(array_filter($this->evaluate($through, MembershipBiller::Here), static fn (array $due): bool => $due['heldBecause'] === null));
+        $reads = $this->termReads(array_map(static fn (array $due): Membership => $due['membership'], $billed));
+        foreach ($billed as $due) {
+            $renewsOn = $this->chargedOn($due['membership'], $due['from'], $due['freeMonths'], $reads);
             if ($renewsOn !== null && $renewsOn > $after && $renewsOn <= $through) {
-                $renewing[] = ['membership' => $due['membership'], 'payer' => $due['payer'], 'renewsOn' => $renewsOn, 'plan' => $this->planFor($due['membership'], $renewsOn)];
+                $renewing[] = ['membership' => $due['membership'], 'payer' => $due['payer'], 'renewsOn' => $renewsOn, 'plan' => $reads->planFor($due['membership'], $renewsOn)];
             }
         }
 
@@ -232,14 +263,29 @@ final readonly class MembershipDueItems implements DueItemSource
      */
     public function termsPastFreeMonths(string $payerPersonId, string $through): array
     {
+        return $this->termsPastFreeMonthsOf([$payerPersonId], $through)[$payerPersonId] ?? [];
+    }
+
+    /**
+     * The terms past the free months of each of some payers, as {@see termsPastFreeMonths()} answers them
+     * for one, in a number of statements that does not grow with the payers or their memberships.
+     *
+     * @param  list<string>  $payerPersonIds  The payers' public ids.
+     * @param  string  $through  The last day a term starts on, `Y-m-d`.
+     * @return array<string, list<DueItem>> By the payer's public id; a payer with none is left out.
+     */
+    public function termsPastFreeMonthsOf(array $payerPersonIds, string $through): array
+    {
+        $free = array_values(array_filter(
+            $this->evaluate(array_fill_keys($payerPersonIds, [$through]), MembershipBiller::Here),
+            static fn (array $due): bool => $due['heldBecause'] === null && $due['freeMonths'] !== [],
+        ));
+        $reads = $this->termReads(array_map(static fn (array $due): Membership => $due['membership'], $free));
         $terms = [];
-        foreach ($this->evaluate($through, MembershipBiller::Here, $payerPersonId) as $due) {
-            if ($due['heldBecause'] !== null || $due['freeMonths'] === []) {
-                continue;
-            }
-            foreach (array_slice($this->termsFrom($due['membership'], $due['from'], $due['freeMonths']), 1) as $term) {
+        foreach ($free as $due) {
+            foreach (array_slice($this->termsFrom($due['membership'], $due['from'], $due['freeMonths'], $reads), 1) as $term) {
                 if ($term->term !== null && $term->term->startsOn <= $through) {
-                    $terms[] = $term;
+                    $terms[$due['payer']->public_id][] = $term;
                 }
             }
         }
@@ -261,13 +307,12 @@ final readonly class MembershipDueItems implements DueItemSource
     public function heldBetween(string $from, string $through): array
     {
         $held = [];
-        foreach ($this->evaluate($through, MembershipBiller::Here, null) as $due) {
-            if ($due['lapsedFirst'] || $due['from'] < $from) {
-                continue;
-            }
-            $reasons = $this->holds->heldFor($due['membership'], $due['from']);
-            if ($reasons !== []) {
-                $held[] = ['membership' => $due['membership'], 'payer' => $due['payer'], 'renewsOn' => $due['from'], 'reasons' => $reasons, 'item' => $this->itemOf($due['membership'], $due['from'], $due['freeMonths'][0] ?? null)];
+        $asked = array_values(array_filter($this->evaluate($through, MembershipBiller::Here), static fn (array $due): bool => ! $due['lapsedFirst'] && $due['from'] >= $from));
+        $reasons = $this->holds->heldAmong(array_map(static fn (array $due): array => ['membership' => $due['membership'], 'onDay' => $due['from']], $asked));
+        $reads = $this->termReads(array_map(static fn (array $due): Membership => $due['membership'], $asked));
+        foreach ($asked as $position => $due) {
+            if ($reasons[$position] !== []) {
+                $held[] = ['membership' => $due['membership'], 'payer' => $due['payer'], 'renewsOn' => $due['from'], 'reasons' => $reasons[$position], 'item' => $this->itemOf($due['membership'], $due['from'], $reads, $due['freeMonths'][0] ?? null)];
             }
         }
 
@@ -300,7 +345,7 @@ final readonly class MembershipDueItems implements DueItemSource
     {
         $renewsOn = $this->nextRenewalOf($membership);
 
-        return $renewsOn === null ? null : $this->chargedOn($membership, $renewsOn, $this->freeMonths->reasonsLeftOf([$membership])[$membership->id]);
+        return $renewsOn === null ? null : $this->chargedOn($membership, $renewsOn, $this->freeMonths->reasonsLeftOf([$membership])[$membership->id], $this->termReads([$membership]));
     }
 
     /**
@@ -317,7 +362,7 @@ final readonly class MembershipDueItems implements DueItemSource
         $facts = $this->standings->factsOf([$membership])[$membership->id];
         $paidThrough = $facts->paidThrough();
 
-        return $paidThrough !== null && $this->renews($membership, $facts) ? $this->itemOf($membership, self::nextTermStartsOn($paidThrough)) : null;
+        return $paidThrough !== null && $this->renews($membership, $facts) ? $this->itemOf($membership, self::nextTermStartsOn($paidThrough), $this->termReads([$membership])) : null;
     }
 
     /**
@@ -329,32 +374,60 @@ final readonly class MembershipDueItems implements DueItemSource
      */
     public function payerOf(Membership $membership): Person
     {
-        if ($membership->household_id !== null) {
-            $household = Household::query()->whereKey($membership->household_id)->first() ?? throw new \LogicException('A membership\'s household is always on file.');
+        return $this->payersOf([$membership])[$membership->id];
+    }
 
-            return $this->households->payer($household);
+    /**
+     * Who pays for each of some memberships, as {@see payerOf()} answers one: the households they cover and
+     * the people who pay, each read once for them all.
+     *
+     * @param  list<Membership>  $memberships  The memberships.
+     * @return array<int, Person> By the memberships' row keys.
+     *
+     * @throws \LogicException When a household or a payer is not on file, which neither ever leaves.
+     */
+    private function payersOf(array $memberships): array
+    {
+        $householdKeys = array_values(array_unique(array_filter(array_map(static fn (Membership $membership): ?int => $membership->household_id, $memberships), static fn (?int $key): bool => $key !== null)));
+        $households = $householdKeys === [] ? [] : Household::query()->whereIn('id', $householdKeys)->get()->keyBy('id')->all();
+        $householdPayers = $this->households->payersOf(array_values($households));
+        $ownKeys = array_values(array_unique(array_map(static fn (Membership $membership): int => $membership->payer_person_id, array_filter($memberships, static fn (Membership $membership): bool => $membership->household_id === null))));
+        $people = $ownKeys === [] ? [] : Person::query()->whereIn('id', $ownKeys)->get()->keyBy('id')->all();
+        $payers = [];
+        foreach ($memberships as $membership) {
+            if ($membership->household_id !== null) {
+                if (! isset($households[$membership->household_id])) {
+                    throw new \LogicException('A membership\'s household is always on file.');
+                }
+                $payers[$membership->id] = $householdPayers[$membership->household_id] ?? throw (new ModelNotFoundException)->setModel(Person::class, [$households[$membership->household_id]->payer_person_id]);
+            } else {
+                $payers[$membership->id] = $people[$membership->payer_person_id] ?? throw new \LogicException('A membership\'s payer is always on file.');
+            }
         }
 
-        return Person::query()->whereKey($membership->payer_person_id)->first() ?? throw new \LogicException('A membership\'s payer is always on file.');
+        return $payers;
     }
 
     /**
      * The memberships billed by a biller whose next term is due on or before a day, each with its payer,
-     * the first day of that term, and why it is held, or null where it is billed: one whose own standing is
-     * good or grace, or whose term starts on that day whatever the plan's grace, is billed; one that lapsed
-     * with that term never invoiced is held, and said to have lapsed first. Each carries the reason of each
-     * free month it has left, in the order they are used, where it is billed here; none otherwise.
+     * the first day of that term, the day asked, and why it is held, or null where it is billed: one whose
+     * own standing is good or grace, or whose term starts on that day whatever the plan's grace, is billed;
+     * one that lapsed with that term never invoiced is held, and said to have lapsed first. Each carries the
+     * reason of each free month it has left, in the order they are used, where it is billed here; none
+     * otherwise. A membership is answered once for each day asked of its payer that its term is due by, the
+     * memberships in row order and the days in the order asked. Its facts, payers, standings, free months,
+     * holds, unpaid terms and terms raised are each read once for every membership and day asked.
      *
-     * @param  string  $onDay  The day, `Y-m-d`.
+     * @param  string|array<string, list<string>>  $days  One day, `Y-m-d`, asked of every payer; or the days asked of each of some payers, by the payer's public id.
      * @param  MembershipBiller  $biller  Who bills them.
-     * @param  ?string  $payerPersonId  Only those of this payer; null for every payer.
-     * @return list<array{membership: Membership, payer: Person, from: string, heldBecause: ?string, lapsedFirst: bool, freeMonths: list<string>}>
+     * @return list<array{membership: Membership, payer: Person, from: string, onDay: string, heldBecause: ?string, lapsedFirst: bool, freeMonths: list<string>}>
      */
-    private function evaluate(string $onDay, MembershipBiller $biller, ?string $payerPersonId): array
+    private function evaluate(string|array $days, MembershipBiller $biller): array
     {
-        $memberships = $this->candidates($biller, $payerPersonId);
+        $memberships = $this->candidates($biller, is_string($days) ? null : array_map(strval(...), array_keys($days)));
         $facts = $this->standings->factsOf($memberships);
-        $due = [];
+        $latest = is_string($days) ? $days : max(['', ...array_merge(...array_values($days))]);
+        $renewing = [];
         foreach ($memberships as $membership) {
             $own = $facts[$membership->id];
             $paidThrough = $own->paidThrough();
@@ -362,25 +435,40 @@ final readonly class MembershipDueItems implements DueItemSource
                 continue;
             }
             $from = self::nextTermStartsOn($paidThrough);
-            if ($from > $onDay) {
-                continue;
+            if ($from <= $latest) {
+                $renewing[] = ['membership' => $membership, 'from' => $from];
             }
-            $payer = $this->payerOf($membership);
-            if ($payerPersonId !== null && $payer->public_id !== $payerPersonId) {
-                continue;
-            }
-            $due[] = ['membership' => $membership, 'payer' => $payer, 'from' => $from];
         }
-        $dueMemberships = array_map(static fn (array $one): Membership => $one['membership'], $due);
+        $payers = $this->payersOf(array_map(static fn (array $one): Membership => $one['membership'], $renewing));
+        $due = [];
+        foreach ($renewing as $one) {
+            $payer = $payers[$one['membership']->id];
+            $asked = is_string($days) ? [$days] : $days[$payer->public_id] ?? [];
+            foreach ($asked as $onDay) {
+                if ($one['from'] <= $onDay) {
+                    $due[] = [...$one, 'payer' => $payer, 'onDay' => $onDay];
+                }
+            }
+        }
+        $dueMemberships = [];
+        foreach ($due as $one) {
+            $dueMemberships[$one['membership']->id] = $one['membership'];
+        }
+        $dueMemberships = array_values($dueMemberships);
         $standings = $this->standings->ownStandingsAt($dueMemberships, $this->days->now());
         $freeMonths = $biller === MembershipBiller::Here ? $this->freeMonths->reasonsLeftOf($dueMemberships) : [];
+        $billed = array_values(array_filter($due, static fn (array $one): bool => self::billsInStanding($standings[$one['membership']->id], $one['from'], $one['onDay'])));
+        $heldBecause = $this->heldBecause($billed);
+        $raised = $this->termsRaised(array_values(array_filter($due, static fn (array $one): bool => ! self::billsInStanding($standings[$one['membership']->id], $one['from'], $one['onDay']) && $standings[$one['membership']->id] === Standing::Lapsed)));
         $evaluated = [];
+        $position = 0;
         foreach ($due as $one) {
             $standing = $standings[$one['membership']->id];
             $free = $freeMonths[$one['membership']->id] ?? [];
-            if (self::billsInStanding($standing, $one['from'], $onDay)) {
-                $evaluated[] = [...$one, 'heldBecause' => $this->heldBecause($one['membership'], $onDay), 'lapsedFirst' => false, 'freeMonths' => $free];
-            } elseif ($standing === Standing::Lapsed && ! $this->termRaised($one['membership'], $one['from'])) {
+            if (self::billsInStanding($standing, $one['from'], $one['onDay'])) {
+                $evaluated[] = [...$one, 'heldBecause' => $heldBecause[$position], 'lapsedFirst' => false, 'freeMonths' => $free];
+                $position++;
+            } elseif ($standing === Standing::Lapsed && ! isset($raised[$one['membership']->public_id][$one['from']])) {
                 $evaluated[] = [...$one, 'heldBecause' => self::LAPSED_FIRST, 'lapsedFirst' => true, 'freeMonths' => $free];
             }
         }
@@ -389,33 +477,61 @@ final readonly class MembershipDueItems implements DueItemSource
     }
 
     /**
-     * Whether a line was raised for a membership's term that starts on a day, on any invoice.
+     * Of some memberships' terms, those a line was raised for, on any invoice, in one statement.
      *
-     * @param  Membership  $membership  The membership.
-     * @param  string  $startsOn  The term's first day, `Y-m-d`.
+     * @param  list<array{membership: Membership, from: string}>  $terms  Each membership and its term's first day, `Y-m-d`.
+     * @return array<string, array<string, true>> By the membership's public id, then the term's first day; a term never raised is left out.
      */
-    private function termRaised(Membership $membership, string $startsOn): bool
+    private function termsRaised(array $terms): array
     {
-        return InvoiceLine::query()->where('type', InvoiceLineType::MembershipTerm->value)->where('for_record', $membership->public_id)->where('term_starts_on', $startsOn)->exists();
+        if ($terms === []) {
+            return [];
+        }
+        $lines = InvoiceLine::query()->where('type', InvoiceLineType::MembershipTerm->value)
+            ->where(static function (Builder $raised) use ($terms): void {
+                foreach ($terms as $term) {
+                    $raised->orWhere(static fn (Builder $one): Builder => $one->where('for_record', $term['membership']->public_id)->where('term_starts_on', $term['from']));
+                }
+            })
+            ->get(['for_record', 'term_starts_on']);
+        $found = [];
+        foreach ($lines as $line) {
+            if ($line->term_starts_on !== null) {
+                $found[$line->for_record][$line->term_starts_on] = true;
+            }
+        }
+
+        return $found;
     }
 
     /**
-     * Why a membership whose term is due is not billed on a day; null where it is.
+     * Why each membership whose term is due is not billed on the day asked; null where it is: every
+     * renewal hold that holds it, and otherwise its last term not paid yet. The holds are asked once for
+     * them all, and the unpaid terms read once for those no hold holds.
      *
-     * @param  Membership  $membership  The membership.
-     * @param  string  $onDay  The day, `Y-m-d`.
+     * @param  list<array{membership: Membership, onDay: string}>  $asked  Each membership and its day, `Y-m-d`.
+     * @return list<?string> In the order asked.
      */
-    private function heldBecause(Membership $membership, string $onDay): ?string
+    private function heldBecause(array $asked): array
     {
-        $reasons = $this->holds->reasonsFor($membership, $onDay);
-        if ($reasons !== []) {
-            return implode(' ', $reasons);
+        $holds = $this->holds->reasonsAmong(array_map(static fn (array $one): array => ['membership' => $one['membership'], 'onDay' => $one['onDay']], $asked));
+        $free = [];
+        foreach ($asked as $position => $one) {
+            if ($holds[$position] === []) {
+                $free[$one['membership']->id] = $one['membership'];
+            }
         }
-        if ($this->lastTermUnpaid($membership)) {
-            return 'Its last term is not paid yet, so it is not invoiced again.';
+        $unpaid = $this->lastTermsUnpaid(array_values($free));
+        $why = [];
+        foreach ($asked as $position => $one) {
+            $why[] = match (true) {
+                $holds[$position] !== [] => implode(' ', $holds[$position]),
+                isset($unpaid[$one['membership']->id]) => 'Its last term is not paid yet, so it is not invoiced again.',
+                default => null,
+            };
         }
 
-        return null;
+        return $why;
     }
 
     /**
@@ -427,12 +543,41 @@ final readonly class MembershipDueItems implements DueItemSource
      */
     public function lastTermUnpaid(Membership $membership): bool
     {
-        $open = $this->ledger->openLinesFor(InvoiceLineType::MembershipTerm, $membership->public_id);
+        return isset($this->lastTermsUnpaid([$membership])[$membership->id]);
+    }
+
+    /**
+     * Of some memberships, those with a line raised here that still owes something, as
+     * {@see lastTermUnpaid()} answers one: the lines still owing of them all, and which of their invoices an
+     * import did not bring, each read once.
+     *
+     * @param  list<Membership>  $memberships  The memberships.
+     * @return array<int, true> By the memberships' row keys; one with nothing raised here still owing is left out.
+     */
+    private function lastTermsUnpaid(array $memberships): array
+    {
+        $open = $this->ledger->openLinesAmong(InvoiceLineType::MembershipTerm, array_map(static fn (Membership $membership): string => $membership->public_id, $memberships));
         if ($open === []) {
-            return false;
+            return [];
+        }
+        $invoiceKeys = [];
+        foreach ($open as $lines) {
+            foreach ($lines as $line) {
+                $invoiceKeys[$line->invoice_id] = true;
+            }
+        }
+        $raisedHere = array_flip(array_map(intval(...), Invoice::query()->whereIn('id', array_keys($invoiceKeys))->where('brought_by_import', false)->pluck('id')->all()));
+        $unpaid = [];
+        foreach ($memberships as $membership) {
+            foreach ($open[$membership->public_id] ?? [] as $line) {
+                if (isset($raisedHere[$line->invoice_id])) {
+                    $unpaid[$membership->id] = true;
+                    break;
+                }
+            }
         }
 
-        return Invoice::query()->whereIn('id', array_map(static fn (InvoiceLine $line): int => $line->invoice_id, $open))->where('brought_by_import', false)->exists();
+        return $unpaid;
     }
 
     /**
@@ -504,30 +649,47 @@ final readonly class MembershipDueItems implements DueItemSource
 
     /**
      * The memberships that may be renewed by a biller, or by any biller: neither sponsored nor canceled;
-     * and only those one payer pays for, where one is named: of one person they pay for, and of a
+     * and only those some payers pay for, where they are named: of one person they pay for, and of a
      * household they pay for.
      *
      * @param  ?MembershipBiller  $biller  Who bills them; null for every biller and every membership.
-     * @param  ?string  $payerPersonId  Only those this payer pays for, by public id; null for every payer.
+     * @param  ?list<string>  $payerPersonIds  Only those these payers pay for, by public id; null for every payer.
      * @return list<Membership>
      */
-    private function candidates(?MembershipBiller $biller, ?string $payerPersonId = null): array
+    private function candidates(?MembershipBiller $biller, ?array $payerPersonIds = null): array
     {
         $query = Membership::query()->orderBy('id');
         if ($biller !== null) {
             $query->where('billed_by', $biller->value)->whereNull('assignment_reason')->whereNull('canceled_at');
         }
-        if ($payerPersonId !== null) {
-            $payer = Person::query()->where('public_id', $payerPersonId)->first();
-            if ($payer === null) {
+        if ($payerPersonIds !== null) {
+            $payerKeys = $payerPersonIds === [] ? [] : array_map(intval(...), Person::query()->whereIn('public_id', $payerPersonIds)->pluck('id')->all());
+            if ($payerKeys === []) {
                 return [];
             }
             $query->where(static fn (Builder $paidBy): Builder => $paidBy
-                ->where(static fn (Builder $own): Builder => $own->whereNull('household_id')->where('payer_person_id', $payer->id))
-                ->orWhereIn('household_id', Household::query()->where('payer_person_id', $payer->id)->select('id')));
+                ->where(static fn (Builder $own): Builder => $own->whereNull('household_id')->whereIn('payer_person_id', $payerKeys))
+                ->orWhereIn('household_id', Household::query()->whereIn('payer_person_id', $payerKeys)->select('id')));
         }
 
         return array_values($query->get()->all());
+    }
+
+    /**
+     * What pricing the terms of some memberships reads, read once for them all: the plans their terms are
+     * billed at and their accounts' billing days.
+     *
+     * @param  list<Membership>  $memberships  The memberships; one may be given more than once.
+     */
+    private function termReads(array $memberships): MembershipTermReads
+    {
+        $unique = [];
+        foreach ($memberships as $membership) {
+            $unique[$membership->id] = $membership;
+        }
+        $unique = array_values($unique);
+
+        return new MembershipTermReads($this->plans->plansFor($unique), $this->billingDays->forMemberships($unique));
     }
 
     /**
@@ -540,12 +702,13 @@ final readonly class MembershipDueItems implements DueItemSource
      *
      * @param  Membership  $membership  The membership.
      * @param  string  $from  The term's first day, `Y-m-d`.
+     * @param  MembershipTermReads  $reads  The plans and billing days read for the call, the membership's among them.
      * @param  ?string  $freeMonthReason  The reason of the free month that covers it; null where none does.
      */
-    private function itemOf(Membership $membership, string $from, ?string $freeMonthReason = null): DueItem
+    private function itemOf(Membership $membership, string $from, MembershipTermReads $reads, ?string $freeMonthReason = null): DueItem
     {
-        $plan = $this->planFor($membership, $from);
-        $billingDay = $this->billingDays->forMembership($membership) ?? new BillingDay($from);
+        $plan = $reads->planFor($membership, $from);
+        $billingDay = $reads->billingDayOf($membership) ?? new BillingDay($from);
         $price = $plan->price();
         $whole = self::startsOnBillingDay($billingDay, $from);
         $firstDay = $whole ? $from : $billingDay->onOrBefore($from);
@@ -576,13 +739,14 @@ final readonly class MembershipDueItems implements DueItemSource
      * @param  Membership  $membership  The membership.
      * @param  string  $from  The first day of its next term, `Y-m-d`.
      * @param  list<string>  $freeMonths  The reason of each month left, in the order they are used.
+     * @param  MembershipTermReads  $reads  The plans and billing days read for the call, the membership's among them.
      * @return non-empty-list<DueItem>
      */
-    private function termsFrom(Membership $membership, string $from, array $freeMonths): array
+    private function termsFrom(Membership $membership, string $from, array $freeMonths, MembershipTermReads $reads): array
     {
         $terms = [];
         foreach ($freeMonths as $reason) {
-            $item = $this->itemOf($membership, $from, $reason);
+            $item = $this->itemOf($membership, $from, $reads, $reason);
             $terms[] = $item;
             if ($item->term === null) {
                 throw new \LogicException('A membership\'s term pays for days.');
@@ -592,7 +756,7 @@ final readonly class MembershipDueItems implements DueItemSource
                 return $terms;
             }
         }
-        $terms[] = $this->itemOf($membership, $from);
+        $terms[] = $this->itemOf($membership, $from, $reads);
 
         return $terms;
     }
@@ -604,13 +768,14 @@ final readonly class MembershipDueItems implements DueItemSource
      * @param  Membership  $membership  The membership.
      * @param  string  $from  The first day of its next term, `Y-m-d`.
      * @param  list<string>  $freeMonths  The reason of each month left, in the order they are used.
+     * @param  MembershipTermReads  $reads  The plans and billing days read for the call, the membership's among them.
      */
-    private function chargedOn(Membership $membership, string $from, array $freeMonths): ?string
+    private function chargedOn(Membership $membership, string $from, array $freeMonths, MembershipTermReads $reads): ?string
     {
         if ($freeMonths === []) {
             return $from;
         }
-        $last = array_last($this->termsFrom($membership, $from, $freeMonths));
+        $last = array_last($this->termsFrom($membership, $from, $freeMonths, $reads));
 
         return $last->freeMonthReason === null ? $last->term?->startsOn : null;
     }

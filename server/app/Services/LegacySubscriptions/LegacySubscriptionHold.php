@@ -23,15 +23,23 @@ final readonly class LegacySubscriptionHold implements RenewalHold
     public function __construct(private LegacySubscriptions $subscriptions) {}
 
     /**
-     * Why the membership is not renewed by itself: a subscription at the payment company still pays for it.
+     * Why each membership is not renewed by itself: a subscription at the payment company still pays for
+     * it, read for them all in one statement.
      *
-     * @param  Membership  $membership  The membership.
-     * @param  string  $onDay  The day, `Y-m-d` in the organization's time zone.
-     * @return ?string The reason, in words for an admin; null where no such subscription pays for it.
+     * @param  list<array{membership: Membership, onDay: string}>  $asked  Each membership and its day, unread.
+     * @return array<int, string> The reason, in words for an admin, by the position of what was asked; one no such subscription pays for is left out.
      */
     #[\Override]
-    public function reason(Membership $membership, string $onDay): ?string
+    public function reasons(array $asked): array
     {
-        return $this->subscriptions->holding($membership) === null ? null : 'Renewal is held: a subscription at the payment company still pays for it.';
+        $held = array_flip($this->subscriptions->heldAmong(array_values(array_unique(array_map(static fn (array $one): int => $one['membership']->id, $asked)))));
+        $reasons = [];
+        foreach ($asked as $position => $one) {
+            if (isset($held[$one['membership']->id])) {
+                $reasons[$position] = 'Renewal is held: a subscription at the payment company still pays for it.';
+            }
+        }
+
+        return $reasons;
     }
 }

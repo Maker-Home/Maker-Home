@@ -9,7 +9,6 @@ use App\Contracts\Capabilities\SubscriptionReports;
 use App\Contracts\Memberships\MembershipStandings;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Integrations\SubscriptionReportType;
-use App\Jobs\Reports\RunHeavyReport;
 use App\Models\Memberships\Membership;
 use App\Models\People\Person;
 use App\Models\Reports\Export;
@@ -37,7 +36,7 @@ use Tests\Support\Files\LocalStorageInTest;
  * with its reasons and left out of the total; a renewal by invoice is marked; the list totals are added
  * up by currency; it is refused without the list's permission, and a payer a reader may not be given is in
  * no row and no total; its export names payers and asks the permission to export personal data; and it is
- * heavy, run by the worker, and reads the renewals once for a run's rows and totals. Each row is found by
+ * light, run while the caller waits, and reads the renewals once for a run's rows and totals. Each row is found by
  * its payer, since the run's database keeps what other tests left.
  *
  * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
@@ -55,7 +54,7 @@ final class RenewalsExpectedReportTest extends BillingTestCase
         $definition = $this->app->make(ReportDefinitions::class)->find('renewalsExpected');
 
         $this->assertInstanceOf(RenewalsExpectedReport::class, $definition);
-        $this->assertSame([[Permission::MoneyBillingRunView], true, true], [$definition->permissions(), $definition->holdsPersonalData(), $definition->isHeavy()]);
+        $this->assertSame([[Permission::MoneyBillingRunView], true, false], [$definition->permissions(), $definition->holdsPersonalData(), $definition->isHeavy()]);
     }
 
     #[Group('slow')]
@@ -208,7 +207,7 @@ final class RenewalsExpectedReportTest extends BillingTestCase
     }
 
     /**
-     * Run the report, which is heavy, through the worker's job, and read the run when it is done.
+     * Run the report, which is light, so the run is done when it answers.
      *
      * @param  array<string, mixed>  $body  The run's body.
      * @param  array<string, string>  $headers  Who runs it.
@@ -216,15 +215,11 @@ final class RenewalsExpectedReportTest extends BillingTestCase
      */
     private function ran(array $body, array $headers): TestResponse
     {
-        $started = $this->runReport($body, $headers)->assertStatus(202);
-        $this->assertAnswersAsDeclared($started);
-        $this->assertSame('waiting', $started->json('state'), 'It is heavy.');
-        $runId = (string) $started->json('id');
-        $this->app->call([new RunHeavyReport($runId, 100), 'handle']);
-        $read = $this->callOperation('GET', '/api/v1/reportRuns/'.$runId, null, $headers)->assertStatus(200);
-        $this->assertSame('done', $read->json('state'));
+        $ran = $this->runReport($body, $headers)->assertStatus(202);
+        $this->assertAnswersAsDeclared($ran);
+        $this->assertSame('done', $ran->json('state'), 'It is light.');
 
-        return $read;
+        return $ran;
     }
 
     /**

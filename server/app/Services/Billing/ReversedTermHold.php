@@ -18,6 +18,7 @@ use App\Services\PaymentReports\RefundedTerms;
 use App\Support\Ledger\LineFigures;
 use App\Support\Memberships\MembershipFacts;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 
 /**
  * A membership's renewal held because its last term was given back (docs/design.md PAY-6, PAY-10, R567):
@@ -53,41 +54,69 @@ final readonly class ReversedTermHold implements RenewalHold
     }
 
     /**
-     * Why the membership is not renewed by itself: its last term was given back after its latest
-     * resumption.
+     * Why each membership is not renewed by itself: its last term was given back after its latest
+     * resumption. Their facts, the lines of the terms after their last paid days, their latest resumptions
+     * and when those lines were given back are each read once for them all.
      *
-     * @param  Membership  $membership  The membership.
-     * @param  string  $onDay  The day, `Y-m-d` in the organization's time zone.
-     * @return ?string The reason, in words for an admin; null where this hold does not apply.
+     * @param  list<array{membership: Membership, onDay: string}>  $asked  Each membership and its day, `Y-m-d` in the organization's time zone.
+     * @return array<int, string> The reason, in words for an admin, by the position of what was asked; one this hold does not apply to is left out.
      */
     #[\Override]
-    public function reason(Membership $membership, string $onDay): ?string
+    public function reasons(array $asked): array
     {
-        $paidThrough = $this->standings->factsOf([$membership])[$membership->id]->paidThrough();
-        if ($paidThrough === null) {
-            return null;
+        $memberships = [];
+        foreach ($asked as $one) {
+            $memberships[$one['membership']->id] = $one['membership'];
         }
-        $lines = array_values(InvoiceLine::query()
+        $facts = $this->standings->factsOf(array_values($memberships));
+        /** @var array<string, string> $nextTerms The first day of the term after the last paid day, by the membership's public id. */
+        $nextTerms = [];
+        foreach ($memberships as $membership) {
+            $paidThrough = $facts[$membership->id]->paidThrough();
+            if ($paidThrough !== null) {
+                $nextTerms[$membership->public_id] = MembershipFacts::addDays($paidThrough, 1);
+            }
+        }
+        if ($nextTerms === []) {
+            return [];
+        }
+        /** @var array<string, list<int>> $linesOf The lines of each membership's next term raised here, by its public id, in row order. */
+        $linesOf = [];
+        $lines = InvoiceLine::query()
             ->where('type', InvoiceLineType::MembershipTerm->value)
-            ->where('for_record', $membership->public_id)
-            ->where('term_starts_on', MembershipFacts::addDays($paidThrough, 1))
+            ->where(static function (Builder $terms) use ($nextTerms): void {
+                foreach ($nextTerms as $forId => $startsOn) {
+                    $terms->orWhere(static fn (Builder $term): Builder => $term->where('for_record', $forId)->where('term_starts_on', $startsOn));
+                }
+            })
             ->where('amount', '>', 0)
             ->whereIn('invoice_id', Invoice::query()->where('brought_by_import', false)->select('id'))
-            ->orderBy('id')->get()->all());
-        if ($lines === []) {
-            return null;
+            ->orderBy('id')->get();
+        foreach ($lines as $line) {
+            $linesOf[$line->for_record][] = $line->id;
         }
-        $keys = array_map(static fn (InvoiceLine $line): int => $line->id, $lines);
-        $since = $this->resumptions->latestOf($membership);
-        foreach ($this->givenBackAt($keys) as $at) {
-            if ($since === null || $at > $since) {
-                return $this->holdsFor === RenewalHoldReason::TermRefunded
-                    ? 'Renewal is held: its last term was refunded.'
-                    : 'Renewal is held: its last term was voided.';
+        if ($linesOf === []) {
+            return [];
+        }
+        $held = array_values(array_filter($memberships, static fn (Membership $membership): bool => isset($linesOf[$membership->public_id])));
+        $since = $this->resumptions->latestAmong($held);
+        $givenBack = $this->givenBackAt(array_merge(...array_values($linesOf)));
+        $words = $this->holdsFor === RenewalHoldReason::TermRefunded
+            ? 'Renewal is held: its last term was refunded.'
+            : 'Renewal is held: its last term was voided.';
+        $reasons = [];
+        foreach ($asked as $position => $one) {
+            $membership = $one['membership'];
+            foreach ($linesOf[$membership->public_id] ?? [] as $key) {
+                $at = $givenBack[$key] ?? null;
+                if ($at !== null && (! isset($since[$membership->id]) || $at > $since[$membership->id])) {
+                    $reasons[$position] = $words;
+                    break;
+                }
             }
         }
 
-        return null;
+        return $reasons;
     }
 
     /**

@@ -75,6 +75,28 @@ final readonly class RenewalResumptions implements PersonReferenceHolder
     }
 
     /**
+     * When each of some memberships' renewal was last resumed, as {@see latestOf()} reads one, in one
+     * statement.
+     *
+     * @param  list<Membership>  $memberships  The memberships.
+     * @return array<int, CarbonImmutable> By the memberships' row keys; one never resumed is left out.
+     */
+    public function latestAmong(array $memberships): array
+    {
+        if ($memberships === []) {
+            return [];
+        }
+        $latest = [];
+        foreach (RenewalResumption::query()->whereIn('membership_id', array_map(static fn (Membership $membership): int => $membership->id, $memberships))->orderByDesc('id')->get() as $resumption) {
+            if (! array_key_exists($resumption->membership_id, $latest)) {
+                $latest[$resumption->membership_id] = $resumption->created_at;
+            }
+        }
+
+        return $latest;
+    }
+
+    /**
      * Nothing here stops a merge.
      *
      * @param  PersonMerge  $merge  The merge.

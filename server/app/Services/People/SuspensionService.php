@@ -183,6 +183,32 @@ final readonly class SuspensionService implements Suspensions
     }
 
     /**
+     * Which of some people were suspended at each of some moments, in one statement: each moment's
+     * suspensions of its people, as {@see suspendedAt()} reads them, joined.
+     *
+     * @param  list<array{personKeys: list<int>, at: \DateTimeImmutable}>  $asked  The people asked of at each moment.
+     * @return list<list<int>>
+     */
+    #[\Override]
+    public function suspendedAtMoments(array $asked): array
+    {
+        $suspended = array_fill(0, count($asked), []);
+        $union = null;
+        foreach ($asked as $position => $one) {
+            if ($one['personKeys'] === []) {
+                continue;
+            }
+            $query = self::holdingAt(Suspension::query()->whereIn('person_id', array_values(array_unique($one['personKeys']))), $one['at'])->getQuery()->select('person_id')->selectRaw('?::integer as asked', [$position])->distinct();
+            $union = $union === null ? $query : $union->unionAll($query);
+        }
+        foreach ($union === null ? [] : $union->get() as $row) {
+            $suspended[(int) $row->asked][] = (int) $row->person_id;
+        }
+
+        return $suspended;
+    }
+
+    /**
      * The people suspended at a moment, as a query of their row keys.
      *
      * @param  \DateTimeImmutable  $at  The moment.

@@ -174,26 +174,40 @@ final readonly class BillingAccounts
     {
         /** @var array<string, array<string, array{due: list<DueItem>, held: list<array{item: DueItem, reasons: list<RenewalHoldReason>}>}>> $byPayer What falls due and what is held, by payer and day. */
         $byPayer = [];
-        foreach ($this->schedule->payersDue($until, MembershipBiller::Here) as $payerId) {
-            $days = [];
-            $pushed = false;
-            foreach ($this->schedule->billedThings($payerId, $from) as $thing) {
-                $pushed = $pushed || $thing->nextChargedOn !== $thing->nextDueOn;
+        $payerIds = $this->schedule->payersDue($until, MembershipBiller::Here);
+        $billed = $this->schedule->billedThingsOf($payerIds, $from);
+        /** @var array<string, array<string, true>> $daysOf The days something of each payer falls due on, by the payer's public id. */
+        $daysOf = [];
+        $pushed = [];
+        foreach ($payerIds as $payerId) {
+            $daysOf[$payerId] = [];
+            foreach ($billed[$payerId] ?? [] as $thing) {
+                if ($thing->nextChargedOn !== $thing->nextDueOn) {
+                    $pushed[$payerId] = true;
+                }
                 if ($thing->nextDueOn !== null && $thing->nextDueOn >= $from && $thing->nextDueOn <= $until) {
-                    $days[$thing->nextDueOn] = true;
+                    $daysOf[$payerId][$thing->nextDueOn] = true;
                 }
             }
-            $pastFreeMonths = ! $pushed ? [] : array_values(array_filter($this->due->termsPastFreeMonths($payerId, $until), static fn (DueItem $item): bool => $item->term !== null && $item->term->startsOn >= $from));
-            foreach ($pastFreeMonths as $item) {
+        }
+        $termsPast = $this->due->termsPastFreeMonthsOf(array_map(strval(...), array_keys($pushed)), $until);
+        /** @var array<string, list<DueItem>> $pastFreeMonths The terms past the free months of each payer whose next charge is pushed, by the payer's public id. */
+        $pastFreeMonths = [];
+        foreach ($payerIds as $payerId) {
+            $pastFreeMonths[$payerId] = ! isset($pushed[$payerId]) ? [] : array_values(array_filter($termsPast[$payerId] ?? [], static fn (DueItem $item): bool => $item->term !== null && $item->term->startsOn >= $from));
+            foreach ($pastFreeMonths[$payerId] as $item) {
                 if ($item->term !== null && $item->term->startsOn <= $until) {
-                    $days[$item->term->startsOn] = true;
+                    $daysOf[$payerId][$item->term->startsOn] = true;
                 }
             }
-            foreach (array_keys($days) as $day) {
+        }
+        $itemsDue = $this->schedule->itemsDueOf(array_filter(array_map(static fn (array $days): array => array_map(strval(...), array_keys($days)), $daysOf), static fn (array $days): bool => $days !== []), MembershipBiller::Here);
+        foreach ($payerIds as $payerId) {
+            foreach (array_keys($daysOf[$payerId]) as $day) {
                 $day = (string) $day;
                 $items = [
-                    ...array_values(array_filter($this->schedule->itemsDue($payerId, $day, MembershipBiller::Here), static fn (DueItem $item): bool => $item->term === null || $item->term->startsOn === $day)),
-                    ...array_values(array_filter($pastFreeMonths, static fn (DueItem $item): bool => $item->term?->startsOn === $day)),
+                    ...array_values(array_filter($itemsDue[$payerId][$day] ?? [], static fn (DueItem $item): bool => $item->term === null || $item->term->startsOn === $day)),
+                    ...array_values(array_filter($pastFreeMonths[$payerId], static fn (DueItem $item): bool => $item->term?->startsOn === $day)),
                 ];
                 if ($items !== []) {
                     $byPayer[$payerId][$day] = ['due' => $items, 'held' => []];

@@ -62,7 +62,7 @@ final class RenewalHolds
      */
     public function reasonsFor(Membership $membership, string $onDay): array
     {
-        return array_values($this->holding($membership, $onDay));
+        return array_values($this->holding([['membership' => $membership, 'onDay' => $onDay]])[0]);
     }
 
     /**
@@ -74,26 +74,62 @@ final class RenewalHolds
      */
     public function heldFor(Membership $membership, string $onDay): array
     {
-        return array_map(static fn (string $reason): RenewalHoldReason => RenewalHoldReason::from($reason), array_keys($this->holding($membership, $onDay)));
+        return self::reasonsOf($this->holding([['membership' => $membership, 'onDay' => $onDay]])[0]);
     }
 
     /**
-     * Each reason that holds a membership on a day, with its words.
+     * Why each of some memberships is not renewed by itself on the day it is asked about, as
+     * {@see reasonsFor()} answers one: each hold asked once for them all.
      *
-     * @param  Membership  $membership  The membership.
-     * @param  string  $onDay  The day, `Y-m-d` in the organization's time zone.
-     * @return array<string, string> The words, by the reason's value.
+     * @param  list<array{membership: Membership, onDay: string}>  $asked  Each membership and its day, `Y-m-d` in the organization's time zone.
+     * @return list<list<string>> In the order asked; empty where nothing holds it.
      */
-    private function holding(Membership $membership, string $onDay): array
+    public function reasonsAmong(array $asked): array
     {
-        $reasons = [];
+        return array_map(array_values(...), $this->holding($asked));
+    }
+
+    /**
+     * Which reasons hold each of some memberships on the day it is asked about, as {@see heldFor()} answers
+     * one: each hold asked once for them all.
+     *
+     * @param  list<array{membership: Membership, onDay: string}>  $asked  Each membership and its day, `Y-m-d` in the organization's time zone.
+     * @return list<list<RenewalHoldReason>> In the order asked; empty where nothing holds it.
+     */
+    public function heldAmong(array $asked): array
+    {
+        return array_map(self::reasonsOf(...), $this->holding($asked));
+    }
+
+    /**
+     * Each reason that holds each membership asked about on its day, with its words, every hold asked once.
+     *
+     * @param  list<array{membership: Membership, onDay: string}>  $asked  Each membership and its day.
+     * @return list<array<string, string>> The words, by the reason's value, in the order asked.
+     */
+    private function holding(array $asked): array
+    {
+        if ($asked === []) {
+            return [];
+        }
+        $reasons = array_fill(0, count($asked), []);
         foreach ($this->makers as $key => $make) {
-            $reason = ($this->made[$key] ??= $make())->reason($membership, $onDay);
-            if ($reason !== null) {
-                $reasons[$key] = $reason;
+            foreach (($this->made[$key] ??= $make())->reasons($asked) as $position => $reason) {
+                $reasons[$position][$key] = $reason;
             }
         }
 
         return $reasons;
+    }
+
+    /**
+     * The reasons of a membership's words by reason.
+     *
+     * @param  array<string, string>  $holding  The words, by the reason's value.
+     * @return list<RenewalHoldReason>
+     */
+    private static function reasonsOf(array $holding): array
+    {
+        return array_map(static fn (string $reason): RenewalHoldReason => RenewalHoldReason::from($reason), array_keys($holding));
     }
 }

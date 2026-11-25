@@ -90,6 +90,15 @@ interface Suspensions
     public function suspendedAt(array $personKeys, \DateTimeImmutable $at): array;
 
     /**
+     * Which of some people were suspended at each of some moments, as {@see suspendedAt()} answers for
+     * one moment, in one read for every moment asked.
+     *
+     * @param  list<array{personKeys: list<int>, at: \DateTimeImmutable}>  $asked  The people asked of at each moment.
+     * @return list<list<int>> In the order asked: the row keys of those suspended then.
+     */
+    public function suspendedAtMoments(array $asked): array;
+
+    /**
      * The people suspended at a moment, by the same rule, as a query that selects their row keys, for a
      * list to keep or leave out (`whereIn('id', ...)`).
      *

@@ -28,21 +28,22 @@ interface DueItemSource
     public function payersDue(string $onDay, MembershipBiller $biller): array;
 
     /**
-     * What of this source falls due for one payer on a day.
+     * What of this source falls due for each of some payers on each day asked of them, read for them all
+     * at once, in a number of statements that does not grow with the payers or the days.
      *
-     * @param  string  $payerPersonId  The payer's public id.
-     * @param  string  $onDay  The day, `Y-m-d` in the organization's time zone.
+     * @param  array<string, list<string>>  $daysByPayer  The days asked of each payer, `Y-m-d` in the organization's time zone, by the payer's public id.
      * @param  MembershipBiller  $biller  Who bills the things asked about.
-     * @return list<DueItem> The things to bill, at their list price.
+     * @return array<string, array<string, list<DueItem>>> The things to bill, at their list price, by the payer's public id, then the day; a payer or a day with nothing due is left out.
      */
-    public function itemsDue(string $payerPersonId, string $onDay, MembershipBiller $biller): array;
+    public function itemsDueOf(array $daysByPayer, MembershipBiller $biller): array;
 
     /**
-     * Every thing of this source billed to one payer, for the account page.
+     * Every thing of this source billed to each of some payers, for the account page and the renewals
+     * expected, read for them all at once, in a number of statements that does not grow with the payers.
      *
-     * @param  string  $payerPersonId  The payer's public id.
+     * @param  list<string>  $payerPersonIds  The payers' public ids.
      * @param  string  $onDay  The day the answer is for, `Y-m-d` in the organization's time zone.
-     * @return list<BilledThing>
+     * @return array<string, list<BilledThing>> By the payer's public id; a payer with none is left out.
      */
-    public function billedThings(string $payerPersonId, string $onDay): array;
+    public function billedThingsOf(array $payerPersonIds, string $onDay): array;
 }

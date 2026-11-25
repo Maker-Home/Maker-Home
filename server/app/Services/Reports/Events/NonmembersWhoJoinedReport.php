@@ -37,15 +37,15 @@ use Illuminate\Database\ConnectionResolverInterface;
  * span's last day. It gives the person's name, the first such event and its day, and the day that
  * membership started, the first to start since, with its plan. One that started the same day counts where it
  * did not cover them yet at the event's start: the person who comes to a class and joins before going home. Where a person stood is read at each
- * event's start by the one decider of standing ({@see MembershipStandings::peopleAt()}), and the day a
+ * event's start by the one decider of standing ({@see MembershipStandings::peopleAtMoments()}), and the day a
  * membership started from its facts ({@see MembershipStandings::factsOf()}); nothing is stored.
  *
  * It holds personal data. Its permission and the class a run for a day before today tells are the list of
  * people's, by that list's own code ({@see PeopleListReport}). A row tells that its person became a member,
  * a fact of their membership, so the class it tells is the list of memberships' ({@see MembershipListReport}):
  * the engine gives a row only to a caller who sees its person's name and membership, and a caller who sees
- * names alone is given none of them. A run reads a few statements, and the standings
- * once for each event whose start someone is asked about.
+ * names alone is given none of them. A run reads a few statements, and the standings at every event's
+ * start someone is asked about together, in a number of statements that does not grow with the events.
  */
 final readonly class NonmembersWhoJoinedReport implements ReportDefinition
 {
@@ -360,8 +360,8 @@ final readonly class NonmembersWhoJoinedReport implements ReportDefinition
      * membership made after the start that pays for its day would read as covering the start: a person
      * the decider gives good or grace at the start is still a nonmember then where it gave neither at the
      * end of the day before, and no membership of theirs made by the start started on its day. The
-     * standings are read once for each event's start and once for each event's day before, for the people
-     * asked about it.
+     * standings at each event's start and at each event's day before, for the people asked about it, are
+     * read together, in a number of statements that does not grow with the moments.
      *
      * @param  array<int, list<array{event: int, start: \DateTimeImmutable, membership: array{startedOn: string, madeAt: \DateTimeImmutable, plan: int}}>>  $asked  Each person's events, by their row keys, the first first.
      * @param  array<int, Person>  $people  The people, by row key.
@@ -381,10 +381,11 @@ final readonly class NonmembersWhoJoinedReport implements ReportDefinition
                 }
             }
         }
+        $texts = array_keys($moments);
         $member = [];
-        foreach ($moments as $text => $asking) {
-            foreach ($this->standings->peopleAt(array_values($asking['people']), $asking['at']) as $personKey => $standing) {
-                $member[$text][$personKey] = $standing === Standing::Good || $standing === Standing::Grace;
+        foreach ($this->standings->peopleAtMoments(array_map(static fn (array $asking): array => ['people' => array_values($asking['people']), 'at' => $asking['at']], array_values($moments))) as $position => $standings) {
+            foreach ($standings as $personKey => $standing) {
+                $member[$texts[$position]][$personKey] = $standing === Standing::Good || $standing === Standing::Grace;
             }
         }
         $found = [];

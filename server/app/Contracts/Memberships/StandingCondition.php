@@ -16,17 +16,17 @@ use App\Support\Memberships\StandingConditions;
  *
  * A condition is asked about each person with the day their cover began, so it can hold a membership
  * only for what was required on that day, and it answers as of the moment asked, past or now, from facts
- * whose times are kept. It reads, never writes, and answers for many people in a few reads, since a page
- * of a list asks it once.
+ * whose times are kept. It reads, never writes, and answers for many people at many moments in a few
+ * reads, since a page of a list, or a report over many moments, asks it once.
  */
 interface StandingCondition
 {
     /**
-     * The covers of these that the condition holds at pending at a moment.
+     * The covers the condition holds at pending at each of some moments, every moment answered in a
+     * number of reads that does not grow with the moments.
      *
-     * @param  list<CoverStart>  $covers  Each person with the day the cover asked about began.
-     * @param  \DateTimeImmutable  $at  The moment asked about.
-     * @return list<CoverStart> Those of the covers given that it holds, by their keys alone.
+     * @param  list<array{covers: list<CoverStart>, at: \DateTimeImmutable}>  $asked  At each moment, each person with the day the cover asked about began.
+     * @return list<list<CoverStart>> In the order asked: those of each moment's covers that it holds then, by their keys alone.
      */
-    public function heldPending(array $covers, \DateTimeImmutable $at): array;
+    public function heldPendingAt(array $asked): array;
 }

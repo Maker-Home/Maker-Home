@@ -775,6 +775,31 @@ final readonly class LedgerReader
     }
 
     /**
+     * The lines for each of some things of one type that still owe something, the oldest first, as
+     * {@see openLinesFor()} reads them for one, in a fixed number of statements for them all.
+     *
+     * @param  InvoiceLineType  $type  The type of line.
+     * @param  list<string>  $forIds  The public ids of the things.
+     * @return array<string, non-empty-list<InvoiceLine>> By the thing's public id; a thing with no line still owing is left out.
+     */
+    public function openLinesAmong(InvoiceLineType $type, array $forIds): array
+    {
+        if ($forIds === []) {
+            return [];
+        }
+        $lines = array_values(InvoiceLine::query()->where('type', $type->value)->whereIn('for_record', $forIds)->where('amount', '>', 0)->orderBy('id')->get()->all());
+        $figures = $this->figures(array_map(static fn (InvoiceLine $line): int => $line->id, $lines));
+        $open = [];
+        foreach ($lines as $line) {
+            if ($figures[$line->id]->owed() > 0) {
+                $open[$line->for_record][] = $line;
+            }
+        }
+
+        return $open;
+    }
+
+    /**
      * The next lines of some types that still owe something, in the order of their keys, of invoices raised
      * here and not brought by an import: what the void of ended terms walks through in batches (D269).
      *

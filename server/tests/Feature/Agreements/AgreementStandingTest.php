@@ -279,16 +279,15 @@ final class AgreementStandingTest extends AgreementsTestCase
             /**
              * Count the call and hold nobody.
              *
-             * @param  list<CoverStart>  $covers  The covers.
-             * @param  \DateTimeImmutable  $at  The moment.
-             * @return list<CoverStart>
+             * @param  list<array{covers: list<CoverStart>, at: \DateTimeImmutable}>  $asked  The covers at each moment.
+             * @return list<list<CoverStart>>
              */
             #[\Override]
-            public function heldPending(array $covers, \DateTimeImmutable $at): array
+            public function heldPendingAt(array $asked): array
             {
-                $this->calls[] = count($covers);
+                $this->calls[] = array_sum(array_map(static fn (array $one): int => count($one['covers']), $asked));
 
-                return [];
+                return array_fill(0, count($asked), []);
             }
         };
         $this->app->make(StandingConditions::class)->add(static fn (): StandingCondition => $counting);

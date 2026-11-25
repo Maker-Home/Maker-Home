@@ -51,8 +51,8 @@ final class SeamRegistriesTest extends TestCase
         $this->assertSame([InvoiceLineType::MembershipTerm], $sources->types());
         $this->assertSame(['samplePayer'], $source->payersDue($today, MembershipBiller::Here));
         $this->assertSame([], $source->payersDue($today, MembershipBiller::ImportSource));
-        $this->assertSame([$item], $source->itemsDue('samplePayer', $today, MembershipBiller::Here));
-        $this->assertSame($today, $source->billedThings('samplePayer', $today)[0]->nextDueOn);
+        $this->assertSame(['samplePayer' => [$today => [$item]]], $source->itemsDueOf(['samplePayer' => [$today]], MembershipBiller::Here));
+        $this->assertSame($today, $source->billedThingsOf(['samplePayer'], $today)['samplePayer'][0]->nextDueOn);
     }
 
     public function test_a_source_is_registered_once(): void
@@ -100,13 +100,13 @@ final class SeamRegistriesTest extends TestCase
             /**
              * Held on every day.
              *
-             * @param  Membership  $membership  The membership.
-             * @param  string  $onDay  The day.
+             * @param  list<array{membership: Membership, onDay: string}>  $asked  Each membership and its day.
+             * @return array<int, string>
              */
             #[\Override]
-            public function reason(Membership $membership, string $onDay): string
+            public function reasons(array $asked): array
             {
-                return 'A sample hold.';
+                return array_map(static fn (array $one): string => 'A sample hold.', $asked);
             }
         });
 
@@ -126,13 +126,13 @@ final class SeamRegistriesTest extends TestCase
                 /**
                  * Never held.
                  *
-                 * @param  Membership  $membership  The membership.
-                 * @param  string  $onDay  The day.
+                 * @param  list<array{membership: Membership, onDay: string}>  $asked  Each membership and its day.
+                 * @return array<int, string>
                  */
                 #[\Override]
-                public function reason(Membership $membership, string $onDay): null
+                public function reasons(array $asked): array
                 {
-                    return null;
+                    return [];
                 }
             };
         });

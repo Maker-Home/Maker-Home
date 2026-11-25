@@ -184,13 +184,13 @@ final class WaitingSeamsTest extends TestCase
             /**
              * Holds nothing.
              *
-             * @param  Membership  $membership  The membership.
-             * @param  string  $onDay  The day.
+             * @param  list<array{membership: Membership, onDay: string}>  $asked  Each membership and its day.
+             * @return array<int, string>
              */
             #[\Override]
-            public function reason(Membership $membership, string $onDay): ?string
+            public function reasons(array $asked): array
             {
-                return null;
+                return [];
             }
         });
         $this->assertSame(
@@ -440,6 +440,18 @@ final class WaitingSeamsTest extends TestCase
             public function planFor(Membership $membership, string $termStartsOn): Plan
             {
                 return new Plan;
+            }
+
+            /**
+             * Never asked here.
+             *
+             * @param  list<Membership>  $memberships  The memberships.
+             * @return \Closure(Membership, string): Plan
+             */
+            #[\Override]
+            public function plansFor(array $memberships): \Closure
+            {
+                return static fn (Membership $membership, string $termStartsOn): Plan => new Plan;
             }
         });
     }

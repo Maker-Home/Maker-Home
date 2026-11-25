@@ -8,6 +8,7 @@ use App\Contracts\Memberships\TermPlans;
 use App\Contracts\Seams\SeamDefault;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\Plan;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 
 /**
  * The plan of a term until the membership changes part binds its own (docs/design.md MEM-7): every term is
@@ -26,5 +27,19 @@ final readonly class PlanOnRecordTermPlans implements SeamDefault, TermPlans
     public function planFor(Membership $membership, string $termStartsOn): Plan
     {
         return Plan::query()->whereKey($membership->plan_id)->firstOrFail();
+    }
+
+    /**
+     * The plan on record of each of some memberships, in one statement.
+     *
+     * @param  list<Membership>  $memberships  The memberships.
+     * @return \Closure(Membership, string): Plan Given one of the memberships and a term's first day, unread.
+     */
+    #[\Override]
+    public function plansFor(array $memberships): \Closure
+    {
+        $plans = $memberships === [] ? [] : Plan::query()->whereIn('id', array_values(array_unique(array_map(static fn (Membership $membership): int => $membership->plan_id, $memberships))))->get()->keyBy('id')->all();
+
+        return static fn (Membership $membership, string $termStartsOn): Plan => $plans[$membership->plan_id] ?? throw (new ModelNotFoundException)->setModel(Plan::class, [$membership->plan_id]);
     }
 }

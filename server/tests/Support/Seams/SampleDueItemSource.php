@@ -63,29 +63,40 @@ final class SampleDueItemSource implements DueItemSource
     }
 
     /**
-     * What was given as due for the payer on the day.
+     * What was given as due for each payer on each day asked.
      *
-     * @param  string  $payerPersonId  The payer.
-     * @param  string  $onDay  The day.
+     * @param  array<string, list<string>>  $daysByPayer  The days asked of each payer.
      * @param  MembershipBiller  $biller  Who bills it.
-     * @return list<DueItem>
+     * @return array<string, array<string, list<DueItem>>>
      */
     #[\Override]
-    public function itemsDue(string $payerPersonId, string $onDay, MembershipBiller $biller): array
+    public function itemsDueOf(array $daysByPayer, MembershipBiller $biller): array
     {
-        return $biller === $this->biller ? $this->due[$onDay][$payerPersonId] ?? [] : [];
+        if ($biller !== $this->biller) {
+            return [];
+        }
+        $items = [];
+        foreach ($daysByPayer as $payerPersonId => $days) {
+            foreach ($days as $onDay) {
+                if (($this->due[$onDay][$payerPersonId] ?? []) !== []) {
+                    $items[$payerPersonId][$onDay] = $this->due[$onDay][$payerPersonId];
+                }
+            }
+        }
+
+        return $items;
     }
 
     /**
-     * What was given as billed to the payer.
+     * What was given as billed to each payer.
      *
-     * @param  string  $payerPersonId  The payer.
+     * @param  list<string>  $payerPersonIds  The payers.
      * @param  string  $onDay  The day, unread.
-     * @return list<BilledThing>
+     * @return array<string, list<BilledThing>>
      */
     #[\Override]
-    public function billedThings(string $payerPersonId, string $onDay): array
+    public function billedThingsOf(array $payerPersonIds, string $onDay): array
     {
-        return $this->things[$payerPersonId] ?? [];
+        return array_intersect_key($this->things, array_flip($payerPersonIds));
     }
 }

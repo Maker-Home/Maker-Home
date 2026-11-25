@@ -142,9 +142,26 @@ final readonly class BillingSchedule
      */
     public function itemsDue(string $payerPersonId, string $onDay, MembershipBiller $biller): array
     {
+        return $this->itemsDueOf([$payerPersonId => [$onDay]], $biller)[$payerPersonId][$onDay] ?? [];
+    }
+
+    /**
+     * What every source answers as due for each of some payers on each day asked of them, in the order the
+     * sources were registered, each source asked once for them all.
+     *
+     * @param  array<string, list<string>>  $daysByPayer  The days asked of each payer, `Y-m-d`, by the payer's public id.
+     * @param  MembershipBiller  $biller  Who bills the things asked about.
+     * @return array<string, array<string, list<DueItem>>> By the payer's public id, then the day; a payer or a day with nothing due is left out.
+     */
+    public function itemsDueOf(array $daysByPayer, MembershipBiller $biller): array
+    {
         $items = [];
         foreach ($this->sources->all() as $source) {
-            array_push($items, ...$source->itemsDue($payerPersonId, $onDay, $biller));
+            foreach ($source->itemsDueOf($daysByPayer, $biller) as $payerPersonId => $days) {
+                foreach ($days as $onDay => $due) {
+                    $items[$payerPersonId][$onDay] = [...$items[$payerPersonId][$onDay] ?? [], ...$due];
+                }
+            }
         }
 
         return $items;
@@ -159,9 +176,24 @@ final readonly class BillingSchedule
      */
     public function billedThings(string $payerPersonId, string $onDay): array
     {
+        return $this->billedThingsOf([$payerPersonId], $onDay)[$payerPersonId] ?? [];
+    }
+
+    /**
+     * Everything billed to each of some payers, as every source answers it, in the order the sources were
+     * registered, each source asked once for them all.
+     *
+     * @param  list<string>  $payerPersonIds  The payers' public ids.
+     * @param  string  $onDay  The day, `Y-m-d`.
+     * @return array<string, list<BilledThing>> By the payer's public id; a payer with nothing billed is left out.
+     */
+    public function billedThingsOf(array $payerPersonIds, string $onDay): array
+    {
         $things = [];
         foreach ($this->sources->all() as $source) {
-            array_push($things, ...$source->billedThings($payerPersonId, $onDay));
+            foreach ($source->billedThingsOf($payerPersonIds, $onDay) as $payerPersonId => $theirs) {
+                $things[$payerPersonId] = [...$things[$payerPersonId] ?? [], ...$theirs];
+            }
         }
 
         return $things;

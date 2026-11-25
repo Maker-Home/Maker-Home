@@ -131,6 +131,14 @@ interface Households
     public function payer(Household $household): Person;
 
     /**
+     * Who pays for each of some households, read for them all at once.
+     *
+     * @param  list<Household>  $households  The households.
+     * @return array<int, Person> By the households' row keys; a household whose payer is not on file is left out.
+     */
+    public function payersOf(array $households): array;
+
+    /**
      * Everyone in a household, the payer included, by name.
      *
      * @param  Household  $household  The household.
@@ -177,4 +185,22 @@ interface Households
      *                                        households'; none for a person with no place.
      */
     public function placesBeganBy(array $personKeys, string $day): array;
+
+    /**
+     * The households each of some people was in on each of some days, as {@see householdKeysOn()} answers
+     * for one day, in one read for every day asked.
+     *
+     * @param  list<array{personKeys: list<int>, day: string}>  $asked  The people asked of on each day, `Y-m-d`.
+     * @return list<array<int, list<int>>> In the order asked: each person's households' row keys, by the people's row keys, none for a person in none.
+     */
+    public function householdKeysOnDays(array $asked): array;
+
+    /**
+     * The day each of some people first had a place in each household by each of some days, as
+     * {@see placesBeganBy()} answers for one day, in one read for every day asked.
+     *
+     * @param  list<array{personKeys: list<int>, day: string}>  $asked  The people asked of by each day, `Y-m-d`.
+     * @return list<array<int, array<int, string>>> In the order asked: days, `Y-m-d`, by the people's row keys, then by the households'; none for a person with no place.
+     */
+    public function placesBeganByDays(array $asked): array;
 }

@@ -15,6 +15,7 @@ use App\Models\People\Person;
 use App\Support\Memberships\PlanChangeView;
 use App\Support\PublicId;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 
 /**
  * The plan a membership is on, on a day (docs/design.md MEM-7, PAY-41, P6): the plan it was opened on, then
@@ -95,6 +96,32 @@ final readonly class MembershipPlans implements TermPlans
     public function planFor(Membership $membership, string $termStartsOn): Plan
     {
         return $this->on($membership, $termStartsOn);
+    }
+
+    /**
+     * The plans the terms of some memberships are billed at, in two statements: their plans over time, and
+     * every plan those name. The plan of a term is the plan on the day it begins, as {@see planFor()} reads it.
+     *
+     * @param  list<Membership>  $memberships  The memberships.
+     * @return \Closure(Membership, string): Plan Given one of the memberships and a term's first day, `Y-m-d`.
+     */
+    #[\Override]
+    public function plansFor(array $memberships): \Closure
+    {
+        $timelines = $this->timelines($memberships);
+        $keys = [];
+        foreach ($timelines as $timeline) {
+            foreach ($timeline as $entry) {
+                $keys[$entry['planKey']] = true;
+            }
+        }
+        $plans = $keys === [] ? [] : Plan::query()->whereIn('id', array_keys($keys))->get()->keyBy('id')->all();
+
+        return static function (Membership $membership, string $termStartsOn) use ($timelines, $plans): Plan {
+            $timeline = $timelines[$membership->id] ?? throw new \LogicException('The plans of a membership are read before its terms are asked of.');
+
+            return $plans[self::keyOn($timeline, $termStartsOn)] ?? throw (new ModelNotFoundException)->setModel(Plan::class, [self::keyOn($timeline, $termStartsOn)]);
+        };
     }
 
     /**

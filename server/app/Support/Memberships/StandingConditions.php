@@ -40,14 +40,36 @@ final class StandingConditions
      */
     public function held(array $covers, \DateTimeImmutable $at): array
     {
-        if ($covers === [] || $this->makers === []) {
-            return [];
+        return $this->heldAt([['covers' => $covers, 'at' => $at]])[0];
+    }
+
+    /**
+     * The keys of the covers that some condition holds at pending at each of some moments, each condition
+     * asked once for every moment.
+     *
+     * @param  list<array{covers: list<CoverStart>, at: \DateTimeImmutable}>  $asked  The covers asked about at each moment.
+     * @return list<array<string, true>> In the order asked.
+     */
+    public function heldAt(array $asked): array
+    {
+        $held = array_fill(0, count($asked), []);
+        $positions = [];
+        $given = [];
+        foreach ($asked as $position => $one) {
+            if ($one['covers'] !== []) {
+                $positions[] = $position;
+                $given[] = $one;
+            }
+        }
+        if ($given === [] || $this->makers === []) {
+            return $held;
         }
         $this->made ??= array_map(static fn (\Closure $maker): StandingCondition => $maker(), $this->makers);
-        $held = [];
         foreach ($this->made as $condition) {
-            foreach ($condition->heldPending($covers, $at) as $cover) {
-                $held[$cover->key()] = true;
+            foreach ($condition->heldPendingAt($given) as $index => $covers) {
+                foreach ($covers as $cover) {
+                    $held[$positions[$index]][$cover->key()] = true;
+                }
             }
         }
 

@@ -138,6 +138,16 @@ interface MembershipStandings
     public function peopleStandingsAt(array $people, \DateTimeImmutable $at): array;
 
     /**
+     * Where each of some people stood at each of some moments, as {@see peopleAt()} answers for one
+     * moment, in a number of reads that does not grow with the moments or the people: each moment asked
+     * with the people asked about at it.
+     *
+     * @param  list<array{people: list<Person>, at: \DateTimeImmutable}>  $asked  The people asked about at each moment.
+     * @return list<array<int, ?Standing>> In the order asked: by the people's row keys; null for one no membership covered and who was not suspended then.
+     */
+    public function peopleAtMoments(array $asked): array;
+
+    /**
      * The plan a household's account is on now (MEM-2, D187): the plan of the membership that covers
      * the household and stands best now, the newest among equals. A membership that has ended covers it
      * no longer.

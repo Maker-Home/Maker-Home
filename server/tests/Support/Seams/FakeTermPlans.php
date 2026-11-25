@@ -47,4 +47,23 @@ final class FakeTermPlans implements TermPlans
 
         return $change !== null && $termStartsOn >= $change['from'] ? $change['plan'] : $this->otherwise->planFor($membership, $termStartsOn);
     }
+
+    /**
+     * The waiting plan for a term from its day on, else what the default answers, for some memberships.
+     *
+     * @param  list<Membership>  $memberships  The memberships.
+     * @return \Closure(Membership, string): Plan
+     */
+    #[\Override]
+    public function plansFor(array $memberships): \Closure
+    {
+        $otherwise = $this->otherwise->plansFor($memberships);
+        $waiting = $this->waiting;
+
+        return static function (Membership $membership, string $termStartsOn) use ($otherwise, $waiting): Plan {
+            $change = $waiting[$membership->public_id] ?? null;
+
+            return $change !== null && $termStartsOn >= $change['from'] ? $change['plan'] : $otherwise($membership, $termStartsOn);
+        };
+    }
 }

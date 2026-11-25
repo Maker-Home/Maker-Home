@@ -41,7 +41,7 @@ use Tests\Feature\Registrations\AttendanceTestCase;
  * client runs it: what each event of a period did, with its income shown only to a reader who lists every
  * payment, narrowed to a course, a category or an instructor and grouped by course, in the same statements
  * for ten events as for one; the courses not taught for a while; and the nonmembers who joined after an
- * event. Each run is narrowed to records of the test's own, since other tests of the run leave events and
+ * event, in the same statements for ten events as for one. Each run is narrowed to records of the test's own, since other tests of the run leave events and
  * courses of their own.
  *
  * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
@@ -270,6 +270,28 @@ final class EventReportsTest extends AttendanceTestCase
         $this->assertNotNull($rows[0]['plan']);
     }
 
+    #[Group('slow')]
+    public function test_nonmembers_who_joined_costs_the_same_statements_for_ten_events_as_for_one(): void
+    {
+        $joined = function (int $from, int $to): void {
+            $visitors = [];
+            for ($day = $from; $day <= $to; $day++) {
+                $event = $this->events->twoPriceClass($this->ground->area(), $this->category, $this->ground->twoPriceCourse($this->money(3000), $this->money(4500), $this->money(800)), $this->at($day));
+                $visitors[] = $this->stored(Person::class)->whereKey($this->paidSeat($event, $this->visitor())->person_id)->sole();
+            }
+            $this->travelTo($this->at(25));
+            foreach ($visitors as $visitor) {
+                $this->fixture->inGoodStanding(holder: $visitor);
+            }
+        };
+        $joined(3, 3);
+        $one = $this->statementsOfJoined();
+        $this->travelBack();
+        $joined(4, 12);
+
+        $this->assertSame($one, $this->statementsOfJoined());
+    }
+
     /**
      * A course with a class of it three days from now, of three seats at 2500, taught by a person: two
      * members paid their seats, one checked in and marked completed, and attendance submitted.
@@ -425,6 +447,26 @@ final class EventReportsTest extends AttendanceTestCase
         $definition->moneyTotals($query);
         $count = count(DB::getQueryLog());
         DB::disableQueryLog();
+
+        return $count;
+    }
+
+    /**
+     * How many statements the rows of the nonmembers who joined send, from the test's first day to today,
+     * with at least one row among them, read the second time, so what a process reads once is not counted.
+     */
+    private function statementsOfJoined(): int
+    {
+        $definition = $this->app->make(ReportDefinitions::class)->find('nonmembersWhoJoined');
+        $this->assertNotNull($definition);
+        $query = new ReportQuery($this->firstDay(), $this->days()->today(), $this->days()->now());
+        $definition->rows($query, 1000);
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $rows = $definition->rows($query, 1000);
+        $count = count(DB::getQueryLog());
+        DB::disableQueryLog();
+        $this->assertNotSame([], $rows);
 
         return $count;
     }

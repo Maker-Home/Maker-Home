@@ -181,14 +181,13 @@ final class SourceOutOfStepQueueTest extends BillingSwitchTestCase
             /**
              * Hold the one person's covers at pending.
              *
-             * @param  list<CoverStart>  $covers  The covers.
-             * @param  \DateTimeImmutable  $at  The moment.
-             * @return list<CoverStart>
+             * @param  list<array{covers: list<CoverStart>, at: \DateTimeImmutable}>  $asked  The covers at each moment.
+             * @return list<list<CoverStart>>
              */
             #[\Override]
-            public function heldPending(array $covers, \DateTimeImmutable $at): array
+            public function heldPendingAt(array $asked): array
             {
-                return array_values(array_filter($covers, fn (CoverStart $cover): bool => $cover->personKey === $this->personKey));
+                return array_map(fn (array $one): array => array_values(array_filter($one['covers'], fn (CoverStart $cover): bool => $cover->personKey === $this->personKey)), $asked);
             }
         });
 

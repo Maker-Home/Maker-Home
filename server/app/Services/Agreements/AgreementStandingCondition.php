@@ -24,8 +24,8 @@ use App\Support\Memberships\CoverStart;
  *
  * The signatures are read from the times kept, so a day in the past is answered by who had signed by
  * then; which agreements a cover is held to is read from the agreements and the setting as they are now
- * (a hold switched off and on again holds from its new day). Every cover asked about is answered in three
- * reads.
+ * (a hold switched off and on again holds from its new day). Every cover asked about, at every moment
+ * asked, is answered in three reads.
  */
 final readonly class AgreementStandingCondition implements StandingCondition
 {
@@ -35,32 +35,32 @@ final readonly class AgreementStandingCondition implements StandingCondition
     public function __construct(private AgreementHolds $holds) {}
 
     /**
-     * The covers held at pending at a moment.
+     * The covers held at pending at each of some moments: which agreements hold from which day is read
+     * once, and the signatures made by each moment of each moment's people in one statement for them all.
      *
-     * @param  list<CoverStart>  $covers  Each person with the day their cover began.
-     * @param  \DateTimeImmutable  $at  The moment.
-     * @return list<CoverStart>
+     * @param  list<array{covers: list<CoverStart>, at: \DateTimeImmutable}>  $asked  At each moment, each person with the day their cover began.
+     * @return list<list<CoverStart>>
      */
     #[\Override]
-    public function heldPending(array $covers, \DateTimeImmutable $at): array
+    public function heldPendingAt(array $asked): array
     {
-        $required = $covers === [] ? [] : $this->holds->requiredFrom();
+        $none = array_fill(0, count($asked), []);
+        $required = array_any($asked, static fn (array $one): bool => $one['covers'] !== []) ? $this->holds->requiredFrom() : [];
         if ($required === []) {
-            return [];
+            return $none;
         }
         $earliest = min($required);
-        $covers = array_values(array_filter($covers, static fn (CoverStart $cover): bool => $cover->beganOn >= $earliest));
-        if ($covers === []) {
-            return [];
-        }
-        $signed = $this->signedBy(array_values(array_unique(array_map(static fn (CoverStart $cover): int => $cover->personKey, $covers))), $at);
-        $held = [];
-        foreach ($covers as $cover) {
-            foreach ($required as $agreementId => $requiredFrom) {
-                if ($requiredFrom <= $cover->beganOn && ! isset($signed[$cover->personKey][$agreementId])) {
-                    $held[] = $cover;
+        $counted = array_map(static fn (array $one): array => ['covers' => array_values(array_filter($one['covers'], static fn (CoverStart $cover): bool => $cover->beganOn >= $earliest)), 'at' => $one['at']], $asked);
+        $signed = $this->signedBy($counted);
+        $held = $none;
+        foreach ($counted as $position => $one) {
+            foreach ($one['covers'] as $cover) {
+                foreach ($required as $agreementId => $requiredFrom) {
+                    if ($requiredFrom <= $cover->beganOn && ! isset($signed[$position][$cover->personKey][$agreementId])) {
+                        $held[$position][] = $cover;
 
-                    continue 2;
+                        continue 2;
+                    }
                 }
             }
         }
@@ -69,25 +69,35 @@ final readonly class AgreementStandingCondition implements StandingCondition
     }
 
     /**
-     * The agreements each of some people has a signature of, made by a moment, whoever signed it and
-     * whether or not it still counts for currency, but for one a merge voided, which was never theirs.
+     * The agreements each of some people has a signature of, made by each moment asked, whoever signed it
+     * and whether or not it still counts for currency, but for one a merge voided, which was never theirs:
+     * every moment's in one statement.
      *
-     * @param  list<int>  $personKeys  The people's row keys.
-     * @param  \DateTimeImmutable  $at  The moment.
-     * @return array<int, array<int, true>> By the people's row keys, then by the agreements'.
+     * @param  list<array{covers: list<CoverStart>, at: \DateTimeImmutable}>  $asked  At each moment, the covers of the people asked of.
+     * @return array<int, array<int, array<int, true>>> By the position of what was asked, then the people's row keys, then the agreements'.
      */
-    private function signedBy(array $personKeys, \DateTimeImmutable $at): array
+    private function signedBy(array $asked): array
     {
-        $rows = AgreementSignature::query()
-            ->join('document_versions', 'document_versions.id', '=', 'agreement_signatures.document_version_id')
-            ->whereIn('agreement_signatures.person_id', $personKeys)
-            ->where('agreement_signatures.signed_at', '<=', $at->format(AgreementSignatures::MOMENT_FORMAT))
-            ->whereNotIn('agreement_signatures.id', AgreementSignatureVoid::query()->select('agreement_signature_id'))
-            ->distinct()
-            ->get(['agreement_signatures.person_id', 'document_versions.document_id']);
+        $union = null;
+        foreach ($asked as $position => $one) {
+            $personKeys = array_values(array_unique(array_map(static fn (CoverStart $cover): int => $cover->personKey, $one['covers'])));
+            if ($personKeys === []) {
+                continue;
+            }
+            $query = AgreementSignature::query()
+                ->join('document_versions', 'document_versions.id', '=', 'agreement_signatures.document_version_id')
+                ->whereIn('agreement_signatures.person_id', $personKeys)
+                ->where('agreement_signatures.signed_at', '<=', $one['at']->format(AgreementSignatures::MOMENT_FORMAT))
+                ->whereNotIn('agreement_signatures.id', AgreementSignatureVoid::query()->select('agreement_signature_id'))
+                ->distinct()
+                ->getQuery()
+                ->select(['agreement_signatures.person_id', 'document_versions.document_id'])
+                ->selectRaw('?::integer as asked', [$position]);
+            $union = $union === null ? $query : $union->unionAll($query);
+        }
         $signed = [];
-        foreach ($rows as $row) {
-            $signed[(int) $row->getAttribute('person_id')][(int) $row->getAttribute('document_id')] = true;
+        foreach ($union === null ? [] : $union->get() as $row) {
+            $signed[(int) $row->asked][(int) $row->person_id][(int) $row->document_id] = true;
         }
 
         return $signed;

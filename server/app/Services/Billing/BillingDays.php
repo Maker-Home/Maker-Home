@@ -117,7 +117,57 @@ final readonly class BillingDays implements PersonReferenceHolder
      */
     public function forMembership(Membership $membership): ?BillingDay
     {
-        return $membership->isInChargeElsewhere() ? $this->fromMirror($membership) : $this->dayOf(BillingAccount::of($membership));
+        return $this->daysOf([$membership])[0];
+    }
+
+    /**
+     * The billing day of the account each of some memberships is on, as {@see forMembership()} answers
+     * one, in a fixed number of statements: the newest row of each account, and the spans the import
+     * recorded of each membership it bills, each read once for them all.
+     *
+     * @param  list<Membership>  $memberships  The memberships.
+     * @return array<int, ?BillingDay> By the memberships' row keys; null where none was begun, or the mirror holds no paid-through day.
+     */
+    public function forMemberships(array $memberships): array
+    {
+        $days = [];
+        foreach ($this->daysOf($memberships) as $position => $day) {
+            $days[$memberships[$position]->id] = $day;
+        }
+
+        return $days;
+    }
+
+    /**
+     * The billing day of the account each of some memberships is on, in the order given, read as
+     * {@see forMemberships()} reads them; a membership not yet saved is answered too.
+     *
+     * @param  list<Membership>  $memberships  The memberships.
+     * @return list<?BillingDay>
+     */
+    private function daysOf(array $memberships): array
+    {
+        $mirrored = array_values(array_filter($memberships, static fn (Membership $membership): bool => $membership->isInChargeElsewhere()));
+        $periods = [];
+        if ($mirrored !== []) {
+            foreach (MembershipPeriod::query()->whereIn('membership_id', array_map(static fn (Membership $membership): int => $membership->id, $mirrored))->where('recorded_by', PeriodSource::Import)->orderBy('id')->get() as $period) {
+                $periods[$period->membership_id][] = $period;
+            }
+        }
+        $paidThrough = $periods === [] ? [] : $this->memberships->paidThroughOf(array_merge(...array_values($periods)));
+        $accounts = array_map(static fn (Membership $membership): BillingAccount => BillingAccount::of($membership), array_values(array_filter($memberships, static fn (Membership $membership): bool => ! $membership->isInChargeElsewhere())));
+        $newest = $this->newestRows($accounts);
+        $days = [];
+        foreach ($memberships as $membership) {
+            if ($membership->isInChargeElsewhere()) {
+                $days[] = self::mirrorDay($periods[$membership->id] ?? [], $paidThrough);
+            } else {
+                $row = $newest[BillingAccount::of($membership)->column()][BillingAccount::of($membership)->id] ?? null;
+                $days[] = $row === null ? null : new BillingDay($row->counted_from);
+            }
+        }
+
+        return $days;
     }
 
     /**
@@ -572,6 +622,33 @@ final readonly class BillingDays implements PersonReferenceHolder
         $newest = $this->present() ? $this->newestRow($account) : null;
 
         return $newest === null ? null : new BillingDay($newest->counted_from);
+    }
+
+    /**
+     * The newest row of each of some accounts, as {@see newestRow()} reads one, in a statement for the
+     * people's accounts and one for the households'; none for any while the table is not there.
+     *
+     * @param  list<BillingAccount>  $accounts  The accounts.
+     * @return array<string, array<int, AccountBillingDay>> By the column that names the account, then the account's row key; an account with no row is left out.
+     */
+    private function newestRows(array $accounts): array
+    {
+        if ($accounts === [] || ! $this->present()) {
+            return [];
+        }
+        $keys = [];
+        foreach ($accounts as $account) {
+            $keys[$account->column()][$account->id] = $account->id;
+        }
+        $newest = [];
+        foreach ($keys as $column => $ids) {
+            foreach (AccountBillingDay::query()->whereIn($column, array_values($ids))->orderByDesc('id')->get() as $row) {
+                $id = (int) $row->getAttribute($column);
+                $newest[$column][$id] ??= $row;
+            }
+        }
+
+        return $newest;
     }
 
     /**

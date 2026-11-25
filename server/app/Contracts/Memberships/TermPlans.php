@@ -23,4 +23,13 @@ interface TermPlans
      * @param  string  $termStartsOn  The term's first day, `Y-m-d` in the organization's time zone.
      */
     public function planFor(Membership $membership, string $termStartsOn): Plan;
+
+    /**
+     * The plans the terms of some memberships are billed at, read for them all at once: what answers, for
+     * any of them and any term's first day, the plan {@see planFor()} answers, reading nothing more.
+     *
+     * @param  list<Membership>  $memberships  The memberships.
+     * @return \Closure(Membership, string): Plan Given one of the memberships and a term's first day, `Y-m-d`.
+     */
+    public function plansFor(array $memberships): \Closure;
 }
